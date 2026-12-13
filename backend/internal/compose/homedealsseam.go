@@ -162,7 +162,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		return err
 	})
 	part("consent", func() (err error) {
-		f.guards, err = consent.ContactChannelGuardsTx(ctx, tx, homeKeysOf(f.contacts))
+		f.guards, err = consent.ContactChannelGuardsTx(ctx, tx, homeKeysOf(f.contacts), f.now)
 		return err
 	})
 	part("names", func() (err error) {

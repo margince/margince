@@ -220,19 +220,33 @@ func firstUsableCountry(candidates []RecipientCountry) RecipientCountry {
 	return RecipientCountry{}
 }
 
-func contactCountryCandidates(ctx context.Context, tx pgx.Tx, contactID string) ([]RecipientCountry, error) {
-	var own, employer *string
+// contactCountrySQL reads the two countries the selector weighs for the
+// contacts that filter admits. The single read and the batch read share it.
+func contactCountrySQL(filter string) string {
 	// uq_rel_current_primary_employer allows one current primary employer per
 	// contact, so the subquery answers at most one row.
-	err := tx.QueryRow(ctx, `
-		SELECT c.address_country,
+	return `
+		SELECT c.id, c.address_country,
 		       (SELECT co.address_country
 		          FROM relationship r
 		          JOIN company co ON co.id = r.company_id AND co.archived_at IS NULL
 		         WHERE r.contact_id = c.id AND r.kind = 'employment' AND r.archived_at IS NULL
-		           AND `+employment.CurrentPrimarySQL("r")+`)
+		           AND ` + employment.CurrentPrimarySQL("r") + `)
 		  FROM contact c
-		 WHERE c.id = $1`, contactID).Scan(&own, &employer)
+		 WHERE ` + filter
+}
+
+func contactCountryOf(own, employer *string) RecipientCountry {
+	return firstUsableCountry(countryCandidates(
+		RecipientCountry{Code: codeOf(own), Source: CountryFromContactAddress},
+		RecipientCountry{Code: codeOf(employer), Source: CountryFromEmployerAddress},
+	))
+}
+
+func contactCountryCandidates(ctx context.Context, tx pgx.Tx, contactID string) ([]RecipientCountry, error) {
+	var id ids.UUID
+	var own, employer *string
+	err := tx.QueryRow(ctx, contactCountrySQL(`c.id = $1`), contactID).Scan(&id, &own, &employer)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

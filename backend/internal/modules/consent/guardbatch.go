@@ -7,13 +7,12 @@ package consent
 // fixed number of statements. The contact page's guard answers per contact and
 // per purpose; a list cannot afford that.
 //
-// This reads the same tables with the same rules for what BLOCKS a channel: a
-// withdrawn answer, a live suppression that binds the purpose, an unconfirmed
-// double opt-in, and the phone purpose's own refusal. It does not read the
-// timeline for a qualifying event, so a contact with no recorded answer is
-// `unknown` here where the contact page may say `allowed` on a recent mail. Both
-// keep the action; only the note differs. TestTheChannelGuardsAgreeWithTheContactGuardOnBlocks
-// holds the blocks to the single read.
+// This reads the same tables with the same rules as the contact page's guard:
+// a withdrawn answer, a live suppression that binds the purpose (stopBindingContact),
+// an unconfirmed double opt-in, the phone purpose's own refusal and a qualifying
+// event inside the contact's reply window. The qualifying-event arms run the
+// same SQL fragments as the single read. TestTheChannelGuardsAgreeWithTheContactGuard
+// holds the batch to the single read.
 
 import (
 	"context"
@@ -43,9 +42,10 @@ type ChannelGuards struct {
 }
 
 // ContactChannelGuardsTx answers the email and phone channel for each contact
-// the caller may read. A contact the caller may not read is absent. It issues
-// four statements however many contacts it is asked about.
-func ContactChannelGuardsTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[ids.UUID]ChannelGuards, error) {
+// the caller may read. A contact the caller may not read is absent. asOf is the
+// clock the reply window is measured from. It issues nine statements in four
+// exchanges however many contacts it is asked about.
+func ContactChannelGuardsTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID, asOf time.Time) (map[ids.UUID]ChannelGuards, error) {
 	out := map[ids.UUID]ChannelGuards{}
 	if len(contactIDs) == 0 {
 		return out, nil
@@ -67,11 +67,7 @@ func ContactChannelGuardsTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUI
 	if err != nil {
 		return nil, err
 	}
-	answers, err := recordedAnswersOf(ctx, tx, readable)
-	if err != nil {
-		return nil, err
-	}
-	stops, err := liveStopsOfContacts(ctx, tx, readable)
+	facts, err := readGuardFacts(ctx, tx, readable, purposes, asOf)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +87,10 @@ func ContactChannelGuardsTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUI
 			default:
 				continue
 			}
-			guard := channelGuardOf(purpose, answers[answerKey{id, purpose.ID}], stops[id])
+			guard, err := channelGuardOf(purpose, facts.answers[answerKey{id, purpose.ID}], facts.stopsOf(id), facts.events[id])
+			if err != nil {
+				return nil, err
+			}
 			// The first email purpose answers, unless a later one blocks.
 			if slot == &guards.Email && sawEmail && guard.Verdict != VerdictBlocked {
 				continue
@@ -114,9 +113,38 @@ type recordedAnswer struct {
 	confirmed bool
 }
 
-// recordedAnswersOf reads every recorded consent answer of these contacts.
-func recordedAnswersOf(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[answerKey]recordedAnswer, error) {
-	rows, err := tx.Query(ctx, `
+// guardFacts is everything the verdicts of a list of contacts are made from.
+type guardFacts struct {
+	answers map[answerKey]recordedAnswer
+	// contactStops are the stops held against a contact. addressStops are the
+	// stops that reach each live address of a contact, one entry per address.
+	contactStops map[ids.UUID][]liveStop
+	addressStops map[ids.UUID][][]liveStop
+	// events holds the newest qualifying event of a contact inside its own window.
+	events map[ids.UUID]bool
+}
+
+type contactStopView struct {
+	contact []liveStop
+	address [][]liveStop
+}
+
+func (f guardFacts) stopsOf(id ids.UUID) contactStopView {
+	return contactStopView{contact: f.contactStops[id], address: f.addressStops[id]}
+}
+
+// readGuardFacts reads the facts in two batches. The second needs the
+// addresses and countries of the first.
+func readGuardFacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID, purposes []PurposeRow, asOf time.Time) (guardFacts, error) {
+	facts := guardFacts{
+		answers: map[answerKey]recordedAnswer{}, contactStops: map[ids.UUID][]liveStop{},
+		addressStops: map[ids.UUID][][]liveStop{}, events: map[ids.UUID]bool{},
+	}
+	needEvents := slices.ContainsFunc(purposes, func(p PurposeRow) bool { return p.Class == ClassBusinessCorrespondence })
+	addresses := map[ids.UUID][]string{}
+	countries := map[ids.UUID]RecipientCountry{}
+	first := &pgx.Batch{}
+	first.Queue(`
 		SELECT pc.contact_id, pc.purpose_id::text, pc.state,
 		       pc.state = 'granted' AND (NOT cp.requires_double_opt_in OR EXISTS (
 		         SELECT 1 FROM consent_event ce
@@ -124,75 +152,117 @@ func recordedAnswersOf(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (m
 		           AND ce.new_state = 'granted' AND ce.double_opt_in_confirmed_at IS NOT NULL
 		           AND ce.issuance_trigger IS NOT NULL))
 		FROM contact_consent pc JOIN consent_purpose cp ON cp.id = pc.purpose_id
-		WHERE pc.contact_id = ANY($1)`, contactIDs)
-	if err != nil {
-		return nil, fmt.Errorf("consent: read the recorded answers of a list of contacts: %w", err)
-	}
-	defer rows.Close()
-	out := map[answerKey]recordedAnswer{}
-	for rows.Next() {
-		var key answerKey
-		var answer recordedAnswer
-		if err := rows.Scan(&key.contact, &key.purpose, &answer.state, &answer.confirmed); err != nil {
-			return nil, err
+		WHERE pc.contact_id = ANY($1)`, contactIDs).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var key answerKey
+			var answer recordedAnswer
+			if err := rows.Scan(&key.contact, &key.purpose, &answer.state, &answer.confirmed); err != nil {
+				return err
+			}
+			facts.answers[key] = answer
 		}
-		out[key] = answer
+		return nil
+	})
+	first.Queue(`SELECT contact_id, email FROM contact_email WHERE contact_id = ANY($1) AND archived_at IS NULL ORDER BY contact_id, id`,
+		contactIDs).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var contact ids.UUID
+			var email string
+			if err := rows.Scan(&contact, &email); err != nil {
+				return err
+			}
+			addresses[contact] = append(addresses[contact], email)
+		}
+		return nil
+	})
+	if needEvents {
+		first.Queue(contactCountrySQL(`c.id = ANY($1)`), contactIDs).Query(func(rows pgx.Rows) error {
+			for rows.Next() {
+				var id ids.UUID
+				var own, employer *string
+				if err := rows.Scan(&id, &own, &employer); err != nil {
+					return err
+				}
+				countries[id] = contactCountryOf(own, employer)
+			}
+			return nil
+		})
 	}
-	return out, rows.Err()
-}
+	if err := tx.SendBatch(ctx, first).Close(); err != nil {
+		return guardFacts{}, fmt.Errorf("consent: read the answers of a list of contacts: %w", err)
+	}
 
-// liveStopsOfContacts reads the live suppressions that stop these contacts: the
-// ones held against the contact and the ones held against one of its live
-// addresses, by plain address or hash. It is liveSuppression for a list, with
-// the same address arm (storekit.StopOnAddressesSQL), in two statements.
-func liveStopsOfContacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[ids.UUID][]liveStop, error) {
-	addressRows, err := tx.Query(ctx, `
-		SELECT contact_id, email FROM contact_email
-		WHERE contact_id = ANY($1) AND archived_at IS NULL`, contactIDs)
-	if err != nil {
-		return nil, fmt.Errorf("consent: read the addresses of a list of contacts: %w", err)
-	}
-	type addressSet struct{ lowered, hashes map[string]bool }
-	byContact := map[ids.UUID]*addressSet{}
+	second := &pgx.Batch{}
 	var every []string
-	for addressRows.Next() {
-		var contact ids.UUID
-		var email string
-		if err := addressRows.Scan(&contact, &email); err != nil {
-			addressRows.Close()
-			return nil, err
-		}
-		lowered, hashes := storekit.StopAddressArgs(ctx, email)
-		set := byContact[contact]
-		if set == nil {
-			set = &addressSet{lowered: map[string]bool{}, hashes: map[string]bool{}}
-			byContact[contact] = set
-		}
-		for _, l := range lowered {
-			set.lowered[l] = true
-		}
-		for _, h := range hashes {
-			set.hashes[h] = true
-		}
-		every = append(every, email)
-	}
-	addressRows.Close()
-	if err := addressRows.Err(); err != nil {
-		return nil, err
+	for _, list := range addresses {
+		every = append(every, list...)
 	}
 	lowered, hashes := storekit.StopAddressArgs(ctx, every...)
-	rows, err := tx.Query(ctx, `
+	type stopRow struct {
+		id, kind      string
+		contact       *ids.UUID
+		address, hash *string
+		purpose       *ids.UUID
+		recordedAt    time.Time
+	}
+	var stopRows []stopRow
+	second.Queue(`
 		SELECT s.id::text, s.contact_id, s.address, s.address_hash, s.kind, s.purpose_id, s.recorded_at
 		FROM communication_suppression s
 		WHERE s.revoked_at IS NULL
 		  AND (s.contact_id = ANY($1) OR `+storekit.StopOnAddressesSQL("s", "$2", "$3")+`)`,
-		contactIDs, lowered, hashes)
-	if err != nil {
-		return nil, fmt.Errorf("consent: read the suppressions of a list of contacts: %w", err)
+		contactIDs, lowered, hashes).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var r stopRow
+			if err := rows.Scan(&r.id, &r.contact, &r.address, &r.hash, &r.kind, &r.purpose, &r.recordedAt); err != nil {
+				return err
+			}
+			stopRows = append(stopRows, r)
+		}
+		return nil
+	})
+	var events qualifyingBatch
+	if needEvents {
+		var err error
+		if events, err = queueQualifyingEvents(ctx, tx, second, contactIDs, countries, asOf); err != nil {
+			return guardFacts{}, err
+		}
 	}
-	defer rows.Close()
-	type stopKey struct {
-		contact ids.UUID
+	if err := tx.SendBatch(ctx, second).Close(); err != nil {
+		return guardFacts{}, fmt.Errorf("consent: read the stops of a list of contacts: %w", err)
+	}
+	for _, contact := range contactIDs {
+		facts.events[contact] = events.found[contact]
+		var held []stopRowView
+		for _, r := range stopRows {
+			if r.contact != nil && *r.contact == contact {
+				held = append(held, stopRowView{r.id, r.kind, r.purpose, r.recordedAt})
+			}
+		}
+		facts.contactStops[contact] = groupStops(held)
+		for _, email := range addresses[contact] {
+			lo, ha := storekit.StopAddressArgs(ctx, email)
+			var reach []stopRowView
+			for _, r := range stopRows {
+				if (r.address != nil && slices.Contains(lo, strings.ToLower(*r.address))) || (r.hash != nil && slices.Contains(ha, *r.hash)) {
+					reach = append(reach, stopRowView{r.id, r.kind, r.purpose, r.recordedAt})
+				}
+			}
+			facts.addressStops[contact] = append(facts.addressStops[contact], groupStops(reach))
+		}
+	}
+	return facts, nil
+}
+
+type stopRowView struct {
+	id, kind   string
+	purpose    *ids.UUID
+	recordedAt time.Time
+}
+
+// groupStops folds rows to one stop per kind and purpose, as liveSuppression does.
+func groupStops(rows []stopRowView) []liveStop {
+	type key struct {
 		kind    string
 		purpose ids.UUID
 		has     bool
@@ -201,77 +271,62 @@ func liveStopsOfContacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) 
 		revisions []string
 		at        time.Time
 	}
-	groups := map[stopKey]*grouped{}
-	var order []stopKey
-	for rows.Next() {
-		var id, kind string
-		var contact *ids.UUID
-		var address, hash *string
-		var purposeID *ids.UUID
-		var recordedAt time.Time
-		if err := rows.Scan(&id, &contact, &address, &hash, &kind, &purposeID, &recordedAt); err != nil {
-			return nil, err
+	groups := map[key]*grouped{}
+	var order []key
+	for _, r := range rows {
+		k := key{kind: r.kind}
+		if r.purpose != nil {
+			k.purpose, k.has = *r.purpose, true
 		}
-		for _, owner := range contactIDs {
-			set := byContact[owner]
-			held := contact != nil && *contact == owner
-			if !held && set != nil {
-				held = (address != nil && set.lowered[strings.ToLower(*address)]) || (hash != nil && set.hashes[*hash])
-			}
-			if !held {
-				continue
-			}
-			key := stopKey{contact: owner, kind: kind}
-			if purposeID != nil {
-				key.purpose, key.has = *purposeID, true
-			}
-			g := groups[key]
-			if g == nil {
-				g = &grouped{}
-				groups[key] = g
-				order = append(order, key)
-			}
-			g.revisions = append(g.revisions, id)
-			if recordedAt.After(g.at) {
-				g.at = recordedAt
-			}
+		g := groups[k]
+		if g == nil {
+			g = &grouped{}
+			groups[k] = g
+			order = append(order, k)
+		}
+		g.revisions = append(g.revisions, r.id)
+		if r.recordedAt.After(g.at) {
+			g.at = r.recordedAt
 		}
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	out := map[ids.UUID][]liveStop{}
-	for _, key := range order {
-		g := groups[key]
+	out := make([]liveStop, 0, len(order))
+	for _, k := range order {
+		g := groups[k]
 		slices.Sort(g.revisions)
-		stop := liveStop{Revision: strings.Join(g.revisions, ","), Kind: reasonForSuppressionKind(key.kind), RecordedAt: g.at}
-		if key.has {
-			p := key.purpose
+		stop := liveStop{Revision: strings.Join(g.revisions, ","), Kind: reasonForSuppressionKind(k.kind), RecordedAt: g.at}
+		if k.has {
+			p := k.purpose
 			stop.PurposeID = &p
 		}
-		out[key.contact] = append(out[key.contact], stop)
+		out = append(out, stop)
 	}
-	return out, nil
+	return out
 }
 
 // channelGuardOf is the verdict of one purpose from the facts read in a batch.
-func channelGuardOf(purpose PurposeRow, answer recordedAnswer, stops []liveStop) ChannelGuard {
+func channelGuardOf(purpose PurposeRow, answer recordedAnswer, stops contactStopView, qualifying bool) (ChannelGuard, error) {
 	if answer.state == string(StateWithdrawn) {
-		return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonObjection}
+		return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonObjection}, nil
 	}
-	if stop, binds, err := stopBindingPurpose(stops, purpose); err == nil && binds {
-		return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: suppressionReasonCode(stop.Kind)}
+	stop, binds, err := stopBindingContact(stops.contact, stops.address, purpose)
+	if err != nil {
+		return ChannelGuard{}, err
+	}
+	if binds {
+		return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: suppressionReasonCode(stop.Kind)}, nil
 	}
 	switch purpose.Class {
 	case ClassPhoneOutreach:
-		return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonNoCallPath}
+		return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonNoCallPath}, nil
 	case ClassBusinessCorrespondence:
 		switch {
 		case answer.confirmed:
-			return ChannelGuard{Verdict: VerdictAllowed, ReasonCode: ReasonSaidWeMayWrite}
+			return ChannelGuard{Verdict: VerdictAllowed, ReasonCode: ReasonSaidWeMayWrite}, nil
 		case answer.state == string(StateGranted) && purpose.RequiresDOI:
-			return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonUnconfirmedDOI}
+			return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonUnconfirmedDOI}, nil
+		case qualifying:
+			return ChannelGuard{Verdict: VerdictAllowed, ReasonCode: ReasonQualifyingEvent}, nil
 		}
 	}
-	return ChannelGuard{Verdict: VerdictUnknown, ReasonCode: ReasonNoConnection}
+	return ChannelGuard{Verdict: VerdictUnknown, ReasonCode: ReasonNoConnection}, nil
 }

@@ -202,14 +202,29 @@ func verdictFor(ctx context.Context, tx pgx.Tx, contactID string, address *strin
 	// No address: this answers about the CONTACT in general, the question a
 	// guard read asks, not about one message to one address — an address-level
 	// hard bounce on a stale mailbox must not read as "this contact is blocked"
-	// when they have another channel on file.
-	stops, err := liveSuppression(ctx, tx, contactID, connector.Recipient{})
-	if err != nil {
-		return Verdict{}, err
-	}
-	stop, binds, err := stopBindingPurpose(stops, purpose)
-	if err != nil {
-		return Verdict{}, err
+	// when they have another channel on file. A stop on EVERY address they have
+	// does block them.
+	var stop liveStop
+	var binds bool
+	if address == nil {
+		// The contact as a whole: a stop on every address the contact has holds
+		// them as surely as a stop on the contact (stopBindingContact).
+		contactStops, perAddress, err := liveStopsOfContact(ctx, tx, contactID)
+		if err != nil {
+			return Verdict{}, err
+		}
+		stop, binds, err = stopBindingContact(contactStops, perAddress, purpose)
+		if err != nil {
+			return Verdict{}, err
+		}
+	} else {
+		stops, err := liveSuppression(ctx, tx, contactID, connector.Recipient{})
+		if err != nil {
+			return Verdict{}, err
+		}
+		if stop, binds, err = stopBindingPurpose(stops, purpose); err != nil {
+			return Verdict{}, err
+		}
 	}
 	if binds {
 		return said(Verdict{State: VerdictBlocked, ReasonCode: suppressionReasonCode(stop.Kind), Code: BlockSuppressed, Suppression: stop.Kind}), nil

@@ -27,7 +27,10 @@ func TestTheChannelGuardBlocksWhatTheContactGuardBlocks(t *testing.T) {
 		{"withdrawn phone", phone, recordedAnswer{state: string(StateWithdrawn)}, VerdictBlocked, ReasonObjection},
 	}
 	for _, c := range cases {
-		got := channelGuardOf(c.purpose, c.answer, nil)
+		got, err := channelGuardOf(c.purpose, c.answer, contactStopView{}, false)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if got.Verdict != c.want || got.ReasonCode != c.reason {
 			t.Errorf("%s: %+v, want %s %s", c.name, got, c.want, c.reason)
 		}
