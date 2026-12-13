@@ -282,14 +282,8 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, []ids.UUID) {
 		due := dayEnd(f.now, f.loc).Add(-time.Second)
 		out = append(out, obligation{kind: SourceFollowUp, id: met.ActivityID, due: &due, owner: OwnerSeller, at: &at})
 	}
-	if f.nextMeeting != nil {
-		start := f.nextMeeting.StartsAt
-		hasTime := f.nextMeeting.Precision != activities.PrecisionDay
-		if !hasTime {
-			end := dayEnd(meetingDay(*f.nextMeeting, f.loc), f.loc).Add(-time.Second)
-			start = end
-		}
-		out = append(out, obligation{kind: SourceMeeting, id: f.nextMeeting.ID, due: &start, hasTime: hasTime, owner: OwnerSeller})
+	if meeting, ok := meetingOwed(f); ok {
+		out = append(out, meeting)
 	}
 	requestIDs := make([]ids.UUID, 0, len(counted))
 	for id := range counted {
@@ -297,6 +291,19 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, []ids.UUID) {
 	}
 	slices.SortFunc(requestIDs, func(a, b ids.UUID) int { return slices.Compare(a[:], b[:]) })
 	return out, requestIDs
+}
+
+// meetingOwed is the booked next meeting; a day-precise one is due at its day's end.
+func meetingOwed(f facts) (obligation, bool) {
+	if f.nextMeeting == nil {
+		return obligation{}, false
+	}
+	start := f.nextMeeting.StartsAt
+	hasTime := f.nextMeeting.Precision != activities.PrecisionDay
+	if !hasTime {
+		start = dayEnd(meetingDay(*f.nextMeeting, f.loc), f.loc).Add(-time.Second)
+	}
+	return obligation{kind: SourceMeeting, id: f.nextMeeting.ID, due: &start, hasTime: hasTime, owner: OwnerSeller}, true
 }
 
 // dayEnd is the first instant after the day t falls on in loc.

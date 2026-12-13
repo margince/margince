@@ -474,11 +474,21 @@ func TestImportantChangesBlocksANarrowedSourceAndAChangedChannelAudience(t *test
 	r.widened = true
 	r.mu.Unlock()
 	err := r.flush(t)
-	if err == nil || len(r.updatesPosted()) != 0 {
+	if len(r.updatesPosted()) != 0 {
 		t.Fatalf("a changed channel audience still posted: err=%v posts=%q", err, r.updatesPosted())
 	}
-	if !errors.Is(err, chatlinks.ErrAudienceNeedsReview) && !errors.Is(err, apperrors.ErrConflict) {
-		t.Fatalf("a changed audience failed for the wrong reason: %v", err)
+	if err != nil {
+		if !errors.Is(err, apperrors.ErrConflict) {
+			t.Fatalf("a changed audience failed for the wrong reason: %v", err)
+		}
+		return
+	}
+	var reason *string
+	if err := r.e.owner.QueryRow(context.Background(), `SELECT last_post_error FROM chat_link WHERE id=$1`, r.e.link).Scan(&reason); err != nil {
+		t.Fatal(err)
+	}
+	if reason == nil || *reason != "audience_changed" {
+		t.Fatalf("a changed audience ended the flush without waiting for review: reason=%v", reason)
 	}
 }
 

@@ -11,7 +11,7 @@ import (
 // jobContractHash is the sha256 of api/jobs.yaml this file was generated
 // from — the same fingerprint jobs.JobContractHash carries, so a stale
 // half of the pair is visible without diffing the two tables.
-const jobContractHash = "3c2d701b59b34a97011bf3da4153b5bf0e819d1952e70c41bfbeb9e4d6e52c94"
+const jobContractHash = "7705867b07e5ddcbdb36e913815d5a72d4ed5be4b541ca7b86f59dc548d5d935"
 
 // declaredJobArgs requires the generated registration marker for the exact args type.
 // Handwritten markers are refused by the registration census.

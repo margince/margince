@@ -14991,7 +14991,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.linkFailed": "Kanal nicht verknüpft",
   "channelLink.channelField": "Kanalname oder Link",
   "channelLink.channelHint":
-    "Wähle einen privaten Kanal, in dem der Bot ist. Für einen anderen Kanal füge den Bot dort zuerst im Chat hinzu.",
+    "Wähle einen privaten Kanal, in dem der Bot ist. Für einen anderen Kanal füge den Bot dort im Chat hinzu und aktualisiere dann die Liste.",
+  "channelLink.refreshList": "Liste aktualisieren",
+  "channelLink.refreshingList": "Kanalliste wird aktualisiert…",
+  "channelLink.postsStartOff":
+    "Margince postet in diesem Kanal nichts, bis CRM-Aktualisierungen aktiviert sind.",
   "channelLink.summarize":
     "Bisherige Unterhaltung zusammenfassen (bis zu 5 Zusammenfassungen)",
   "channelLink.manage": "Verwalten",
@@ -27498,6 +27502,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelPreview.dispactSettings": "Dispact-Integration öffnen",
   "channelPreview.title": "Beiträge prüfen und aktivieren",
   "channelPreview.enable": "CRM-Aktualisierungen aktivieren",
+  "channelPreview.notNow": "Nicht jetzt",
   "channelPreview.loading": "Mitglieder und ausgehende Inhalte werden geprüft…",
   "channelPreview.thread": "Aktualisierungen erscheinen im gewählten Thread.",
   "channelPreview.channel": "Aktualisierungen erscheinen in diesem Kanal.",

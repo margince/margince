@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "3c2d701b59b34a97011bf3da4153b5bf0e819d1952e70c41bfbeb9e4d6e52c94"
+const JobContractHash = "7705867b07e5ddcbdb36e913815d5a72d4ed5be4b541ca7b86f59dc548d5d935"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -326,7 +326,7 @@ var specs = map[string]Spec{
 		Role:         Worker,
 		Fleet:        true,
 		Queue:        "default",
-		Timeout:      TimeoutPolicy{Fixed: 10 * time.Minute},
+		Timeout:      TimeoutPolicy{Fixed: 15 * time.Minute},
 		OptsOwner:    OptsCaller,
 		Cadence:      Cadence{Fixed: 1 * time.Hour},
 		Registration: Registration{When: []string{"ChannelVault"}},

@@ -4,6 +4,7 @@ import { useWritingVerbOffered } from "../../components/activitygate";
 import { Button } from "../../design-system/atoms";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
+import type { ChannelReplyProps } from "../../lib/channelreply";
 import { useChannelReachable } from "./composereachability";
 import type { RelinkKind } from "./composerelink";
 import { InvitationAnswer } from "./invitationanswer";
@@ -14,57 +15,12 @@ const ComposeModal = lazy(async () => ({
   default: (await import("./compose")).ComposeModal,
 }));
 
-type Activity = components["schemas"]["Activity"];
 type EmailTarget = components["schemas"]["ActivityEmailTarget"];
 type BusinessReply = components["schemas"]["ActivityBusinessReply"];
 
-type ReplyActionProps = Readonly<{
-  activityId: string;
-  kind: Activity["kind"];
-  /** Where a new email about this row goes (`email_target`). */
-  emailTarget?: EmailTarget;
-  channelProvider?: string;
-  entityType: RelinkKind;
-  entityId: string;
-  contactId?: string;
-  /** The contact whose page draws the row: the reply files under it. */
-  contact?: { readonly attachable?: boolean };
-  // Told when the message actually went, for a caller whose own view the send
-  // changes. ComposeModal invalidates the RECORD timelines it knows about; a
-  // surface listing the unanswered — the worklist's waiting lane — is not one
-  // of them, so without this its row keeps saying nobody has replied and keeps
-  // offering to reply again.
-  onSent?: () => void;
-  // The row's content is not this reader's to see. The verb still works —
-  // writing to the contact is not reading their mail — but it is not a REPLY,
-  // and calling it one claims access to the message being answered.
-  contentWithheld?: boolean;
-  /**
-   * This reply is the move a rule PREPARED. The button is indigo because the
-   * press has the model write: the composer drafts on open from `intent`.
-   * `label` is the caller's, since the word belongs to the ranking surface.
-   *
-   * Absent on the timelines, which mount the plain reply: nothing proposed
-   * those, a reader simply opened a conversation and chose to answer it.
-   */
-  prepared?: { label: string; intent: string };
-  /**
-   * The row is a calendar invitation the reader can still answer
-   * (`email_summary.calendar_invitation`). It asks for an RSVP, so the answers
-   * stand where the reply would, and `onSent` hears an answer.
-   */
-  invitation?: components["schemas"]["EmailCalendarInvitation"];
-  /**
-   * The row answers a linked business account's chat (`business_reply`). The
-   * reply goes to its `anchor_id` as the account, and a refusal draws Reply
-   * disabled with its reason rather than hiding it.
-   */
-  businessReply?: BusinessReply;
-}>;
-
 // An invitation asks for an RSVP, so its answers stand where the reply would,
 // and `onSent` hears an answer. Every reply surface passes through here.
-export function ChannelReplyAction(props: ReplyActionProps) {
+export function ChannelReplyAction(props: ChannelReplyProps) {
   const { invitation, contentWithheld, activityId, onSent, businessReply } =
     props;
   if (invitation && !contentWithheld) {
@@ -99,7 +55,7 @@ function RefusedBusinessReply({
   contact,
 }: Readonly<{
   refusal: NonNullable<BusinessReply["refusal"]>;
-  contact: ReplyActionProps["contact"];
+  contact: ChannelReplyProps["contact"];
 }>) {
   const t = useT();
   if (!useWritingVerbOffered("draft_reply", contact)) return null;
@@ -128,7 +84,7 @@ function ReplyAction({
   prepared,
   onSent,
   businessReply,
-}: ReplyActionProps) {
+}: ChannelReplyProps) {
   const t = useT();
   // `null` until the verb is first pressed; the drawer stays mounted from then
   // on, which is what lets it animate out rather than vanish. `seq` counts the
