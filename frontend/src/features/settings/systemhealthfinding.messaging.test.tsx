@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import * as stories from "./systemhealthfinding.stories";
 
-const { MessagingTokenRefused } = composeStories(stories);
+const { MessagingTokenRefused, MessagingFilingFailed } =
+  composeStories(stories);
 
 afterEach(() => {
   cleanup();
@@ -29,6 +30,14 @@ describe("a messaging account finding", () => {
     ).toBeTruthy();
     expect(screen.getByText(englishCopy["health.messagingNext"])).toBeTruthy();
     expect(screen.queryByText(englishCopy["health.inspectMail"])).toBeNull();
+  });
+
+  it("sends unfiled messages to Retry first, then to the failed runs", async () => {
+    render(<MessagingFilingFailed />);
+    expect(
+      await screen.findByText(englishCopy["health.messagingFilingNext"]),
+    ).toBeTruthy();
+    expect(screen.queryByText(englishCopy["health.messagingNext"])).toBeNull();
   });
 
   it("opens the Messaging accounts part of Integrations", async () => {

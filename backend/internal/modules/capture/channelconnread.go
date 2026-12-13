@@ -41,7 +41,7 @@ func (s *ChannelStore) List(ctx context.Context) ([]ChannelConnection, error) {
 			if err != nil {
 				return err
 			}
-			conn.FailedEvents = failed
+			conn.FailedEvents = &failed
 			out = append(out, conn)
 		}
 		return rows.Err()

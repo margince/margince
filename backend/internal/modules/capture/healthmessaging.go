@@ -15,8 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// The messaging account concerns System health counts, most urgent first. An
-// account counts once, under the first that holds. Each is fixed on the
+// The messaging account concerns System health counts. Each is fixed on the
 // account's row under Integrations, by an admin.
 const (
 	MessagingTokenRefused      = "token_refused"
@@ -27,22 +26,27 @@ const (
 	MessagingPollingStopped    = "polling_stopped"
 )
 
-// MessagingConcernKinds orders the concerns as System health lists them.
+// MessagingConcernKinds orders the concerns as System health lists them, most
+// urgent first.
 var MessagingConcernKinds = []string{
 	MessagingTokenRefused, MessagingStopped, MessagingDeliveriesRefused,
 	MessagingFilingFailed, MessagingAwaitingApproval, MessagingPollingStopped,
 }
 
-// messagingConcernSQL names the first concern of a channel_connection row, as
-// its row on the Messaging accounts page shows it, or NULL for a healthy row.
+// messagingConcernSQL names the one concern an account counts under, or NULL
+// for a healthy one. It takes the cause the account's row shows. The rows read
+// approval, the token and a stop first. A business account's failed work comes
+// before refused deliveries, and a bot's silence before its failed work.
 var messagingConcernSQL = `CASE
+ WHEN channel_connection.status = '` + channelStatusPendingApproval + `' THEN '` + MessagingAwaitingApproval + `'
  WHEN channel_connection.status = '` + channelStatusReauthRequired + `' THEN '` + MessagingTokenRefused + `'
  WHEN channel_connection.status = '` + channelStatusError + `' THEN '` + MessagingStopped + `'
+ WHEN ` + chatErrorNeedsAdminSQL("sync.last_error_class") + `
+  OR (channel_connection.provider <> '` + ProviderTelegram + `' AND ` + retainedChatWorkSQL + `) THEN '` + MessagingFilingFailed + `'
  WHEN coalesce(sync.refused_deliveries, 0) > 0 THEN '` + MessagingDeliveriesRefused + `'
- WHEN sync.last_error_class IS NOT NULL OR ` + retainedChatWorkSQL + ` THEN '` + MessagingFilingFailed + `'
- WHEN channel_connection.status = '` + channelStatusPendingApproval + `' THEN '` + MessagingAwaitingApproval + `'
  WHEN channel_connection.provider = '` + ProviderTelegram + `' AND channel_connection.status = '` + channelStatusConnected + `'
   AND coalesce(channel_connection.last_polled_at, channel_connection.updated_at) < @stale_before THEN '` + MessagingPollingStopped + `'
+ WHEN ` + retainedChatWorkSQL + ` THEN '` + MessagingFilingFailed + `'
  END`
 
 // MessagingConcernsTx counts the live messaging accounts that wait for an

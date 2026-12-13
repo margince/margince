@@ -43353,7 +43353,7 @@ type ChannelConnection struct {
 	// EventsSecretSet Whether a Dispact events secret is sealed for this connection, so signed notices of new messages are taken. The secret itself is never shown.
 	EventsSecretSet *bool `json:"eventsSecretSet,omitempty"`
 
-	// FailedEvents Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider, and in every answer but `listChannelConnections`.
+	// FailedEvents Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider. Absent from every answer but `listChannelConnections`.
 	FailedEvents *bool              `json:"failedEvents,omitempty"`
 	Id           openapi_types.UUID `json:"id"`
 

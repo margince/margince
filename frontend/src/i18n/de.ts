@@ -14661,7 +14661,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.botTokenReason":
     "Der Dienst hat das Token dieser Verbindung abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle im Dienst ein neues Token und wähle dann „Token ersetzen“.",
   "connectors.telegramFailedEvents":
-    "Einige Nachrichten, die dieser Bot erhalten hat, konnten nicht abgelegt werden. Sieh im Systemzustand nach der Ursache, behebe sie und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
+    "Einige Nachrichten, die dieser Bot erhalten hat, konnten nicht abgelegt werden. Wähle „Fehlgeschlagene Ereignisse erneut versuchen“, um sie erneut abzulegen. Schlagen sie wieder fehl, listet der Systemzustand die fehlgeschlagenen Hintergrundläufe.",
   "connectors.business.authError":
     "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“, gib aktuelle ein und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
   "deliveryReason.channelNotConnected":
@@ -14691,6 +14691,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kundennachrichten dieser Konten fehlen im CRM womöglich, bis ein Admin das Konto in Ordnung bringt.",
   "health.messagingNext":
     "Ein Admin behebt das in der Zeile des Kontos unter Nachrichtenkonten.",
+  "health.messagingFilingNext":
+    "Wähle in der Zeile des Kontos unter Nachrichtenkonten „Fehlgeschlagene Ereignisse erneut versuchen“. Schlagen die Nachrichten wieder fehl, zeigt „Fehlgeschlagene Hintergrundläufe prüfen“ auf dieser Seite die fehlgeschlagene Arbeit.",
   "connectors.telegramNotPolled":
     "Margince hat die Nachrichten dieses Bots seit {date} nicht gelesen. Sie warten bei Telegram, bis Margince wieder liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
   "connectors.telegramFirstPoll":

@@ -60,6 +60,8 @@ export function findingNextStepKey(finding: Finding): MessageKey {
   if (finding.code === "zone_unresolved") return "health.zoneNext";
   if (finding.code === "footer_incomplete") return "health.footerNext";
   if (finding.responsible === "mailbox_owner") return "health.ownerHandoff";
+  if (finding.code === "messaging_filing_failed")
+    return "health.messagingFilingNext";
   if (finding.action.destination === "messaging_accounts")
     return "health.messagingNext";
   if (finding.code === "queue_unverified") return "health.stoppedNext";

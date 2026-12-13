@@ -57,11 +57,11 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 
 ### What does System health say about messaging accounts?
 <!-- opens: settings/system-health -->
-**System health** lists each kind of messaging account problem an admin must fix, with how many accounts have it. An account counts once, under the first kind that holds:
+**System health** lists each kind of messaging account problem an admin must fix, with how many accounts have it. An account counts once, under the cause its row shows:
 - **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials.
 - **Messaging accounts that stopped receiving messages**: the account stopped, for example because another program reads the Telegram bot.
 - **Messaging accounts whose deliveries fail the signature check**: see **Deliveries refused** above.
-- **Messaging accounts with unfiled messages**: some events reached Margince and failed.
+- **Messaging accounts with unfiled messages**: some events reached Margince and failed after their retries. Choose **Retry failed events** on the account's row. If they fail again, **Failed background runs need review** shows the work that failed.
 - **Messaging accounts waiting for an admin’s approval**.
 - **Telegram bots that stopped checking for messages**: the bot has not checked for messages for a while, which most often means the background worker stopped.
 
@@ -105,7 +105,7 @@ To retry failed business messages, first fix the cause shown in **System health*
 
 Such a row shows **Needs attention**.
 
-A connected **Telegram bot** row whose own messages could not be filed shows it too, and says to check **System health**. When the provider limited requests or could not be reached, the row says so instead, and Margince tries again by itself.
+A connected **Telegram bot** row whose own messages could not be filed shows it too, and says to choose **Retry failed events**. When the provider limited requests or could not be reached, the row says so instead, and Margince tries again by itself. Once those tries end, the row asks for **Retry failed events** too.
 
 Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the problem on record held no event back.
 

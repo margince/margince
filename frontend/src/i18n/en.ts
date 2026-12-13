@@ -14527,7 +14527,7 @@ export const en = {
   "connectors.botTokenReason":
     "The service refused this connection’s token: it is wrong, expired or revoked. Create a new token in the service, then use Replace token.",
   "connectors.telegramFailedEvents":
-    "Some messages this bot received could not be filed. Check System health for the cause, correct it, then choose Retry failed events.",
+    "Some messages this bot received could not be filed. Choose Retry failed events to file them again. If they fail again, System health lists the failed background runs.",
   "connectors.business.authError":
     "The provider refused the saved credentials. Choose Replace credentials and enter current ones, then Retry failed events.",
   "deliveryReason.channelNotConnected":
@@ -14557,6 +14557,8 @@ export const en = {
     "Customer messages on these accounts may be missing from the CRM until an admin fixes the account.",
   "health.messagingNext":
     "An admin fixes this on the account’s row under Messaging accounts.",
+  "health.messagingFilingNext":
+    "On the account’s row under Messaging accounts, choose Retry failed events. If the messages fail again, Failed background runs need review on this page shows the work that failed.",
   "connectors.telegramNotPolled":
     "Margince has not read this bot’s messages since {date}. They wait at Telegram until it reads again. Ask your system operator to check that Margince’s background worker runs.",
   "connectors.telegramFirstPoll":

@@ -16,6 +16,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -80,27 +81,25 @@ func TestEveryReaderFacingProblemCodeHasClientCopy(t *testing.T) {
 
 // Every code the Messaging accounts surface answers an admin with has catalog
 // copy too. Those handlers build httperr.DetailedError by hand, so the codes
-// are read from the literals in each file that declares a ChannelHandlers method.
+// are read from every source file of the package, builders included.
+//
+// Field faults from httperr.Validation are left out: faultSentence words every
+// field code in the reader's language, so a missing entry costs precision only.
 func TestEveryMessagingAccountsProblemCodeHasClientCopy(t *testing.T) {
 	t.Parallel()
 	copied := problemCodeCopy(t)
 	files := gatekit.Scope{
 		Roots:   []string{messagingHandlersDir},
-		Subject: func(_ string, file *ast.File) bool { return declaresMethodOn(file, messagingHandlersType) },
+		Subject: func(rel string, _ *ast.File) bool { return path.Dir(rel) == messagingHandlersDir },
 	}.Files(t)
-	consts := gatekit.PackageStringConstants(t, filepath.FromSlash(messagingHandlersDir))
-	sent := map[string]string{}
-	for _, parsed := range files {
-		codes, faults := detailedErrorCodes(gatekit.SourceFileSet(), parsed.File, consts)
-		for _, fault := range faults {
-			t.Errorf("%s: %s", parsed.Path, fault)
-		}
-		for _, code := range codes {
-			sent[code] = parsed.Path
-		}
+	sent, faults := messagingProblemCodes(files, gatekit.PackageStringConstants(t, filepath.FromSlash(messagingHandlersDir)))
+	for _, fault := range faults {
+		t.Error(fault)
 	}
-	if len(sent) == 0 {
-		t.Fatalf("read no DetailedError codes from the %s methods: the walk has gone blind", messagingHandlersType)
+	for _, anchor := range messagingAnchorCodes {
+		if _, ok := sent[anchor]; !ok {
+			t.Fatalf("read no %q from %s, which answers it today: the walk has gone blind", anchor, messagingHandlersDir)
+		}
 	}
 	for _, code := range sortedKeys(sent) {
 		if _, ok := copied[code]; !ok {
@@ -110,38 +109,79 @@ func TestEveryMessagingAccountsProblemCodeHasClientCopy(t *testing.T) {
 	}
 }
 
-const (
-	messagingHandlersDir  = "internal/modules/capture"
-	messagingHandlersType = "ChannelHandlers"
-)
+const messagingHandlersDir = "internal/modules/capture"
 
-// declaresMethodOn reports whether file declares a method on the named type.
-func declaresMethodOn(file *ast.File, receiver string) bool {
-	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || fn.Recv == nil || len(fn.Recv.List) == 0 {
+// messagingOutsideAdmin names the package's files whose codes reach no
+// Messaging accounts screen, each with why.
+var messagingOutsideAdmin = map[string]string{
+	"webhookgate.go":    "answers the provider's webhook delivery, never an admin",
+	"domainrefusal.go":  "asks the mail capture domain question, which its own dialog words",
+	"senderoverride.go": "answers the mail capture sender decision on the Capture screen",
+}
+
+// messagingAnchorCodes are answered today by the bot and WhatsApp setup
+// handlers; a scan that misses one has lost a file.
+var messagingAnchorCodes = []string{"channel_token_rejected", "channel_provider_rejected", "whatsapp_token_rejected"}
+
+// messagingProblemCodes reads the DetailedError codes of every file outside
+// messagingOutsideAdmin, keyed by code. A builder that takes the code as a
+// parameter is read at each call in the package, whichever file calls it.
+func messagingProblemCodes(files []gatekit.ParsedFile, consts map[string]string) (map[string]string, []string) {
+	fset := gatekit.SourceFileSet()
+	builders := map[string]int{}
+	for _, parsed := range files {
+		maps.Copy(builders, detailedErrorBuilders(parsed.File))
+	}
+	sent := map[string]string{}
+	var faults []string
+	exempt := map[string]bool{}
+	for _, parsed := range files {
+		if _, outside := messagingOutsideAdmin[path.Base(parsed.Path)]; outside {
+			exempt[path.Base(parsed.Path)] = true
 			continue
 		}
-		typ := fn.Recv.List[0].Type
-		if star, isStar := typ.(*ast.StarExpr); isStar {
-			typ = star.X
+		codes, fileFaults := detailedErrorCodes(fset, parsed.File, consts, builders)
+		for _, fault := range fileFaults {
+			faults = append(faults, parsed.Path+": "+fault)
 		}
-		if ident, isIdent := typ.(*ast.Ident); isIdent && ident.Name == receiver {
-			return true
+		for _, code := range codes {
+			sent[code] = parsed.Path
 		}
 	}
-	return false
+	for _, name := range sortedKeys(messagingOutsideAdmin) {
+		if !exempt[name] {
+			faults = append(faults, fmt.Sprintf("%s/%s is named outside the admin's screens, and the package holds "+
+				"no such file; remove the entry", messagingHandlersDir, name))
+		}
+	}
+	return sent, faults
+}
+
+// detailedErrorBuilders lists the functions in file that pass one of their
+// parameters as a DetailedError code, with that parameter's index.
+func detailedErrorBuilders(file *ast.File) map[string]int {
+	qualifier, _ := gatekit.ImportedAs(file, httperrPath)
+	builders := map[string]int{}
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Body == nil || qualifier == "" {
+			continue
+		}
+		for _, value := range detailedErrorCodeValues(fn.Body, qualifier) {
+			if at, isParam := parameterIndex(fn, value); isParam {
+				builders[fn.Name.Name] = at
+			}
+		}
+	}
+	return builders
 }
 
 // detailedErrorCodes reads the Code field of each httperr.DetailedError literal
-// in file. A code passed in by a parameter makes its function a builder, whose
-// callers in file are read at that argument instead. A code it cannot fold to a
-// string is a fault, as it escapes the census.
-func detailedErrorCodes(fset *token.FileSet, file *ast.File, consts map[string]string) (codes, faults []string) {
-	qualifier, _ := gatekit.ImportedAs(file, httperrPath)
-	if qualifier == "" {
-		return nil, nil
-	}
+// in file, and the code argument of each call to a builder. A code it cannot
+// fold to a string is a fault, as it escapes the census.
+func detailedErrorCodes(fset *token.FileSet, file *ast.File, consts map[string]string,
+	builders map[string]int,
+) (codes, faults []string) {
 	read := func(value ast.Expr) {
 		code, readable := gatekit.StringExpr(value, consts, gatekit.FoldStrict)
 		if !readable {
@@ -151,18 +191,17 @@ func detailedErrorCodes(fset *token.FileSet, file *ast.File, consts map[string]s
 		}
 		codes = append(codes, code)
 	}
-	builders := map[string]int{}
-	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || fn.Body == nil {
-			continue
-		}
-		for _, value := range detailedErrorCodeValues(fn.Body, qualifier) {
-			if at, isParam := parameterIndex(fn, value); isParam {
-				builders[fn.Name.Name] = at
+	if qualifier, _ := gatekit.ImportedAs(file, httperrPath); qualifier != "" {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Body == nil {
 				continue
 			}
-			read(value)
+			for _, value := range detailedErrorCodeValues(fn.Body, qualifier) {
+				if _, isParam := parameterIndex(fn, value); !isParam {
+					read(value)
+				}
+			}
 		}
 	}
 	ast.Inspect(file, func(node ast.Node) bool {

@@ -14244,13 +14244,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramTokenReason":
     "Telegram đã từ chối token. Trong BotFather, lấy lại token bằng /token hoặc tạo token mới bằng /revoke, rồi dùng Thay token.",
   "connectors.problem.notConfigured":
-    "Bản cài đặt này không phục vụ tài khoản nhắn tin. Hãy nhờ người vận hành hệ thống thiết lập.",
+    "Bản cài đặt này không phục vụ tài khoản nhắn tin. Hãy nhờ quản trị viên hệ thống thiết lập.",
   "connectors.problem.credentialStore":
-    "Bản cài đặt này không có nơi lưu token an toàn, nên không thể lưu hay xóa token. Hãy nhờ người vận hành hệ thống thiết lập kho thông tin xác thực.",
+    "Bản cài đặt này không có nơi lưu token an toàn, nên không thể lưu hay xóa token. Hãy nhờ quản trị viên hệ thống thiết lập kho thông tin xác thực.",
   "connectors.problem.providerRejected":
     "Nhà cung cấp nhắn tin đã từ chối yêu cầu này và không có gì thay đổi. Với bot Telegram, hãy kiểm tra trong BotFather rằng bot không bị hạn chế hoặc bị xóa.",
   "connectors.problem.retryUnavailable":
-    "Không thể thử lại tin nhắn lỗi ở đây vì chưa thiết lập xử lý nền. Hãy hỏi người vận hành hệ thống.",
+    "Không thể thử lại tin nhắn lỗi ở đây vì chưa thiết lập xử lý nền. Hãy hỏi quản trị viên hệ thống.",
   "connectors.problem.tokenRejected":
     "Nhà cung cấp đã từ chối token này. Hãy kiểm tra bạn đã sao chép đủ và token chưa bị thu hồi. Với bot Telegram, BotFather cho xem token hiện tại bằng /token.",
   "connectors.problem.botAlreadyConnected":
@@ -14258,13 +14258,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.problem.signupExpired":
     "Không có lượt đăng ký WhatsApp nào đang chờ trong trình duyệt này. Lượt đăng ký kết thúc sau mười phút hoặc khi một số đã được kết nối. Hãy chọn lại Kết nối với Meta.",
   "connectors.problem.zaloDomainSettings":
-    "Bản cài đặt này không lưu cài đặt nên không thể phục vụ tệp xác minh tên miền Zalo. Hãy hỏi người vận hành hệ thống.",
+    "Bản cài đặt này không lưu cài đặt nên không thể phục vụ tệp xác minh tên miền Zalo. Hãy hỏi quản trị viên hệ thống.",
   "connectors.problem.zaloDomainFile":
     "Hiện không đọc được tệp xác minh tên miền Zalo. Hãy thử lại sau một phút.",
   "connectors.botTokenReason":
     "Dịch vụ đã từ chối token của kết nối này: token sai, hết hạn hoặc đã bị thu hồi. Hãy tạo token mới trong dịch vụ, rồi dùng Thay token.",
   "connectors.telegramFailedEvents":
-    "Một số tin nhắn bot này nhận được không lưu được. Xem nguyên nhân trong Tình trạng hệ thống, khắc phục, rồi chọn Thử lại sự kiện lỗi.",
+    "Một số tin nhắn bot này nhận được không lưu được. Chọn Thử lại sự kiện lỗi để lưu lại. Nếu vẫn lỗi, Tình trạng hệ thống liệt kê các lượt chạy nền bị lỗi.",
   "connectors.business.authError":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực, nhập thông tin hiện tại, rồi Thử lại sự kiện lỗi.",
   "deliveryReason.channelNotConnected":
@@ -14272,7 +14272,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deliveryReason.channelNotReader":
     "Bạn không còn đọc tài khoản nhắn tin này, hoặc việc trả lời đã bị tắt. Hãy hỏi quản trị viên, rồi viết lại câu trả lời.",
   "deliveryReason.channelSenderInactive":
-    "Tài khoản của người gửi không còn được gửi tin nhắn. Quản trị viên có thể khôi phục.",
+    "Tài khoản gửi không còn được gửi tin nhắn. Quản trị viên có thể khôi phục.",
   "deliveryReason.channelRetries":
     "Nhà cung cấp nhắn tin không nhận câu trả lời sau nhiều lần thử. Hãy kiểm tra tài khoản trong Cài đặt, mục Tích hợp, rồi gửi lại câu trả lời.",
   "health.code.messaging_token_refused":
@@ -14293,6 +14293,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nhắn của khách hàng trên các tài khoản này có thể chưa vào CRM cho đến khi quản trị viên khắc phục tài khoản.",
   "health.messagingNext":
     "Quản trị viên khắc phục việc này ở dòng của tài khoản trong mục Tài khoản nhắn tin.",
+  "health.messagingFilingNext":
+    "Ở dòng của tài khoản trong mục Tài khoản nhắn tin, chọn Thử lại sự kiện lỗi. Nếu tin nhắn vẫn lỗi, mục Cần xem xét lượt chạy nền bị lỗi trên trang này cho biết công việc bị lỗi.",
   "connectors.telegramNotPolled":
     "Margince chưa đọc tin nhắn của bot này từ {date}. Tin nhắn chờ ở Telegram cho đến khi Margince đọc lại. Liên hệ người vận hành hệ thống để kiểm tra tác vụ nền của Margince có đang chạy.",
   "connectors.telegramFirstPoll":

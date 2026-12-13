@@ -36,4 +36,13 @@ export const FooterIncomplete: Story = { args: { finding: footerFinding } };
 export const MessagingTokenRefused: Story = {
   args: { finding: messagingFinding },
 };
+export const MessagingFilingFailed: Story = {
+  args: {
+    finding: {
+      ...messagingFinding,
+      id: "capture:messaging_filing_failed",
+      code: "messaging_filing_failed",
+    },
+  },
+};
 export const Dark: Story = { globals: { theme: "dark" } };

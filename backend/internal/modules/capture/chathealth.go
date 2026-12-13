@@ -52,14 +52,23 @@ func (h *ChatHealth) scanTargets() []any {
 var chatHealthColumns = `, capture_enabled,
  (SELECT last_delivery_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  (SELECT last_success_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
- coalesce((SELECT last_error_class FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
- CASE WHEN ` + retainedChatWorkSQL + ` THEN 'retained_events' END),
+ CASE WHEN ` + chatErrorNeedsAdminSQL(seatErrorClassSQL) + ` THEN ` + seatErrorClassSQL + `
+ WHEN ` + retainedChatWorkSQL + ` THEN 'retained_events' ELSE ` + seatErrorClassSQL + ` END,
  coalesce((SELECT refused_deliveries FROM capture_sync_state WHERE connection_id = channel_connection.seat_id), 0),
  (SELECT refused_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  (SELECT last_refused_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  coalesce((SELECT failed_media_downloads FROM capture_sync_state WHERE connection_id = channel_connection.seat_id), 0),
  (SELECT failed_media_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  (SELECT last_failed_media_activity_id FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
+
+const seatErrorClassSQL = `(SELECT last_error_class FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
+
+// chatErrorNeedsAdminSQL holds when class names a fault an admin fixes. A
+// limited or unreachable provider is retried by itself. Once the retries end,
+// the work waiting for Retry failed events is the fault to report.
+func chatErrorNeedsAdminSQL(class string) string {
+	return class + ` IS NOT NULL AND ` + class + ` NOT IN ('` + string(classRateLimited) + `', '` + string(classUnreachable) + `')`
+}
 
 // retainedChatWorkSQL reports work of a channel_connection row that failed
 // since its capture last resumed: what Retry failed events replays. A bot's own

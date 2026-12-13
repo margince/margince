@@ -52261,7 +52261,7 @@ components:
         lastPolledAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.' }
         lastUpdateAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent poll that brought an update. }
         pollingStopped: { type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider.' }
-        failedEvents: { type: boolean, readOnly: true, description: 'Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider, and in every answer but `listChannelConnections`.' }
+        failedEvents: { type: boolean, readOnly: true, description: 'Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider. Absent from every answer but `listChannelConnections`.' }
         legalEntityId:
           type: string
           format: uuid

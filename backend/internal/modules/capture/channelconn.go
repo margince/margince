@@ -120,8 +120,8 @@ type ChannelConnection struct {
 	// LegalEntityID is the entity the connection speaks for (storekit.ChannelEntitySQL).
 	LegalEntityID *ids.UUID
 	// FailedEvents reports a Telegram bot's own messages that failed to file
-	// since capture last resumed. Only List reads it.
-	FailedEvents bool
+	// since capture last resumed. Only List reads it; nil elsewhere.
+	FailedEvents *bool
 }
 
 // pollStoppedAfter is four missed ticks of the thirty-second telegram_poll_sweep

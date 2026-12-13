@@ -36072,7 +36072,7 @@ export interface components {
             readonly lastUpdateAt?: string | null;
             /** @description Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider. */
             readonly pollingStopped?: boolean;
-            /** @description Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider, and in every answer but `listChannelConnections`. */
+            /** @description Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider. Absent from every answer but `listChannelConnections`. */
             readonly failedEvents?: boolean;
             /**
              * Format: uuid
