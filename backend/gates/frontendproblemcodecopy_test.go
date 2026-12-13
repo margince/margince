@@ -92,6 +92,7 @@ func TestEveryMessagingAccountsProblemCodeHasClientCopy(t *testing.T) {
 		Roots:   []string{messagingHandlersDir},
 		Subject: func(rel string, _ *ast.File) bool { return path.Dir(rel) == messagingHandlersDir },
 	}.Files(t)
+	defer messagingOutsideAdmin.AssertAllMatched(t)
 	sent, faults := messagingProblemCodes(files, gatekit.PackageStringConstants(t, filepath.FromSlash(messagingHandlersDir)))
 	for _, fault := range faults {
 		t.Error(fault)
@@ -102,9 +103,15 @@ func TestEveryMessagingAccountsProblemCodeHasClientCopy(t *testing.T) {
 		}
 	}
 	for _, code := range sortedKeys(sent) {
-		if _, ok := copied[code]; !ok {
+		if _, ok := copied[code]; ok {
+			continue
+		}
+		for _, sender := range sent[code] {
+			if messagingOutsideAdmin.Waived(t, path.Base(sender)) {
+				continue
+			}
 			t.Errorf("%s answers code %q and %s maps no copy to it, so a German or Vietnamese admin gets "+
-				"no reason at all; add the entry and its en, de and vi messages", sent[code], code, problemCopyOwner)
+				"no reason at all; add the entry and its en, de and vi messages", sender, code, problemCopyOwner)
 		}
 	}
 }
@@ -113,45 +120,34 @@ const messagingHandlersDir = "internal/modules/capture"
 
 // messagingOutsideAdmin names the package's files whose codes reach no
 // Messaging accounts screen, each with why.
-var messagingOutsideAdmin = map[string]string{
+var messagingOutsideAdmin = gatekit.Waive(map[string]string{
 	"webhookgate.go":    "answers the provider's webhook delivery, never an admin",
 	"domainrefusal.go":  "asks the mail capture domain question, which its own dialog words",
 	"senderoverride.go": "answers the mail capture sender decision on the Capture screen",
-}
+})
 
 // messagingAnchorCodes are answered today by the bot and WhatsApp setup
 // handlers; a scan that misses one has lost a file.
 var messagingAnchorCodes = []string{"channel_token_rejected", "channel_provider_rejected", "whatsapp_token_rejected"}
 
-// messagingProblemCodes reads the DetailedError codes of every file outside
-// messagingOutsideAdmin, keyed by code. A builder that takes the code as a
+// messagingProblemCodes reads the DetailedError codes of every file of the
+// package, each with the files that send it. A builder that takes the code as a
 // parameter is read at each call in the package, whichever file calls it.
-func messagingProblemCodes(files []gatekit.ParsedFile, consts map[string]string) (map[string]string, []string) {
+func messagingProblemCodes(files []gatekit.ParsedFile, consts map[string]string) (map[string][]string, []string) {
 	fset := gatekit.SourceFileSet()
 	builders := map[string]int{}
 	for _, parsed := range files {
 		maps.Copy(builders, detailedErrorBuilders(parsed.File))
 	}
-	sent := map[string]string{}
+	sent := map[string][]string{}
 	var faults []string
-	exempt := map[string]bool{}
 	for _, parsed := range files {
-		if _, outside := messagingOutsideAdmin[path.Base(parsed.Path)]; outside {
-			exempt[path.Base(parsed.Path)] = true
-			continue
-		}
 		codes, fileFaults := detailedErrorCodes(fset, parsed.File, consts, builders)
 		for _, fault := range fileFaults {
 			faults = append(faults, parsed.Path+": "+fault)
 		}
 		for _, code := range codes {
-			sent[code] = parsed.Path
-		}
-	}
-	for _, name := range sortedKeys(messagingOutsideAdmin) {
-		if !exempt[name] {
-			faults = append(faults, fmt.Sprintf("%s/%s is named outside the admin's screens, and the package holds "+
-				"no such file; remove the entry", messagingHandlersDir, name))
+			sent[code] = append(sent[code], parsed.Path)
 		}
 	}
 	return sent, faults

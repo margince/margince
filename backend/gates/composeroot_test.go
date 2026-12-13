@@ -112,7 +112,9 @@ const (
 	// Raised by 1 for the settlement pass case that drives the unexported settler on a call request.
 	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
 	// Raised by 2 for the Home deals row cases that drive the unexported rows builder.
-	composeRootTestFiles = 1_957
+	// Raised by 1 for the System health messaging cases, which call the
+	// unexported capture summary.
+	composeRootTestFiles = 1_958
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -290,7 +292,9 @@ const (
 	// Raised by 8 for the sealed settings queueing a replaced credential in the
 	// write that stops naming it.
 	// Raised by 696 for the Home deals read, whose seam and row builder bind private composition readers.
-	composeRootProductionLines = 236_137
+	// Raised by 34 for the System health messaging source, its concern kinds and
+	// the Open Messaging accounts destination.
+	composeRootProductionLines = 236_171
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -389,7 +393,8 @@ const (
 	// Raised by 2 for the deal standing sweep kinds in the attempt-cap check.
 	// Raised by 50 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 67 for the Home deals row cases.
-	composeRootTestLines = 371_283
+	// Raised by 64 for the System health messaging cases.
+	composeRootTestLines = 371_347
 )
 
 // A read under these floors stopped early or read the wrong place, and would
