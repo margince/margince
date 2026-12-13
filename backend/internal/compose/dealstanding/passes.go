@@ -51,8 +51,11 @@ type Passes struct {
 	pool   *pgxpool.Pool
 	stored *dealstatus.StoredStandings
 	open   OpenDeals
-	log    *slog.Logger
-	now    func() time.Time
+	// reviews opens and settles the holder reviews of hidden deal mail. Nil
+	// leaves them alone.
+	reviews *HolderReviews
+	log     *slog.Logger
+	now     func() time.Time
 }
 
 // NewPasses binds the computation to the database.
@@ -67,13 +70,25 @@ func (p *Passes) WithClock(now func() time.Time) *Passes {
 	return &withClock
 }
 
-// Recompute stores the standing of each deal in one transaction.
+// WithHolderReviews makes each recompute also keep the holder reviews of the
+// deals true.
+func (p *Passes) WithHolderReviews(reviews *HolderReviews) *Passes {
+	withReviews := *p
+	withReviews.reviews = reviews
+	return &withReviews
+}
+
+// Recompute stores the standing of each deal in one transaction, and keeps its
+// holder reviews true in the same one.
 func (p *Passes) Recompute(ctx context.Context, dealIDs []ids.UUID) (int, error) {
 	changed := 0
 	err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
 		var err error
 		changed, err = p.stored.RecomputeTx(ctx, tx, dealIDs)
-		return err
+		if err != nil || p.reviews == nil {
+			return err
+		}
+		return p.reviews.ReconcileTx(ctx, tx, dealIDs, p.now())
 	})
 	return changed, err
 }

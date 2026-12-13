@@ -91,6 +91,8 @@ var taskSourceWriters = map[string][]string{
 	"compose/assurancebundletask.go:writeBundleTask":                       {provenance.AssuranceTaskSource},
 	"compose/leadworktasks.go:repliedTaskInput":                            {provenance.LeadRepliedSource},
 	"modules/activities/scheduling_firstmeeting.go:fileFirstMeetingPrepTx": {provenance.FirstMeetingPrepSource},
+	"modules/activities/holderreview.go:holderReviewTaskInput":             {provenance.HolderReviewTaskSource},
+	"modules/activities/holderreview.go:OpenHolderReviewTx":                {provenance.HolderReviewTaskSource},
 	"compose/leadworktasks.go:arrivalTaskInput":                            {provenance.LeadForContactSource},
 	"compose/leadworktasks.go:logTaskOrUnassignedTx":                       {writesForItsCaller},
 	"modules/activities/emailrequesttasks.go:captureEmailRequest":          {provenance.EmailRequestSource},
@@ -137,6 +139,9 @@ var openTaskReadersElsewhere = map[string]string{
 	"modules/activities/dealactions.go:DealActionsBetweenTx":           "Lists tasks that were finished inside a window, never open ones, so the forecast movement can name the work done on a deal. It surfaces no open work.",
 	"modules/activities/systemtaskopen.go:lockOpenSystemTask":          "Finds the record's open task of one source, current or stale, so an arrival keeps or repoints it instead of filing a second. It surfaces no open work.",
 	"modules/activities/duplicatesystemtasks.go:duplicateLeadTaskSQL":  "Duplicate repair compares all open source tasks, current or stale, to preserve one newest task per lead. It returns no worklist rows.",
+
+	"modules/activities/holderreview.go:OpenHolderReviewsOfDealsTx": "Lists the open review tasks of held deal mail, current or not, so the pass that keeps them true can settle the ones nothing calls for. It surfaces no work.",
+	"modules/activities/holderreview.go:HolderReviewCounts":         "Counts the review tasks by state for the metrics page. It lists and assigns no work.",
 
 	"modules/activities/taskanswered.go:answeredTaskSQL":                  "The answered-task rule: completes every existing open task for the sender and addressed contact, including dormant automatic tasks. It creates and surfaces no open work.",
 	"modules/activities/taskansweredbatch.go:CompleteAnsweredTasksTx":     "Pages the same rule over open contact tasks once, to close those stored mail already answered. It creates and surfaces no open work.",

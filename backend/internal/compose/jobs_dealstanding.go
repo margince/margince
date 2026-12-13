@@ -21,6 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealstanding"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -142,7 +143,8 @@ func EnqueueDealStandingBackfill(ctx context.Context, pool *pgxpool.Pool, queue 
 func newDealStandingPasses(pool *pgxpool.Pool, log *slog.Logger) *dealstanding.Passes {
 	store := deals.NewStore(InstallationDB(pool), DealsInstallation())
 	stored := dealstatus.NewStoredStandings(newDealStatusService(pool, time.Now), store, dealstanding.OwnerSeat(IdentityService(pool)))
-	return dealstanding.NewPasses(pool, stored, store, log)
+	reviews := dealstanding.NewHolderReviews(dealstanding.OwnerSeat(IdentityService(pool)), store, store, activities.NewStore(InstallationDB(pool)))
+	return dealstanding.NewPasses(pool, stored, store, log).WithHolderReviews(reviews)
 }
 
 type dealStandingRecomputeWorker struct{ passes *dealstanding.Passes }
