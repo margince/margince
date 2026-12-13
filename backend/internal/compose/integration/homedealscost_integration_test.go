@@ -29,13 +29,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// The ceilings of the new read: the measured count plus two, on the 30-deal
-// fixture (120 statements, 86 round trips). The old read keeps its own pair in
-// worklistcost_integration_test.go. Lower these in the diff that removes a
-// statement or a round trip.
+// The ceilings of the read are the measured count on the 30-deal fixture, so
+// any added statement or round trip fails. Lower them in the diff that removes
+// a statement or a round trip.
 const (
-	homeDealsStatementCeiling = 122
-	homeDealsRoundTripCeiling = 88
+	homeDealsStatementCeiling = 120
+	homeDealsRoundTripCeiling = 86
 )
 
 // homeDealsCost is what one read of GET /home/deals cost.

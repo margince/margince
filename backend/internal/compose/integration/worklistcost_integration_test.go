@@ -7,7 +7,6 @@ package integration
 
 import (
 	"context"
-	"fmt"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -379,61 +378,5 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 	if twoStatements != oneStatements || twoExchanges != oneExchanges {
 		t.Errorf("two deals waited on cost %d statements and %d exchanges, one cost %d and %d",
 			twoStatements, twoExchanges, oneStatements, oneExchanges)
-	}
-}
-
-// GET /home/deals reads the lanes the issue puts into Other work, still one
-// exchange per lane. Measured with no contact on any deal: 83
-// statements and 54 round trips, flat from 2 to 300 deals. The statements are
-// 25 for the deal rows, 58 for the lanes of Other work. A deal row with a named
-// contact adds the consent batch of nine statements in four exchanges. The
-// ceilings are two above the measure. Lower them in the diff that removes statements
-// or exchanges.
-const (
-	homeDealsStatementCeiling = 88
-	homeDealsRoundTripCeiling = 58
-)
-
-// The statements of GET /home/deals grow by at most one per 200 deals, however
-// many deals the reader owns.
-func TestHomeDealsStatementsDoNotGrowWithTheDeals(t *testing.T) {
-	t.Parallel()
-	e := Setup(t)
-	pipeline, stage, _ := DealFixture(t, e)
-	service, trips := meteredAttention(t, e, clocktest.Now(t).UTC())
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, AccountRepPerms)
-	read := func(ctx context.Context) error {
-		_, err := service.HomeDeals(ctx)
-		return err
-	}
-	seeded := 0
-	seed := func(total int) {
-		for ; seeded < total; seeded++ {
-			e.SeedDeal(t, fmt.Sprintf("Deal %d", seeded), pipeline, stage, &e.Rep1)
-		}
-	}
-	// Warm: the first read with deals prepares the statements a read with none skips.
-	seed(2)
-	if err := read(reader); err != nil {
-		t.Fatal(err)
-	}
-	measure := func(total int) (int64, int64) {
-		seed(total)
-		beforeTrips := trips.Load()
-		_, seen := meterRead(reader, t, read)
-		return seen.Statements, trips.Load() - beforeTrips
-	}
-	small, smallTrips := measure(2)
-	mid, _ := measure(30)
-	large, largeTrips := measure(300)
-	t.Logf("home deals statements: 2 deals %d, 30 deals %d, 300 deals %d; round trips %d, %d", small, mid, large, smallTrips, largeTrips)
-	if large-small > 2 {
-		t.Errorf("statements grew from %d to %d between 2 and 300 deals, want at most one per 200 deals", small, large)
-	}
-	if large > homeDealsStatementCeiling {
-		t.Errorf("the read sent %d statements, ceiling %d", large, homeDealsStatementCeiling)
-	}
-	if max(smallTrips, largeTrips) > homeDealsRoundTripCeiling {
-		t.Errorf("the read used %d round trips, ceiling %d", max(smallTrips, largeTrips), homeDealsRoundTripCeiling)
 	}
 }

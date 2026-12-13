@@ -65,7 +65,7 @@ func (h *homeFixture) rowOrder(t *testing.T, out crmcontracts.HomeDeals) []strin
 // assertHomeOrder checks the rows above Waiting against the fixture's runs.
 // The Waiting rows must be the right set. Each one must come before any row
 // that is due later, with undated rows last, then before any with an older
-// event. The issue gives no order among deals with nothing dated.
+// event, with an undated event last. The issue gives no order among deals with nothing dated.
 func (h *homeFixture) assertHomeOrder(t *testing.T, out crmcontracts.HomeDeals, smallFirst, smallAfterActNow []string) {
 	t.Helper()
 	got, want := h.rowOrder(t, out), h.wantOrder(smallFirst, smallAfterActNow)
@@ -79,9 +79,13 @@ func (h *homeFixture) assertHomeOrder(t *testing.T, out crmcontracts.HomeDeals, 
 		if (a.Due == nil && b.Due != nil) || (a.Due != nil && b.Due != nil && a.Due.At.After(b.Due.At)) {
 			t.Errorf("%s comes before %s, which is due sooner", got[i-1], got[i])
 		}
-		if (a.Due == nil) == (b.Due == nil) && (a.Due == nil || a.Due.At.Equal(b.Due.At)) &&
-			a.Source.At != nil && b.Source.At != nil && a.Source.At.Before(*b.Source.At) {
-			t.Errorf("%s comes before %s, whose event is newer", got[i-1], got[i])
+		if (a.Due == nil) == (b.Due == nil) && (a.Due == nil || a.Due.At.Equal(b.Due.At)) {
+			if a.Source.At != nil && b.Source.At != nil && a.Source.At.Before(*b.Source.At) {
+				t.Errorf("%s comes before %s, whose event is newer", got[i-1], got[i])
+			}
+			if a.Source.At == nil && b.Source.At != nil {
+				t.Errorf("%s has no event date and comes before %s, which has one", got[i-1], got[i])
+			}
 		}
 	}
 }
