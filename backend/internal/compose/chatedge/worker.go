@@ -223,8 +223,8 @@ func (d *Decoded) needsName() bool {
 
 // change applies an edit or a revoke to the message it names, through
 // capture.ChangeChatMessage. The stored item is the message's original when the
-// edit lands. A change whose original is stored but not yet filed fails the
-// job, so River retries it after the original.
+// edit lands. A change whose original has not landed fails the job, so River
+// retries it after the original.
 func (w *Worker[T]) change(ctx context.Context, connection, rawID ids.UUID, decoded Decoded) error {
 	sink, ok := w.Sink.(capture.ChatSink)
 	if !ok {
@@ -239,14 +239,14 @@ func (w *Worker[T]) change(ctx context.Context, connection, rawID ids.UUID, deco
 			return fmt.Errorf("%s: changing a message: %w", w.Name, err)
 		}
 		if outcome == connector.ChatChangeNotFiled {
-			// An original never stored, such as one sent before the account was
-			// connected, will never be filed, so its change is discarded.
-			kept, err := link.StoresOriginalTx(actorCtx, tx, binding.Provider, decoded.OriginalSourceID)
-			if err != nil {
-				return err
-			}
-			if !kept {
-				return capture.ErrDiscardOriginal
+			if link.ResumedAt != nil {
+				kept, err := link.StoresOriginalTx(actorCtx, tx, binding.Provider, decoded.OriginalSourceID)
+				if err != nil {
+					return err
+				}
+				if !kept {
+					return capture.ErrDiscardOriginal
+				}
 			}
 			return fmt.Errorf("%s: the message this change is about has not been filed yet", w.Name)
 		}
