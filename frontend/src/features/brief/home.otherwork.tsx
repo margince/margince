@@ -2,31 +2,24 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Flag } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { useToast } from "../../design-system/toast";
-import { activityDay, formatActivityWhen } from "../../format/activitywhen";
-import { calendarDay } from "../../format/calendarday";
-import { formatDueCompact, formatNumber } from "../../format/format";
+import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import type { Locale } from "../../i18n";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { approvalHref } from "../../lib/approvalhref";
+import { useCompanyZone } from "../../lib/companyzone";
 import { navigate } from "../../lib/router";
-import { calendarSnooze } from "../../lib/snoozetime";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
-import { useMarkRowsDone } from "../../lib/worklistdone";
+import { whenText } from "../../lib/worklistcopyreasons";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
-import {
-  useClearDisposition,
-  useSetDisposition,
-} from "../../lib/worklistwrites";
+import { usePutDown } from "../worklist/worklist.dispositions";
 import { useSectionView } from "./home.currency";
 import { HomeRow } from "./home.row";
 
@@ -43,125 +36,89 @@ const KIND_WORD: Partial<Record<WorklistItem["source"], MessageKey>> = {
 const kindOf = (item: WorklistItem): MessageKey =>
   KIND_WORD[item.source] ?? "home.kind.other";
 
-/** One snooze lasts a working day, as the Worklist's own default does. */
-const SNOOZE_DAYS = 1;
-
 /** Dismiss is the Worklist's "not mine": it leaves this list and no other. */
 const DISMISS = "not_mine";
 
-type Effect = "dismiss" | "snooze" | "complete";
-
-const RECEIPT: Record<Effect, MessageKey> = {
-  dismiss: "home.receipt.dismissed",
-  snooze: "home.receipt.snoozed",
-  complete: "home.receipt.completed",
-};
-
 /**
- * The five things a row of Other work can do, each with its own result. Open
- * and Review leave the row where it is: one opens the item, the other opens the
- * decision. Dismiss, snooze and complete are the Worklist's own writes, and
- * each says what it did, with Undo. Only complete finishes the item.
+ * When the row comes due, in the Worklist's own words for its kind of time.
  */
-function useEffects(item: WorklistItem, onGone: (gone: boolean) => void) {
-  const t = useT();
-  const zone = useViewerZone();
-  const toast = useToast();
-  const set = useSetDisposition();
-  const clear = useClearDisposition();
-  const done = useMarkRowsDone();
-  const title = itemTitle(item, t, useLocale().locale);
-  const receipt = (effect: Effect, undo: () => void) => {
-    onGone(true);
-    toast.show(t(RECEIPT[effect], { title }), {
-      action: { kind: "undo", label: t("home.receipt.undo"), onAct: undo },
-    });
-  };
-  const failed = () => {
-    onGone(false);
-    toast.show(t("home.receipt.failed"), { tone: "danger" });
-  };
-  const back = () => {
-    onGone(false);
-    clear.mutate({ activityId: item.id, scope: "mine" }, { onError: failed });
-  };
-  const write = (effect: "dismiss" | "snooze") =>
-    set.mutate(
-      {
-        activityId: item.id,
-        source: item.source,
-        disposition: effect === "dismiss" ? DISMISS : "snooze",
-        ...(effect === "snooze"
-          ? {
-              reopenOn: "time" as const,
-              ...calendarSnooze(Date.now(), SNOOZE_DAYS, zone),
-            }
-          : {}),
-      },
-      { onSuccess: () => receipt(effect, back), onError: failed },
-    );
-  const row = { source: item.source, row_id: item.id };
-  return {
-    dismiss: () => write("dismiss"),
-    snooze: () => write("snooze"),
-    complete: () =>
-      done.mutate(
-        { rows: [row] },
-        {
-          onSuccess: () =>
-            receipt("complete", () => {
-              onGone(false);
-              done.mutate({ rows: [row], reopen: true }, { onError: failed });
-            }),
-          onError: failed,
-        },
-      ),
-    pending: set.isPending || done.isPending,
-  };
-}
-
-function OtherRow({
-  item,
-  gone,
-  onGone,
-  onOpen,
-}: Readonly<{
-  item: WorklistItem;
-  gone: boolean;
-  onGone: (gone: boolean) => void;
-  onOpen: (item: WorklistItem) => void;
-}>) {
+function useWhen(): (item: WorklistItem, now: number) => string | undefined {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const companyZone = useCompanyZone();
+  return (item, now) =>
+    whenText(item, t, locale, zone, companyZone, new Date(now)) ?? undefined;
+}
+
+/**
+ * The five things a row of Other work can do. Open and Review leave the row
+ * where it is: one opens the item, the other opens the decision. Done, Snooze
+ * and Dismiss are the Worklist's own write (usePutDown), so Home shares its
+ * one-write-at-a-time lock, its refusal texts, its receipts with Undo and its
+ * Done for each source. The write takes the row off Home's cached read.
+ */
+function OtherRow({
+  item,
+  onOpen,
+  onHold,
+}: Readonly<{
+  item: WorklistItem;
+  onOpen: (item: WorklistItem) => void;
+  /** Keeps this row mounted while its write is out, so its receipt can show. */
+  onHold: (item: WorklistItem, held: boolean) => void;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
   const now = useNow(60_000);
-  const effects = useEffects(item, onGone);
-  if (gone) return null;
-  const offered = item.dispositions ?? [];
+  const write = usePutDown(item);
+  const due = useWhen()(item, now);
+  const title = itemTitle(item, t, locale);
+  const { offered, put, writing } = write;
+  const busy = writing !== undefined;
+  // Released when the write answers, so only its flip to idle counts.
+  const latest = useRef({ item, onHold });
+  latest.current = { item, onHold };
+  useEffect(() => {
+    if (!busy) latest.current.onHold(latest.current.item, false);
+  }, [busy]);
+  const press = (...args: Parameters<typeof put>) => {
+    onHold(item, true);
+    put(...args);
+  };
+  const named = (verb: string) => t("home.row.verbFor", { verb, title });
   const decides = item.source === "approval" && item.actions.includes("decide");
   const completes = item.source === "task" && offered.includes("handled");
-  const due = dueText(item, locale, zone, now);
   const action = decides ? (
-    <AppLink className="btn btn-primary" href={approvalHref(item.id)}>
+    <AppLink
+      className="btn btn-primary"
+      href={approvalHref(item.id)}
+      aria-label={named(t("home.other.review"))}
+    >
       {t("home.other.review")}
     </AppLink>
   ) : completes ? (
     <Button
       variant="primary"
-      pending={effects.pending}
-      onClick={effects.complete}
+      pending={writing?.disposition === "handled"}
+      aria-label={named(t("home.other.done"))}
+      onClick={() => press("handled")}
     >
       {t("home.other.done")}
     </Button>
   ) : (
-    <Button variant="primary" onClick={() => onOpen(item)}>
+    <Button
+      variant="primary"
+      aria-label={named(t("home.other.open"))}
+      onClick={() => onOpen(item)}
+    >
       {t("home.other.open")}
     </Button>
   );
   return (
     <HomeRow
       mark="other"
-      title={itemTitle(item, t, locale)}
+      title={title}
       onTitle={() => onOpen(item)}
       context={t(kindOf(item))}
       sentence={item.detail ?? item.why?.text}
@@ -174,8 +131,9 @@ function OtherRow({
             <button
               type="button"
               className="link-button"
-              disabled={effects.pending}
-              onClick={effects.snooze}
+              disabled={busy}
+              aria-label={named(t("home.other.snooze"))}
+              onClick={() => press("snooze")}
             >
               {t("home.other.snooze")}
             </button>
@@ -184,8 +142,9 @@ function OtherRow({
             <button
               type="button"
               className="link-button"
-              disabled={effects.pending}
-              onClick={effects.dismiss}
+              disabled={busy}
+              aria-label={named(t("home.other.dismiss"))}
+              onClick={() => press(DISMISS)}
             >
               {t("home.other.dismiss")}
             </button>
@@ -197,49 +156,32 @@ function OtherRow({
 }
 
 /**
- * Items due by the end of today, or with no date at all, are rows. The server
- * sorts each item into a due group in the installation's zone; a row that
- * arrives without one falls back to the reader's own calendar day.
+ * Items due today or earlier, or with no date at all, are rows: the server's
+ * `due_group` decides, the same one that counts them. Anything else is later.
  */
-function dueToday(
-  item: WorklistItem,
-  now: number,
-  locale: Locale,
-  zone: string,
-): boolean {
-  if (item.due_group) {
-    return item.due_group === "overdue" || item.due_group === "today";
-  }
+function dueToday(item: WorklistItem): boolean {
   if (!item.due_at) return true;
-  const day = activityDay(
-    item.due_at,
-    item.occurred_precision,
-    locale,
-    zone,
-    (at, _locale, read) => calendarDay(new Date(at), read),
-  );
-  return day <= calendarDay(new Date(now), zone);
+  return item.due_group === "overdue" || item.due_group === "today";
 }
 
-/** When the row comes due, drawn by the formatter for its kind of time. */
-function dueText(
-  item: WorklistItem,
-  locale: Locale,
-  zone: string,
-  now: number,
-): string | undefined {
-  if (!item.due_at) return undefined;
-  if (item.source !== "meeting") {
-    return formatDueCompact(
-      item.due_at,
-      item.due_has_time,
-      locale,
-      zone,
-      undefined,
-      new Date(now),
-    );
+const rowKey = (item: WorklistItem) => `${item.source}:${item.id}`;
+
+/**
+ * The rows, and with them those whose write is still out and which the read no
+ * longer lists. A row whose write has not answered stays mounted, because the
+ * receipt and the Undo belong to the press that is still waiting.
+ */
+function withHeld(
+  rows: readonly WorklistItem[],
+  held: ReadonlyMap<string, Readonly<{ item: WorklistItem; at: number }>>,
+): WorklistItem[] {
+  const shown = [...rows];
+  const here = new Set(rows.map(rowKey));
+  for (const [key, { item, at }] of held) {
+    if (!here.has(key))
+      shown.splice(Math.min(Math.max(at, 0), shown.length), 0, item);
   }
-  return formatActivityWhen(item.due_at, item.occurred_precision, locale, zone);
+  return shown;
 }
 
 /** The row that comes due first. */
@@ -257,7 +199,9 @@ function earliest(items: readonly WorklistItem[]): WorklistItem | undefined {
 /**
  * Other work: tasks, decisions and meetings that belong to no open deal. Those
  * due today are rows, later ones fold into one line, and system problems are
- * one line that opens the Worklist on its System view.
+ * one line that opens the Worklist on its System view. A row the reader acts on
+ * leaves Home's cached read, counts included, and returns with the next read
+ * if the server still lists it.
  */
 export function OtherWorkSection({
   items,
@@ -275,18 +219,24 @@ export function OtherWorkSection({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const zone = useViewerZone();
   const now = useNow(60_000);
-  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
-  const today = items.filter((item) => dueToday(item, now, locale, zone));
-  const later = items.filter((item) => !dueToday(item, now, locale, zone));
+  const when = useWhen();
+  const [held, setHeld] = useState<
+    ReadonlyMap<string, Readonly<{ item: WorklistItem; at: number }>>
+  >(new Map());
+  const today = items.filter(dueToday);
+  const rows = withHeld(today, held);
+  const later = items.filter((item) => !dueToday(item));
   const next = earliest(later);
   const view = useSectionView(section, today.length, read);
-  const mark = (id: string) => (away: boolean) =>
-    setGone((was) => {
-      const next = new Set(was);
-      if (away) next.add(id);
-      else next.delete(id);
+  const hold = (item: WorklistItem, on: boolean) =>
+    setHeld((was) => {
+      const key = rowKey(item);
+      if (on === was.has(key)) return was;
+      const next = new Map(was);
+      if (on)
+        next.set(key, { item, at: today.findIndex((i) => rowKey(i) === key) });
+      else next.delete(key);
       return next;
     });
   return (
@@ -306,13 +256,12 @@ export function OtherWorkSection({
         loadingLabel={t("home.other.title")}
         detail={view.detail}
       >
-        {today.map((item) => (
+        {rows.map((item) => (
           <OtherRow
-            key={`${item.source}:${item.id}`}
+            key={rowKey(item)}
             item={item}
-            gone={gone.has(item.id)}
-            onGone={mark(item.id)}
             onOpen={onOpen}
+            onHold={hold}
           />
         ))}
       </SurfaceState>
@@ -320,7 +269,7 @@ export function OtherWorkSection({
         <p className="home-foot">
           {plural("home.other.later", later.length, {
             count: formatNumber(later.length, locale),
-            when: dueText(next, locale, zone, now) ?? "",
+            when: when(next, now) ?? "",
           })}
         </p>
       )}

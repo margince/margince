@@ -109,7 +109,11 @@ export function HomeRow({
     <span className="home-row-title">{title}</span>
   );
   return (
-    <PanelRow record className={quiet ? "home-row home-row-quiet" : "home-row"}>
+    <PanelRow
+      record
+      label={title}
+      className={quiet ? "home-row home-row-quiet" : "home-row"}
+    >
       <i className="home-row-mark" data-mark={mark} aria-hidden="true" />
       <div className="home-row-body">
         <div className="home-row-line">

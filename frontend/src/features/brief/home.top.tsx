@@ -5,8 +5,9 @@ import { ListChecks } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
-import { useJumpTo } from "../../design-system/jumpbar";
+import { usePrefersReducedMotion } from "../../design-system/motion";
 import {
+  formatDateTime,
   formatDayLong,
   formatNumber,
   formatTimeOfDay,
@@ -27,8 +28,27 @@ import { everySourceAnswered, sentenceCounts } from "./home.model";
 export const HOME_DEALS_ID = "home-deals";
 export const HOME_OTHER_ID = "home-other";
 
+/**
+ * A count scrolls to its section and moves focus to the section's heading, which
+ * has a name and shows where focus landed.
+ */
+function useJumpToHeading(): (id: string) => void {
+  const reduced = usePrefersReducedMotion();
+  return (id) => {
+    const section = document.getElementById(id);
+    if (!section) return;
+    section.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
+    section
+      .querySelector<HTMLElement>(".panel-title")
+      ?.focus({ preventScroll: true });
+  };
+}
+
 function Jump({ to, children }: Readonly<{ to: string; children: ReactNode }>) {
-  const jump = useJumpTo();
+  const jump = useJumpToHeading();
   return (
     <button type="button" className="home-count-jump" onClick={() => jump(to)}>
       {children}
@@ -57,7 +77,14 @@ function suggestedCall(
  * need the reader, other things due today) and suggestions are counted apart,
  * and a section that could not be read never turns into "all clear".
  */
-export function CountSentence({ data }: Readonly<{ data: HomeDeals }>) {
+export function CountSentence({
+  data,
+  staleAsOf,
+}: Readonly<{
+  data: HomeDeals;
+  /** When the counts were last read, once a refresh has failed. */
+  staleAsOf?: string;
+}>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -86,15 +113,16 @@ export function CountSentence({ data }: Readonly<{ data: HomeDeals }>) {
   );
   const rest = suggested > 0 ? suggestedCall(data.deals, t) : undefined;
   const none = parts.length === 0;
+  const stale = staleAsOf !== undefined;
   return (
     <>
       {none ? (
         t(
-          suggested > 0
-            ? "home.sentence.nothingDue"
-            : everySourceAnswered(data.sections)
-              ? "home.sentence.allClear"
-              : "home.sentence.unread",
+          stale || !everySourceAnswered(data.sections)
+            ? "home.sentence.unread"
+            : suggested > 0
+              ? "home.sentence.nothingDue"
+              : "home.sentence.allClear",
         )
       ) : (
         <>
@@ -117,6 +145,7 @@ export function CountSentence({ data }: Readonly<{ data: HomeDeals }>) {
             })}
           </Jump>
         ))}
+      {stale && <span> {t("state.staleAsOf", { when: staleAsOf })}</span>}
     </>
   );
 }
@@ -129,10 +158,13 @@ export function HomeTop({
   data,
   firstName,
   dials,
+  refreshFailedSince,
 }: Readonly<{
   data: HomeDeals | undefined;
   firstName: string | null;
   dials: ReactNode;
+  /** When the counts shown were read, once a later refresh has failed. */
+  refreshFailedSince?: number;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -142,7 +174,11 @@ export function HomeTop({
   const at = new Date(now);
   const prepared = data?.brief_generated_at;
   const fresh = data?.counts.new_since_brief ?? 0;
-  const total = data?.counts.work_through ?? 0;
+  const total = data ? sentenceCounts(data.counts).total : 0;
+  const staleAsOf =
+    data && refreshFailedSince !== undefined
+      ? formatDateTime(new Date(refreshFailedSince).toISOString(), locale, zone)
+      : undefined;
   return (
     <header className="home-top">
       <div>
@@ -168,7 +204,7 @@ export function HomeTop({
             id="brief-today"
             elementtiming={HOME_DAY_TIMING}
           >
-            <CountSentence data={data} />
+            <CountSentence data={data} staleAsOf={staleAsOf} />
           </p>
         )}
       </div>

@@ -120,6 +120,7 @@ function DealRow({
       row.action.kind === "open_task" && row.action.task_id ? (
         <Button
           variant="primary"
+          aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
           onClick={() => {
             onOpen(row.id);
             if (row.action?.task_id) onOpenTask(row.action.task_id);
@@ -132,6 +133,7 @@ function DealRow({
         <AppLink
           className="btn btn-primary"
           href={dealHref(row)}
+          aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
           onClick={() => onOpen(row.id)}
         >
           <ActionIcon kind={row.action.kind} />
@@ -175,21 +177,12 @@ function headerMeta(
         count: formatNumber(header.open_deals, locale),
         total,
       });
-  const unpriced = unpricedDeals(header);
+  const unpriced = header.unpriced_deals;
   return unpriced > 0
     ? `${meta} · ${plural("home.deals.unpriced", unpriced, {
         count: formatNumber(unpriced, locale),
       })}`
     : meta;
-}
-
-/**
- * Deals whose amount is visible but has no rate into the base currency. The
- * field arrives with the contract's next revision and is absent before it.
- */
-function unpricedDeals(header: HomeDeals["header"]): number {
-  const { unpriced_deals } = header as { unpriced_deals?: number };
-  return unpriced_deals ?? 0;
 }
 
 /**

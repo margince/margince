@@ -70,8 +70,17 @@
   min-width: 0;
 }
 
-.home-section:focus {
-  outline: none;
+/* A jump lands on the section's heading, so the landing shows. */
+.home-section .panel-title:focus {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.home-count-jump:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
 }
 
 /* The deal bar: one segment per deal, sized by amount, coloured by state. */

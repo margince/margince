@@ -8,9 +8,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../api/schema";
 import { taskRow } from "../testing/brief.fixtures";
-import { homeDayOptions } from "./worklistday";
+import { homeDeals } from "../testing/home.fixtures";
+import { type HomeDeals, homeDealsKeyFor } from "./homedeals";
 import { MAX_DONE_ROWS, useMarkRowsDone } from "./worklistdone";
 
 afterEach(() => {
@@ -84,19 +84,12 @@ describe("Done on a Home row", () => {
     const client = new QueryClient({
       defaultOptions: { mutations: { retry: false } },
     });
-    const key = homeDayOptions().queryKey;
+    const key = homeDealsKeyFor("seat-a");
     const item = (id: string) => ({
       ...taskRow(id, "Deal"),
       source: "deal_at_risk" as const,
     });
-    client.setQueryData(key, {
-      pages: [
-        {
-          queue: [item("row-1"), item("row-2")],
-        } as components["schemas"]["Worklist"],
-      ],
-      pageParams: [undefined],
-    });
+    client.setQueryData(key, homeDeals([], [item("row-1"), item("row-2")]));
     const answer: { release: () => void } = { release: () => {} };
     vi.stubGlobal(
       "fetch",
@@ -113,10 +106,9 @@ describe("Done on a Home row", () => {
       ),
     });
     const ids = () =>
-      (
-        client.getQueryData<{ pages: { queue: { id: string }[] }[] }>(key)
-          ?.pages[0]?.queue ?? []
-      ).map((row) => row.id);
+      (client.getQueryData<HomeDeals>(key)?.other_work ?? []).map(
+        (row) => row.id,
+      );
     let sent: Promise<void> = Promise.resolve();
     act(() => {
       sent = result.current.mutateAsync({

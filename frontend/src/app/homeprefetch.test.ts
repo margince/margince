@@ -10,6 +10,8 @@ import { createQueryClient, liveOnMount } from "./queryclient";
 
 afterEach(() => vi.restoreAllMocks());
 
+const SEAT = "seat-a";
+
 const homeAnswer = {
   as_of: "2026-11-01T08:00:00Z",
   deals: [],
@@ -20,7 +22,7 @@ const homeAnswer = {
 function dealsQuery(client: ReturnType<typeof createQueryClient>) {
   const query = client
     .getQueryCache()
-    .find({ queryKey: homeDealsOptions().queryKey, exact: true });
+    .find({ queryKey: homeDealsOptions(SEAT).queryKey, exact: true });
   if (!query) throw new Error("the home read is not in the cache");
   return query;
 }
@@ -40,7 +42,7 @@ const pathsOf = (fetched: ReturnType<typeof answering>) =>
 it("reads only the one home read, and lets Home's mount use its answer", async () => {
   const fetched = answering();
   const client = createQueryClient();
-  prefetchHome(client, new Map());
+  prefetchHome(client, new Map(), SEAT);
   await vi.waitFor(() => expect(dealsQuery(client).state.data).toBeDefined());
   expect(pathsOf(fetched).every((path) => path.endsWith("/home/deals"))).toBe(
     true,
@@ -50,7 +52,7 @@ it("reads only the one home read, and lets Home's mount use its answer", async (
 
 it("prefetches nothing for the weekly view", () => {
   const fetched = vi.spyOn(globalThis, "fetch");
-  prefetchHome(createQueryClient(), new Map([["view", "weekly"]]));
+  prefetchHome(createQueryClient(), new Map([["view", "weekly"]]), SEAT);
   expect(fetched).not.toHaveBeenCalled();
 });
 
@@ -77,7 +79,7 @@ function stubHangingRead(): () => AbortSignal | undefined {
 
 it("aborts the read when the reader leaves before Home renders", async () => {
   const read = stubHangingRead();
-  const leave = prefetchHome(createQueryClient(), new Map());
+  const leave = prefetchHome(createQueryClient(), new Map(), SEAT);
   await vi.waitFor(() => expect(read()).toBeDefined());
 
   leave();
@@ -87,9 +89,9 @@ it("aborts the read when the reader leaves before Home renders", async () => {
 it("leaves the read running when Home already watches it", async () => {
   const read = stubHangingRead();
   const client = createQueryClient();
-  const leave = prefetchHome(client, new Map());
+  const leave = prefetchHome(client, new Map(), SEAT);
   await vi.waitFor(() => expect(read()).toBeDefined());
-  const home = new QueryObserver(client, homeDealsOptions()).subscribe(
+  const home = new QueryObserver(client, homeDealsOptions(SEAT)).subscribe(
     () => undefined,
   );
 
@@ -101,9 +103,19 @@ it("leaves the read running when Home already watches it", async () => {
 it("lets go of the read once it answers", async () => {
   answering();
   const client = createQueryClient();
-  prefetchHome(client, new Map());
+  prefetchHome(client, new Map(), SEAT);
   await vi.waitFor(() => expect(dealsQuery(client).state.data).toBeDefined());
   await vi.waitFor(() =>
     expect(dealsQuery(client).getObserversCount()).toBe(0),
   );
+});
+
+it("keeps one seat's prefetched read out of the next seat's key", async () => {
+  answering();
+  const client = createQueryClient();
+  prefetchHome(client, new Map(), SEAT);
+  await vi.waitFor(() => expect(dealsQuery(client).state.data).toBeDefined());
+  expect(
+    client.getQueryData(homeDealsOptions("seat-b").queryKey),
+  ).toBeUndefined();
 });

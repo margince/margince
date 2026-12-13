@@ -55,6 +55,7 @@ export function homeDeals(
       amount_total_minor: deals.length * 1_200_000,
       currency: "EUR",
       masked_amounts_left_out: false,
+      unpriced_deals: 0,
     },
     counts: {
       deals_need_you: needYou,

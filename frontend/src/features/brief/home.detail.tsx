@@ -31,6 +31,7 @@ export function HomeDealDetail({
   const words = { t, locale, zone, now };
   const source = sourceText(row, words);
   const due = dueText(row, words);
+  const notes = colleagueNotes(row, words);
   const cited = row.source.ref
     ? subjectHref({ subject: row.source.ref })
     : undefined;
@@ -63,9 +64,14 @@ export function HomeDealDetail({
               </dd>
             </>
           )}
-          {colleagueNotes(row, words).map((note) => (
-            <dd key={note.text}>{note.text}</dd>
-          ))}
+          {notes.length > 0 && (
+            <>
+              <dt>{t("home.detail.colleagues")}</dt>
+              {notes.map((note) => (
+                <dd key={note.text}>{note.text}</dd>
+              ))}
+            </>
+          )}
           <dt>{t("home.detail.madeBy")}</dt>
           <dd>
             {t(

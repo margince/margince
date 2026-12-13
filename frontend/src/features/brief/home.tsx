@@ -75,13 +75,20 @@ export function HomeScreen({
   };
   return (
     <div className="home arrive-stack">
-      <HomeTop data={data} firstName={firstName} dials={dials} />
+      <HomeTop
+        data={data}
+        firstName={firstName}
+        dials={dials}
+        refreshFailedSince={
+          query.isRefetchError ? query.dataUpdatedAt : undefined
+        }
+      />
       <div className="home-cols">
         <div className="home-main">
-          <div id={HOME_DEALS_ID} tabIndex={-1} className="home-section">
+          <div id={HOME_DEALS_ID} className="home-section">
             <DealsSection data={data} read={read} onOpenTask={onOpenTask} />
           </div>
-          <div id={HOME_OTHER_ID} tabIndex={-1} className="home-section">
+          <div id={HOME_OTHER_ID} className="home-section">
             <OtherWorkSection
               items={data?.other_work ?? []}
               systemIssues={data?.counts.system_issues ?? 0}

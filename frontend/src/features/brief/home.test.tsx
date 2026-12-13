@@ -6,8 +6,9 @@ import { readFileSync } from "node:fs";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
-import type { HomeDealRow } from "../../lib/homedeals";
+import { type HomeDealRow, homeDealsKey } from "../../lib/homedeals";
 import { meetingRow } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
@@ -23,6 +24,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
   window.location.hash = "";
 });
+
+const renderHome = () =>
+  render(
+    <ToastProvider>
+      <BriefScreen />
+      <ToastRegion />
+    </ToastProvider>,
+  );
 
 function answer(body: ReturnType<typeof homeDeals>) {
   return stubApi({ "GET /home/deals": () => jsonResponse(body) });
@@ -47,7 +56,7 @@ it("counts deals and other work in one sentence that adds up", async () => {
       [taskRow("t1", "One"), taskRow("t2", "Two")],
     ),
   );
-  render(<BriefScreen />);
+  renderHome();
   const line = await sentence();
   expect(line.textContent).toContain("3 deals need you and 2 other things.");
   expect(
@@ -57,7 +66,7 @@ it("counts deals and other work in one sentence that adds up", async () => {
 
 it("names a suggested call apart from what is due", async () => {
   answer(homeDeals([dealRow("s", "suggested")]));
-  render(<BriefScreen />);
+  renderHome();
   const line = await sentence();
   expect(line.textContent).toContain(en["home.sentence.nothingDue"]);
   expect(line.textContent).not.toContain(en["home.sentence.allClear"]);
@@ -74,7 +83,7 @@ it("never says all clear when a source could not be read", async () => {
       },
     }),
   );
-  render(<BriefScreen />);
+  renderHome();
   const line = await sentence();
   expect(line.textContent).toContain(en["home.sentence.unread"]);
   expect(line.textContent).not.toContain(en["home.sentence.allClear"]);
@@ -82,7 +91,7 @@ it("never says all clear when a source could not be read", async () => {
 
 it("says all clear only when every source answered", async () => {
   answer(homeDeals());
-  render(<BriefScreen />);
+  renderHome();
   expect((await sentence()).textContent).toContain(
     en["home.sentence.allClear"],
   );
@@ -97,7 +106,7 @@ it("filters the list to one state, and the pill count matches the rows", async (
       dealRow("r2", "review", { rank: 3 }),
     ]),
   );
-  render(<BriefScreen />);
+  renderHome();
   await screen.findByText("Deal a");
   const pill = await screen.findByRole("button", {
     name: new RegExp(`^${en["home.state.review"]}.*2`),
@@ -111,7 +120,7 @@ it("filters the list to one state, and the pill count matches the rows", async (
 it("opens the existing Worklist drawer from the one button", async () => {
   const user = userEvent.setup();
   answer(homeDeals([dealRow("a", "act_now")]));
-  render(<BriefScreen />);
+  renderHome();
   await user.click(
     await screen.findByRole("button", { name: "Work through 1" }),
   );
@@ -139,7 +148,7 @@ it("keeps a call out of reach when the permission could not be checked", async (
       }),
     ]),
   );
-  render(<BriefScreen />);
+  renderHome();
   expect(await screen.findByText(en["home.held.consentUnread"])).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Call/ })).toBeNull();
 });
@@ -165,12 +174,82 @@ it("keeps the call and notes it when no consent is recorded", async () => {
       }),
     ]),
   );
-  render(<BriefScreen />);
+  renderHome();
   expect(await screen.findByText(en["home.held.noConsent"])).toBeTruthy();
   expect(screen.getByText(/Call Ruth/)).toBeTruthy();
 });
 
-it("dismisses an other-work row with its own receipt and an Undo", async () => {
+const dismissable = (id: string, title: string) => ({
+  ...taskRow(id, title),
+  actions: ["complete", "snooze", "dismiss", "open"] as const,
+  dispositions: ["handled", "snooze", "not_mine"] as const,
+});
+
+it("dismisses an other-work row with the Worklist's receipt and an Undo", async () => {
+  const user = userEvent.setup();
+  let listed = true;
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals(
+          [],
+          listed ? [dismissable("t1", "Send the contract") as never] : [],
+        ),
+      ),
+    "PUT /activities/t1/disposition": () => {
+      listed = false;
+      return jsonResponse({});
+    },
+  });
+  renderHome();
+  await screen.findByText("Send the contract");
+  await user.click(
+    await screen.findByRole("button", {
+      name: `${en["home.other.dismiss"]}: Send the contract`,
+    }),
+  );
+  const put = await waitFor(() => {
+    const found = calls.find(
+      (call) => call.path === "/activities/t1/disposition",
+    );
+    if (!found) throw new Error("no write yet");
+    return found;
+  });
+  expect(put.body).toMatchObject({ disposition: "not_mine" });
+  expect(
+    await screen.findByText(en["worklist.disposition.done.not_mine"]),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: en["worklist.disposition.undo"] }),
+  ).toBeTruthy();
+  await waitFor(() =>
+    expect(screen.queryByText("Send the contract")).toBeNull(),
+  );
+});
+
+it("says so, and shows the row again, when the write is refused", async () => {
+  const user = userEvent.setup();
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([], [dismissable("t1", "Send the contract") as never]),
+      ),
+    "PUT /activities/t1/disposition": () =>
+      jsonResponse({ code: "internal", detail: "no" }, 500),
+  });
+  renderHome();
+  await user.click(
+    await screen.findByRole("button", {
+      name: `${en["home.other.dismiss"]}: Send the contract`,
+    }),
+  );
+  expect(
+    await screen.findByText(en["worklist.disposition.failed"]),
+  ).toBeTruthy();
+  expect(await screen.findByText("Send the contract")).toBeTruthy();
+});
+
+it("takes away only the row of that source when two lanes share an id", async () => {
   const user = userEvent.setup();
   const calls = stubApi({
     "GET /home/deals": () =>
@@ -178,33 +257,27 @@ it("dismisses an other-work row with its own receipt and an Undo", async () => {
         homeDeals(
           [],
           [
+            dismissable("x1", "The task") as never,
             {
-              ...taskRow("t1", "Send the contract"),
-              actions: ["complete", "snooze", "dismiss", "open"],
-              dispositions: ["handled", "snooze", "not_mine"],
+              ...taskRow("x1", "The meeting"),
+              source: "meeting",
+              actions: ["open"],
             },
           ],
         ),
       ),
-    "PUT /activities/t1/disposition": () => jsonResponse({}),
+    "PUT /activities/x1/disposition": () => jsonResponse({}),
   });
-  render(<BriefScreen />);
-  await screen.findByText("Send the contract");
+  renderHome();
   await user.click(
     await screen.findByRole("button", {
-      name: new RegExp(en["home.other.dismiss"]),
+      name: `${en["home.other.dismiss"]}: The task`,
     }),
   );
   await waitFor(() =>
-    expect(
-      calls.some((call) => call.path === "/activities/t1/disposition"),
-    ).toBe(true),
+    expect(calls.some((call) => call.method === "PUT")).toBe(true),
   );
-  const put = calls.find((call) => call.path === "/activities/t1/disposition");
-  expect(put?.body).toMatchObject({ disposition: "not_mine" });
-  await waitFor(() =>
-    expect(screen.queryByText("Send the contract")).toBeNull(),
-  );
+  expect(screen.getByText("The meeting")).toBeTruthy();
 });
 
 const writes = (calls: ReturnType<typeof stubApi>) =>
@@ -252,7 +325,7 @@ it.each([
   "keeps the sentence and the button at one number: %s",
   async (_name, deals, other) => {
     answer(homeDeals(deals, other));
-    render(<BriefScreen />);
+    renderHome();
     const line = (await sentence()).textContent ?? "";
     const button = await screen.findByRole("button", {
       name: /^Work through \d+$/,
@@ -261,7 +334,7 @@ it.each([
   },
 );
 
-it("sends nothing and completes nothing on Enter in a row's controls", async () => {
+it("opens the task drawer on Enter and completes nothing, there or on the row", async () => {
   const user = userEvent.setup();
   const calls = stubApi({
     "GET /home/deals": () =>
@@ -271,27 +344,40 @@ it("sends nothing and completes nothing on Enter in a row's controls", async () 
           [
             {
               ...taskRow("t1", "Send the contract"),
-              actions: ["snooze", "dismiss", "open"],
+              actions: ["complete", "snooze", "dismiss", "open"],
               dispositions: ["snooze", "not_mine"],
             },
           ],
         ),
       ),
+    "GET /activities/t1": () =>
+      jsonResponse({
+        id: "t1",
+        kind: "task",
+        subject: "Send the contract",
+        occurred_at: "2026-09-13T08:00:00Z",
+        is_done: false,
+        version: 1,
+        links: [],
+      }),
   });
-  render(<BriefScreen />);
+  renderHome();
   await screen.findByText("Send the contract");
   const open = await screen.findByRole("button", {
-    name: en["home.other.open"],
+    name: `${en["home.other.open"]}: Send the contract`,
   });
   open.focus();
   await user.keyboard("{Enter}");
-  const title = await screen.findByRole("button", {
-    name: "Send the contract",
-  });
-  title.focus();
+  const drawer = await screen.findByRole("dialog");
+  await waitFor(() =>
+    expect(calls.some((call) => call.path === "/activities/t1")).toBe(true),
+  );
+  expect(drawer.textContent).toContain("Send the contract");
+  await user.keyboard("{Enter}");
+  const title = screen.getAllByRole("button", { name: "Send the contract" });
+  title[0]?.focus();
   await user.keyboard("{Enter}");
   expect(writes(calls)).toEqual([]);
-  expect(screen.getByText("Send the contract")).toBeTruthy();
 });
 
 it("leaves the row in place when Review opens a decision", async () => {
@@ -312,9 +398,11 @@ it("leaves the row in place when Review opens a decision", async () => {
         ),
       ),
   });
-  render(<BriefScreen />);
+  renderHome();
   await user.click(
-    await screen.findByRole("link", { name: en["home.other.review"] }),
+    await screen.findByRole("link", {
+      name: `${en["home.other.review"]}: Approve the discount`,
+    }),
   );
   expect(screen.getByText("Approve the discount")).toBeTruthy();
   expect(writes(calls)).toEqual([]);
@@ -330,7 +418,7 @@ it("leaves every row in place when the system-issues line is used", async () => 
     "GET /home/deals": () =>
       jsonResponse({ ...day, counts: { ...day.counts, system_issues: 2 } }),
   });
-  render(<BriefScreen />);
+  renderHome();
   await user.click(
     await screen.findByRole("button", { name: en["home.other.showSystem"] }),
   );
@@ -363,7 +451,7 @@ it("draws today's meetings with a start time, and none for a day-only one", asyn
       ],
     }),
   );
-  render(<BriefScreen />);
+  renderHome();
   const timed = (
     await screen.findByText("Weber GmbH · quarterly review")
   ).closest("li, div");
@@ -374,7 +462,7 @@ it("draws today's meetings with a start time, and none for a day-only one", asyn
 
 it("writes a whole amount without cents and marks each filter with its state", async () => {
   answer(homeDeals([dealRow("a", "act_now"), dealRow("w", "waiting")]));
-  render(<BriefScreen />);
+  renderHome();
   expect((await screen.findAllByText("€12,000")).length).toBeGreaterThan(0);
   expect(document.body.textContent).not.toContain("€12,000.00");
   const marks = [...document.querySelectorAll(".filterpill-mark")].map((mark) =>
@@ -387,4 +475,124 @@ it("writes a whole amount without cents and marks each filter with its state", a
     "scheduled",
     "waiting",
   ]);
+});
+
+it("sorts Other work by the server's due group and words the deadline as the Worklist does", async () => {
+  const soon = new Date(Date.now() + 3_600_000).toISOString();
+  answer(
+    homeDeals(
+      [],
+      [
+        {
+          ...taskRow("n", "Due by the server's word today"),
+          due_at: soon,
+          due_has_time: true,
+          due_group: "today",
+        },
+        {
+          ...taskRow("l", "Due later by the server's word"),
+          due_at: soon,
+          due_has_time: true,
+          due_group: "tomorrow",
+        },
+      ],
+      {
+        counts: {
+          ...homeDeals().counts,
+          other_things: 1,
+          work_through: 1,
+        },
+      },
+    ),
+  );
+  renderHome();
+  const row = (
+    await screen.findByText("Due by the server's word today")
+  ).closest('[role="group"]');
+  expect(row?.textContent).toContain("Due ");
+  expect(screen.queryByText("Due later by the server's word")).toBeNull();
+  expect(document.querySelector(".home-foot")?.textContent).toContain("1 more");
+});
+
+it("does not say all clear or show the counts as current after a refresh failed", async () => {
+  const user = userEvent.setup();
+  let failing = false;
+  stubApi({
+    "GET /home/deals": () =>
+      failing
+        ? jsonResponse({ code: "internal", detail: "down" }, 500)
+        : jsonResponse(homeDeals([dealRow("a", "act_now")])),
+  });
+  const { client } = renderHome();
+  expect((await sentence()).textContent).toContain("1 deal needs you");
+  failing = true;
+  await client.invalidateQueries({ queryKey: homeDealsKey });
+  await waitFor(() =>
+    expect(document.getElementById("brief-today")?.textContent).toContain(
+      "Last known values, as of",
+    ),
+  );
+  await user.click(await screen.findByRole("button", { name: /Work through/ }));
+  expect(document.getElementById("brief-today")?.textContent).not.toContain(
+    en["home.sentence.allClear"],
+  );
+});
+
+it("says a part could not be read, not all clear, when the refresh failed on an empty day", async () => {
+  let failing = false;
+  stubApi({
+    "GET /home/deals": () =>
+      failing
+        ? jsonResponse({ code: "internal", detail: "down" }, 500)
+        : jsonResponse(homeDeals()),
+  });
+  const { client } = renderHome();
+  expect((await sentence()).textContent).toContain(
+    en["home.sentence.allClear"],
+  );
+  failing = true;
+  await client.invalidateQueries({ queryKey: homeDealsKey });
+  await waitFor(() =>
+    expect(document.getElementById("brief-today")?.textContent).toContain(
+      en["home.sentence.unread"],
+    ),
+  );
+  expect(document.getElementById("brief-today")?.textContent).not.toContain(
+    en["home.sentence.allClear"],
+  );
+});
+
+it("shows the button the sum of the sentence, whatever total the read carries", async () => {
+  const day = homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]);
+  answer({ ...day, counts: { ...day.counts, work_through: 9 } });
+  renderHome();
+  expect(
+    await screen.findByRole("button", { name: "Work through 2" }),
+  ).toBeTruthy();
+});
+
+it("names each row as a group and each verb by its item, and names the jump targets", async () => {
+  answer(
+    homeDeals(
+      [
+        dealRow("a", "act_now", {
+          action: { kind: "open_task", task_id: "x", label: { verb: "Open" } },
+        }),
+      ],
+      [{ ...taskRow("t1", "One"), actions: ["open"], dispositions: [] }],
+    ),
+  );
+  renderHome();
+  await screen.findByText("One");
+  expect(screen.getByRole("group", { name: "One" })).toBeTruthy();
+  expect(screen.getByRole("group", { name: "Deal a" })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: `${en["home.other.open"]}: One` }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("region", { name: en["home.deals.title"] }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("region", { name: en["home.other.title"] }),
+  ).toBeTruthy();
 });

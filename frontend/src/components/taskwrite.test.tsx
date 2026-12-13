@@ -7,9 +7,11 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { homeDealsKeyFor } from "../lib/homedeals";
 import { parseInstallHint } from "../lib/installhint";
 import { readStoredJson, removeStored, STORAGE_KEYS } from "../lib/storage";
-import { homeDayOptions } from "../lib/worklistday";
+import { taskRow } from "../testing/brief.fixtures";
+import { homeDeals } from "../testing/home.fixtures";
 import { useTaskDone } from "./taskwrite";
 
 afterEach(() => {
@@ -98,10 +100,13 @@ it("reads Home's day once after Done and reads no other Worklist page", async ()
     pages: [{ receipts: [{ id: "r-1" }] }],
     pageParams: [undefined],
   };
-  const homeKey: unknown[] = [...homeDayOptions().queryKey];
+  const homeKey: unknown[] = [...homeDealsKeyFor("seat-a")];
   const screenKey = ["worklist", "mine", "all", "", "today"];
   const handledKey = ["worklist", "handled"];
-  client.setQueryData(homeKey, day);
+  client.setQueryData(
+    homeKey,
+    homeDeals([], [taskRow("task-1", "One"), taskRow("task-2", "Two")]),
+  );
   client.setQueryData(screenKey, day);
   client.setQueryData(handledKey, handled);
   const invalidate = vi.spyOn(client, "invalidateQueries");

@@ -67,7 +67,7 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
   const when = whenText(due.at, due.has_time, words);
   const { t } = words;
   if (due.owner === "buyer") {
-    const who = firstName(row.source.person?.name);
+    const who = firstName(row.source.party?.name);
     const before = due.has_time ? t("home.due.before", { when }) : when;
     return who
       ? t("home.due.buyer", { name: who, when: before })
@@ -106,10 +106,10 @@ export function sourceText(
 ): string | undefined {
   const { source } = row;
   const named = NAMED_SOURCE[source.kind];
-  const key = named ? named[source.person ? 0 : 1] : SOURCE_KIND[source.kind];
+  const key = named ? named[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
   if (!key) return undefined;
   const { t, locale, zone, now } = words;
-  const what = t(key, { name: source.person?.name ?? "" });
+  const what = t(key, { name: source.party?.name ?? "" });
   const when = source.at
     ? formatDueCompact(source.at, true, locale, zone, undefined, new Date(now))
     : "";

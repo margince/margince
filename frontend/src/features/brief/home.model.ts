@@ -118,13 +118,18 @@ export function currencyOf(
   return "current";
 }
 
-/** The counts of the sentence, in the order it says them. */
+/**
+ * The counts of the sentence, in the order it says them, and their sum, which
+ * is the number the button shows. The one sum serves both, so they cannot
+ * disagree whatever the read's own total says.
+ */
 export function sentenceCounts(counts: HomeDeals["counts"]) {
-  return {
+  const parts = {
     deals: counts.deals_need_you,
     others: counts.other_things,
     suggested: counts.suggested,
   };
+  return { ...parts, total: parts.deals + parts.others + parts.suggested };
 }
 
 /** Every section answered in full, so "all clear" may be said. */

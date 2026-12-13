@@ -9,6 +9,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { unwrap } from "./problem";
+import { useMe } from "./session";
 import { HOME_DAY_FRESH_MS, worklistKey } from "./workkeys";
 
 export type HomeDeals = components["schemas"]["HomeDeals"];
@@ -17,7 +18,20 @@ export type HomeDealState = HomeDealRow["state"];
 export type HomeSectionState = components["schemas"]["HomeSectionState"];
 type WorklistItem = components["schemas"]["WorklistItem"];
 
+// Every Home read, whatever seat it was made for.
 export const homeDealsKey = [...worklistKey, "home", "deals"] as const;
+
+/**
+ * The key of one seat's Home. The user id is part of the key, so a render that
+ * follows a session change in another tab can never read the previous seat's
+ * answer. It finds an empty key until its own read comes back.
+ */
+export const homeDealsKeyFor = (seat: string) =>
+  [...homeDealsKey, seat] as const;
+
+export function isHomeDealsKey(key: readonly unknown[]): boolean {
+  return homeDealsKey.every((part, at) => key[at] === part);
+}
 
 // The longest a timer may wait; a browser fires one past 2^31 ms at once.
 const LONGEST_WAIT_MS = 60 * 60_000;
@@ -46,9 +60,9 @@ export function untilNextHomeDue(
   );
 }
 
-export function homeDealsOptions() {
+export function homeDealsOptions(seat: string) {
   return queryOptions({
-    queryKey: homeDealsKey,
+    queryKey: homeDealsKeyFor(seat),
     queryFn: async ({ signal }) =>
       unwrap(await api.GET("/home/deals", { signal })),
     staleTime: HOME_DAY_FRESH_MS,
@@ -58,5 +72,9 @@ export function homeDealsOptions() {
 }
 
 export function useHomeDeals() {
-  return useQuery(homeDealsOptions());
+  const seat = useMe().data?.user?.id;
+  return useQuery({
+    ...homeDealsOptions(seat ?? ""),
+    enabled: seat !== undefined,
+  });
 }

@@ -1,18 +1,17 @@
-import {
-  hashKey,
-  type InfiniteData,
-  type QueryClient,
-  type QueryKey,
+import type {
+  InfiniteData,
+  QueryClient,
+  QueryKey,
 } from "@tanstack/react-query";
 import type { components } from "../api/schema";
 import { taskDueOnDay } from "../format/calendarday";
 import { showsAMessage, TASK_QUEUE_KEY } from "./activitykeys";
 import { ENTITY_KINDS } from "./entity";
+import { isHomeDealsKey } from "./homedeals";
 import { withoutRows } from "./homerows";
 import { problemCodeOf } from "./problem";
 import { recordWriteKeys } from "./recordwritekeys";
 import { isHandledRead, worklistKey } from "./workkeys";
-import { homeDayOptions } from "./worklistday";
 
 // The task's own reads are refreshed too, always. A modal open on it would
 // otherwise show the old due date and verbs that no longer apply. Its written
@@ -30,7 +29,7 @@ export function refetchAfterWrite(
 }
 
 /**
- * After a task's Done write. The Home day was already told by hideHomeRows,
+ * After a task's Done write. Home was already told by hideHomeRows,
  * which reads it again once. Every other cached Worklist page loses the task's
  * row in place; only a Worklist screen on show reads again, so its counts stay
  * true. "Done for you" is not read again: the reader's own Done is not in it.
@@ -57,13 +56,12 @@ export function refetchAfterDone(
         ? { ...day, pages: day.pages.map(drop) }
         : day,
   );
-  const homeHash = hashKey(homeDayOptions().queryKey);
   return Promise.all([
     rest,
     queryClient.invalidateQueries({
       queryKey: worklistKey,
       predicate: (query) =>
-        query.queryHash !== homeHash && !isHandledRead(query.queryKey),
+        !isHomeDealsKey(query.queryKey) && !isHandledRead(query.queryKey),
     }),
   ]);
 }

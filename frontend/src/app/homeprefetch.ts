@@ -50,14 +50,18 @@ const opensMorning = (params: UrlParams) =>
 // reader who leaves first would leave the read assembling. One is held while
 // the read is in flight, so React Query can abort it; after, it would count as
 // a screen showing Home.
+//
+// The read is keyed by the seat it was made for, so a session change in another
+// tab leaves this answer under a key the next seat never reads.
 export function prefetchHome(
   client: QueryClient,
   params: UrlParams,
+  seat: string,
 ): () => void {
   if (!opensMorning(params)) {
     return () => undefined;
   }
-  const deals = homeDealsOptions();
+  const deals = homeDealsOptions(seat);
   const release = new QueryObserver(client, {
     ...deals,
     refetchInterval: false,
@@ -74,10 +78,11 @@ export function prefetchHome(
 export function useHomePrefetch(opensHome: boolean, me: AccessSnapshot): void {
   const client = useQueryClient();
   const readsDeals = mayReadHomeDeals(me);
+  const seat = me?.user?.id;
   useEffect(() => {
-    if (!opensHome || !readsDeals) {
+    if (!opensHome || !readsDeals || seat === undefined) {
       return;
     }
-    return prefetchHome(client, currentParams());
-  }, [opensHome, client, readsDeals]);
+    return prefetchHome(client, currentParams(), seat);
+  }, [opensHome, client, readsDeals, seat]);
 }
