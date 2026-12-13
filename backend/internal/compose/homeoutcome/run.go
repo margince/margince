@@ -172,8 +172,8 @@ func (r *outcomeRun) isItemOwner() bool {
 	return owner != nil && *owner == r.user
 }
 
-// checkNamedTask refuses a task the screen names that is not the current one,
-// and a missing task name when open tasks exist but none is current.
+// checkNamedTask refuses a named task that is not the current one. It also asks
+// for a name when open tasks exist but none is current.
 func (r *outcomeRun) checkNamedTask(current ids.UUID, found bool, openCount int) error {
 	switch {
 	case r.in.taskID != nil && (!found || current != *r.in.taskID):
