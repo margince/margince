@@ -6,23 +6,14 @@ import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
 import { PanelRow } from "../../design-system/panel";
 import { useT } from "../../i18n";
+import type {
+  HomeMark,
+  HomeRowAmount,
+  HomeRowNote,
+} from "../../lib/homedealrow";
 import "./home.css";
 
-/** What colours the row's mark: a deal's state, or Other work. */
-export type HomeMark =
-  | "act_now"
-  | "suggested"
-  | "review"
-  | "scheduled"
-  | "waiting"
-  | "other";
-
-export type HomeRowAmount =
-  | Readonly<{ kind: "amount"; text: string }>
-  | Readonly<{ kind: "masked" }>;
-
-/** A line under the sentence: a colleague's part, or why the action is held. */
-export type HomeRowNote = Readonly<{ tone: "info" | "warning"; text: string }>;
+export type { HomeMark, HomeRowAmount, HomeRowNote };
 
 export type HomeRowProps = Readonly<{
   mark: HomeMark;
@@ -54,6 +45,8 @@ export type HomeRowProps = Readonly<{
   quiet?: boolean;
   /** Changed because of a new signal and not yet opened. */
   fresh?: boolean;
+  /** The row a link selected, as the morning email's does. */
+  selected?: boolean;
 }>;
 
 /** The state word and the "New" mark, kept side by side; they wrap together. */
@@ -96,24 +89,39 @@ export function HomeRow({
   held,
   quiet,
   fresh,
+  selected,
 }: HomeRowProps) {
   const t = useT();
+  const current = selected ? ({ "aria-current": "true" } as const) : {};
   const name = titleHref ? (
-    <AppLink className="home-row-title" href={titleHref}>
+    <AppLink className="home-row-title" href={titleHref} {...current}>
       {title}
     </AppLink>
   ) : onTitle ? (
-    <button type="button" className="home-row-title" onClick={onTitle}>
+    <button
+      type="button"
+      className="home-row-title"
+      onClick={onTitle}
+      {...current}
+    >
       {title}
     </button>
   ) : (
-    <span className="home-row-title">{title}</span>
+    <span className="home-row-title" {...current}>
+      {title}
+    </span>
   );
   return (
     <PanelRow
       record
       label={title}
-      className={quiet ? "home-row home-row-quiet" : "home-row"}
+      className={[
+        "home-row",
+        quiet ? "home-row-quiet" : "",
+        selected ? "home-row-selected" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <i className="home-row-mark" data-mark={mark} aria-hidden="true" />
       <div className="home-row-body">

@@ -81,14 +81,14 @@ export function DealFocusCard({
   const reasons = useLossReasons(deal.status === "lost").data;
   const stageTimes = useStageTimes(inputs);
   const project = useEntityName("project", deal.project_id ?? undefined);
-  const inbound = useJustInStep(move.about);
+  const inbound = useJustInStep(head.fromHome ? [] : move.about);
   const exchange = useLastExchange("deal", deal.id, onOpenEmail);
   const canAddTask =
     useCanWrite("activity", "create") && !statement && !readOnly;
   const focus = closed
     ? closedStatus(inputs, words, reasons)
-    : openStatus(head, inputs, words);
-  const steps = [move.step, inbound].filter(
+    : openCardStatus(head, inputs, words);
+  const steps = [move.step, head.fromHome ? undefined : inbound].filter(
     (step): step is FocusStep => step !== undefined,
   );
   // A row the page holds is quoted in its own words, as on every record.
@@ -171,6 +171,27 @@ function dealSignals(
     deal.stage_id ? reads.stageTimes?.get(deal.stage_id) : undefined,
     words,
   );
+}
+
+// Home's row heads the card as it is. No fact on the record replaces its word
+// or its sentence.
+function homeStatus(head: DealStandingHead): Status {
+  return {
+    status: {
+      word: head.verdict.word,
+      tone: head.verdict.tone,
+      driver: head.verdict.sentence,
+    },
+    fromRecords: false,
+  };
+}
+
+function openCardStatus(
+  head: DealStandingHead,
+  inputs: DealStandingInputs,
+  words: DealFocusWords,
+): Status {
+  return head.fromHome ? homeStatus(head) : openStatus(head, inputs, words);
 }
 
 function openStatus(

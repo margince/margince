@@ -5,10 +5,7 @@
 // The screen-label parity gate keeps shared metric definitions consistent.
 package mailcopy
 
-import (
-	"slices"
-	"strings"
-)
+import "slices"
 
 // Language is a base language this installation can send in. The set is the
 // contract's `base_language` enum, and English is what an installation that
@@ -408,6 +405,15 @@ type Copy struct {
 	MorningChangeMoved                                                 string
 	MorningChangeOpened                                                string
 	MorningChangeReopened                                              string
+	// The deals of Home's read. MorningDeals heads the deals that owe the
+	// reader a call today and MorningSuggested the one call Margince suggests.
+	// MorningUnchanged marks advice the last email already carried. MorningMoreDeals
+	// counts the rest ("%d"), MorningNextReview names the next planned check ("%s")
+	// and MorningBuyer labels the buyer's name on a deal line.
+	MorningDeals, MorningSuggested, MorningUnchanged  string
+	MorningMoreDeals, MorningNextReview, MorningBuyer string
+	// MorningSystemIssues counts stopped sources and automations ("%d").
+	MorningSystemIssues string
 
 	// The one notice that leaves the product: a decision waiting on a
 	// colleague, mailed because they asked for that class by mail.
@@ -464,31 +470,4 @@ type Copy struct {
 	NoticeBacklogBody    string
 
 	MergeSubject, MergeIntro, MergeWhich, MergeAction, MergeIgnore, MergePreview string
-}
-
-// OneLine collapses any run of line breaks and other control separators into
-// single spaces, so a stored string cannot forge structure in a message.
-//
-// EVERY rendered string goes through this, not only the ones that look
-// dangerous. A mail body is a line-oriented format a human reads as
-// authoritative, so any value reaching it that can hold a newline can write a
-// line that looks like ours — a fake count, a fake heading, a "From:" that
-// reads as a header. Deal labels, stage names and a model's own sentence are
-// each typed or generated somewhere that does not reject a newline, and asking
-// every caller to remember is how one of them comes not to.
-//
-// Here rather than in one sender, because there are two now: the weekly
-// retrospective and the morning brief. A second copy of this is a second thing
-// to remember to fix.
-//
-// mailer.Send refuses line breaks in the recipient and the subject, which are
-// the header fields. The body is the sender's to keep honest.
-func OneLine(text string) string {
-	return strings.Join(strings.FieldsFunc(text, LineBreak), " ")
-}
-
-// LineBreak reports a rune some reader of plain text draws as a new line.
-func LineBreak(r rune) bool {
-	return r == '\n' || r == '\r' || r == '\v' || r == '\f' ||
-		r == '\u0085' || r == '\u2028' || r == '\u2029'
 }

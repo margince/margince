@@ -4,9 +4,9 @@
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
+import type { RowWords } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
 import { whenText } from "../../lib/worklistcopyreasons";
-import type { RowWords } from "./home.dealrow";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 

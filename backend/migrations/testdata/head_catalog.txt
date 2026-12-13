@@ -2373,7 +2373,9 @@ public.brief_run.generated_at timestamp with time zone NOT NULL gen=- def=now()
 public.brief_run.id uuid NOT NULL gen=- def=uuidv7()
 public.brief_run.local_day date NOT NULL gen=- def=-
 public.brief_run.mail_attempted_at timestamp with time zone gen=- def=-
+public.brief_run.mail_decisions jsonb gen=- def=-
 public.brief_run.mail_error text gen=- def=-
+public.brief_run.mail_submitted_at timestamp with time zone gen=- def=-
 public.brief_run.narrative text gen=- def=-
 public.brief_run.revenue_norm_currency text NOT NULL gen=- def=''::text
 public.brief_run.revenue_norm_minor bigint NOT NULL gen=- def=-

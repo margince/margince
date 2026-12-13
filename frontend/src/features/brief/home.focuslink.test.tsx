@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { HomeDealRow } from "../../lib/homedeals";
@@ -102,4 +103,30 @@ it("opens the full Worklist with the row selected when Home does not hold it", a
   expect(window.location.hash).toContain("queue_scope=mine");
   expect(window.location.hash).not.toContain("focus=");
   await screen.findByRole("dialog");
+});
+
+it("selects the deal row a mail links and stays on Home", async () => {
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([dealRow("d1", "act_now"), dealRow("d2", "act_now")], []),
+      ),
+  });
+  window.location.hash = "#/home?deal=d2";
+  render(<BriefScreen />);
+  const linked = await screen.findByText("Deal d2");
+  expect(linked).toHaveAttribute("aria-current", "true");
+  expect(screen.getByText("Deal d1")).not.toHaveAttribute("aria-current");
+  expect(window.location.hash).toContain("#/home");
+  expect(window.location.hash).not.toContain("/deals/");
+});
+
+it("opens the record of a linked deal that Home no longer lists", async () => {
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([dealRow("d1", "act_now")], [])),
+  });
+  window.location.hash = "#/home?deal=gone";
+  render(<BriefScreen />);
+  await waitFor(() => expect(window.location.hash).toContain("/deals/gone"));
 });

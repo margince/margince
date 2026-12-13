@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { Calendar, Mail, Phone } from "lucide-react";
-import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
-import { useT } from "../../i18n";
-import type { HomeDealRow } from "../../lib/homedeals";
-import { actionText, dealHref } from "./home.dealrow";
+import { AppLink } from "../design-system/applink";
+import { Button } from "../design-system/atoms";
+import { useT } from "../i18n";
+import { actionText, dealHref } from "../lib/homedealrow";
+import type { HomeDealRow } from "../lib/homedeals";
 
 const ACTION_ICON = {
   call: Phone,

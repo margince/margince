@@ -39,7 +39,7 @@ func holdSendBasisTx(ctx context.Context, tx pgx.Tx, basis sendBasis, clock func
 	if live == 0 {
 		return errSendBasisChanged
 	}
-	if err := holdBasisRows(ctx, tx, basis.rows); err != nil {
+	if err := holdBasisRows(ctx, tx, basis.rows, basis.seat); err != nil {
 		return err
 	}
 	var sources []ids.UUID
@@ -71,7 +71,7 @@ func holdSendBasisTx(ctx context.Context, tx pgx.Tx, basis sendBasis, clock func
 // holdBasisRows takes a share lock on each basis row at the version read, and
 // refuses when one is gone or changed. Bounded waits let a concurrent edit finish
 // while yielding lock cycles to the writer before PostgreSQL breaks them.
-func holdBasisRows(ctx context.Context, tx pgx.Tx, basis []basisRow) error {
+func holdBasisRows(ctx context.Context, tx pgx.Tx, basis []basisRow, seat ids.UUID) error {
 	var restore string
 	if err := tx.QueryRow(ctx, `WITH limits AS MATERIALIZED (
   SELECT current_setting('lock_timeout') AS previous,
@@ -108,7 +108,7 @@ func holdBasisRows(ctx context.Context, tx pgx.Tx, basis []basisRow) error {
 		}
 	}
 	for _, row := range basis {
-		if err := holdBasisFingerprint(ctx, tx, row); err != nil {
+		if err := holdBasisFingerprint(ctx, tx, row, seat); err != nil {
 			if storekit.IsLockTimeout(err) {
 				return errSendBasisChanged
 			}
@@ -121,7 +121,7 @@ func holdBasisRows(ctx context.Context, tx pgx.Tx, basis []basisRow) error {
 	return nil
 }
 
-func holdBasisFingerprint(ctx context.Context, tx pgx.Tx, row basisRow) error {
+func holdBasisFingerprint(ctx context.Context, tx pgx.Tx, row basisRow, seat ids.UUID) error {
 	if row.table == marginceChangesBasis {
 		since, err := time.Parse(time.RFC3339Nano, row.key)
 		if err != nil {
@@ -135,6 +135,9 @@ func holdBasisFingerprint(ctx context.Context, tx pgx.Tx, row basisRow) error {
 			return errSendBasisChanged
 		}
 		return nil
+	}
+	if row.table == mailedDealBasis {
+		return holdMailedDeal(ctx, tx, row, seat)
 	}
 	if row.table == teamRequestBasis {
 		return holdTeamRequest(ctx, tx, row)
