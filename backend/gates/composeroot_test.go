@@ -70,7 +70,8 @@ const (
 	// Raised by 1 for the deal standing jobs, whose args types the job contract places here.
 	// Raised by 1 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 3 for the Home deals read: its seam, rows, facts and consent batch bind private composition readers.
-	composeRootProductionFiles = 1_416
+	// Raised by 2 for the morning email's Home deals: the deal lines and the send basis that holds them, which bind the unexported morning selection.
+	composeRootProductionFiles = 1_418
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -114,7 +115,8 @@ const (
 	// Raised by 2 for the Home deals row cases that drive the unexported rows builder.
 	// Raised by 1 for the System health messaging cases, which call the
 	// unexported capture summary.
-	composeRootTestFiles = 1_958
+	// Raised by 2 for the morning email Home deals cases, which drive the unexported selection and the mail worker.
+	composeRootTestFiles = 1_960
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -294,7 +296,8 @@ const (
 	// Raised by 696 for the Home deals read, whose seam and row builder bind private composition readers.
 	// Raised by 34 for the System health messaging source, its concern kinds and
 	// the Open Messaging accounts destination.
-	composeRootProductionLines = 236_171
+	// Raised by 387 production lines for the morning email's Home deals, which extend the unexported morning selection, view and send basis.
+	composeRootProductionLines = 236_558
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -393,11 +396,12 @@ const (
 	// Raised by 2 for the deal standing sweep kinds in the attempt-cap check.
 	// Raised by 50 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 67 for the Home deals row cases.
-	// Raised by 64 for the System health messaging cases.
 	// Raised by 51 for the System issues case: a seller keeps their own mailbox issue, only job health sees the rest.
 	// Raised by 60 for the workspace cases: a colleague's and a shared mailbox, and a colleague's booking page.
 	// Raised by 21 for the colleague AI run that reaches job health without its subject.
-	composeRootTestLines = 371_479
+	// Raised by 64 for the System health messaging cases.
+	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
+	composeRootTestLines = 371_824
 )
 
 // A read under these floors stopped early or read the wrong place, and would

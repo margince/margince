@@ -91,13 +91,35 @@ func (h homeDealSource) HomeDeals(ctx context.Context) (attention.HomeDealsRead,
 	var out attention.HomeDealsRead
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		var err error
-		out, err = h.read(ctx, tx, actor.UserID)
+		out, err = h.read(ctx, tx, actor.UserID, nil)
 		return err
 	})
 	return out, err
 }
 
-func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID) (attention.HomeDealsRead, error) {
+// HomeRow is the row Home shows for one deal, built by the same code as every
+// row of HomeDeals. It is for any reader who may read the deal. The reader who
+// does not own the deal sees who answers it and gets no action. A deal that is
+// not open, or that the reader may not read, answers nil.
+func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontracts.HomeDealRow, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID.IsZero() {
+		return nil, auth.RequireMember(ctx)
+	}
+	var out attention.HomeDealsRead
+	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
+		var err error
+		out, err = h.read(ctx, tx, actor.UserID, &dealID)
+		return err
+	})
+	if err != nil || len(out.Rows) == 0 {
+		return nil, err
+	}
+	return &out.Rows[0], nil
+}
+
+// read builds the rows of the reader's deals, or of the one deal named in only.
+func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, only *ids.UUID) (attention.HomeDealsRead, error) {
 	f := homeFacts{reader: reader, now: h.now().UTC()}
 	base, err := identity.BaseCurrencyOf(ctx, tx)
 	if err != nil {
@@ -107,7 +129,7 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID) (a
 		return attention.HomeDealsRead{}, err
 	}
 	f.language = string(identity.ReaderLanguageForRecord(ctx, tx))
-	if f.deals, err = h.deals.HomeDealsTx(ctx, tx, reader, base); err != nil {
+	if f.deals, err = h.listHomeDeals(ctx, tx, reader, base, only); err != nil {
 		return attention.HomeDealsRead{}, err
 	}
 	dealIDs := make([]ids.UUID, 0, len(f.deals))
@@ -126,6 +148,17 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID) (a
 		Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
 		BriefGeneratedAt: f.brief, Failed: failed,
 	}, nil
+}
+
+func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only *ids.UUID) ([]deals.HomeDeal, error) {
+	if only == nil {
+		return h.deals.HomeDealsTx(ctx, tx, reader, base)
+	}
+	found, err := h.deals.HomeDealTx(ctx, tx, reader, base, *only)
+	if err != nil || found == nil {
+		return nil, err
+	}
+	return []deals.HomeDeal{*found}, nil
 }
 
 // readOptional reads what makes a row richer. Each part runs in its own

@@ -12,17 +12,12 @@ import { installFetchStub } from "../testing/story-utils";
 import { PageAsideProvider } from "./pageaside";
 
 // The record's details pane, which always stands open beside the work under
-// the tab row.
+// the tab row. It is drawn inside a `RecordView` because the pane is that view's
+// aside slot. The fetch stub routes nothing, as this surface asks for no data.
 //
-// Drawn inside a `RecordView`, because the pane IS that view's aside slot: a
-// story that floated the cards on their own would be reviewing a geometry the
-// product never draws. The fetch stub routes nothing, because nothing on this
-// surface asks the server anything and the empty stub is what says so.
-//
-// READ THIS AT TWO WIDTHS. Under 1200px PageZones stacks the pane under the
-// work column rather than beside it; the capture gate's canvas is 1024px wide,
-// so its screenshots are that layout, and the 300px column beside the work is
-// what `pnpm storybook` shows on any display past 1200.
+// Check it at two widths. Under 1200px `PageZones` stacks the pane under the
+// work column. The capture gate's canvas is 1024px wide, so its screenshots show
+// that layout. `pnpm storybook` shows the 300px column on a wider display.
 
 const meta: Meta<typeof PageAsideProvider> = {
   title: "Shell/Page aside",

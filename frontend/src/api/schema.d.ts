@@ -43058,6 +43058,76 @@ export interface components {
             days_since_touch?: number | null;
         };
         /**
+         * @description What `GET /deals/{id}/status` answers: every field of the stored card (see
+         *     `DealStatusCard`), and beside them `home_row`, the row Home shows for the same
+         *     deal. The row is not part of the stored card, so it has no place on that schema.
+         *     The card's fields are spelled out here, not pulled in with allOf, so a client
+         *     and the contract diff see the response as a strict superset of the card.
+         */
+        DealStatusReading: {
+            mail_coverage?: components["schemas"]["MailCaptureCoverage"];
+            /** Format: uuid */
+            deal_id: string;
+            /**
+             * @description What has happened and where that leaves things, in the order it
+             *     happened. The section a reader with no memory of the deal starts at.
+             */
+            story: components["schemas"]["DealStatusCardSection"];
+            /**
+             * @description What is actually holding the deal up, named as a thing somebody can
+             *     act on: an unsent mail, an unanswered objection, a decision-maker
+             *     who has never replied. Absent when nothing is holding it up. "Time
+             *     has passed" is not a blocker.
+             */
+            blocker?: components["schemas"]["DealStatusCardSection"];
+            /**
+             * @description What the buyer wants, read from what they have said. What they are
+             *     optimizing for, what they have not objected to, what they asked for
+             *     and never got. Absent when the buyer has said too little to read.
+             */
+            buyer?: components["schemas"]["DealStatusCardSection"];
+            /**
+             * @description Whether this deal is real, and what that judgment rests on.
+             *     Includes being willing to say it looks dead.
+             */
+            verdict?: components["schemas"]["DealStatusCardVerdict"];
+            /** @description The one move to make, with the verb to perform it. */
+            next?: components["schemas"]["DealStatusCardMove"];
+            /** @description Current request evidence supporting reply_to; absent for historical review. */
+            request_basis?: components["schemas"]["WorkEvidenceBasis"];
+            /**
+             * Format: uuid
+             * @description A confirmed current inbound request on this deal, admitted by the
+             *     request owner's responsibility, settlement and currency rules, that
+             *     is still owed your company's reply. Absent for historical or unconfirmed
+             *     review, and while `our_reply` is present. Its absence makes no
+             *     claim about whether an unrecorded reply exists.
+             */
+            reply_to?: string | null;
+            /**
+             * @description The current request on this deal that your company replied to, while that reply is the newest
+             *     message on its thread. The card then says your company replied instead of saying the buyer
+             *     waits, and offers to mark the reminder done.
+             */
+            our_reply?: components["schemas"]["RequestReply"];
+            /**
+             * @description The facts the advice and the deal overview state side by side: the follow-up that
+             *     exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+             *     Read fresh with every read of the card, so it is never older than the records.
+             */
+            evidence?: components["schemas"]["DealAdviceEvidence"];
+            /** Format: date-time */
+            generated_at: string;
+            generated_by: components["schemas"]["WrittenBy"];
+            /**
+             * @description The row Home shows for this deal, built by the same code: the same state,
+             *     sentence, source, due time, action and task id. Absent for a deal that is not
+             *     open or that the reader may not read. The overview heads with it in place of the
+             *     card's own verdict line.
+             */
+            home_row?: components["schemas"]["HomeDealRow"];
+        };
+        /**
          * @description Deal360: the deal page's written briefing, the thing a rep reads in a
          *     minute before a call.
          *
@@ -67167,8 +67237,11 @@ export interface components {
             state: "act_now" | "suggested" | "review" | "scheduled" | "waiting";
             /** @description The place of this row in the order of the whole list, from 0. */
             rank: number;
-            /** @enum {string} */
-            reader_role: "deal_owner" | "account_owner" | "both";
+            /**
+             * @description `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
+             * @enum {string}
+             */
+            reader_role: "deal_owner" | "account_owner" | "both" | "viewer";
             sentence: components["schemas"]["HomeDealSentence"];
             source: components["schemas"]["HomeDealSource"];
             due?: components["schemas"]["HomeDealDue"];
@@ -113384,7 +113457,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DealStatusCard"];
+                    "application/json": components["schemas"]["DealStatusReading"];
                 };
             };
             /** @description The conditional recommendation parameters are invalid or facts_only is missing. */

@@ -525,7 +525,7 @@ Every section shows one of the five displays through `SurfaceState`. They are lo
 `Work through N` opens the Worklist drawer on the day Home already holds. The drawer makes no request of its own. Its queue is built from the `GET /home/deals` answer in `frontend/src/features/brief/home.queue.ts`.
 
 - The queue lists the deals in `Act now`, `Suggested` and `Review` that count for today, and the other work due today. Entries with a deadline come first, earliest first. Entries without one follow in Home's order. Waiting and scheduled deals are not in it. A row shows no money.
-- The focus panel (`home.focus.tsx`) shows the chosen entry. It has the sentence, the source line, notes from colleagues and one action. The deal action is the same component the Home row uses (`home.dealaction.tsx`). Further actions in the panel belong to #14864.
+- The focus panel (`home.focus.tsx`) shows the chosen entry. It has the sentence, the source line, notes from colleagues and one action. The deal action is the same component the Home row uses (`homedealaction.tsx` in `frontend/src/components/`). Further actions in the panel belong to #14864.
 - The tabs are Today, Decisions and, when the read counts system issues, System. Decisions is a cut of the queue. The address dial is `queue_view`.
 - The up and down keys move the chosen entry, except inside a text field. They act only while the drawer is the top dialog. Escape closes the drawer and focus returns to the button that opened it. On a phone the queue and the panel are two steps.
 - An empty queue says "Nothing due now" and names the next commitment. It says "All clear for today" only when every source answered.

@@ -3,9 +3,9 @@
 
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
+import { isUrgent, stateWord, whenText } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
-import { isUrgent, stateWord, whenText } from "./home.dealrow";
 import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";

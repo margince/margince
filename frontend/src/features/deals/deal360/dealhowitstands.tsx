@@ -59,6 +59,8 @@ export type DealStandingHead = Readonly<{
   sources: StandingSources;
   // The instant the verdict describes; absent, the page's own read.
   readAt?: string;
+  // The head is Home's row for the deal. Nothing on the record overrides it.
+  fromHome?: boolean;
 }>;
 
 /**

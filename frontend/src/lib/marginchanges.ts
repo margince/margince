@@ -249,7 +249,7 @@ export function useUndoMarginceChanges() {
  */
 export function stillPending(
   unsent: readonly MarginceChangeBundle[],
-  fresh: MarginceChangeSummary | undefined,
+  fresh: Pick<MarginceChangeSummary, "bundles" | "truncated"> | undefined,
 ): MarginceChangeBundle[] {
   const fresher = new Map(
     (fresh?.bundles ?? []).map((bundle) => [bundle.deal_id, bundle]),

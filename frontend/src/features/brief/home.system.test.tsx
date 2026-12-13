@@ -1,0 +1,79 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
+import type { HomeDeals } from "../../lib/homedeals";
+import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
+import { homeDeals } from "../../testing/home.fixtures";
+import { HomeDrawerTabs } from "./home.drawer";
+import { HomeSystem } from "./home.system";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+const ID = "00000000-0000-4000-8000-000000000042";
+
+function answer(system: HomeDeals["system"]) {
+  return stubApi({
+    "GET /home/deals": () => jsonResponse(homeDeals([], [], { system })),
+  });
+}
+
+it("lists each issue from the Home read and links Fix to its screen", async () => {
+  const calls = answer({
+    visible: true,
+    state: { state: "loaded" },
+    issues: [
+      {
+        id: "i1",
+        kind: "capture",
+        title: "sales@acme.example",
+        occurrences: 3,
+        fix: { screen: "system_health", record_id: ID },
+      },
+    ],
+  });
+  render(<HomeSystem />);
+  expect(await screen.findByText("sales@acme.example")).toBeTruthy();
+  expect(screen.getByText("sales@acme.example failed 3 times")).toBeTruthy();
+  const fix = screen.getByRole("link", { name: /Fix/ });
+  expect(fix.getAttribute("href")).toContain("system-health");
+  expect(fix.getAttribute("href")).toContain(ID);
+  expect(calls.some((call) => call.path === "/worklist")).toBe(false);
+});
+
+it.each(["partial", "failed"] as const)(
+  "does not draw a %s read with no issues as an all-clear",
+  async (state) => {
+    answer({
+      visible: true,
+      issues: [],
+      state: { state, failed_sources: ["mail"] },
+    });
+    render(<HomeSystem />);
+    await screen.findByText(state === "failed" ? en["state.failed"] : /Mail/);
+    expect(screen.queryByText(en["worklist.clear.system"])).toBeNull();
+  },
+);
+
+it("keeps the System tab for a read that did not answer in full", async () => {
+  answer({
+    visible: true,
+    issues: [],
+    state: { state: "partial", failed_sources: ["mail"] },
+  });
+  render(<HomeDrawerTabs />);
+  expect(await screen.findByRole("button", { name: /^System/ })).toBeTruthy();
+});
+
+it("says there are no unresolved issues only for a read that answered", async () => {
+  answer({ visible: true, issues: [], state: { state: "loaded" } });
+  render(<HomeSystem />);
+  expect(await screen.findByText(en["worklist.clear.system"])).toBeTruthy();
+});

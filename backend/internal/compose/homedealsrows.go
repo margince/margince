@@ -226,8 +226,10 @@ func homeReaderRole(d deals.HomeDeal, reader ids.UUID) crmcontracts.HomeDealRowR
 		return crmcontracts.HomeDealRowReaderRoleBoth
 	case owner:
 		return crmcontracts.HomeDealRowReaderRoleDealOwner
+	case accountOwner:
+		return crmcontracts.HomeDealRowReaderRoleAccountOwner
 	}
-	return crmcontracts.HomeDealRowReaderRoleAccountOwner
+	return crmcontracts.HomeDealRowReaderRoleViewer
 }
 
 // homeRowCompanyAndAmount puts the company and the amount on a row, as far as the

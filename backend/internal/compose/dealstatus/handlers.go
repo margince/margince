@@ -54,7 +54,14 @@ func (h Handlers) GetDealStatus(
 			return
 		}
 	}
-	httperr.WriteJSON(w, http.StatusOK, out)
+	httperr.WriteJSON(w, http.StatusOK, statusReading{DealStatusCard: out, HomeRow: h.svc.HomeRow(r.Context(), dealID)})
+}
+
+// statusReading is the answer on the wire: the card and the deal's Home row
+// beside it. The row never enters the stored card.
+type statusReading struct {
+	crmcontracts.DealStatusCard
+	HomeRow *crmcontracts.HomeDealRow `json:"home_row,omitempty"`
 }
 
 func checkExpectedRecommendation(move *crmcontracts.DealStatusCardMove, fingerprint, rule string) error {

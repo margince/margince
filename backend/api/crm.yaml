@@ -40455,7 +40455,7 @@ paths:
           description: The status.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/DealStatusCard' }
+              schema: { $ref: '#/components/schemas/DealStatusReading' }
         '400':
           description: The conditional recommendation parameters are invalid or facts_only is missing.
           content:
@@ -61405,6 +61405,79 @@ components:
             other kind. It carries the number rather than a second `kind`, so the 30-day and
             60-day no-touch views (REPORT-PARAM-2) are the same finding filtered: a deal at
             61 days cannot appear on one surface and not the other.
+
+    DealStatusReading:
+      type: object
+      description: |
+        What `GET /deals/{id}/status` answers: every field of the stored card (see
+        `DealStatusCard`), and beside them `home_row`, the row Home shows for the same
+        deal. The row is not part of the stored card, so it has no place on that schema.
+        The card's fields are spelled out here, not pulled in with allOf, so a client
+        and the contract diff see the response as a strict superset of the card.
+      required: [deal_id, story, generated_at, generated_by]
+      properties:
+        mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
+        deal_id: { type: string, format: uuid }
+        story:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardSection' }]
+          description: |
+            What has happened and where that leaves things, in the order it
+            happened. The section a reader with no memory of the deal starts at.
+        blocker:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardSection' }]
+          description: |
+            What is actually holding the deal up, named as a thing somebody can
+            act on: an unsent mail, an unanswered objection, a decision-maker
+            who has never replied. Absent when nothing is holding it up. "Time
+            has passed" is not a blocker.
+        buyer:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardSection' }]
+          description: |
+            What the buyer wants, read from what they have said. What they are
+            optimizing for, what they have not objected to, what they asked for
+            and never got. Absent when the buyer has said too little to read.
+        verdict:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardVerdict' }]
+          description: |
+            Whether this deal is real, and what that judgment rests on.
+            Includes being willing to say it looks dead.
+        next:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardMove' }]
+          description: The one move to make, with the verb to perform it.
+        request_basis:
+          allOf: [{ $ref: '#/components/schemas/WorkEvidenceBasis' }]
+          description: Current request evidence supporting reply_to; absent for historical review.
+        reply_to:
+          type: [string, 'null']
+          format: uuid
+          description: |
+            A confirmed current inbound request on this deal, admitted by the
+            request owner's responsibility, settlement and currency rules, that
+            is still owed your company's reply. Absent for historical or unconfirmed
+            review, and while `our_reply` is present. Its absence makes no
+            claim about whether an unrecorded reply exists.
+        our_reply:
+          allOf: [{ $ref: '#/components/schemas/RequestReply' }]
+          description: |
+            The current request on this deal that your company replied to, while that reply is the newest
+            message on its thread. The card then says your company replied instead of saying the buyer
+            waits, and offers to mark the reminder done.
+        evidence:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceEvidence' }]
+          description: |
+            The facts the advice and the deal overview state side by side: the follow-up that
+            exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+            Read fresh with every read of the card, so it is never older than the records.
+        generated_at: { type: string, format: date-time }
+        generated_by: { $ref: '#/components/schemas/WrittenBy' }
+        home_row:
+          allOf: [{ $ref: '#/components/schemas/HomeDealRow' }]
+          description: |
+            The row Home shows for this deal, built by the same code: the same state,
+            sentence, source, due time, action and task id. Absent for a deal that is not
+            open or that the reader may not read. The overview heads with it in place of the
+            card's own verdict line.
+      additionalProperties: false
 
     DealStatusCard:
       type: object
@@ -91187,8 +91260,9 @@ components:
         rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the whole list, from 0.' }
         reader_role:
           type: string
-          enum: [deal_owner, account_owner, both]
+          enum: [deal_owner, account_owner, both, viewer]
           x-extensible-enum: true
+          description: '`viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.'
         sentence: { $ref: '#/components/schemas/HomeDealSentence' }
         source: { $ref: '#/components/schemas/HomeDealSource' }
         due:

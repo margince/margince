@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { AppLink } from "../../design-system/applink";
+import { SurfaceState } from "../../design-system/surfacestate";
+import { formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import type { HomeDeals } from "../../lib/homedeals";
+import { useHomeDeals } from "../../lib/homedeals";
+import { labelFor } from "../../lib/labelfor";
+import { useSectionView } from "./home.currency";
+import { HomeRow } from "./home.row";
+import { useSystemFixHref } from "./home.systemfix";
+
+type Issue = HomeDeals["system"]["issues"][number];
+
+const KIND_WORD: Record<Issue["kind"], MessageKey> = {
+  capture: "home.system.kind.capture",
+  booking: "home.system.kind.booking",
+  ai_work: "home.system.kind.ai_work",
+  automation: "home.system.kind.automation",
+  other: "home.system.kind.other",
+};
+
+function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const fixHref = useSystemFixHref();
+  const kind = t(labelFor(KIND_WORD, issue.kind));
+  const title = issue.title ?? kind;
+  return (
+    <HomeRow
+      mark="other"
+      title={title}
+      context={kind}
+      sentence={plural("worklist.batch.system_incident", issue.occurrences, {
+        cause: title,
+        count: formatNumber(issue.occurrences, locale),
+      })}
+      action={
+        <AppLink
+          className="btn btn-primary"
+          href={fixHref(issue.fix)}
+          aria-label={t("home.row.verbFor", {
+            verb: t("home.system.fix"),
+            title,
+          })}
+        >
+          {t("home.system.fix")}
+        </AppLink>
+      }
+    />
+  );
+}
+
+/**
+ * The System tab of the drawer, from Home's own read. A read that is partial or
+ * failed is never drawn as an empty list: it names what did not answer.
+ */
+export function HomeSystem() {
+  const t = useT();
+  const query = useHomeDeals();
+  const issues = query.data?.system.issues ?? [];
+  const view = useSectionView(query.data?.system.state, issues.length, {
+    pending: query.isPending,
+    refreshFailed: query.isRefetchError,
+    answeredAt: query.dataUpdatedAt,
+    onRetry: () => void query.refetch(),
+  });
+  return (
+    <div className="home-system">
+      <SurfaceState
+        state={view.state}
+        emptyLabel={t("worklist.clear.system")}
+        loadingLabel={t("worklist.view.system")}
+        detail={view.detail}
+      >
+        {issues.map((issue) => (
+          <IssueRow key={issue.id} issue={issue} />
+        ))}
+      </SurfaceState>
+    </div>
+  );
+}

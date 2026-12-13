@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Button } from "../design-system/button";
-import { useT } from "../i18n";
-import type { useHandledForYou } from "../lib/handled";
+import { Button } from "../../design-system/button";
+import { useT } from "../../i18n";
+import type { useHandledForYou } from "../../lib/handled";
 
 type HandledRead = Pick<
   ReturnType<typeof useHandledForYou>,

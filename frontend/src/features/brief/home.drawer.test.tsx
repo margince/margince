@@ -222,6 +222,18 @@ it("shows the System tab only when there are system issues, and Decisions as a c
           work_through: 2,
           system_issues: 1,
         },
+        system: {
+          visible: true,
+          state: { state: "loaded" },
+          issues: [
+            {
+              id: "i1",
+              kind: "capture",
+              occurrences: 1,
+              fix: { screen: "system_health" },
+            },
+          ],
+        },
       },
     ),
   );
@@ -430,4 +442,30 @@ it("shows the empty state in the queue step on a phone", async () => {
   expect(
     document.querySelector(".home-drawer")?.getAttribute("data-step"),
   ).toBe("detail");
+});
+
+it("draws the reader's own System view from Home's read, with or without queue_scope=mine", async () => {
+  const calls = answer(
+    homeDeals([], [], {
+      system: {
+        visible: true,
+        state: { state: "loaded" },
+        issues: [
+          {
+            id: "i1",
+            kind: "booking",
+            title: "Discovery calls",
+            occurrences: 2,
+            fix: { screen: "booking_settings" },
+          },
+        ],
+      },
+    }),
+  );
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1&queue_scope=mine&queue_view=system";
+  expect(
+    await screen.findByText("Discovery calls failed 2 times"),
+  ).toBeTruthy();
+  expect(calls.some((call) => call.path === "/worklist")).toBe(false);
 });
