@@ -183,7 +183,7 @@ describe("Team prospecting", () => {
       ),
     });
     const panel = await standing();
-    expect(panel.getByText(/Fewer than 5 is too few for a rate/)).toBeVisible();
+    expect(panel.getByText(/Rate unavailable below 5 rounds/)).toBeVisible();
     expect(panel.queryByText(/%/)).toBeNull();
   });
 

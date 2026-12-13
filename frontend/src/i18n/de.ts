@@ -1444,8 +1444,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.scheduleSetup":
     "Aktiviere die Aufbewahrung von Snapshots, um Berichte zu planen. Du kannst diesen Zeitplan pausiert speichern.",
   "reporting.shareSnapshot": "Snapshot zum Teilen",
-  "reporting.capturePending":
-    "Der Snapshot ist geplant und wird hier angezeigt, sobald er fertig ist.",
+  "reporting.capturePending": "Momentaufnahme vorgemerkt",
   "reporting.createReport": "Aus Performance erstellen",
   "reporting.newCustomReport": "Neuer eigener Bericht",
   "reporting.previewReport": "Vorschau anzeigen",
@@ -1462,8 +1461,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.reportingSelection": "Berichtsauswahl",
   "reporting.includeAssessment": "Einschätzung aufnehmen",
   "reporting.customQuestion": "Eigene Frage",
-  "reporting.customQuestionHint":
-    "Eine gruppierte Tabelle der offenen Deals unter derselben Auswahl.",
   "reporting.measure": "Messgröße",
   "reporting.groupBy": "Gruppieren nach",
   "reporting.dealCount": "Anzahl offener Deals",
@@ -1610,12 +1607,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Frage hat Filter. Der Bericht behält sie, und alle sehen nur, was ihr eigener Zugriff abdeckt.",
   "reporting.questionBoundPeriod":
     "Diese Frage hat Filter. Die Zeiträume darin behalten die Daten vom Zeitpunkt des Platzierens: ein Geschäftsjahr ab {month}, in {zone}.",
-  "reporting.fiscalQuarterNote":
-    "Quartale und Jahre folgen hier dem Geschäftsjahr, das im {month} beginnt.",
+  "reporting.fiscalQuarterNote": "Das Geschäftsjahr beginnt im {month}.",
   "reporting.previewChart": "Vorschau",
   "reporting.previewLoading": "Vorschau wird geladen…",
   "reporting.previewEmpty":
-    "Für Zeitraum und Kennzahlen dieses Berichts gibt es noch nichts zu zeichnen. Das Diagramm trotzdem hinzufügen oder den Zeitraum unter Bericht anpassen ändern.",
+    "Für diesen Zeitraum liegen keine Daten vor. Füge das Diagramm trotzdem hinzu oder ändere den Zeitraum unter „Bericht anpassen“.",
   "reporting.chooseChart": "Diagramm zum Hinzufügen",
   "reporting.exportCsv": "CSV exportieren",
   "reporting.coverageThresholds": "Grenzen der Unternehmensabdeckung",
@@ -1699,8 +1695,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.initiativesPurpose":
     "Eine Initiative ergänzt denselben Bericht um ein Ziel, zugehörige Datensätze und eine Ausgangsbasis beim Start.",
   "reporting.newInitiative": "Neue Vertriebsinitiative",
-  "reporting.noInitiatives":
-    "Noch keine Vertriebsinitiativen. Beschreibe ein Vorhaben und wähle, welche Datensätze dazugehören.",
   "reporting.initiativeStatus.draft": "Entwurf",
   "reporting.initiativeStatus.live": "Gestartet",
   "reporting.initiativeStatus.ended": "Beendet",
@@ -1731,9 +1725,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.initiative.notLaunched": "Initiative nicht gestartet",
   "reporting.setup.failed": "Vorschlag nicht erstellt",
   "reporting.setup.noModel":
-    "Ein Vorschlag aus deinen Worten braucht ein eingerichtetes KI-Modell. Du kannst die Einrichtung weiterhin von Hand wählen.",
+    "Keine KI-Vorschläge verfügbar. Richte den Bericht selbst ein.",
   "reporting.setup.proposedTitle": "Aus deinen Worten vorgeschlagen",
-  "reporting.setup.nothingTitle": "Nichts hier passt zu deinen Worten",
+  "reporting.setup.nothingTitle": "Keine Treffer",
   "reporting.setup.apply": "Vorschlag übernehmen",
   "reporting.setup.dismiss": "Verwerfen",
   "reporting.setup.source": "{field}: {value}, aus „{phrase}“",
@@ -1744,8 +1738,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.setup.fieldCountry": "Land",
   "reporting.setup.fieldChart": "Diagramm",
   "reporting.describeInitiative": "Initiative beschreiben",
-  "reporting.describeInitiativeHint":
-    "Was du vorantreiben willst, für wen und bis wann. Die Worte bleiben bei der Initiative.",
   "reporting.nameDoesNotDecide":
     "Der Name entscheidet nicht über die Zugehörigkeit. Der nächste Schritt legt die Regel oder die Datensätze fest.",
   "reporting.chooseIncludedRecords": "Zugehörige Datensätze wählen",
@@ -1807,8 +1799,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Initiative ist ein Entwurf. Starte sie unter Berichte, um ihre Ausgangsbasis einzufrieren.",
   "reporting.objectiveOfTarget": "{value} von {target}",
   "reporting.objectiveProgress": "{share} des Ziels",
-  "reporting.noTargetForSlice":
-    "Kein Ziel für diesen Ausschnitt. Die Ergebnisse bleiben, die Zielerreichung wird nicht verglichen.",
+  "reporting.noTargetForSlice": "Kein Ziel festgelegt",
   "reporting.product": "Produkt",
   "reporting.allProducts": "Alle Produkte",
   "reporting.productUnnamed": "Gewähltes Produkt",
@@ -1987,7 +1978,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.cohortEntry.reopened": "Nach Abschluss wieder geöffnet",
   "reporting.cohortNotes": "So ist die Tabelle zu lesen",
   "reporting.cohortStillOpenNote":
-    "Noch offen heißt: beim Abruf dieser Zahlen gab es noch kein Ergebnis. Diese zählen nicht als verloren und fließen nicht in die Quote ein.",
+    "Offene Deals zählen bei dieser Quote nicht mit.",
   "reporting.cohortPartialNote":
     "Nächster Wechsel importiert, synchronisiert oder unbekannt heißt: Der Deal hat die Phase durch einen Wechsel verlassen, den ein Import mitgebracht oder ein anderes CRM synchronisiert hat, oder durch einen Wechsel, der gespeichert wurde, bevor Margince die Reihenfolge der Phasen festgehalten hat. Diese fließen nicht in die Quote ein.",
   "reporting.cohortStageDaysNote":
@@ -2021,8 +2012,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zahlen gelesen am {at}, in {currency}. Die Datensätze erscheinen im Stand von damals.",
   "reporting.evidenceFrozenAt":
     "Snapshot gespeichert am {at}, in {currency}. Die Datensätze erscheinen im Stand von damals.",
-  "reporting.evidenceZero":
-    "Nichts zählt zu dieser Zahl, daher erscheinen keine Datensätze. Die Zahl ist eine gemessene Null.",
+  "reporting.evidenceZero": "Der erfasste Wert ist 0.",
   "reporting.evidenceWithheld":
     "Diese Zahl ist für dich verborgen, daher erscheinen weder ihre Datensätze noch deren Anzahl.",
   "reporting.evidenceUnavailable":
@@ -2855,9 +2845,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.undo.confirmEdgeBody":
     "Damit ändert sich die Verknüpfung mit {other}. Beide Datensätze bleiben bestehen, nur die Verknüpfung zwischen ihnen ändert sich.",
   "history.undo.confirmCreateBody":
-    "Der Datensatz wird archiviert. Über seinen Verlauf kannst du ihn zurückholen.",
-  "history.undo.confirmArchiveBody":
-    "Der Datensatz wird aus dem Archiv zurückgeholt.",
+    "Der Datensatz wird archiviert. Im Verlauf kannst du ihn wiederherstellen.",
   "history.undo.confirmPromoteBody":
     "Der Kontakt wird wieder zum Lead. Hat die Umwandlung den Kontakt erst erstellt, wird der Kontakt archiviert.",
   "history.undo.confirmBody_one":
@@ -2885,9 +2873,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.undo.notRestorableByThisPath":
     "Änderungen an diesen Feldern lassen sich nicht rückgängig machen.",
   "history.undo.recordArchived":
-    "Diese Änderung lässt sich nicht rückgängig machen, da der Datensatz archiviert ist und keine Änderungen zulässt.",
+    "Rückgängig machen nicht möglich. Archivierte Datensätze sind schreibgeschützt.",
   "history.undo.nullUnwritable":
-    "Diese Änderung lässt sich nicht rückgängig machen, da dabei ein Pflichtfeld leer würde.",
+    "Rückgängig machen nicht möglich. Ein Pflichtfeld wäre dann leer.",
   "history.undo.notWritableByCaller":
     "Du hast keine Berechtigung, diese Felder zu ändern.",
   "history.undo.restoreArchiverRequired":
@@ -3703,10 +3691,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "share.teamMembers_one": "Team · {count} Mitglied",
   "share.teamMembers_other": "Team · {count} Mitglieder",
   "share.rosterLoading": "Personen und Teams werden geladen…",
-  "share.rosterErrorUsers":
-    "Die Personen konnten nicht geladen werden. Unten stehen die Teams.",
-  "share.rosterErrorTeams":
-    "Die Teams konnten nicht geladen werden. Unten stehen die Personen.",
+  "share.rosterErrorUsers": "Personen konnten nicht geladen werden.",
+  "share.rosterErrorTeams": "Teams konnten nicht geladen werden.",
   "share.rosterErrorBoth":
     "Die Personen und Teams konnten nicht geladen werden.",
   "share.rosterEmpty": "Keine Personen oder Teams zum Teilen.",
@@ -3996,12 +3982,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "common.recordArchived.restorable":
     "Dieser Datensatz ist archiviert. Stelle ihn wieder her, bevor du ihn änderst.",
   "common.duplicate.email":
-    "Die E-Mail-Adresse wurde hier nicht gespeichert, da ein anderer Kontakt oder Lead sie schon hat.",
+    "Die E-Mail-Adresse ist schon einem Kontakt oder Lead zugeordnet.",
   "common.heldByColleague": "Ein anderes Mitglied hat diesen Kontakt schon.",
   "common.heldByColleague.asked":
     "Ein anderes Mitglied hat diesen Kontakt schon. Margince hat es gebeten, ihn mit dir zu teilen.",
   "common.duplicate.domain":
-    "Die Domain wurde hier nicht gespeichert, da ein anderes Unternehmen sie schon hat.",
+    "Die Domain ist schon einem anderen Unternehmen zugeordnet.",
   "common.duplicate.linkedinUrl":
     "Das LinkedIn-Profil wurde hier nicht gespeichert, da ein anderer Lead es schon hat.",
   "common.linkedinProfileInvalid":
@@ -4042,8 +4028,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // stehengeblieben, und das ist die Beobachtung, die der Lesende selbst
   // machen kann. Kein Wort über den Fehler.
   "app.errorTitle": "Diese Ansicht funktioniert nicht mehr",
-  "app.errorBody":
-    "Bitte versuche es erneut. Wenn es wieder fehlschlägt, lade die Seite neu.",
+  "app.errorBody": "Lade die Seite neu, falls der nächste Versuch fehlschlägt.",
   "app.errorRetry": "Erneut versuchen",
 
   // Die Grenze um EINE Karte: sagt weniger als die App-Grenze, weil sie
@@ -4073,8 +4058,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Das neunteilige Zustandsvokabular (design-system/surfacestate.tsx):
   // gehört dem ZUSTAND, nicht einer einzelnen Fläche.
   "state.withheld": "Für deine Rolle ausgeblendet",
-  "state.unavailable":
-    "Dieser Abschnitt ist möglicherweise unvollständig, da einige Daten nicht geladen werden konnten.",
+  "state.unavailable": "Daten nur teilweise geladen.",
   "state.failed": "Dieser Abschnitt konnte nicht geladen werden.",
   "state.loading": "Dieser Abschnitt wird geladen…",
   "state.retry": "Erneut versuchen",
@@ -4112,8 +4096,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "list.loadMore": "Mehr laden",
   "scrollSentinel.loading": "Mehr wird geladen…",
   "scrollSentinel.failed": "Weitere Einträge konnten nicht geladen werden.",
-  "scrollSentinel.stalled":
-    "Die Liste kommt nicht weiter. Bitte versuche es erneut.",
+  "scrollSentinel.stalled": "Weitere Ergebnisse konnten nicht geladen werden.",
   "scrollSentinel.more": "Weitere Einträge sind verfügbar.",
   "list.viewAll": "Alle",
   "list.viewHot": "Heiß",
@@ -4170,7 +4153,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.filterValueSearch": "Werte für {filter} durchsuchen",
   "table.filterTypeToSearch": "Zum Suchen tippen",
   "table.filterSearching": "Wird gesucht…",
-  "table.filterSearchFailed": "Suche fehlgeschlagen. Bitte versuche es erneut.",
+  "table.filterSearchFailed": "Suche fehlgeschlagen.",
   "table.filterNoMatches": "Keine Treffer.",
   "table.filterBack": "zurück zu allen Filtern",
 
@@ -4872,8 +4855,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "evidence.explainBeside": "{label}: Herkunft von „{value}“",
   "evidence.fromMeeting": "Aus einem Termin am {date}",
   "evidence.fullHistory": "Vollständiger Verlauf",
-  "co.section.unavailable":
-    "Dieser Bereich ist möglicherweise unvollständig, da einige Daten nicht geladen werden konnten.",
   "billing.title": "Rechnungskontakte",
   "billing.contactTitle": "Rechnungsrollen",
   "billing.none":
@@ -5561,8 +5542,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.setAside.restored": "Wieder auf der Karte.",
   "record.setAside.verb": "Nicht jetzt",
   "record.setAside.forMe": "Nur für dich ausblenden",
-  "record.setAside.forMeHint":
-    "Blendet diese Karte nur für dich aus. Die verantwortliche Person und dein Team sehen sie weiter.",
+  "record.setAside.forMeHint": "Nur für dich ausgeblendet",
   "co.suggest.byline": "Margince schlägt vor",
   "co.suggest.dismissFailed":
     "Der Vorschlag konnte nicht ausgeblendet werden. Bitte versuche es erneut.",
@@ -5716,7 +5696,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.threadAudienceTitle": "Wer darf dieses Gespräch lesen?",
   "compose.threadAudienceLegend": "Sichtbarkeit des Gesprächs",
   "compose.threadAudienceNote":
-    "Das ändert, wer das ganze Gespräch lesen darf, nicht nur eine Nachricht.",
+    "Die Freigabe gilt für den gesamten Gesprächsverlauf.",
   "compose.threadStillHeld_one":
     "{count} weiteres Nutzerkonto hat diesen Thread nicht geteilt",
   "compose.threadStillHeld_other":
@@ -6458,8 +6438,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tags.catalogTruncated":
     "Möglicherweise fehlt ein Tag. Suche nach dem Namen, bevor du ein neues anfragst.",
   "tags.noMatchYouCanCreate": "Kein Tag mit diesem Namen.",
-  "tags.noneYouCanCreate":
-    "Noch keine Tags. Gib einen Namen ein, um eines zu erstellen.",
+  "tags.noneYouCanCreate": "Gib einen Namen für das neue Tag ein.",
   "tags.noneAskForOne":
     "Noch keine Tags. Admins und Operations können eines erstellen.",
   "tags.createNamed": "Tag {name} erstellen",
@@ -7367,8 +7346,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "assignments.noAccessNote":
     "Hält fest, wer sich worum kümmert. Eine Zuständigkeit gewährt keinen Zugriff auf diesen Datensatz.",
   "assignments.empty": "Noch niemand zugewiesen",
-  "assignments.emptyDetail":
-    "Weise ein Teammitglied oder ein Team zu, um festzuhalten, wer sich um diese Arbeit kümmert.",
   "assignments.emptyReadOnly":
     "Die Zuständigkeit für diesen Datensatz kann nur ändern, wer ihn bearbeiten darf.",
   "assignments.roleRetired": "(stillgelegte Rolle)",
@@ -7407,8 +7384,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "recordRoles.recordTypes": "Gilt für",
   "recordRoles.assigneeKinds": "Zuweisbar an",
   "recordRoles.addLabel": "Name",
-  "recordRoles.addHint":
-    "Worum sich die zugewiesene Seite kümmert, in einfachen Worten, etwa Technischer Kontakt.",
   "recordRoles.addConfirm": "Rolle hinzuf\u00fcgen",
   "recordRoles.activeFor": "{label} kann neu zugewiesen werden",
   "recordRoles.colRole": "Rolle",
@@ -7422,8 +7397,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "recordRoles.renameTitle": "Rolle umbenennen",
   "recordRoles.duplicate":
     "Eine Rolle mit diesem Namen oder Schlüssel gibt es schon. Wähle einen anderen Namen.",
-  "recordRoles.intro":
-    "Vergib eine Zuständigkeit an einem Unternehmen, Deal oder Projekt, damit alle wissen, wen sie wozu fragen. An der Verantwortung für den Datensatz ändert sie nichts. Vorgegebene Zuständigkeiten liefert Margince mit, selbst erstellte kamen in dieser Installation hinzu.",
   "recordRoles.colActive": "Aktiv",
   "recordRoles.builtIn": "Vorgegeben",
   "recordRoles.custom": "Selbst erstellt",
@@ -7564,8 +7537,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Geändert wird {count} von {total} ausgewählten Datensätzen.",
   "bulk.affects_other":
     "Geändert werden {count} von {total} ausgewählten Datensätzen.",
-  "bulk.nothing":
-    "Es würde sich nichts ändern. Alle ausgewählten Datensätze bleiben, wie sie sind.",
+  "bulk.nothing": "Keine Änderungen",
   "bulk.largeTitle": "Große Änderung",
   "bulk.largeBody":
     "Mehr als 10 Datensätze ändern sich auf einmal. Prüfe die Beispiele, bevor du bestätigst.",
@@ -8442,8 +8414,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Wert wurde auf Wunsch der betroffenen Person gelöscht und kann nicht wieder gespeichert werden.",
   "create.linkedinMalformed":
     "Das ist kein Link. Füge die Adresse der LinkedIn-Seite ein.",
-  "create.domainMalformed":
-    "Das ist keine Domain. Gib eine ein, zum Beispiel example.com.",
+  "create.domainMalformed": "Gib eine Domain ein, zum Beispiel example.com.",
   "create.parentCompanyBelow": "{name} steht bereits unter diesem Unternehmen.",
   "create.parentCompanySelf":
     "Ein Unternehmen kann nicht sein eigenes übergeordnetes Unternehmen sein. Wähle ein anderes.",
@@ -8655,8 +8626,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "docs.add.errNoDeal": "Wähle den Deal, dem das Dokument zugeordnet wird.",
   "docs.add.errRefused":
     "Du hast keine Berechtigung, diesem Datensatz Dokumente hinzuzufügen.",
-  "docs.add.errTooLarge":
-    "Die Datei ist größer als {size}, die Grenze dieser Installation. Wähle eine kleinere Datei.",
+  "docs.add.errTooLarge": "Datei zu groß. Maximal {size} pro Datei.",
   "docs.add.failedTitle": "Hochladen fehlgeschlagen",
   "docs.add.failed":
     "Es wurde nichts gespeichert. Bitte versuche es erneut oder wähle eine andere Datei.",
@@ -8758,8 +8728,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "files.hide": "An diesem Deal ausblenden",
   "files.unhide": "Wieder an diesem Deal anzeigen",
   "files.delete": "Löschen",
-  "files.pick.empty":
-    "Die Datei ist leer, es gibt also nichts hinzuzufügen. Wähle eine Datei mit Inhalt.",
+  "files.pick.empty": "Die Datei ist leer. Wähle eine andere aus.",
   "files.pick.unsupported":
     "Diese Art von Datei kann nicht angehängt werden. Wähle ein Dokument, ein Bild, ein ZIP-Archiv oder eine gespeicherte E-Mail.",
   "files.deleteTitle": "{name} löschen?",
@@ -9857,8 +9826,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.team.standing": "Wo das Team steht",
   "analytics.team.acceptedRate":
     "{rate} dieser {rounds} Runden wurden angenommen.",
-  "analytics.team.tooFewForRate":
-    "Weniger als {below} sind zu wenige für eine Quote, darum steht hier keine.",
+  "analytics.team.tooFewForRate": "Quote erst ab {below} Runden verfügbar.",
   "analytics.team.waitingRow_one":
     "{count} Übergabe wartet auf eine Entscheidung",
   "analytics.team.waitingRow_other":
@@ -9892,8 +9860,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.team.qualifiedHidden":
     "Qualifizierte Leads sind für dich verborgen.",
   "analytics.team.handoffsHidden": "Übergaben sind für dich verborgen.",
-  "analytics.team.hiddenBasis":
-    "Deine Rolle umfasst das nicht. Das heißt nicht, dass es null ist.",
+  "analytics.team.hiddenBasis": "Kein Zugriff",
   "analytics.team.showHandoffs": "Übergaben zeigen",
   "analytics.team.showReasons": "Gründe zeigen",
   "analytics.team.showLeads": "Leads zeigen",
@@ -9984,15 +9951,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.setup": "Einrichtung",
   "analytics.filters": "Filter",
   "analytics.firstRunTitle": "Noch keine Deals für die Auswertung",
-  "analytics.firstRunBody":
-    "Die Auswertungen füllen sich, sobald Deals erfasst werden, die du sehen kannst. Öffne Deals, um einen zu erstellen oder deine Daten zu importieren.",
   "analytics.firstRunAction": "Deals öffnen",
   "analytics.emptyOwnTitle": "Du hast keine Deals",
-  "analytics.emptyOwnBody":
-    "Diese Zahlen umfassen nur deine eigenen Deals, und du hast keine. Wähle „Gesamtes Unternehmen“, um die Zahlen des Unternehmens zu sehen.",
   "analytics.emptyOwnAction": "Gesamtes Unternehmen zeigen",
   "analytics.emptyTeamTitle": "{scope} hat keine Deals",
-  "analytics.emptyTeamBody": "Niemand in {scope} hat einen Deal.",
   "analytics.deliveryCoversAll":
     "Diese Zahlen umfassen jedes Projekt, das du lesen kannst.",
   "analytics.wholeScopeForecast":
@@ -10091,8 +10053,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.q.allRecords": "Alle Datensätze",
   "analytics.q.savedListTitle": "Deine gespeicherten Fragen",
   "analytics.q.savedLoading": "Deine gespeicherten Fragen werden geladen …",
-  "analytics.q.savedEmpty":
-    "Du hast noch keine Fragen gespeichert. Speichere eine, um sie hier zu finden und in einen Bericht zu setzen.",
   "analytics.q.savedQuestion": "Frage",
   "analytics.q.savedAt": "Gespeichert",
   "analytics.q.savedMore": "Mehr anzeigen",
@@ -10210,7 +10170,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.nothingQuiet": "Kein Projekt in Umsetzung ist verstummt.",
   "analytics.noProjectsYet":
     "Noch keine Projekte. Erstelle eines unter Projekte mit „Neues Projekt“. Ein gewonnener Deal setzt sein Projekt auf „In Umsetzung“.",
-  "analytics.coverageSub": "Verbindungsstatus bei der letzten Prüfung.",
   "analytics.covSource": "Quelle",
   "analytics.covState": "Status",
   "analytics.covThrough": "Geprüft bis",
@@ -10318,9 +10277,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.share.listOpen": "Geteilte Links",
   "analytics.share.listTitle": "Deine geteilten Links",
   "analytics.share.listIntro":
-    "Hier stehen alle von dir erstellten Links, die noch funktionieren. Ein geschlossener Link funktioniert sofort nicht mehr.",
-  "analytics.share.listEmpty":
-    "Du hast keine offenen Links. Mit „Ansicht teilen“ erstellst du einen.",
+    "Wenn du den Link deaktivierst, verliert er sofort seine Gültigkeit.",
   "analytics.share.listCreated": "Erstellt am {date}",
   "analytics.share.listExpires": "Läuft am {date} ab",
   "analytics.share.populationCompany": "Gesamtes Unternehmen",
@@ -10377,8 +10334,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.firstCheck.starting": "Prüfung wird gestartet…",
   "review.firstCheck.pending":
     "Es wird ermittelt, was eine Prüfung finden würde…",
-  "review.check.running":
-    "Die Prüfung läuft. Die Befunde erscheinen hier, sobald die Prüfung abgeschlossen ist.",
   "review.recheck.label": "Erneut prüfen",
   "review.recheck.starting": "Prüfung wird gestartet…",
   "review.firstCheck.gaps": "Was die Prüfung nicht lesen konnte",
@@ -10519,8 +10474,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.noCloseDate": "Kein Abschlussdatum",
   "analytics.reportOpenByCompany": "Offene Deals pro Unternehmen",
   "analytics.retiredPipeline": "{name} (stillgelegt)",
-  "analytics.forecastBanner":
-    "Jede Kachel zeigt die Rohsumme und darunter die nach Wahrscheinlichkeit gewichtete Summe. Die Summe stimmt immer mit „Diese Zahl erklären“ überein, da pro Deal gerundet wird.",
   "analytics.company": "Unternehmen",
   "analytics.openStageDeals": "Deals in {stage} öffnen",
   "analytics.openCompanyDeals": "Deals dieses Unternehmens öffnen",
@@ -10542,8 +10495,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wenn du diesen Dialog schließt, gehen deine Eingaben verloren.",
   "unsaved.discard": "Änderungen verwerfen",
   "unsaved.saveTitle": "Änderungen speichern?",
-  "unsaved.saveBody":
-    "Auf dieser Seite gibt es Änderungen, die noch nicht gespeichert sind.",
   "unsaved.stay": "Bleiben",
   "unsaved.saveRefused":
     "Nicht gespeichert. Bleibe auf der Seite, um den Grund zu sehen.",
@@ -11221,8 +11172,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "agentClients.gemini.step4":
     "Wähle einen Multi-Region-Standort, gib dem Datenconnector einen Namen und wähle „Add“. Gemini erstellt ihn deaktiviert, also aktiviere ihn für dein Team.",
   "aiAccess.connect.title": "Verbinde dein KI-Tool",
-  "aiAccess.connect.sub":
-    "Dauert etwa eine Minute. Du meldest dich einmal an, danach bleibt die Verbindung bestehen.",
   "aiAccess.connect.toolQuestion": "Welche KI nutzt du?",
   "aiAccess.connect.planQuestion": "Wessen Tarif ist es?",
   "aiAccess.plan.company": "Der meines Unternehmens",
@@ -13987,7 +13936,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "hold.confirmDomainBody":
     "E-Mails mit allen Adressen bei {domain}, einschließlich Subdomains, bleiben nur für die Beteiligten sichtbar. Die E-Mails werden weiterhin erfasst, und du kannst sie weiter lesen, andere Teammitglieder nicht.",
   "hold.confirmHistoryNote":
-    "Das gilt für neue E-Mails. Bereits erfasste E-Mails behalten ihre bisherige Sichtbarkeit.",
+    "Für bisherige E-Mails bleiben die Zugriffsrechte gleich.",
   "captureNotice.title": "Was das Verbinden eines Postfachs bedeutet",
   "captureNotice.whatHappens":
     "Margince liest dieses Postfach und legt ab, was es findet: die Nachrichten, wer daran beteiligt war, und die Kontakte und Unternehmen hinter den Adressen. Anhänge werden mit ihrer Nachricht gespeichert.",
@@ -14870,8 +14819,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Für eine andere Unterhaltung trenne den Kanal und verknüpfe ihn erneut.",
   "channelLink.title": "Team-Chat",
   "channelLink.none": "Noch kein Kanal",
-  "channelLink.noneSub":
-    "Ein privater Kanal hält das Team zu diesem Datensatz auf dem Laufenden.",
   "channelLink.createInTeams":
     "Erstelle den Kanal und verwalte seine Mitglieder in Teams. Verknüpfe ihn dann hier.",
   "channelLink.create": "Kanal erstellen",
@@ -15684,8 +15631,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "password.email":
     "Das neue Passwort ist deine E-Mail-Adresse. Wähle ein anderes Passwort.",
   "password.length": "Verwende ein neues Passwort mit 12 bis 256 Zeichen.",
-  "password.errorGeneric":
-    "Es wurde keine Ursache gemeldet. Bitte versuche es erneut.",
+  "password.errorGeneric": "Versuche es erneut.",
   "mfa.title": "Zweistufige Anmeldung",
   "mfa.body":
     "Ein Code aus einer Authenticator-App, nach dem Passwort abgefragt.",
@@ -16510,8 +16456,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Datensatztyp hat schon ein eigenes Feld mit dieser Bezeichnung.",
   "cf.title": "Eigene Felder",
   "cf.formSection": "Eigene Felder",
-  "cf.subtitle":
-    "Füge einem vorhandenen Objekt zur Laufzeit ein typisiertes Feld hinzu, ohne Code und ohne neues Release. Neue Objekte und Beziehungen erfordern Codeänderungen.",
   "cf.object": "Objekt",
   "cf.obj.deal": "Deal",
   "cf.obj.company": "Unternehmen",
@@ -16525,20 +16469,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "cf.col.type": "Typ",
   "cf.col.addedBy": "Hinzugefügt von",
   "cf.addedByYou": "Du",
-  "cf.empty.deal":
-    "Noch keine eigenen Felder für Deals. Füge eines hinzu, um Daten zu erfassen, die die Kernfelder nicht abdecken.",
-  "cf.empty.company":
-    "Noch keine eigenen Felder für Unternehmen. Füge eines hinzu, um Daten zu erfassen, die die Kernfelder nicht abdecken.",
-  "cf.empty.contact":
-    "Noch keine eigenen Felder für Kontakte. Die Kernfelder decken den Kontaktdatensatz ab. Füge eines hinzu, um mehr zu erfassen.",
   "cf.empty.lead":
-    "Noch keine eigenen Felder für Leads. Ein hier hinzugefügtes Feld erscheint auch, nachdem ein Lead als Kontakt qualifiziert wurde.",
-  "cf.empty.project":
-    "Noch keine eigenen Felder für Projekte. Füge eines hinzu, um Daten zur Umsetzung zu erfassen, die die Kernfelder nicht abdecken.",
-  "cf.empty.contract":
-    "Noch keine eigenen Felder für Verträge. Füge eines für eine Einordnung hinzu, die die Standardkonditionen nicht abdecken.",
-  "cf.empty.activity":
-    "Noch keine eigenen Felder für Aktivitäten. Ein hier hinzugefügtes Feld steht bei jedem Anruf, Termin, jeder Notiz und Aufgabe zur Wahl, die du erfasst.",
+    "Hier angelegte Felder werden bei der Qualifizierung in den Kontakt übernommen.",
   "cf.emptyReadOnly": "Noch keine eigenen Felder für {object}.",
   "cf.type.text": "Text",
   "cf.type.number": "Zahl",
@@ -16591,13 +16523,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "cf.filterValueRequired": "Gib einen Wert zum Filtern ein.",
   "cf.gate.title": "Dieses Feld hinzufügen?",
   "cf.gate.body":
-    "Nach der Bestätigung wird es jedem {object} hinzugefügt: auf der 360-Seite, in Suche und Filtern, Listen, Export und der API. Das Hinzufügen wird im Audit-Log erfasst.",
+    "Das Feld gilt für alle Datensätze vom Typ „{object}“, auch im Export und in der API. Die Änderung wird protokolliert.",
   "cf.refuse.title":
-    "Das sieht nach einem neuen Objekt oder einer neuen Beziehung aus",
-  "cf.refuse.body":
-    "Dieser Builder fügt bestehenden Datensätzen nur einfache Felder hinzu. Ein neues Objekt, eine Verknüpfung zwischen Objekten oder ein berechneter Roll-up ist eine strukturelle Änderung. Das kommt als geprüfte Änderung in einer neuen Margince-Version, umgesetzt von Menschen und nicht vom Produkt, das seinen eigenen Code bearbeitet.",
-  "cf.refuse.route":
-    "Leite es über die Entwicklung: dein eigenes Entwicklungsteam, einen Implementierungspartner oder Margince Services.",
+    "Hier kannst du nur einfache Felder für bestehende Datensatztypen erstellen.",
   "cf.confirm": "Feld hinzufügen",
   "cf.writing": "Wird gespeichert…",
   "cf.added":
@@ -17232,8 +17160,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "corpusAsk.noGrant":
     "Du hast keinen Zugriff auf diese Dokumentensammlung. Admins können dir Zugriff gewähren.",
   "corpusAsk.noSetsTitle": "Keine Dokumentensammlungen",
-  "corpusAsk.noSets":
-    "Es gibt nichts zu durchsuchen, da dieses Unternehmen noch keine Dokumente hat.",
+  "corpusAsk.noSets": "Keine Dokumente zum Durchsuchen vorhanden",
   "corpusAsk.citeAtLine": "{number}: {document}, Zeile {line}",
   "corpusAsk.citeInDocument": "{number}: in {document}",
   "corpusAsk.documentLoading": "Dokument wird geladen…",
@@ -17525,8 +17452,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "eine Zusammenfassung des ganzen Threads würde eine Teilansicht als vollständig darstellen, da eine Nachricht in diesem Thread für einen Teil seiner Lesenden verborgen ist",
   "pipeline.reason.answered_on_the_company":
     "dieser Schritt wird einmal beim Unternehmen beantwortet, nicht bei jeder Nachricht, da er die Absendedomain betrifft",
-  "pipeline.reason.company_warranted":
-    "für diese Domain wurde ein Unternehmensdatensatz als gerechtfertigt eingestuft, und dies ist er",
+  "pipeline.reason.company_warranted": "Unternehmensdatensatz für diese Domain",
   "pipeline.reason.no_site_identified":
     "stattdessen wurde der Name verwendet, unter dem die E-Mail gesendet wurde, da nichts auf der Website dieser Domain auf ein Unternehmen hinwies",
   "pipeline.reason.triage_queued": "diese Domain wartet auf Prüfung",
@@ -17621,7 +17547,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.rates.modelModalTitle": "Modellpreis festlegen",
   "settings.rates.notSaved": "Wert nicht gespeichert",
   "settings.rates.fromIsBase":
-    "Das ist die Basiswährung, ihr Kurs ist immer 1. Wähle eine andere Währung.",
+    "Wähle eine andere Währung. Der Kurs der Basiswährung ist immer 1.",
   "settings.rates.fromNotCurrency":
     "Gib einen Währungscode aus 3 Buchstaben ein, etwa EUR, CHF oder USD.",
   "settings.rates.rateNotPositive":
@@ -18622,8 +18548,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aibanner.link": "Kontingent verwalten",
   "aibanner.dismiss": "Ausblenden",
 
-  "licensebanner.body":
-    "Das Lizenz-Token dieser Installation wurde geprüft und abgelehnt.",
+  "licensebanner.body": "Lizenztoken abgelehnt",
   "trial.pill.days_one": "Testphase · noch {count} Tag",
   "trial.pill.days_other": "Testphase · noch {count} Tage",
   "trial.pill.closing_one": "Noch {count} Tag Testphase",
@@ -19775,7 +19700,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "serviceAccountKey.empty":
     "Füge den Inhalt der Schlüsseldatei ein oder wähle die Datei aus.",
   "serviceAccountKey.notJson":
-    "Das ist kein JSON. Füge die ganze Schlüsseldatei so ein, wie Google Cloud sie heruntergeladen hat.",
+    "Ungültiges JSON. Füge den kompletten Inhalt der Schlüsseldatei aus Google Cloud ein.",
   "serviceAccountKey.notServiceAccount":
     "Dieses JSON ist kein Dienstkonto-Schlüssel: Es braucht type service_account, eine client_email und einen private_key.",
   "serviceAccountKey.unreadable":
@@ -22142,8 +22067,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "richtext.linkPlaceholder": "example.com oder name@example.com",
   "richtext.linkApply": "Anwenden",
   "richtext.linkRemove": "Link entfernen",
-  "richtext.linkRefused":
-    "Das ist keine Web- oder E-Mail-Adresse. Gib eine ein, etwa example.com oder name@example.com.",
+  "richtext.linkRefused": "Gib eine Web- oder E-Mail-Adresse ein.",
   "contact.composer.intentAgenda":
     "eine Agenda für den anstehenden Termin vorschlagen",
   "contact.composer.intentReply":
@@ -22699,7 +22623,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lists.members.emptyLive":
     "Kein für dich sichtbarer Datensatz entspricht dem Filter dieser Liste.",
   "lists.members.emptyShortlist":
-    "Noch nichts ausgew\u00e4hlt. F\u00fcge Datens\u00e4tze \u00fcber eine Datensatzseite oder eine Auswahl hinzu.",
+    "Füge Einträge über die Detailseite oder eine Mehrfachauswahl hinzu.",
   "lists.members.projects":
     "Projektlisten zeigen ihre Mitglieder in der Projektliste.",
   "lists.history.title": "Was sich ge\u00e4ndert hat",
@@ -22832,8 +22756,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   // Die Oberfl\u00e4che \u201eFilter & Ansichten\u201c.
   "filters.title": "Filter und Ansichten",
-  "filters.subtitle":
-    "Gespeicherte Ansichten und Listen, die du öffnen kannst, und der Start für jeden neuen Filter.",
   "filters.library.loading": "Ansichten und Listen werden geladen",
   "filters.library.search": "Ansichten und Listen durchsuchen",
   "filters.library.all": "Alle",
@@ -22866,8 +22788,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filters.library.recordsSeen": "{records}, die du sehen kannst",
   "filters.library.mineEmpty":
     "Speichere einen Filter als Ansicht oder erstelle eine Shortlist.",
-  "filters.library.sharedEmpty":
-    "Listen, die andere mit dir teilen, stehen hier.",
   "filters.library.noHits": "Keine Ansicht und keine Liste passt zu „{q}“.",
   "filters.library.clearSearch": "Suche leeren",
   "filters.library.noneArchived": "Keine archivierten Listen",
@@ -22912,11 +22832,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die gespeicherten Ansichten konnten nicht geladen werden",
   "filters.library.firstRunTitle":
     "Noch keine gespeicherten Ansichten oder Listen",
-  "filters.library.firstRunBody":
-    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, auf eine von drei Arten:",
   "filters.library.viewsEmptyTitle": "Noch keine gespeicherten Ansichten",
-  "filters.library.viewsEmptyBody":
-    "Ein Filter findet Datensätze über ihre Felder. Behalte, was er findet, als gespeicherte Ansicht:",
   "filters.objectLabel": "Datensatztyp",
   "filters.tab.contacts": "Kontakte",
   "filters.tab.companies": "Unternehmen",
@@ -25629,7 +25545,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "projectFiling.refusal.legal_hold":
     "Diese Aktivität bleibt zur Aufbewahrung gekennzeichnet, da für einen verknüpften Datensatz ein Legal Hold gilt. Die Kennzeichnung bleibt, bis der Legal Hold aufgehoben ist.",
   "projectFiling.refusal.hidden_project":
-    "Diese Aktivität ist weiterhin unter einem Projekt abgelegt, das du nicht sehen kannst. Wende dich an jemanden, der dieses Projekt sehen kann, um die Ablage rückgängig machen zu lassen.",
+    "Nur jemand mit Projektzugriff kann die Zuordnung aufheben.",
   "legalReview.tab": "Rechtsprüfung",
   "legalReview.request": "Rechtsprüfung anfragen",
   "legalReview.requestAgain": "Erneut anfragen",

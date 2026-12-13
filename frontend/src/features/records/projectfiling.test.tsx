@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import { ProjectFilingAction } from "./projectfiling";
 import { TimelineActions } from "./timelineactions";
 
@@ -368,9 +369,7 @@ describe("ProjectFilingAction", () => {
     render(<ProjectFilingAction activityId="act-1" projectId="p-1" />);
     const { dialog } = await openDialog();
 
-    await within(dialog).findByText(
-      /A project you cannot see still holds this activity/,
-    );
+    await within(dialog).findByText(en["projectFiling.refusal.hidden_project"]);
     expect(within(dialog).getByText(/A decision was recorded on/)).toBeTruthy();
     expect(within(dialog).queryByText(/Ada Admin/)).toBeNull();
   });

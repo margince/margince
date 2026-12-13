@@ -82,7 +82,7 @@ it("narrows a captured chat thread from its row", async () => {
     }),
   );
   expect(
-    screen.getByText(/whole conversation, not one message/i),
+    screen.getByText(englishCopy["compose.threadAudienceNote"]),
   ).toBeInTheDocument();
   await user.click(screen.getByLabelText(/participants only/i));
   await user.click(

@@ -96,7 +96,7 @@ describe("the link dialog", () => {
     expect(onApply).not.toHaveBeenCalled();
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(
-      screen.getByText(/This is not a web or email address/),
+      screen.getByText(/Enter a web or email address/),
     ).toBeInTheDocument();
   });
 

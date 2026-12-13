@@ -1370,8 +1370,7 @@ export const en = {
   "reporting.scheduleSetup":
     "Enable snapshot retention to schedule reports. You can save this schedule paused.",
   "reporting.shareSnapshot": "Snapshot to share",
-  "reporting.capturePending":
-    "Snapshot queued. It will appear here when ready.",
+  "reporting.capturePending": "Snapshot queued",
   "reporting.createReport": "Create from Performance",
   "reporting.newCustomReport": "New custom report",
   "reporting.previewReport": "Preview report",
@@ -1388,8 +1387,6 @@ export const en = {
   "reporting.reportingSelection": "Reporting selection",
   "reporting.includeAssessment": "Include the assessment",
   "reporting.customQuestion": "Custom question",
-  "reporting.customQuestionHint":
-    "A grouped table of the open deals under the same selection.",
   "reporting.measure": "Measure",
   "reporting.groupBy": "Group by",
   "reporting.dealCount": "Open deal count",
@@ -1535,12 +1532,11 @@ export const en = {
     "This question has filters. The report keeps them, and each reader sees what their own access covers.",
   "reporting.questionBoundPeriod":
     "This question has filters. Its periods keep the dates they had when it was placed: a fiscal year starting in {month}, in {zone}.",
-  "reporting.fiscalQuarterNote":
-    "Quarters and years here follow the fiscal year that starts in {month}.",
+  "reporting.fiscalQuarterNote": "Fiscal year starts in {month}",
   "reporting.previewChart": "Preview",
   "reporting.previewLoading": "Loading the preview…",
   "reporting.previewEmpty":
-    "Nothing to draw for this report’s period and metrics yet. Add the chart anyway, or change the period under Customize report.",
+    "No data for this period. Add the chart anyway, or change the period under Customize report.",
   "reporting.chooseChart": "Chart to add",
   "reporting.exportCsv": "Export CSV",
   "reporting.coverageThresholds": "Company coverage limits",
@@ -1624,8 +1620,6 @@ export const en = {
   "reporting.initiativesPurpose":
     "An initiative adds an objective, included records and a launch baseline to the same report.",
   "reporting.newInitiative": "New sales initiative",
-  "reporting.noInitiatives":
-    "No sales initiatives yet. Describe an effort and choose which records belong.",
   "reporting.initiativeStatus.draft": "Draft",
   "reporting.initiativeStatus.live": "Live",
   "reporting.initiativeStatus.ended": "Ended",
@@ -1655,10 +1649,9 @@ export const en = {
   "reporting.initiative.notSaved": "Initiative not saved",
   "reporting.initiative.notLaunched": "Initiative not launched",
   "reporting.setup.failed": "Proposal not created",
-  "reporting.setup.noModel":
-    "A proposal from your words needs an AI model configured. You can still choose the setup by hand.",
+  "reporting.setup.noModel": "AI suggestions unavailable. Set up manually.",
   "reporting.setup.proposedTitle": "Proposed from your words",
-  "reporting.setup.nothingTitle": "Nothing here matches your words",
+  "reporting.setup.nothingTitle": "No matches",
   "reporting.setup.apply": "Use proposal",
   "reporting.setup.dismiss": "Dismiss",
   "reporting.setup.source": "{field}: {value}, from “{phrase}”",
@@ -1669,8 +1662,6 @@ export const en = {
   "reporting.setup.fieldCountry": "Country",
   "reporting.setup.fieldChart": "Chart",
   "reporting.describeInitiative": "Describe the initiative",
-  "reporting.describeInitiativeHint":
-    "What you want to push, for whom and by when. The words stay with the initiative.",
   "reporting.nameDoesNotDecide":
     "The name does not decide membership. The next step defines the rule or the records that belong.",
   "reporting.chooseIncludedRecords": "Choose included records",
@@ -1732,8 +1723,7 @@ export const en = {
     "This initiative is a draft. Launch it under Reports to freeze its baseline.",
   "reporting.objectiveOfTarget": "{value} of {target}",
   "reporting.objectiveProgress": "{share} of the objective",
-  "reporting.noTargetForSlice":
-    "No target for this slice. The results stay; attainment is not compared.",
+  "reporting.noTargetForSlice": "No target set",
   "reporting.product": "Product",
   "reporting.allProducts": "All products",
   "reporting.productUnnamed": "Selected product",
@@ -1905,8 +1895,7 @@ export const en = {
   "reporting.cohortEntry.repeat": "Back in this stage",
   "reporting.cohortEntry.reopened": "Reopened after a close",
   "reporting.cohortNotes": "How to read this table",
-  "reporting.cohortStillOpenNote":
-    "Still open means no outcome yet when these figures were read. These are not counted as lost and stay out of the rate.",
+  "reporting.cohortStillOpenNote": "Open deals do not count toward this rate.",
   "reporting.cohortPartialNote":
     "Next move imported, synced or unknown means the deal left the stage by a move an import brought in or another CRM synced in, or by a move saved before Margince kept the stage order. These stay out of the rate.",
   "reporting.cohortStageDaysNote":
@@ -1938,8 +1927,7 @@ export const en = {
     "Figures read {at}, in {currency}. The records are listed as they stood then.",
   "reporting.evidenceFrozenAt":
     "Snapshot saved {at}, in {currency}. The records are listed as they stood then.",
-  "reporting.evidenceZero":
-    "Nothing counted toward this figure, so no records are listed. The figure is a measured zero.",
+  "reporting.evidenceZero": "Recorded value is zero.",
   "reporting.evidenceWithheld":
     "This figure is hidden from you, so its records and their count are not shown.",
   "reporting.evidenceUnavailable":
@@ -2751,9 +2739,7 @@ export const en = {
   "history.undo.confirmEdgeBody":
     "This changes the link with {other}. Both records stay; only the link between them changes.",
   "history.undo.confirmCreateBody":
-    "This archives the record. You can bring it back from its history.",
-  "history.undo.confirmArchiveBody":
-    "This brings the record back from the archive.",
+    "This archives the record. You can restore it from its history.",
   "history.undo.confirmPromoteBody":
     "This turns the contact back into a lead. If the promotion created the contact, the contact is archived.",
   "history.undo.confirmBody_one":
@@ -2778,10 +2764,9 @@ export const en = {
   "history.undo.alreadyUndone": "This change was already undone.",
   "history.undo.notRestorableByThisPath":
     "These fields cannot be restored by undo.",
-  "history.undo.recordArchived":
-    "The record is archived and takes no changes, so this change cannot be undone.",
+  "history.undo.recordArchived": "Cannot undo. Archived records are read-only.",
   "history.undo.nullUnwritable":
-    "Undoing this change would clear a field that cannot be empty, so it cannot be undone.",
+    "Cannot undo. A required field would be blank.",
   "history.undo.notWritableByCaller":
     "You do not have permission to write these fields.",
   "history.undo.restoreArchiverRequired":
@@ -3591,8 +3576,8 @@ export const en = {
   "share.teamMembers_one": "Team · {count} member",
   "share.teamMembers_other": "Team · {count} members",
   "share.rosterLoading": "Loading people and teams…",
-  "share.rosterErrorUsers": "People did not load. Teams are shown below.",
-  "share.rosterErrorTeams": "Teams did not load. People are shown below.",
+  "share.rosterErrorUsers": "Could not load people.",
+  "share.rosterErrorTeams": "Could not load teams.",
   "share.rosterErrorBoth": "People and teams did not load.",
   "share.rosterEmpty": "No people or teams to share with.",
   "share.rosterNoMatch": "No member or team matches your search.",
@@ -3888,13 +3873,11 @@ export const en = {
     "This record is archived and can no longer be changed.",
   "common.recordArchived.restorable":
     "This record is archived. Restore it before you change it.",
-  "common.duplicate.email":
-    "Another contact or lead already has this email address, so it was not saved here.",
+  "common.duplicate.email": "Email already used by another contact or lead.",
   "common.heldByColleague": "A colleague already has this contact.",
   "common.heldByColleague.asked":
     "A colleague already has this contact. Margince asked them to share it with you.",
-  "common.duplicate.domain":
-    "Another company already has this domain, so it was not saved here.",
+  "common.duplicate.domain": "Another company already uses this domain.",
   "common.duplicate.linkedinUrl":
     "Another lead already has this LinkedIn profile, so it was not saved here.",
   "common.linkedinProfileInvalid":
@@ -3942,7 +3925,7 @@ export const en = {
   // internals, which the reader can neither read nor act on. Two sentences,
   // no dash (VOICE-RULE-5).
   "app.errorTitle": "This view stopped working",
-  "app.errorBody": "Retry. If it fails again, reload the page.",
+  "app.errorBody": "If retrying fails, reload the page.",
   "app.errorRetry": "Retry",
 
   // The card-level render boundary (design-system/cardboundary.tsx). It says
@@ -3979,8 +3962,7 @@ export const en = {
   // has to read correctly under a deal list and under a retention card. What
   // there is none OF stays the caller's word, passed as `emptyLabel`.
   "state.withheld": "Hidden for your role",
-  "state.unavailable":
-    "Some data did not load, so this section may be incomplete.",
+  "state.unavailable": "Some data did not load.",
   "state.failed": "This section did not load.",
   "state.loading": "Loading this section…",
   "state.retry": "Retry",
@@ -4018,8 +4000,7 @@ export const en = {
   "list.loadMore": "Load more",
   "scrollSentinel.loading": "Loading more…",
   "scrollSentinel.failed": "Could not load more.",
-  "scrollSentinel.stalled":
-    "The list stopped moving forward. Retry to continue.",
+  "scrollSentinel.stalled": "Could not load more results.",
   "scrollSentinel.more": "More items are available.",
   "list.viewAll": "All",
   "list.viewHot": "Hot",
@@ -4077,7 +4058,7 @@ export const en = {
   "table.filterValueSearch": "Search {filter} values",
   "table.filterTypeToSearch": "Type to search",
   "table.filterSearching": "Searching…",
-  "table.filterSearchFailed": "Search failed. Retry.",
+  "table.filterSearchFailed": "Search failed.",
   "table.filterNoMatches": "No matches.",
   "table.filterBack": "back to all filters",
 
@@ -4796,8 +4777,6 @@ export const en = {
   "evidence.explainBeside": "{label}: where “{value}” came from",
   "evidence.fromMeeting": "From a meeting on {date}",
   "evidence.fullHistory": "Full history",
-  "co.section.unavailable":
-    "Some data did not load, so this section may be incomplete.",
   "billing.title": "Billing contacts",
   "billing.contactTitle": "Billing roles",
   "billing.none":
@@ -5474,8 +5453,7 @@ export const en = {
   "record.setAside.restored": "Back on the card.",
   "record.setAside.verb": "Not now",
   "record.setAside.forMe": "Hide for me",
-  "record.setAside.forMeHint":
-    "Hides this card only for you. The owner and your team still see it.",
+  "record.setAside.forMeHint": "Only hidden for you",
   "co.suggest.byline": "Margince suggests",
   "co.suggest.dismissFailed": "Suggestion was not dismissed. Retry.",
   // Said plainly, because the reader's next move depends on it: a step they
@@ -5622,8 +5600,7 @@ export const en = {
   "compose.threadAudience": "Change conversation visibility",
   "compose.threadAudienceTitle": "Who may read this conversation?",
   "compose.threadAudienceLegend": "Conversation visibility",
-  "compose.threadAudienceNote":
-    "This changes who can read the whole conversation, not one message.",
+  "compose.threadAudienceNote": "Changes access to the whole conversation.",
   "compose.threadStillHeld_one":
     "{count} other seat has not shared this thread",
   "compose.threadStillHeld_other":
@@ -6354,7 +6331,7 @@ export const en = {
   "tags.catalogTruncated":
     "A tag may be missing. Search by name before requesting a new one.",
   "tags.noMatchYouCanCreate": "No tag with that name.",
-  "tags.noneYouCanCreate": "No tags yet. Type a name to create one.",
+  "tags.noneYouCanCreate": "Type a name to create a tag.",
   "tags.noneAskForOne":
     "No tags yet. An administrator or operations user can add one.",
   "tags.createNamed": "Create tag {name}",
@@ -7298,8 +7275,6 @@ export const en = {
   "assignments.noAccessNote":
     "Records who looks after what. It does not grant access to this record.",
   "assignments.empty": "No one is assigned yet",
-  "assignments.emptyDetail":
-    "Assign a colleague or a team to record who looks after this work.",
   "assignments.emptyReadOnly":
     "Changing who looks after this record needs edit rights on it.",
   "assignments.roleRetired": "(retired role)",
@@ -7338,8 +7313,6 @@ export const en = {
   "recordRoles.recordTypes": "Applies to",
   "recordRoles.assigneeKinds": "Can be assigned to",
   "recordRoles.addLabel": "Name",
-  "recordRoles.addHint":
-    "What the holder looks after, in plain words, for example Technical contact.",
   "recordRoles.addConfirm": "Add role",
   "recordRoles.activeFor": "{label} can be newly assigned",
   "recordRoles.colRole": "Role",
@@ -7353,8 +7326,6 @@ export const en = {
   "recordRoles.renameTitle": "Rename role",
   "recordRoles.duplicate":
     "A role with this name or key already exists. Choose another name.",
-  "recordRoles.intro":
-    "Put a role on a company, deal or project so everyone knows whom to ask about what. The owner stays responsible for the record. Built-in roles ship with Margince; custom roles were added in this installation.",
   "recordRoles.colActive": "Active",
   "recordRoles.builtIn": "Built-in",
   "recordRoles.custom": "Custom",
@@ -7494,7 +7465,7 @@ export const en = {
   "bulk.checking": "Checking the selection…",
   "bulk.affects_one": "This changes {count} of the {total} selected records.",
   "bulk.affects_other": "This changes {count} of the {total} selected records.",
-  "bulk.nothing": "Nothing would change. Every selected record stays as it is.",
+  "bulk.nothing": "No changes",
   "bulk.largeTitle": "Large change",
   "bulk.largeBody":
     "More than 10 records change at once. Check the examples before you confirm.",
@@ -8410,8 +8381,7 @@ export const en = {
     "This value was erased at its owner’s request and cannot be stored again.",
   "create.linkedinMalformed":
     "This is not a link. Paste the address of the LinkedIn page.",
-  "create.domainMalformed":
-    "This is not a domain. Enter one such as example.com.",
+  "create.domainMalformed": "Enter a domain such as example.com.",
   "create.parentCompanyBelow": "{name} is already below this company.",
   "create.parentCompanySelf":
     "A company cannot be its own parent. Choose another.",
@@ -8618,8 +8588,7 @@ export const en = {
   "docs.add.errNoDeal": "Select the deal to file this under.",
   "docs.add.errRefused":
     "You do not have permission to add documents to this record.",
-  "docs.add.errTooLarge":
-    "The file exceeds {size}, the limit on this installation. Choose a smaller file.",
+  "docs.add.errTooLarge": "File too large. Maximum size is {size}.",
   "docs.add.failedTitle": "Upload failed",
   "docs.add.failed": "Nothing was stored. Retry, or choose another file.",
   "docs.add.partialTitle": "Uploaded, but not filed",
@@ -8715,8 +8684,7 @@ export const en = {
   "files.hide": "Hide from this deal",
   "files.unhide": "Show on this deal again",
   "files.delete": "Delete",
-  "files.pick.empty":
-    "The file is empty, so there is nothing to add. Choose a file that has content.",
+  "files.pick.empty": "File empty. Choose another file.",
   "files.pick.unsupported":
     "This kind of file cannot be attached. Choose a document, image, zip archive or saved email.",
   "files.deleteTitle": "Delete {name}?",
@@ -9777,8 +9745,7 @@ export const en = {
   "analytics.team.standing": "Where the team stands",
   "analytics.team.acceptedRate":
     "{rate} of these {rounds} rounds were accepted.",
-  "analytics.team.tooFewForRate":
-    "Fewer than {below} is too few for a rate, so none is shown.",
+  "analytics.team.tooFewForRate": "Rate unavailable below {below} rounds.",
   "analytics.team.waitingRow_one": "{count} handoff waits for a decision",
   "analytics.team.waitingRow_other": "{count} handoffs wait for a decision",
   "analytics.team.waitingBasis": "Waiting now",
@@ -9807,8 +9774,7 @@ export const en = {
     "Leads waiting for a reply are still being read.",
   "analytics.team.qualifiedHidden": "Qualified leads are hidden from you.",
   "analytics.team.handoffsHidden": "Handoffs are hidden from you.",
-  "analytics.team.hiddenBasis":
-    "Your role does not include this. Nothing here says it is zero.",
+  "analytics.team.hiddenBasis": "Restricted",
   "analytics.team.showHandoffs": "Show handoffs",
   "analytics.team.showReasons": "Show reasons",
   "analytics.team.showLeads": "Show leads",
@@ -9897,15 +9863,10 @@ export const en = {
   "analytics.setup": "Setup",
   "analytics.filters": "Filters",
   "analytics.firstRunTitle": "No deals to report on yet",
-  "analytics.firstRunBody":
-    "Analytics fills in as the deals you can see are recorded. Open Deals to create one or import your records.",
   "analytics.firstRunAction": "Open Deals",
   "analytics.emptyOwnTitle": "You own no deals",
-  "analytics.emptyOwnBody":
-    "These numbers cover only your own deals, and you own none. Pick Whole company to see the company’s numbers.",
   "analytics.emptyOwnAction": "Show Whole company",
   "analytics.emptyTeamTitle": "{scope} holds no deals",
-  "analytics.emptyTeamBody": "No deal is owned by anyone in {scope}.",
   "analytics.deliveryCoversAll":
     "These numbers cover every project you can read.",
   "analytics.wholeScopeForecast":
@@ -10002,8 +9963,6 @@ export const en = {
   "analytics.q.allRecords": "All records",
   "analytics.q.savedListTitle": "Your saved questions",
   "analytics.q.savedLoading": "Loading your saved questions…",
-  "analytics.q.savedEmpty":
-    "You have saved no questions yet. Save one to find it here and to place it on a report.",
   "analytics.q.savedQuestion": "Question",
   "analytics.q.savedAt": "Saved",
   "analytics.q.savedMore": "Show more",
@@ -10115,7 +10074,6 @@ export const en = {
   "analytics.nothingQuiet": "No project in delivery has gone quiet.",
   "analytics.noProjectsYet":
     "No projects yet. Create one under Projects with New project. A won deal moves its project to Delivering.",
-  "analytics.coverageSub": "Connection health from the latest check.",
   "analytics.covSource": "Source",
   "analytics.covState": "State",
   "analytics.covThrough": "Checked through",
@@ -10217,10 +10175,7 @@ export const en = {
     "The link no longer opens. Anyone who follows it is refused.",
   "analytics.share.listOpen": "Shared links",
   "analytics.share.listTitle": "Your shared links",
-  "analytics.share.listIntro":
-    "Every link you created that still opens is listed here. Closing one stops it at once.",
-  "analytics.share.listEmpty":
-    "You have no open links. Share view creates one.",
+  "analytics.share.listIntro": "Closing this link revokes access immediately.",
   "analytics.share.listCreated": "Created {date}",
   "analytics.share.listExpires": "Expires {date}",
   "analytics.share.populationCompany": "Whole company",
@@ -10278,8 +10233,6 @@ export const en = {
   "review.firstCheck.start": "Start checking",
   "review.firstCheck.starting": "Starting the check…",
   "review.firstCheck.pending": "Working out what a check would find…",
-  "review.check.running":
-    "The check is running. Findings appear here when it lands.",
   "review.recheck.label": "Check again",
   "review.recheck.starting": "Starting the check…",
   "review.firstCheck.gaps": "What the check could not read",
@@ -10414,8 +10367,6 @@ export const en = {
   "analytics.noCloseDate": "No close date",
   "analytics.reportOpenByCompany": "Open deals per company",
   "analytics.retiredPipeline": "{name} (retired)",
-  "analytics.forecastBanner":
-    "Each tile shows the raw total and, below it, the probability-weighted total. Rounding is per deal, so it always matches Explain this number.",
   "analytics.company": "Company",
   "analytics.openStageDeals": "Open the deals in {stage}",
   "analytics.openCompanyDeals": "Open this company’s deals",
@@ -10436,7 +10387,6 @@ export const en = {
   "unsaved.dialogBody": "Closing this dialog discards what you entered.",
   "unsaved.discard": "Discard changes",
   "unsaved.saveTitle": "Save your changes?",
-  "unsaved.saveBody": "This page has changes you have not saved yet.",
   "unsaved.stay": "Stay",
   "unsaved.saveRefused": "Not saved. Stay on the page to see why.",
   "settings.addedItem": "“{name}” added",
@@ -11150,8 +11100,6 @@ export const en = {
   "agentClients.gemini.step4":
     "Choose a multi-region location, name the data connector and choose “Add”. Gemini adds it turned off, so turn it on for your team.",
   "aiAccess.connect.title": "Connect your AI tool",
-  "aiAccess.connect.sub":
-    "Takes about a minute. You sign in once, and it stays connected.",
   "aiAccess.connect.toolQuestion": "Which AI do you use?",
   "aiAccess.connect.planQuestion": "Whose plan is it?",
   "aiAccess.plan.company": "My company’s",
@@ -13849,7 +13797,7 @@ export const en = {
   "hold.confirmDomainBody":
     "Mail with anyone at {domain}, including subdomains, stays visible only to the people on it. It is still captured and you can still read it; colleagues cannot.",
   "hold.confirmHistoryNote":
-    "This covers new mail. Mail already captured keeps its current visibility.",
+    "Existing emails keep their current access settings.",
   "captureNotice.title": "What connecting a mailbox means",
   "captureNotice.whatHappens":
     "Margince reads this mailbox and files what it finds: the messages, who was on them, and the contacts and companies behind the addresses. Attachments are stored with their message.",
@@ -14720,8 +14668,6 @@ export const en = {
     "To follow another conversation, unlink the channel and link it again.",
   "channelLink.title": "Team chat",
   "channelLink.none": "No channel yet",
-  "channelLink.noneSub":
-    "A private channel keeps the team up to date on this record.",
   "channelLink.createInTeams":
     "Create the channel and manage its members in Teams, then link it here.",
   "channelLink.create": "Create a channel",
@@ -15571,7 +15517,7 @@ export const en = {
   // Deliberately says nothing about WHICH field: this is the fallback for a
   // refusal the server did not explain, and naming the current password would
   // send someone hunting a mistake that may not be theirs.
-  "password.errorGeneric": "No cause was reported. Retry.",
+  "password.errorGeneric": "Try again.",
   "mfa.title": "Two-step sign-in",
   "mfa.body": "A code from an authenticator app, asked for after the password.",
   "mfa.off": "Not set up",
@@ -16352,8 +16298,6 @@ export const en = {
     "This record type already has a custom field with this label.",
   "cf.title": "Custom fields",
   "cf.formSection": "Custom fields",
-  "cf.subtitle":
-    "Add a typed field to an existing object at runtime, without code or a deploy. New objects and relationships require code changes.",
   "cf.object": "Object",
   "cf.obj.deal": "Deal",
   "cf.obj.company": "Company",
@@ -16367,20 +16311,8 @@ export const en = {
   "cf.col.type": "Type",
   "cf.col.addedBy": "Added by",
   "cf.addedByYou": "You",
-  "cf.empty.deal":
-    "No custom fields on Deal yet. Add one to track data the core fields do not cover.",
-  "cf.empty.company":
-    "No custom fields on Company yet. Add one to track data the core fields do not cover.",
-  "cf.empty.contact":
-    "No custom fields on Contact yet. Core fields cover the contact record; add one to track more.",
   "cf.empty.lead":
-    "No custom fields on Lead yet. A field added here also appears after a lead is qualified as a contact.",
-  "cf.empty.project":
-    "No custom fields on Project yet. Add one to track delivery data the core fields do not cover.",
-  "cf.empty.contract":
-    "No custom fields on Contract yet. Add one for a classification the standard terms do not cover.",
-  "cf.empty.activity":
-    "No custom fields on Activity yet. A field added here is offered on every call, meeting, note and task you log.",
+    "Fields added here carry over to the contact when a lead is qualified.",
   "cf.emptyReadOnly": "No custom fields on {object} yet.",
   "cf.type.text": "Text",
   "cf.type.number": "Number",
@@ -16430,12 +16362,8 @@ export const en = {
   "cf.filterValueRequired": "Enter a value to filter by.",
   "cf.gate.title": "Add this field?",
   "cf.gate.body":
-    "On confirm, it is added to every {object}: on the 360 page, in search and filters, lists, export and the API. The addition is recorded in the audit log.",
-  "cf.refuse.title": "This looks like a new object or relationship",
-  "cf.refuse.body":
-    "This builder adds simple fields to existing records only. A new object, a link between objects or a calculated roll-up is a structural change. It ships as a reviewed change in a new Margince version, made by people, not by the product editing its own code.",
-  "cf.refuse.route":
-    "Route it through development: your own engineers, an implementation partner or Margince services.",
+    "Applies to all records of type “{object}”, including exports and the API. The change is logged.",
+  "cf.refuse.title": "You can only add simple fields to existing record types.",
   "cf.confirm": "Add field",
   "cf.writing": "Saving…",
   "cf.added":
@@ -17061,8 +16989,7 @@ export const en = {
   "corpusAsk.noGrant":
     "You do not have access to this document set. An administrator can grant access.",
   "corpusAsk.noSetsTitle": "No document sets",
-  "corpusAsk.noSets":
-    "This company has no documents yet, so there is nothing to search.",
+  "corpusAsk.noSets": "No documents to search",
   "corpusAsk.citeAtLine": "{number}: {document}, line {line}",
   "corpusAsk.citeInDocument": "{number}: in {document}",
   "corpusAsk.documentLoading": "Loading document…",
@@ -17334,8 +17261,7 @@ export const en = {
     "a message on this thread is hidden from some of its readers, so a summary of the whole would present a partial view as complete",
   "pipeline.reason.answered_on_the_company":
     "this step concerns the sender’s domain, so it is answered once on the company, not on every message",
-  "pipeline.reason.company_warranted":
-    "this domain was judged to warrant a company record, and this is it",
+  "pipeline.reason.company_warranted": "Company record for this domain",
   "pipeline.reason.no_site_identified":
     "nothing on this domain’s site identified a company, so the sender’s own name was used instead",
   "pipeline.reason.triage_queued": "this domain is waiting for review",
@@ -17426,7 +17352,7 @@ export const en = {
   "settings.rates.modelModalTitle": "Set model price",
   "settings.rates.notSaved": "Rate not saved",
   "settings.rates.fromIsBase":
-    "This is the base currency, and its rate is always 1. Choose another currency.",
+    "Choose another currency. The base rate is always 1.",
   "settings.rates.fromNotCurrency":
     "Enter a 3-letter currency code, like EUR, CHF or USD.",
   "settings.rates.rateNotPositive":
@@ -18394,8 +18320,7 @@ export const en = {
   "aibanner.link": "Manage allowance",
   "aibanner.dismiss": "Dismiss",
 
-  "licensebanner.body":
-    "This installation’s license token was checked and refused.",
+  "licensebanner.body": "License token rejected",
   "trial.pill.days_one": "Trial · {count} day left",
   "trial.pill.days_other": "Trial · {count} days left",
   "trial.pill.closing_one": "{count} day left of your trial",
@@ -19509,7 +19434,7 @@ export const en = {
   "serviceAccountKey.empty":
     "Paste the contents of the key file, or choose the file.",
   "serviceAccountKey.notJson":
-    "This is not JSON. Paste the whole key file exactly as Google Cloud downloaded it.",
+    "Invalid JSON. Paste the entire Google Cloud key file.",
   "serviceAccountKey.notServiceAccount":
     "This JSON is not a service-account key: it needs type service_account, a client_email and a private_key.",
   "serviceAccountKey.unreadable":
@@ -21804,8 +21729,7 @@ export const en = {
   "richtext.linkPlaceholder": "example.com or name@example.com",
   "richtext.linkApply": "Apply",
   "richtext.linkRemove": "Remove link",
-  "richtext.linkRefused":
-    "This is not a web or email address. Enter one such as example.com or name@example.com.",
+  "richtext.linkRefused": "Enter a web or email address.",
   "contact.composer.intentAgenda": "propose an agenda for the upcoming meeting",
   "contact.composer.intentReply": "reply to their last message",
   "contact.composer.intentCommitment": "deliver on a commitment",
@@ -22366,7 +22290,7 @@ export const en = {
   "lists.members.emptyLive":
     "No record you can see matches this list’s filter.",
   "lists.members.emptyShortlist":
-    "Nothing chosen yet. Add records from a record page or a selection.",
+    "Add records from a record page or a selection.",
   "lists.members.projects":
     "Project lists show their members in the Projects list.",
   "lists.history.title": "What changed",
@@ -22496,8 +22420,6 @@ export const en = {
   // every language, and a shared "{count} match" would make the object a
   // placeholder that some grammars cannot place.
   "filters.title": "Filters and views",
-  "filters.subtitle":
-    "Saved views and lists you can open, and where every new filter starts.",
   "filters.library.loading": "Loading views and lists",
   "filters.library.search": "Search views and lists",
   "filters.library.all": "All",
@@ -22529,7 +22451,6 @@ export const en = {
   "filters.library.records.project_other": "{count} projects",
   "filters.library.recordsSeen": "{records} you can see",
   "filters.library.mineEmpty": "Save a filter as a view, or start a Shortlist.",
-  "filters.library.sharedEmpty": "Lists others share with you show here.",
   "filters.library.noHits": "No views or lists match “{q}”.",
   "filters.library.clearSearch": "Clear search",
   "filters.library.noneArchived": "No archived lists",
@@ -22565,11 +22486,7 @@ export const en = {
   "filters.library.listsFailed": "Lists did not load",
   "filters.library.viewsFailed": "Saved views did not load",
   "filters.library.firstRunTitle": "No saved views or lists yet",
-  "filters.library.firstRunBody":
-    "A filter finds records by their fields. Keep what it finds in one of three ways:",
   "filters.library.viewsEmptyTitle": "No saved views yet",
-  "filters.library.viewsEmptyBody":
-    "A filter finds records by their fields. Keep what it finds as a saved view:",
   "filters.objectLabel": "Record type",
   "filters.tab.contacts": "Contacts",
   "filters.tab.companies": "Companies",
@@ -25167,7 +25084,7 @@ export const en = {
   "projectFiling.refusal.legal_hold":
     "A legal hold sits on a record this activity is linked to, so its retention mark stays until the hold is lifted.",
   "projectFiling.refusal.hidden_project":
-    "A project you cannot see still holds this activity. Ask someone who can see it to undo the filing.",
+    "Ask someone with project access to unlink this activity.",
   "legalReview.tab": "Legal review",
   "legalReview.request": "Request legal review",
   "legalReview.requestAgain": "Request again",

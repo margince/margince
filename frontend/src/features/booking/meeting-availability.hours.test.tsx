@@ -128,7 +128,9 @@ describe("AvailabilityCard, hours only", () => {
     );
     render(<AvailabilityCard hoursOnly />);
 
-    expect(await screen.findByText(/Some data did not load/i)).not.toBeNull();
+    expect(
+      await screen.findByText(englishCopy["state.unavailable"]),
+    ).not.toBeNull();
     expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
   });
 

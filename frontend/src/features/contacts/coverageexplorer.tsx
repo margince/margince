@@ -140,7 +140,7 @@ function CoverageGrid({ companyId }: Readonly<{ companyId: string }>) {
     );
   }
   if (!graph) {
-    return <ErrorLine>{t("co.section.unavailable")}</ErrorLine>;
+    return <ErrorLine>{t("state.unavailable")}</ErrorLine>;
   }
   if (colleagues.length === 0) {
     return (

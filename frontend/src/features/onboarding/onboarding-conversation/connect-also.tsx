@@ -114,7 +114,6 @@ function AiToolRow() {
           {t("aiAccess.connect.title")}
         </Heading>
         <div className="form-stack">
-          <p className="t-sub">{t("aiAccess.connect.sub")}</p>
           <ConnectAiTool />
         </div>
       </Modal>

@@ -457,7 +457,7 @@ export function chronologyNotice(
     return <PendingBody label={t("record.chronologyLoading")} />;
   }
   if (timeline.failed || !timeline.assembled) {
-    return <EmptyState>{t("co.section.unavailable")}</EmptyState>;
+    return <EmptyState>{t("state.unavailable")}</EmptyState>;
   }
   if (chronology.entries.length > 0) {
     return undefined;

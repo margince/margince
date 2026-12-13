@@ -67,7 +67,7 @@ Also called: attach a document to a meeting, add a file to a call, meeting attac
 
 ### What is the maximum file size for an upload?
 The largest document you can upload in Margince is **25 MB by default**. Whoever runs your installation can change it to anything between 1 MB and 100 MB.
-The upload form always shows the limit that applies ("Up to {size}."). A larger file is refused: "The file exceeds {size}, the limit on this installation. Choose a smaller file."
+The upload form always shows the limit that applies ("Up to {size}."). A larger file is refused: "File too large. Maximum size is {size}."
 
 A document in a knowledge document set has a lower limit, **5 MB by default**, which can also be set between 1 MB and 100 MB.
 Also called: file size limit, upload limit, how big can a file be.
@@ -284,8 +284,7 @@ you always know whether an AI model was used.
 - **Documents cannot be searched yet**: "No embedding model is chosen for search, so nothing was
   searched." With the right to change AI settings you get **Choose an embedding model**, which opens
   **AI models**, **Model tiers**. Without that right, it says an administrator can choose one there.
-- **No document sets**: "This company has no documents yet, so there is
-  nothing to search."
+- **No document sets**: "No documents to search".
 - **You cannot open this company’s documents**: "You do not have access to this
   document set. An administrator can grant access."
 
