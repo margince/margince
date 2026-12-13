@@ -59,6 +59,8 @@ function neverSettles() {
   installFetchStub({
     [`PUT /activities/${WAITING.id}/disposition`]: () =>
       new Promise<Response>(() => {}),
+    // Done on a waiting message is written through the worklist's done route.
+    "PUT /worklist/done": () => new Promise<Response>(() => {}),
   });
 }
 

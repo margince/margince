@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -301,5 +302,12 @@ func TestHomeDealsKeepsEveryDealRowWhenALaneFails(t *testing.T) {
 	}
 	if out.Sections.OtherWork.State == crmcontracts.HomeSectionStateStateLoaded {
 		t.Error("Other work says loaded though a lane failed")
+	}
+	if out.Sections.OtherWork.FailedSources == nil || !slices.Contains(*out.Sections.OtherWork.FailedSources, "booking_health") {
+		t.Errorf("other work names %v, want booking_health as the failed source", out.Sections.OtherWork.FailedSources)
+	}
+	if out.System.State.State != crmcontracts.HomeSectionStateStatePartial ||
+		out.System.State.FailedSources == nil || !slices.Contains(*out.System.State.FailedSources, "booking_health") {
+		t.Errorf("the System tab says %+v, want partial with booking_health failed", out.System.State)
 	}
 }

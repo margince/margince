@@ -50,6 +50,20 @@
   background-size: 100% 100%;
 }
 
+/* A thumb presses the sentence's counts through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .home-count-jump {
+    position: relative;
+  }
+
+  .home-count-jump::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
+}
+
 .home-tools {
   display: flex;
   gap: var(--space-2);
@@ -63,7 +77,8 @@
   align-items: start;
 }
 
-.home-main,
+/* div only: the drawer's main verb is a .btn that also carries .home-main. */
+div.home-main,
 .home-rail {
   display: grid;
   gap: var(--space-6);
@@ -198,6 +213,22 @@
 
 .home-row-title:hover:not(:disabled, [aria-disabled="true"]) {
   text-decoration: underline;
+}
+
+/* A thumb presses a row's title and the Pipeline link through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .home-row-title,
+  .home-section > .panel > .panel-head .link-button {
+    position: relative;
+  }
+
+  .home-row-title::before,
+  .home-section > .panel > .panel-head .link-button::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
 }
 
 .home-row-context {

@@ -372,9 +372,13 @@ it("opens the task drawer on Enter and completes nothing, there or on the row", 
   await waitFor(() =>
     expect(calls.some((call) => call.path === "/activities/t1")).toBe(true),
   );
-  expect(drawer.textContent).toContain("Send the contract");
+  await waitFor(() =>
+    expect(drawer.textContent).toContain("Send the contract"),
+  );
   await user.keyboard("{Enter}");
-  const title = screen.getAllByRole("button", { name: "Send the contract" });
+  const title = await screen.findAllByRole("button", {
+    name: "Send the contract",
+  });
   title[0]?.focus();
   await user.keyboard("{Enter}");
   expect(writes(calls)).toEqual([]);

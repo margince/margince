@@ -312,13 +312,6 @@ test.describe("calling a contact", () => {
     async function openTask(page: Page, subject: string) {
       await page.goto("/#/home");
       await expectShellRendered(page);
-      await page
-        .getByRole("button", {
-          name: new RegExp(
-            de["home.workThrough_other"].replace("{count}", "\\d+"),
-          ),
-        })
-        .click();
       const opener = page.getByRole("button", { name: subject, exact: true });
       await opener.click();
       const dialog = page.getByRole("dialog", { name: subject });

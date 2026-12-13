@@ -11,6 +11,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"maps"
 	"testing"
 	"time"
 
@@ -100,5 +101,136 @@ func TestAFailedMailboxSyncReachesItsOwnersSystemViewAndNoOtherSellers(t *testin
 	}
 	if all := captureRows(e.Admin(), t, e, "all", "system"); len(all) != 0 {
 		t.Error("an admin's whole-workspace System view holds another seller's mailbox failure")
+	}
+}
+
+// A seller keeps seeing their own failing mailbox in Home's System issues, with or
+// without the right to read job health. Only a reader with the right also sees the
+// workspace-wide rows.
+func homeSystemFor(ctx context.Context, t *testing.T, e *integration.Env) crmcontracts.HomeDeals {
+	t.Helper()
+	svc := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return laneDay })
+	out, err := svc.HomeDeals(ctx)
+	if err != nil {
+		t.Fatalf("reading Home's deals: %v", err)
+	}
+	return out
+}
+
+func TestASellerKeepsTheirOwnMailboxIssueAndOnlyAnEntitledReaderSeesTheWorkspaceRows(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	failMailboxSync(t, e)
+	e.WsExec(t, `INSERT INTO ai_task_run (source, occurrence_key, kind, actor_scope, actor_user_id, state, queued_at, started_at, finished_at)
+		VALUES ('test', $1, 'site_triage', 'personal', $2, 'failed', now(), now(), now())`, ids.NewV7().String(), e.Rep1)
+
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(perms.Objects)
+	perms.Objects["job_health"] = principal.ObjectGrant{Read: true}
+	cases := []struct {
+		name  string
+		perms principal.Permissions
+		kinds []crmcontracts.HomeSystemIssueKind
+	}{
+		{"without the right", integration.AccountRepPerms, []crmcontracts.HomeSystemIssueKind{crmcontracts.HomeSystemIssueKindCapture}},
+		{"with the right", perms, []crmcontracts.HomeSystemIssueKind{crmcontracts.HomeSystemIssueKindCapture, crmcontracts.HomeSystemIssueKindAiWork}},
+	}
+	for _, c := range cases {
+		out := homeSystemFor(e.As(e.Rep1, []ids.UUID{e.Team1}, c.perms), t, e)
+		if !out.System.Visible || len(out.System.Issues) != len(c.kinds) || out.Counts.SystemIssues != len(out.System.Issues) {
+			t.Errorf("%s: visible=%v, %d issues, count %d, want %d issues and the same count",
+				c.name, out.System.Visible, len(out.System.Issues), out.Counts.SystemIssues, len(c.kinds))
+			continue
+		}
+		got := map[crmcontracts.HomeSystemIssueKind]bool{}
+		for _, issue := range out.System.Issues {
+			got[issue.Kind] = true
+		}
+		for _, kind := range c.kinds {
+			if !got[kind] {
+				t.Errorf("%s: no %s issue in %+v", c.name, kind, out.System.Issues)
+			}
+		}
+	}
+}
+
+func systemIssueIDs(out crmcontracts.HomeDeals) map[string]crmcontracts.HomeSystemIssue {
+	got := map[string]crmcontracts.HomeSystemIssue{}
+	for _, issue := range out.System.Issues {
+		got[issue.Id] = issue
+	}
+	return got
+}
+
+// A colleague's mailbox and a shared mailbox reach only a reader of job health.
+func TestOnlyAJobHealthReaderSeesAColleaguesAndASharedMailboxInHomeSystemIssues(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	failMailboxSync(t, e)
+	shared := e.WsScalar(t, `INSERT INTO capture_connection (provider, user_id, status, reader_team_id, mail_posture, account_label)
+		VALUES ('gmail', NULL, 'reauth_required', $1, 'shared', 'team@example.test') RETURNING id::text`, e.Team1)
+	entitledPerms := integration.AccountRepPerms
+	entitledPerms.Objects = maps.Clone(entitledPerms.Objects)
+	entitledPerms.Objects["job_health"] = principal.ObjectGrant{Read: true}
+
+	seen := homeSystemFor(e.As(e.Rep2, []ids.UUID{e.Team1}, entitledPerms), t, e)
+	if len(seen.System.Issues) != 2 || seen.Counts.SystemIssues != 2 || seen.System.State.State != crmcontracts.HomeSectionStateStateLoaded {
+		t.Fatalf("the reader of job health got %d issues, count %d, state %s; want the colleague's and the shared mailbox",
+			len(seen.System.Issues), seen.Counts.SystemIssues, seen.System.State.State)
+	}
+	if _, ok := systemIssueIDs(seen)[shared]; !ok {
+		t.Errorf("the shared mailbox %s is not listed: %+v", shared, seen.System.Issues)
+	}
+	for _, issue := range seen.System.Issues {
+		if issue.Kind != crmcontracts.HomeSystemIssueKindCapture || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenSystemHealth {
+			t.Errorf("issue %+v, want a capture issue fixed on System health", issue)
+		}
+	}
+	plain := homeSystemFor(e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AccountRepPerms), t, e)
+	if len(plain.System.Issues) != 0 || plain.Counts.SystemIssues != 0 {
+		t.Errorf("a reader without job health saw %+v", plain.System.Issues)
+	}
+	owner := homeSystemFor(e.As(e.Rep1, []ids.UUID{e.Team1}, entitledPerms), t, e)
+	if len(owner.System.Issues) != 2 || owner.Counts.SystemIssues != 2 {
+		t.Errorf("the owner with the right got %d issues, want their own mailbox once and the shared one", len(owner.System.Issues))
+	}
+}
+
+// A colleague's paused booking page reaches only a reader of job health.
+func TestOnlyAJobHealthReaderSeesAColleaguesPausedBookingPage(t *testing.T) {
+	t.Parallel()
+	h := newAliasHosts(t)
+	if err := h.store.MarkBookingPageShared(h.ben); err != nil {
+		t.Fatal(err)
+	}
+	seen := homeSystemFor(h.ada, t, h.e)
+	if len(seen.System.Issues) != 1 || seen.System.Issues[0].Kind != crmcontracts.HomeSystemIssueKindBooking ||
+		seen.System.Issues[0].Fix.Screen != crmcontracts.HomeSystemFixScreenSystemHealth || seen.Counts.SystemIssues != 1 {
+		t.Fatalf("the reader of job health got %+v, want Ben's paused page", seen.System.Issues)
+	}
+	plain := homeSystemFor(h.e.As(h.e.AdminUser, nil, integration.AccountRepPerms), t, h.e)
+	if len(plain.System.Issues) != 0 {
+		t.Errorf("a reader without job health saw %+v", plain.System.Issues)
+	}
+}
+
+// A colleague's failed AI run reaches a reader of job health without the
+// record it was about. That record may be hidden from the reader.
+func TestAColleaguesFailedAIRunReachesAJobHealthReaderWithoutItsSubject(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	run := e.WsScalar(t, `INSERT INTO ai_task_run (source, occurrence_key, kind, actor_scope, actor_user_id, state, queued_at, started_at, finished_at, summary, subject_label)
+		VALUES ('test', $1, 'site_triage', 'personal', $2, 'failed', now(), now(), now(), 'Hidden Deal GmbH failed', 'Hidden Deal GmbH') RETURNING id::text`,
+		ids.NewV7().String(), e.Rep1)
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(perms.Objects)
+	perms.Objects["job_health"] = principal.ObjectGrant{Read: true}
+
+	issue, ok := systemIssueIDs(homeSystemFor(e.As(e.Rep2, []ids.UUID{e.Team1}, perms), t, e))[run]
+	if !ok {
+		t.Fatalf("the colleague's failed run %s is not a System issue", run)
+	}
+	if issue.Kind != crmcontracts.HomeSystemIssueKindAiWork || issue.Title != nil {
+		t.Errorf("issue %+v, want an AI work issue with no title", issue)
 	}
 }

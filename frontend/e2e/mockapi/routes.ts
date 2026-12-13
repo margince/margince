@@ -384,6 +384,12 @@ export const routes: readonly MockRoute[] = [
     when: (state) => state.options.homeWalk === true,
     handle: reply(home.homeWalkDeals),
   },
+  {
+    method: "GET",
+    path: "/home/deals",
+    when: (state) => state.options.callTasks === true,
+    handle: reply(home.homeCallTasksDeals),
+  },
   { method: "GET", path: "/home/deals", handle: reply(home.homeDeals) },
   { method: "GET", path: work.isOneApproval, handle: reply(approval) },
   {

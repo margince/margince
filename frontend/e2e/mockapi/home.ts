@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../src/api/schema";
+import { callTasksWorklist } from "./calls";
 import { worklist } from "./work";
 
 type HomeDeals = components["schemas"]["HomeDeals"];
@@ -153,6 +154,20 @@ export const homeDeals: HomeDeals = {
     other_work: { state: "loaded" },
     meetings: { state: "loaded" },
   },
+} as unknown as HomeDeals;
+
+/** The same day with one task that came from a call, for the call-back specs. */
+export const homeCallTasksDeals: HomeDeals = {
+  ...homeDeals,
+  counts: {
+    ...homeDeals.counts,
+    other_things: callTasksWorklist.queue.length,
+    work_through: 2 + 1 + callTasksWorklist.queue.length,
+  },
+  other_work: callTasksWorklist.queue.map((item) => ({
+    ...item,
+    due_group: "today",
+  })),
 } as unknown as HomeDeals;
 
 const walkDeal = (

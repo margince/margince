@@ -17168,6 +17168,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Margince did for the reader since the last brief, in one read.
+         * @description The right column's "Done for you". It has its own request, after Home's first paint,
+         *     and it replaces three reads: `GET /worklist/handled`, the done lane of `GET /magic` and
+         *     `GET /deal-corrections/pending`.
+         *
+         *     `deals` lists the changes Margince made to the reader's own deals that nobody has
+         *     undone, one entry per deal, the largest value first, each with its receipts. This is
+         *     what the seller reviews. `maintenance` is every other change in the same window,
+         *     counted once and never listed.
+         *
+         *     The completed changes of the window are read once. The changes a deal entry shows are
+         *     taken out of that population, so a change is in `deals` or in `maintenance.count`, never
+         *     in both. The read runs under the reader's own access: a deal the reader may not open is
+         *     not named and not counted, an amount a field mask withholds is absent, and a message the
+         *     reader may not read is neither shown as a source nor counted.
+         *
+         *     A source that could not be read is named in `sources_unavailable`. The read is then
+         *     partial and says so; it is never an empty answer.
+         */
+        get: operations["getHomeDone"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/worklist/pins": {
         parameters: {
             query?: never;
@@ -66962,7 +66998,93 @@ export interface components {
             other_work: components["schemas"]["WorklistItem"][];
             /** @description The meetings of the reader's day, for the right column, as Worklist rows. */
             meetings: components["schemas"]["WorklistItem"][];
+            system: components["schemas"]["HomeSystemIssues"];
             sections: components["schemas"]["HomeDealsSections"];
+        };
+        /**
+         * @description What Margince did for the reader: the changes to the reader's own deals first, every
+         *     other change as one count.
+         */
+        HomeDone: {
+            /**
+             * Format: date-time
+             * @description The instant this answer was read.
+             */
+            as_of: string;
+            /**
+             * Format: date-time
+             * @description Where the window of completed changes starts: the reader's last brief, or the last day.
+             */
+            since: string;
+            /** @description The currency of every `value_base_minor`. */
+            base_currency: string;
+            /** @description Deals with a change the reader can still review. Never cut, even when `deals` is. */
+            deals_total: number;
+            /** @description True when more deals have changes than `deals` lists. */
+            truncated: boolean;
+            /** @description One entry per deal, the largest value first. */
+            deals: components["schemas"]["HomeDoneDeal"][];
+            maintenance: components["schemas"]["HomeDoneMaintenance"];
+            /** @description Sources this read could not include. Each makes the answer partial. */
+            sources_unavailable: components["schemas"]["WorklistSourceUnavailable"][];
+        };
+        /** @description One deal with the changes Margince made to it, and the receipts that tell each one. */
+        HomeDoneDeal: components["schemas"]["MarginceChangeBundle"] & {
+            /** @description The receipts of this deal's listed changes that the window holds, newest first. */
+            receipts: components["schemas"]["Receipt"][];
+            /** @description Listed changes of this deal that have no receipt in the window. They are still in `audit_log_ids`. */
+            unloaded: number;
+        };
+        /** @description The changes in the window that are not on a deal entry above, as one number. */
+        HomeDoneMaintenance: {
+            /** @description Receipt lines of the window outside `deals`. Retention and lookups are among them. */
+            count: number;
+            /** @description True when the read stopped at its bound or a source was cut. The real number is at least `count`. */
+            is_floor: boolean;
+        };
+        /**
+         * @description What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+         *     capture and booking issues of their own connections and pages. A reader who holds
+         *     `job_health` read also gets the workspace rows: colleagues' and shared mailboxes,
+         *     colleagues' booking pages and AI runs, and automation failures. `counts.system_issues`
+         *     is the length of `issues`.
+         */
+        HomeSystemIssues: {
+            /** @description Always true. Every reader can have a capture or booking issue of their own. */
+            visible: boolean;
+            /** @description One entry per issue. The reader's own come in the day's order, then colleagues' workspace issues. */
+            issues: components["schemas"]["HomeSystemIssue"][];
+            /** @description `partial` names the sources that did not answer in `failed_sources`. An empty list with `partial` or `failed` is not a clear System tab. */
+            state: components["schemas"]["HomeSectionState"];
+        };
+        HomeSystemIssue: {
+            /** @description The id of the day row behind this issue. */
+            id: string;
+            /**
+             * @description What stopped. The client writes its sentence from this value.
+             * @enum {string}
+             */
+            kind: "capture" | "booking" | "ai_work" | "automation" | "other";
+            /** @description The name of the thing that stopped: the mailbox, the booking page, the task, the rule. Null when its source gives none. */
+            title?: string | null;
+            /**
+             * Format: date-time
+             * @description When it started to fail or failed last. Null for a state with no start, such as a disconnected mailbox.
+             */
+            occurred_at?: string | null;
+            /** @description How many alike failures this issue stands for. */
+            occurrences: number;
+            fix: components["schemas"]["HomeSystemFix"];
+        };
+        /** @description Where the issue is fixed. */
+        HomeSystemFix: {
+            /** @enum {string} */
+            screen: "capture_settings" | "booking_settings" | "ai_activity" | "automation" | "system_health";
+            /**
+             * Format: uuid
+             * @description The connection, page or rule to open on that screen. Null when the screen has no single record.
+             */
+            record_id?: string | null;
         };
         HomeDealsHeader: {
             open_deals: number;
@@ -66987,6 +67109,7 @@ export interface components {
             open_deals: number;
             /** @description Other work that is due today. Work due on a later day and system issues are not in it. */
             other_things: number;
+            /** @description The length of `system.issues`. Zero for a reader who may not see System health. */
             system_issues: number;
             /** @description Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read. */
             work_through: number;
@@ -98769,6 +98892,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getHomeDone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was done for the reader. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDone"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

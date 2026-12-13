@@ -77,6 +77,7 @@ export function homeDeals(
     other_work: otherWork,
     meetings: [],
     sections: { deals: LOADED, other_work: LOADED, meetings: LOADED },
+    system: { visible: true, issues: [], state: LOADED },
     ...over,
   };
 }

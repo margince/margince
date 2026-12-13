@@ -15907,6 +15907,39 @@ func (e HomeDealSourceKind) Valid() bool {
 	}
 }
 
+// Defines values for HomeDoneDealKinds.
+const (
+	HomeDoneDealKindsCloseLost       HomeDoneDealKinds = "close_lost"
+	HomeDoneDealKindsDealAmount      HomeDoneDealKinds = "deal_amount"
+	HomeDoneDealKindsDealCloseDate   HomeDoneDealKinds = "deal_close_date"
+	HomeDoneDealKindsDealOpen        HomeDoneDealKinds = "deal_open"
+	HomeDoneDealKindsDealProbability HomeDoneDealKinds = "deal_probability"
+	HomeDoneDealKindsDealRevive      HomeDoneDealKinds = "deal_revive"
+	HomeDoneDealKindsStageMove       HomeDoneDealKinds = "stage_move"
+)
+
+// Valid indicates whether the value is a known member of the HomeDoneDealKinds enum.
+func (e HomeDoneDealKinds) Valid() bool {
+	switch e {
+	case HomeDoneDealKindsCloseLost:
+		return true
+	case HomeDoneDealKindsDealAmount:
+		return true
+	case HomeDoneDealKindsDealCloseDate:
+		return true
+	case HomeDoneDealKindsDealOpen:
+		return true
+	case HomeDoneDealKindsDealProbability:
+		return true
+	case HomeDoneDealKindsDealRevive:
+		return true
+	case HomeDoneDealKindsStageMove:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeRepairTaskAction.
 const (
 	HomeRepairTaskActionArchiveAutomaticReminder HomeRepairTaskAction = "archive_automatic_reminder"
@@ -16042,6 +16075,60 @@ func (e HomeSectionStateState) Valid() bool {
 	case HomeSectionStateStateLoaded:
 		return true
 	case HomeSectionStateStatePartial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSystemFixScreen.
+const (
+	HomeSystemFixScreenAiActivity      HomeSystemFixScreen = "ai_activity"
+	HomeSystemFixScreenAutomation      HomeSystemFixScreen = "automation"
+	HomeSystemFixScreenBookingSettings HomeSystemFixScreen = "booking_settings"
+	HomeSystemFixScreenCaptureSettings HomeSystemFixScreen = "capture_settings"
+	HomeSystemFixScreenSystemHealth    HomeSystemFixScreen = "system_health"
+)
+
+// Valid indicates whether the value is a known member of the HomeSystemFixScreen enum.
+func (e HomeSystemFixScreen) Valid() bool {
+	switch e {
+	case HomeSystemFixScreenAiActivity:
+		return true
+	case HomeSystemFixScreenAutomation:
+		return true
+	case HomeSystemFixScreenBookingSettings:
+		return true
+	case HomeSystemFixScreenCaptureSettings:
+		return true
+	case HomeSystemFixScreenSystemHealth:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSystemIssueKind.
+const (
+	HomeSystemIssueKindAiWork     HomeSystemIssueKind = "ai_work"
+	HomeSystemIssueKindAutomation HomeSystemIssueKind = "automation"
+	HomeSystemIssueKindBooking    HomeSystemIssueKind = "booking"
+	HomeSystemIssueKindCapture    HomeSystemIssueKind = "capture"
+	HomeSystemIssueKindOther      HomeSystemIssueKind = "other"
+)
+
+// Valid indicates whether the value is a known member of the HomeSystemIssueKind enum.
+func (e HomeSystemIssueKind) Valid() bool {
+	switch e {
+	case HomeSystemIssueKindAiWork:
+		return true
+	case HomeSystemIssueKindAutomation:
+		return true
+	case HomeSystemIssueKindBooking:
+		return true
+	case HomeSystemIssueKindCapture:
+		return true
+	case HomeSystemIssueKindOther:
 		return true
 	default:
 		return false
@@ -57358,6 +57445,13 @@ type HomeDeals struct {
 	// OtherWork Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows.
 	OtherWork []WorklistItem    `json:"other_work"`
 	Sections  HomeDealsSections `json:"sections"`
+
+	// System What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+	// capture and booking issues of their own connections and pages. A reader who holds
+	// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes,
+	// colleagues' booking pages and AI runs, and automation failures. `counts.system_issues`
+	// is the length of `issues`.
+	System HomeSystemIssues `json:"system"`
 }
 
 // HomeDealsCounts Every count is computed once, from the rows of this answer.
@@ -57373,7 +57467,9 @@ type HomeDealsCounts struct {
 	OtherThings int `json:"other_things" minimum:"0"`
 
 	// Suggested Deals in Suggested that count for today, counted on their own.
-	Suggested    int `json:"suggested" minimum:"0"`
+	Suggested int `json:"suggested" minimum:"0"`
+
+	// SystemIssues The length of `system.issues`. Zero for a reader who may not see System health.
 	SystemIssues int `json:"system_issues" minimum:"0"`
 
 	// WorkThrough Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read.
@@ -57410,6 +57506,71 @@ type HomeDealsStateCounts struct {
 	Scheduled int `json:"scheduled" minimum:"0"`
 	Suggested int `json:"suggested" minimum:"0"`
 	Waiting   int `json:"waiting" minimum:"0"`
+}
+
+// HomeDone What Margince did for the reader: the changes to the reader's own deals first, every
+// other change as one count.
+type HomeDone struct {
+	// AsOf The instant this answer was read.
+	AsOf time.Time `json:"as_of"`
+
+	// BaseCurrency The currency of every `value_base_minor`.
+	BaseCurrency string `json:"base_currency"`
+
+	// Deals One entry per deal, the largest value first.
+	Deals []HomeDoneDeal `json:"deals"`
+
+	// DealsTotal Deals with a change the reader can still review. Never cut, even when `deals` is.
+	DealsTotal int `json:"deals_total" minimum:"0"`
+
+	// Maintenance The changes in the window that are not on a deal entry above, as one number.
+	Maintenance HomeDoneMaintenance `json:"maintenance"`
+
+	// Since Where the window of completed changes starts: the reader's last brief, or the last day.
+	Since time.Time `json:"since"`
+
+	// SourcesUnavailable Sources this read could not include. Each makes the answer partial.
+	SourcesUnavailable []WorklistSourceUnavailable `json:"sources_unavailable"`
+
+	// Truncated True when more deals have changes than `deals` lists.
+	Truncated bool `json:"truncated"`
+}
+
+// HomeDoneDeal defines model for HomeDoneDeal.
+type HomeDoneDeal struct {
+	// AuditLogIds The changes the list shows for this deal, newest first.
+	AuditLogIds []openapi_types.UUID `json:"audit_log_ids"`
+	DealId      openapi_types.UUID   `json:"deal_id"`
+	DealName    string               `json:"deal_name"`
+	Kinds       []HomeDoneDealKinds  `json:"kinds"`
+	LatestAt    time.Time            `json:"latest_at"`
+
+	// Receipts The receipts of this deal's listed changes that the window holds, newest first.
+	Receipts []Receipt `json:"receipts"`
+
+	// UndoableAuditLogIds The part of `audit_log_ids` that Undo can still take back, newest first. A change edited since is listed but never named here, so an Undo of the bundle cannot send it. Absent on older responses.
+	UndoableAuditLogIds *[]openapi_types.UUID `json:"undoable_audit_log_ids,omitempty"`
+
+	// Unloaded Listed changes of this deal that have no receipt in the window. They are still in `audit_log_ids`.
+	Unloaded int `json:"unloaded" minimum:"0"`
+
+	// ValueBaseMinor The deal's value in the base currency, in minor units. Absent when the deal has no amount or no rate.
+	ValueBaseMinor *int64 `json:"value_base_minor,omitempty"`
+
+	// Version The deal's version as read, for the first undo of the bundle.
+	Version int64 `json:"version"`
+}
+
+// HomeDoneDealKinds defines model for HomeDoneDeal.Kinds.
+type HomeDoneDealKinds string
+
+// HomeDoneMaintenance The changes in the window that are not on a deal entry above, as one number.
+type HomeDoneMaintenance struct {
+	// Count Receipt lines of the window outside `deals`. Retention and lookups are among them.
+	Count int `json:"count" minimum:"0"`
+
+	// IsFloor True when the read stopped at its bound or a source was cut. The real number is at least `count`.
+	IsFloor bool `json:"is_floor"`
 }
 
 // HomeRepairCounts defines model for HomeRepairCounts.
@@ -57486,6 +57647,56 @@ type HomeSectionStateEmptyReason string
 
 // HomeSectionStateState `partial` names the sources that failed in `failed_sources`. `failed` means the section could not be built.
 type HomeSectionStateState string
+
+// HomeSystemFix Where the issue is fixed.
+type HomeSystemFix struct {
+	// RecordId The connection, page or rule to open on that screen. Null when the screen has no single record.
+	RecordId *openapi_types.UUID `json:"record_id,omitempty"`
+	Screen   HomeSystemFixScreen `json:"screen"`
+}
+
+// HomeSystemFixScreen defines model for HomeSystemFix.Screen.
+type HomeSystemFixScreen string
+
+// HomeSystemIssue defines model for HomeSystemIssue.
+type HomeSystemIssue struct {
+	// Fix Where the issue is fixed.
+	Fix HomeSystemFix `json:"fix"`
+
+	// Id The id of the day row behind this issue.
+	Id string `json:"id"`
+
+	// Kind What stopped. The client writes its sentence from this value.
+	Kind HomeSystemIssueKind `json:"kind"`
+
+	// OccurredAt When it started to fail or failed last. Null for a state with no start, such as a disconnected mailbox.
+	OccurredAt *time.Time `json:"occurred_at,omitempty"`
+
+	// Occurrences How many alike failures this issue stands for.
+	Occurrences int `json:"occurrences" minimum:"1"`
+
+	// Title The name of the thing that stopped: the mailbox, the booking page, the task, the rule. Null when its source gives none.
+	Title *string `json:"title,omitempty"`
+}
+
+// HomeSystemIssueKind What stopped. The client writes its sentence from this value.
+type HomeSystemIssueKind string
+
+// HomeSystemIssues What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+// capture and booking issues of their own connections and pages. A reader who holds
+// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes,
+// colleagues' booking pages and AI runs, and automation failures. `counts.system_issues`
+// is the length of `issues`.
+type HomeSystemIssues struct {
+	// Issues One entry per issue. The reader's own come in the day's order, then colleagues' workspace issues.
+	Issues []HomeSystemIssue `json:"issues"`
+
+	// State `partial` names the sources that did not answer in `failed_sources`. An empty list with `partial` or `failed` is not a clear System tab.
+	State HomeSectionState `json:"state"`
+
+	// Visible Always true. Every reader can have a capture or booking issue of their own.
+	Visible bool `json:"visible"`
+}
 
 // ImapCredentials Direct IMAP credentials (the `imap` provider only).
 type ImapCredentials struct {
@@ -109087,6 +109298,9 @@ type ServerInterface interface {
 	// What Home shows on first paint, in one read, with no model call.
 	// (GET /home/deals)
 	GetHomeDeals(w http.ResponseWriter, r *http.Request)
+	// What Margince did for the reader since the last brief, in one read.
+	// (GET /home/done)
+	GetHomeDone(w http.ResponseWriter, r *http.Request)
 	// List your company's recent CSV import runs, newest first.
 	// (GET /imports)
 	ListImportRuns(w http.ResponseWriter, r *http.Request, params ListImportRunsParams)
@@ -114874,6 +115088,12 @@ func (_ Unimplemented) RemoveFxRate(w http.ResponseWriter, r *http.Request, from
 // What Home shows on first paint, in one read, with no model call.
 // (GET /home/deals)
 func (_ Unimplemented) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// What Margince did for the reader since the last brief, in one read.
+// (GET /home/done)
+func (_ Unimplemented) GetHomeDone(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -149225,6 +149445,26 @@ func (siw *ServerInterfaceWrapper) GetHomeDeals(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetHomeDone operation middleware
+func (siw *ServerInterfaceWrapper) GetHomeDone(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHomeDone(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListImportRuns operation middleware
 func (siw *ServerInterfaceWrapper) ListImportRuns(w http.ResponseWriter, r *http.Request) {
 
@@ -174833,6 +175073,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/home/deals", wrapper.GetHomeDeals)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/home/done", wrapper.GetHomeDone)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/imports", wrapper.ListImportRuns)
