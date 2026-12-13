@@ -125,11 +125,11 @@ it("captures the saved revision with an idempotency key and exposes report editi
       <ReportingReportDetail reportId="report" />
     </StoryProviders>,
   );
-  await user.click(
-    await screen.findByRole("button", {
-      name: englishCopy["reporting.freeze"],
-    }),
-  );
+  const capture = await screen.findByRole("button", {
+    name: englishCopy["reporting.freeze"],
+  });
+  await waitFor(() => expect(capture).toBeEnabled());
+  await user.click(capture);
   await waitFor(() => expect(freeze).toHaveBeenCalledOnce());
   const request = fetch.mock.calls
     .map(([input]) => input)
