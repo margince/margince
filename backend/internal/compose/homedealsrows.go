@@ -232,10 +232,19 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	row.Source = homeSourceOf(f, shown)
 	if shown.DueAt != nil {
 		row.Due = &crmcontracts.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: crmcontracts.HomeDealDueOwner(shown.Owner)}
+		if dealstatus.WindowPassed(shown, f.now) {
+			row.Due.WindowPassed = new(true)
+		}
 	}
 	row.NewSinceBrief = f.brief != nil && shown.EventAt != nil && shown.EventAt.After(*f.brief)
 	row.SoftSignal = homeSoftSignal(shown, read)
 	contact, action := homeActionOf(f, read, shown)
+	if dealstatus.WindowPassed(shown, f.now) && contact != nil {
+		// The buyer's time is gone, so the move is to offer another by mail.
+		if offer := homeReachAction(contact, crmcontracts.HomeDealActionKindEmail); offer != nil {
+			action = offer
+		}
+	}
 	row.Contact = contact
 	if contact != nil && !contact.Call.Permitted && !contact.Email.Permitted {
 		row.CountsForToday = false

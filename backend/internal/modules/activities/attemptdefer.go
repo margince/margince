@@ -28,6 +28,7 @@ type PlannedAttempt struct {
 	ID      ids.ActivityID
 	Version int64
 	DueAt   time.Time
+	Subject string
 }
 
 // PlannedAttemptsWith lists the assignee's open tasks that follow a call nobody
@@ -40,7 +41,7 @@ func (s *Store) PlannedAttemptsWith(ctx context.Context, assignee ids.UUID, addr
 	var out []PlannedAttempt
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
-			SELECT t.id, t.version, t.due_at FROM activity t
+			SELECT t.id, t.version, t.due_at, coalesce(t.subject, '') FROM activity t
 			 WHERE t.kind = 'task' AND NOT t.is_done AND t.archived_at IS NULL AND t.restricted_at IS NULL
 			   AND t.assignee_id = $1 AND t.due_at IS NOT NULL AND t.due_at < $2
 			   AND EXISTS (SELECT 1 FROM activity c
@@ -60,7 +61,7 @@ func (s *Store) PlannedAttemptsWith(ctx context.Context, assignee ids.UUID, addr
 		defer rows.Close()
 		for rows.Next() {
 			var a PlannedAttempt
-			if err := rows.Scan(&a.ID, &a.Version, &a.DueAt); err != nil {
+			if err := rows.Scan(&a.ID, &a.Version, &a.DueAt, &a.Subject); err != nil {
 				return err
 			}
 			out = append(out, a)
@@ -71,4 +72,29 @@ func (s *Store) PlannedAttemptsWith(ctx context.Context, assignee ids.UUID, addr
 		return nil, fmt.Errorf("activities: reading the planned attempts of an address: %w", err)
 	}
 	return out, nil
+}
+
+// SentMailTo says we sent mail to the address that one of the Message-IDs names.
+// It is the proof that an automatic reply answers us, not a stranger.
+func (s *Store) SentMailTo(ctx context.Context, messageIDs []string, address string) (bool, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return false, err
+	}
+	address = strings.ToLower(strings.TrimSpace(address))
+	var found bool
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM comms_outbound o
+			        WHERE o.message_id = ANY($1)
+			          AND (EXISTS (SELECT 1 FROM jsonb_array_elements_text(o.recipients) r WHERE lower(r) = $2)
+			            OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(o.cc) r WHERE lower(r) = $2)))
+			    OR EXISTS (SELECT 1 FROM activity a
+			        WHERE a.kind = 'email' AND a.direction = 'outbound' AND a.source_id = ANY($1)
+			          AND lower(a.counterparty_email) = $2)`,
+			messageIDs, address).Scan(&found)
+	})
+	if err != nil {
+		return false, fmt.Errorf("activities: checking that we mailed an address: %w", err)
+	}
+	return found, nil
 }

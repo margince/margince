@@ -94,6 +94,11 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
   const { t } = words;
   if (due.owner === "buyer") {
     const who = firstName(row.source.party?.name);
+    if (due.window_passed) {
+      return who
+        ? t("home.due.windowPassed", { name: who, when })
+        : t("home.due.windowPassedAnon", { when });
+    }
     const before = due.has_time ? t("home.due.before", { when }) : when;
     return who
       ? t("home.due.buyer", { name: who, when: before })
@@ -275,6 +280,11 @@ export function actionText(
   const key = ACTION_WORD[action.kind];
   if (!key) return action.label.verb;
   const name = firstName(action.label.object ?? row.contact?.name);
+  if (row.due?.window_passed && action.kind === "email") {
+    return name
+      ? t("home.action.newTime", { name })
+      : t("home.action.newTimeNobody");
+  }
   if (!name && (action.kind === "call" || action.kind === "email")) {
     return t(
       action.kind === "call"

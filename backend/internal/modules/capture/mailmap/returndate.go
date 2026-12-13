@@ -17,8 +17,8 @@ import (
 )
 
 // returnHorizon is how far ahead a return day may lie. A later date is more
-// likely a year typed wrongly than a seller's plan.
-const returnHorizon = 180 * 24 * time.Hour
+// likely a year typed wrongly, or a forged reply, than a seller's plan.
+const returnHorizon = 30 * 24 * time.Hour
 
 // cueWindow is how many characters before a date a cue word may stand.
 const cueWindow = 60
@@ -126,7 +126,7 @@ func datesIn(text string, sentAt time.Time) []foundDate {
 // A message that is no automatic reply, or names no day, answers false.
 func ParseAutoReply(raw []byte) (connector.AutoReplyReport, bool) {
 	msg, err := Parse(raw, "")
-	if err != nil || !msg.autoReply || msg.from == "" {
+	if err != nil || !msg.autoReply || msg.from == "" || len(msg.replyTo) == 0 || !senderAligned(msg.from, msg.senderAuth) {
 		return connector.AutoReplyReport{}, false
 	}
 	sent := msg.occurredAt
@@ -137,5 +137,17 @@ func ParseAutoReply(raw []byte) (connector.AutoReplyReport, bool) {
 	if !ok {
 		return connector.AutoReplyReport{}, false
 	}
-	return connector.AutoReplyReport{From: msg.from, SentAt: sent, ReturnsOn: back}, true
+	return connector.AutoReplyReport{From: msg.from, SentAt: sent, ReturnsOn: back, Answers: msg.replyTo}, true
+}
+
+// senderAligned says the receiving server did not contradict the From address.
+// A message with no authentication result is judged by what it answers alone.
+// One with a result needs DMARC to have passed for the From domain.
+func senderAligned(from string, auth connector.SenderAuthentication) bool {
+	if auth.Server == "" {
+		return true
+	}
+	_, domain, found := strings.Cut(strings.ToLower(from), "@")
+	pass := strings.ToLower(auth.DMARCPassDomain)
+	return found && pass != "" && (domain == pass || strings.HasSuffix(domain, "."+pass))
 }

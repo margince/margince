@@ -91837,6 +91837,9 @@ components:
           enum: [buyer, seller, margince]
           x-extensible-enum: true
           description: Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+        window_passed:
+          type: boolean
+          description: 'True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline.'
     HomeDealAction:
       type: object
       required: [kind, label]

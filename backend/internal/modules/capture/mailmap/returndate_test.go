@@ -74,6 +74,7 @@ func autoReplyMail(headers ...string) []byte {
 	lines := append([]string{
 		"From: mira@buyer.example", "To: me@myco.com", "Subject: Out of office",
 		"Date: Mon, 14 Dec 2026 09:00:00 +0000", "Message-ID: <ooo1@buyer.example>", "Content-Type: text/plain",
+		"In-Reply-To: <sent1@myco.com>",
 	}, headers...)
 	return crlf(append(lines, "", "I am away and back on 4 January 2027.", "")...)
 }
@@ -86,7 +87,8 @@ func TestAnOutOfOfficeReplyIsReportedWithItsReturnDay(t *testing.T) {
 	if len(sink.bounces) != 0 || len(sink.replies) != 1 {
 		t.Fatalf("bounces %d replies %d, want 0 and 1", len(sink.bounces), len(sink.replies))
 	}
-	if got := sink.replies[0]; got.From != "mira@buyer.example" || !got.ReturnsOn.Equal(day(2027, 1, 4)) {
+	if got := sink.replies[0]; got.From != "mira@buyer.example" || !got.ReturnsOn.Equal(day(2027, 1, 4)) ||
+		len(got.Answers) != 1 || got.Answers[0] != "sent1@myco.com" {
 		t.Fatalf("report = %+v", got)
 	}
 }
@@ -108,3 +110,34 @@ func TestOrdinaryMailAndASinkWithoutAutoRepliesReportNothing(t *testing.T) {
 type bounceOnlySink struct{}
 
 func (bounceOnlySink) RecordBounce(context.Context, connector.BounceReport) error { return nil }
+
+func TestAForgedOrUnauthenticatedAutoReplyIsNotReported(t *testing.T) {
+	cases := map[string][]byte{
+		"answers nothing we sent": crlf(
+			"From: mira@buyer.example", "To: me@myco.com", "Subject: Out of office",
+			"Date: Mon, 14 Dec 2026 09:00:00 +0000", "Message-ID: <ooo2@buyer.example>", "Content-Type: text/plain",
+			"Auto-Submitted: auto-replied", "", "Back on 4 January 2027.", ""),
+		"dmarc failed":                    autoReplyMail("Auto-Submitted: auto-replied", "Authentication-Results: mx.myco.com; dmarc=fail header.from=buyer.example"),
+		"dmarc passed for another domain": autoReplyMail("Auto-Submitted: auto-replied", "Authentication-Results: mx.myco.com; dmarc=pass header.from=other.example"),
+		"too far ahead": crlf(
+			"From: mira@buyer.example", "To: me@myco.com", "Subject: Out of office",
+			"Date: Mon, 14 Dec 2026 09:00:00 +0000", "Message-ID: <ooo3@buyer.example>", "Content-Type: text/plain",
+			"In-Reply-To: <sent1@myco.com>", "Auto-Submitted: auto-replied", "", "Back on 4 March 2027.", ""),
+	}
+	for name, raw := range cases {
+		t.Run(name, func(t *testing.T) {
+			sink := &autoSink{}
+			if err := RecordIfBounce(context.Background(), raw, sink); err != nil {
+				t.Fatal(err)
+			}
+			if len(sink.replies) != 0 {
+				t.Fatalf("%s was reported: %+v", name, sink.replies)
+			}
+		})
+	}
+	sink := &autoSink{}
+	good := autoReplyMail("Auto-Submitted: auto-replied", "Authentication-Results: mx.myco.com; dmarc=pass header.from=buyer.example")
+	if err := RecordIfBounce(context.Background(), good, sink); err != nil || len(sink.replies) != 1 {
+		t.Fatalf("an authenticated reply answering our mail: %v, %d reports", err, len(sink.replies))
+	}
+}

@@ -67706,6 +67706,8 @@ export interface components {
              * @enum {string}
              */
             owner: "buyer" | "seller" | "margince";
+            /** @description True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline. */
+            window_passed?: boolean;
         };
         HomeDealAction: {
             /** @enum {string} */

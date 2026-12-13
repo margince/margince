@@ -57694,6 +57694,9 @@ type HomeDealDue struct {
 
 	// Owner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
 	Owner HomeDealDueOwner `json:"owner"`
+
+	// WindowPassed True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline.
+	WindowPassed *bool `json:"window_passed,omitempty"`
 }
 
 // HomeDealDueOwner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.

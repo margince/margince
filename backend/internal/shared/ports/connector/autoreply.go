@@ -18,6 +18,9 @@ type AutoReplyReport struct {
 	SentAt time.Time
 	// ReturnsOn is the first day the sender is back, at midnight UTC.
 	ReturnsOn time.Time
+	// Answers lists the Message-IDs the reply says it answers, unbracketed.
+	// The sink acts only when one of them is mail we sent to From.
+	Answers []string
 }
 
 // AutoReplySink records the return day of an out-of-office reply. A sink that
