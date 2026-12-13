@@ -1403,6 +1403,7 @@
   "systemJob.task_due_date": "Frage zum Fälligkeitsdatum",
   "systemJob.employer_change": "Frage zum Arbeitgeberwechsel",
   "systemJob.deal_scout": "Deal Scout",
+  "systemJob.deal_standing": "Dealstand",
   "systemJob.overnight": "Nächtlicher Durchlauf",
   "systemJob.project_health": "Projektzustand-Prüfung",
   "systemJob.tag_scout": "Tag-Vorschläge",

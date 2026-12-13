@@ -1403,6 +1403,7 @@
   "systemJob.task_due_date": "Câu hỏi về hạn",
   "systemJob.employer_change": "Câu hỏi về đổi nơi làm việc",
   "systemJob.deal_scout": "Trinh sát deal",
+  "systemJob.deal_standing": "Tình trạng deal",
   "systemJob.overnight": "Lượt chạy qua đêm",
   "systemJob.project_health": "Kiểm tra tình trạng dự án",
   "systemJob.tag_scout": "Gợi ý thẻ",

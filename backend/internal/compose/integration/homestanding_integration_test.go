@@ -179,9 +179,21 @@ type standingDeal struct {
 	mails []ids.UUID
 }
 
-func TestHomeStandingsOfThirtyDealsInTwoRuns(t *testing.T) {
-	t.Parallel()
-	e := integration.Setup(t)
+// thirtyDeals is the 30-deal fixture, filed and classified, with what a later
+// run needs to add readiness to it.
+type thirtyDeals struct {
+	fixture []standingDeal
+	now     time.Time
+	company ids.UUID
+	// serial is how many mails the fixture filed, which dates a later mail before them.
+	serial  int
+	capture func(deal ids.UUID, body, verdict string, sentAt time.Time) ids.UUID
+}
+
+// seedThirtyDeals files the 30 deals of the fixture for Rep1, as mail the
+// owed-work classifier has judged, and returns the clock they are read at.
+func seedThirtyDeals(t *testing.T, e *integration.Env) thirtyDeals {
+	t.Helper()
 	pipeline, open, _ := integration.DealFixture(t, e)
 	company := e.SeedCompany(t, "Standing Buyer", &e.Rep1)
 	contact := e.SeedContact(t, "The buyer", &e.Rep1)
@@ -250,6 +262,14 @@ func TestHomeStandingsOfThirtyDealsInTwoRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	return thirtyDeals{fixture: fixture, now: now, company: company, serial: serial, capture: capture}
+}
+
+func TestHomeStandingsOfThirtyDealsInTwoRuns(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	seeded := seedThirtyDeals(t, e)
+	fixture, now, company, capture, serial := seeded.fixture, seeded.now, seeded.company, seeded.capture, seeded.serial
 	perms := integration.AccountRepPerms
 	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
 	perms.Objects["signal"] = principal.ObjectGrant{Read: true}

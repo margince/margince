@@ -37,6 +37,11 @@
 // legal_review is a deal's request for legal's approval, the pack it was
 // asked on, and legal's answer.
 //
+// The standing columns on deal (standing, standing_state and their companions)
+// hold what compose computed as the deal owner's seat. They are derived state,
+// so a write commits no audit or event row and leaves version alone;
+// standingstore.go says why.
+//
 // The project moved OUT of this module into modules/projects, superseding
 // ADR-0073 — see that package's doc.go for the reasoning and for the two
 // project-facing things that stayed here: the money a project's deals add up to,

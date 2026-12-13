@@ -8,7 +8,8 @@ package dealstatus
 // The contact and company cards follow the same rule. It is per reader: a
 // rep's own day must not change a colleague's card. It lifts by itself when
 // the card names a different move. It is view state, so like the other two
-// stores it writes no audit row and emits no event.
+// stores it writes no audit row and emits no event. It does queue a recompute
+// of the deal's stored standing, in the same transaction.
 
 import (
 	"context"
@@ -100,6 +101,11 @@ func (s *Service) setAside(ctx context.Context, dealID ids.DealID, fingerprint, 
 		}
 		if _, err := tx.Exec(ctx, statement, userID, dealID, fingerprint); err != nil {
 			return fmt.Errorf("write the deal move set-aside: %w", err)
+		}
+		// The stored standing drops a move its owner set aside, so the change
+		// owes the deal a recompute. The set-aside writes no event to carry it.
+		if s.queueStanding != nil {
+			return s.queueStanding(ctx, tx, dealID.UUID)
 		}
 		return nil
 	})
