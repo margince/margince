@@ -22,6 +22,7 @@ import { useBookingCalendar } from "./booking-calendar-state";
 import { BookingBack } from "./booking-common";
 import { BookingPrivacyWarning } from "./booking-privacy";
 import "./booking-profile.css";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 
 type Profile = components["schemas"]["SchedulingProfile"];
 
@@ -63,7 +64,10 @@ function ProfileForm({ profile }: Readonly<{ profile: Profile }>) {
   const save = useMutation({
     mutationFn: (value: Partial<Pick<Profile, "enabled" | "replace_link">>) =>
       putSchedulingChanges(value),
-    onSuccess: (value) => client.setQueryData(["scheduling-profile"], value),
+    onSuccess: (value) => {
+      client.setQueryData(["scheduling-profile"], value);
+      void invalidateHealthAffecting(client);
+    },
   });
   return (
     <div className="book-form">

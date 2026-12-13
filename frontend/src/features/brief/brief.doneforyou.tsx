@@ -9,7 +9,10 @@
 // Both draw the same rows, so a sixth deal loses nothing a third one had.
 
 import { type ComponentProps, useId, useState } from "react";
-import { BundleUndo } from "../../components/marginchanges";
+import {
+  BundleUndo,
+  UndoSettlesFromHome,
+} from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Button, Card, Checkbox, Modal } from "../../design-system/atoms";
 import {
@@ -22,7 +25,7 @@ import { OverviewCard } from "../../design-system/overviewcard";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { floorFigure } from "../../format/figure";
-import { formatNumber } from "../../format/format";
+import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import {
   type HomeDone,
@@ -31,6 +34,7 @@ import {
 } from "../../lib/homedone";
 import { useRememberedUndoRun } from "../../lib/undorun";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import { useViewerZone } from "../../lib/viewerzone";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
 import "./brief.feed.css";
@@ -40,6 +44,14 @@ import { useSourceNames } from "./home.currency";
 export const DONE_PREVIEW_DEALS = 5;
 
 export function DoneForYou() {
+  return (
+    <UndoSettlesFromHome>
+      <DoneSection />
+    </UndoSettlesFromHome>
+  );
+}
+
+function DoneSection() {
   const t = useT();
   const query = useHomeDone();
   const data = query.data;
@@ -48,7 +60,8 @@ export function DoneForYou() {
   );
   // The last Undo of many keeps the section up after it emptied the list.
   const lastRun = useRememberedUndoRun() !== null;
-  const state = doneState(query.isError, data);
+  const state = doneState(query.isError, query.isRefetchError, data);
+  const zone = useViewerZone();
   if (query.isPending || (state === "empty" && !lastRun)) return null;
   const changed = data?.deals_total ?? 0;
   // The count is said once, by See all.
@@ -74,7 +87,15 @@ export function DoneForYou() {
           state={state}
           emptyLabel=""
           loadingLabel={t("worklist.handled.loading")}
-          detail={{ onRetry: () => void query.refetch(), sources }}
+          detail={{
+            onRetry: () => void query.refetch(),
+            sources: state === "partial" ? sources : undefined,
+            staleAsOf: formatDateTime(
+              new Date(query.dataUpdatedAt).toISOString(),
+              locale,
+              zone,
+            ),
+          }}
         >
           {data && (
             <>
@@ -92,10 +113,13 @@ export function DoneForYou() {
   );
 }
 
+// A refresh that failed keeps the rows it had, empty or not, and says so.
 function doneState(
   failed: boolean,
+  refreshFailed: boolean,
   data: HomeDone | undefined,
-): "failed" | "partial" | "empty" | "ready" {
+): "failed" | "stale" | "partial" | "empty" | "ready" {
+  if (refreshFailed && data) return "stale";
   if (failed) return "failed";
   if (!data) return "ready";
   if (data.sources_unavailable.length > 0) return "partial";
@@ -131,8 +155,9 @@ function Maintenance({
 /** The address dial that holds the drawer of all open, so Back reopens it. */
 export const DONE_REVIEW_PARAM = "done_review";
 
-/** The way into the drawer with every changed deal. */
+/** The way into the drawer with the changed deals. */
 function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
+  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const triggerId = useId();
@@ -145,9 +170,14 @@ function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
         variant="link"
         onClick={() => replaceDial(DONE_REVIEW_PARAM, "1")}
       >
-        {plural("brief.done.seeAll", count, {
-          count: formatNumber(count, locale),
-        })}
+        {data.truncated
+          ? t("brief.done.seeSome", {
+              count: formatNumber(data.deals.length, locale),
+              total: formatNumber(count, locale),
+            })
+          : plural("brief.done.seeAll", count, {
+              count: formatNumber(count, locale),
+            })}
       </Button>
       {params.get(DONE_REVIEW_PARAM) === "1" && (
         <AllChangesDrawer data={data} triggerId={triggerId} />
@@ -157,9 +187,10 @@ function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
 }
 
 /**
- * The drawer with every changed deal, each ticked for the Undo at its foot.
- * The deals and the Undo freeze when it opens, so the list drawn is the list
- * the Undo sends. New changes wait for the reader's own refresh.
+ * The drawer with the changed deals, each ticked for the Undo at its foot. The
+ * snapshot freezes when it opens: the deals, their count, the cut flag, the
+ * currency and the time. The list drawn is the list the Undo sends. New changes
+ * wait for the reader's own refresh, which replaces the whole snapshot.
  */
 function AllChangesDrawer({
   data,
@@ -169,8 +200,7 @@ function AllChangesDrawer({
   const plural = usePlural();
   const { locale } = useLocale();
   const titleId = useId();
-  const count = data.deals_total;
-  const [shown, setShown] = useState(data.deals);
+  const [snap, setSnap] = useState(data);
   const [chosen, setChosen] = useState(() => undoableBundles(data.deals));
   // The deals the reader unticked. A deal shown later starts ticked.
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
@@ -184,7 +214,7 @@ function AllChangesDrawer({
       else next.add(dealId);
       return next;
     });
-  const n = formatNumber(count, locale);
+  const count = snap.deals_total;
   return (
     <Modal
       open
@@ -195,32 +225,39 @@ function AllChangesDrawer({
     >
       <DrawerHead>
         <Heading id={titleId} size="medium" as="h2" className="modal-title">
-          {plural("brief.done.drawerTitle", count, { count: n })}
+          {snap.truncated
+            ? t("brief.done.drawerSome", {
+                count: formatNumber(snap.deals.length, locale),
+                total: formatNumber(count, locale),
+              })
+            : plural("brief.done.drawerTitle", count, {
+                count: formatNumber(count, locale),
+              })}
         </Heading>
       </DrawerHead>
       <DrawerBody>
-        {changedSince(shown, data.deals) && (
+        {changedSince(snap.deals, data.deals) && (
           <Button
             variant="link"
             onClick={() => {
               setChosen(undoableBundles(data.deals));
-              setShown(data.deals);
+              setSnap(data);
             }}
           >
             {t("brief.done.showNew")}
           </Button>
         )}
         <DealChangeList
-          deals={shown}
-          currency={data.base_currency}
-          asOf={data.as_of}
+          deals={snap.deals}
+          currency={snap.base_currency}
+          asOf={snap.as_of}
           pick={(dealId) =>
             offered.has(dealId)
               ? { on: !left.has(dealId), onChange: (on) => tick(dealId, on) }
               : undefined
           }
         />
-        {data.truncated && (
+        {snap.truncated && (
           <p className="t-caption">{t("worklist.handled.truncated")}</p>
         )}
       </DrawerBody>

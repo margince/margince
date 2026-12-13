@@ -24,13 +24,17 @@ export function homeDoneOptions(seat: string) {
     queryFn: async ({ signal }) =>
       unwrap(await api.GET("/home/done", { signal })),
     staleTime: HOME_DAY_FRESH_MS,
+    // Read again on the cadence of Home's own read, while Home is mounted and
+    // the tab is visible.
+    refetchInterval: HOME_DAY_FRESH_MS,
+    refetchOnWindowFocus: true,
   });
 }
 
-export function useHomeDone() {
+export function useHomeDone(enabled = true) {
   const seat = useMe().data?.user?.id;
   return useQuery({
     ...homeDoneOptions(seat ?? ""),
-    enabled: seat !== undefined,
+    enabled: enabled && seat !== undefined,
   });
 }

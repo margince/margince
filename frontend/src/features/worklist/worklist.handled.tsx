@@ -25,7 +25,6 @@ import { useEffect, useState } from "react";
 import type { components } from "../../api/schema";
 import { BundleUndo } from "../../components/marginchanges";
 import { ReceiptDetail } from "../../components/receiptdetail";
-import { ReceiptsMore } from "../../components/receiptsmore";
 import { ReceiptVerbs } from "../../components/receiptverbs";
 import { AppLink } from "../../design-system/applink";
 import { Disclosure } from "../../design-system/atoms";
@@ -54,6 +53,7 @@ import {
   CHANGE_HISTORY_SECTION,
   WORKLIST_SECTION_PARAM,
 } from "../../lib/worklistrouting";
+import { ReceiptsMore } from "./receiptsmore";
 import { AFTER_THE_DAY } from "./worklist.layout";
 import { type Receipt, useHandledForYou } from "./worklist.queries";
 import { ReceiptNote } from "./worklist.receiptnote";

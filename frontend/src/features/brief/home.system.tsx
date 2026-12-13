@@ -8,9 +8,10 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { HomeDeals } from "../../lib/homedeals";
 import { useHomeDeals } from "../../lib/homedeals";
+import { labelFor } from "../../lib/labelfor";
 import { useSectionView } from "./home.currency";
 import { HomeRow } from "./home.row";
-import { systemFixHref } from "./home.systemfix";
+import { useSystemFixHref } from "./home.systemfix";
 
 type Issue = HomeDeals["system"]["issues"][number];
 
@@ -26,7 +27,8 @@ function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const kind = t(KIND_WORD[issue.kind]);
+  const fixHref = useSystemFixHref();
+  const kind = t(labelFor(KIND_WORD, issue.kind));
   const title = issue.title ?? kind;
   return (
     <HomeRow
@@ -40,7 +42,7 @@ function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
       action={
         <AppLink
           className="btn btn-primary"
-          href={systemFixHref(issue.fix)}
+          href={fixHref(issue.fix)}
           aria-label={t("home.row.verbFor", {
             verb: t("home.system.fix"),
             title,

@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import type { Receipt } from "../../lib/handled";
+import { homeDoneKey } from "../../lib/homedone";
 import {
   jsonResponse,
   render,
@@ -613,4 +614,143 @@ it("shows nothing when nothing changed and every source answered", async () => {
     expect(calls.some((call) => call.path === "/home/done")).toBe(true),
   );
   expect(screen.queryByText(en["brief.done.title"])).toBeNull();
+});
+
+it("keeps the cached rows and says so when a refresh fails, even for an empty answer", async () => {
+  let fail = false;
+  stubApi({
+    "GET /me": () =>
+      jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
+    "GET /home/done": () =>
+      fail
+        ? jsonResponse({ title: "unavailable" }, 503)
+        : jsonResponse(
+            homeDone([change(1)], [bundle(1, [auditId(1)])], {
+              maintenance: { count: 2, is_floor: false },
+            }),
+          ),
+  });
+  const { client } = render(<DoneForYou />);
+  expect(await screen.findByText("reason 1.0")).toBeTruthy();
+  fail = true;
+  await client.refetchQueries({ queryKey: homeDoneKey });
+  expect(await screen.findByText(/Last known values, as of/)).toBeTruthy();
+  expect(screen.getByText("reason 1.0")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: en["state.retry"] })).toBeNull();
+});
+
+it("keeps an empty section up when its refresh failed", async () => {
+  let fail = false;
+  stubApi({
+    "GET /me": () =>
+      jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
+    "GET /home/done": () =>
+      fail
+        ? jsonResponse({ title: "unavailable" }, 503)
+        : jsonResponse(homeDone([], [])),
+  });
+  const { client } = render(<DoneForYou />);
+  await waitFor(() =>
+    expect(
+      client
+        .getQueryCache()
+        .findAll({ queryKey: homeDoneKey })
+        .some((query) => query.state.status === "success"),
+    ).toBe(true),
+  );
+  fail = true;
+  await client.refetchQueries({ queryKey: homeDoneKey });
+  expect(await screen.findByText(/Last known values, as of/)).toBeTruthy();
+  expect(screen.getByText(en["brief.done.title"])).toBeTruthy();
+});
+
+it("freezes the drawer's count, flag and rows together until new changes are accepted", async () => {
+  const receipts = [change(1), change(2)];
+  const bundles = [bundle(1, [auditId(1)]), bundle(2, [auditId(2)])];
+  routes(receipts, bundles);
+  const user = userEvent.setup();
+  const { client } = render(<DoneForYou />);
+  await user.click(
+    await screen.findByRole("button", { name: "See all 2 deals" }),
+  );
+  const drawer = await screen.findByRole("dialog", {
+    name: "2 deals Margince changed",
+  });
+  receipts.push(change(3));
+  bundles.push(bundle(3, [auditId(3)]));
+  await client.invalidateQueries();
+  await within(drawer).findByRole("button", { name: en["brief.done.showNew"] });
+  // The title still counts what the frozen rows hold.
+  expect(
+    screen.getByRole("dialog", { name: "2 deals Margince changed" }),
+  ).toBeTruthy();
+  await user.click(
+    within(drawer).getByRole("button", { name: en["brief.done.showNew"] }),
+  );
+  expect(
+    await screen.findByRole("dialog", { name: "3 deals Margince changed" }),
+  ).toBeTruthy();
+});
+
+it("does not promise all deals while the read is cut short", async () => {
+  routes(
+    [change(1), change(2)],
+    [bundle(1, [auditId(1)]), bundle(2, [auditId(2)])],
+    undefined,
+    { truncated: true, deals_total: 7 },
+  );
+  const user = userEvent.setup();
+  render(<DoneForYou />);
+  expect(screen.queryByText(/See all/)).toBeNull();
+  await user.click(
+    await screen.findByRole("button", { name: "See 2 of 7 deals" }),
+  );
+  expect(
+    await screen.findByRole("dialog", {
+      name: "2 of 7 deals Margince changed",
+    }),
+  ).toBeTruthy();
+});
+
+it("mounts no legacy read and settles an Undo from /home/done alone", async () => {
+  const calls = routes(
+    [change(1, 0), change(1, 1)],
+    [bundle(1, [auditId(1, 0), auditId(1, 1)])],
+    () =>
+      jsonResponse({
+        results: [
+          {
+            deal_id: dealId(1),
+            outcome: "undone",
+            undone: ["close_lost"],
+            kept: [],
+          },
+        ],
+      }),
+  );
+  const user = userEvent.setup();
+  render(<DoneForYou />);
+  await user.click(
+    await screen.findByRole("button", { name: "Undo 2 changes" }),
+  );
+  await screen.findByRole("status");
+  const paths = calls.map((call) => call.path);
+  expect(paths).not.toContain("/worklist/handled");
+  expect(paths).not.toContain("/deal-corrections/pending");
+});
+
+it("reads /home/done again on Home's cadence", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const calls = routes([change(1)], [bundle(1, [auditId(1)])]);
+    render(<DoneForYou />);
+    await screen.findByText("reason 1.0");
+    const reads = () =>
+      calls.filter((call) => call.path === "/home/done").length;
+    const first = reads();
+    await vi.advanceTimersByTimeAsync(5 * 60_000 + 1_000);
+    await waitFor(() => expect(reads()).toBeGreaterThan(first));
+  } finally {
+    vi.useRealTimers();
+  }
 });

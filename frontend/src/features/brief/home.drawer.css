@@ -237,6 +237,7 @@
 }
 
 .home-system {
+  position: relative;
   block-size: 100%;
   overflow: auto;
   padding: var(--space-3) var(--space-4);

@@ -282,8 +282,6 @@ src/features/settings/webforms.tsx 3
 src/features/settings/webhooks.deliveries.tsx 1
 src/features/settings/webhooks.stories.tsx 4
 src/features/settings/webhooks.tsx 5
-src/features/sign-in/magic.approval.tsx 1
-src/features/sign-in/magic.done.tsx 1
 src/features/sign-in/sign-in-methods.tsx 1
 src/features/voice-knowledge/activitydrawer.parties.tsx 3
 src/features/voice-knowledge/activitydrawer.tsx 2

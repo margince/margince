@@ -32,6 +32,7 @@ export type DrawerView = "today" | "decisions" | "system";
 /** The tab the address names; anything else is Today. */
 export function drawerViewOf(params: ReadonlyMap<string, string>): DrawerView {
   const asked = params.get(WORKLIST_VIEW_PARAM);
+  if (params.get("filter") === "system") return "system";
   return asked === "decisions" || asked === "system" ? asked : "today";
 }
 
