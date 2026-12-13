@@ -295,21 +295,17 @@ function ArtifactBody(props: CompanyActArtifactProps) {
 
 // Between scenes there is nothing to stage. Before a read there is only the
 // way to edit directly. A finished read's proposal is still on its way for a
-// beat, and that wait says so.
+// beat, and that wait says so. One tree for both keeps the button mounted when
+// the read lands, so a press or focus on it survives.
 function DossierBody(props: CompanyActArtifactProps) {
   const t = useT();
-  if (props.read === null) {
-    return (
-      <Button variant="ghost" onClick={() => props.onSwitchMode("edit")}>
-        {t("ob.conv.review.editDirectly")}
-      </Button>
-    );
-  }
   return (
     <>
-      <div className="ob-state-loading" role="status">
-        <span className="ob-spinner" /> {t("ob.restoring")}
-      </div>
+      {props.read !== null && (
+        <div className="ob-state-loading" role="status">
+          <span className="ob-spinner" /> {t("ob.restoring")}
+        </div>
+      )}
       <Button variant="ghost" onClick={() => props.onSwitchMode("edit")}>
         {t("ob.conv.review.editDirectly")}
       </Button>

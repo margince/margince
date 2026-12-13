@@ -146,8 +146,8 @@ function entityQuestion(id: string): ConversationQuestion {
 // the verdict. The grants are empty because this is onboarding, before any of
 // them are held.
 
-function renderCompanyAct(state: ConversationState) {
-  stubWithSession({}, {});
+function renderCompanyAct(state: ConversationState, routes: RouteMap = {}) {
+  stubWithSession(routes, {});
   return render(
     <QueryClientProvider
       client={
@@ -227,47 +227,63 @@ describe("the dossier's legal-entity picker", () => {
     source_url: "https://gradion.com/legal-notice",
   };
 
-  it("settles the chosen name over one the human typed earlier", async () => {
-    // A read that reached the AI budget ceiling keeps the evidence it already
-    // collected but never becomes confirmable, so no review scene takes the
-    // surface — the dossier stays, with its "edit fields directly" escape
-    // hatch and the entity cards behind it.
-    stubWithSession(
+  // A read that reached the AI budget ceiling keeps its evidence but never
+  // becomes confirmable. So no review scene takes the surface. The dossier
+  // stays, with its "edit fields directly" button and the entity cards.
+  const budgetDeferredRead: CompanySiteRead = {
+    ...REVIEW_READ,
+    status: "deferred",
+    status_code: "budget_deferred",
+    legal_entities: [
+      GRADION_LTD,
       {
-        [`GET /company/site-reads/${REVIEW_READ_ID}`]: () =>
-          jsonResponse({
-            ...REVIEW_READ,
-            status: "deferred",
-            status_code: "budget_deferred",
-            legal_entities: [
-              GRADION_LTD,
-              {
-                name: "Gradion Holding GmbH",
-                source_url: "https://gradion.com/legal-notice",
-              },
-            ],
-          }),
-        "GET /onboarding/company/proposal": () =>
-          new Response(null, { status: 204 }),
+        name: "Gradion Holding GmbH",
+        source_url: "https://gradion.com/legal-notice",
       },
-      {},
+    ],
+  };
+  const dossierRoutes = (
+    read: () => Promise<CompanySiteRead> | CompanySiteRead,
+  ): RouteMap => ({
+    [`GET /company/site-reads/${REVIEW_READ_ID}`]: async () =>
+      jsonResponse(await read()),
+    "GET /onboarding/company/proposal": () =>
+      new Response(null, { status: 204 }),
+  });
+
+  it("keeps the edit-directly button under the reader when the read arrives", async () => {
+    let answerRead: () => void = () => {};
+    const readArrives = new Promise<void>((resolve) => {
+      answerRead = resolve;
+    });
+    renderCompanyAct(
+      REVIEW_STATE,
+      dossierRoutes(async () => {
+        await readArrives;
+        return budgetDeferredRead;
+      }),
     );
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <LocaleProvider initial="en">
-          <CompanyAct
-            state={REVIEW_STATE}
-            dispatch={vi.fn()}
-            profile={null}
-            persist={vi.fn(async () => true)}
-          />
-        </LocaleProvider>
-      </QueryClientProvider>,
+    const editDirectly = await screen.findByRole("button", {
+      name: englishCopy["ob.conv.review.editDirectly"],
+    });
+
+    answerRead();
+    await screen.findByText(englishCopy["ob.restoring"]);
+
+    // A button swapped for a new one while the read lands drops the press or
+    // keyboard focus that was on it.
+    expect(editDirectly).toBeInTheDocument();
+    fireEvent.click(editDirectly);
+    expect(screen.getByLabelText(/Registered legal name/)).toBeInTheDocument();
+  });
+
+  it("settles the chosen name over one the human typed earlier", async () => {
+    renderCompanyAct(
+      REVIEW_STATE,
+      dossierRoutes(() => budgetDeferredRead),
     );
+    // The entity cards come with the read, so the edit starts after it lands.
+    await screen.findByText(englishCopy["ob.restoring"]);
 
     fireEvent.click(
       await screen.findByRole("button", {
