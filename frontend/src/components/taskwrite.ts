@@ -17,14 +17,14 @@ import { hideHomeRows } from "../lib/homerows";
 import { noteHomeTaskDone } from "../lib/installhint";
 import { problemCodeOf, unwrap } from "../lib/problem";
 import { useRoute } from "../lib/router";
-import { worklistKey } from "../lib/workkeys";
-import { useCompleteTask } from "./taskcomplete";
 import {
   completeFailureKey,
   refetchAfterDone,
   refetchAfterWrite,
   refreshMovedTask,
-} from "./taskwritefollowup";
+} from "../lib/taskwritefollowup";
+import { worklistKey } from "../lib/workkeys";
+import { useCompleteTask } from "./taskcomplete";
 
 type TaskPatch = {
   id: string;

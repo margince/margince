@@ -502,7 +502,7 @@ test.describe("§3.8: 390px mobile", () => {
           };
         };
         return {
-          top: census([".hz-head", ".hz-card"]),
+          top: census([".home-top"]),
           queue: census([".worklist-list"]),
           main: census([".main"]),
         };

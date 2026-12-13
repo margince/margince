@@ -1,0 +1,237 @@
+/* The Worklist drawer: the queue on the left, the selected item on the right.
+   On a phone they are two steps. */
+
+.modal.modal-drawer-wide > .drawer-body.home-drawer-host {
+  padding: 0;
+  overflow: hidden;
+}
+
+.home-drawer {
+  display: grid;
+  grid-template-columns: 22rem minmax(0, 1fr);
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.home-queue {
+  position: relative;
+  margin: 0;
+  padding: 0 0 var(--space-4);
+  list-style: none;
+  overflow: auto;
+  border-inline-end: 1px solid var(--borderSubtle);
+}
+
+.home-q {
+  display: block;
+  inline-size: 100%;
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  background: none;
+  color: var(--textPrimary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-q:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--groundHover);
+}
+
+.home-q[aria-current="true"] {
+  background: var(--bgInset);
+  border-inline-start-color: var(--textPrimary);
+}
+
+.home-q-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.home-q-line > b {
+  min-inline-size: 0;
+}
+
+.home-q-due {
+  flex: none;
+  white-space: nowrap;
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+}
+
+.home-q-due[data-urgent] {
+  color: var(--dangerText);
+}
+
+.home-q-about {
+  display: block;
+  margin-top: var(--space-1);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+.home-focus {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: auto;
+}
+
+.home-focus-body,
+.home-focus-empty {
+  flex: 1;
+  padding: var(--space-8);
+}
+
+.home-focus-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.home-focus-back {
+  display: none;
+  margin-bottom: var(--space-4);
+}
+
+.home-focus-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+.home-focus-meta > [data-urgent] {
+  color: var(--dangerText);
+  font-weight: var(--fontWeightMedium);
+}
+
+.home-focus-who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.home-chip {
+  display: inline-flex;
+  padding-inline: var(--space-2);
+  border-radius: var(--r-full);
+  background: var(--accentLight);
+  color: var(--accentText);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+}
+
+.home-chip[data-mark="act_now"] {
+  background: var(--accent);
+  color: var(--textOnAccent);
+}
+
+.home-chip[data-mark="suggested"] {
+  background: var(--aiChip);
+  color: var(--aiText);
+}
+
+.home-focus-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.home-focus-amount {
+  font-weight: var(--fontWeightBold);
+}
+
+.home-focus-say {
+  margin: var(--space-2) 0 0;
+  font: var(--fontVoiceLead);
+}
+
+.home-focus-source {
+  margin: var(--space-4) 0 0;
+}
+
+.home-focus-go {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin-top: var(--space-6);
+}
+
+/* The one main action of the panel stands taller than the rest. */
+.home-main {
+  --controlHeight: var(--space-10);
+}
+
+.home-drawer-foot {
+  margin: 0;
+  padding: var(--space-3) var(--space-8);
+  border-top: 1px solid var(--borderSubtle);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+@media (max-width: 720px) {
+  .home-drawer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-drawer[data-step="queue"] > .home-focus,
+  .home-drawer[data-step="detail"] > .home-queue {
+    display: none;
+  }
+
+  .home-focus-back {
+    display: inline-flex;
+  }
+
+  .home-focus-body,
+  .home-focus-empty {
+    padding: var(--space-4);
+  }
+
+  .home-drawer-foot {
+    padding-inline: var(--space-4);
+  }
+
+  .home-q {
+    padding-block: var(--space-3);
+  }
+}
+
+/* The title and the tabs share one line, like the dummy. */
+.drawer-head.home-drawer-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  padding-inline-end: var(--space-16);
+}
+
+.home-focus-go {
+  margin-bottom: var(--space-6);
+}
+
+.modal > .drawer-head.home-drawer-head > .modal-title:first-child {
+  padding-inline-end: 0;
+  margin: 0;
+  text-align: start;
+}
+
+.drawer-head.home-drawer-head > .recordtabs {
+  flex: none;
+  inline-size: auto;
+  margin: 0;
+  padding: 0;
+}

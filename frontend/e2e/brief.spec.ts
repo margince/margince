@@ -332,9 +332,7 @@ test.describe("the Brief — page shape", () => {
     await openBrief(page);
     await expectShellRendered(page);
 
-    await expect(
-      page.getByRole("heading", { name: copy("brief.first.title") }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
       page.getByRole("group", { name: copy("brief.view.label") }),
     ).toBeVisible();

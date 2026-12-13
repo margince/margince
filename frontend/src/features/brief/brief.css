@@ -410,10 +410,6 @@
   margin: 0;
 }
 
-.brief-wrap > .record-details-toggle {
-  margin-left: auto;
-}
-
 /* ── The queue drawer ────────────────────────────────────────────────────── */
 /* The queue is EMBEDDED here, so it must not also pay the page gutter: the
    drawer body already spaces its content, and the worklist's own page wrapper

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The reader's own action on a row Home lists. Home leaves the row at once and
-// shows the Updating mark. Once the write answered, the server's day is read
-// again. A failed write so brings the row back from the server, not a kept copy.
+// The reader's own action on a row Home lists. Home leaves the row at once, and
+// its counts follow. Once the write answered, the server's Home is read again.
+// A failed write so brings the row back from the server, not a kept copy.
 
-import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import type { components } from "../api/schema";
-import { homeDayOptions } from "./worklistday";
+import { type HomeDeals, homeDealsKeyFor } from "./homedeals";
+import { sessionOptions } from "./session";
 
 type Worklist = components["schemas"]["Worklist"];
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -59,30 +60,90 @@ function focusWithout(
 }
 
 /**
- * Takes the rows out of the cached Home day and marks it as updating. Returns
- * the call that reads the day again; make it when the write answered, whether it
- * succeeded or not.
+ * Whether the server counts an Other work item as due today. It does when the
+ * item has no date, or its due group is overdue or today.
+ */
+export function dueToday(item: WorklistItem): boolean {
+  if (!item.due_at) return true;
+  return item.due_group === "overdue" || item.due_group === "today";
+}
+
+/**
+ * Home's read without the rows, matched by source and id. The counts follow
+ * the rows that were due today, so the sentence and the button name only what
+ * stays. A task that is a deal's main action also takes that deal out of the
+ * day's work. The deal stays listed but no longer counts for today, so the
+ * queue and the counts drop it. The next read brings back any row that returns.
+ */
+export function homeWithoutRows(
+  rows: readonly HomeRow[],
+  home: HomeDeals,
+): HomeDeals {
+  const named = (item: { id: string }, source: string) =>
+    rows.some((row) => row.id === item.id && row.source === source);
+  const gone = home.other_work.filter((item) => named(item, item.source));
+  const settled = home.deals.filter(
+    (deal) =>
+      deal.counts_for_today &&
+      deal.action?.kind === "open_task" &&
+      !!deal.action.task_id &&
+      named({ id: deal.action.task_id }, "task"),
+  );
+  if (gone.length === 0 && settled.length === 0) return home;
+  const today = gone.filter(dueToday).length;
+  const own = (state: string) =>
+    settled.filter((deal) => deal.state === state).length;
+  const needYou = own("act_now") + own("review");
+  const suggested = own("suggested");
+  return {
+    ...home,
+    deals: home.deals.map((deal) =>
+      settled.includes(deal) ? { ...deal, counts_for_today: false } : deal,
+    ),
+    other_work: home.other_work.filter((item) => !gone.includes(item)),
+    counts: {
+      ...home.counts,
+      deals_need_you: Math.max(0, home.counts.deals_need_you - needYou),
+      suggested: Math.max(0, home.counts.suggested - suggested),
+      other_things: Math.max(0, home.counts.other_things - today),
+      work_through: Math.max(
+        0,
+        home.counts.work_through - today - needYou - suggested,
+      ),
+    },
+  };
+}
+
+/**
+ * Takes the rows out of the signed-in seat's cached Home read and returns the
+ * call that reads Home again. Make it when the write answered, whether it
+ * succeeded or not. A refused write so brings the rows back from the server.
  *
- * Only a query found before the wait is written, and only while the cache
- * still holds it. A sign-out in between so leaves nothing behind.
+ * Only that seat's read is written. Another seat's cached Home, left from a
+ * session change in another tab, is not this reader's to edit. Only a query
+ * found before the wait is written, and only while the cache still holds it.
+ * A sign-out in between so leaves nothing behind.
  */
 export async function hideHomeRows(
   client: QueryClient,
   rows: readonly HomeRow[],
 ): Promise<() => void> {
-  const { queryKey } = homeDayOptions();
+  const seat = client.getQueryData<{ user?: { id?: string } }>(
+    sessionOptions.queryKey,
+  )?.user?.id;
+  if (seat === undefined) return () => {};
+  const queryKey = homeDealsKeyFor(seat);
   const cache = client.getQueryCache();
-  const found = cache.find<InfiniteData<Worklist>>({ queryKey, exact: true });
+  const found = cache.findAll({ queryKey, exact: true });
   await client.cancelQueries({ queryKey, exact: true });
-  const data = found?.state.data;
-  if (found && data && cache.get(found.queryHash) === found) {
-    const drop = withoutRows(rows);
-    client.setQueryData<InfiniteData<Worklist>>(queryKey, {
-      ...data,
-      pages: data.pages.map((page, at) =>
-        at === 0 ? { ...drop(page), served_stale: true } : drop(page),
-      ),
-    });
+  for (const query of found) {
+    const data = query.state.data as HomeDeals | undefined;
+    if (data && cache.get(query.queryHash) === query) {
+      client.setQueryData<HomeDeals>(
+        query.queryKey,
+        homeWithoutRows(rows, data),
+      );
+    }
   }
   return () => {
     void client.invalidateQueries({ queryKey, exact: true });

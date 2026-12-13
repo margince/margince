@@ -183,11 +183,14 @@ export default defineConfig({
   // name — so both views would be permanently unadvertised in every dev stack.
   plugins: [
     preloadEntries([...entries.startup, ...entries.analyticsPreparation]),
-    // The faces both sign-in and Home draw: body and labels in Geist, headings in Outfit.
+    // The faces both sign-in and Home draw. Body and labels are Geist and
+    // headings are Outfit. Home's own sentences are Newsreader at the one
+    // weight in use.
     startupStyles(entries.startup, [
       "geist-latin-400-normal.woff2",
       "geist-latin-500-normal.woff2",
       "outfit-latin-700-normal.woff2",
+      "newsreader-latin-400-normal.woff2",
     ]),
     bootstrap.plugin,
     analyticsPreparation.plugin,

@@ -44,6 +44,7 @@ import {
   seats,
   seededLead,
 } from "./fixtures";
+import * as home from "./home";
 import { importRoutes } from "./imports";
 import * as insight from "./insight";
 import * as lists from "./lists";
@@ -377,6 +378,13 @@ export const routes: readonly MockRoute[] = [
     handle: reply(calls.callTasksWorklist),
   },
   { method: "GET", path: "/worklist", handle: reply(work.worklist) },
+  {
+    method: "GET",
+    path: "/home/deals",
+    when: (state) => state.options.homeWalk === true,
+    handle: reply(home.homeWalkDeals),
+  },
+  { method: "GET", path: "/home/deals", handle: reply(home.homeDeals) },
   { method: "GET", path: work.isOneApproval, handle: reply(approval) },
   {
     method: "POST",

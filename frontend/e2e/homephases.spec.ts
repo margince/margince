@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   AnswerLog,
   fixedProfile,
-  holdWorklist,
+  holdHomeRead,
   journeyMarks,
   startJourney,
 } from "./homejourney";
@@ -151,7 +151,7 @@ test("before-fetch delay stays outside browser request total", async ({
   page,
 }) => {
   const { phases } = await fixture(page);
-  await read(page, "/v1/worklist?scope=mine&filter=all", 0, 200);
+  await read(page, "/v1/home/deals", 0, 200);
   const measured = await snapshot(page, phases);
   expect(measured.census.requests).toBe(1);
   expect(measured.requests[0].phases.beforeFetchMs).toBeGreaterThanOrEqual(190);
@@ -161,7 +161,7 @@ test("before-fetch delay stays outside browser request total", async ({
 
 test("delayed response is waiting, not time before fetch", async ({ page }) => {
   const { phases } = await fixture(page);
-  await read(page, "/v1/worklist?scope=mine&filter=all&delay=200");
+  await read(page, "/v1/home/deals?delay=200");
   const measured = await snapshot(page, phases);
   expect(measured.requests[0].phases.waitingMs).toBeGreaterThanOrEqual(190);
   expect(measured.requests[0].phases.beforeFetchMs).not.toBeNull();
@@ -178,7 +178,7 @@ test("rendering after response has its own readiness interval", async ({
   page,
 }) => {
   const { phases } = await fixture(page);
-  await read(page, "/v1/worklist?scope=mine&filter=all", 200);
+  await read(page, "/v1/home/deals", 200);
   const measured = await snapshot(page, phases);
   expect(measured.readiness.afterResponseMs).toBeGreaterThanOrEqual(190);
   expect(measured.readiness.completeSinceDocumentMs).not.toBeNull();
@@ -189,14 +189,11 @@ test("reload and route return retain separate comparable request censuses", asyn
   page,
 }) => {
   const { phases, answers } = await fixture(page);
-  await read(page, "/v1/worklist?scope=mine&filter=all");
+  await read(page, "/v1/home/deals");
   const loaded = await snapshot(page, phases);
   answers.begin("return-1");
   await startJourney(page, "return-1");
-  await Promise.all([
-    read(page, "/v1/worklist?scope=mine&filter=all"),
-    read(page, "/v1/brief"),
-  ]);
+  await Promise.all([read(page, "/v1/home/deals"), read(page, "/v1/me")]);
   const returned = await phases.snapshot("return-1", {
     marks: {},
     anchorMs: 0,
@@ -207,8 +204,8 @@ test("reload and route return retain separate comparable request censuses", asyn
   expect(loaded.census.requests).toBe(1);
   expect(returned.census.requests).toBe(2);
   expect(returned.requests.map((item) => item.read).sort()).toEqual([
-    "brief",
-    "worklist",
+    "deals",
+    "me",
   ]);
   expect(returned.metadata.bundles).toEqual(loaded.metadata.bundles);
   expect(loaded.metadata.bundles).toContain("/assets/phase-fixture-lazy-v1.js");
@@ -218,7 +215,7 @@ test("reload and route return retain separate comparable request censuses", asyn
   expect(returned.readiness.completeSinceDocumentMs).toBeNull();
   await page.reload();
   answers.begin("reload-2");
-  await read(page, "/v1/worklist?scope=mine&filter=all");
+  await read(page, "/v1/home/deals");
   const reloaded = await snapshot(page, phases, "reload-2");
   expect(reloaded.census.requests).toBe(1);
   expect(reloaded.metadata.navigation).toEqual(["reload"]);
@@ -229,9 +226,9 @@ test("a server failure and its retry keep the original journey", async ({
   page,
 }) => {
   const { phases, answers } = await fixture(page);
-  await read(page, "/v1/worklist?scope=mine&filter=all&status=503");
+  await read(page, "/v1/home/deals?status=503");
   answers.begin("return-later");
-  await read(page, "/v1/worklist?scope=mine&filter=all");
+  await read(page, "/v1/home/deals");
   const measured = await snapshot(page, phases, "reload", true);
   expect(measured.requests.map((item) => item.status)).toEqual([503, 200]);
   expect(measured.requests.map((item) => item.attempt)).toEqual([1, 2]);
@@ -248,7 +245,7 @@ test("cancelled requests keep unavailable timings and cannot be fast success", a
 }) => {
   const { phases } = await fixture(page);
   const requested = page.waitForEvent("request", (request) =>
-    request.url().includes("/v1/worklist"),
+    request.url().includes("/v1/home/deals"),
   );
   const failed = page.waitForEvent("requestfailed");
   const pending = page.evaluate(async () => {
@@ -257,7 +254,7 @@ test("cancelled requests keep unavailable timings and cannot be fast success", a
       once: true,
     });
     try {
-      await fetch("/v1/worklist?scope=mine&filter=all&delay=200", {
+      await fetch("/v1/home/deals?delay=200", {
         signal: controller.signal,
       });
     } catch (error) {
@@ -284,7 +281,7 @@ test("cancellation before browser dispatch remains visible in the fetch census",
     const controller = new AbortController();
     controller.abort();
     try {
-      await fetch("/v1/worklist?scope=mine&filter=all", {
+      await fetch("/v1/home/deals", {
         signal: controller.signal,
       });
     } catch (error) {
@@ -305,10 +302,7 @@ test("an unfinished response stays in the census without cache evidence", async 
 }) => {
   const { phases } = await fixture(page);
   const held = holdResponse("unfinished");
-  const pending = read(
-    page,
-    "/v1/worklist?scope=mine&filter=all&hold=unfinished",
-  );
+  const pending = read(page, "/v1/home/deals?hold=unfinished");
   await held.ready;
   try {
     const measured = await snapshot(page, phases);
@@ -332,7 +326,7 @@ test("navigation keeps an unfinished old-document request in its original journe
   const { phases } = await fixture(page);
   const held = holdResponse("navigation");
   const pending = page
-    .evaluate(() => fetch("/v1/worklist?scope=mine&filter=all&hold=navigation"))
+    .evaluate(() => fetch("/v1/home/deals?hold=navigation"))
     .then(
       () => null,
       (error: unknown) =>
@@ -363,15 +357,13 @@ test("same-URL reads retain send evidence beyond the browser connection limit", 
   const completed = new Promise<void>((resolve) => {
     let count = 0;
     page.on("requestfinished", (request) => {
-      if (request.url().includes("/v1/worklist") && ++count === 10) resolve();
+      if (request.url().includes("/v1/home/deals") && ++count === 10) resolve();
     });
   });
   await page.evaluate(() =>
     Promise.all(
       Array.from({ length: 10 }, () =>
-        fetch("/v1/worklist?scope=mine&filter=all&delay=100").then((response) =>
-          response.json(),
-        ),
+        fetch("/v1/home/deals?delay=100").then((response) => response.json()),
       ),
     ),
   );
@@ -397,11 +389,11 @@ test("the actual refresh hold cannot be reported as API network waiting", async 
   page,
 }) => {
   const { phases } = await fixture(page);
-  const held = await holdWorklist(page, phases.intercept);
+  const held = await holdHomeRead(page, phases.intercept);
   const requested = page.waitForEvent("request", (request) =>
-    request.url().includes("/v1/worklist"),
+    request.url().includes("/v1/home/deals"),
   );
-  const pending = read(page, "/v1/worklist?scope=mine&filter=all");
+  const pending = read(page, "/v1/home/deals");
   await requested;
   await held.ready;
   await held.release();

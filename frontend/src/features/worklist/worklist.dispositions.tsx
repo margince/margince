@@ -14,205 +14,34 @@
 // disappearance needs its way back offered at the moment of the disappearance.
 // Finding it again afterwards means knowing which judgement you made.
 
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { SwipeRow } from "../../design-system/swiperow";
-import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
-import { type Locale, translatePlural, useLocale, useT } from "../../i18n";
-import { useViewerZone } from "../../lib/viewerzone";
+import { translatePlural, type useT } from "../../i18n";
+
 import { useFoldedViewport } from "../../lib/viewport";
-import { calendarSnooze } from "./snoozetime";
-import { doneFailure, useMarkRowsDone } from "./worklist.donequeries";
 import {
-  type ReopenCondition,
-  useClearDisposition,
-  useSetDisposition,
-  type WorklistDisposition,
-  type WorklistItem,
-} from "./worklist.queries";
-import {
-  DispositionButton,
-  knownDispositions,
-  type PutDownAnswer,
+  SNOOZE_DAYS,
+  SNOOZE_EVENTS,
+  SNOOZE_SPANS,
+  type SnoozeEvent,
+  type SnoozeSpan,
   SWIPE_SIDES,
-  verbCopy,
-  writeState,
-} from "./worklist.verbbutton";
+  usePutDown,
+} from "../../lib/worklistputdown";
+import type { WorklistDisposition, WorklistItem } from "./worklist.queries";
+import { DispositionButton, verbCopy, writeState } from "./worklist.verbbutton";
 
-export { SWIPE_SIDES };
-
-// How long a snooze lasts, when the reader does not say.
-//
-// One working day, because the verb answers "not now, but today is not over" —
-// a rep reaching for it at ten in the morning means tomorrow morning, not this
-// afternoon. It stays the default the plain press takes, so the fast path is
-// still one click.
-export const SNOOZE_DAYS = 1;
-
-// The spans a reader can choose instead.
-//
-// The server takes any future instant — `snoozed_until` is caller-supplied and
-// validated only as "later than now" — so tomorrow was never the product's
-// limit, it was this file's. A rep who knows a customer is away all week had to
-// press the same button seven mornings running.
-//
-// Days rather than named moments ("this evening", "Monday"), because a named
-// moment is a claim about the reader's calendar: "Monday" from a Friday is
-// three days and from a Monday is seven, and a queue that guessed wrong would
-// hide work for four days nobody asked for. A span says exactly what it does.
-export const SNOOZE_SPANS = [1, 3, 7] as const;
-
-export type SnoozeSpan = (typeof SNOOZE_SPANS)[number];
-
-// The two answers a span cannot give.
-//
-// Every span above is a guess about when the world will move, and a rep making
-// that guess is usually wrong in one of two directions: too short and the row
-// is back while the customer is still silent, too long and the customer waited
-// on them. These say what they are actually waiting for, and the server decides
-// when it happened.
-//
-// `meeting` is deliberately NOT here. It needs the rep to name WHICH meeting,
-// which is a picker over the record's calendar rather than a line in this list
-// — offering it without one would send a condition the server refuses. The
-// server takes it today; this surface does not yet ask for it.
-export const SNOOZE_EVENTS = ["reply"] as const satisfies readonly Exclude<
-  ReopenCondition,
-  "time" | "meeting"
->[];
-
-export type SnoozeEvent = (typeof SNOOZE_EVENTS)[number];
-
-// Which undo REACH each judgement takes back.
-//
-// `not_sales` bound the whole workspace, so its undo has to say `thread` or it
-// would clear a reader-state row that was never written and leave the thread
-// hidden from everybody. The two personal states clear the reader's own.
-function undoScope(disposition: WorklistDisposition): "mine" | "thread" {
-  return disposition === "not_sales" ? "thread" : "mine";
-}
-
-type T = ReturnType<typeof useT>;
-
-// Putting one row down, as an action the CALLER places.
-//
-// The verbs and the swipe are two placements of one capability, so the write
-// lives here and neither owns the other: the row draws buttons where there is
-// width and hands the same `put` to the gesture where there is not. Two copies
-// of this mutation is how one placement keeps working after the other stops.
-export function usePutDown(item: WorklistItem) {
-  const readerZone = useViewerZone();
-  const t = useT();
-  const { locale } = useLocale();
-  const toast = useToast();
-  const set = useSetDisposition();
-  const clear = useClearDisposition();
-  const done = useMarkRowsDone();
-  const offered = knownDispositions(item.dispositions);
-  // The answer the last press sent. Read only through `writing` below, which is
-  // why nothing clears it: an answer that is not in flight is not consulted,
-  // and every press that puts one in flight records it first.
-  const [pressed, setPressed] = useState<PutDownAnswer | undefined>(undefined);
-  // Whether a write from this row is out, read SYNCHRONOUSLY and at the press.
-  //
-  // `set.isPending` answers the same question for the DRAWING, and has to —
-  // changing a ref renders nothing. It cannot guard the press, because a
-  // handler belongs to the render that made it: `SwipeRow` keeps the staged
-  // action in its own state, so a confirm can run a `put` whose closure was
-  // built before any write started and whose `isPending` is false while a
-  // request is in the air. Two contradictory judgements reached the server for
-  // one message that way, and two undo toasts followed, each offering to clear
-  // what the other had just written.
-  const writeIsOut = useRef(false);
-  const put = (
-    disposition: WorklistDisposition,
-    // A span or an event, never both: the two are alternative answers to "come
-    // back when", and the server refuses a snooze carrying a moment it does not
-    // wait for.
-    until?: SnoozeSpan | SnoozeEvent,
-  ) => {
-    // ONE write per row at a time, held here rather than at each control: the
-    // verbs refuse their own second press, and a swipe confirm does not go
-    // through them.
-    if (writeIsOut.current) {
-      return;
-    }
-    const event = typeof until === "string" ? until : undefined;
-    const days = typeof until === "number" ? until : undefined;
-    writeIsOut.current = true;
-    setPressed({ disposition, until });
-    // Done goes to the Worklist's own endpoint on every row, so a row that is
-    // not a message takes it too. The other judgements are a message's own.
-    const handled = disposition === "handled";
-    const row = { source: item.source, row_id: item.id };
-    // A failed undo needs saying: the toast is gone once Undo is pressed, so
-    // silence would leave the row hidden with no way back.
-    const undoFailed = {
-      onError: () =>
-        toast.show(t("worklist.disposition.undoFailed"), { tone: "danger" }),
-    };
-    const settled = {
-      onSuccess: () =>
-        toast.show(doneText(disposition, until, item.source, t, locale), {
-          action: {
-            kind: "undo",
-            label: t("worklist.disposition.undo"),
-            onAct: () =>
-              handled
-                ? done.mutate({ rows: [row], reopen: true }, undoFailed)
-                : clear.mutate(
-                    { activityId: item.id, scope: undoScope(disposition) },
-                    undoFailed,
-                  ),
-          },
-        }),
-      onError: (error: unknown) => {
-        const failure = handled
-          ? doneFailure(error)
-          : ({ key: "worklist.disposition.failed", tone: "danger" } as const);
-        toast.show(t(failure.key), { tone: failure.tone });
-      },
-      // Settled either way, so a refusal releases the row rather than leaving
-      // it unanswerable until the reader reloads.
-      onSettled: () => {
-        writeIsOut.current = false;
-      },
-    };
-    if (handled) {
-      done.mutate({ rows: [row] }, settled);
-      return;
-    }
-    set.mutate(
-      {
-        activityId: item.id,
-        source: item.source,
-        disposition,
-        ...(disposition === "snooze"
-          ? event
-            ? { reopenOn: event }
-            : {
-                reopenOn: "time" as const,
-                ...calendarSnooze(Date.now(), days ?? SNOOZE_DAYS, readerZone),
-              }
-          : {}),
-      },
-      settled,
-    );
-  };
-  return {
-    offered,
-    source: item.source,
-    rowId: item.id,
-    put,
-    // The answer whose write is out, or nothing while none is. Not a bare
-    // boolean: every control in the band reads the same value, and what each
-    // one needs to know is whether the write out is ITS OWN.
-    writing: set.isPending || done.isPending ? pressed : undefined,
-    t,
-    locale,
-  };
-}
+export {
+  SNOOZE_DAYS,
+  SNOOZE_EVENTS,
+  SNOOZE_SPANS,
+  type SnoozeEvent,
+  type SnoozeSpan,
+  SWIPE_SIDES,
+  usePutDown,
+};
 
 // The whole row, answerable with the thumb where there is no width for verbs.
 //
@@ -267,6 +96,8 @@ export function PutDownByThumb({
 // row's own tree — the caller composes them beside the title and the rank, and
 // threading the write through every one of those would make the row's shape
 // the write's business.
+type T = ReturnType<typeof useT>;
+
 const PutDownContext = createContext<PutDown | null>(null);
 
 function PutDown({
@@ -434,42 +265,4 @@ export function swipeActions(
     };
   };
   return { start: side("start"), end: side("end") };
-}
-
-// What the confirmation says a press did.
-//
-// The span has to reach this sentence or the sentence is false. The default
-// press really does bring the row back tomorrow, and the fixed copy said so —
-// but the moment a reader could choose seven days, that same line told them
-// "back tomorrow" for a row returning next week. A confirmation that misstates
-// what just happened is worse than none: the reader believes it and stops
-// checking.
-//
-// Only the snooze needs the span. The other judgements name no moment, so they
-// keep the sentence they had.
-function doneText(
-  disposition: WorklistDisposition,
-  until: SnoozeSpan | SnoozeEvent | undefined,
-  source: WorklistItem["source"],
-  t: T,
-  locale: Locale,
-): string {
-  // Only a waiting message comes back when they write again. Any other row
-  // comes back when something new happens on what it is about.
-  if (disposition === "handled" && source === "domain_question") {
-    return t("worklist.disposition.done.notNow");
-  }
-  if (disposition === "handled" && source !== "customer_waiting") {
-    return t("worklist.disposition.done.handledRow");
-  }
-  if (disposition !== "snooze") {
-    return t(`worklist.disposition.done.${disposition}` as const);
-  }
-  if (typeof until === "string") {
-    return t(`worklist.disposition.doneSnoozeUntil.${until}` as const);
-  }
-  const span = until ?? SNOOZE_DAYS;
-  return translatePlural(locale, "worklist.disposition.doneSnooze", span, {
-    value: formatNumber(span, locale),
-  });
 }

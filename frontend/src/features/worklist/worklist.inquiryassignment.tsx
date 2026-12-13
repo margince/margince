@@ -14,7 +14,6 @@ import {
   useRosterPartial,
 } from "../../components/entityref";
 import { TaskAssignee } from "../../components/taskassignee";
-import { refetchAfterAssignment } from "../../components/taskwritefollowup";
 import { Button, Field } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
@@ -23,6 +22,7 @@ import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
+import { refetchAfterAssignment } from "../../lib/taskwritefollowup";
 import type { WorklistItem } from "./worklist.queries";
 
 type Request = components["schemas"]["WebsiteInquiryAssignmentRequest"];

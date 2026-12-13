@@ -8,7 +8,6 @@
 // ranks against the rest of the queue.
 
 import { type ReactNode, useId } from "react";
-import { TaskExplanationSections } from "../../components/taskexplanation";
 import { Button } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
@@ -17,24 +16,21 @@ import { formatActivityWhen } from "../../format/activitywhen";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
-import { saysOpen } from "../../lib/worklistask";
 import {
   factReasons,
   partyName,
   reasonText,
   saidByTheWhenLine,
 } from "../../lib/worklistcopy";
-import {
-  happenedLines,
-  todoLine,
-  useHappenedClock,
-} from "../../lib/worklisthappened";
+import { TaskExplanationSections } from "./taskexplanation";
 import { WebsiteInquiryFacts } from "./websiteinquiryfacts";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import { consequenceLine } from "./worklist.consequence";
 import type { WorklistItem } from "./worklist.queries";
 import { codedDetail } from "./worklist.reader";
 import { inlineDecision, rowAnswer } from "./worklist.row.answer";
+import { saysOpen } from "./worklistask";
+import { happenedLines, todoLine, useHappenedClock } from "./worklisthappened";
 
 import "./worklist.why.css";
 

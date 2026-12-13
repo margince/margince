@@ -17,57 +17,16 @@ import {
 import { useNow } from "../../format/now";
 import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
 import type { Worklist } from "../worklist/worklist.queries";
 import type { WeeklyReview } from "./brief.queries";
 import { type BriefSentence, briefSentence } from "./brief.sentence";
 import type { BriefView } from "./brief.view";
 import { weekSentence } from "./brief.weeksentence";
+import { greetingText } from "./home.greeting";
 
 import "./brief.css";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useViewerZone } from "../../lib/viewerzone";
-
-// Four greetings, and the boundaries are the reader's day rather than the
-// clock's quarters: work starts before noon, the afternoon runs to the end of
-// the working day, the evening to the end of the waking one, and what is left
-// over is somebody working at an hour nobody should have to.
-function greetingKey(hour: number): MessageKey {
-  if (hour >= 5 && hour < 12) {
-    return "brief.glance.morning";
-  }
-  if (hour >= 12 && hour < 18) {
-    return "brief.glance.afternoon";
-  }
-  if (hour >= 18 && hour < 22) {
-    return "brief.glance.evening";
-  }
-  return "brief.glance.night";
-}
-
-function anonGreetingKey(hour: number): MessageKey {
-  if (hour >= 5 && hour < 12) {
-    return "brief.glance.morningAnon";
-  }
-  if (hour >= 12 && hour < 18) {
-    return "brief.glance.afternoonAnon";
-  }
-  if (hour >= 18 && hour < 22) {
-    return "brief.glance.eveningAnon";
-  }
-  return "brief.glance.nightAnon";
-}
-
-/** The greeting for the reader at this hour, by name where one is known. */
-export function greetingText(
-  firstName: string | null,
-  hour: number,
-  t: (key: MessageKey, values?: Record<string, string>) => string,
-): string {
-  return firstName
-    ? t(greetingKey(hour), { name: firstName })
-    : t(anonGreetingKey(hour));
-}
 
 /**
  * The greeting on two lines, cut at the reader's name, in one ink. The name

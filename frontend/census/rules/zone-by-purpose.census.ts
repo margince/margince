@@ -220,7 +220,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Pins a chosen deadline zone against a different reader zone, so the printed clock is the chosen one and the zone suffix shows only when they differ.",
   },
   {
-    file: "features/worklist/snoozetime.test.ts",
+    file: "lib/snoozetime.test.ts",
     why: "Pins the reader zone a snooze is chosen in, so a calendar-day shift and the kept clock are the same on every runner.",
   },
   {
@@ -533,10 +533,6 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The rule under test is which SIDE of the reader's own day a moment falls on — today's meeting shows a bare time, another day's shows the date too. Deciding that needs a zone whose offset is not zero: in UTC the fixture's instants land on the same calendar day under either rule, so every case would pass whichever branch ran. The zone is injected by mocking browserZone, which is the module this gate points callers at; naming it is what makes the expectation ('14:30', not '12:30') checkable at all.",
   },
   {
-    file: "features/brief/brief.queue.test.tsx",
-    why: "A snooze keeps the wall time the reader picked, and that time maps to a different instant on each side of a daylight-saving change. Only a named zone with daylight saving makes the expected instant the same on every runner.",
-  },
-  {
     file: "features/automations/approvalevidence.test.tsx",
     why: "The source date must use the configured record zone. The test supplies a named zone through CompanyZoneProvider and checks the date against it, independent of the browser zone.",
   },
@@ -575,10 +571,6 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/records/historyreversalrow.stories.tsx",
     why: "The story hand-renders a member row and passes the formatter's required zone directly — a story has no installation read to take it from, and a zone read off the runner would draw a different date column on every machine the catalog builds on.",
-  },
-  {
-    file: "components/pageaside.stories.tsx",
-    why: "The story hand-renders a RecordView around the details pane and passes the view's required zone; nothing in it renders a date, so the zone is the shape being satisfied, not a rendering under review.",
   },
   {
     file: "features/records/recordconversations.stories.tsx",

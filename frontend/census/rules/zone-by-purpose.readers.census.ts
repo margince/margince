@@ -85,6 +85,7 @@ export const companyZoneSites: { file: string; why: string }[] = [
     "features/deals/deal360/dealfactscard.tsx",
     "features/voice-knowledge/activitydrawer.tsx",
     "lib/companyzone.tsx",
+    "features/brief/home.otherdue.ts",
   ].map((file) => ({ file, why: DATE_ONLY_TASK })),
   { file: "features/brief/brief.plan.tsx", why: SERVER_WEEK },
   { file: "features/brief/brief.teamweekly.tsx", why: SERVER_WEEK },
@@ -98,7 +99,7 @@ export const companyZoneSites: { file: string; why: string }[] = [
     why: "A row's due day is the server's bucket, counted on the company's clock (decision B1), so the day comparison and the due-day text read that clock; every other time on the row is the reader's.",
   },
   {
-    file: "lib/worklisthappened.ts",
+    file: "features/worklist/worklisthappened.ts",
     why: "A task's due day is the server's bucket, counted on the company's clock (decision B1), so the due-day sentence reads that clock; every other time in the details is the reader's.",
   },
   {
