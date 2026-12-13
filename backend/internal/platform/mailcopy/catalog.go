@@ -159,6 +159,43 @@ func morningLines(line writeLine) {
 		"View today’s work",
 		"Tagesübersicht öffnen",
 		"Xem công việc hôm nay")
+	morningChangeLines(line)
+	line(func(c *Copy) *string { return &c.MorningDeals },
+		"Deals that need you today",
+		"Deals, die heute dich brauchen",
+		"Deal cần bạn hôm nay")
+	line(func(c *Copy) *string { return &c.MorningSuggested },
+		"Margince suggests",
+		"Margince schlägt vor",
+		"Margince gợi ý")
+	line(func(c *Copy) *string { return &c.MorningUnchanged },
+		"Unchanged since the last email",
+		"Unverändert seit der letzten E-Mail",
+		"Không đổi từ email trước")
+	line(func(c *Copy) *string { return &c.MorningMoreDeals },
+		"and %d more deals on Home",
+		"und %d weitere Deals auf der Home-Seite",
+		"và %d deal khác trên Trang chủ")
+	line(func(c *Copy) *string { return &c.MorningNextReview },
+		"Next planned review: %s",
+		"Nächste geplante Prüfung: %s",
+		"Lần xem xét theo kế hoạch tiếp theo: %s")
+	line(func(c *Copy) *string { return &c.MorningBuyer },
+		"Buyer",
+		"Käuferseite",
+		"Bên mua")
+	line(func(c *Copy) *string { return &c.MorningSystemIssues },
+		"%d sources or automations have stopped and need a fix",
+		"%d Quellen oder Automatisierungen sind ausgefallen und brauchen eine Korrektur",
+		"%d nguồn hoặc tự động hóa đã dừng và cần được sửa")
+	line(func(c *Copy) *string { return &c.MorningChangesUndo },
+		"Undo or view all",
+		"Rückgängig machen oder alle ansehen",
+		"Hoàn tác hoặc xem tất cả")
+}
+
+// morningChangeLines is the part of the brief that lists what Margince changed overnight.
+func morningChangeLines(line writeLine) {
 	line(func(c *Copy) *string { return &c.MorningChanges },
 		"Margince changed %d of your deals last night",
 		"Margince hat letzte Nacht %d deiner Deals geändert",
@@ -195,38 +232,6 @@ func morningLines(line writeLine) {
 		"and %d more deals",
 		"und %d weitere Deals",
 		"và %d deal khác")
-	line(func(c *Copy) *string { return &c.MorningDeals },
-		"Deals that need you today",
-		"Deals, die heute dich brauchen",
-		"Deal cần bạn hôm nay")
-	line(func(c *Copy) *string { return &c.MorningSuggested },
-		"Margince suggests",
-		"Margince schlägt vor",
-		"Margince gợi ý")
-	line(func(c *Copy) *string { return &c.MorningUnchanged },
-		"Unchanged since the last email",
-		"Unverändert seit der letzten E-Mail",
-		"Không đổi từ email trước")
-	line(func(c *Copy) *string { return &c.MorningMoreDeals },
-		"and %d more deals on Home",
-		"und %d weitere Deals auf der Home-Seite",
-		"và %d deal khác trên Trang chủ")
-	line(func(c *Copy) *string { return &c.MorningNextReview },
-		"Next planned review: %s",
-		"Nächste geplante Prüfung: %s",
-		"Lần xem xét theo kế hoạch tiếp theo: %s")
-	line(func(c *Copy) *string { return &c.MorningBuyer },
-		"Buyer",
-		"Käuferseite",
-		"Bên mua")
-	line(func(c *Copy) *string { return &c.MorningSystemIssues },
-		"%d sources or automations have stopped and need a fix",
-		"%d Quellen oder Automatisierungen sind ausgefallen und brauchen eine Korrektur",
-		"%d nguồn hoặc tự động hóa đã dừng và cần được sửa")
-	line(func(c *Copy) *string { return &c.MorningChangesUndo },
-		"Undo or view all",
-		"Rückgängig machen oder alle ansehen",
-		"Hoàn tác hoặc xem tất cả")
 }
 
 // notificationLines is the one notice mailed the moment it is raised: an

@@ -74,9 +74,9 @@ func ownsDeal(row crmcontracts.HomeDealRow) bool {
 	return row.ReaderRole == crmcontracts.HomeDealRowReaderRoleDealOwner || row.ReaderRole == crmcontracts.HomeDealRowReaderRoleBoth
 }
 
-// homeDealItem is one deal as a line of the email: the deal, the buyer, the
-// sentence Home shows, the due time and a mark when the advice is the one the
-// last email carried. The sentence is Home's text and never a second wording.
+// homeDealItem is one deal as a line of the email. It holds the deal, the
+// buyer, the sentence Home shows and the due time. It also holds a mark when
+// the last email carried the same advice. The sentence is Home's own text.
 func homeDealItem(row crmcontracts.HomeDealRow, last *briefs.SubmittedMail, words mailcopy.Copy, zone *time.Location) emailview.Item {
 	item := emailview.Item{Title: mailcopy.OneLine(row.Name), Verb: words.MailReview}
 	if buyer := homeBuyerName(row); buyer != "" {

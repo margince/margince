@@ -17,9 +17,10 @@ import type { DealStandingHead } from "./deal360/dealhowitstands";
 import type { DealMoveFocus } from "./dealstatus";
 
 // The deal overview heads with the row Home shows for the same deal. The words
-// come from Home's own helpers, so the state, the source line, the labelled due
-// time are the strings of the Home row, and the card step carries the action. The server builds
-// the row with the code that builds Home's, so the sentence is the same too.
+// come from Home's own helpers. The state, the source line and the labelled due
+// time are the strings of the Home row. The card step carries the action.
+// The server builds the row with the code that builds Home's. The sentence is
+// the same too.
 
 /** The facts under the sentence: source and labelled due time. */
 function HomeRowFacts({ lines }: Readonly<{ lines: readonly string[] }>) {

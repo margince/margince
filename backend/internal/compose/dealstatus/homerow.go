@@ -12,7 +12,7 @@ import (
 )
 
 // HomeRowReader builds the row Home shows for one deal. Compose binds the
-// reader that builds every Home row, so the card holds no second copy of the
+// reader that builds every Home row. The card holds no second copy of the
 // sentence, the source, the action or the state.
 type HomeRowReader func(ctx context.Context, deal ids.UUID) (*crmcontracts.HomeDealRow, error)
 

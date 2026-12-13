@@ -215,9 +215,9 @@ func (s *morningSelection) append(items []crmcontracts.WorklistItem, limit int, 
 	return shown
 }
 
-// appendHome writes the deals Home lists as the email's body: the deals that
-// owe a move, the other work due today, then the one suggested call, and a
-// count of the rest.
+// appendHome writes the deals Home lists as the email's body. It names the
+// deals that owe a move, then the other work due today, then the one
+// suggested call. It ends with a count of the rest.
 func (s *morningSelection) appendHome(home crmcontracts.HomeDeals, settings identity.Delivery, base string, words mailcopy.Copy) {
 	plan := planHomeMail(home.Deals)
 	s.appendHomeObligations(plan.obligations, base, words)

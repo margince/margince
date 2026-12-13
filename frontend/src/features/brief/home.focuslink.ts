@@ -74,9 +74,9 @@ export function useLinkedFocus(open: (item: WorklistItem) => void): void {
 export const DEAL_PARAM = "deal";
 
 /**
- * The deal row a mailed link selects. A deal Home no longer lists is a deal
- * that closed or moved to another owner since the mail, so the link opens its
- * record in its current state.
+ * The deal row a mailed link selects. A deal Home no longer lists has closed
+ * or moved to another owner since the mail. The link then opens its record in
+ * its current state.
  */
 export function useLinkedDeal(): string | undefined {
   const [params] = useUrlParams();
