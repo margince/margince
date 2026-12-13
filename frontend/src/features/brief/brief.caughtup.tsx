@@ -9,7 +9,14 @@ import { useViewerZone } from "../../lib/viewerzone";
 
 // A clear morning, said once and warmly. Only a complete read may draw it:
 // the caller keeps a partial or failed read on its own sentences.
-export function CaughtUp({ asOf }: Readonly<{ asOf: string }>) {
+export function CaughtUp({
+  asOf,
+  untimed = false,
+}: Readonly<{
+  asOf: string;
+  /** The page already says when Margince looked, so the line names no time. */
+  untimed?: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -31,9 +38,11 @@ export function CaughtUp({ asOf }: Readonly<{ asOf: string }>) {
       </svg>
       <Heading size="medium">{t("brief.feed.caughtUp")}</Heading>
       <p className="brief-caughtup-line">
-        {t("brief.feed.caughtUpDetail", {
-          time: formatTimeOfDay(asOf, locale, zone),
-        })}
+        {untimed
+          ? t("brief.feed.caughtUpNow")
+          : t("brief.feed.caughtUpDetail", {
+              time: formatTimeOfDay(asOf, locale, zone),
+            })}
       </p>
     </Card>
   );

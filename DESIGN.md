@@ -980,8 +980,11 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 ## 10. Restraint: what a screen in this language does not do
 
 - Does not pick a pane's ground by hand. How deep the pane sits picks it (section 5).
-- Does not cast a shadow of its own, a glow or a gradient. The Focus card's state light (section 7, zone 2) is the one exception. The resting layer is `--shadow-rest`, from the token, and never from a rule that spells
+- Does not cast a shadow of its own, a glow or a gradient. The Focus card's state light (section 7, zone 2) is one exception. The resting layer is `--shadow-rest`, from the token, and never from a rule that spells
   its own. The only tinted thing inside a pane is the agent's row.
+- Home's top card is the second exception, and it is bounded: an indigo ring around the agent's orb. It takes the
+  Focus card's light in indigo: a 2px edge on top and the eased glow under it. That glow is its one wash. On a wide
+  card the day's panel takes the agent's tint. It draws no dot field and no shadow.
 - Does not say a fact twice. One home per fact; the rest are links to it.
 - Does not fill a button, a row or a surface with the accent. The one primary verb and the current
   row of the sidebar are the only cases.
@@ -990,7 +993,7 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 - Does not centre a title, a section or a table.
 - Does not use upper case outside an eyebrow, a reading label and the kind in the timeline. Does not use
   weight 700 outside a heading and a few cases of emphasis.
-- Does not add a fourth typeface, an emoji glyph, a gradient hero, or a shadow under a shadow.
+- Does not add a fourth typeface, an emoji glyph, a gradient hero past Home's one indigo glow, or a shadow under a shadow.
 - Does not make a component that the catalog already names. Search the tree first.
 
 ## 11. Putting it in place

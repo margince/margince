@@ -141,20 +141,6 @@
 .brief-morning > .brief-main {
   gap: var(--space-12);
 }
-/* Held while the day is read, one line high. It is as wide as the shortest
-   agenda ("1 lead"), so it never starts a line the sentence would not. */
-.glance-sentence-pending {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: top;
-  min-block-size: 1lh;
-}
-/* The same line, empty, where the read settled on no sentence. It sets the
-   sentence's font so that 1lh is the height the skeleton held. */
-.glance-sentence-hold {
-  min-block-size: 1lh;
-  font: var(--fontBodyLarge);
-}
 /* A section's name on this page is a quiet label over its rows, not a title:
    the greeting is the page's one headline and the card in hand its second. */
 .t-eyebrow.brief-section-label,
@@ -410,17 +396,17 @@
   margin: 0;
 }
 
-.brief-wrap > .record-details-toggle {
-  margin-left: auto;
-}
-
 /* ── The queue drawer ────────────────────────────────────────────────────── */
 /* The queue is EMBEDDED here, so it must not also pay the page gutter: the
    drawer body already spaces its content, and the worklist's own page wrapper
    on top of it made this the one drawer whose content sat twice as far in as
    every other drawer's. */
-.brief-queue-body > .wrap {
+.brief-queue-list > .wrap {
   padding: 0;
+}
+/* The list's wrapper names it for the door on Home and draws no box of its own. */
+.brief-queue-list {
+  display: contents;
 }
 
 /* NO LANES COLUMN IN THE DRAWER: it is a column already. The head — the
@@ -668,23 +654,9 @@
   flex-direction: column;
   gap: var(--space-6);
 }
-/* Done for you: one card per deal under a band like Needs you. A card's
-   changes run down one line of steps, newest first, and its verbs close it.
-   Only the open card shows its steps. */
-.brief-done {
-  gap: var(--space-3);
-}
-.brief-done-band {
-  border-color: var(--aiMed);
-  background: var(--bgNoticeAi);
-}
-.brief-morning .brief-done-band > .t-eyebrow,
-.brief-done-band > .t-eyebrow {
-  color: var(--aiText);
-}
-.brief-done-band > .brief-first-count {
-  color: var(--aiText);
-}
+/* Done for you: one card per deal. A card's changes run down one line of
+   steps, newest first, and its verbs close it. Only the open card shows its
+   steps. */
 .brief-done-deals,
 .brief-done-changes {
   display: grid;
@@ -888,19 +860,19 @@
   margin-inline-start: 0;
 }
 
-/* The embedded receipt's caveat body stays out of the grid when it has none. */
-.brief-done > .panel-body:empty {
+/* The embedded receipt's caveat body stays out of the list when it has none. */
+.brief-done .overviewcard-body > .panel-body:empty {
   display: none;
 }
 
-.brief-payments-customer {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  overflow-wrap: anywhere;
+.brief-payments-totals {
+  padding-block-end: var(--space-3);
+}
+.brief-payments-totals > p {
+  margin: 0;
 }
 .brief-payments-total {
-  font: var(--fontHeadingSmall);
+  font: var(--fontPlateFigure);
 }
 
 /* ── A decision waiting, as a Home task card ──────────────────────────────

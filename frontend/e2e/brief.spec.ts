@@ -53,21 +53,6 @@ async function openBrief(page: Page): Promise<Worklist> {
   return response.json();
 }
 
-/** A day the glance sums up in its agenda sentence: every focus row read. */
-function completeFocus(day: Worklist): boolean {
-  return Boolean(
-    day.focus &&
-      day.focus.total > 0 &&
-      day.focus.total <= day.focus.items.length &&
-      !day.scope_truncated &&
-      !day.readings?.more_available &&
-      !day.counts.some((count) => count.more_available) &&
-      !day.sources_unavailable.some(
-        (source) => source.contributes_rows !== false,
-      ),
-  );
-}
-
 /** Open the Brief on its weekly view, settled the same way the morning is. */
 async function openWeekly(page: Page) {
   await page.goto("/#/home?view=weekly", { waitUntil: "networkidle" });
@@ -186,11 +171,11 @@ test.describe("the Brief — page shape", () => {
     expect(rail.x).toBeGreaterThanOrEqual(main.x + main.width);
   });
 
-  test("keeps the date over the greeting and both above the work, with an optional factual agenda", async ({
+  test("keeps the date over the greeting and both above the work", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    const day = await openBrief(page);
+    await openBrief(page);
     await expectShellRendered(page);
 
     const date = await topOf(page.locator(`${GLANCE} time`));
@@ -210,35 +195,15 @@ test.describe("the Brief — page shape", () => {
       .boundingBox();
     if (!dial) throw new Error("the view dial draws no box");
     expect(dial.x).toBeGreaterThanOrEqual(title.x + title.width);
-    // The agenda is its own row under the greeting.
-    const agenda = page.getByTestId("glance-sentence");
-    await expect(agenda).toHaveCount(completeFocus(day) ? 1 : 0);
-    if (completeFocus(day)) {
-      const words = await box('[data-testid="glance-sentence"]');
-      expect(words.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
-    }
   });
 
-  test("summarizes only complete positive focus, in an unclipped paragraph", async ({
+  // The orb says the day's count; the morning's head says no second one.
+  test("opens the morning on the greeting, with no counted sentence", async ({
     page,
   }) => {
-    const day = await openBrief(page);
+    await openBrief(page);
     await expectShellRendered(page);
-
-    const complete = completeFocus(day);
-    await expect(page.getByTestId("glance-sentence")).toHaveCount(
-      complete ? 1 : 0,
-    );
-    await expect(page.locator(`${GLANCE} p.glance-sentence`)).toHaveCount(
-      complete ? 1 : 0,
-    );
-    // The sentence is never clamped short of its last word.
-    if (complete) {
-      const clipped = await page
-        .locator(`${GLANCE} .glance-sentence`)
-        .evaluate((sentence) => sentence.scrollHeight > sentence.clientHeight);
-      expect(clipped).toBe(false);
-    }
+    await expect(page.locator(`${GLANCE} .glance-sentence`)).toHaveCount(0);
   });
 
   // Five slots on every morning, a quiet one too. A slot with nothing to show

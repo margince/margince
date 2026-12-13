@@ -109,8 +109,10 @@ it("restores the queue opener's keyboard focus after closing", async () => {
     name: new RegExp(en["brief.queue.show"]),
   });
   await user.click(opener);
-  await screen.findByRole("dialog", { name: en["brief.queue.title"] });
-  await user.click(screen.getByRole("button", { name: /close/i }));
+  const drawer = await screen.findByRole("dialog", {
+    name: en["brief.queue.title"],
+  });
+  await user.click(within(drawer).getByRole("button", { name: /close/i }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(opener);
 });
@@ -380,6 +382,17 @@ it("opens a follow-up on the conversation it waits on", async () => {
   ).toBeTruthy();
 });
 
+const openOf = (total: string) =>
+  en["brief.horizon.open"].replace("{total}", total);
+
+// The door to the drawer is described by the count beside it.
+function queueDoor(count: string) {
+  return screen.findByRole("button", {
+    name: en["brief.queue.show"],
+    description: (text) => text.includes(count),
+  });
+}
+
 // THE BUTTON AND THE LIST IT OPENS NAME ONE QUEUE.
 //
 // The drawer keeps its scope in `queue_scope` and that survives the drawer
@@ -398,7 +411,9 @@ it("opens the reader's own Today and counts that list, whatever the drawer was l
               scope: "team",
             }
           : {
-              ...readingsDay({}, [taskRow("t", "Call Weber")]),
+              ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+                total: 3,
+              }),
               counts: [
                 {
                   category: "tasks",
@@ -413,16 +428,12 @@ it("opens the reader's own Today and counts that list, whatever the drawer was l
   const user = userEvent.setup();
   render(<BriefScreen />);
 
-  // The reader's own three, the list the button opens, not the team's 42 a
-  // closed drawer was last narrowed to. Read off the count the switch
-  // carries, which sits beside its words rather than in them.
-  const toggle = await screen.findByRole("button", {
-    name: en["brief.queue.show"],
-  });
-  await waitFor(() => {
-    expect(toggle.querySelector(".optioncount")?.textContent).toContain("3");
-  });
-  await user.click(toggle);
+  // The rail counts the reader's own Today, the list its door opens, never the
+  // scope a closed drawer was last narrowed to.
+  await queueDoor(openOf("3+"));
+  await user.click(
+    screen.getByRole("button", { name: en["brief.queue.show"] }),
+  );
   const hash = window.location.hash;
   expect(hash).toContain("queue=1");
   expect(hash).not.toContain("queue_scope");
@@ -437,7 +448,10 @@ it("counts a closed drawer over the reader's own queue from Home's one read", as
     "GET /worklist": (_body, query) => {
       views.push(query.get("view"));
       return jsonResponse({
-        ...readingsDay({}, [taskRow("t", "Call Weber")]),
+        ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+          total: 12,
+          buckets: { urgent: 0, due_today: 7, planned: 0, review: 5 },
+        }),
         counts: [
           { category: "tasks", considered: 7, shown: 1, more_available: false },
           {
@@ -453,15 +467,60 @@ it("counts a closed drawer over the reader's own queue from Home's one read", as
   render(<BriefScreen />);
 
   // Today's total leaves the System rows out, as the drawer's head does.
-  const toggle = await screen.findByRole("button", {
-    name: en["brief.queue.show"],
-  });
-  await waitFor(() =>
-    expect(toggle.querySelector(".optioncount")?.textContent).toContain("7"),
-  );
+  await queueDoor(openOf("7"));
   expect(views, "a closed drawer sent a second Worklist read").toEqual([
     "today",
   ]);
+});
+
+it("draws the ring and its kinds from the drawer's figure, review left out", async () => {
+  window.location.hash = "#/home";
+  // The task carries the facts the server sorts it by: urgent, today.
+  const urgentTask: components["schemas"]["WorklistItem"] = {
+    ...taskRow("t", "Call Weber"),
+    destination: "today",
+    urgent: true,
+  };
+  stubApi({
+    "GET /worklist": () =>
+      jsonResponse({
+        ...readingsDay({}, [urgentTask], undefined, {
+          total: 12,
+          buckets: { urgent: 1, due_today: 2, planned: 4, review: 5 },
+        }),
+        counts: [
+          { category: "tasks", considered: 7, shown: 1, more_available: false },
+          {
+            category: "system",
+            considered: 5,
+            shown: 0,
+            more_available: false,
+          },
+        ],
+      }),
+  });
+  const user = userEvent.setup();
+  const { container } = render(<BriefScreen />);
+
+  // One Focus card is not the 7 items, so the rail lights it and claims no place.
+  const door = await queueDoor(openOf("7"));
+  expect(container.querySelector(".hz-ring-lit.is-urgent")).not.toBeNull();
+  const segments = container.querySelectorAll(".hz-ring-seg");
+  const kinds = [...container.querySelectorAll(".hz-split .t-num")].map(
+    (count) => Number(count.textContent),
+  );
+  expect(segments).toHaveLength(7);
+  expect(container.querySelector(".hz-ring-seg.is-review")).toBeNull();
+  expect(kinds.reduce((sum, count) => sum + count, 0)).toBe(7);
+  await user.click(door);
+  const drawer = await screen.findByRole("dialog", {
+    name: en["brief.queue.title"],
+  });
+  expect(
+    await within(drawer).findByText(
+      en["worklist.view.total.today_other"].replace("{count}", "7"),
+    ),
+  ).toBeTruthy();
 });
 
 it("points from Home's one task to the rest of the day, counted from the same read", async () => {
@@ -471,7 +530,9 @@ it("points from Home's one task to the rest of the day, counted from the same re
     "GET /worklist": (_body, query) => {
       views.push(query.get("view"));
       return jsonResponse({
-        ...readingsDay({}, [taskRow("t", "Call Weber")]),
+        ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+          total: 7,
+        }),
         counts: [
           { category: "tasks", considered: 7, shown: 1, more_available: false },
         ],
@@ -481,9 +542,7 @@ it("points from Home's one task to the rest of the day, counted from the same re
   const user = userEvent.setup();
   render(<BriefScreen />);
 
-  const all = await screen.findByRole("button", {
-    name: en["brief.horizon.all_other"].replace("{count}", "7"),
-  });
+  const all = await queueDoor(openOf("7"));
   expect(views, "the link sent a read of its own").toEqual(["today"]);
   await user.click(all);
   await waitFor(() => expect(window.location.hash).toContain("queue=1"));
@@ -500,9 +559,12 @@ it("reads Home's shape for Home and the queue for an open drawer", async () => {
   });
   render(<BriefScreen />);
 
-  await screen.findByRole("dialog", { name: en["brief.queue.title"] });
-  await screen.findAllByText("Call Weber");
-  await waitFor(() => expect(shapes).toHaveLength(2));
+  const drawer = await screen.findByRole("dialog", {
+    name: en["brief.queue.title"],
+  });
+  // The drawer's rows come only from its own read, after its code loads.
+  await within(drawer).findAllByText("Call Weber", {}, { timeout: 5000 });
+  expect(shapes).toHaveLength(2);
   expect(shapes).toContain("home");
   expect(shapes).toContain(null);
 });
@@ -514,7 +576,9 @@ it("keeps a closed drawer's count on Home's live read after the drawer was open"
   stubApi({
     "GET /worklist": () =>
       jsonResponse({
-        ...readingsDay({}, [taskRow("t", "Call Weber")]),
+        ...readingsDay({}, [taskRow("t", "Call Weber")], undefined, {
+          total: tasks,
+        }),
         counts: [
           {
             category: "tasks",
@@ -526,26 +590,25 @@ it("keeps a closed drawer's count on Home's live read after the drawer was open"
       }),
   });
   const { client } = render(<BriefScreen />);
-  const count = () =>
-    screen
-      .getByRole("button", { name: new RegExp(en["brief.queue.show"]) })
-      .querySelector(".optioncount")?.textContent;
-  await waitFor(() => expect(count()).toContain("7"));
+  await queueDoor(openOf("7"));
 
   await user.click(
     screen.getByRole("button", { name: new RegExp(en["brief.queue.show"]) }),
   );
-  await screen.findByRole("dialog", { name: en["brief.queue.title"] });
-  await user.click(screen.getByRole("button", { name: /close/i }));
+  const drawer = await screen.findByRole("dialog", {
+    name: en["brief.queue.title"],
+  });
+  await user.click(within(drawer).getByRole("button", { name: /close/i }));
   tasks = 9;
   await client.refetchQueries({
     queryKey: ["worklist", "mine", "all", "", "today", "home"],
     exact: true,
   });
 
-  await waitFor(() =>
-    expect(count(), "the closed drawer kept its own stale day").toContain("9"),
-  );
+  expect(
+    await queueDoor(openOf("9")),
+    "the closed drawer kept its own stale day",
+  ).toBeTruthy();
 });
 
 it.each(["failed", "bounded", "scope"])(
@@ -574,12 +637,7 @@ it.each(["failed", "bounded", "scope"])(
       ).toBe("success"),
     );
     // The tabs draw the same "42+", so the way into the queue agrees with them.
-    const toggle = await screen.findByRole("button", {
-      name: new RegExp(en["brief.queue.show"]),
-    });
-    await waitFor(() =>
-      expect(toggle.querySelector(".optioncount")?.textContent).toBe("42+"),
-    );
+    expect(await queueDoor(openOf("42+"))).toBeTruthy();
   },
 );
 

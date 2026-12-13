@@ -13,16 +13,22 @@ import {
 import { AiPending } from "../../design-system/aipending";
 import { useAiReveal } from "../../design-system/aireveal";
 import { useT } from "../../i18n";
+import { cardLine, useHappenedClock } from "../../lib/worklisthappened";
+import type { WorklistItem } from "../../lib/worklisttypes";
 
-/**
- * What happened and what waiting costs, one sentence each. Undefined when the
- * server has nothing to say, so the card keeps its own line.
- */
-export function useLeadReason(taskId: string, enabled: boolean): ReactNode {
+/** What happened and what waiting costs. Undefined keeps the card's own line;
+ *  null withholds it, as it only quotes the name of a task in the day. */
+export function useLeadReason(
+  item: WorklistItem,
+  enabled: boolean,
+  titles: readonly string[],
+): ReactNode {
   const t = useT();
-  const explanation = useTaskExplanation(taskId, enabled);
+  const clock = useHappenedClock();
+  const explained = enabled && item.source === "task";
+  const explanation = useTaskExplanation(item.id, explained);
   if (!enabled) return undefined;
-  if (explanation.isPending) {
+  if (explained && explanation.isPending) {
     return (
       <div className="worklist-row-ask">
         <AiPending label={t("worklist.why.writing")} lines={2} />
@@ -34,8 +40,31 @@ export function useLeadReason(taskId: string, enabled: boolean): ReactNode {
     .filter((sentence) => sentence !== undefined)
     .map((sentence) => sentence.text)
     .join(" ");
-  if (!text || !explanation.data) return undefined;
-  return <ReasonLine text={text} by={explanation.data.generated_by} />;
+  if (text && explanation.data) {
+    return <ReasonLine text={text} by={explanation.data.generated_by} />;
+  }
+  const stock = cardLine(item, t, clock);
+  return stock && titles.some((title) => quotesTitle(stock, title))
+    ? null
+    : undefined;
+}
+
+const OPENING_QUOTES = new Set(['"', "“", "„", "«", "‚", "‘"]);
+const CLOSING_QUOTES = new Set(['"', "”", "“", "»", "‘", "’"]);
+
+/** Whether the line sets the title itself between quote marks. */
+export function quotesTitle(line: string, title: string): boolean {
+  if (!title) return false;
+  for (
+    let at = line.indexOf(title);
+    at >= 0;
+    at = line.indexOf(title, at + 1)
+  ) {
+    const before = line[at - 1] ?? "";
+    const after = line[at + title.length] ?? "";
+    if (OPENING_QUOTES.has(before) && CLOSING_QUOTES.has(after)) return true;
+  }
+  return false;
 }
 
 // The line keeps the card's own class, so it takes the place the card's

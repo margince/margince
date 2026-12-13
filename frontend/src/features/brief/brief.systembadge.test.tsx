@@ -11,13 +11,13 @@ import {
   wholeMeetings,
 } from "../../testing/brief.fixtures";
 import { render } from "../../testing/brief.testkit";
-import { BriefFeed } from "./brief.feed";
+import { BriefCoverage } from "./briefcoverage";
 
 afterEach(cleanup);
 
 const rows = [taskRow("task-0", "Call Weber")];
 
-it("counts the system items beside Needs you and opens the System view", () => {
+it("says what stopped in the coverage note and opens the System view", () => {
   const day = readingsDay({}, rows, [
     wholeMeetings(0),
     {
@@ -28,19 +28,19 @@ it("counts the system items beside Needs you and opens the System view", () => {
       more_available: false,
     },
   ]);
-  render(<BriefFeed day={day} state="ready" />);
+  const { container } = render(<BriefCoverage day={day} />);
+  expect(container.textContent).toContain(
+    en["brief.coverage.system_other"].replace("{count}", "3"),
+  );
   const link = screen.getByRole("link", {
-    name: en["brief.agenda.system_other"].replace("{count}", "3"),
+    name: en["brief.coverage.systemOpen"],
   });
   expect(link.getAttribute("href")).toContain(
     "#/home?queue=1&queue_view=system",
   );
 });
 
-it("names no system items on a day without any", () => {
-  render(<BriefFeed day={readingsDay({}, rows)} state="ready" />);
-  expect(
-    screen.queryByText(en["brief.agenda.system_other"].replace("{count}", "0")),
-  ).toBeNull();
-  expect(screen.queryByText(/system issue/)).toBeNull();
+it("names no system issue on a day without any", () => {
+  const { container } = render(<BriefCoverage day={readingsDay({}, rows)} />);
+  expect(container.textContent).toBe("");
 });

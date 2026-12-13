@@ -291,7 +291,7 @@ describe("the Brief's dials", () => {
       await screen.findByRole("group", { name: en["brief.view.label"] });
       await waitFor(() => {
         expect(
-          view.container.querySelector(".brief-wrap")?.textContent,
+          view.container.querySelector('[data-testid="brief"]')?.textContent,
         ).not.toBe("");
         expect(
           view.container.querySelector(".brief-morning, #brief-weekly"),

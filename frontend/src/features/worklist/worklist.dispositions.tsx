@@ -299,9 +299,12 @@ export function OneRowWrite({
 
 // Done, beside the row's answer: the one judgement that finishes the row. Below
 // the fold it is a line of the row's menu instead, for the width arithmetic in
-// design-system/swiperow.tsx's header.
-export function DoneVerb({ write }: Readonly<{ write: PutDown }>) {
-  const folded = useFoldedViewport();
+// design-system/swiperow.tsx's header. A card that wraps its verbs keeps it.
+export function DoneVerb({
+  write,
+  kept = false,
+}: Readonly<{ write: PutDown; kept?: boolean }>) {
+  const folded = useFoldedViewport() && !kept;
   const { offered, put, writing, t, source } = write;
   if (folded || !offered.includes("handled")) {
     return null;
@@ -321,8 +324,11 @@ export function DoneVerb({ write }: Readonly<{ write: PutDown }>) {
 // below the fold, then the snooze and its longer answers. A swipe carries the
 // same judgements for a thumb. These lines are the route a keyboard, a switch
 // or a screen reader takes, and they mount on the menu's first open.
-export function PutDownLines({ write }: Readonly<{ write: PutDown }>) {
-  const folded = useFoldedViewport();
+export function PutDownLines({
+  write,
+  kept = false,
+}: Readonly<{ write: PutDown; kept?: boolean }>) {
+  const folded = useFoldedViewport() && !kept;
   const { offered, put, writing, t, locale, source } = write;
   const line = (disposition: WorklistDisposition) => (
     <DispositionButton

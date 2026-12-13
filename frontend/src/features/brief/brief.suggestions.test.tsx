@@ -15,8 +15,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// The opener counts the run's suggestions, so its words depend on the run.
-const findOpener = () => screen.findByText(/^Review (\d+ )?deal suggestions?$/);
+const findOpener = () =>
+  screen.findByRole("button", { name: en["brief.suggestions.show"] });
 
 function referenceAnswer(
   query: URLSearchParams,
@@ -30,7 +30,7 @@ function referenceAnswer(
   });
 }
 
-it("counts the suggestions and opens the stored run without turning them into work or loading names while closed", async () => {
+it("counts the suggestions in the title and opens the stored run without turning them into work or loading names while closed", async () => {
   const user = userEvent.setup();
   const calls = stubApi({
     "GET /brief": () =>
@@ -53,7 +53,10 @@ it("counts the suggestions and opens the stored run without turning them into wo
   });
   const { container } = render(<BriefSuggestions />);
   const opener = await findOpener();
-  expect(opener.textContent).toBe("Review 1 deal suggestion");
+  expect(
+    screen.getByRole("heading", { level: 2, name: "1 deal suggestion" }),
+  ).toBeTruthy();
+  expect(opener.getAttribute("aria-expanded")).toBe("false");
   expect(calls.some((call) => call.path.startsWith("/deals"))).toBe(false);
   expect(calls.some((call) => call.path === "/records/references")).toBe(false);
   await user.click(opener);
@@ -62,15 +65,35 @@ it("counts the suggestions and opens the stored run without turning them into wo
       "href",
     ),
   ).toBe("/#/deals/d-1");
+  expect(
+    screen
+      .getByRole("button", { name: en["brief.suggestions.hide"] })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
   expect(screen.getByText(/Buyer asked to revisit rollout/)).toBeTruthy();
-  expect(container.textContent).not.toMatch(
-    /0\.74|winnability|Ranked|Done|Mark handled/,
+  expect(container.textContent).not.toMatch(/0\.74|winnability|Ranked/);
+  expect(container.textContent).not.toContain(en["brief.act"]);
+  expect(container.textContent).not.toContain(
+    en["worklist.disposition.verb.handled"],
   );
   expect(calls.filter((call) => call.method !== "GET")).toHaveLength(0);
 });
 
-it.each([null, { ...ranked, items: [] }])(
-  "draws nothing for an absent or empty run",
+it.each([
+  null,
+  { ...ranked, items: [] },
+  {
+    ...ranked,
+    annotated_at: null,
+    items: [{ ...ranked.items[0], finding: null }],
+  },
+  {
+    ...ranked,
+    annotated_at: "2026-10-26T01:10:00Z",
+    items: [{ ...ranked.items[0], finding: "  \n\t " }],
+  },
+])(
+  "draws nothing for an absent or empty run, or one with no finding to read",
   async (run) => {
     stubApi({
       "GET /brief": () =>
@@ -86,11 +109,12 @@ it.each([null, { ...ranked, items: [] }])(
 );
 
 it("keeps a failed read distinct from an empty run", async () => {
-  const user = userEvent.setup();
   stubApi({ "GET /brief": () => jsonResponse({ title: "Unavailable" }, 503) });
   render(<BriefSuggestions />);
-  await user.click(await findOpener());
   await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+  expect(
+    screen.getByRole("heading", { name: en["brief.suggestions.title"] }),
+  ).toBeTruthy();
 });
 
 it("never displays stored findings for a deal the current read refuses", async () => {
@@ -163,23 +187,34 @@ it("offers retry for a failed name read and restores the deal only after success
 const DEALS = {
   "GET /records/references": (_body: unknown, query: URLSearchParams) =>
     referenceAnswer(query, [
+      { id: "d-0", name: "Initech pilot", archived: false },
       { id: "d-1", name: "Acme rollout", archived: false },
       { id: "d-2", name: "Globex renewal", archived: false },
     ]),
+  "GET /deals/d-0": () => jsonResponse({ id: "d-0", name: "Initech pilot" }),
   "GET /deals/d-1": () => jsonResponse({ id: "d-1", name: "Acme rollout" }),
   "GET /deals/d-2": () => jsonResponse({ id: "d-2", name: "Globex renewal" }),
+};
+// The panel shows only beside a finding, so each run leads with one.
+const LEAD = {
+  ...ranked.items[0],
+  id: "i-0",
+  deal_id: "d-0",
+  rank: 0,
+  finding: "Buyer asked for a pilot plan.",
 };
 const twoDeals = (overrides: Readonly<Record<string, unknown>>) => ({
   ...ranked,
   narrative: null,
   items: [
+    LEAD,
     { ...ranked.items[0], id: "i-1", deal_id: "d-1", rank: 1, finding: null },
     { ...ranked.items[0], id: "i-2", deal_id: "d-2", rank: 2, finding: null },
   ],
   ...overrides,
 });
 
-it("says no assessment was written yet when no pass annotated the run, and draws no empty recommendation", async () => {
+it("says no assessment was written yet for the other deals when no pass annotated the run, and draws them as no recommendation", async () => {
   const user = userEvent.setup();
   stubApi({
     "GET /brief": () => jsonResponse(twoDeals({ annotated_at: null })),
@@ -196,11 +231,11 @@ it("says no assessment was written yet when no pass annotated the run, and draws
     await screen.findByRole("link", { name: "Acme rollout" }),
   ).toBeTruthy();
   expect(screen.getByRole("link", { name: "Globex renewal" })).toBeTruthy();
-  // And none of them is drawn as a recommendation heading with nothing under it.
-  expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+  // Only the deal with a finding is drawn as a recommendation.
+  expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
   expect(
-    screen.queryByText(new RegExp(`^${en["worklist.verdict.believes"]}`)),
-  ).toBeNull();
+    screen.getAllByText(new RegExp(`^${en["worklist.verdict.believes"]}`)),
+  ).toHaveLength(1);
 });
 
 it("says the pass left no readable assessment when it ran and wrote no finding", async () => {
@@ -219,7 +254,7 @@ it("says the pass left no readable assessment when it ran and wrote no finding",
   expect(
     await screen.findByRole("link", { name: "Globex renewal" }),
   ).toBeTruthy();
-  expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+  expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
 });
 
 it("shows a real finding as a suggestion and lists the deal the pass said nothing about under the quiet line", async () => {
@@ -267,8 +302,10 @@ it("drops a deal the reader may no longer open from the quiet list as well", asy
     "GET /brief": () => jsonResponse(twoDeals({ annotated_at: null })),
     "GET /records/references": (_body, query) =>
       referenceAnswer(query, [
+        { id: "d-0", name: "Initech pilot", archived: false },
         { id: "d-2", name: "Globex renewal", archived: false },
       ]),
+    "GET /deals/d-0": DEALS["GET /deals/d-0"],
     "GET /deals/d-1": () => jsonResponse({}, 404),
     "GET /deals/d-2": DEALS["GET /deals/d-2"],
   });
@@ -277,7 +314,7 @@ it("drops a deal the reader may no longer open from the quiet list as well", asy
   expect(
     await screen.findByRole("link", { name: "Globex renewal" }),
   ).toBeTruthy();
-  await waitFor(() => expect(screen.getAllByRole("link")).toHaveLength(1));
+  await waitFor(() => expect(screen.getAllByRole("link")).toHaveLength(2));
   expect(container.textContent).not.toContain("d-1");
 });
 
@@ -293,6 +330,7 @@ it.each(["", "   \n\t "])(
           twoDeals({
             annotated_at: "2026-10-26T01:10:00Z",
             items: [
+              LEAD,
               {
                 ...ranked.items[0],
                 id: "i-1",
@@ -313,7 +351,7 @@ it.each(["", "   \n\t "])(
     expect(
       await screen.findByRole("link", { name: "Acme rollout" }),
     ).toBeTruthy();
-    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(1);
   },
 );
 
@@ -328,13 +366,14 @@ it("draws no quiet line when every deal under it is one the reader may no longer
       referencedIDs.push(...query.getAll("id"));
       return referenceAnswer(query, []);
     },
+    "GET /deals/d-0": () => jsonResponse({}, 404),
     "GET /deals/d-1": () => jsonResponse({}, 404),
     "GET /deals/d-2": () => jsonResponse({}, 404),
   });
   const { container } = render(<BriefSuggestions />);
   await user.click(await findOpener());
   await waitFor(() =>
-    expect([...referencedIDs].sort(stable)).toEqual(["d-1", "d-2"]),
+    expect([...referencedIDs].sort(stable)).toEqual(["d-0", "d-1", "d-2"]),
   );
   expect(calls.some((call) => call.path === "/records/references")).toBe(true);
   await waitFor(() =>

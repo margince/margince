@@ -32,6 +32,9 @@ import { WorklistReturnScope } from "../worklist/worklist.return";
 import { Pending } from "./brief.deferred";
 import "./brief.css";
 
+/** The drawer's list, for the control that opens it to name. */
+export const WORKLIST_DRAWER_ID = "brief-worklist-drawer";
+
 /** The Worklist screen the drawer holds, loaded when the drawer opens. */
 export const loadWorklistScreen = () => import("../worklist/worklist");
 
@@ -145,9 +148,11 @@ export function BriefQueue() {
         <p className="t-caption">{t("brief.queue.lead")}</p>
       </DrawerHead>
       <DrawerBody className="brief-queue-body" ref={body}>
-        <WorklistReturnScope>
-          <WorklistScreen embedded />
-        </WorklistReturnScope>
+        <div id={WORKLIST_DRAWER_ID} className="brief-queue-list">
+          <WorklistReturnScope>
+            <WorklistScreen embedded />
+          </WorklistReturnScope>
+        </div>
       </DrawerBody>
     </Modal>
   );

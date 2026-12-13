@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { PanelRight } from "lucide-react";
 import {
   createContext,
   type ReactNode,
@@ -11,10 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button, OptionCount } from "../design-system/atoms";
-import { useT } from "../i18n";
 import { readStored, STORAGE_KEYS, writeStored } from "../lib/storage";
-import { useHasUnsavedChanges } from "./unsaved";
 
 /**
  * The record's details pane: what stands AROUND the thing being read.
@@ -29,13 +25,10 @@ import { useHasUnsavedChanges } from "./unsaved";
  * A screen with such a pane claims it through `usePageAside`, which answers
  * whether the pane is open; the screen passes its content to `RecordView` only
  * then, so a closed pane leaves no empty column and no empty landmark behind.
- * `PageAsideToggle` is the switch, for the tab row to carry.
  */
 
 type PageAsideState = {
-  // Whether the screen on the page has a pane to show. The toggle draws only
-  // then: a switch for a pane that does not exist is a control that does
-  // nothing.
+  // Whether the screen on the page has a pane to show.
   filled: boolean;
   setFilled: (filled: boolean) => void;
   collapsed: boolean;
@@ -93,8 +86,8 @@ export function PageAsideProvider({
 // A screen rendered with no shell around it — the catalog, a screen test, an
 // embedded surface — has no memory to read the pane's state from. That is not
 // an error to throw at a reader: the screen renders exactly as it would with
-// the pane folded away, and the switch is simply absent. Throwing here would
-// make mounting a screen anywhere but inside the chrome a crash.
+// the pane folded away. Throwing here would make mounting a screen anywhere
+// but inside the chrome a crash.
 const NO_SHELL: PageAsideState = {
   filled: false,
   setFilled: () => undefined,
@@ -151,89 +144,3 @@ export function usePageAside(): { open: boolean } {
   }, [setFilled]);
   return { open: filled && !collapsed };
 }
-
-/**
- * The control that folds the pane away and brings it back, for the tab row
- * to carry.
- *
- * It chooses what the page shows beside the work, so it stands with the
- * controls that choose what the work column shows rather than in the head
- * among the record's verbs, where it reads as one more thing to do to the
- * record instead of a way to see more of it. Every record page passes it as
- * its tab strip's `trailing`, and a record with a single body draws the strip
- * anyway: the row is where the switch lives, and a reader who has learned that
- * finds it in the same place on every record. Renders nothing when no screen
- * supplies a pane.
- */
-export function PageAsideToggle({
-  labels,
-  quiet = false,
-  prominent = false,
-  controlled,
-}: Readonly<{
-  // What the switch says in each state, naming what the pane holds. The
-  // default is the record's details pane; a page whose pane holds more names
-  // it in both verbs.
-  labels?: PaneWords;
-  // Drawn as a link in the row rather than as a boxed control: for a strip
-  // whose other end is a row of tabs, a box there reads as one more verb.
-  quiet?: boolean;
-  // Drawn as the page's PRIMARY control: for the one page whose pane is the
-  // whole queue behind the day, where the switch is the main way on and not a
-  // detail fold beside a row of tabs.
-  prominent?: boolean;
-  controlled?: {
-    open: boolean;
-    labels: PaneWords;
-    onToggle: () => void;
-    // How much is behind the pane, beside the verb — the queue's own total,
-    // so a reader knows what the switch opens before pressing it.
-    count?: number;
-    // The count is a floor, drawn "25+".
-    floor?: boolean;
-    // What the count counts, heard in place of the figure and shown on hover.
-    countLabel?: string;
-  };
-}> = {}) {
-  const t = useT();
-  const dirty = useHasUnsavedChanges("details");
-  const { filled, collapsed, toggle } = usePageAsideState();
-  if (!filled && !controlled) {
-    return null;
-  }
-  // Named for what pressing it DOES, not a bare glyph: this control ends a
-  // row of words, and a lone square at the end of a tab strip reads as chrome
-  // rather than as the way to the record's own details. "Show details" while
-  // folded and "Hide details" while open, because the two states look
-  // identical from the button alone; `aria-pressed` carries the same answer
-  // to a screen reader.
-  const open = controlled?.open ?? !collapsed;
-  const words = controlled?.labels ??
-    labels ?? {
-      show: t("record.panel.showDetails"),
-      hide: t("record.panel.hideDetails"),
-    };
-  return (
-    <Button
-      className="record-details-toggle"
-      variant={quiet ? "link" : prominent ? "primary" : undefined}
-      reason={open && dirty ? t("record.finishFieldEdit") : undefined}
-      aria-pressed={open}
-      onClick={controlled?.onToggle ?? toggle}
-    >
-      <PanelRight aria-hidden="true" />
-      {open ? words.hide : words.show}
-      {controlled?.count !== undefined && (
-        <OptionCount
-          count={controlled.count}
-          floor={controlled.floor}
-          label={controlled.countLabel}
-        />
-      )}
-    </Button>
-  );
-}
-
-/** The two things the switch can say: the verb that opens the pane and the
- *  verb that folds it, each naming what the pane holds. */
-export type PaneWords = Readonly<{ show: string; hide: string }>;

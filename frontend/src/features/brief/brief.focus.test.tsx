@@ -9,7 +9,11 @@ import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import type { TaskType } from "../../lib/tasktype";
 import { type WriteTo, WriteToProvider } from "../../lib/writeto";
-import { taskRow, waitingEmailRow } from "../../testing/brief.fixtures";
+import {
+  meetingRow,
+  taskRow,
+  waitingEmailRow,
+} from "../../testing/brief.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -137,10 +141,10 @@ it("reach out drafts the mail first, then the number and an outlined Call", asyn
   // One filled button to a card: beside the draft, Done is outlined.
   const done = card.getByRole("button", { name: en["tasks.complete"] });
   expect(done.classList.contains("btn-primary")).toBe(false);
-  // The way to read more starts the line, so it comes first in the page too.
+  // The draft leads the line, then the way to read more, in the page too.
   const details = card.getByRole("button", { name: en["brief.focus.context"] });
   expect(
-    details.compareDocumentPosition(draft) & Node.DOCUMENT_POSITION_FOLLOWING,
+    draft.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(
     card.queryByRole("button", { name: en["record.verb.email"] }),
@@ -353,10 +357,55 @@ it("on Home the link names the task it moves to, and the queue is not drawn", as
   const user = userEvent.setup();
   render(triageOf([LEAD, second], LEAD, chosen, true));
 
-  const then = screen.getByRole("button", { name: "then Send the sheet." });
-  await user.click(then);
+  const next = screen.getByRole("button", { name: "Next: Send the sheet" });
+  await user.click(next);
   expect(chosen).toHaveBeenLastCalledWith(second);
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
+});
+
+// The headline opens the task, so a deal its title mentions keeps its chip,
+// the card's one way to the deal.
+it("keeps the deal chip of a task whose title mentions the deal", async () => {
+  showLead(
+    {
+      ...LEAD,
+      title: "Call Alice about the Nordwind renewal",
+      subject: { type: "deal", id: "deal-1", label: "Nordwind renewal" },
+    },
+    "do",
+  );
+
+  const article = await screen.findByRole("article");
+  expect(
+    within(article).getByRole("link", { name: /Nordwind renewal/ }),
+  ).toBeTruthy();
+});
+
+// The card tells the meeting's date as its event. That says nothing of why no
+// verb is drawn, so the card still says it may only be read.
+it("keeps the read-only reason on a card that tells its meeting's date", async () => {
+  showLead(
+    {
+      ...LEAD,
+      id: "outcome-1",
+      source: "meeting_outcome",
+      category: "meetings",
+      title: "Discovery call with Turbinenbau",
+      due_at: "2026-09-08T09:00:00Z",
+      occurred_at: "2026-09-08T09:00:00Z",
+      because: [{ kind: "outcome_unrecorded" }, { kind: "read_only" }],
+      consequence: "none",
+      actions: [],
+    },
+    "do",
+  );
+
+  const article = await screen.findByRole("article");
+  expect(
+    within(article).getByText(en["worklist.because.read_only"], {
+      exact: false,
+    }),
+  ).toBeTruthy();
 });
 
 // A promise carrying the email it was read out of is still a task. It is named
@@ -426,7 +475,31 @@ it("the card in hand reaches its controls in the order it draws them", async () 
     name: en["brief.focus.context"],
   });
 
+  // A task to do is answered by Done, so Done leads the way to read more.
   expect(at(title)).toBeLessThan(at(chip));
-  expect(at(chip)).toBeLessThan(at(details));
-  expect(at(details)).toBeLessThan(at(done));
+  expect(at(chip)).toBeLessThan(at(done));
+  expect(at(done)).toBeLessThan(at(details));
+});
+
+it("a meeting card offers its brief as a plain verb that still leads", async () => {
+  stubReader();
+  const meeting: WorklistItem = {
+    ...meetingRow("m-1", false),
+    with_contact: "c-1",
+    move: { action: "open_meeting_brief", activity_id: "m-1" },
+  };
+  render(triageOf([meeting], meeting));
+
+  const card = within(await screen.findByRole("article"));
+  const prepare = await card.findByRole("link", {
+    name: en["worklist.verb.open_meeting_brief"],
+  });
+  // The drafting move keeps the card's one indigo; the brief stands plain.
+  expect(prepare.classList.contains("btn-ai")).toBe(false);
+  expect(prepare.classList.contains("worklist-answer")).toBe(true);
+  // It leads in the page as on screen, before the way to read more.
+  const details = card.getByRole("button", { name: en["brief.focus.context"] });
+  expect(
+    prepare.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
 });

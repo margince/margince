@@ -119,7 +119,8 @@ it("shows five deals with their reasons, and every one in the review drawer", as
   expect(
     await within(preview).findAllByRole("button", { name: "Undo" }),
   ).toHaveLength(DONE_PREVIEW_DEALS);
-  expect(screen.getByText("6 deals Margince changed")).toBeTruthy();
+  // The count is said once, by See all.
+  expect(screen.queryByText("6 deals Margince changed")).toBeNull();
   expect(screen.queryByText(/review/i)).toBeNull();
 
   await user.click(screen.getByRole("button", { name: "See all 6 deals" }));
@@ -227,7 +228,9 @@ it("undoes exactly the changes a deal lists, never one that arrived since", asyn
 it("lists a deal the server counts even when no loaded page holds its changes", async () => {
   routes([], [bundle(1, [auditId(1, 0), auditId(1, 1)])]);
   render(<DoneForYou completed={() => null} />);
-  expect(await screen.findByText("1 deal Margince changed")).toBeTruthy();
+  expect(
+    await screen.findByRole("button", { name: "See 1 deal" }),
+  ).toBeTruthy();
   const open = screen.getByRole("link", { name: "View 2 changes" });
   expect(open.getAttribute("href")).toContain(dealId(1));
 });
@@ -615,8 +618,9 @@ it("puts the small changes card straight under the heading, with no loose summar
     <DoneForYou completed={() => <span>Small changes card</span>} />,
   );
   const card = await screen.findByText("Small changes card");
-  expect(card.previousElementSibling).toBe(
-    container.querySelector(".brief-done-band"),
+  expect(card.previousElementSibling).toBeNull();
+  expect(card.parentElement).toBe(
+    container.querySelector(".brief-done .overviewcard-body"),
   );
   expect(screen.queryByText(en["magic.action.create_contact"])).toBeNull();
 });

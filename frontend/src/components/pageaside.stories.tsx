@@ -2,21 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ReactNode, useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
-import { InlineText } from "../design-system/inlinetext";
+import type { ReactNode } from "react";
 import { Panel, PanelBody } from "../design-system/panel";
 import { RecordTabs } from "../design-system/recordtabs";
 import { RecordView } from "../design-system/recordview";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { installFetchStub } from "../testing/story-utils";
-import { PageAsideProvider, PageAsideToggle, usePageAside } from "./pageaside";
-import { UnsavedGuard, useUnsavedGuard } from "./unsaved";
+import { PageAsideProvider, usePageAside } from "./pageaside";
 
-// The record's details pane, in the three states a reader can put it in: open
-// beside the work under the tab row, folded away, and absent because the
-// screen offers none.
+// The record's details pane, in its two states: open beside the work under
+// the tab row, and folded away.
 //
 // Drawn inside a `RecordView`, because the pane IS that view's aside slot: a
 // story that floated the cards on their own would be reviewing a geometry the
@@ -28,13 +24,13 @@ import { UnsavedGuard, useUnsavedGuard } from "./unsaved";
 // so its screenshots are that layout, and the 300px column beside the work is
 // what `pnpm storybook` shows on any display past 1200.
 
-const meta: Meta<typeof PageAsideToggle> = {
+const meta: Meta<typeof PageAsideProvider> = {
   title: "Shell/Page aside",
-  component: PageAsideToggle,
+  component: PageAsideProvider,
   parameters: { layout: "fullscreen" },
 };
 export default meta;
-type Story = StoryObj<typeof PageAsideToggle>;
+type Story = StoryObj<typeof PageAsideProvider>;
 
 // Two of the company overview's own cards, in their empty state. The copy is
 // real, from the catalog, so the pane is judged against the width and rhythm it
@@ -52,9 +48,8 @@ function contextCards() {
   );
 }
 
-// A record screen's shape: it claims the pane, hands the view its content
-// whether or not the pane is showing and says which, and carries the switch at
-// the end of the tab row.
+// A record screen's shape: it claims the pane and hands the view its content
+// whether or not the pane is showing and says which.
 function Record() {
   const details = usePageAside();
   return (
@@ -68,35 +63,9 @@ function Record() {
           value="overview"
           onChange={() => undefined}
           labels={{ overview: en["tab.overview"], history: en["tab.history"] }}
-          trailing={<PageAsideToggle />}
         />
       }
       aside={details.open ? contextCards() : undefined}
-    >
-      <Panel title={en["co.commercial.title"]}>
-        <PanelBody>{en["co.deals.empty"]}</PanelBody>
-      </Panel>
-    </RecordView>
-  );
-}
-
-// A screen that offers no pane at all: it never claims one, so the tab row's
-// switch has nothing to govern and draws nothing.
-function PlainRecord() {
-  return (
-    <RecordView
-      identity="r-1"
-      name="Brandt Automotive GmbH"
-      zone="UTC"
-      tabs={
-        <RecordTabs
-          options={["overview", "history"]}
-          value="overview"
-          onChange={() => undefined}
-          labels={{ overview: en["tab.overview"], history: en["tab.history"] }}
-          trailing={<PageAsideToggle />}
-        />
-      }
     >
       <Panel title={en["co.commercial.title"]}>
         <PanelBody>{en["co.deals.empty"]}</PanelBody>
@@ -121,83 +90,5 @@ function page(screen: ReactNode, open: boolean) {
 /** The pane open beside the work, under the tab row, at its own 300px. */
 export const Open: Story = { render: page(<Record />, true) };
 
-/**
- * Folded away: the work takes the whole width and the switch reads "show".
- * The play presses the switch and waits for the pane to arrive.
- */
-export const Folded: Story = {
-  render: page(<Record />, false),
-  play: async ({ canvasElement }) => {
-    // state: the pane arrives only after the switch is pressed
-    const canvas = within(canvasElement);
-    // The switch renders nothing until the screen's `usePageAside` effect has
-    // claimed the pane. That is a commit past mount, so the query waits for it.
-    await userEvent.click(
-      await canvas.findByRole("button", {
-        name: en["record.panel.showDetails"],
-      }),
-    );
-    await waitFor(() =>
-      expect(canvasElement.querySelector("aside")).not.toBeNull(),
-    );
-  },
-};
-
-/** The screen offers no pane, so the switch is absent rather than present and
- *  inert — a switch for a pane that does not exist would be a control that
- *  does nothing. */
-export const Empty: Story = { render: page(<PlainRecord />, true) };
-
-function ControlledQueue() {
-  const [open, setOpen] = useState(false);
-  return (
-    <LocaleProvider>
-      <PageAsideProvider>
-        <PageAsideToggle
-          controlled={{
-            open,
-            labels: { show: "Show Worklist", hide: "Hide Worklist" },
-            onToggle: () => setOpen(!open),
-          }}
-        />
-      </PageAsideProvider>
-    </LocaleProvider>
-  );
-}
-export const WorkQueueControl: Story = {
-  render: () => <ControlledQueue />,
-};
-
-function ProtectedDetails() {
-  const details = usePageAside();
-  const [dirty, setDirty] = useState(false);
-  useUnsavedGuard(dirty, "details");
-  return (
-    <>
-      <PageAsideToggle />
-      {details.open && (
-        <InlineText
-          label="Name"
-          placeholder="Not set"
-          value="Original"
-          canEdit
-          onDirtyChange={setDirty}
-          onSave={async () => undefined}
-        />
-      )}
-    </>
-  );
-}
-export const DraftProtected: Story = {
-  render: () => (
-    <LocaleProvider initial="en">
-      <UnsavedGuard address="record" onKeep={() => undefined}>
-        {() => (
-          <PageAsideProvider open>
-            <ProtectedDetails />
-          </PageAsideProvider>
-        )}
-      </UnsavedGuard>
-    </LocaleProvider>
-  ),
-};
+/** Folded away: the work takes the whole width and the view draws no aside. */
+export const Folded: Story = { render: page(<Record />, false) };

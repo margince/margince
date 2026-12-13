@@ -29,6 +29,7 @@ import {
   nextMeetingDay,
   sourceComplete,
 } from "./brief.facts";
+import { byStart, nextMeeting, started } from "./brief.meetingorder";
 import "./brief.css";
 
 type NextMeeting = NonNullable<Worklist["next_meeting"]>;
@@ -72,6 +73,7 @@ export function SchedulePanel({
   state,
   onOpenMeeting,
   onPrepareMeeting,
+  briefOnCard,
   now,
 }: Readonly<{
   day: Worklist | undefined;
@@ -80,6 +82,8 @@ export function SchedulePanel({
   onOpenMeeting?: (id: string) => void;
   /** Has Margince write the next meeting's brief; without it there is no button. */
   onPrepareMeeting?: (id: string) => void;
+  /** The meeting whose brief the card above already offers, so this does not. */
+  briefOnCard?: string;
   /** The clock "starts in" counts from; the live minute when absent. */
   now?: number;
 }>) {
@@ -87,12 +91,7 @@ export function SchedulePanel({
   const liveNow = useNow(now === undefined ? 60_000 : 0);
   const at = now ?? liveNow;
   const meetings = byStart(rowsFrom(day, MEETING));
-  const next = meetings.find(
-    (item) =>
-      item.occurred_precision !== "day" &&
-      item.due_at !== undefined &&
-      Date.parse(item.due_at) > at,
-  );
+  const next = nextMeeting(meetings, at);
   return (
     <Panel title={t("brief.panel.schedule")} flatHead className="rail-schedule">
       <SurfaceState
@@ -113,8 +112,13 @@ export function SchedulePanel({
                 key={item.id}
                 item={item}
                 onOpenMeeting={onOpenMeeting}
-                onPrepare={item === next ? onPrepareMeeting : undefined}
+                onPrepare={
+                  item === next && item.id !== briefOnCard
+                    ? onPrepareMeeting
+                    : undefined
+                }
                 countdownFrom={item === next ? at : undefined}
+                started={started(item, at)}
               />
             ))}
             {meetings.length === 0 && (
@@ -142,18 +146,6 @@ export function withoutCalendar(day: Worklist): boolean {
 }
 
 /**
- * Today's meetings by start. A meeting known only by its day has no start, so
- * it follows the timed ones.
- */
-export function byStart(meetings: WorklistItem[]): WorklistItem[] {
-  const startOf = (item: WorklistItem) =>
-    item.occurred_precision === "day" || !item.due_at
-      ? Number.POSITIVE_INFINITY
-      : Date.parse(item.due_at);
-  return [...meetings].sort((a, b) => startOf(a) - startOf(b));
-}
-
-/**
  * One meeting on the line. The next one also says how soon it starts and,
  * where the row names whose page the brief is read on, opens that brief.
  */
@@ -162,17 +154,21 @@ function MeetingRow({
   onOpenMeeting,
   onPrepare,
   countdownFrom,
+  started,
 }: Readonly<{
   item: WorklistItem;
   onOpenMeeting?: (id: string) => void;
   onPrepare?: (id: string) => void;
   /** The clock to count down from; set only on the next meeting. */
   countdownFrom?: number;
+  /** Under way or over, so whether it was prepared no longer matters. */
+  started: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const isNext = countdownFrom !== undefined;
+  const needsPrep = !started && isUnprepared(item);
   const startsIn =
     isNext && item.due_at
       ? activityStartsIn(
@@ -196,17 +192,16 @@ function MeetingRow({
           company={item.contact?.employer}
           room={item.room ?? roomOfContact(item)}
         />
-        {(startsIn || isUnprepared(item)) && (
+        {(startsIn || needsPrep) && (
           <span className="rail-schedule-meta">
             {startsIn && <span className="t-caption">{startsIn}</span>}
-            {isUnprepared(item) && (
+            {needsPrep && (
               <Badge tone="warning">{t("worklist.needsPrep")}</Badge>
             )}
           </span>
         )}
         {onPrepare && (
           <Button
-            variant="ai"
             className="rail-schedule-prep"
             onClick={() => onPrepare(item.id)}
           >
@@ -289,13 +284,15 @@ export function CalendarNotice({
   // the reader may, so it offers no link either.
   const roster = useConnectors().data;
   const refusal = captureRefusalOf(roster);
+  // A caption that is no sentence takes the next part after a middle dot.
+  const joint = /[.!?]$/.test(sentence) ? " " : " · ";
   return (
     <>
       {sentence}
-      {refusal !== null && ` ${t(refusal)}`}
+      {refusal !== null && `${joint}${t(refusal)}`}
       {roster !== undefined && refusal === null && (
         <>
-          {" "}
+          {joint}
           <AppLink
             className="link-button"
             href={routeHash(settingsHref("connections"))}
@@ -415,10 +412,30 @@ function roomOfContact(item: WorklistItem): MeetingRoom | undefined {
 export function MeetingTitle({
   item,
   onOpenMeeting,
-}: Readonly<{ item: WorklistItem; onOpenMeeting?: (id: string) => void }>) {
+  shown,
+  unsaid,
+}: Readonly<{
+  item: WorklistItem;
+  onOpenMeeting?: (id: string) => void;
+  /** Drawn in the title's place; the title stays the control's name. */
+  shown?: string;
+  /** What the drawn face leaves out, still read after the title. */
+  unsaid?: string;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const title = itemTitle(item, t, locale);
+  const label =
+    shown === undefined ? (
+      title
+    ) : (
+      <>
+        <span className="t-caption t-num">{shown}</span>{" "}
+        <span className="sr-only">
+          {unsaid ? `${title}, ${unsaid}` : title}
+        </span>
+      </>
+    );
   // A meeting row's title opens the meeting itself; its record is a click on.
   if (item.source === MEETING && onOpenMeeting) {
     return (
@@ -428,17 +445,17 @@ export function MeetingTitle({
         className="btn-valuelabel"
         onClick={() => onOpenMeeting(item.id)}
       >
-        {title}
+        {label}
       </Button>
     );
   }
   const href = rowHref(item) ?? (item.move ? moveHref(item) : undefined);
   return href ? (
     <AppLink className="entity-link t-body" href={href}>
-      {title}
+      {label}
     </AppLink>
   ) : (
-    <span className="t-body">{title}</span>
+    <span className="t-body">{label}</span>
   );
 }
 

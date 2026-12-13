@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
 import { meetingRow, readingsDay } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { BriefScreen } from "./brief";
@@ -22,19 +23,20 @@ afterEach(() => {
 // Every number on Home says what it counts, so a reader never guesses whether
 // the cards, the Worklist or the urgent work is meant.
 describe("Home's counts", () => {
-  it("names what the Worklist switch counts", async () => {
+  it("says the Worklist's count once, beside its one door", async () => {
     const day = readingsDay({}, [
       meetingRow("m1", false),
       meetingRow("m2", true),
     ]);
     stubApi({ "GET /worklist": () => jsonResponse(day) });
     render(<BriefScreen />);
-    const toggle = await screen.findByRole("button", {
-      name: /Show Worklist\W+2 items in the Worklist/,
+    const count = en["brief.horizon.open"].replace("{total}", "2");
+    expect(await screen.findAllByText(count)).toHaveLength(1);
+    const doors = screen.getAllByRole("button", {
+      name: en["brief.queue.show"],
     });
-    expect(toggle.querySelector(".optioncount")?.getAttribute("title")).toBe(
-      "2 items in the Worklist",
-    );
+    expect(doors).toHaveLength(1);
+    expect(doors[0]?.querySelector(".optioncount")).toBeNull();
   });
 
   it("says nothing beside the head when every card of the day is drawn", () => {

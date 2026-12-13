@@ -7,8 +7,9 @@ import { describe, expect, it } from "vitest";
 import { browserZone } from "../format/timezone";
 import type { Translator } from "../i18n";
 import { translate } from "../i18n";
-import { waitingEmailRow } from "../testing/brief.fixtures";
+import { meetingRow, waitingEmailRow } from "../testing/brief.fixtures";
 import {
+  briefMeetingOf,
   itemTitle,
   KNOWN_SOURCES,
   moveHref,
@@ -692,5 +693,36 @@ describe("itemTitle — an approval row", () => {
     expect(itemTitle(approval({}), t, "en")).toBe(
       "Update record deal: name=Acme, Inc.",
     );
+  });
+});
+
+describe("briefMeetingOf", () => {
+  const briefed: WorklistItem = {
+    ...meetingRow("m-1", false),
+    with_contact: "c-1",
+    move: { action: "open_meeting_brief", activity_id: "m-1" },
+  };
+
+  it("names the meeting whose brief the row's own answer opens", () => {
+    expect(briefMeetingOf(briefed)).toBe("m-1");
+  });
+
+  it("names none where the row draws no way into the brief", () => {
+    expect(briefMeetingOf({ ...briefed, with_contact: undefined })).toBe(
+      undefined,
+    );
+    expect(briefMeetingOf(meetingRow("m-2", false))).toBe(undefined);
+  });
+
+  it("names none where the move is refused, so the day line keeps its own", () => {
+    const refused: WorklistItem = {
+      ...briefed,
+      move: {
+        action: "open_meeting_brief",
+        activity_id: "m-1",
+        blocked_reason: "read_only",
+      },
+    };
+    expect(briefMeetingOf(refused)).toBe(undefined);
   });
 });

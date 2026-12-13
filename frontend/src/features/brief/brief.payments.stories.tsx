@@ -45,9 +45,11 @@ export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };
-export const Quiet: Story = {
+// A settled ledger with nothing overdue leaves Home; a stale one keeps its zero.
+export const StaleNothingOverdue: Story = {
   render: () =>
     payments({
+      state: "stale",
       invoice_count: 0,
       company_count: 0,
       totals: [],
