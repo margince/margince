@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
 // ChatRouting hands a business account's new conversation to a reader of the
@@ -150,9 +151,9 @@ func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.Ch
 func tellChatHolder(ctx context.Context, tx pgx.Tx, reply activities.BusinessReply, holder ids.UUID) error {
 	subject := systemtext.Sentence("notice.chat_reply_assigned.subject")
 	body := systemtext.Sentence("notice.chat_reply_assigned.body")
-	target := notices.Target{Type: "activity", ID: reply.Task}
+	target := notices.Target{Type: string(datasource.EntityActivity), ID: reply.Task}
 	if !reply.Contact.IsZero() {
-		target = notices.Target{Type: "contact", ID: reply.Contact}
+		target = notices.Target{Type: string(datasource.EntityContact), ID: reply.Contact}
 	}
 	_, err := notices.NewStore(nil).CreateTx(ctx, tx, notices.NewNotice{
 		Recipient: ids.From[ids.UserKind](holder), Kind: notices.KindChatReplyAssigned,

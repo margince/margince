@@ -219,7 +219,7 @@ func TestACustomerMessageAndTheOwnersReplyFileInOneThreadOnOneContact(t *testing
 }
 
 // An away message Telegram sends for the account answers nobody, so the reply
-// task stays open until a person replies.
+// task stays open until a colleague replies.
 func TestAnAwayMessageLeavesTheReplyTaskOpen(t *testing.T) {
 	t.Parallel()
 	c := setupTelegramConnected(t)

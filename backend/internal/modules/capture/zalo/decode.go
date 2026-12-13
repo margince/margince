@@ -88,7 +88,7 @@ func Decode(body []byte) (Event, error) {
 		fillFollow(&ev, &w)
 	case strings.Contains(name, "_send_group_"):
 		// A group message has no 1:1 customer; filing it under one would send the
-		// reply to that person alone.
+		// reply to its sender alone.
 		ev.Kind = KindOther
 		ev.OAID = string(w.OAID)
 		return ev, nil

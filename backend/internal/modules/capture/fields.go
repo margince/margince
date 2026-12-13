@@ -40,7 +40,7 @@ type ActivityFields struct {
 	// downloads counts the chat message's failed downloads on the account it
 	// came through (recordChatDownloadsTx).
 	downloads *connector.ChatDownloads
-	// sentAutomatically is a chat message no person typed (senderIsMachine).
+	// sentAutomatically is a chat message no one typed (senderIsMachine).
 	sentAutomatically bool
 
 	Subject    string

@@ -91,11 +91,11 @@ func ChatConversationDueAt(policy crmcontracts.ChatConversationPolicy, received 
 	if err != nil {
 		return time.Time{}, err
 	}
-	due, err := taskDueAt(raw, received, 1)
-	if window := connector.BusinessReplyWindow(provider); err == nil && window > 0 && due.After(received.Add(window)) {
-		due = received.Add(window)
+	planEnd, err := taskDueAt(raw, received, 1)
+	if window := connector.BusinessReplyWindow(provider); err == nil && window > 0 && received.Add(window).Before(planEnd) {
+		planEnd = received.Add(window)
 	}
-	return due, err
+	return planEnd, err
 }
 
 func chatConversationCatalogEntry() CatalogEntry {
