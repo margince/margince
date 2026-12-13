@@ -14665,7 +14665,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.authError":
     "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“, gib aktuelle ein und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
   "connectors.business.authErrorPaused":
-    "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“ und gib aktuelle ein.",
+    "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“ und gib aktuelle ein. Chat-Nachrichten, die vor dem Pausieren der Erfassung fehlgeschlagen sind, lassen sich nicht mehr verarbeiten.",
   "deliveryReason.channelNotConnected":
     "Dieses Nachrichtenkonto ist nicht verbunden, daher konnte die Antwort nicht gesendet werden. Ein Admin verbindet es unter Einstellungen bei Anbindungen neu, danach sendest du die Antwort erneut.",
   "deliveryReason.channelNotReader":

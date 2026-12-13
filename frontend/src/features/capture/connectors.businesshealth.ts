@@ -233,6 +233,8 @@ function errorExplanation(
     return "connectors.tgbiz.botTokenRefused";
   if (!context.credentialsOnBot && account.lastErrorClass === "forbidden")
     return "connectors.business.permissionHelp";
+  // A refused credential outranks failed work on the wire, so the paused
+  // sentence also warns about failed work the row cannot see.
   if (!context.credentialsOnBot && account.lastErrorClass === "auth")
     return paused
       ? "connectors.business.authErrorPaused"

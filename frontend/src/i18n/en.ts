@@ -14531,7 +14531,7 @@ export const en = {
   "connectors.business.authError":
     "The provider refused the saved credentials. Choose Replace credentials and enter current ones, then Retry failed events.",
   "connectors.business.authErrorPaused":
-    "The provider refused the saved credentials. Choose Replace credentials and enter current ones.",
+    "The provider refused the saved credentials. Choose Replace credentials and enter current ones. Chat work that failed before capture was paused cannot be filed again.",
   "deliveryReason.channelNotConnected":
     "This messaging account is not connected, so the reply could not go out. An admin reconnects it in Settings under Integrations, then you send the reply again.",
   "deliveryReason.channelNotReader":

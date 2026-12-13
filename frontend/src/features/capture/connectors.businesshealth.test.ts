@@ -259,7 +259,7 @@ describe("a business account whose bot stopped", () => {
     expect(progress).not.toContain(en["connectors.business.processingError"]);
   });
 
-  it("asks a paused row with refused credentials for new ones, not a Retry it hides", () => {
+  it("asks a paused row with refused credentials for new ones and warns that its failed work stays unfiled", () => {
     const progress = businessAccountProgress(
       { status: "connected", captureEnabled: false, lastErrorClass: "auth" },
       say,

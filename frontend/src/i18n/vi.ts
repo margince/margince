@@ -14268,7 +14268,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.authError":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực, nhập thông tin hiện tại, rồi Thử lại sự kiện lỗi.",
   "connectors.business.authErrorPaused":
-    "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực và nhập thông tin hiện tại.",
+    "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực và nhập thông tin hiện tại. Không thể lưu lại các thao tác trò chuyện bị lỗi trước khi tạm dừng ghi nhận.",
   "deliveryReason.channelNotConnected":
     "Tài khoản nhắn tin này chưa được kết nối nên câu trả lời không gửi đi được. Quản trị viên kết nối lại trong Cài đặt, mục Tích hợp, rồi bạn gửi lại câu trả lời.",
   "deliveryReason.channelNotReader":
