@@ -96,7 +96,7 @@ describe("the link dialog", () => {
     expect(onApply).not.toHaveBeenCalled();
     expect(field).toHaveAttribute("aria-invalid", "true");
     expect(
-      screen.getByText(/Enter a web or email address/),
+      screen.getByText(englishCopy["richtext.linkRefused"]),
     ).toBeInTheDocument();
   });
 

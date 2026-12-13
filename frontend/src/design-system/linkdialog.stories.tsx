@@ -47,7 +47,7 @@ export const RefusedAddress: Story = {
     const field = dialog.getByLabelText(englishCopy["richtext.linkAddress"]);
     await userEvent.type(field, "javascript:alert(1)");
     await userEvent.click(dialog.getByRole("button", { name: "Apply" }));
-    await dialog.findByText(/Enter a web or email address/);
+    await dialog.findByText(englishCopy["richtext.linkRefused"]);
   },
 };
 
