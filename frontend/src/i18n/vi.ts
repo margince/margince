@@ -15207,9 +15207,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // and someone at a login screen is here to get in. What is left is the
   // provisioning fact (A97, invite-only): what to do when there is no sign-up
   // link.
-  "auth.loginSub": "Tài khoản do quản trị viên tạo. Không hỗ trợ tự đăng ký.",
-  "auth.coreGreeting": "Đây là Margince.",
-  "auth.corePurpose": "Tập trung chốt deal. Những việc còn lại, Margince lo.",
+  "auth.loginSub": "Chưa có tài khoản? Liên hệ quản trị viên.",
   "auth.coreDevelopment": "AI cho chế độ phát triển",
   "auth.coreModeDevelopment": "Chế độ phát triển ngoại tuyến",
   // The shortest label that still names the field (VOICE-RULE-1), pinned by the
@@ -15266,11 +15264,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auth.noticeOidcFailed":
     "Đăng nhập qua nhà cung cấp không thành công. Nếu bạn được mời, mở liên kết trong email mời để hoàn tất thiết lập tài khoản.",
   "auth.connectionTitle": "Không thể kết nối tới Margince",
-  "auth.connectionBody":
-    "Kiểm tra kết nối rồi thử lại. Nếu vẫn lỗi, có thể máy chủ đang khởi động lại.",
+  "auth.connectionBody": "Kiểm tra kết nối mạng rồi thử lại.",
   "auth.unavailableTitle": "Bản cài đặt chưa sẵn sàng",
-  "auth.unavailableBody":
-    "Bản cài đặt Margince này chưa sẵn sàng để đăng nhập. Quản trị viên cần hoàn tất hoặc sửa lại phần thiết lập.",
+  "auth.unavailableBody": "Quản trị viên cần hoàn tất thiết lập.",
   "forcedMfa.pageTitle": "Thiết lập đăng nhập hai bước",
   "forcedMfa.title": "Thiết lập đăng nhập hai bước",
   "forcedMfa.body":
@@ -15419,13 +15415,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // en dash anywhere in user-facing copy, and a lowercase opening mid-surface
   // reads as a fragment rather than as a sentence. Same for auth.resetSub.
   "auth.forgotSub":
-    "Nhập địa chỉ email. Nếu địa chỉ này có tài khoản, liên kết đặt lại sẽ được gửi tới đó.",
+    "Nếu email đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu.",
   "auth.sendResetLink": "Gửi liên kết đặt lại",
   "auth.forgotSentTitle": "Kiểm tra hộp thư",
   "auth.forgotSentBody":
     "Nếu địa chỉ đó có tài khoản, liên kết đặt lại đã được gửi. Liên kết sẽ hết hạn sau 1 giờ.",
   "auth.resetTitle": "Chọn mật khẩu mới",
-  "auth.resetSub": "Nhập mật khẩu mới.",
   "auth.newPassword": "Mật khẩu mới",
   "auth.setNewPassword": "Đặt mật khẩu mới",
   "auth.resetFailed":
@@ -18551,7 +18546,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Khi ai đó bạn đã mời đăng nhập bằng Microsoft, họ nhận vai trò được ánh xạ với một nhóm họ thuộc về trong thư mục công ty bạn. Google không gửi nhóm, nên với Google, ánh xạ chỉ có tác dụng khi phần tra cứu nhóm Google bên dưới đã được kết nối. Không ai vào được nếu chưa được mời.",
   "groupRoles.grantOnlyTitle": "Nhóm chỉ thêm vai trò, không bao giờ gỡ",
   "groupRoles.grantOnly":
-    "Đưa ai đó ra khỏi một nhóm thư mục không thu hồi vai trò ở đây. Hãy đổi vai trò trong mục của họ ở Thành viên.",
+    "Gỡ thành viên khỏi nhóm thư mục không thu hồi vai trò ở đây. Hãy đổi trong mục Thành viên.",
   "groupRoles.adminGrant":
     "Nhóm được ánh xạ vào Admin sẽ biến mọi thành viên được mời trong nhóm thành quản trị viên ở lần đăng nhập tiếp theo.",
   "groupRoles.group": "Nhóm thư mục",
@@ -19188,8 +19183,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.key": "Khóa API",
   "firstRun.ai.keyHint": "Lưu trong kho khóa và không bao giờ hiện lại.",
   "firstRun.ai.chatModel": "Mô hình",
-  "firstRun.ai.modelHint":
-    "Mô hình nào nhà cung cấp phục vụ cũng dùng được. Các bài kiểm tra đã chấm bộ mô hình ở trên, không phải một mô hình cho mọi tầng.",
   "firstRun.ai.setupTitle.anthropic_cloud": "Anthropic Claude",
   "firstRun.ai.setupTitle.openrouter_gemma4":
     "Gemma 4 bạn có thể tự chạy, qua OpenRouter",
@@ -19204,8 +19197,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.setupTitle.openrouter_deepseek":
     "Mô hình DeepSeek, qua OpenRouter",
   "firstRun.ai.setup": "Mô hình: {setup}",
-  "firstRun.ai.setupHint":
-    "Bộ mô hình mà các bài kiểm tra đã chấm cho nhà cung cấp này, mỗi tầng một mô hình. Bạn có thể đổi bất kỳ mô hình nào sau này trong Cài đặt, mục AI.",
   "firstRun.ai.oneModel": "Dùng một mô hình cho mọi tầng",
   "aiCert.ready": "Sẵn sàng",
   "aiCert.withCare": "Dùng được nhưng cần kiểm tra",
@@ -23930,8 +23921,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.rankedUnavailable":
     "Không thể đọc danh sách mô hình trực tiếp của OpenRouter, nên đây là các mô hình trong bảng giá.",
   "firstRun.ignite.title": "Đã kết nối mô hình",
-  "firstRun.ignite.sub":
-    "Khóa đã lưu và mô hình đã phản hồi. Các thay đổi như sau.",
   "firstRun.ignite.sealed": "Đã lưu trong kho khóa · {vendor}",
   "firstRun.ignite.reaching": "Đang gọi mô hình…",
   "firstRun.ignite.canNow": "Giờ có thể",
@@ -23948,7 +23937,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "firstRun.google.eyebrow": "Đã kết nối mô hình · chưa kết nối thư",
   "firstRun.platform.title": "Công ty của bạn đang dùng nền tảng nào?",
   "firstRun.platform.sub":
-    "Câu trả lời này quyết định cách thư đến Margince và cách mọi người đăng nhập. Có thể đổi sau trong Cài đặt.",
+    "Lựa chọn này ảnh hưởng đến cách nhận thư và đăng nhập của mọi người. Bạn có thể đổi sau trong Cài đặt.",
   "firstRun.platform.legend": "Nền tảng công ty đang dùng",
   "firstRun.platform.google": "Google Workspace",
   "firstRun.platform.googleWhat":

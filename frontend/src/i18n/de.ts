@@ -15631,10 +15631,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // im Deutschen eine Stelle oder eine Tätigkeit, keine Contact — der Rest des
   // Katalogs sagt durchgehend "Admin-Contact". Und der zweite Satz nennt das Verb
   // statt des Nominalstils ("Eine Selbstregistrierung gibt es nicht").
-  "auth.loginSub":
-    "Nutzerkonten werden von einem Admin erstellt. Eine Selbstregistrierung ist nicht möglich.",
-  "auth.coreGreeting": "Das ist Margince.",
-  "auth.corePurpose": "Es übernimmt die Arbeit rund um deine Arbeit.",
+  "auth.loginSub": "Noch kein Konto? Frage deinen Admin.",
   // "auch ohne", nicht "weiterhin": "weiterhin" ist zeitlich und liest sich neben
   // dem Hinweis "KI nicht konfiguriert" wie "noch, aber nicht mehr lange".
   "auth.coreDevelopment": "Entwicklungs-KI",
@@ -15681,10 +15678,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Anmeldung über den Anbieter wurde nicht abgeschlossen. Wenn du eingeladen wurdest, öffne den Link in der Einladungs-E-Mail, um die Einrichtung deines Nutzerkontos abzuschließen.",
   "auth.connectionTitle": "Margince war nicht erreichbar",
   "auth.connectionBody":
-    "Prüfe die Verbindung und versuche es erneut. Wenn das Problem bestehen bleibt, wird der Server möglicherweise gerade neu gestartet.",
+    "Prüfe deine Internetverbindung und versuche es erneut.",
   "auth.unavailableTitle": "Installation nicht bereit",
-  "auth.unavailableBody":
-    "Diese Margince-Installation ist nicht für die Anmeldung bereit. Ein Admin muss die Einrichtung abschließen oder reparieren.",
+  "auth.unavailableBody": "Ein Admin muss die Einrichtung abschließen.",
   "forcedMfa.pageTitle": "Zweistufige Anmeldung einrichten",
   "forcedMfa.title": "Zweistufige Anmeldung einrichten",
   "forcedMfa.body":
@@ -15845,13 +15841,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // E-Mail — die E-Mail ist die Nachricht. Was unterwegs ist, ist ebenfalls die
   // Nachricht, nicht der Link. Die Existenz des Kontos bleibt offen.
   "auth.forgotSub":
-    "Gib deine E-Mail-Adresse ein. Wenn es dazu ein Nutzerkonto gibt, wird ein Link zum Zurücksetzen an diese Adresse gesendet.",
+    "Ist die Adresse registriert, erhältst du einen Link zum Zurücksetzen des Passworts.",
   "auth.sendResetLink": "Link zum Zurücksetzen senden",
   "auth.forgotSentTitle": "Prüfe dein Postfach",
   "auth.forgotSentBody":
     "Wenn es zu dieser Adresse ein Nutzerkonto gibt, wurde ein Link zum Zurücksetzen gesendet. Der Link läuft nach 1 Stunde ab.",
   "auth.resetTitle": "Neues Passwort wählen",
-  "auth.resetSub": "Gib ein neues Passwort ein.",
   "auth.newPassword": "Neues Passwort",
   "auth.setNewPassword": "Neues Passwort festlegen",
   // "bereits verwendet", nicht "verbraucht": ein Link wird verwendet, nicht
@@ -19083,7 +19078,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Vergibt bei der Anmeldung über Microsoft eine Rolle an jedes eingeladene Mitglied einer IdP-Gruppe. Die Gruppe muss genau so geschrieben sein wie im groups-Anspruch des ID-Tokens. Google sendet keine Gruppen: Für Google wirkt die Zuordnung erst, wenn die Google-Gruppenabfrage unten verbunden ist. Ein Nutzerkonto entsteht dabei nicht: Eine nicht eingeladene E-Mail-Adresse wird abgewiesen, mit oder ohne Gruppen.",
   "groupRoles.grantOnlyTitle": "Nur Vergabe: Das Verzeichnis entzieht nie",
   "groupRoles.grantOnly":
-    "Jede Anmeldung vergibt die zugeordneten Rollen und entfernt keine. Wer aus einer IdP-Gruppe entfernt wird, verliert die Rolle hier nicht: Der Entzug bleibt eine bewusste Admin-Entscheidung am Nutzerkonto des Mitglieds.",
+    "Wer aus einer Verzeichnisgruppe entfernt wird, behält die Rolle hier. Entziehe sie unter „Mitglieder“.",
   "groupRoles.adminGrant":
     "Eine Gruppe mit der Rolle Admin macht jedes eingeladene Mitglied bei der nächsten Anmeldung zum Admin.",
   "groupRoles.group": "Verzeichnisgruppe",
@@ -19731,8 +19726,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.keyHint":
     "Wird im Schlüsseltresor gespeichert und nie wieder angezeigt.",
   "firstRun.ai.chatModel": "Modell",
-  "firstRun.ai.modelHint":
-    "Jedes Modell, das der Anbieter bereitstellt, funktioniert. Die Tests haben die Zusammenstellung oben bewertet, nicht ein Modell für jede Stufe.",
   "firstRun.ai.setupTitle.anthropic_cloud": "Anthropic Claude",
   "firstRun.ai.setupTitle.openrouter_gemma4":
     "Gemma 4 zum Selbstbetrieb, über OpenRouter",
@@ -19747,8 +19740,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.setupTitle.openrouter_deepseek":
     "DeepSeek-Modelle, über OpenRouter",
   "firstRun.ai.setup": "Modelle: {setup}",
-  "firstRun.ai.setupHint":
-    "Die Zusammenstellung, die die Tests für diesen Anbieter bewertet haben, ein Modell pro Stufe. Du kannst jedes davon später in den Einstellungen unter KI ändern.",
   "firstRun.ai.oneModel": "Stattdessen ein Modell für jede Stufe verwenden",
   "aiCert.ready": "Bereit",
   "aiCert.withCare": "Mit Vorsicht nutzbar",
@@ -24572,8 +24563,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.rankedUnavailable":
     "Angezeigt werden die Modelle aus der Preisliste, da die aktuelle Modellliste von OpenRouter nicht gelesen werden konnte.",
   "firstRun.ignite.title": "Modell verbunden",
-  "firstRun.ignite.sub":
-    "Der Schlüssel ist gespeichert und das Modell hat geantwortet. Das ändert sich dadurch.",
   "firstRun.ignite.sealed": "Im Tresor gespeichert · {vendor}",
   "firstRun.ignite.reaching": "Modell wird kontaktiert…",
   "firstRun.ignite.canNow": "Kann jetzt",
@@ -24590,7 +24579,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "firstRun.google.eyebrow": "Modell verbunden · E-Mail nicht verbunden",
   "firstRun.platform.title": "Mit welcher Plattform arbeitet dein Unternehmen?",
   "firstRun.platform.sub":
-    "Diese Antwort entscheidet, wie E-Mails zu Margince gelangen und wie sich Nutzende anmelden. Die Antwort lässt sich später in den Einstellungen ändern.",
+    "Das betrifft den E-Mail-Empfang und die Anmeldung für alle. Du kannst die Auswahl später in den Einstellungen ändern.",
   "firstRun.platform.legend": "Plattform, mit der dieses Unternehmen arbeitet",
   "firstRun.platform.google": "Google Workspace",
   "firstRun.platform.googleWhat":

@@ -42,7 +42,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // A colleague, a user, an admin, an operator: somebody with a seat here.
     "analytics.outcomesOwnLensOnly",
     "firstRun.microsoft.tenantHint",
-    "firstRun.platform.sub",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",
     "ob.digest.referenceNote",
@@ -297,6 +296,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "privacy.answerRemoved",
   ],
   vi: [
+    // Everyone in the installation is meant, which is a count of human beings.
+    "firstRun.platform.sub",
     // The sender of a web form is a human being who ticks the consent box.
     "webForms.field.consentWordingHint",
     // Mail recipients and colleagues name human roles, not record types.
@@ -577,7 +578,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "deepread.sub",
     "extUnits.workspace.sub",
     "firstRun.microsoft.tenantHint",
-    "firstRun.platform.sub",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",
     "ob.conv.team.title",

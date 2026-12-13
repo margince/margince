@@ -15497,8 +15497,7 @@ export const en = {
   // and someone at a login screen is here to get in. What is left is the
   // provisioning fact (A97, invite-only): what to do when there is no sign-up
   // link.
-  "auth.loginSub":
-    "Accounts are created by an administrator. Self-signup is not available.",
+  "auth.loginSub": "Need an account? Contact your admin.",
   // Five lines, one voice, and the ORDER is load-bearing: greeting, what the
   // system is for, what it does, the one promise, then the handover to the form.
   // They read as a paragraph somebody is saying, so reordering them breaks a
@@ -15509,8 +15508,6 @@ export const en = {
   // depended on. Both of those bounds are lifted here on purpose: the greeting
   // is the first thing said, and the last line exists to point at the form in
   // the other half of the screen.
-  "auth.coreGreeting": "This is Margince.",
-  "auth.corePurpose": "It takes care of the work around your work.",
   "auth.coreDevelopment": "Development AI",
   "auth.coreModeDevelopment": "Offline development mode",
   // The shortest label that still names the field (VOICE-RULE-1), pinned by the
@@ -15572,11 +15569,9 @@ export const en = {
   "auth.noticeOidcFailed":
     "Sign-in with the provider did not complete. If you were invited, open the link in the invitation email to complete account setup.",
   "auth.connectionTitle": "Margince could not be reached",
-  "auth.connectionBody":
-    "Check the connection and retry. If the problem continues, the server may be restarting.",
+  "auth.connectionBody": "Check your connection and try again.",
   "auth.unavailableTitle": "Installation not ready",
-  "auth.unavailableBody":
-    "This Margince installation is not ready for sign-in. An administrator must complete or repair the setup.",
+  "auth.unavailableBody": "An administrator needs to finish setup.",
   // The first-run claim (ADR-0105). An installation with no configured admin
   // waits to be claimed; this is the only screen that creates an account
   // without one, so it names what it is creating.
@@ -15736,13 +15731,12 @@ export const en = {
   // en dash anywhere in user-facing copy, and a lowercase opening mid-surface
   // reads as a fragment rather than as a sentence. Same for auth.resetSub.
   "auth.forgotSub":
-    "Enter your email address. If it has an account, a reset link is sent to it.",
+    "If this email is registered, you will receive a reset link.",
   "auth.sendResetLink": "Send reset link",
   "auth.forgotSentTitle": "Check your email",
   "auth.forgotSentBody":
     "If that address has an account, a reset link has been sent. It expires in 1 hour.",
   "auth.resetTitle": "Choose new password",
-  "auth.resetSub": "Enter a new password.",
   "auth.newPassword": "New password",
   "auth.setNewPassword": "Set new password",
   "auth.resetFailed": "This reset link is invalid, already used or expired.",
@@ -18853,7 +18847,7 @@ export const en = {
     "When someone you invited signs in with Microsoft, they get the role mapped to a group they belong to in your company directory. Google does not send groups, so for Google the map works once the Google group lookup below is connected. Nobody gets in without an invitation.",
   "groupRoles.grantOnlyTitle": "Groups only ever add a role",
   "groupRoles.grantOnly":
-    "Taking someone out of a directory group does not take the role away here. Change it on their entry in Members.",
+    "Removing someone from a directory group does not revoke the role here. Change it in Members.",
   "groupRoles.adminGrant":
     "A group mapped to Admin makes every invited member of it an admin at their next sign-in.",
   "groupRoles.group": "Directory group",
@@ -19480,8 +19474,6 @@ export const en = {
   "firstRun.ai.key": "API key",
   "firstRun.ai.keyHint": "Stored in the key vault and never shown again.",
   "firstRun.ai.chatModel": "Model",
-  "firstRun.ai.modelHint":
-    "Any model the provider serves works. The tests graded the setup above, not one model on every tier.",
   "firstRun.ai.setupTitle.anthropic_cloud": "Anthropic Claude",
   "firstRun.ai.setupTitle.openrouter_gemma4":
     "Gemma 4 you could run yourself, through OpenRouter",
@@ -19497,8 +19489,6 @@ export const en = {
   "firstRun.ai.setupTitle.openrouter_deepseek":
     "DeepSeek models, through OpenRouter",
   "firstRun.ai.setup": "Models: {setup}",
-  "firstRun.ai.setupHint":
-    "The setup the tests graded for this provider, one model for each tier. You can change any of them later in Settings under AI.",
   "firstRun.ai.oneModel": "Use one model for every tier instead",
   "aiCert.ready": "Ready",
   "aiCert.withCare": "Usable with care",
@@ -24166,7 +24156,7 @@ export const en = {
   "firstRun.google.eyebrow": "Model connected · mail not connected",
   "firstRun.platform.title": "What does your company run on?",
   "firstRun.platform.sub":
-    "This answer decides how mail reaches Margince and how people sign in. It can be changed later under Settings.",
+    "Affects mail delivery and sign-in for everyone. You can change this later in Settings.",
   "firstRun.platform.legend": "Platform this company runs on",
   "firstRun.platform.google": "Google Workspace",
   "firstRun.platform.googleWhat":
@@ -24335,8 +24325,6 @@ export const en = {
     "The price for {model} used for {lane} is removed and cost estimates for past calls of that model become unpriced.",
   "aiRates.remove.confirm": "Remove",
   "firstRun.ignite.title": "Model connected",
-  "firstRun.ignite.sub":
-    "The key is stored and the model responded. This is what changes.",
   "firstRun.ignite.sealed": "Stored in the vault · {vendor}",
   "firstRun.ignite.reaching": "Contacting the model…",
   "firstRun.ignite.canNow": "Can now",

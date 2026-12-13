@@ -608,7 +608,7 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
         await expect(
           page.getByRole("heading", {
             level: 1,
-            name: "Das ist Margince.",
+            name: "Bei Margince anmelden",
           }),
         ).toBeVisible();
         const overflow = await page.evaluate(
@@ -647,33 +647,16 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
         expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
       });
 
-      // The region shows all of itself: not one of its rows may be dropped or
-      // clipped to fit (ADR-0076 Decision 6, and two earlier implementations
-      // dropped rows with `display: none`). Presence AND rendered height,
-      // because a node that is CSS-visible inside a container hiding its
-      // overflow still passes `toBeVisible` while measuring nothing — which is
-      // exactly how the copy came to be cut off at a narrow width once already.
-      //
-      // Named ROW BY ROW rather than counted: the copy is one paragraph in one
-      // voice, so a row missing from the middle of it is a sentence the system
-      // stopped saying, and a count would pass on any two elements.
-      //
-      // Two rows, since the surface stopped making claims about itself: the
-      // greeting and the one line about what the product is for. The kicker,
-      // the send promise and the handover line were removed with the AI
-      // posture readout they belonged to.
-      const identityRows = [".auth-statement", ".auth-purpose"];
-
+      // The region shows all of itself: the Core is not dropped or clipped to
+      // fit (ADR-0076 Decision 6). Presence AND rendered height, because a node
+      // that is CSS-visible inside a container hiding its overflow still passes
+      // `toBeVisible` while measuring nothing.
       test("shows the identity region whole", async ({ page }) => {
         await page.goto("/");
-        await expect(page.locator(".auth-identity")).toBeVisible();
-        for (const row of identityRows) {
-          const line = page.locator(row);
-          await expect(line).toHaveCount(1);
-          await expect(line).toBeVisible();
-          const box = await line.boundingBox();
-          expect(box?.height ?? 0).toBeGreaterThan(0);
-        }
+        const region = page.locator(".auth-identity-col");
+        await expect(region).toBeVisible();
+        const box = await region.boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThan(0);
         // The class, not the tag: `RaillessFrame` already wraps every
         // rail-less screen in a `<main>`, so the task region is a `<div>` —
         // a second `<main>` here would be an invalid, duplicate landmark.
@@ -695,13 +678,13 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: "Das ist Margince.",
+          name: "Bei Margince anmelden",
         }),
       ).toBeAttached();
       // The class, not the tag: see the note beside the other `.auth-task`
       // locator above — one `<main>` per screen, and it belongs to the frame.
       const task = page.locator(".auth-task");
-      const identity = page.locator(".auth-identity");
+      const identity = page.locator(".auth-identity-col");
       await expect(task).toBeVisible();
       await expect(identity).toBeVisible();
       const taskBox = await task.boundingBox();
@@ -709,7 +692,7 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
       expect(identityBox?.y ?? 0).toBeLessThan(taskBox?.y ?? 0);
       const order = await page.evaluate(() => {
         const first = document.querySelector(".auth-task");
-        const second = document.querySelector(".auth-identity");
+        const second = document.querySelector(".auth-identity-col");
         return first && second
           ? (first.compareDocumentPosition(second) &
               Node.DOCUMENT_POSITION_FOLLOWING) !==
@@ -720,28 +703,17 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
     });
   }
 
-  // §12: one h1, and it is the GREETING. What this surface is ABOUT is the
-  // system introducing itself; whichever of the four outcomes the frame is
-  // carrying is a section under that name, so the sign-in card's own title is an
-  // h2 — and `.sr-only`, because the greeting next to it has already said what
-  // the page is. Both halves are asserted: a view that promotes its card back to
-  // h1 leaves two, and one that drops the card's title leaves the form unnamed.
-  //
-  // The accessible NAME, not the text: the greeting is typed, so two of its
-  // three layers are `aria-hidden` copies — one holding the final height open,
-  // one carrying the partial string — and `textContent` would read all three.
-  test("has exactly one h1, and it is the greeting", { tag: "@smoke" }, async ({
-    page,
-  }) => {
+  // §12: one h1, and it is the form's own title. The identity region holds no
+  // words, so whichever of the four outcomes the frame is carrying names the
+  // page itself.
+  test("has exactly one h1, and it is the form title", {
+    tag: "@smoke",
+  }, async ({ page }) => {
     await page.goto("/");
-    const headings = page.getByRole("heading", { level: 1 });
-    await expect(headings).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Das ist Margince." }),
-    ).toBeAttached();
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Bei Margince anmelden" }),
-    ).toBeAttached();
+      page.getByRole("heading", { level: 1, name: "Bei Margince anmelden" }),
+    ).toBeVisible();
   });
 
   // §19: no control whose flow does not exist — and the reason this passes has
@@ -814,7 +786,7 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
     // The rail-less surface has no shell to check for; its own h1 is the proof
     // the screen rendered, and the block above already asserts that.
     await expect(
-      page.getByRole("heading", { level: 1, name: "Das ist Margince." }),
+      page.getByRole("heading", { level: 1, name: "Bei Margince anmelden" }),
     ).toBeVisible();
     await settleAnimations(page);
     await expectNoAaViolations(page, "login");

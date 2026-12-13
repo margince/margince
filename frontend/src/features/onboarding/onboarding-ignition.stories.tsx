@@ -49,7 +49,7 @@ function Scene() {
         title={ignited ? "Model connected" : "Choose a model provider"}
         sub={
           ignited
-            ? "The key is stored and the model responded. This is what changes."
+            ? undefined
             : "Margince provides no inference of its own, so it works through your vendor account."
         }
       >

@@ -374,7 +374,7 @@ export function AiStep({
           {oneModel && (
             <Field
               label={t("firstRun.ai.chatModel")}
-              hint={`${t("firstRun.ai.modelHint")} ${chatListNote(t, vendor.data)}`.trim()}
+              hint={chatListNote(t, vendor.data) || undefined}
             >
               {(control) => (
                 <ComboBox
@@ -462,7 +462,6 @@ function SetupTiers({
       label={t("firstRun.ai.setup", {
         setup: t(MODEL_SETUP_TITLES[preset.setup]),
       })}
-      hint={t("firstRun.ai.setupHint")}
     >
       {() => (
         <FactList
