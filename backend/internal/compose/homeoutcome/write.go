@@ -125,7 +125,11 @@ func (r *outcomeRun) changeItem(ctx context.Context) error {
 		return nil
 	}
 	if r.lead != nil {
-		lead, err := r.o.contacts.DisqualifyLead(ctx, ids.From[ids.LeadKind](ids.UUID(r.lead.Id)), contacts.DisqualifyLeadInput{Note: &r.in.text})
+		in := contacts.DisqualifyLeadInput{ReasonID: r.in.reasonID}
+		if r.in.text != "" {
+			in.Note = &r.in.text
+		}
+		lead, err := r.o.contacts.DisqualifyLead(ctx, ids.From[ids.LeadKind](ids.UUID(r.lead.Id)), in)
 		if err != nil {
 			return err
 		}

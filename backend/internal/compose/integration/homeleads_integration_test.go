@@ -82,11 +82,34 @@ func (w *leadWorld) lead(name string, owner *ids.UUID, minutesAgo, score int) id
 
 func (w *leadWorld) mail(lead ids.UUID, direction string) {
 	w.t.Helper()
-	if _, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
-		Kind: "email", Subject: new("Enquiry"), Direction: &direction,
-		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: lead}},
-	}); err != nil {
+	w.mailWith(lead, direction, w.emailOf(lead), nil, nil)
+}
+
+func (w *leadWorld) emailOf(lead ids.UUID) string {
+	w.t.Helper()
+	var email string
+	if err := w.owner.QueryRow(context.Background(), `SELECT email FROM lead WHERE id = $1`, lead).Scan(&email); err != nil {
 		w.t.Fatal(err)
+	}
+	return email
+}
+
+// mailWith logs one email on the lead with its counterparty, at an instant when
+// given, and with participants (role to address) when given.
+func (w *leadWorld) mailWith(lead ids.UUID, direction, counterparty string, at *time.Time, parties map[string]string) {
+	w.t.Helper()
+	act, _, err := w.e.Activities.LogActivity(w.e.Admin(), activities.LogActivityInput{
+		Kind: "email", Subject: new("Enquiry"), Direction: &direction, OccurredAt: at, CounterpartyEmail: counterparty,
+		Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: lead}},
+	})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	for role, address := range parties {
+		if _, err := w.owner.Exec(context.Background(),
+			`INSERT INTO activity_participant (activity_id, address, role) VALUES ($1, $2, $3)`, act.Id, address, role); err != nil {
+			w.t.Fatal(err)
+		}
 	}
 }
 
@@ -248,4 +271,68 @@ func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	}
 	// The deal row shows no contact here, so the lead is not "under the deal".
 	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Stakeholder lead")
+}
+
+// repliedLead is a lead that wrote in three hours ago and has its first reply stamped.
+func (w *leadWorld) repliedLead(name string) ids.UUID {
+	w.t.Helper()
+	id := w.lead(name, &w.e.Rep1, 300, 50)
+	if _, err := w.owner.Exec(context.Background(),
+		`UPDATE activity SET occurred_at = $2 WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id = $1)`, id, w.now.Add(-3*time.Hour)); err != nil {
+		w.t.Fatal(err)
+	}
+	w.answer(id)
+	return id
+}
+
+func (w *leadWorld) waitingNames() []string {
+	w.t.Helper()
+	var names []string
+	if waiting := w.home(w.seller(w.e.Rep1)).Leads.Waiting; waiting != nil {
+		for _, lead := range *waiting {
+			names = append(names, lead.Name)
+		}
+	}
+	return names
+}
+
+func TestHomeLeadsShowAReplySentTodayAsWaitingAndNotAsARow(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	id := w.repliedLead("Replied to")
+	sent := w.now.Add(-time.Hour)
+	w.mailWith(id, "outbound", w.emailOf(id), &sent, nil)
+	out := w.home(w.seller(w.e.Rep1))
+	sameNames(t, leadNames(out.Leads.Rows))
+	sameNames(t, w.waitingNames(), "Replied to")
+	if out.Leads.Folded != nil {
+		t.Errorf("folded = %+v, want nothing: a lead is waiting or folded, never both", out.Leads.Folded)
+	}
+	if got := out.Counts.LeadsNeedYou; got != 0 {
+		t.Errorf("leads_need_you = %d, want 0", got)
+	}
+}
+
+func TestHomeLeadsDoNotCountAMailTheLeadOnlyWasCopiedOnOrThatWentToSomeoneElse(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	sent := w.now.Add(-time.Hour)
+	other := "someone@else.test"
+
+	copied := w.repliedLead("Copied")
+	w.mailWith(copied, "outbound", "", &sent, map[string]string{"to": other, "cc": w.emailOf(copied)})
+	wrongRecipient := w.repliedLead("Wrong recipient")
+	w.mailWith(wrongRecipient, "outbound", other, &sent, nil)
+	// The inbound mail is from a colleague of the lead. The lead has not written in,
+	// so the reply to it does not make the lead wait.
+	wrongSender := w.lead("Wrong sender", &w.e.Rep1, 300, 50)
+	if _, err := w.owner.Exec(context.Background(),
+		`UPDATE activity SET counterparty_email = $2, occurred_at = $3 WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id = $1)`,
+		wrongSender, other, w.now.Add(-3*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	w.answer(wrongSender)
+	w.mailWith(wrongSender, "outbound", w.emailOf(wrongSender), &sent, nil)
+
+	sameNames(t, w.waitingNames())
 }

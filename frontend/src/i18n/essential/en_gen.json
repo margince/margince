@@ -4655,6 +4655,7 @@
   "home.lead.takenBy": "{name} took this lead first.",
   "home.lead.takenByColleague": "A colleague took this lead first.",
   "home.lead.takeFailed": "The lead could not be taken. Try again.",
+  "home.lead.replySent": "Reply sent, waiting for an answer",
   "home.deals.title": "Deals",
   "home.deals.meta_one": "{count} open deal · {total}",
   "home.deals.meta_other": "{count} open deals · {total}",

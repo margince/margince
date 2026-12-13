@@ -94,6 +94,8 @@ type callOutcomeInput struct {
 	contactID *ids.UUID
 	windowEnd *time.Time
 	confirmed bool
+	openDeal  bool
+	reasonID  *ids.UUID
 }
 
 func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeInput {
@@ -101,12 +103,16 @@ func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeI
 		outcome: body.Outcome, item: body.Item, at: body.At, windowEnd: body.BuyerWindowEndsAt,
 		hasTime:   body.AtHasTime != nil && *body.AtHasTime,
 		confirmed: body.Confirmed != nil && *body.Confirmed,
+		openDeal:  body.OpenDeal != nil && *body.OpenDeal,
 	}
 	if body.Text != nil {
 		in.text = *body.Text
 	}
 	if body.TaskId != nil {
 		in.taskID = new(ids.UUID(*body.TaskId))
+	}
+	if body.ReasonId != nil {
+		in.reasonID = new(ids.UUID(*body.ReasonId))
 	}
 	if body.ContactId != nil {
 		in.contactID = new(ids.UUID(*body.ContactId))
@@ -142,8 +148,11 @@ func (o Service) Record(ctx context.Context, in callOutcomeInput) (crmcontracts.
 // admitOutcomeShape refuses a request that lacks what its outcome needs.
 func admitOutcomeShape(in callOutcomeInput) error {
 	switch in.outcome {
-	case crmcontracts.RecordCallOutcomeRequestOutcomeNoAnswer, crmcontracts.RecordCallOutcomeRequestOutcomeVoicemail,
-		crmcontracts.RecordCallOutcomeRequestOutcomeNotInterested:
+	case crmcontracts.RecordCallOutcomeRequestOutcomeNoAnswer, crmcontracts.RecordCallOutcomeRequestOutcomeVoicemail:
+	case crmcontracts.RecordCallOutcomeRequestOutcomeNotInterested:
+		if in.item.Kind == crmcontracts.CallOutcomeItemKindLead && in.reasonID == nil {
+			return httperr.Validation("reason_id", "required", "choose why the lead is closed")
+		}
 	case crmcontracts.RecordCallOutcomeRequestOutcomeCallBackLater, crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked:
 		if in.at == nil {
 			return httperr.Validation("at", "invalid_time", "enter the time that was agreed")
@@ -164,6 +173,9 @@ func admitOutcomeShape(in callOutcomeInput) error {
 	}
 	if in.item.Kind != crmcontracts.CallOutcomeItemKindDeal && in.item.Kind != crmcontracts.CallOutcomeItemKindLead {
 		return httperr.Validation("item.kind", "invalid", "the item is a deal or a lead")
+	}
+	if in.openDeal && (in.outcome != crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked || in.item.Kind != crmcontracts.CallOutcomeItemKindLead) {
+		return httperr.Validation("open_deal", "invalid", "only a booked meeting on a lead can open a deal")
 	}
 	return nil
 }

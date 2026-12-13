@@ -167,3 +167,31 @@ it("folds the leads that owe nothing today into one line", async () => {
       .length,
   ).toBeGreaterThan(0);
 });
+
+it("shows a lead that was answered today as waiting for an answer, not as a row", async () => {
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse({
+        ...withLeads(homeDeals(), [leadRow("a", { name: "Open Lead" })]),
+        leads: {
+          rows: [leadRow("a", { name: "Open Lead" })],
+          waiting: [
+            {
+              id: "w",
+              name: "Answered Lead",
+              company: "Acme",
+              replied_at: minutesFromNow(-30),
+            },
+          ],
+        },
+      }),
+  });
+  render(<BriefScreen />);
+  const waiting = await screen.findByText(
+    new RegExp(en["home.lead.replySent"]),
+  );
+  expect(waiting.closest("li")?.textContent).toContain("Answered Lead, Acme");
+  expect(
+    screen.queryByRole("button", { name: /Reply: Answered Lead/ }),
+  ).toBeNull();
+});

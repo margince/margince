@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/calloutcome"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -84,13 +85,33 @@ func (r *outcomeRun) changeAndLog(ctx context.Context) error {
 		if err := r.changeItem(ctx); err != nil {
 			return err
 		}
-		return r.logCall(ctx)
+		if err := r.meetReplyDeadline(ctx); err != nil {
+			return err
+		}
+		if err := r.logCall(ctx); err != nil {
+			return err
+		}
+		return r.openDeal(ctx)
 	}
 	r.receipt.LeadVersionAfter = leadVersion(*r.lead) + leadCloseVersionSteps
+	// Closing a lead stamps its first reply when it has none.
+	r.receipt.StampedFirstResponse = r.lead.FirstResponseAt == nil
 	if err := r.logCall(ctx); err != nil {
 		return err
 	}
 	return r.changeItem(ctx)
+}
+
+// meetReplyDeadline stamps the lead's first reply when the call answered it.
+// The next row Home draws is then right, and no event has to catch up. The
+// first-response subscriber writes the same stamp and finds it set.
+func (r *outcomeRun) meetReplyDeadline(ctx context.Context) error {
+	if r.lead == nil || !contacts.CallMeetsFirstReply(r.plan.callOutcome) {
+		return nil
+	}
+	set, err := r.o.contacts.RecordLeadFirstResponse(ctx, ids.From[ids.LeadKind](ids.UUID(r.lead.Id)), r.now)
+	r.receipt.StampedFirstResponse = set
+	return err
 }
 
 func (r *outcomeRun) loadItem(ctx context.Context) error {

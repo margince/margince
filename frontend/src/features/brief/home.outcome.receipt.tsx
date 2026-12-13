@@ -15,6 +15,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { useUndoCallOutcome } from "./home.outcome.hooks";
 import { OUTCOME_WORD } from "./home.outcome.words";
 import { type LoggedOutcome, useLoggedOutcomes } from "./home.outcomelog";
+import { leadHref } from "./homeleadrow";
 
 /** The proposal to close a deal as lost, which nothing writes until it is confirmed. */
 export function CloseAsk({
@@ -100,27 +101,36 @@ export function OutcomeReceipt({
   const toast = useToast();
   const undo = useUndoCallOutcome();
   const outcome = t(labelFor(OUTCOME_WORD, entry.outcome));
-  const name = entry.deal_name;
+  const name = entry.item_name;
   return (
     <div className="home-outcome-receipt">
       <p>
         {t("home.outcome.loggedLine", { outcome, name })}
         {full && <Extras entry={entry} />}
       </p>
-      <Button
-        variant="link"
-        className="home-outcome-tap"
-        pending={undo.isPending}
-        aria-label={t("home.outcome.undoFor", { outcome, name })}
-        onClick={() =>
-          undo.mutate(entry.call_id, {
-            onError: () =>
-              toast.show(t("home.outcome.undoFailed"), { tone: "danger" }),
-          })
-        }
-      >
-        {t("home.outcome.undo")}
-      </Button>
+      {entry.opened_deal_id ? (
+        <AppLink
+          className="home-outcome-tap"
+          href={dealHref({ id: entry.opened_deal_id })}
+        >
+          {t("home.outcome.openedDeal")}
+        </AppLink>
+      ) : (
+        <Button
+          variant="link"
+          className="home-outcome-tap"
+          pending={undo.isPending}
+          aria-label={t("home.outcome.undoFor", { outcome, name })}
+          onClick={() =>
+            undo.mutate(entry.call_id, {
+              onError: () =>
+                toast.show(t("home.outcome.undoFailed"), { tone: "danger" }),
+            })
+          }
+        >
+          {t("home.outcome.undo")}
+        </Button>
+      )}
     </div>
   );
 }
@@ -158,7 +168,11 @@ function Extras({ entry }: Readonly<{ entry: LoggedOutcome }>) {
           {t("home.outcome.proposeEmail")}{" "}
           <AppLink
             className="home-outcome-tap"
-            href={dealHref({ id: entry.deal_id })}
+            href={
+              entry.item_kind === "lead"
+                ? leadHref({ id: entry.item_id })
+                : dealHref({ id: entry.item_id })
+            }
           >
             {t("home.outcome.writeEmail")}
           </AppLink>

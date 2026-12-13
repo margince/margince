@@ -17285,7 +17285,15 @@ export interface paths {
          *     With no `task_id` the write uses that task, answers 422 `task_required` when the row has
          *     open tasks that Home does not cite, and makes a task only when the row has none.
          *
-         *     `not_interested` on a lead closes it with `text` as the note. On a deal it only proposes:
+         *     `meeting_booked` on a lead with `open_deal` true also turns the lead into a contact with a deal,
+         *     through the lead qualification, in the same transaction. The lead leaves Leads, the contact
+         *     is the one the lead holds or a new one, and the deal carries the meeting task. A retry with the
+         *     same `Idempotency-Key` answers the first result again, as long as the caller can still see the
+         *     retired lead and the contact and deal it became. A press under a new key finds the lead archived,
+         *     answers 409 and makes no second contact or deal. That outcome has no undo: its undo answers
+         *     `nothing_to_undo`.
+         *
+         *     `not_interested` on a lead closes it with `reason_id` as its reason and `text` as the optional note. On a deal it only proposes:
          *     without `confirmed` it writes nothing and answers `status: confirmation_needed` with
          *     `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
          *     `text` as the reason and completes the task.
@@ -67395,6 +67403,13 @@ export interface components {
             buyer_window_ends_at?: string | null;
             /** @description True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it. */
             confirmed?: boolean;
+            /**
+             * Format: uuid
+             * @description An active lead disqualify reason, from `GET /lead-disqualify-reasons`. `not_interested` on a lead needs it and answers 422 `required` without it. An unknown or retired reason answers 422.
+             */
+            reason_id?: string | null;
+            /** @description Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same write, as the lead qualification does. Agents never reach this write. */
+            open_deal?: boolean;
         };
         /** @description The name of the logged call. The server keeps what the outcome changed on that call, so an undo names only the call and nothing the screen sends can widen it. */
         CallOutcomeReceipt: {
@@ -67429,6 +67444,13 @@ export interface components {
             window_cannot_be_met: boolean;
             close_proposal?: {
                 reason: string;
+            } | null;
+            /** @description The contact and the deal a lead became, when the write was asked to open one. */
+            opened?: {
+                /** Format: uuid */
+                contact_id: string;
+                /** Format: uuid */
+                deal_id: string;
             } | null;
             receipt?: components["schemas"]["CallOutcomeReceipt"];
         };
@@ -67487,6 +67509,23 @@ export interface components {
             rows: components["schemas"]["HomeLeadRow"][];
             /** @description The leads with no action due today. Absent when there are none. */
             folded?: components["schemas"]["HomeLeadsFolded"];
+            /**
+             * @description Leads the reader answered today that have not written back since. Their first-reply
+             *     deadline is met, so they owe no action and are not in `rows` or `folded`. A lead
+             *     returns to `rows` when it writes again or when its next attempt is due. Absent when there are none.
+             */
+            waiting?: components["schemas"]["HomeLeadWaiting"][];
+        };
+        HomeLeadWaiting: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            company?: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest reply left.
+             */
+            replied_at: string;
         };
         HomeLeadsFolded: {
             count: number;
