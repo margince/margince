@@ -32,8 +32,6 @@ export function adviceChanged(before: HomeDealRow, after: HomeDealRow) {
   );
 }
 
-const MAIL = new Set(["email", "message"]);
-
 /** The one line above the new advice, or undefined when the row names no time. */
 export function adviceChangeLine(
   row: HomeDealRow,
@@ -43,8 +41,7 @@ export function adviceChangeLine(
 ): string | undefined {
   const at = row.source.booked_at ?? row.source.at;
   if (!at) return undefined;
-  const reply = MAIL.has(row.source.activity_kind ?? "");
-  const key = reply
+  const key = row.source.is_reply
     ? "home.drawer.adviceUpdated.replied"
     : "home.drawer.adviceUpdated.news";
   return t(key, {

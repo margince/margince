@@ -6,11 +6,14 @@
 package activities
 
 // A buyer's reply ends a planned call attempt only when it answers mail we
-// sent, from the address we sent it to, for the seller who sent it.
+// sent. It must come from the address we sent to. The attempt must belong to
+// the seller who sent it.
 
 import (
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -71,7 +74,7 @@ func (w replyWorld) attempt(t *testing.T, seller, contact ids.UUID) ids.UUID {
 	return task
 }
 
-func (w replyWorld) inbound(t *testing.T, address, thread string, contact ids.UUID) {
+func (w replyWorld) inbound(t *testing.T, address, thread string, contact ids.UUID) ids.UUID {
 	t.Helper()
 	in := LogActivityInput{
 		Kind: "email", Direction: new("inbound"), Subject: new("Re: Hello"), Body: new("Call me."), Source: "manual",
@@ -80,9 +83,24 @@ func (w replyWorld) inbound(t *testing.T, address, thread string, contact ids.UU
 	if thread != "" {
 		in.ThreadKey, in.CounterpartyEmail = thread, address
 	}
-	if _, _, err := w.f.store.LogActivity(w.f.ctx, in); err != nil {
+	mail, _, err := w.f.store.LogActivity(w.f.ctx, in)
+	if err != nil {
 		t.Fatal(err)
 	}
+	return ids.UUID(mail.Id)
+}
+
+func (w replyWorld) isReply(t *testing.T, mail ids.UUID) bool {
+	t.Helper()
+	var reply bool
+	if err := w.f.store.tx(w.f.ctx, func(tx pgx.Tx) error {
+		sources, err := HomeSourcesTx(w.f.ctx, tx, []ids.UUID{mail})
+		reply = sources[mail].IsReply
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return reply
 }
 
 func TestOnlyAReplyThatAnswersOurMailEndsThePlannedAttempt(t *testing.T) {
@@ -97,14 +115,17 @@ func TestOnlyAReplyThatAnswersOurMailEndsThePlannedAttempt(t *testing.T) {
 	leeAttempt := w.attempt(t, seller, lee)
 	otherSeller := w.attempt(t, f.env.other, pat)
 
-	w.inbound(t, "pat@buyer.example", "", pat)
+	threadless := w.inbound(t, "pat@buyer.example", "", pat)
 	w.inbound(t, "pat@buyer.example", "root-unrelated@x.test", pat)
 	for name, task := range map[string]ids.UUID{"pat's attempt": patAttempt, "lee's attempt": leeAttempt, "the other seller's attempt": otherSeller} {
 		if f.taskIsDone(t, task) {
 			t.Fatalf("a threadless or unrelated mail closed %s", name)
 		}
 	}
-	w.inbound(t, "pat@buyer.example", "root-pat@myco.test", pat)
+	answer := w.inbound(t, "pat@buyer.example", "root-pat@myco.test", pat)
+	if !w.isReply(t, answer) || w.isReply(t, threadless) {
+		t.Fatal("Home must call only the mail in the thread of our mail a reply")
+	}
 	if !f.taskIsDone(t, patAttempt) {
 		t.Fatal("a reply in the thread of our mail left the attempt open")
 	}

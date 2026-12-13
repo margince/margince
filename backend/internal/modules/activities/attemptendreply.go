@@ -7,16 +7,14 @@ package activities
 // closed with the mail as its evidence. A later attempt starts a new task, so
 // the attempt count, which counts the calls of one task, starts at zero.
 //
-// Only a reply that answers mail we sent closes anything. The reply must share
-// the thread of that sent mail and come from the address it was sent to. The
-// attempt must belong to the seller who sent it, and to the buyer and the deal
-// or lead the sent mail was filed on. Threadless or hand-logged mail closes nothing.
-//
-// It runs in the capture's transaction, through the ordinary task update. It is
-// best effort inside a savepoint: a refusal must never fail the capture.
+// Only a reply that answers mail we sent closes anything. It must share the
+// thread of that mail and come from the address it went to. The attempt must
+// belong to the seller who sent it, for that buyer and that deal or lead.
+// It runs in the capture's transaction and is best effort inside a savepoint.
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
@@ -49,6 +47,16 @@ func (s *Store) endAttemptsOnReplyTx(ctx context.Context, tx pgx.Tx, mail crmcon
 	}
 }
 
+// answersOurMailSQL admits an inbound mail m that answers the mail of ours o. It
+// shares the thread of o, comes from the address o was sent to, and is later.
+// One definition for the attempt a reply ends and the "replied" line of Home.
+func answersOurMailSQL(m, o string) string {
+	return o + `.kind = 'email' AND ` + relstrength.WeWroteSQL(o) + ` AND ` + o + `.archived_at IS NULL
+		   AND ` + m + `.thread_key IS NOT NULL AND ` + o + `.thread_key = ` + m + `.thread_key
+		   AND ` + o + `.counterparty_email = ` + m + `.counterparty_email
+		   AND ` + fmt.Sprintf("%[1]s.occurred_at < %[2]s.occurred_at -- occurred_at raw: an instant comparison of two logged mails\n", o, m)
+}
+
 func (s *Store) endAttemptsOnReply(ctx context.Context, tx pgx.Tx, mail ids.ActivityID) error {
 	var counterparty *string
 	if err := tx.QueryRow(ctx, `SELECT counterparty_email FROM activity WHERE id = $1`, mail).Scan(&counterparty); err != nil {
@@ -65,12 +73,9 @@ func (s *Store) endAttemptsOnReply(ctx context.Context, tx pgx.Tx, mail ids.Acti
 	rows, err := tx.Query(ctx, `
 		SELECT t.id FROM activity t
 		  JOIN activity m ON m.id = $1 AND `+relstrength.BuyerReplySQL("m", "$2::timestamptz")+`
-		  JOIN activity o ON o.kind = 'email' AND `+relstrength.WeWroteSQL("o")+` AND o.archived_at IS NULL
-		   AND o.thread_key = m.thread_key AND o.counterparty_email = m.counterparty_email
-		   AND o.occurred_at < m.occurred_at -- occurred_at raw: an instant comparison of two logged mails
+		  JOIN activity o ON `+answersOurMailSQL("m", "o")+`
 		  JOIN comms_outbound co ON co.activity_id = o.id AND co.user_id = t.assignee_id
 		 WHERE t.kind = 'task' AND NOT t.is_done AND t.archived_at IS NULL AND t.restricted_at IS NULL
-		   AND m.thread_key IS NOT NULL
 		   AND EXISTS (SELECT 1 FROM activity c
 		        WHERE c.kind = 'call' AND c.source_activity_id = t.id AND c.archived_at IS NULL
 		          AND c.call_outcome IN ('not_reached', 'voicemail', 'call_back_later')

@@ -129,11 +129,7 @@ type standingExtras struct {
 }
 
 // sellerHours is when the seller works, read on their own clock.
-type sellerHours struct {
-	StartMinute, EndMinute int
-	Days                   []int
-	Loc                    *time.Location
-}
+type sellerHours = workweek.Hours
 
 // obligation is one dated or undated thing the deal owes or waits on.
 type obligation struct {
@@ -169,7 +165,7 @@ func standingOf(f facts, x standingExtras) Standing {
 		out.MoreRequests = max(0, openRequests-boolInt(today[0].request))
 	case len(freshReadiness(f, pieces)) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
 		out.State, out.Owner = StateSuggested, OwnerMargince
-		suggested := nextWorkingMoment(f.now, x.hours)
+		suggested := x.hours.NextOpening(f.now, suggestionStep)
 		out.DueAt, out.DueHasTime = &suggested, true
 		out.Source = Source{Kind: SourceReadiness, ActivityID: pieces[0].ActivityID}
 		out.EventAt = &pieces[0].At
@@ -362,30 +358,6 @@ func reviewRequest(f facts, openRequests int) *crmcontracts.Activity {
 		}
 	}
 	return nil
-}
-
-// nextWorkingMoment is the first time on the quarter hour, at or after now,
-// that falls inside the seller's working hours.
-func nextWorkingMoment(now time.Time, hours sellerHours) time.Time {
-	loc := cmp.Or(hours.Loc, time.UTC)
-	end := cmp.Or(hours.EndMinute, 17*60)
-	start := hours.StartMinute
-	at := now.In(loc).Truncate(suggestionStep)
-	if deadline.Passed(&at, now) {
-		at = at.Add(suggestionStep)
-	}
-	for range 14 {
-		minute := at.Hour()*60 + at.Minute()
-		works := workweek.Works(hours.Days, at)
-		switch {
-		case works && minute >= start && minute < end:
-			return at
-		case works && minute < start:
-			return time.Date(at.Year(), at.Month(), at.Day(), 0, start, 0, 0, loc)
-		}
-		at = time.Date(at.Year(), at.Month(), at.Day()+1, 0, start, 0, 0, loc)
-	}
-	return at
 }
 
 // rank orders the states: lower comes first on Home.

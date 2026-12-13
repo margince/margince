@@ -36,8 +36,6 @@ type SentMail struct {
 	Activity ids.UUID
 	// Sender is the seat that sent it, the seller its follow-up work belongs to.
 	Sender ids.UUID
-	// Deals, Leads and Contacts are the records the sent mail was filed on.
-	Deals, Leads, Contacts []ids.UUID
 }
 
 // SentMailTo finds the one mail of ours that one of the Message-IDs names, sent
@@ -70,21 +68,7 @@ func (s *Store) SentMailTo(ctx context.Context, messageIDs []string, address str
 		}
 		out = SentMail{Activity: matched[0].activity, Sender: matched[0].sender}
 		found = true
-		links, err := tx.Query(ctx, `
-			SELECT coalesce(array_agg(l.deal_id) FILTER (WHERE l.deal_id IS NOT NULL), '{}'),
-			       coalesce(array_agg(l.lead_id) FILTER (WHERE l.lead_id IS NOT NULL), '{}'),
-			       coalesce(array_agg(l.contact_id) FILTER (WHERE l.contact_id IS NOT NULL), '{}')
-			  FROM activity_link l WHERE l.activity_id = $1`, out.Activity)
-		if err != nil {
-			return err
-		}
-		defer links.Close()
-		for links.Next() {
-			if err := links.Scan(&out.Deals, &out.Leads, &out.Contacts); err != nil {
-				return err
-			}
-		}
-		return links.Err()
+		return nil
 	})
 	if err != nil {
 		return SentMail{}, false, fmt.Errorf("activities: checking that we mailed an address: %w", err)
@@ -93,10 +77,9 @@ func (s *Store) SentMailTo(ctx context.Context, messageIDs []string, address str
 }
 
 // PlannedAttemptsWith lists the next open task of the sender that follows an
-// unanswered call. It concerns the buyer with this address, was made before the
-// reply was sent, falls due before the given time, and is filed on the deal or
-// lead the sent mail was filed on. A sent mail with neither falls back to its
-// contact.
+// unanswered call. It concerns the buyer with this address. It was made before
+// the reply was sent and falls due before the given time. It is filed on the
+// deal or lead of the sent mail, or on its contact when the mail has neither.
 func (s *Store) PlannedAttemptsWith(ctx context.Context, sent SentMail, address string, before, madeBefore time.Time) ([]PlannedAttempt, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
@@ -106,10 +89,6 @@ func (s *Store) PlannedAttemptsWith(ctx context.Context, sent SentMail, address 
 		lead, _, err := storekit.LiveLeadByEmail(ctx, tx, address, nil)
 		if err != nil {
 			return err
-		}
-		contacts := sent.Contacts
-		if len(sent.Deals)+len(sent.Leads) > 0 {
-			contacts = nil
 		}
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
@@ -127,16 +106,20 @@ func (s *Store) PlannedAttemptsWith(ctx context.Context, sent SentMail, address 
 			   AND EXISTS (SELECT 1 FROM activity c
 			        WHERE c.kind = 'call' AND c.source_activity_id = t.id AND c.archived_at IS NULL
 			          AND c.call_outcome IN ('not_reached', 'voicemail', 'call_back_later'))
-			   AND EXISTS (SELECT 1 FROM activity_link l
+			   AND EXISTS (SELECT 1 FROM activity_link l JOIN activity_link ol ON ol.activity_id = $%d
 			        WHERE l.activity_id = t.id
-			          AND (l.deal_id = ANY($%d) OR l.lead_id = ANY($%d) OR l.contact_id = ANY($%d)))
+			          AND ((l.deal_id IS NOT NULL AND l.deal_id = ol.deal_id)
+			            OR (l.lead_id IS NOT NULL AND l.lead_id = ol.lead_id)
+			            OR (l.contact_id IS NOT NULL AND l.contact_id = ol.contact_id
+			                AND NOT EXISTS (SELECT 1 FROM activity_link x WHERE x.activity_id = ol.activity_id
+			                                  AND (x.deal_id IS NOT NULL OR x.lead_id IS NOT NULL)))))
 			   AND EXISTS (SELECT 1 FROM activity_link b
 			        WHERE b.activity_id = t.id
 			          AND (b.contact_id IN (SELECT ce.contact_id FROM contact_email ce
 			                  WHERE ce.email = ANY($%d) AND ce.archived_at IS NULL)
 			            OR b.lead_id = $%d))
 			 ORDER BY `+storekit.TaskDueSQL("t")+`, t.id LIMIT $%d`,
-			content, arg(sent.Sender), arg(before), arg(madeBefore), arg(sent.Deals), arg(sent.Leads), arg(contacts),
+			content, arg(sent.Sender), arg(before), arg(madeBefore), arg(sent.Activity),
 			arg(storekit.EmailLookups(address)), arg(lead), arg(plannedAttemptCap))
 		rows, err := tx.Query(ctx, query, args...)
 		if err != nil {

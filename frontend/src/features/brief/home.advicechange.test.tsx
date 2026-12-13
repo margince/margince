@@ -41,9 +41,15 @@ describe("advice that follows new buyer evidence", () => {
     };
     expect(adviceChanged(before, reworded)).toBe(false);
   });
-  it("names who replied and when", () => {
-    expect(adviceChangeLine(after, t, "en", "UTC")).toContain("replied");
-    expect(adviceChangeLine(after, t, "en", "UTC")).toContain("10:40");
+  it("says replied only when the backend says the evidence is a reply", () => {
+    const reply = {
+      ...after,
+      source: { ...after.source, is_reply: true },
+    };
+    expect(adviceChangeLine(reply, t, "en", "UTC")).toContain("replied");
+    expect(adviceChangeLine(reply, t, "en", "UTC")).toContain("10:40");
+    expect(adviceChangeLine(after, t, "en", "UTC")).not.toContain("replied");
+    expect(adviceChangeLine(after, t, "en", "UTC")).toContain("news");
   });
   it("shows from the second read of the same deal and not before", () => {
     const hook = renderHook(({ row }) => useAdviceChange(row), {

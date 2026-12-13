@@ -300,6 +300,7 @@ func homeSourceOf(f homeFacts, shown dealstatus.Shown) crmcontracts.HomeDealSour
 	}
 	src.At = &outline.OccurredAt
 	src.ActivityKind = &outline.Kind
+	src.IsReply = &outline.IsReply
 	if outline.BookedByBuyer {
 		src.BookedAt = &outline.CreatedAt
 	}

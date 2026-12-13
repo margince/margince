@@ -91820,6 +91820,9 @@ components:
         activity_kind:
           type: [string, 'null']
           description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'
+        is_reply:
+          type: boolean
+          description: 'True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail''s thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote.'
         booked_at:
           type: [string, 'null']
           format: date-time

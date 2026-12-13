@@ -5,8 +5,8 @@
 
 package compose
 
-// An out-of-office reply with a return day moves the next planned call attempt
-// of the seller who sent the answered mail to that day, and nothing else. A
+// An out-of-office reply with a return day moves one planned call attempt.
+// It is the next attempt of the seller who sent the answered mail. A
 // bounce flagging the address is held by integration/bouncestop_integration_test.go.
 
 import (
@@ -43,8 +43,8 @@ func seedAttempt(t *testing.T, e *integration.Env, assignee, contact ids.UUID, d
 	return task
 }
 
-// seedSentMail files a mail of ours that a seat sent to the address, with the
-// Message-ID a reply would name, on the contact and the deals.
+// seedSentMail files a mail of ours that a seat sent to the address. It carries
+// the Message-ID a reply would name, and is filed on the contact and the deals.
 func seedSentMail(t *testing.T, sender ids.UUID, messageID, to string, contact ids.UUID, deals ...ids.UUID) ids.UUID {
 	t.Helper()
 	owner := integration.OwnerConn(t)

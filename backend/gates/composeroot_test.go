@@ -431,7 +431,8 @@ const (
 	// Raised by 23 for the case that holds the transcript copy to the Vietnamese word for a task.
 	// Raised by 52 for the out-of-office reply cases: a forged and a read-only seat move nothing.
 	// Raised by 94 for the out-of-office cases: a forged reply, a read-only seat and a version conflict.
-	composeRootTestLines = 373_301
+	// Raised by 183 for the out-of-office cases: a forged reply, a stale one, a shared mailbox and a refused move.
+	composeRootTestLines = 373_390
 )
 
 // A read under these floors stopped early or read the wrong place, and would

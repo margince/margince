@@ -571,13 +571,15 @@ What counts as buyer activity has one owner, `relstrength.BuyerActivitySQL`. It 
 
 It does not bring a dismissed deal back and does not lift a snooze.
 
-- A reply that says the buyer is away does not reach the timeline. It moves the planned next call attempt to the return day when three things hold. It answers mail we sent to that address. The domain passes DMARC where a result exists. The return date is within 30 days.
-- The task title then says "Out of office until the date, next try moved". The move never fails the capture.
+- A reply that says the buyer is away does not reach the timeline. It moves one planned next call attempt to the return day when four things hold. It answers a mail we sent to that address. The domain passes DMARC where a result exists.
+- The return date is within 30 days and still ahead. The attempt is one of the seller who sent the mail. It was made before the reply was sent. It is filed on the deal or lead of that mail.
+- The task title then says "Out of office until the date, next try moved". The move never fails the capture. When two sellers could own the work, nothing moves.
 - A bounce flags the address through the existing stop on hard bounces. Neither moves a deal to Review or Act now.
-- A reply from the buyer ends a waiting state. In the same transaction as the capture, it closes the planned call attempt on the same deal, lead or contact. The attempt count starts again, because it counts the calls of one task.
-- A buyer who books a slot on the booking page settles the open requests sent from the address they booked with. The write goes through `request_settlement`, with `decided_by` set to `booking`. The row then shows "Booked by the buyer" and the time. A request from another address of the same company or contact stays open.
+- A reply from the buyer ends a waiting state only when it answers mail we sent. It must share the thread of that mail and come from the address the mail went to. Then it closes the planned call attempt of the seller who sent it, for that buyer and that deal or lead. Mail logged by hand with no thread closes nothing. The attempt count starts again, because it counts the calls of one task.
+- A buyer who books a slot on the public booking page proves only that they know an address. The booking settles no request. The row shows "Booked by the buyer" and the time.
 - The source line names the mail, call or meeting with its time, such as "Mail from the buyer, today 10:40".
 - A buyer time window that has passed says so and offers a new time. This follows the clock and needs no write.
-- In the drawer, a read may change both the evidence and the advice of the open deal. One line above the advice then says what happened, such as "Mira replied at 10:40. Advice updated." The draft of the seller stays.
-- New buyer activity may move a deal into Act now or Review from a state that asked for no action. The deal owner then gets one notice of kind `buyer_activity`. It is raised where the standing is stored, in `compose/dealstanding`. The `DedupeKey` is the deal and the activity. A second capture or a rewrite of the same mail raises nothing.
-- The notice follows the setting of the owner for the `system` class. Leads do not raise it yet.
+- In the drawer, a read may change both the evidence and the advice of the open deal. One line above the advice then says what happened, such as "Mira replied at 10:40. Advice updated." It says replied only when the source has `is_reply`. Otherwise it says wrote. The draft of the seller stays.
+- New buyer activity may move a deal into Act now or Review from a state that asked for no action. The deal owner then gets one notice of kind `buyer_activity`. It is raised where the standing is stored, in `compose/dealstanding`.
+- The notice rests on the activity the new standing cites. That activity must be buyer activity and current by its own time, so a backfilled mail raises nothing. The owner's seat decides what it may rest on.
+- The `DedupeKey` is the deal and that activity. A second capture or a rewrite of the same mail raises nothing. The notice follows the setting of the owner for the `system` class. Leads do not raise it yet.
