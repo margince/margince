@@ -386,8 +386,7 @@ export const en = {
   "users.mergeConfirm.body":
     "An administrator asked to merge two accounts that belong to you. The private mail and activity of the account that goes away move to the account that stays. This does not sign you in.",
   "users.mergeConfirm.action": "Confirm the merge",
-  "users.mergeConfirm.done":
-    "Confirmed. The administrator can finish the merge now. You can close this page.",
+  "users.mergeConfirm.done": "Confirmed. An admin can finish the merge.",
   "users.mergeConfirm.dead":
     "This link is not valid any more. It may have expired, been used, or been replaced. Ask the administrator to send a new one.",
   "users.mergeConfirm.failed":
@@ -455,10 +454,8 @@ export const en = {
   "users.editCancel": "Cancel",
   "users.editSave": "Save member",
   "users.merge": "Merge duplicate",
-  "users.mergeRefused.sole_admin":
-    "This is the only administrator, so it cannot be merged.",
-  "users.mergeRefused.self":
-    "This is your own account, so it cannot be merged.",
+  "users.mergeRefused.sole_admin": "You cannot merge the last admin account.",
+  "users.mergeRefused.self": "You cannot merge your own account.",
   "users.mergeRefused.agent_seat": "Agent seats cannot be merged.",
   "users.mergeRefused.other": "This account cannot be merged right now.",
   "users.remove": "Remove member",
@@ -512,7 +509,7 @@ export const en = {
   "homeRepair.reason.classificationUncertain":
     "The new check is uncertain. Review the message before changing its result.",
   "homeRepair.reason.classificationAdopted":
-    "Human changes or missing audit evidence prevent an automatic correction.",
+    "Cannot correct automatically. Manual edits or missing history.",
   "homeRepair.reason.classificationIncomplete":
     "The mail, or the last mail sent to it before, was not read in full.",
   "homeRepair.reason.classificationWithheld":
@@ -551,7 +548,7 @@ export const en = {
   "dataTasks.blocked.review_required":
     "Review the proposed changes before starting.",
   "homeRepair.archive": "Archive automatic task",
-  "homeRepair.keepReview": "Keep for human review",
+  "homeRepair.keepReview": "Leave for manual review",
   "homeRepair.keepCurrent": "Keep current work",
   "homeRepair.reason.adopted":
     "A human may have created, edited or pinned this work.",
@@ -3739,7 +3736,7 @@ export const en = {
   "partner.activatedThroughDeal": "through this deal",
   "partnerStages.title": "Partner stages",
   "partnerStages.sub":
-    "The stages a partner program moves through, in ladder order. Each stage has one meaning, and filters and rules read the meaning, not the name.",
+    "Filters and rules use the stage’s meaning, even after a rename.",
   "partnerStages.loading": "Loading stages…",
   "partnerStages.addOpen": "New stage",
   "partnerStages.addTitle": "New partner stage",
@@ -4234,8 +4231,7 @@ export const en = {
     "This history records consent for each purpose. Communication permission may also depend on other recorded grounds; the message is checked again before sending.",
   "consent.basis": "Basis: {basis}",
   "consent.proofLog": "Proof log",
-  "consent.proofEmpty":
-    "No consent decision recorded for this purpose. An empty log means no consent event was recorded, not that one is missing.",
+  "consent.proofEmpty": "No consent decision recorded for this purpose.",
   "consent.sourceUnknown": "source not recorded",
   "consent.sourceManual": "entered by hand",
   "consent.sourceApi": "recorded through the API",
@@ -7173,8 +7169,6 @@ export const en = {
   "legalEntities.invalidLanguage":
     "Type a two-letter language code, for example de.",
   "lossReasons.title": "Loss reasons",
-  "lossReasons.sub":
-    "The reasons to pick from when a deal is lost. Reports count lost deals by them.",
   "lossReasons.builtin.price": "Price",
   "lossReasons.builtin.competitor": "Chose a competitor",
   "lossReasons.builtin.no_budget": "No budget",
@@ -7198,7 +7192,7 @@ export const en = {
     "A reason with this name or key already exists. Choose another name.",
   "lossReasons.legacyTitle": "Older loss notes",
   "lossReasons.legacySub":
-    "Deals lost before this list existed have only a note. Pick the reason each note counts as, then apply. The notes stay as they were written.",
+    "Assign a reason to each note. Original notes stay unchanged.",
   "lossReasons.colPending": "To change",
   "lossReasons.colNote": "Note",
   "lossReasons.colMapTo": "Counts as",
@@ -10466,6 +10460,7 @@ export const en = {
   "settings.signatureTitle": "Title",
   "settings.signaturePhone": "Phone",
   "settings.signaturePreview": "Signature preview",
+  "settings.signaturePreviewFrom": "Signature preview from {address}",
   "signatureTemplate.title": "Email signature template",
   "signatureTemplate.sub":
     "One signature layout for everyone. Each member’s mail fills in their own name, title and phone.",
@@ -10500,8 +10495,6 @@ export const en = {
   "settings.signatureChoiceTemplate":
     "Your own HTML signature goes under every mail you send. Without one, the company template is used, filled in with your name, title and phone.",
   "settings.signatureUseGmail": "Use my Gmail signature",
-  "settings.signatureGmailTaken":
-    "The signature of {address} is below. Check the preview, then save.",
   "settings.signatureGmailEmpty":
     "Your Gmail signature is empty or holds only images, so Margince cannot use it.",
   "settings.signatureGmailNoMailbox":
@@ -10593,7 +10586,7 @@ export const en = {
   "rbac.masked": "Masked value",
   "settings.passports": "Passports",
   "settings.passportsSub":
-    "A passport is for scripts and your own code. Whatever uses it acts as you, with the permissions you tick, and never more. To use Margince in an AI tool, connect the tool above instead.",
+    "Scripts act on your behalf with the permissions you grant.",
   // What each passport scope admits, in words. The wire carries `read`/`draft`/
   // `write`/`send`/`enrich`; a human granting them is choosing what an agent may
   // do on their behalf, and the protocol token alone does not say — "write" and
@@ -11255,8 +11248,6 @@ export const en = {
   "aiAccess.guide.checked": "These steps were checked on {date}.",
   "aiAccess.dev.title": "For developers",
   "aiAccess.yourAgent.title": "Your agent",
-  "aiAccess.dev.sub":
-    "Passports for your own code, and what agents may do without you.",
   "aiAccess.dev.tab.passports": "Passports (API keys)",
   "aiAccess.dev.tab.rules": "Agent rules",
   "aiAccess.connect.placeQuestion": "Where do you use it?",
@@ -11365,7 +11356,6 @@ export const en = {
   "aiAccess.cli.docs": "{tool} docs",
   "settings.token": "Credential",
   "settings.autonomy": "Autonomy tiers",
-  "settings.autonomySub": "What runs immediately and what waits for approval.",
   "settings.tierRead":
     "Read, summarize, draft: runs immediately and is fully logged.",
   "settings.tierSend":
@@ -11374,8 +11364,6 @@ export const en = {
   "settings.tierAdvance":
     "Advance or close a deal, or file activities under a project: runs immediately if the agent has that permission.",
   "settings.purposes": "Consent purposes",
-  "settings.purposesSub":
-    "What this installation asks consent for, and which purposes need double opt-in.",
   "settings.revoked": "Revoked",
   "settings.revoke": "Revoke",
   "settings.passportColName": "Name",
@@ -12047,30 +12035,26 @@ export const en = {
   "import.problem.permission": "No permission",
   "import.problem.incomplete_identity": "Missing contact channel",
   "import.problem.unusable_row": "Unusable row",
-  "settings.dangerZone": "Danger zone",
   "settings.resetDataDesc":
-    "Non-production installations only. Deletes all records and configuration; the company and its users are kept and stay signed in.",
+    "For non-production environments only. Deletes all records and files permanently. Resets all settings. The company and user accounts remain. Everyone stays signed in.",
+  "settings.resetDataDone": "Data reset",
+  "settings.resetDataDetails": "What was cleared",
   "settings.resetDataButton": "Reset data",
-  "settings.resetDataLabel": "Reset all data",
   "settings.resetDataConfirmButton": "Reset all data",
   "settings.resetDataConfirmTitle": "Reset all data?",
-  "settings.resetDataConfirmBody":
-    "Type the company name to confirm. This cannot be undone.",
-  "settings.resetDataConfirmName": "Type this company name:",
+  "settings.resetDataConfirmBody": "This cannot be undone.",
+  "settings.resetDataConfirmName": "Type the company name to confirm",
   "settings.resetDataResult":
     "Cleared: tables {tables}, job rows {jobs}, event streams {streams}, cache keys {keys}, stored files {objects}.",
 
   "settings.jobs": "Background jobs",
-  "settings.jobsSub": "Queued background jobs and failed jobs by owner.",
   "jobs.adminOnly":
     "Background job health covers the whole installation and requires a permission your role does not have.",
-  "jobs.empty":
-    "The background queue is empty. No jobs are waiting, running, retrying or dead.",
+  "jobs.empty": "No background jobs",
   "jobs.workspaceKinds": "This company",
   "jobs.workspaceEmpty": "No background jobs for this company.",
   "jobs.dispatcherKinds": "Shared background work",
-  "jobs.dispatcherSub":
-    "These runs serve the installation. Their counts are not limited to this company.",
+  "jobs.dispatcherSub": "Installation-wide totals",
   "jobs.dispatcherEmpty": "No shared background runs are currently retained.",
   "jobs.col.job": "Job",
   "jobs.col.queue": "Queue",
@@ -12198,14 +12182,11 @@ export const en = {
   "jobs.kind.weekly_review_generate": "Weekly review",
 
   "settings.providerHealth": "AI provider status",
-  "settings.providerHealthSub":
-    "Whether each AI provider is answering, as this server has seen it.",
   "systemHealth.asOf": "As of {time}",
   "systemHealth.notSetUp": "Not set up",
   "providerHealth.adminOnly":
     "AI provider status covers the whole installation and requires a permission your role does not have.",
-  "providerHealth.noneConfigured":
-    "No AI provider is set up, so there is nothing to check.",
+  "providerHealth.noneConfigured": "No AI provider connected",
   "aiProviderHealth.label.degraded": "Degraded",
   "aiProviderHealth.label.down": "Unreachable",
   "aiProviderHealth.label.outOfCredit": "Out of credit",
@@ -12238,8 +12219,7 @@ export const en = {
   // The clean state is a FINDING, not an absence. A connector sending nothing
   // and a connector whose every record is refused looked identical before this
   // card, and the reader has to be able to tell this line from "no answer".
-  "extIngest.empty":
-    "No records refused in the last {days} days. Every record the installed connectors sent was accepted.",
+  "extIngest.empty": "No rejected records in the last {days} days.",
   "extIngest.refusedTotal_one": "{count} record refused",
   "extIngest.refusedTotal_other": "{count} records refused",
   "extIngest.lastRefused": "most recent {when}",
@@ -12259,19 +12239,16 @@ export const en = {
   "extIngest.noDetail":
     "Shows counts and the refusing check only, never the record, because the refused field can quote sender content. The connector log has the full reason for each.",
   "settings.recoveryHealth": "Restore drills",
-  "settings.recoveryHealthSub":
-    "When the restore from backup was last rehearsed, and how long it took.",
   "settings.vacuumHealth": "Table space",
   "settings.vacuumHealthSub":
-    "Tables whose files hold much space without live rows. Margince does not run the fix itself.",
+    "Margince does not clean these tables automatically.",
   "vacuumHealth.adminOnly":
     "Table space covers the whole installation and needs a permission your role does not have.",
   "vacuumHealth.scope":
     "Only the table’s own file is counted. Its indexes and the separate store for long values (TOAST) are not.",
   "vacuumHealth.thresholds":
     "A table is listed when at least {percent} of its file, and at least {size}, holds no live row. The sizes are estimates from the database statistics.",
-  "vacuumHealth.empty":
-    "No table has that much space without live rows. There is nothing to run.",
+  "vacuumHealth.empty": "No cleanup needed",
   "vacuumHealth.unmeasured_one":
     "{count} large table has no statistics yet, so it has no estimate. The database collects them when it next analyzes the table.",
   "vacuumHealth.unmeasured_other":
@@ -12296,8 +12273,6 @@ export const en = {
   "vacuumHealth.repack":
     "To avoid the lock, the pg_repack tool rewrites a table while it stays in use. It must be installed on the database server.",
   "settings.automaticWork": "Automatic work",
-  "settings.automaticWorkSub":
-    "What Margince gave each colleague by itself, and how much of it they said was not theirs.",
   "automaticWork.adminOnly":
     "Automatic work is counted for the whole installation and needs a permission your role does not have.",
   "automaticWork.window": "Days counted",
@@ -12343,8 +12318,7 @@ export const en = {
   "recoveryHealth.lastDrill": "Last restore drill",
   "recoveryHealth.lastDrillHint":
     "Times come from the drill record itself. Whoever runs the drill records it from the command line.",
-  "recoveryHealth.never":
-    "No restore drill has been recorded. Until one is, nothing shows that a restore meets the recovery targets.",
+  "recoveryHealth.never": "No restore test recorded",
   "recoveryHealth.outcome": "Outcome",
   "recoveryHealth.outcome.passed": "Passed",
   "recoveryHealth.outcome.failed": "Failed",
@@ -12361,17 +12335,12 @@ export const en = {
   "recoveryHealth.withinTarget": "within the {target} target",
   "recoveryHealth.overTarget": "over the {target} target",
   "recoveryHealth.lastBackup": "Last backup",
-  "recoveryHealth.lastBackupHint":
-    "Backups run outside Margince, so your backup tool is where to check them.",
+  "recoveryHealth.lastBackupHint": "Backups run outside Margince.",
   "recoveryHealth.backupNotObserved": "Not observed by Margince",
   "settings.captureHealth": "Mail capture checks",
-  "settings.captureHealthSub":
-    "Whether mail capture keeps up with the questions it has to answer.",
   "captureHealth.adminOnly":
     "Mail capture health covers every mailbox and requires a permission your role does not have.",
   "captureHealth.sweeps": "Repair passes",
-  "captureHealth.sweepsSub":
-    "Background passes that finish what capture left open.",
   "captureHealth.sweep.settledThreads": "Settled threads",
   "captureHealth.sweep.strandedContacts": "Unasked contacts",
   "captureHealth.sweep.filedMeetings": "Filed meetings",
@@ -12416,7 +12385,7 @@ export const en = {
   "captureHealth.unnamedMailbox": "Unnamed mailbox",
   "captureHealth.heldMeetings": "Held meetings",
   "captureHealth.heldMeetingsSub":
-    "Filed meetings still hidden from colleagues. The nightly pass shares them.",
+    "Your team sees these meetings after the next nightly update.",
 
   "audit.you": "You",
   "audit.system": "System",
@@ -12511,13 +12480,10 @@ export const en = {
   "settings.auditScopeTeam": "team records",
   "settings.auditScopeAll": "all records",
   "settings.privacy": "Privacy requests",
-  "settings.privacySub":
-    "Data subject requests with their statutory deadlines.",
 
   "privacy.addPurpose": "Add purpose",
   "privacy.corrections": "Correction requests",
-  "privacy.correctionsSub":
-    "Contacts entered these through the link they were emailed. None has changed the record yet; a correction is a request until someone accepts it.",
+  "privacy.correctionsSub": "Corrections take effect after approval.",
   "privacy.correctionsEmpty": "No corrections waiting.",
   "privacy.correctionContact": "Contact",
   "privacy.correctionChange": "Requested change",
@@ -12566,8 +12532,7 @@ export const en = {
   "notice.facetLabel": "Show duties",
   "notice.facetOwed": "Still owed",
   "notice.facetAll": "All",
-  "notice.emptyOwed":
-    "Nothing is owed. Every contact obtained has been told, or the duty was excused.",
+  "notice.emptyOwed": "No notices due",
   "notice.readOnlyForPrivacy":
     "These duties name contacts and how they were obtained, so only users with access to privacy requests can see them.",
   "notice.loading": "Loading duties…",
@@ -13057,8 +13022,7 @@ export const en = {
     "Records a statutory retention obligation holds after an erasure: which record, why and until when. The correspondence itself is hidden so that it is not read.",
   "restricted.withheld":
     "Only an administrator or operations user can see which records a statutory obligation holds. It uses the same permission as retention policies.",
-  "restricted.empty":
-    "No records held. Every erasure so far was completed in full.",
+  "restricted.empty": "No records on hold",
   "restricted.heldLabel": "Records held now",
   "restricted.kind": "Record",
   "restricted.deals": "Deal or project",
@@ -13131,7 +13095,7 @@ export const en = {
   "retention.duplicateScope":
     "A policy for this scope already exists; each scope has at most 1 rule. Edit the existing policy instead.",
   "retention.empty":
-    "No retention policy yet. Nothing in this installation ages out.",
+    "No retention policy. Records do not expire automatically.",
   "retention.effectSuppressed": "Paused by retain-only mode",
   "retention.effectDisabled": "Disabled",
   "retention.disabledWhy":
@@ -13174,7 +13138,6 @@ export const en = {
   "pipeline.inUse": "Pipelines in use",
   "pipeline.catalog": "All pipelines",
   "pipeline.none": "No pipelines yet",
-  "pipeline.noneNote": "A pipeline holds the stages a deal moves through.",
   "pipeline.orderHint":
     "Drag a pipeline by its handle, or focus the handle and press the up or down arrow.",
   "pipeline.handle": "Move {name}, {position} of {total}",
@@ -15527,8 +15490,7 @@ export const en = {
   // and someone at a login screen is here to get in. What is left is the
   // provisioning fact (A97, invite-only): what to do when there is no sign-up
   // link.
-  "auth.loginSub":
-    "Accounts are created by an administrator. Self-signup is not available.",
+  "auth.loginSub": "Need an account? Contact your admin.",
   // Five lines, one voice, and the ORDER is load-bearing: greeting, what the
   // system is for, what it does, the one promise, then the handover to the form.
   // They read as a paragraph somebody is saying, so reordering them breaks a
@@ -15539,8 +15501,6 @@ export const en = {
   // depended on. Both of those bounds are lifted here on purpose: the greeting
   // is the first thing said, and the last line exists to point at the form in
   // the other half of the screen.
-  "auth.coreGreeting": "This is Margince.",
-  "auth.corePurpose": "It takes care of the work around your work.",
   "auth.coreDevelopment": "Development AI",
   "auth.coreModeDevelopment": "Offline development mode",
   // The shortest label that still names the field (VOICE-RULE-1), pinned by the
@@ -15602,11 +15562,9 @@ export const en = {
   "auth.noticeOidcFailed":
     "Sign-in with the provider did not complete. If you were invited, open the link in the invitation email to complete account setup.",
   "auth.connectionTitle": "Margince could not be reached",
-  "auth.connectionBody":
-    "Check the connection and retry. If the problem continues, the server may be restarting.",
+  "auth.connectionBody": "Check your connection and try again.",
   "auth.unavailableTitle": "Installation not ready",
-  "auth.unavailableBody":
-    "This Margince installation is not ready for sign-in. An administrator must complete or repair the setup.",
+  "auth.unavailableBody": "An administrator needs to finish setup.",
   // The first-run claim (ADR-0105). An installation with no configured admin
   // waits to be claimed; this is the only screen that creates an account
   // without one, so it names what it is creating.
@@ -15766,13 +15724,12 @@ export const en = {
   // en dash anywhere in user-facing copy, and a lowercase opening mid-surface
   // reads as a fragment rather than as a sentence. Same for auth.resetSub.
   "auth.forgotSub":
-    "Enter your email address. If it has an account, a reset link is sent to it.",
+    "If this email is registered, you will receive a reset link.",
   "auth.sendResetLink": "Send reset link",
   "auth.forgotSentTitle": "Check your email",
   "auth.forgotSentBody":
     "If that address has an account, a reset link has been sent. It expires in 1 hour.",
   "auth.resetTitle": "Choose new password",
-  "auth.resetSub": "Enter a new password.",
   "auth.newPassword": "New password",
   "auth.setNewPassword": "Set new password",
   "auth.resetFailed": "This reset link is invalid, already used or expired.",
@@ -15843,8 +15800,7 @@ export const en = {
     "I agree that my name and email are stored to arrange and follow up on this meeting.",
 
   "prefs.title": "Choose which emails you receive",
-  "prefs.sub":
-    "Each purpose is separate. Transactional messages cannot be switched off here because you need them; all other purposes are yours to control.",
+  "prefs.sub": "You cannot opt out of transactional emails.",
   "prefs.unsub.title": "Stop receiving these emails?",
   "prefs.unsub.lead":
     "One click stops messages of this kind to your address. Nothing else changes.",
@@ -16039,10 +15995,9 @@ export const en = {
   // as it does in onboarding: short flat sentences, says what it will and will
   // not do, no em dashes.
   "confirm.title": "Your details",
-  "confirm.intro":
-    "Below is everything recorded about you. You can correct any of it, or request its removal.",
+  "confirm.intro": "You can correct your details or request deletion.",
   "confirm.introNamed":
-    "{controller} holds the details below about you. You can correct any of them, or request their removal.",
+    "You can correct the information {controller} holds about you or request deletion.",
   "confirm.card.title": "Recorded details",
   "confirm.field.fullName": "Name",
   "confirm.field.title": "Job title",
@@ -16750,7 +16705,6 @@ export const en = {
   // systems the INSTALLATION is wired to. One row carried both before, which
   // is why it had to be ungated to keep a rep's own mailbox reachable.
   "settings.home": "Overview",
-  "settings.home.sub": "Every settings page you can open, in groups.",
   "settings.home.readOnly": "Read-only",
   "settings.home.rolesLabel": "Your role",
   "settings.home.seatLabel": "Your seat",
@@ -16860,8 +16814,7 @@ export const en = {
     "Every setting and where its value comes from.",
   "settings.tab.configuration": "Configuration",
   "configuration.title": "Configuration",
-  "configuration.sub":
-    "Every setting this installation reads, its value and where it comes from. This page only shows them. Change a locked setting where its source says.",
+  "configuration.sub": "Change locked settings at the source shown.",
   "configuration.search": "Filter by key or environment variable",
   "configuration.noMatch": "No setting matches this filter.",
   "configuration.col.key": "Key",
@@ -17833,8 +17786,6 @@ export const en = {
   "settings.voice.buildStatus.deferred": "Queued",
   "settings.voice.buildStatus.pending": "Creating your writing profile…",
   "roles.title": "Roles",
-  "roles.sub":
-    "A role decides what its members may do with each kind of record and setting, and whose records they may change. Built-in roles come with Margince; a new role starts as a copy of one.",
   "roles.readOnly": "Your role can read roles but not change them.",
   "roles.showArchived": "Show archived roles",
   "roles.showArchivedSub":
@@ -17857,7 +17808,7 @@ export const en = {
   "roles.notCreated": "Role not created",
   "roles.created": "{name} created",
   "roles.detailSub":
-    "A change applies to every member holding this role from their next request.",
+    "Applies to everyone with this role on their next request.",
   "roles.rename": "Rename",
   "roles.renameTitle": "Rename role",
   "roles.nameLabel": "Name",
@@ -17988,9 +17939,9 @@ export const en = {
     "Another role already has this name. Choose a different one.",
   "roles.refusal.writeNeedsRead":
     "Create, Update and Delete need Read. Turn Read on first.",
-  "roles.refusal.customRole": "Only built-in roles have shipped grants.",
-  "roles.restoreGrants": "Restore shipped grants",
-  "roles.restoreGrantsTitle": "Restore shipped grants for {name}?",
+  "roles.refusal.customRole": "Only built-in roles have defaults.",
+  "roles.restoreGrants": "Restore default permissions",
+  "roles.restoreGrantsTitle": "Restore default permissions for {name}?",
   "roles.restoreGrantsBody":
     "Every switch goes back to what Margince ships. Your changes to this role’s grants are lost.",
   "roles.restoredGrantsToast": "Shipped grants restored for {name}",
@@ -18055,7 +18006,6 @@ export const en = {
   "users.teamsSearch": "Search teams",
   "users.teamsNoMatch": "No team matches.",
   "users.teamsDone": "Done",
-  "users.teamsEmpty": "Type a name to create the first team.",
   "users.teamsRemove": "Remove from {team}",
   "users.teamsCreate": "Create team “{name}”",
   "users.teamMembersLabel": "Team members",
@@ -18125,15 +18075,12 @@ export const en = {
   "users.access.mask": "{field} is withheld {when}.",
   "users.access.maskAlways": "always",
   "users.access.maskOutside": "on records they may not edit",
-  "users.inviteSub":
-    "Add a member to this installation and choose their starting role.",
   "users.membersTitle": "Members",
   "users.col.member": "Name",
   "users.col.activity": "Activity",
   "users.addedOn": "Added {date}",
   "users.lastActiveUnknown": "Not available",
-  "users.role.lastAdmin":
-    "This is the only admin. Make another member an admin first.",
+  "users.role.lastAdmin": "This is the only admin. Assign another admin first.",
   "users.role.own": "Another admin changes your role.",
   "users.role.outside": "This role is outside your access.",
   "users.role.stopsCapture_one":
@@ -18429,8 +18376,6 @@ export const en = {
   "template.default": "Default",
 
   "tools.title": "Agent tools",
-  "tools.sub":
-    "Tools a passport can call; the same inventory an MCP client sees.",
   "tools.egress": "External access",
   "tools.scopeAll": "All passports",
   "tools.scopeLabel": "Filter by passport",
@@ -18894,7 +18839,7 @@ export const en = {
     "When someone you invited signs in with Microsoft, they get the role mapped to a group they belong to in your company directory. Google does not send groups, so for Google the map works once the Google group lookup below is connected. Nobody gets in without an invitation.",
   "groupRoles.grantOnlyTitle": "Groups only ever add a role",
   "groupRoles.grantOnly":
-    "Taking someone out of a directory group does not take the role away here. Change it on their entry in Members.",
+    "Removing someone from a directory group does not revoke the role here. Change it in Members.",
   "groupRoles.adminGrant":
     "A group mapped to Admin makes every invited member of it an admin at their next sign-in.",
   "groupRoles.group": "Directory group",
@@ -18956,8 +18901,7 @@ export const en = {
     "The {title} extension reads its vendor’s API through an OAuth app your company registers with that vendor.",
   "oauthApp.unit.absent":
     "No app is stored. The {title} extension cannot be connected until one is.",
-  "oauthApp.unit.redirectSub":
-    "Register this URI as a redirect URI on the app in the vendor’s developer console.",
+  "oauthApp.unit.redirectSub": "Register this redirect URI with the provider.",
   "oauthApp.unit.removeConfirmTitle": "Remove the {title} app?",
   "oauthApp.unit.removeConfirmBody":
     "The client secret cannot be read back, so restoring the app requires re-entering the client ID and secret. The {title} extension can no longer refresh its access until an app is stored again.",
@@ -18997,7 +18941,7 @@ export const en = {
   "oauthApp.microsoft.save": "Save Microsoft app",
   "oauthApp.drawer.google.title": "Set up the Google app",
   "oauthApp.drawer.google.intro":
-    "A few steps in Google Cloud console, then paste the result here. You need access to your company’s Google Cloud project.",
+    "Requires access to your company’s Google Cloud project.",
   "oauthApp.drawer.google.value":
     "One app for the whole company. Once it is saved, everyone at {company} can connect Gmail and Google Calendar, and Continue with Google can appear on the sign-in screen.",
   "oauthApp.drawer.google.step1Title": "Create an OAuth client in Google Cloud",
@@ -19008,7 +18952,7 @@ export const en = {
     "In the client, under Authorized redirect URIs. Margince lists one for each thing this installation uses Google for. Paste them exactly; if one is missing, Google stops the connection with “redirect_uri_mismatch” and does not say which address.",
   "oauthApp.drawer.microsoft.title": "Set up the Microsoft app",
   "oauthApp.drawer.microsoft.intro":
-    "A few steps in the Microsoft Entra admin center, then paste the result here. You need access to your company’s Entra directory.",
+    "Requires access to your company’s Entra directory.",
   "oauthApp.drawer.microsoft.value":
     "One app for the whole company. Once it is saved, everyone at {company} can connect Outlook mail and calendar, and Continue with Microsoft can appear on the sign-in screen.",
   "oauthApp.drawer.microsoft.step1Title": "Register an app in Microsoft Entra",
@@ -19522,8 +19466,6 @@ export const en = {
   "firstRun.ai.key": "API key",
   "firstRun.ai.keyHint": "Stored in the key vault and never shown again.",
   "firstRun.ai.chatModel": "Model",
-  "firstRun.ai.modelHint":
-    "Any model the provider serves works. The tests graded the setup above, not one model on every tier.",
   "firstRun.ai.setupTitle.anthropic_cloud": "Anthropic Claude",
   "firstRun.ai.setupTitle.openrouter_gemma4":
     "Gemma 4 you could run yourself, through OpenRouter",
@@ -19539,8 +19481,6 @@ export const en = {
   "firstRun.ai.setupTitle.openrouter_deepseek":
     "DeepSeek models, through OpenRouter",
   "firstRun.ai.setup": "Models: {setup}",
-  "firstRun.ai.setupHint":
-    "The setup the tests graded for this provider, one model for each tier. You can change any of them later in Settings under AI.",
   "firstRun.ai.oneModel": "Use one model for every tier instead",
   "aiCert.ready": "Ready",
   "aiCert.withCare": "Usable with care",
@@ -19832,8 +19772,7 @@ export const en = {
   "workingHours.day.6": "Saturday",
   "workingHours.day.7": "Sunday",
   "autonomy.title": "Automatic changes",
-  "autonomy.sub":
-    "Each switch lets one kind of change run without your review. It applies to your work, not the whole team.",
+  "autonomy.sub": "Applies only to you. Enabled actions run without approval.",
   "autonomy.updateFailed": "Setting not saved",
   "autonomy.installationOff":
     "An admin turned automatic changes off for everyone. Nothing runs on its own, and your switches below stay as you set them.",
@@ -20036,12 +19975,10 @@ export const en = {
   "settings.passportsShowRevoked_other": "Show {count} revoked passports",
   "settings.passportsHideRevoked": "Hide revoked",
   "operations.schedules.title": "Background schedules",
-  "operations.schedules.sub":
-    "Control how often each automatic check runs. Each row explains what it affects. Changes take effect within a minute.",
+  "operations.schedules.sub": "Changes take effect within a minute.",
   "operations.schedules.fold": "All schedules",
   "operations.pacing.title": "Send pacing",
-  "operations.pacing.sub":
-    "How fast one mailbox may send. A change applies to the next send.",
+  "operations.pacing.sub": "Applies from the next send.",
   "operations.adminOnly":
     "Only an administrator or operations user can change this.",
   "operations.updateFailed": "Setting not changed",
@@ -20291,13 +20228,11 @@ export const en = {
 
   "financeSource.title": "Accounting source",
   "financeSource.unnamed": "Unnamed source",
-  "financeSource.sub":
-    "Margince reads invoices and payments from an accounting system and shows them on each company’s Finance tab. It never writes to the source.",
+  "financeSource.sub": "Read-only access to invoices and payments.",
   "financeSource.readOnly":
     "Read-only: only an administrator can connect or sync an accounting source.",
   "financeSource.noneInstalled": "No accounting source installed",
-  "financeSource.noneInstalledBody":
-    "An extension unit supplies each accounting source. Install one to connect it here.",
+  "financeSource.noneInstalledBody": "Install an accounting connector first.",
   "financeSource.pick": "Source",
   "financeSource.connect": "Connect",
   "financeSource.lastSync": "Last synced {date}",
@@ -20384,7 +20319,7 @@ export const en = {
   "webForms.notSaved": "Form not saved",
   "webForms.drawer.editTitle": "Edit website form",
   "webForms.drawer.sub":
-    "Each submission becomes a lead with the enquiry as a note. A lead or contact that already has the email gets the note instead.",
+    "Each enquiry creates a lead with a note. If the email already matches a lead or contact, only the note is added.",
   "webForms.drawer.cancel": "Cancel",
   "webForms.drawer.save": "Save form",
   "webForms.drawer.create": "Create form",
@@ -20437,7 +20372,7 @@ export const en = {
     "Require consent before a submission is taken",
   "webForms.field.consentWording": "Consent wording",
   "webForms.field.consentWordingHint":
-    "The text you show beside the checkbox. Each ticked submission keeps it in its note as evidence.",
+    "When checked, the exact wording is saved as proof of consent.",
   "webForms.field.consentPolicyVersion": "Privacy policy version",
   "webForms.field.consentPolicyVersionHint":
     "The version of the policy the wording links to.",
@@ -20655,8 +20590,6 @@ export const en = {
   "webhooks.title": "Webhooks",
   "webhooks.readOnly":
     "Read-only: only an administrator or operations user can change subscriptions.",
-  "webhooks.sub":
-    "Outbound subscriptions that receive signed HTTP POSTs for chosen events.",
   "webhooks.new": "New subscription",
   "webhooks.notConfigured":
     "Webhooks need a signing key, which whoever runs your Margince server sets as webhook_key. Nothing can be sent until then.",
@@ -20683,7 +20616,7 @@ export const en = {
     "The current secret is invalidated immediately and the new secret is shown once. Copy it and update your receiver right away.",
   "webhooks.secret.title": "Signing secret",
   "webhooks.secret.warning":
-    "This secret is shown once and cannot be retrieved. Store it now; deliveries are signed with it.",
+    "Save the signing secret now. You will not see it again.",
   "webhooks.secret.copy": "Copy",
   "webhooks.secret.copied": "Copied",
   "webhooks.secret.copyFailed": "Select the secret above and copy it manually.",
@@ -21270,8 +21203,6 @@ export const en = {
   "reindexbanner.link": "Review in settings",
 
   "embedreindex.title": "Search index",
-  "embedreindex.sub":
-    "Reindex status of the search index. Visible to administrators and operations users only.",
   "embedreindex.withheld":
     "Only an administrator or operations user can see the search index. Rebuilding it spends tokens for the whole installation.",
   "embedreindex.unbound":
@@ -22744,8 +22675,7 @@ export const en = {
   // has two readers at once: the colleague who wants in, and the operator who
   // has to fix it. The first sentence is for the first, the last for the second.
   "release.skewTitle": "App and server versions differ",
-  "release.skewBody":
-    "The browser app and the server run different releases, so this page is unreliable. Reload for the current version. If this remains, run the same release on every component.",
+  "release.skewBody": "Versions do not match. Reload or contact your admin.",
   "release.skewVersions": "app {app} · server {server}",
   "release.skewReload": "Reload",
 
@@ -23894,7 +23824,7 @@ export const en = {
   "noticeDuty.askConfirm": "Ask them to confirm their details",
   "noticeDuty.end": "Close without sending…",
   "noticeDuty.sent":
-    "Sent to {address}. It leaves your Worklist but stays owed on the compliance queue until delivered, and comes back here if it bounces.",
+    "Sent to {address}. Stays open in the compliance queue until delivered. Bounces return to your Worklist.",
   "noticeDuty.notSent":
     "Not sent: this installation cannot send mail to {address}.",
   "noticeDuty.ended": "Closed without sending, with the reason on record.",
@@ -24218,7 +24148,7 @@ export const en = {
   "firstRun.google.eyebrow": "Model connected · mail not connected",
   "firstRun.platform.title": "What does your company run on?",
   "firstRun.platform.sub":
-    "This answer decides how mail reaches Margince and how people sign in. It can be changed later under Settings.",
+    "Affects mail delivery and sign-in for everyone. You can change this later in Settings.",
   "firstRun.platform.legend": "Platform this company runs on",
   "firstRun.platform.google": "Google Workspace",
   "firstRun.platform.googleWhat":
@@ -24387,8 +24317,6 @@ export const en = {
     "The price for {model} used for {lane} is removed and cost estimates for past calls of that model become unpriced.",
   "aiRates.remove.confirm": "Remove",
   "firstRun.ignite.title": "Model connected",
-  "firstRun.ignite.sub":
-    "The key is stored and the model responded. This is what changes.",
   "firstRun.ignite.sealed": "Stored in the vault · {vendor}",
   "firstRun.ignite.reaching": "Contacting the model…",
   "firstRun.ignite.canNow": "Can now",
@@ -25456,16 +25384,12 @@ export const en = {
   "aiTask.name.weekly_learnings": "What last week taught",
   "aiTask.name.weekly_review": "Weekly review narrative",
   "aiTask.name.unknown": "AI task",
-  "oauthApp.google.sub":
-    "Mailboxes are connected, and people sign in with Google, through a Google OAuth app your company owns, using its own credentials.",
   "oauthApp.google.absent":
     "No app is available from any source. Gmail and Calendar cannot be connected, and Google sign-in cannot be offered.",
   "oauthApp.google.redirectSub":
     "Register every URI below on the OAuth client in the Google console. A missing URI fails at the consent screen with redirect_uri_mismatch, which does not name the URI.",
   "oauthApp.google.removeConfirmBody":
     "The client secret cannot be read back, so restoring the app requires re-entering the client ID and secret from the Google console. Gmail and Calendar connections use this app; Microsoft and IMAP mailboxes are unaffected. First-run setup asks for an app again.",
-  "oauthApp.microsoft.sub":
-    "Outlook mailboxes and calendars are connected, and people sign in with Microsoft, through an Entra app registration your company owns, using its own credentials.",
   "oauthApp.microsoft.absent":
     "No app is available from any source. Outlook mail and calendar cannot be connected, and Microsoft sign-in cannot be offered.",
   "oauthApp.microsoft.redirectSub":
@@ -25900,7 +25824,7 @@ export const en = {
   "health.ownerReviewUnavailable":
     "Review your own mail or send a review link to its owner.",
   "health.openMyReviews": "Review my choices",
-  "health.copyRequestRemedy": "Select and copy the review request below.",
+  "health.copyRequestRemedy": "Copy the request manually.",
   "health.senderReviewCount_one": "{count} sender decision waiting",
   "health.senderReviewCount_other": "{count} sender decisions waiting",
   "health.threadReviewCount_one": "{count} conversation waiting",
@@ -26539,7 +26463,6 @@ export const en = {
   "messenger.settings": "Messenger sign-in",
   "messenger.connectProblem": "Account connection could not start",
   "oauthApp.slack.title": "Slack app",
-  "oauthApp.slack.sub": "The app behind native Slack messaging.",
   "oauthApp.slack.absent": "Set up a Slack app to connect accounts.",
   "oauthApp.slack.redirectSub": "Register this exact callback in Slack.",
   "oauthApp.slack.clientIdPlaceholder": "Slack client ID",

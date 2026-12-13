@@ -311,9 +311,7 @@ function PipelineCatalog({
         <PanelBody>
           <QueryStates query={query} pendingLabel={t("pipeline.catalog")}>
             {pipelines.length === 0 ? (
-              <EmptyState plate title={t("pipeline.none")}>
-                {t("pipeline.noneNote")}
-              </EmptyState>
+              <EmptyState>{t("pipeline.none")}</EmptyState>
             ) : (
               <CatalogList
                 pipelines={pipelines}

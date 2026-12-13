@@ -82,7 +82,16 @@ describe("AuthScreen reset deep link", () => {
     render(<AuthScreen onAuthed={vi.fn()} />);
 
     await screen.findByLabelText(englishCopy["auth.newPassword"]);
-    expect(screen.getByText(englishCopy["auth.resetSub"])).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: englishCopy["auth.resetTitle"],
+      }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 1 }),
+    );
     expect(screen.queryByText(/valid/i)).toBeNull();
   });
 

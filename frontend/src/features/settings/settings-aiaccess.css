@@ -11,10 +11,6 @@
   padding-top: var(--space-4);
 }
 
-.aiaccess-dev-sub {
-  margin: 0;
-}
-
 .aiaccess-dev-rules {
   display: flex;
   flex-direction: column;

@@ -315,11 +315,11 @@ export function ConsentPurposesCard() {
   const [adding, setAdding] = useState(false);
   const query = useQuery({
     queryKey: ["consent-purposes"],
-    queryFn: async () => {
-      return unwrap(await api.GET("/consent-purposes"));
-    },
+    queryFn: async () => unwrap(await api.GET("/consent-purposes")),
   });
   const purposes = query.data?.data ?? [];
+  const readOnly = me.isSuccess && !canAdminister;
+  const listUnsettled = !query.isSuccess || purposes.length === 0;
   return (
     <Panel
       title={t("settings.purposes")}
@@ -331,24 +331,23 @@ export function ConsentPurposesCard() {
         ) : undefined
       }
     >
-      <PanelBody>
-        <PanelIntro>{t("settings.purposesSub")}</PanelIntro>
-        {me.isSuccess && !canAdminister && (
-          <p className="t-caption">{t("privacy.purposesReadOnly")}</p>
-        )}
-        {(!query.isSuccess || purposes.length === 0) && (
-          <QueryStates
-            query={query}
-            pendingLabel={t("privacy.purposesLoading")}
-          >
-            <EmptyState>{t("privacy.purposesEmpty")}</EmptyState>
-          </QueryStates>
-        )}
-      </PanelBody>
+      {(readOnly || listUnsettled) && (
+        <PanelBody>
+          {readOnly && (
+            <p className="t-caption">{t("privacy.purposesReadOnly")}</p>
+          )}
+          {listUnsettled && (
+            <QueryStates
+              query={query}
+              pendingLabel={t("privacy.purposesLoading")}
+            >
+              <EmptyState>{t("privacy.purposesEmpty")}</EmptyState>
+            </QueryStates>
+          )}
+        </PanelBody>
+      )}
       <CardBoundary>
-        {query.isSuccess && purposes.length > 0 && (
-          <PurposeTable purposes={purposes} />
-        )}
+        {!listUnsettled && <PurposeTable purposes={purposes} />}
       </CardBoundary>
       {canReadSends && <PurposeSendCounts purposes={purposes} />}
       <Modal

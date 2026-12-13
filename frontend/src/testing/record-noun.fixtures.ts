@@ -42,9 +42,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // A colleague, a user, an admin, an operator: somebody with a seat here.
     "analytics.outcomesOwnLensOnly",
     "firstRun.microsoft.tenantHint",
-    "firstRun.platform.sub",
-    "oauthApp.google.sub",
-    "oauthApp.microsoft.sub",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",
     "ob.digest.referenceNote",
@@ -112,6 +109,10 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "record.details.team",
   ],
   de: [
+    // Reviewed work names its human author, never a contact record.
+    "homeRepair.reason.adopted",
+    // The one admin left is a human being who can be made another admin.
+    "users.role.lastAdmin",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -168,8 +169,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // The meeting host and a booking guest are humans, not the CRM contact
     // record type.
     "scheduling.personalLinksFoot",
-    // Reviewed work names its human author, never a contact record.
-    "homeRepair.reason.adopted",
     // These name users, recipients and participants, not contact records.
     "approval.preview.companyPrivateReadings",
     "approval.merge.handoff_sender",
@@ -299,6 +298,14 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "privacy.answerRemoved",
   ],
   vi: [
+    // Reviewed work names its human author, never a contact record.
+    "homeRepair.reason.adopted",
+    // Everyone stays signed in: the people of the installation, counted as humans.
+    "settings.resetDataDesc",
+    // Everyone in the installation is meant, which is a count of human beings.
+    "firstRun.platform.sub",
+    // The sender of a web form is a human being who ticks the consent box.
+    "webForms.field.consentWordingHint",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -452,9 +459,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // A colleague's LinkedIn acquaintances (người quen) are people, counted.
     "companyReach.sub",
     "linkedinImport.reachVisibleHelp",
-    // Reviewed work names its human author, never a contact record.
-    "homeRepair.reason.classificationAdopted",
-    "homeRepair.reason.adopted",
     "homeRepair.explain",
     // These name users, recipients and participants, not contact records.
     "approval.scheduled.rearm",
@@ -580,7 +584,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "deepread.sub",
     "extUnits.workspace.sub",
     "firstRun.microsoft.tenantHint",
-    "firstRun.platform.sub",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",
     "ob.conv.team.title",
@@ -795,7 +798,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "owner.rosterFailed",
     "privacy.assignee",
     "privacy.correctionNote",
-    "privacy.correctionsSub",
     "project.stakeholders.empty",
     // "người chịu trách nhiệm" is the deal's owner, a colleague, as deal.ownerKeep says it.
     "role.rep",

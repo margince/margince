@@ -99,10 +99,8 @@ function StandardPageTitle({
   const selfHeaded = headsItself(route);
   // Read only on the branch that prints an h1. A surface naming itself gets no
   // subtitle from here either, or the page would describe a heading it is not
-  // showing. The entry's own line comes first. A section is many pages behind
-  // one screen, and the screen-keyed table carries only a sentence true of all
-  // of them. The table remains for screens that are one page.
-  const subKey = inSection?.entry.subKey ?? PAGE_SUB_KEYS[route.screen];
+  // showing.
+  const subKey = PAGE_SUB_KEYS[route.screen];
   // Whose state the page changes. Only a settings entry carries one, and only
   // then: on every other screen the answer is the record in front of you.
   const scopeKey = inSection?.entry.scopeKey;

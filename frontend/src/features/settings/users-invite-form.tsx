@@ -258,7 +258,6 @@ export function InviteUserForm({
           });
         }}
       >
-        {titleId !== undefined && <p>{t("users.inviteSub")}</p>}
         <Field
           label={t("users.emailLabel")}
           required

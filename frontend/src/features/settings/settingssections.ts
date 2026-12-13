@@ -426,7 +426,7 @@ export const SETTINGS_SECTIONS = {
   },
   configuration: ["configuration.title"],
   extensions: [],
-  reset: ["settings.dangerZone", "settings.resetDataLabel"],
+  reset: ["settings.resetDataButton"],
   about: [],
 } as const satisfies Record<
   SettingsPageId,
