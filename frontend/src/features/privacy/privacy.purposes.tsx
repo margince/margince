@@ -315,9 +315,7 @@ export function ConsentPurposesCard() {
   const [adding, setAdding] = useState(false);
   const query = useQuery({
     queryKey: ["consent-purposes"],
-    queryFn: async () => {
-      return unwrap(await api.GET("/consent-purposes"));
-    },
+    queryFn: async () => unwrap(await api.GET("/consent-purposes")),
   });
   const purposes = query.data?.data ?? [];
   const readOnly = me.isSuccess && !canAdminister;
@@ -349,9 +347,7 @@ export function ConsentPurposesCard() {
         </PanelBody>
       )}
       <CardBoundary>
-        {query.isSuccess && purposes.length > 0 && (
-          <PurposeTable purposes={purposes} />
-        )}
+        {!listUnsettled && <PurposeTable purposes={purposes} />}
       </CardBoundary>
       {canReadSends && <PurposeSendCounts purposes={purposes} />}
       <Modal

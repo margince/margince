@@ -257,7 +257,9 @@ describe("ResetDataCard (danger zone)", () => {
     await user.click(input);
     await user.paste(longName);
     await user.click(
-      within(dialog).getByRole("button", { name: /reset all data/i }),
+      within(dialog).getByRole("button", {
+        name: englishCopy["settings.resetDataConfirmButton"],
+      }),
     );
 
     await waitFor(() => expect(input).toBeDisabled());
