@@ -39,7 +39,7 @@ func (h Handlers) UndoCallOutcome(w http.ResponseWriter, r *http.Request, _ crmc
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
-	out, err := h.outcomes.Undo(r.Context(), body.Receipt)
+	out, err := h.outcomes.Undo(r.Context(), body.CallId)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return

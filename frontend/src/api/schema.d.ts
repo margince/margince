@@ -17236,15 +17236,22 @@ export interface paths {
          *     needs `text`, the action agreed, and puts it on the existing task. It creates a task only
          *     when the row has none.
          *
-         *     `wrong_person` needs `contact_id`. The chosen contact replaces the contact link of the task,
-         *     and the call is logged on that contact.
+         *     `wrong_person` needs `contact_id`, and the contact must work at the company of the deal or
+         *     lead. The chosen contact replaces the contact link of the task, and the call is logged on
+         *     that contact.
+         *
+         *     The server finds the row's open task itself, in the same transaction, from the standing Home
+         *     draws. A `task_id` that is not that task answers 422 `not_current_task`. Only the seller who
+         *     owns the deal, or the assignee of the task, may record. A caller who is neither answers 403.
+         *     With no `task_id` the write uses that task, answers 422 `task_required` when the row has
+         *     open tasks that Home does not cite, and makes a task only when the row has none.
          *
          *     `not_interested` on a lead closes it with `text` as the note. On a deal it only proposes:
          *     without `confirmed` it writes nothing and answers `status: confirmation_needed` with
          *     `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
          *     `text` as the reason and completes the task.
          *
-         *     The answer holds `receipt`. Send it to `POST /home/call-outcomes/undo` to take the
+         *     The answer holds `receipt`. Send its `call_id` to `POST /home/call-outcomes/undo` to take the
          *     outcome back.
          */
         post: operations["recordCallOutcome"];
@@ -17265,12 +17272,13 @@ export interface paths {
         put?: never;
         /**
          * Take a recorded call outcome back and recompute the row from today's facts.
-         * @description Removes the logged call and puts back what the outcome changed, as far as nobody changed it
-         *     since. The task keeps a newer time when a later call or a colleague moved it. The deal
-         *     reopens only when it is still closed as lost, the lead only when it is still closed, the
-         *     former contact returns only when the task still holds the contact the outcome chose. The
-         *     answer is the row as the facts stand now, never a stored copy. A call that is already
-         *     removed answers the current row and writes nothing.
+         * @description Takes the call back by its id. The server keeps what the outcome changed on the call itself and
+         *     checks that the caller is the seller who recorded it. It puts back only what is exactly as the
+         *     outcome left it: the task at the version the outcome wrote, the deal while the close it wrote
+         *     is its newest stage move, the lead at the version the close wrote. Whatever a colleague or a
+         *     later outcome changed stays. A call that is already taken back, or that was never an outcome,
+         *     answers `nothing_to_undo` with the current row and writes nothing. A call of another seller
+         *     answers 404.
          */
         post: operations["undoCallOutcome"];
         delete?: never;
@@ -67304,7 +67312,7 @@ export interface components {
             item: components["schemas"]["CallOutcomeItem"];
             /**
              * Format: uuid
-             * @description The open task of the row that the call answers. The write moves this task and creates none.
+             * @description The open task Home shows for the row. The server reads that task itself and refuses another one. Left out, the write uses that task, and makes a task only when the row has no open task at all.
              */
             task_id?: string | null;
             /** @enum {string} */
@@ -67331,44 +67339,24 @@ export interface components {
             /** @description True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it. */
             confirmed?: boolean;
         };
-        /** @description What the outcome changed, kept by the screen so the outcome can be taken back. */
+        /** @description The name of the logged call. The server keeps what the outcome changed on that call, so an undo names only the call and nothing the screen sends can widen it. */
         CallOutcomeReceipt: {
             /** Format: uuid */
             call_id: string;
             item: components["schemas"]["CallOutcomeItem"];
             /** @enum {string} */
             outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_person" | "meeting_booked" | "follow_up_set" | "not_interested";
-            /** Format: uuid */
-            task_id?: string | null;
-            task_before?: components["schemas"]["CallOutcomeTaskState"];
-            task_after?: components["schemas"]["CallOutcomeTaskState"];
-            /** Format: uuid */
-            created_task_id?: string | null;
-            /** Format: uuid */
-            contact_before_id?: string | null;
-            /** Format: uuid */
-            contact_after_id?: string | null;
-            /**
-             * Format: uuid
-             * @description The stage a deal left when the outcome closed it.
-             */
-            stage_before_id?: string | null;
-            /** @description True when the outcome closed the deal or lead. */
-            closed?: boolean;
-        };
-        CallOutcomeTaskState: {
-            subject: string;
-            /** Format: date-time */
-            due_at?: string | null;
-            due_has_time: boolean;
-            is_done: boolean;
         };
         UndoCallOutcomeRequest: {
-            receipt: components["schemas"]["CallOutcomeReceipt"];
+            /**
+             * Format: uuid
+             * @description The call the outcome logged. Only the seller who recorded the outcome can take it back, once, and only what nobody has changed since.
+             */
+            call_id: string;
         };
         CallOutcomeResult: {
             /** @enum {string} */
-            status: "recorded" | "confirmation_needed" | "undone";
+            status: "recorded" | "confirmation_needed" | "undone" | "nothing_to_undo";
             item: components["schemas"]["CallOutcomeItem"];
             /** @description The changed deal as GET /home/deals shows it. Its `rank` is 0, because the place in the day's order is the screen's to keep. Null for a lead. */
             deal?: components["schemas"]["HomeDealRow"];

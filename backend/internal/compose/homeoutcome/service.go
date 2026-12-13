@@ -43,13 +43,12 @@ const (
 	callPutThrough = "put_through"
 )
 
-// unreachedCallCap is how many calls of one task are read to count the unreached ones.
-const unreachedCallCap = 100
-
 // RowReader reads one deal's row as GET /home/deals draws it, or nil for a
 // deal that is not on Home.
 type RowReader interface {
 	RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error)
+	// CurrentTaskTx is the task that row cites now, or nil.
+	CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*ids.UUID, error)
 }
 
 // Deps is what the outcome write is built from. The stores are the modules'
@@ -113,6 +112,11 @@ func callOutcomeInputOf(body crmcontracts.RecordCallOutcomeRequest) callOutcomeI
 		in.contactID = new(ids.UUID(*body.ContactId))
 	}
 	return in
+}
+
+// RecordRequest runs one outcome as the request names it.
+func (o Service) RecordRequest(ctx context.Context, body crmcontracts.RecordCallOutcomeRequest) (crmcontracts.CallOutcomeResult, error) {
+	return o.Record(ctx, callOutcomeInputOf(body))
 }
 
 // Record runs one outcome in one transaction and answers the changed row.
@@ -196,4 +200,23 @@ func (o Service) rowOfDeal(ctx context.Context, reader, deal ids.UUID) (*crmcont
 		return err
 	})
 	return row, err
+}
+
+// currentTask is the task Home's row of the deal cites now, read in the open transaction.
+func (o Service) currentTask(ctx context.Context, reader, deal ids.UUID) (*ids.UUID, error) {
+	var task *ids.UUID
+	err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
+		var err error
+		task, err = o.rows.CurrentTaskTx(ctx, tx, reader, deal)
+		return err
+	})
+	return task, err
+}
+
+// countUnreached counts the calls that ended without the buyer and name the task as their source.
+func (o Service) countUnreached(ctx context.Context, taskID *ids.UUID) (int, error) {
+	if taskID == nil {
+		return 0, nil
+	}
+	return o.activities.CountCallsOfTask(ctx, ids.From[ids.ActivityKind](*taskID), []string{callNotReached, callVoicemail})
 }

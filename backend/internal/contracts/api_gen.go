@@ -4987,6 +4987,7 @@ func (e CallOutcomeReceiptOutcome) Valid() bool {
 // Defines values for CallOutcomeResultStatus.
 const (
 	CallOutcomeResultStatusConfirmationNeeded CallOutcomeResultStatus = "confirmation_needed"
+	CallOutcomeResultStatusNothingToUndo      CallOutcomeResultStatus = "nothing_to_undo"
 	CallOutcomeResultStatusRecorded           CallOutcomeResultStatus = "recorded"
 	CallOutcomeResultStatusUndone             CallOutcomeResultStatus = "undone"
 )
@@ -4995,6 +4996,8 @@ const (
 func (e CallOutcomeResultStatus) Valid() bool {
 	switch e {
 	case CallOutcomeResultStatusConfirmationNeeded:
+		return true
+	case CallOutcomeResultStatusNothingToUndo:
 		return true
 	case CallOutcomeResultStatusRecorded:
 		return true
@@ -42573,25 +42576,13 @@ type CallOutcomeItem struct {
 // CallOutcomeItemKind defines model for CallOutcomeItem.Kind.
 type CallOutcomeItemKind string
 
-// CallOutcomeReceipt What the outcome changed, kept by the screen so the outcome can be taken back.
+// CallOutcomeReceipt The name of the logged call. The server keeps what the outcome changed on that call, so an undo names only the call and nothing the screen sends can widen it.
 type CallOutcomeReceipt struct {
 	CallId openapi_types.UUID `json:"call_id"`
-
-	// Closed True when the outcome closed the deal or lead.
-	Closed          *bool               `json:"closed,omitempty"`
-	ContactAfterId  *openapi_types.UUID `json:"contact_after_id,omitempty"`
-	ContactBeforeId *openapi_types.UUID `json:"contact_before_id,omitempty"`
-	CreatedTaskId   *openapi_types.UUID `json:"created_task_id,omitempty"`
 
 	// Item The deal or lead a call outcome is about.
 	Item    CallOutcomeItem           `json:"item"`
 	Outcome CallOutcomeReceiptOutcome `json:"outcome"`
-
-	// StageBeforeId The stage a deal left when the outcome closed it.
-	StageBeforeId *openapi_types.UUID   `json:"stage_before_id,omitempty"`
-	TaskAfter     *CallOutcomeTaskState `json:"task_after,omitempty"`
-	TaskBefore    *CallOutcomeTaskState `json:"task_before,omitempty"`
-	TaskId        *openapi_types.UUID   `json:"task_id,omitempty"`
 }
 
 // CallOutcomeReceiptOutcome defines model for CallOutcomeReceipt.Outcome.
@@ -42625,14 +42616,6 @@ type CallOutcomeResult struct {
 
 // CallOutcomeResultStatus defines model for CallOutcomeResult.Status.
 type CallOutcomeResultStatus string
-
-// CallOutcomeTaskState defines model for CallOutcomeTaskState.
-type CallOutcomeTaskState struct {
-	DueAt      *time.Time `json:"due_at,omitempty"`
-	DueHasTime bool       `json:"due_has_time"`
-	IsDone     bool       `json:"is_done"`
-	Subject    string     `json:"subject"`
-}
 
 // CancelContractRequest defines model for CancelContractRequest.
 type CancelContractRequest struct {
@@ -67711,7 +67694,7 @@ type RecordCallOutcomeRequest struct {
 	Item    CallOutcomeItem                 `json:"item"`
 	Outcome RecordCallOutcomeRequestOutcome `json:"outcome"`
 
-	// TaskId The open task of the row that the call answers. The write moves this task and creates none.
+	// TaskId The open task Home shows for the row. The server reads that task itself and refuses another one. Left out, the write uses that task, and makes a task only when the row has no open task at all.
 	TaskId *openapi_types.UUID `json:"task_id,omitempty"`
 
 	// Text What was agreed (`follow_up_set`), or the reason (`not_interested`), or a note on any other outcome.
@@ -75623,8 +75606,8 @@ type TransitionRef struct {
 
 // UndoCallOutcomeRequest defines model for UndoCallOutcomeRequest.
 type UndoCallOutcomeRequest struct {
-	// Receipt What the outcome changed, kept by the screen so the outcome can be taken back.
-	Receipt CallOutcomeReceipt `json:"receipt"`
+	// CallId The call the outcome logged. Only the seller who recorded the outcome can take it back, once, and only what nobody has changed since.
+	CallId openapi_types.UUID `json:"call_id"`
 }
 
 // UndoMarginceChangeItem defines model for UndoMarginceChangeItem.

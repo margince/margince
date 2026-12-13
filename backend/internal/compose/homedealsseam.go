@@ -134,6 +134,9 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 // RowTx reads the one deal's row as the list shows it, in the caller's
 // transaction. It answers nil for a deal the reader does not list. The row's
 // rank is 0, because the place in the whole list is the reader's screen's to keep.
+// It leaves out the three parts that need the whole list or the reader's brief:
+// the new-since-brief flag, the partial mail coverage flag and the colleague's
+// newest touch. The screen keeps those of the row it already holds.
 func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
 	f, _, _, err := h.facts(ctx, tx, reader, &deal)
 	if err != nil || len(f.deals) == 0 {
@@ -168,7 +171,7 @@ func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, o
 		}
 	}
 	var failed []string
-	h.readOptional(ctx, tx, dealIDs, &f, &failed)
+	h.readOptional(ctx, tx, dealIDs, &f, &failed, only != nil)
 	return f, base, failed, nil
 }
 
@@ -185,7 +188,7 @@ func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids
 
 // readOptional reads what makes a row richer. Each part runs in its own
 // savepoint, so one that fails costs its own fields and no deal row.
-func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, f *homeFacts, failed *[]string) {
+func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, f *homeFacts, failed *[]string, lean bool) {
 	part := func(name string, fn func() error) {
 		err := database.WithDegradableRead(ctx, homeOptionalBudget, func(context.Context) error { return fn() })
 		if err != nil {
@@ -193,16 +196,18 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 			*failed = append(*failed, name)
 		}
 	}
-	part("brief", func() (err error) {
-		f.brief, err = briefs.NewestGeneratedAtTx(ctx, tx, f.reader)
-		return err
-	})
-	part("mail_coverage", func() error {
-		state := mailcoverage.Read(ctx, h.coverage, nil, f.now).State
-		f.partial = state == crmcontracts.MailCaptureCoverageStatePartial ||
-			state == crmcontracts.MailCaptureCoverageStateUnavailable
-		return nil
-	})
+	if !lean {
+		part("brief", func() (err error) {
+			f.brief, err = briefs.NewestGeneratedAtTx(ctx, tx, f.reader)
+			return err
+		})
+		part("mail_coverage", func() error {
+			state := mailcoverage.Read(ctx, h.coverage, nil, f.now).State
+			f.partial = state == crmcontracts.MailCaptureCoverageStatePartial ||
+				state == crmcontracts.MailCaptureCoverageStateUnavailable
+			return nil
+		})
+	}
 	if len(dealIDs) == 0 {
 		return
 	}
@@ -217,10 +222,12 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		f.asked, err = activities.HomeReviewHoldersTx(ctx, tx, dealIDs, f.reader)
 		return err
 	})
-	part("colleague_contact", func() (err error) {
-		f.touches, err = h.colleagueTouches(ctx, tx, dealIDs, f.now, f.reader)
-		return err
-	})
+	if !lean {
+		part("colleague_contact", func() (err error) {
+			f.touches, err = h.colleagueTouches(ctx, tx, dealIDs, f.now, f.reader)
+			return err
+		})
+	}
 	part("contacts", func() (err error) {
 		f.contacts, err = contacts.HomeContactsTx(ctx, tx, homeContactsNamed(*f))
 		return err
@@ -260,4 +267,36 @@ func (h homeDealSource) colleagueTouches(
 		}
 	}
 	return out, nil
+}
+
+// CurrentTaskTx is the task Home's row of the deal cites now: the one the
+// stored standing shows at this moment, or else the dated task a Suggested or
+// Review state holds back. It answers nil when the row cites no task. It reads
+// the same stored standing, at the same moment and in the same zone, as the row.
+func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*ids.UUID, error) {
+	loc, err := dayrule.Zone(ctx, tx, occurredday.Personal, reader)
+	if err != nil {
+		return nil, err
+	}
+	stored, err := h.stored.ReadWithTimesAsTx(ctx, tx, []ids.UUID{deal})
+	if err != nil {
+		return nil, err
+	}
+	read, ok := stored[deal]
+	if !ok {
+		return nil, nil
+	}
+	shown := dealstatus.StateAt(h.now().UTC(), loc, read.Stored)
+	if isTaskSource(shown.Source) {
+		return new(shown.Source.ActivityID), nil
+	}
+	if p := read.Pending; p != nil && p.Source.ActivityID != nil && (shown.State == dealstatus.StateSuggested || shown.State == dealstatus.StateReview) &&
+		(p.Source.Kind == dealstatus.SourceTask || p.Source.Kind == dealstatus.SourceFollowUp) {
+		return new(*p.Source.ActivityID), nil
+	}
+	return nil, nil
+}
+
+func isTaskSource(s dealstatus.Source) bool {
+	return !s.ActivityID.IsZero() && (s.Kind == dealstatus.SourceTask || s.Kind == dealstatus.SourceFollowUp)
 }

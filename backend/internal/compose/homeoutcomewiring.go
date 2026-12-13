@@ -24,18 +24,21 @@ type homeOutcomeHandlers struct{ homeoutcome.Handlers }
 // newHomeOutcomeHandlers wires the call outcome write to the stores it logs
 // through, to the reader of Home's deal row and to the stored standing.
 func newHomeOutcomeHandlers(pool *pgxpool.Pool, now func() time.Time) homeOutcomeHandlers {
+	return homeOutcomeHandlers{homeoutcome.NewHandlers(newHomeOutcomeService(pool, now))}
+}
+
+func newHomeOutcomeService(pool *pgxpool.Pool, now func() time.Time) homeoutcome.Service {
 	db := InstallationDB(pool)
 	passes := newDealStandingPasses(pool, slog.Default())
-	return homeOutcomeHandlers{homeoutcome.NewHandlers(homeoutcome.New(homeoutcome.Deps{
+	return homeoutcome.New(homeoutcome.Deps{
 		Pool:       pool,
 		Activities: activities.NewStore(db).WithClock(now).WithRecordZone(installationZoneTx),
 		Deals:      deals.NewStore(db, DealsInstallation()),
 		Contacts:   newContactsStore(db).WithFieldCatalog(customfields.NewService(pool, nil)),
 		Rows:       newHomeDealSource(pool, now),
 		Restand: func(ctx context.Context, deal ids.UUID) error {
-			_, err := passes.Recompute(principal.SystemActing(ctx, dealStandingActor), []ids.UUID{deal})
-			return err
+			return passes.RecomputeOne(principal.SystemActing(ctx, dealStandingActor), deal)
 		},
 		Now: now,
-	}))}
+	})
 }

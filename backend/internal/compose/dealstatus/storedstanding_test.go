@@ -38,7 +38,7 @@ func taskDueOn(due time.Time) activities.OpenTask {
 	return activities.OpenTask{ID: ids.NewV7(), Subject: "Send the list", DueAt: &at, DueHasTime: true}
 }
 
-func TestAScheduledStandingTurnsActNowOnItsDay(t *testing.T) {
+func TestAScheduledStandingTurnsActNowAtItsInstantWhenTheTaskHasATime(t *testing.T) {
 	f := standingFacts()
 	tomorrow := standingNow.Add(24 * time.Hour)
 	doc := storedFrom(t, f, standingExtras{tasks: []activities.OpenTask{taskDueOn(tomorrow)}})
@@ -48,8 +48,22 @@ func TestAScheduledStandingTurnsActNowOnItsDay(t *testing.T) {
 	if got := StateAt(standingNow, time.UTC, doc).State; got != StateScheduled {
 		t.Errorf("today shows %s, want scheduled", got)
 	}
+	if got := StateAt(tomorrow.Add(-time.Hour), time.UTC, doc).State; got != StateScheduled {
+		t.Errorf("an hour before its time shows %s, want scheduled", got)
+	}
+	if got := StateAt(tomorrow, time.UTC, doc).State; got != StateActNow {
+		t.Errorf("at its time shows %s, want act_now", got)
+	}
+}
+
+func TestADateOnlyTaskTurnsActNowForItsWholeDay(t *testing.T) {
+	f := standingFacts()
+	tomorrow := standingNow.Add(24 * time.Hour)
+	dated := taskDueOn(tomorrow)
+	dated.DueHasTime = false
+	doc := storedFrom(t, f, standingExtras{tasks: []activities.OpenTask{dated}})
 	if got := StateAt(tomorrow.Add(-time.Hour), time.UTC, doc).State; got != StateActNow {
-		t.Errorf("on its day shows %s, want act_now", got)
+		t.Errorf("a date-only task on its day shows %s, want act_now", got)
 	}
 }
 
@@ -68,7 +82,7 @@ func TestStateAtAgreesWithStandingOfRunLater(t *testing.T) {
 	}
 }
 
-func TestASuggestedStandingKeepsTheItemItHidesAndShowsItOnItsDay(t *testing.T) {
+func TestASuggestedStandingKeepsTheItemItHidesAndShowsItAtItsTime(t *testing.T) {
 	f := standingFacts()
 	tomorrow := standingNow.Add(24 * time.Hour)
 	task := taskDueOn(tomorrow)
@@ -83,9 +97,12 @@ func TestASuggestedStandingKeepsTheItemItHidesAndShowsItOnItsDay(t *testing.T) {
 	if doc.State != StateSuggested || doc.Pending == nil || doc.Pending.Source.ActivityID == nil || *doc.Pending.Source.ActivityID != task.ID {
 		t.Fatalf("stored %+v, want suggested with the task pending", doc)
 	}
-	shown := StateAt(tomorrow.Add(-time.Hour), time.UTC, doc)
+	if early := StateAt(tomorrow.Add(-time.Hour), time.UTC, doc); early.State != StateSuggested {
+		t.Errorf("an hour before the task's time shows %s, want suggested", early.State)
+	}
+	shown := StateAt(tomorrow, time.UTC, doc)
 	if shown.State != StateActNow || shown.Source.Kind != SourceTask || shown.Source.ActivityID != task.ID || shown.Owner != OwnerSeller {
-		t.Errorf("on the task's day shows %+v, want act_now citing the task", shown)
+		t.Errorf("at the task's time shows %+v, want act_now citing the task", shown)
 	}
 }
 

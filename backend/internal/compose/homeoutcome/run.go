@@ -3,61 +3,25 @@
 
 package homeoutcome
 
-// One recorded call outcome, step by step. The plan says what the task, the
-// call and the item change. The three writes then run in that order.
+// One recorded call outcome, step by step. The server first finds the row and
+// the task it acts on. The plan says what the task, the call and the item
+// change. The writes then run in that order, and the call is logged last, so
+// the receipt it keeps holds what the other writes left.
 
 import (
 	"context"
-	"errors"
 	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/margince/margince/backend/internal/compose/calloutcome"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/margince/margince/backend/internal/compose/calloutcome"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/contacts"
-	"github.com/margince/margince/backend/internal/modules/deals"
-	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
-
-// What the call line of the timeline says, by outcome.
-const (
-	subjectNoAnswer      = "Call: no answer"
-	subjectVoicemail     = "Call: voicemail left"
-	subjectCallBackLater = "Call: call back agreed"
-	subjectWrongPerson   = "Call: wrong person"
-	subjectMeetingBooked = "Call: meeting booked"
-	subjectFollowUpSet   = "Call: follow-up agreed"
-	subjectNotInterested = "Call: not interested"
-	// What a task made by an outcome is called when the row had none and the seller said nothing.
-	taskCallAgain   = "Call again"
-	taskCallBack    = "Call back"
-	taskMeeting     = "Meeting"
-	reasonNotAsking = "Not interested"
-)
-
-// outcomeTaskChange is what the outcome does to the row's task.
-type outcomeTaskChange struct {
-	subject *string
-	due     *calloutcome.Entry
-	done    bool
-	// fallbackSubject names a task the outcome has to make.
-	fallbackSubject string
-}
-
-// callPlan is what the outcome logs and changes.
-type callPlan struct {
-	callOutcome string
-	callSubject string
-	task        outcomeTaskChange
-	newContact  *ids.UUID
-	closeItem   bool
-}
 
 // outcomeRun is one outcome in flight.
 type outcomeRun struct {
@@ -69,21 +33,23 @@ type outcomeRun struct {
 
 	deal *crmcontracts.Deal
 	lead *crmcontracts.Lead
+	// task is the row's current open task, nil when the row has none.
 	task *crmcontracts.Activity
 	// taskContact is the contact the task named before the outcome.
 	taskContact *ids.UUID
 
 	plan    callPlan
 	next    calloutcome.Next
-	receipt crmcontracts.CallOutcomeReceipt
+	receipt storedReceipt
 	result  crmcontracts.CallOutcomeResult
 }
 
 func (r *outcomeRun) record(ctx context.Context) (crmcontracts.CallOutcomeResult, error) {
+	r.receipt = storedReceipt{Actor: r.user.String(), Item: r.in.item, Outcome: crmcontracts.CallOutcomeReceiptOutcome(r.in.outcome)}
 	if err := r.loadItem(ctx); err != nil {
 		return r.result, err
 	}
-	if err := r.loadTask(ctx); err != nil {
+	if err := r.admit(ctx); err != nil {
 		return r.result, err
 	}
 	var err error
@@ -100,14 +66,30 @@ func (r *outcomeRun) record(ctx context.Context) (crmcontracts.CallOutcomeResult
 	if err := r.writeTask(ctx); err != nil {
 		return r.result, err
 	}
-	if err := r.logCall(ctx); err != nil {
-		return r.result, err
-	}
-	if err := r.changeItem(ctx); err != nil {
+	if err := r.changeAndLog(ctx); err != nil {
 		return r.result, err
 	}
 	r.result.Status = crmcontracts.CallOutcomeResultStatusRecorded
 	return r.finish(ctx)
+}
+
+// changeAndLog changes the item and logs the call, which keeps the receipt. A
+// deal is changed first, because the receipt names the stage move that closed
+// it. A lead that is closed can no longer take a call, so its call is logged
+// first with the version the close is about to leave, and the close then checks
+// that it left exactly that version.
+func (r *outcomeRun) changeAndLog(ctx context.Context) error {
+	if r.lead == nil || !r.plan.closeItem {
+		if err := r.changeItem(ctx); err != nil {
+			return err
+		}
+		return r.logCall(ctx)
+	}
+	r.receipt.LeadVersionAfter = leadVersion(*r.lead) + leadCloseVersionSteps
+	if err := r.logCall(ctx); err != nil {
+		return err
+	}
+	return r.changeItem(ctx)
 }
 
 func (r *outcomeRun) loadItem(ctx context.Context) error {
@@ -131,32 +113,149 @@ func (r *outcomeRun) loadItem(ctx context.Context) error {
 	return nil
 }
 
-func (r *outcomeRun) loadTask(ctx context.Context) error {
-	if r.in.taskID == nil {
+// itemOwner is who answers for the row: the deal's owner or the lead's.
+func (r *outcomeRun) itemOwner() *ids.UUID {
+	var owner *openapi_types.UUID
+	if r.deal != nil {
+		owner = r.deal.OwnerId
+	} else if r.lead != nil {
+		owner = r.lead.OwnerId
+	}
+	if owner == nil {
 		return nil
 	}
-	task, err := r.o.activities.GetActivity(ctx, ids.From[ids.ActivityKind](*r.in.taskID), storekit.LiveOnly)
+	return new(ids.UUID(*owner))
+}
+
+// itemCompany is the company the deal or lead belongs to.
+func (r *outcomeRun) itemCompany() *ids.UUID {
+	if r.deal != nil && r.deal.CompanyId != nil {
+		return new(ids.UUID(*r.deal.CompanyId))
+	}
+	if r.lead != nil && r.lead.CompanyId != nil {
+		return new(ids.UUID(*r.lead.CompanyId))
+	}
+	return nil
+}
+
+// admit finds the one task the outcome acts on and checks who may record on the
+// row. The task is the one Home's row cites, read in this transaction. A task
+// the screen names must be that one, and no task named means that one.
+func (r *outcomeRun) admit(ctx context.Context) error {
+	kind, item := string(r.in.item.Kind), ids.UUID(r.in.item.Id)
+	open, _, err := r.o.activities.ListOpenTasks(ctx, activities.ListOpenTasksInput{EntityType: &kind, EntityID: &item, Limit: openTaskLookAhead})
 	if err != nil {
 		return err
 	}
-	if task.Kind != crmcontracts.ActivityKindTask || (task.IsDone != nil && *task.IsDone) || !linksTo(task, string(r.in.item.Kind), ids.UUID(r.in.item.Id)) {
-		return httperr.Validation("task_id", "not_on_item", "this is not an open task of this row")
+	owner := r.itemOwner()
+	isOwner := owner != nil && *owner == r.user
+	if !isOwner && !assignedTo(open, r.user) {
+		return apperrors.ErrPermissionDenied
+	}
+	current, err := r.currentTask(ctx, open)
+	if err != nil {
+		return err
+	}
+	switch {
+	case r.in.taskID != nil && (current == nil || *current != *r.in.taskID):
+		return httperr.Validation("task_id", "not_current_task", "this is not the task Home shows for this row")
+	case r.in.taskID == nil && current == nil && len(open) > 0:
+		return httperr.Validation("task_id", "task_required", "choose the task this call answers")
+	}
+	if err := r.admitContact(ctx); err != nil {
+		return err
+	}
+	if current == nil {
+		return nil
+	}
+	task, err := r.o.activities.GetActivity(ctx, ids.From[ids.ActivityKind](*current), storekit.LiveOnly)
+	if err != nil {
+		return err
+	}
+	if !isOwner && (task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != r.user) {
+		return apperrors.ErrPermissionDenied
 	}
 	r.task = &task
 	r.taskContact = firstLinked(task, string(crmcontracts.ActivityLinkEntityTypeContact))
 	return nil
 }
 
-func linksTo(a crmcontracts.Activity, entityType string, id ids.UUID) bool {
-	if a.Links == nil {
-		return false
-	}
-	for _, link := range *a.Links {
-		if string(link.EntityType) == entityType && ids.UUID(link.EntityId) == id {
+// openTaskLookAhead is how many open tasks of the row the admission reads.
+const openTaskLookAhead = 25
+
+func assignedTo(tasks []activities.OpenTask, user ids.UUID) bool {
+	for _, task := range tasks {
+		if task.AssigneeID != nil && *task.AssigneeID == user {
 			return true
 		}
 	}
 	return false
+}
+
+// currentTask is the open task of the row that Home cites. A deal reads it from
+// its stored standing, which it first brings up to date when that standing does
+// not agree with the open tasks. A lead has no standing, so its soonest open
+// task is its current one.
+func (r *outcomeRun) currentTask(ctx context.Context, open []activities.OpenTask) (*ids.UUID, error) {
+	if r.deal == nil {
+		if len(open) == 0 {
+			return nil, nil
+		}
+		return new(open[0].ID), nil
+	}
+	deal := ids.UUID(r.deal.Id)
+	current, err := r.o.currentTask(ctx, r.user, deal)
+	if err != nil {
+		return nil, err
+	}
+	if agreesWith(current, open, r.in.taskID) {
+		return current, nil
+	}
+	if err := r.o.restand(ctx, deal); err != nil {
+		return nil, err
+	}
+	current, err = r.o.currentTask(ctx, r.user, deal)
+	if err != nil || !isOpen(current, open) {
+		return nil, err
+	}
+	return current, nil
+}
+
+// agreesWith says whether the stored standing's task can be trusted as it stands.
+func agreesWith(current *ids.UUID, open []activities.OpenTask, named *ids.UUID) bool {
+	if !isOpen(current, open) {
+		return false
+	}
+	return named == nil || *named == *current
+}
+
+func isOpen(task *ids.UUID, open []activities.OpenTask) bool {
+	if task == nil {
+		return false
+	}
+	for _, o := range open {
+		if o.ID == *task {
+			return true
+		}
+	}
+	return false
+}
+
+// admitContact refuses a contact that does not work at the company of the row.
+func (r *outcomeRun) admitContact(ctx context.Context) error {
+	if r.in.contactID == nil {
+		return nil
+	}
+	company := r.itemCompany()
+	employers, err := r.o.contacts.CurrentEmployers(ctx, []ids.UUID{*r.in.contactID})
+	if err != nil {
+		return err
+	}
+	employer, works := employers[*r.in.contactID]
+	if company == nil || !works || ids.UUID(employer.CompanyId) != *company {
+		return httperr.Validation("contact_id", "contact_not_of_company", "choose a contact of this company")
+	}
+	return nil
 }
 
 func firstLinked(a crmcontracts.Activity, entityType string) *ids.UUID {
@@ -169,257 +268,4 @@ func firstLinked(a crmcontracts.Activity, entityType string) *ids.UUID {
 		}
 	}
 	return nil
-}
-
-// makePlan decides everything the outcome writes, before any write.
-func (r *outcomeRun) makePlan(ctx context.Context) error {
-	switch r.in.outcome {
-	case crmcontracts.RecordCallOutcomeRequestOutcomeNoAnswer:
-		return r.planUnreached(ctx, callNotReached, subjectNoAnswer)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeVoicemail:
-		return r.planUnreached(ctx, callVoicemail, subjectVoicemail)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeCallBackLater:
-		return r.planAgreed(callBackLater, subjectCallBackLater, nil, taskCallBack)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeMeetingBooked:
-		return r.planAgreed(callReached, subjectMeetingBooked, r.subjectOf(r.in.text), taskMeeting)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeFollowUpSet:
-		return r.planAgreed(callReached, subjectFollowUpSet, r.subjectOf(r.in.text), r.in.text)
-	case crmcontracts.RecordCallOutcomeRequestOutcomeWrongPerson:
-		r.plan = callPlan{callOutcome: callPutThrough, callSubject: subjectWrongPerson, newContact: r.in.contactID}
-		return nil
-	default:
-		return r.planNotInterested()
-	}
-}
-
-func (r *outcomeRun) subjectOf(text string) *string {
-	if text == "" {
-		return nil
-	}
-	return &text
-}
-
-func (r *outcomeRun) planUnreached(ctx context.Context, callOutcome, subject string) error {
-	prior, err := r.o.countUnreached(ctx, r.in.taskID)
-	if err != nil {
-		return err
-	}
-	r.next, err = calloutcome.NextAttempt(r.now, prior+1, r.hours, r.in.windowEnd)
-	if err != nil {
-		return err
-	}
-	r.plan = callPlan{
-		callOutcome: callOutcome, callSubject: subject,
-		task: outcomeTaskChange{due: &calloutcome.Entry{At: r.next.At.UTC(), HasTime: true}, fallbackSubject: taskCallAgain},
-	}
-	return nil
-}
-
-func (r *outcomeRun) planAgreed(callOutcome, callSubject string, taskSubject *string, fallback string) error {
-	entry, err := calloutcome.AdmitEntry(r.now, r.hours.Loc, r.in.at, r.in.hasTime)
-	if err != nil {
-		if errors.Is(err, calloutcome.ErrInvalidTime) {
-			return httperr.Validation("at", "invalid_time", "enter a time that has not passed")
-		}
-		return err
-	}
-	r.plan = callPlan{
-		callOutcome: callOutcome, callSubject: callSubject,
-		task: outcomeTaskChange{subject: taskSubject, due: &entry, fallbackSubject: fallback},
-	}
-	return nil
-}
-
-func (r *outcomeRun) planNotInterested() error {
-	reason := r.in.text
-	if reason == "" {
-		reason = reasonNotAsking
-	}
-	if r.deal != nil && !r.in.confirmed {
-		r.result.Status = crmcontracts.CallOutcomeResultStatusConfirmationNeeded
-		r.result.CloseProposal = &struct {
-			Reason string `json:"reason"`
-		}{Reason: reason}
-		return nil
-	}
-	r.plan = callPlan{callOutcome: callReached, callSubject: subjectNotInterested, closeItem: true, task: outcomeTaskChange{done: true}}
-	r.in.text = reason
-	return nil
-}
-
-// countUnreached counts the calls that ended without the buyer and name the task as their source.
-func (o Service) countUnreached(ctx context.Context, taskID *ids.UUID) (int, error) {
-	if taskID == nil {
-		return 0, nil
-	}
-	source := ids.From[ids.ActivityKind](*taskID)
-	limit := unreachedCallCap
-	calls, _, err := o.activities.ListActivities(ctx, activities.ListActivitiesInput{
-		Kinds: []string{string(crmcontracts.ActivityKindCall)}, SourceActivityID: &source, Limit: &limit,
-	})
-	if err != nil {
-		return 0, err
-	}
-	count := 0
-	for _, call := range calls {
-		if call.CallOutcome == nil {
-			continue
-		}
-		switch string(*call.CallOutcome) {
-		case callNotReached, callVoicemail:
-			count++
-		}
-	}
-	return count, nil
-}
-
-func taskStateOf(a crmcontracts.Activity) *crmcontracts.CallOutcomeTaskState {
-	state := crmcontracts.CallOutcomeTaskState{DueAt: a.DueAt}
-	if a.Subject != nil {
-		state.Subject = *a.Subject
-	}
-	state.DueHasTime = a.DueHasTime != nil && *a.DueHasTime
-	state.IsDone = a.IsDone != nil && *a.IsDone
-	return &state
-}
-
-// writeTask moves the row's task, or makes the one task the outcome needs.
-func (r *outcomeRun) writeTask(ctx context.Context) error {
-	chg := r.plan.task
-	if r.task == nil {
-		return r.createTask(ctx, chg)
-	}
-	if chg.subject == nil && chg.due == nil && !chg.done {
-		return nil
-	}
-	r.receipt.TaskId = new(r.task.Id)
-	r.receipt.TaskBefore = taskStateOf(*r.task)
-	in := activities.UpdateActivityInput{Subject: chg.subject}
-	if chg.due != nil {
-		in.DueAt, in.DueHasTime = &chg.due.At, &chg.due.HasTime
-	}
-	if chg.done {
-		in.IsDone = new(true)
-	}
-	if r.task.Version != nil {
-		in.IfVersion = new(int64(*r.task.Version))
-	}
-	updated, err := r.o.activities.UpdateActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(r.task.Id)), in)
-	if err != nil {
-		return err
-	}
-	r.task = &updated
-	r.receipt.TaskAfter = taskStateOf(updated)
-	return nil
-}
-
-func (r *outcomeRun) createTask(ctx context.Context, chg outcomeTaskChange) error {
-	if chg.due == nil {
-		return nil
-	}
-	subject := chg.fallbackSubject
-	if chg.subject != nil {
-		subject = *chg.subject
-	}
-	in := activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindTask), Subject: &subject, OccurredAt: &r.now,
-		DueAt: &chg.due.At, DueHasTime: chg.due.HasTime, Source: "manual",
-		AssigneeID: new(ids.From[ids.UserKind](r.user)), Links: r.linksOf(),
-	}
-	created, _, err := r.o.activities.LogActivity(ctx, in)
-	if err != nil {
-		return err
-	}
-	r.task = &created
-	r.receipt.TaskId = new(created.Id)
-	r.receipt.CreatedTaskId = new(created.Id)
-	r.receipt.TaskAfter = taskStateOf(created)
-	return nil
-}
-
-// linksOf is where a new activity of this outcome is filed: the item and the contact.
-func (r *outcomeRun) linksOf() []activities.ActivityLinkInput {
-	links := []activities.ActivityLinkInput{{EntityType: string(r.in.item.Kind), EntityID: ids.UUID(r.in.item.Id)}}
-	contact := r.in.contactID
-	if contact == nil {
-		contact = r.taskContact
-	}
-	if contact != nil {
-		links = append(links, activities.ActivityLinkInput{EntityType: string(crmcontracts.ActivityLinkEntityTypeContact), EntityID: *contact})
-	}
-	return links
-}
-
-// logCall writes the one call of this outcome. The task is its source, which
-// is how the next outcome counts the unreached ones.
-func (r *outcomeRun) logCall(ctx context.Context) error {
-	subject := r.plan.callSubject
-	in := activities.LogActivityInput{
-		Kind: string(crmcontracts.ActivityKindCall), Subject: &subject, OccurredAt: &r.now, Source: "manual",
-		Direction: new(string(crmcontracts.ActivityDirectionOutbound)), CallOutcome: &r.plan.callOutcome,
-		Links: r.linksOf(),
-	}
-	if r.in.text != "" {
-		in.Body = &r.in.text
-	}
-	if r.task != nil {
-		in.SourceActivityID = new(ids.UUID(r.task.Id))
-	}
-	call, _, err := r.o.activities.LogActivity(ctx, in)
-	if err != nil {
-		return err
-	}
-	r.receipt.CallId = call.Id
-	r.receipt.Item = r.in.item
-	r.receipt.Outcome = crmcontracts.CallOutcomeReceiptOutcome(r.in.outcome)
-	return nil
-}
-
-// changeItem closes the deal or lead, or hands the task to the right contact.
-func (r *outcomeRun) changeItem(ctx context.Context) error {
-	if r.plan.newContact != nil {
-		return r.changeContact(ctx)
-	}
-	if !r.plan.closeItem {
-		return nil
-	}
-	r.receipt.Closed = new(true)
-	if r.lead != nil {
-		_, err := r.o.contacts.DisqualifyLead(ctx, ids.From[ids.LeadKind](ids.UUID(r.lead.Id)), contacts.DisqualifyLeadInput{Note: &r.in.text})
-		return err
-	}
-	return r.closeDeal(ctx)
-}
-
-func (r *outcomeRun) closeDeal(ctx context.Context) error {
-	dealID := ids.From[ids.DealKind](ids.UUID(r.deal.Id))
-	var lost ids.StageID
-	err := database.WithTx(ctx, r.o.pool, func(tx pgx.Tx) (err error) {
-		lost, err = r.o.deals.LostStageOfTx(ctx, tx, dealID)
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	if r.deal.StageId != nil {
-		r.receipt.StageBeforeId = new(*r.deal.StageId)
-	}
-	reason := r.in.text
-	_, err = r.o.deals.AdvanceDeal(ctx, dealID, deals.AdvanceDealInput{ToStageID: lost, LostReason: &reason})
-	return err
-}
-
-func (r *outcomeRun) changeContact(ctx context.Context) error {
-	r.receipt.ContactAfterId = new(openapi_types.UUID(*r.plan.newContact))
-	if r.taskContact != nil {
-		r.receipt.ContactBeforeId = new(openapi_types.UUID(*r.taskContact))
-	}
-	if r.task == nil {
-		return nil
-	}
-	r.receipt.TaskId = new(r.task.Id)
-	_, err := r.o.activities.RelinkActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(r.task.Id)), activities.RelinkActivityInput{
-		EntityType: string(crmcontracts.ActivityLinkEntityTypeContact), EntityID: *r.plan.newContact, ReplaceExistingOfType: true,
-	})
-	return err
 }

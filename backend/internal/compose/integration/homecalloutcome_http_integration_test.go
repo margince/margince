@@ -49,6 +49,7 @@ type outcomeApp struct {
 	deal    string
 	task    string
 	contact string
+	company string
 	stages  apptest.SeededStages
 	keys    int
 }
@@ -70,12 +71,38 @@ func newOutcomeApp(t *testing.T) *outcomeApp {
 		t.Fatalf("PUT working hours = %d, want 200", status)
 	}
 	a := &outcomeApp{t: t, e: e, clock: clock, stages: apptest.DiscoverSeededPipeline(t, e)}
-	a.contact = createdRecord(t, e, "/v1/contacts", AnyMap{"linkedin_url": apptest.ContactProfile(), "source": "manual", "full_name": "Dana Buyer"})
+	a.company = createdRecord(t, e, "/v1/companies", AnyMap{"display_name": "Kessler Optics", "source": "manual"})
+	a.contact = a.employedContact("Dana Buyer", a.company)
 	a.deal = createdRecord(t, e, "/v1/deals", AnyMap{
-		"name": "Kessler lenses", "pipeline_id": a.stages.PipelineID, "stage_id": a.stages.Open, "source": "manual",
+		"name": "Kessler lenses", "pipeline_id": a.stages.PipelineID, "stage_id": a.stages.Open, "source": "manual", "company_id": a.company,
 	})
 	a.task = a.newTask(a.deal, "Call Dana")
 	return a
+}
+
+// ownedLead makes a lead the signed-in seller owns.
+func (a *outcomeApp) ownedLead(body AnyMap) string {
+	a.t.Helper()
+	var me crmcontracts.MeResponse
+	if status := a.e.Call(a.t, "GET", "/v1/me", nil, nil, &me); status != http.StatusOK {
+		a.t.Fatalf("GET /v1/me = %d, want 200", status)
+	}
+	body["owner_id"] = me.User.Id.String()
+	return createdRecord(a.t, a.e, "/v1/leads", body)
+}
+
+// employedContact makes a contact who works at the company.
+func (a *outcomeApp) employedContact(name, company string) string {
+	a.t.Helper()
+	contact := createdRecord(a.t, a.e, "/v1/contacts", AnyMap{"linkedin_url": apptest.ContactProfile(), "source": "manual", "full_name": name})
+	if company == "" {
+		return contact
+	}
+	body := AnyMap{"kind": "employment", "contact_id": contact, "company_id": company, "source": "manual"}
+	if status := a.e.Call(a.t, "POST", "/v1/relationships", body, nil, nil); status != http.StatusCreated {
+		a.t.Fatalf("POST employment = %d, want 201", status)
+	}
+	return contact
 }
 
 // newTask makes an open task on the deal, overdue by half an hour.
@@ -151,14 +178,31 @@ func (a *outcomeApp) undo(receipt *crmcontracts.CallOutcomeReceipt) crmcontracts
 	if receipt == nil {
 		a.t.Fatal("the outcome answered no receipt")
 	}
-	var out crmcontracts.CallOutcomeResult
-	a.keys++
-	key := fmt.Sprintf("undo-%d", a.keys)
-	status := a.e.Call(a.t, "POST", "/v1/home/call-outcomes/undo", AnyMap{"receipt": receipt}, map[string]string{"Idempotency-Key": key}, &out)
+	status, out := a.undoAs(a.e, receipt.CallId.String())
 	if status != http.StatusOK {
 		a.t.Fatalf("POST undo = %d, want 200", status)
 	}
 	return out
+}
+
+// undoAs posts an undo of the call as the signed-in seller of env, with a fresh key.
+func (a *outcomeApp) undoAs(env *apptest.AppEnv, callID string) (int, crmcontracts.CallOutcomeResult) {
+	a.t.Helper()
+	a.keys++
+	return a.undoKeyed(env, callID, fmt.Sprintf("undo-%d", a.keys))
+}
+
+func (a *outcomeApp) undoKeyed(env *apptest.AppEnv, callID, key string) (int, crmcontracts.CallOutcomeResult) {
+	a.t.Helper()
+	var raw json.RawMessage
+	status := env.Call(a.t, "POST", "/v1/home/call-outcomes/undo", AnyMap{"call_id": callID}, map[string]string{"Idempotency-Key": key}, &raw)
+	var out crmcontracts.CallOutcomeResult
+	if status == http.StatusOK {
+		if err := json.Unmarshal(raw, &out); err != nil {
+			a.t.Fatalf("decoding the undo: %v", err)
+		}
+	}
+	return status, out
 }
 
 func atInstant(got *time.Time, want time.Time) bool {
@@ -274,22 +318,18 @@ func TestAFollowUpUpdatesTheExistingTaskAndCreatesNone(t *testing.T) {
 	if out.Deal == nil {
 		t.Fatal("the answer holds no deal row")
 	}
-	if out.Receipt == nil || out.Receipt.CreatedTaskId != nil {
-		t.Errorf("the receipt claims a created task: %+v", out.Receipt)
-	}
 }
 
 func TestAFollowUpOnARowWithoutATaskMakesTheOneTask(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
+	a.e.Call(t, "DELETE", "/v1/activities/"+a.task, nil, nil, nil)
 	body := a.onDeal("follow_up_set", AnyMap{"text": "Send the signing copy", "at": time.Now().UTC().Add(time.Hour).Format(time.RFC3339), "at_has_time": true})
 	delete(body, "task_id")
-	out := a.mustOutcome(body)
-	if out.Receipt == nil || out.Receipt.CreatedTaskId == nil {
-		t.Fatalf("no task was made for a row without one: %+v", out.Receipt)
-	}
-	if tasks := a.activitiesOf("task"); len(tasks) != 2 {
-		t.Errorf("%d tasks on the deal, want the old one and the one made", len(tasks))
+	a.mustOutcome(body)
+	tasks := a.activitiesOf("task")
+	if len(tasks) != 1 || tasks[0].Id.String() == a.task {
+		t.Errorf("%d tasks on the deal after the outcome, want the one it made and not the archived fixture", len(tasks))
 	}
 }
 
@@ -345,7 +385,7 @@ func TestNotInterestedOnADealProposesTheCloseAndClosesNothingUntilConfirmed(t *t
 func TestNotInterestedOnALeadClosesItAtOnce(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	lead := createdRecord(t, a.e, "/v1/leads", AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
+	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
 	out := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget"})
 	if out.Lead == nil || out.Lead.Status != crmcontracts.LeadStatusDisqualified {
 		t.Fatalf("the lead is %+v, want disqualified", out.Lead)
@@ -379,7 +419,7 @@ func TestTheSameKeyTwiceLogsOneCallAndADifferentKeyLogsAnother(t *testing.T) {
 func TestAWrongPersonMovesTheTaskToTheRightContactAndUndoPutsTheOldOneBack(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	right := createdRecord(t, a.e, "/v1/contacts", AnyMap{"linkedin_url": apptest.ContactProfile(), "source": "manual", "full_name": "Rita Right"})
+	right := a.employedContact("Rita Right", a.company)
 	out := a.mustOutcome(a.onDeal("wrong_person", AnyMap{"contact_id": right}))
 	if got := contactLinkOf(a.taskNow()); got != right {
 		t.Fatalf("the task names contact %s, want the right one %s", got, right)
@@ -465,7 +505,7 @@ func TestUndoOfAConfirmedCloseReopensTheDealAndTheTask(t *testing.T) {
 func TestUndoOfALeadCloseReopensTheLead(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
-	lead := createdRecord(t, a.e, "/v1/leads", AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
+	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
 	closed := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget"})
 	undone := a.undo(closed.Receipt)
 	if undone.Lead == nil || undone.Lead.Status == crmcontracts.LeadStatusDisqualified {

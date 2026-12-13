@@ -31,9 +31,6 @@ func (r *outcomeRun) finish(ctx context.Context) (crmcontracts.CallOutcomeResult
 		r.result.NextAttemptAt, r.result.NextAttemptHasTime = &due.At, &due.HasTime
 	}
 	wrote := r.result.Status == crmcontracts.CallOutcomeResultStatusRecorded
-	if wrote {
-		r.result.Receipt = &r.receipt
-	}
 	if err := r.o.readItem(ctx, r.user, &r.result, wrote); err != nil {
 		return r.result, err
 	}

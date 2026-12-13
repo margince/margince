@@ -425,7 +425,7 @@ func pendingOf(f facts, x standingExtras) *Pending {
 	obligations, _ := obligationsOf(f, x)
 	var later []obligation
 	for _, o := range obligations {
-		if o.due != nil && !dueByEndOfDay(o.due, f.now, f.loc) {
+		if o.due != nil && !actsNow(o.due, o.hasTime, o.owner, o.kind, f.now, f.loc) {
 			later = append(later, o)
 		}
 	}
@@ -440,10 +440,26 @@ func pendingOf(f facts, x standingExtras) *Pending {
 	}
 }
 
-// dueByEndOfDay is the rule standingOf applies to put an item in Act now.
-// The due time must fall before the first instant after the day that holds now.
+// dueByEndOfDay is the day rule of Act now. The due time must fall before the
+// first instant after the day that holds now.
 func dueByEndOfDay(due *time.Time, now time.Time, loc *time.Location) bool {
 	return deadline.Passed(due, dayEnd(now, loc))
+}
+
+// timedSellerTask says whether an obligation is the seller's own task or
+// follow-up with a time of day. Such an item waits for its instant.
+func timedSellerTask(hasTime bool, owner Owner, kind SourceKind) bool {
+	return hasTime && owner == OwnerSeller && (kind == SourceTask || kind == SourceFollowUp)
+}
+
+// actsNow is the rule that puts an obligation in Act now. A timed seller task
+// acts at its instant, so a call set for 13:00 stays Scheduled until 13:00.
+// Any other dated item acts for the whole day it is due.
+func actsNow(due *time.Time, hasTime bool, owner Owner, kind SourceKind, now time.Time, loc *time.Location) bool {
+	if due != nil && timedSellerTask(hasTime, owner, kind) {
+		return !due.After(now)
+	}
+	return dueByEndOfDay(due, now, loc)
 }
 
 // Shown is the standing as it reads at one moment.
@@ -475,10 +491,10 @@ func StateAt(now time.Time, loc *time.Location, stored Stored) Shown {
 		Source: sourceOf(stored.Source), EventAt: stored.EventAt,
 	}
 	switch {
-	case stored.State == StateScheduled && dueByEndOfDay(stored.DueAt, now, loc):
+	case stored.State == StateScheduled && actsNow(stored.DueAt, stored.DueHasTime, stored.Owner, stored.Source.Kind, now, loc):
 		shown.State = StateActNow
 	case (stored.State == StateSuggested || stored.State == StateReview) && stored.Pending != nil &&
-		dueByEndOfDay(stored.Pending.DueAt, now, loc):
+		actsNow(stored.Pending.DueAt, stored.Pending.DueHasTime, stored.Pending.Owner, stored.Pending.Source.Kind, now, loc):
 		p := stored.Pending
 		shown = Shown{State: StateActNow, Owner: p.Owner, Source: sourceOf(p.Source), DueAt: p.DueAt, DueHasTime: p.DueHasTime, EventAt: p.EventAt}
 	}

@@ -10,6 +10,7 @@ package compose
 
 import (
 	"context"
+	"github.com/margince/margince/backend/internal/compose/homeoutcome"
 	"net/http"
 	"time"
 
@@ -131,4 +132,9 @@ func InstallationBindingForTest(pool *pgxpool.Pool) *jobs.WorkerBindingPlugin {
 // read it, so the home-read-cost bench times the production wiring.
 func DealStatusForHomeReadCost(pool *pgxpool.Pool, now func() time.Time) *dealstatus.Service {
 	return newDealMovesStatusService(pool, now)
+}
+
+// CallOutcomeServiceForTest is the call outcome write without its HTTP door, for a test that meters its statements.
+func CallOutcomeServiceForTest(pool *pgxpool.Pool, now func() time.Time) homeoutcome.Service {
+	return newHomeOutcomeService(pool, now)
 }

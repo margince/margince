@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package activities
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// CountCallsOfTask counts the live calls that name the task as their source and
+// ended with one of the outcomes. It is one COUNT, with no page limit, so a task
+// called a hundred times counts a hundred.
+func (s *Store) CountCallsOfTask(ctx context.Context, task ids.ActivityID, outcomes []string) (int, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return 0, err
+	}
+	var n int
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+			SELECT count(*) FROM activity
+			 WHERE kind = 'call' AND source_activity_id = $1 AND call_outcome = ANY($2) AND archived_at IS NULL`,
+			task, outcomes).Scan(&n)
+	})
+	if err != nil {
+		return 0, fmt.Errorf("activities: counting the calls of a task: %w", err)
+	}
+	return n, nil
+}

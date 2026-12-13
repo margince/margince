@@ -19,7 +19,7 @@ import (
 //   - a meeting comes within meetingHorizon and so starts to count;
 //   - a counted request ages past the waiting horizon;
 //   - a suggested time passes, and the next working moment takes its place;
-//   - the day an item is due begins, and a later item turns Act now.
+//   - the day an item is due begins, or a timed seller task reaches its time, and the item turns Act now.
 func boundaryOf(f facts, x standingExtras, standing Standing, doc Stored, horizonDays int) *time.Time {
 	var next *time.Time
 	consider := func(at time.Time) {
@@ -42,12 +42,21 @@ func boundaryOf(f facts, x standingExtras, standing Standing, doc Stored, horizo
 		consider(request.OccurredAt.AddDate(0, 0, horizonDays))
 	}
 	if standing.State == StateScheduled && standing.DueAt != nil {
-		consider(dayStart(*standing.DueAt, f.loc))
+		consider(actsAt(*standing.DueAt, standing.DueHasTime, standing.Owner, standing.Source.Kind, f.loc))
 	}
-	if doc.Pending != nil && doc.Pending.DueAt != nil {
-		consider(dayStart(*doc.Pending.DueAt, f.loc))
+	if p := doc.Pending; p != nil && p.DueAt != nil {
+		consider(actsAt(*p.DueAt, p.DueHasTime, p.Owner, p.Source.Kind, f.loc))
 	}
 	return utc(next)
+}
+
+// actsAt is the instant an obligation turns Act now: its own time for a timed
+// seller task, else the start of its day.
+func actsAt(due time.Time, hasTime bool, owner Owner, kind SourceKind, loc *time.Location) time.Time {
+	if timedSellerTask(hasTime, owner, kind) {
+		return due
+	}
+	return dayStart(due, loc)
 }
 
 // dayStart is the first instant of the day t falls on in loc.
