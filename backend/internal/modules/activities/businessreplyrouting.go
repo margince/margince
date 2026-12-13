@@ -24,6 +24,8 @@ type BusinessReply struct {
 	Task, Message ids.UUID
 	Version       int64
 	ReceivedAt    time.Time
+	// Provider is the network the customer wrote on, whose reply window bounds the due date.
+	Provider string
 	// Contact is the customer the task is filed on first, zero when none.
 	Contact ids.UUID
 }
@@ -62,7 +64,7 @@ func (s *Store) LockBusinessReplyTx(ctx context.Context, tx pgx.Tx, account, tas
 	}
 	reply := BusinessReply{Task: task}
 	var contact *ids.UUID
-	err := tx.QueryRow(ctx, `SELECT task.version, source.id, source.occurred_at, customer.contact_id
+	err := tx.QueryRow(ctx, `SELECT task.version, source.id, source.occurred_at, coalesce(source.channel_provider, ''), customer.contact_id
 		FROM activity task JOIN activity source ON source.id = task.source_activity_id
 		LEFT JOIN LATERAL (SELECT filing.contact_id FROM activity_link filing
 		   WHERE filing.activity_id = task.id AND filing.contact_id IS NOT NULL
@@ -72,7 +74,7 @@ func (s *Store) LockBusinessReplyTx(ctx context.Context, tx pgx.Tx, account, tas
 		  AND NOT task.is_done AND task.archived_at IS NULL AND task.assignee_id IS NULL
 		FOR UPDATE OF task`,
 		pgx.StrictNamedArgs{replyTaskArg: task, businessChatLinkArg: account}).
-		Scan(&reply.Version, &reply.Message, &reply.ReceivedAt, &contact)
+		Scan(&reply.Version, &reply.Message, &reply.ReceivedAt, &reply.Provider, &contact)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return BusinessReply{}, false, nil
 	}

@@ -6,6 +6,7 @@ package inquiries
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -135,7 +137,7 @@ func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.Ch
 			return err
 		}
 	}
-	due, err := automation.ChatConversationDueAt(policy, reply.ReceivedAt)
+	due, err := chatReplyDue(policy, reply)
 	if err != nil {
 		return err
 	}
@@ -165,6 +167,19 @@ func tellChatHolder(ctx context.Context, tx pgx.Tx, reply activities.BusinessRep
 		return fmt.Errorf("telling the holder of a customer chat: %w", err)
 	}
 	return nil
+}
+
+// chatReplyDue is the plan's due date, brought forward to when the network stops
+// taking replies: a task due after that could only be answered in the app.
+func chatReplyDue(policy crmcontracts.ChatConversationPolicy, reply activities.BusinessReply) (time.Time, error) {
+	due, err := automation.ChatConversationDueAt(policy, reply.ReceivedAt)
+	if err != nil {
+		return due, err
+	}
+	if window := connector.BusinessReplyWindow(reply.Provider); window > 0 && due.After(reply.ReceivedAt.Add(window)) {
+		due = reply.ReceivedAt.Add(window)
+	}
+	return due, nil
 }
 
 const (
