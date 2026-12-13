@@ -178,20 +178,23 @@ func TestAHumanReadsSlippingDealsAndTheAttentionLaneKeepsItsWindow(t *testing.T)
 		t.Errorf("a human's GET /v1/deals/slipping = %v, want the deal quiet since spring", got)
 	}
 
-	var feed struct {
-		AtRisk []struct {
-			ID string `json:"id"`
-		} `json:"at_risk"`
+	var day struct {
+		Queue []struct {
+			ID     string `json:"id"`
+			Source string `json:"source"`
+		} `json:"queue"`
 	}
-	if status := a.e.Call(t, "GET", "/v1/attention", nil, nil, &feed); status != http.StatusOK {
-		t.Fatalf("GET /v1/attention → %d", status)
+	if status := a.e.Call(t, "GET", "/v1/worklist", nil, nil, &day); status != http.StatusOK {
+		t.Fatalf("GET /v1/worklist → %d", status)
 	}
-	atRisk := make([]string, 0, len(feed.AtRisk))
-	for _, item := range feed.AtRisk {
-		atRisk = append(atRisk, item.ID)
+	atRisk := make([]string, 0, len(day.Queue))
+	for _, item := range day.Queue {
+		if item.Source == "at_risk" {
+			atRisk = append(atRisk, item.ID)
+		}
 	}
 	if !slices.Contains(atRisk, a.deals["Quiet three weeks"]) || slices.Contains(atRisk, a.deals["Touched yesterday"]) {
-		t.Errorf("the attention lane lists %v; want the deal quiet three weeks (%s) and not the one touched yesterday",
+		t.Errorf("the Worklist lists %v; want the deal quiet three weeks (%s) and not the one touched yesterday",
 			atRisk, a.deals["Quiet three weeks"])
 	}
 }

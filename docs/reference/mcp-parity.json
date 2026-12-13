@@ -5167,17 +5167,6 @@
       "action": "request_document_access"
     },
     {
-      "method": "GET",
-      "path": "/attention",
-      "operation_id": "getAttention",
-      "tags": [
-        "Brief"
-      ],
-      "group": "business",
-      "area": "worklist",
-      "state": "covered"
-    },
-    {
       "method": "POST",
       "path": "/attention/bounces/{id}/send-again",
       "operation_id": "sendBouncedMessageAgain",

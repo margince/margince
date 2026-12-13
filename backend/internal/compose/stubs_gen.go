@@ -839,10 +839,6 @@ func (stubs) RequestAttachmentAccess(w nethttp.ResponseWriter, r *nethttp.Reques
 	httperr.NotImplemented(w, r, "RequestAttachmentAccess")
 }
 
-func (stubs) GetAttention(w nethttp.ResponseWriter, r *nethttp.Request) {
-	httperr.NotImplemented(w, r, "GetAttention")
-}
-
 func (stubs) SendBouncedMessageAgain(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "SendBouncedMessageAgain")
 }

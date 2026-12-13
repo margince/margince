@@ -16,13 +16,10 @@ afterEach(() => {
 describe("the api client reads a response enum value it does not know", () => {
   it("returns the whole response, unknown values kept", async () => {
     const body = {
-      lanes_omitted: ["a_lane_from_a_later_release"],
-      needs_you: [
-        {
-          source: "a_source_from_a_later_release",
-          actions: ["an_action_from_a_later_release"],
-        },
+      sources_unavailable: [
+        { source: "a_source_from_a_later_release", reason: "a_reason_from_a_later_release" },
       ],
+      queue: [{ source: "a_source_from_a_later_release", category: "a_category_from_a_later_release" }],
     };
     vi.stubGlobal(
       "fetch",
@@ -35,13 +32,13 @@ describe("the api client reads a response enum value it does not know", () => {
       ),
     );
 
-    const { data, error } = await api.GET("/attention");
+    const { data, error } = await api.GET("/worklist");
 
     expect(error).toBeUndefined();
-    expect(data?.lanes_omitted).toEqual(["a_lane_from_a_later_release"]);
-    expect(data?.needs_you[0]?.source).toBe("a_source_from_a_later_release");
-    expect(data?.needs_you[0]?.actions).toEqual([
-      "an_action_from_a_later_release",
-    ]);
+    expect(data?.sources_unavailable[0]?.reason).toBe(
+      "a_reason_from_a_later_release",
+    );
+    expect(data?.queue[0]?.source).toBe("a_source_from_a_later_release");
+    expect(data?.queue[0]?.category).toBe("a_category_from_a_later_release");
   });
 });

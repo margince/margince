@@ -7659,7 +7659,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.view.weekly": "Tuần",
   // Câu mở đầu của bản tóm tắt, ghép từ chính những dòng trang đang hiển thị —
   // không do mô hình viết.
-  "brief.updating": "Đang cập nhật…",
   "brief.briefedAt": "Margince tổng hợp lúc {time}",
   "brief.briefedYesterday": "Margince tổng hợp lúc {time} hôm qua",
   "brief.briefedOn": "Margince tổng hợp lúc {time} ngày {date}",

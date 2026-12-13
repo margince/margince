@@ -42,7 +42,6 @@ var preservedResetTables = map[string]bool{
 	// Cleanup authority must outlive the domain rows that retire their objects.
 	"stored_object_intent":    true,
 	"report_projection_fence": true,
-	"home_read_fence":         true,
 	"data_task_run":           true,
 	// Seeded by its migration; mail captured after a reset is past it anyway.
 	"activity_own_sent_mail_repair_cutoff": true,

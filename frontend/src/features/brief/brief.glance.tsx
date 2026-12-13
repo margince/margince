@@ -3,7 +3,6 @@
 
 import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { isoWeekOf } from "../../format/calendarday";
 import {
@@ -164,21 +163,13 @@ export function GlanceFactsLine({
   view,
   now,
   week,
-  day,
   briefedAt,
-}: Pick<GlanceFacts, "view" | "now" | "week" | "day" | "briefedAt">) {
+}: Pick<GlanceFacts, "view" | "now" | "week" | "briefedAt">) {
   const at = useMinute(now);
   const t = useT();
   return (
     <div className="glance-facts t-caption">
       <GlanceWhen view={view} now={at} week={week} />
-      {view === "morning" && day?.served_stale && (
-        <p>
-          <Badge tone="default" live>
-            {t("brief.updating")}
-          </Badge>
-        </p>
-      )}
       {briefedAt && (
         <p className="glance-briefed">
           <Sparkles size={12} aria-hidden="true" />
@@ -229,7 +220,6 @@ export function BriefGlance({
             view={view}
             now={at}
             week={week}
-            day={day}
             briefedAt={briefedAt}
           />
         )}
