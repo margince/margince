@@ -4,6 +4,7 @@
 import {
   type QueryClient,
   type QueryKey,
+  QueryObserver,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -44,12 +45,29 @@ const opensMorning = (params: UrlParams) =>
 // uses the hook's own options, so the screen joins a request in flight. An
 // answer already back is noted, so the screen's mount does not fetch it again
 // (liveOnMount in queryclient.ts).
-export function prefetchHome(client: QueryClient, params: UrlParams): void {
+//
+// The returned cleanup belongs to the route. A prefetch has no observer, so a
+// reader who leaves first would leave the read assembling. One is held while
+// the read is in flight, so React Query can abort it; after, it would count as
+// a screen showing Home.
+export function prefetchHome(
+  client: QueryClient,
+  params: UrlParams,
+): () => void {
   if (!opensMorning(params)) {
-    return;
+    return () => undefined;
   }
   const deals = homeDealsOptions();
-  prefetched(client, deals.queryKey, () => client.prefetchQuery(deals));
+  const release = new QueryObserver(client, {
+    ...deals,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  }).subscribe(() => undefined);
+  prefetched(client, deals.queryKey, () =>
+    client.prefetchQuery(deals).then(release),
+  );
+  return release;
 }
 
 /** Starts Home's read for the shell, on the grant. */
@@ -57,8 +75,9 @@ export function useHomePrefetch(opensHome: boolean, me: AccessSnapshot): void {
   const client = useQueryClient();
   const readsDeals = mayReadHomeDeals(me);
   useEffect(() => {
-    if (opensHome && readsDeals) {
-      prefetchHome(client, currentParams());
+    if (!opensHome || !readsDeals) {
+      return;
     }
+    return prefetchHome(client, currentParams());
   }, [opensHome, client, readsDeals]);
 }

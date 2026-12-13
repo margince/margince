@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { homeDealsOptions } from "../lib/homedeals";
 import { meFixture, READS_RECORDS } from "../testing/mefixture";
@@ -57,4 +58,52 @@ it("starts the read only once the grant is known", () => {
   expect(mayReadHomeDeals(undefined)).toBe(false);
   expect(mayReadHomeDeals(meFixture({}))).toBe(false);
   expect(mayReadHomeDeals(meFixture({ allow: READS_RECORDS }))).toBe(true);
+});
+
+// The read hangs until its signal aborts, and the test hands back that signal.
+function stubHangingRead(): () => AbortSignal | undefined {
+  let signal: AbortSignal | undefined;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const request = input instanceof Request ? input : new Request(input);
+    signal = request.signal;
+    return new Promise<Response>((_, reject) => {
+      request.signal.addEventListener("abort", () =>
+        reject(request.signal.reason),
+      );
+    });
+  });
+  return () => signal;
+}
+
+it("aborts the read when the reader leaves before Home renders", async () => {
+  const read = stubHangingRead();
+  const leave = prefetchHome(createQueryClient(), new Map());
+  await vi.waitFor(() => expect(read()).toBeDefined());
+
+  leave();
+  await vi.waitFor(() => expect(read()?.aborted).toBe(true));
+});
+
+it("leaves the read running when Home already watches it", async () => {
+  const read = stubHangingRead();
+  const client = createQueryClient();
+  const leave = prefetchHome(client, new Map());
+  await vi.waitFor(() => expect(read()).toBeDefined());
+  const home = new QueryObserver(client, homeDealsOptions()).subscribe(
+    () => undefined,
+  );
+
+  leave();
+  expect(read()?.aborted).toBe(false);
+  home();
+});
+
+it("lets go of the read once it answers", async () => {
+  answering();
+  const client = createQueryClient();
+  prefetchHome(client, new Map());
+  await vi.waitFor(() => expect(dealsQuery(client).state.data).toBeDefined());
+  await vi.waitFor(() =>
+    expect(dealsQuery(client).getObserversCount()).toBe(0),
+  );
 });

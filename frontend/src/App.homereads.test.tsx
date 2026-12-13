@@ -2,12 +2,7 @@
 import { focusManager } from "@tanstack/react-query";
 import { cleanup, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  readStored,
-  removeStored,
-  STORAGE_KEYS,
-  writeStored,
-} from "./lib/storage";
+import { readStored, STORAGE_KEYS, writeStored } from "./lib/storage";
 import {
   memoryStorage,
   renderApp,
@@ -76,7 +71,7 @@ afterEach(async () => {
   window.location.hash = "";
 });
 
-it("asks for Home's day while the session probe is out, and the deal reads once the grant is known", async () => {
+it("asks for Home's read only once the grant is known", async () => {
   returningFinished();
   const { seen, release } = server(
     {
@@ -86,31 +81,29 @@ it("asks for Home's day while the session probe is out, and the deal reads once 
     ["/me"],
   );
   renderApp();
-  await waitFor(() => expect(asked(seen, "/worklist")).toBeDefined());
-  expect(asked(seen, "/magic")).toBeUndefined();
+  await waitFor(() => expect(asked(seen, "/me")).toBeDefined());
+  expect(asked(seen, "/home/deals")).toBeUndefined();
   release("/me");
-  await waitFor(() => expect(asked(seen, "/magic")).toBeDefined());
+  await waitFor(() => expect(asked(seen, "/home/deals")).toBeDefined());
 });
 
-// The day is the slow read, so it is still out when the probe answers. The
-// grant in that answer starts the deal reads and must leave the day alone.
-it("keeps the day's read in flight when the probe answers with the deal grant", async () => {
+it("keeps the read in flight when the probe answers again", async () => {
   returningFinished();
   const { seen } = server(
     {
       "/me": () =>
         json(meFixture({ roles: ["rep"], allow: { deal: ["read"] } })),
     },
-    ["/worklist"],
+    ["/home/deals"],
   );
   renderApp();
-  await waitFor(() => expect(asked(seen, "/magic")).toBeDefined());
-  const days = seen.filter((s) => s.path === "/worklist");
-  expect(days).toHaveLength(1);
-  expect(days[0]?.signal?.aborted).toBe(false);
+  await waitFor(() => expect(asked(seen, "/home/deals")).toBeDefined());
+  const reads = seen.filter((s) => s.path === "/home/deals");
+  expect(reads).toHaveLength(1);
+  expect(reads[0]?.signal?.aborted).toBe(false);
 });
 
-it("sends no deal read for a reader the probe answers without the deal grant", async () => {
+it("sends no Home read for a reader the probe answers without the deal grant", async () => {
   writeStored(STORAGE_KEYS.sessionSeen, "1");
   const { seen } = server(
     { "/me": () => json(meFixture({ roles: ["rep"] })) },
@@ -120,26 +113,25 @@ it("sends no deal read for a reader the probe answers without the deal grant", a
   await waitFor(() =>
     expect(asked(seen, "/installation/settings")).toBeDefined(),
   );
-  expect(asked(seen, "/worklist")).toBeDefined();
-  expect(asked(seen, "/brief")).toBeUndefined();
-  expect(asked(seen, "/magic")).toBeUndefined();
+  expect(asked(seen, "/home/deals")).toBeUndefined();
 });
 
-it("stops Home's reads once the gate sends the reader to describe the company", async () => {
+it("stops Home's read once the gate sends the reader to describe the company", async () => {
   returningFinished();
   const { seen } = server(
     {
-      "/me": () => json(meFixture({ roles: ["admin"] })),
+      "/me": () =>
+        json(meFixture({ roles: ["admin"], allow: { deal: ["read"] } })),
       "/company": () => new Response(null, { status: 204 }),
     },
-    ["/worklist"],
+    ["/home/deals"],
   );
   renderApp();
   await waitFor(() =>
     expect(window.location.hash).toBe("#/onboarding/company"),
   );
   await waitFor(() =>
-    expect(asked(seen, "/worklist")?.signal?.aborted).toBe(true),
+    expect(asked(seen, "/home/deals")?.signal?.aborted).toBe(true),
   );
 });
 
@@ -151,8 +143,7 @@ it("leaves a browser that had no session to its sign-in, asking for nothing of H
   renderApp();
   await waitFor(() => expect(asked(seen, "/me")).toBeDefined());
   await waitFor(() => expect(asked(seen, "/auth/capabilities")).toBeDefined());
-  expect(asked(seen, "/worklist")).toBeUndefined();
-  expect(asked(seen, "/magic")).toBeUndefined();
+  expect(asked(seen, "/home/deals")).toBeUndefined();
 });
 
 it("forgets the session it saw once the probe is refused", async () => {
@@ -182,19 +173,8 @@ it("forgets the session when a later probe is refused", async () => {
   await waitFor(() => expect(readStored(STORAGE_KEYS.sessionSeen)).toBeNull());
 });
 
-it("stops Home's reads when the session mark is erased, as a sign-out does", async () => {
-  returningFinished();
-  const { seen } = server({}, ["/me", "/worklist"]);
-  renderApp();
-  await waitFor(() => expect(asked(seen, "/worklist")).toBeDefined());
-  removeStored(STORAGE_KEYS.sessionSeen);
-  await waitFor(() =>
-    expect(asked(seen, "/worklist")?.signal?.aborted).toBe(true),
-  );
-});
-
 describe("a returning browser that never saw its reader finish onboarding", () => {
-  const HOME_READS = ["/worklist", "/worklist/handled", "/brief", "/magic"];
+  const HOME_READS = ["/home/deals"];
   // A member with a step to take: setup holds only a seat that has one.
   const allow = {
     deal: ["read"],
@@ -230,7 +210,7 @@ describe("a returning browser that never saw its reader finish onboarding", () =
     ]);
     renderApp();
     await waitFor(() => expect(asked(seen, "/onboarding/state")).toBeDefined());
-    expect(asked(seen, "/worklist")).toBeUndefined();
+    expect(asked(seen, "/home/deals")).toBeUndefined();
     release("/onboarding/state");
     await waitFor(() =>
       expect(HOME_READS.filter((path) => asked(seen, path))).toEqual(
