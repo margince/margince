@@ -53,9 +53,9 @@ export function useChannelProviderOptions(
 //
 // A capture connector (gmail, imap) is in neither half, so the capture names
 // answer next; an id nobody names falls back to itself.
-export function useProviderLabel(): (provider: string) => string {
+export function useProviderLabel(enabled = true): (provider: string) => string {
   const t = useT();
-  const directory = useChannelProviders();
+  const directory = useChannelProviders(enabled);
   const named = new Map<string, string>();
   for (const entry of directory.data?.data ?? []) {
     named.set(entry.provider, entry.label);

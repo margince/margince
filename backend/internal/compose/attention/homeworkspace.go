@@ -5,8 +5,8 @@ package attention
 
 // The workspace part of Home's System issues. A reader with job_health read also
 // sees the connections, booking pages and AI runs of colleagues and shared
-// mailboxes. The reader's own come from the Worklist, so each side names only
-// what the other does not.
+// mailboxes, and the workspace's messaging accounts. The reader's own come from
+// the Worklist, so each side names only what the other does not.
 
 import (
 	"context"
@@ -29,6 +29,8 @@ type WorkspaceHealth interface {
 // WorkspaceCapture is a connection of a colleague or a shared mailbox that needs care.
 type WorkspaceCapture struct {
 	ConnectionID ids.UUID
+	// SeatID is set for a messaging account that files through a member's seat.
+	SeatID       *ids.UUID
 	AccountLabel string
 	Since        *time.Time
 }
@@ -53,8 +55,9 @@ func (s *Service) WithWorkspaceHealth(w WorkspaceHealth) *Service {
 }
 
 // workspaceIssues reads the three workspace sources, each as a lane the answer can
-// lose. It returns what answered and the sources that did not.
-func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time) (issues []crmcontracts.HomeSystemIssue, failed []string) {
+// lose. It returns what answered and the sources that did not. A messaging
+// account whose seat is in ownSeats is left to the reader's own issue.
+func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time, ownSeats map[ids.UUID]bool) (issues []crmcontracts.HomeSystemIssue, failed []string) {
 	if s.workspaceHealth == nil {
 		return nil, []string{string(crmcontracts.WorklistItemSourceCaptureHealth), string(crmcontracts.WorklistItemSourceBookingHealth), string(crmcontracts.WorklistItemSourceAiWorkHealth)}
 	}
@@ -66,6 +69,9 @@ func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time) (issues [
 	run(crmcontracts.WorklistItemSourceCaptureHealth, func(ctx context.Context) error {
 		found, err := s.workspaceHealth.OthersCapture(ctx)
 		for _, c := range found {
+			if c.SeatID != nil && ownSeats[*c.SeatID] {
+				continue
+			}
 			issues = append(issues, workspaceIssue(c.ConnectionID, crmcontracts.HomeSystemIssueKindCapture, c.AccountLabel, c.Since))
 		}
 		return err
@@ -86,6 +92,17 @@ func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time) (issues [
 		return err
 	})
 	return issues, failed
+}
+
+// ownCaptureSeats are the connections the reader's own capture issues name.
+func ownCaptureSeats(issues []crmcontracts.HomeSystemIssue) map[ids.UUID]bool {
+	seats := map[ids.UUID]bool{}
+	for _, issue := range issues {
+		if issue.Kind == crmcontracts.HomeSystemIssueKindCapture && issue.Fix.RecordId != nil {
+			seats[ids.UUID(*issue.Fix.RecordId)] = true
+		}
+	}
+	return seats
 }
 
 // workspaceIssue is a colleague's issue. It is fixed on the System health page,

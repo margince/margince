@@ -284,21 +284,21 @@ export function WhatsAppWebhookSteps({
         </div>
       </ChecklistStep>
       {fields && <WhatsAppFieldsStep />}
-      {fields && <WhatsAppPublishStep />}
+      {fields && <WhatsAppTestNumberStep />}
       {last}
     </Checklist>
   );
 }
 
-/** Publishing the Meta app. A callback Meta checked says nothing of it, so
- *  this step stays in view once the pasted values are done. */
-export function WhatsAppPublishStep() {
+/** Whom Meta's test number reaches. A callback Meta checked says nothing of
+ *  it, so this step stays in view once the pasted values are done. */
+export function WhatsAppTestNumberStep() {
   const t = useT();
   return (
     <ChecklistStep
       state="open"
-      title={t("connectors.business.metaPublish")}
-      caption={t("connectors.business.metaPublishHelp")}
+      title={t("connectors.business.metaTestNumber")}
+      caption={t("connectors.business.metaTestNumberHelp")}
     />
   );
 }

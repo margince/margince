@@ -201,7 +201,7 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
    the [Meta App Dashboard](https://developers.facebook.com/apps/), open this number's app, then **Use cases →
    Customize → Step 2. Production setup → Configure Webhooks**. In the older layout, open **WhatsApp → Configuration →
    Webhook**. With Meta's test number, a message from any phone reaches the webhook, and a reply only the phones on
-   its recipient list. Publish the app before using your own number; until then Meta sends only test webhooks.
+   its recipient list.
 2. Copy **Callback URL** and **Verify token** into the corresponding Meta fields, then choose **Verify and save**
    in Meta. For a saved account, select **Show verify token** in the guide. If the callback URL is missing,
    configure the public HTTPS address first. Meta calls the callback with `hub.challenge` and receives the challenge

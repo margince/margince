@@ -54,7 +54,8 @@ func TestEveryAttachmentListReadUsesTheDocumentMembership(t *testing.T) {
 				switch n := node.(type) {
 				case *ast.Ident:
 					namesColumns = namesColumns || n.Name == "attachmentColumns"
-					usesMembership = usesMembership || n.Name == "documentMembership" || n.Name == "dealDocumentMembership"
+					usesMembership = usesMembership || n.Name == "documentMembership" || n.Name == "dealDocumentMembership" ||
+						n.Name == "listedDocumentsClause"
 				case *ast.BasicLit:
 					if text, err := strconv.Unquote(n.Value); err == nil && n.Kind == token.STRING {
 						limits = limits || strings.Contains(text, "LIMIT")

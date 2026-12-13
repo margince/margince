@@ -81,7 +81,7 @@ To connect WhatsApp Business by hand, open **Settings → Integrations → Messa
 
 Margince asks Meta whether the number is in the account and whether the app gets the account's messages. Meta also checks that the access token and the app secret belong to the same app. Each answer shows as a ticked line. If Meta refuses a step, nothing is connected and the message says what to fix.
 
-On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. A number of your own receives messages only once the app is **Live** in Meta, so publish the app. The test number from Meta works before that. Once a check with the **Verify token** reaches Margince, the step shows a ticked line with its time.
+On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. With the test number from Meta, a message from any phone reaches Margince, and a reply reaches only the phones on its recipient list. Once a check with the **Verify token** reaches Margince, the step shows a ticked line with its time.
 
 If you load the page again during this step, choose **Show verify token** to see the token again. An admin can choose **Check setup** in the account's **…** menu. It asks Meta again and never disconnects the number. If Meta refuses the access token, the row shows **Needs attention** until you replace credentials or Meta accepts the token in a later check. That clears it even when another step of the check fails. If the account is set to send its messages to another address, such as another Margince installation, the check says so.
 

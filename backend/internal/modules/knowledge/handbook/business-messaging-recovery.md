@@ -58,8 +58,9 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 ### What does System health say about messaging accounts?
 <!-- opens: settings/system-health -->
 **System health** lists each kind of messaging account problem an admin must fix, with how many accounts have it. An account counts once, under the cause its row shows:
-- **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials.
+- **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials. Choose **Replace credentials** on the account's row, or **Replace token** on a Telegram bot's row; **Retry failed events** cannot fix this.
 - **Messaging accounts that stopped receiving messages**: the account stopped, for example because another program reads the Telegram bot.
+- **Messaging accounts missing a permission they need**: the provider, or a role in Margince, refused a permission the account needs. For WhatsApp that is often `whatsapp_business_messaging` for questions to colleagues; grant it in the provider's app settings.
 - **Messaging accounts whose deliveries fail the signature check**: see **Deliveries refused** above.
 - **Messaging accounts with unfiled messages**: some events reached Margince and failed after their retries, or a question to a colleague could not be sent. Choose **Retry failed events** on the account's row. A paused account is not counted here, because it offers no retry.
 - **Messaging accounts waiting for an admin’s approval**.
@@ -103,7 +104,9 @@ To retry failed business messages, first fix the cause shown in **System health*
 - a Telegram Business row that is approved and not **Disconnected**, while its capture is on and Margince has failed work on record for it. An account in **Waiting for approval** has no retry;
 - a WhatsApp or Zalo row that is connected or needs reconnect, while its capture is on and it has failed work on record. A **Disconnected** row or one in any other state has no retry.
 
-A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. When the provider limited requests or could not be reached, that row says so instead, and Margince tries again by itself. Once those tries end, the row asks for **Retry failed events**.
+A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. When the provider limited requests or could not be reached and nothing has failed yet, the row keeps its state and says so. It offers no retry, because Margince tries again by itself. Once those tries end, the row shows **Needs attention** and asks for **Retry failed events**.
+
+When the provider refused the saved credentials, choose **Replace credentials** first. A Telegram Business account uses its bot's token, so choose **Replace token** on the bot's row instead. The row still offers retry while failed work is on record; choose it once the new credentials or token are saved.
 
 A connected **Telegram bot** row whose own messages could not be filed shows **Needs attention** too, and says to choose **Retry failed events**. A linked Telegram Business account's failed work shows on that account's row, so the bot row can still show **Capturing** and offer retry.
 

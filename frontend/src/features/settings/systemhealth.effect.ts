@@ -18,6 +18,7 @@ const effects: Readonly<Record<string, MessageKey>> = {
   capture_repair_unverified: "health.effect.captureRepair",
   messaging_token_refused: "health.effect.messaging",
   messaging_stopped: "health.effect.messaging",
+  messaging_permission_missing: "health.effect.messaging",
   messaging_deliveries_refused: "health.effect.messaging",
   messaging_filing_failed: "health.effect.messaging",
   messaging_awaiting_approval: "health.effect.messaging",
