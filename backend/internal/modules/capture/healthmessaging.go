@@ -63,23 +63,12 @@ type messagingAccount struct {
 // deliveries, and a bot's silence before its failed work. A paused account's
 // failed work is not counted: Retry is closed to it.
 func messagingConcernOf(a messagingAccount, staleBefore time.Time) string {
-	switch a.Status {
-	case channelStatusPendingApproval:
-		return MessagingAwaitingApproval
-	case channelStatusReauthRequired:
-		return MessagingTokenRefused
-	case channelStatusError:
-		return MessagingStopped
-	}
 	class := ""
 	if a.ErrorClass != nil {
 		class = *a.ErrorClass
 	}
-	switch errorClass(class) {
-	case classAuth:
-		return MessagingTokenRefused
-	case classForbidden:
-		return MessagingPermissionMissing
+	if concern := messagingAdminActionConcern(a.Status, class); concern != "" {
+		return concern
 	}
 	switch {
 	case a.CaptureEnabled && (chatErrorNeedsAdmin(class) || (a.Provider != ProviderTelegram && a.RetainedWork)):
@@ -90,6 +79,26 @@ func messagingConcernOf(a messagingAccount, staleBefore time.Time) string {
 		return MessagingPollingStopped
 	case a.CaptureEnabled && a.RetainedWork:
 		return MessagingFilingFailed
+	}
+	return ""
+}
+
+// messagingAdminActionConcern names the concern only an admin's action ends:
+// approval, the token, a stop, or a refused credential or permission.
+func messagingAdminActionConcern(status, class string) string {
+	switch status {
+	case channelStatusPendingApproval:
+		return MessagingAwaitingApproval
+	case channelStatusReauthRequired:
+		return MessagingTokenRefused
+	case channelStatusError:
+		return MessagingStopped
+	}
+	switch errorClass(class) {
+	case classAuth:
+		return MessagingTokenRefused
+	case classForbidden:
+		return MessagingPermissionMissing
 	}
 	return ""
 }

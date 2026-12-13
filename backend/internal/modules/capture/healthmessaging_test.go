@@ -33,8 +33,10 @@ func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 		{provider: whatsapp.Provider, retained: true, want: MessagingFilingFailed},
 		{provider: whatsapp.Provider, want: ""},
 	} {
-		account := messagingAccount{Provider: tc.provider, Status: channelStatusConnected, CaptureEnabled: true,
-			RetainedWork: tc.retained, LastPolledAt: staleBefore.Add(time.Minute)}
+		account := messagingAccount{
+			Provider: tc.provider, Status: channelStatusConnected, CaptureEnabled: true,
+			RetainedWork: tc.retained, LastPolledAt: staleBefore.Add(time.Minute),
+		}
 		if tc.class != "" {
 			account.ErrorClass = &tc.class
 		}
@@ -79,8 +81,10 @@ func TestAnAccountsStatusComesBeforeItsSeatsErrorClass(t *testing.T) {
 // business account's refused deliveries after its failed work.
 func TestABotsSilenceAndRefusedDeliveriesTakeTheirPlace(t *testing.T) {
 	staleBefore := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
-	silent := messagingAccount{Provider: ProviderTelegram, Status: channelStatusConnected, CaptureEnabled: true,
-		RetainedWork: true, LastPolledAt: staleBefore.Add(-time.Minute)}
+	silent := messagingAccount{
+		Provider: ProviderTelegram, Status: channelStatusConnected, CaptureEnabled: true,
+		RetainedWork: true, LastPolledAt: staleBefore.Add(-time.Minute),
+	}
 	if got := messagingConcernOf(silent, staleBefore); got != MessagingPollingStopped {
 		t.Errorf("silent bot with failed work: %q, want %q", got, MessagingPollingStopped)
 	}
