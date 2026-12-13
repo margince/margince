@@ -20,11 +20,18 @@ export type SignatureDraft = Pick<
   "body" | "html" | "title" | "phone"
 > & { format: SignatureFormat };
 
+function previewTitle(t: ReturnType<typeof useT>, importedFrom?: string) {
+  return importedFrom
+    ? t("settings.signaturePreviewFrom", { address: importedFrom })
+    : t("settings.signaturePreview");
+}
+
 export function SignatureFields({
   shown,
   mode,
   previewHtml,
   htmlHint,
+  importedFrom,
   change,
   disabled,
 }: Readonly<{
@@ -35,6 +42,8 @@ export function SignatureFields({
     | "settings.signatureHtmlHintTemplate"
     | "settings.signatureHtmlHintPlain";
   disabled: boolean;
+  /** The mailbox a draft was imported from, named on the preview. */
+  importedFrom?: string;
   change: (
     field: Exclude<keyof SignatureDraft, "format">,
     value: string,
@@ -126,7 +135,7 @@ export function SignatureFields({
       {previewHtml && (
         <SignatureHtml
           html={previewHtml}
-          title={t("settings.signaturePreview")}
+          title={previewTitle(t, importedFrom)}
         />
       )}
     </>

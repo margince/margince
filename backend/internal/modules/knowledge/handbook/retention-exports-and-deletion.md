@@ -357,7 +357,7 @@ An admin or ops user can also **Release** a held record. Read what that means be
 
 Releasing completes the erasure; the record does not come back into use. Every choice here is recorded in the audit trail with your name and your reason.
 
-If nothing is held, the screen says so, and it is good news: "No records held. Every erasure so far was completed in full."
+If nothing is held, the screen says so, and it is good news: "No records on hold."
 
 ## Consent
 

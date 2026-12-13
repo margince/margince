@@ -491,9 +491,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "users.editSave": "Mitglied speichern",
   "users.merge": "Duplikat zusammenführen",
   "users.mergeRefused.sole_admin":
-    "Das ist die einzige Administration, deshalb lässt sich das Konto nicht zusammenführen.",
+    "Das letzte Admin-Konto lässt sich nicht zusammenführen.",
   "users.mergeRefused.self":
-    "Das ist dein eigenes Konto, deshalb lässt es sich nicht zusammenführen.",
+    "Dein eigenes Konto kannst du nicht zusammenführen.",
   "users.mergeRefused.agent_seat":
     "Agentenplätze lassen sich nicht zusammenführen.",
   "users.mergeRefused.other":
@@ -550,7 +550,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeRepair.reason.classificationUncertain":
     "Die neue Prüfung ist unsicher. Prüfe die Nachricht, bevor du das Ergebnis änderst.",
   "homeRepair.reason.classificationAdopted":
-    "Menschliche Änderungen oder fehlende Nachweise verhindern eine automatische Korrektur.",
+    "Automatische Korrektur nicht möglich. Es gibt manuelle Änderungen oder Lücken im Verlauf.",
   "homeRepair.reason.classificationIncomplete":
     "Die Mail oder die letzte Mail davor an diesen Kontakt wurde nicht vollständig gelesen.",
   "homeRepair.reason.classificationWithheld":
@@ -589,10 +589,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "dataTasks.blocked.review_required":
     "Prüfe die vorgeschlagenen Änderungen vor dem Start.",
   "homeRepair.archive": "Automatische Aufgabe archivieren",
-  "homeRepair.keepReview": "Zur persönlichen Prüfung behalten",
+  "homeRepair.keepReview": "Zur späteren Prüfung zurückstellen",
   "homeRepair.keepCurrent": "Aktuelle Aufgabe behalten",
-  "homeRepair.reason.adopted":
-    "Diese Aufgabe wurde möglicherweise von einer Person erstellt, bearbeitet oder angeheftet.",
   "homeRepair.reason.unverified":
     "Die verfügbaren Belege rechtfertigen keine automatische Änderung.",
   "homeRepair.reason.unavailable":
@@ -3853,7 +3851,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "partner.activatedThroughDeal": "durch diesen Deal",
   "partnerStages.title": "Partnerphasen",
   "partnerStages.sub":
-    "Die Phasen, die ein Partnerprogramm der Reihe nach durchläuft. Jede Phase hat eine Bedeutung, und Filter und Regeln lesen die Bedeutung, nicht den Namen.",
+    "Für Filter und Regeln zählt die Bedeutung der Phase, auch nach dem Umbenennen.",
   "partnerStages.loading": "Phasen werden geladen…",
   "partnerStages.addOpen": "Neue Phase",
   "partnerStages.addTitle": "Neue Partnerphase",
@@ -7234,8 +7232,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "legalEntities.invalidLanguage":
     "Gib einen Sprachcode aus zwei Buchstaben ein, zum Beispiel de.",
   "lossReasons.title": "Verlustgründe",
-  "lossReasons.sub":
-    "Die Gründe, aus denen du wählst, wenn ein Deal verloren geht. Berichte zählen verlorene Deals danach.",
   "lossReasons.builtin.price": "Preis",
   "lossReasons.builtin.competitor": "Für Wettbewerber entschieden",
   "lossReasons.builtin.no_budget": "Kein Budget",
@@ -7260,7 +7256,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Einen Grund mit diesem Namen oder Schlüssel gibt es schon. Wähle einen anderen Namen.",
   "lossReasons.legacyTitle": "Ältere Verlustnotizen",
   "lossReasons.legacySub":
-    "Deals, die vor dieser Liste verloren gingen, haben nur eine Notiz. Wähle für jede Notiz den Grund, als der sie zählt, und wende ihn an. Die Notizen bleiben, wie sie geschrieben wurden.",
+    "Ordne den Notizen Verlustgründe zu. Die Texte bleiben unverändert.",
   "lossReasons.colPending": "Noch zu ändern",
   "lossReasons.colNote": "Notiz",
   "lossReasons.colMapTo": "Zählt als",
@@ -10573,6 +10569,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.signatureTitle": "Jobtitel",
   "settings.signaturePhone": "Telefon",
   "settings.signaturePreview": "Signaturvorschau",
+  "settings.signaturePreviewFrom": "Signaturvorschau von {address}",
   "signatureTemplate.title": "E-Mail-Signaturvorlage",
   "signatureTemplate.sub":
     "Ein Signaturlayout für alle. In die E-Mails jedes Mitglieds werden der eigene Name, der Jobtitel und die Telefonnummer eingesetzt.",
@@ -10608,8 +10605,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.signatureChoiceTemplate":
     "Deine eigene HTML-Signatur steht unter jeder E-Mail, die du sendest. Ohne sie gilt die Firmenvorlage mit deinem Namen, Titel und Telefon.",
   "settings.signatureUseGmail": "Meine Gmail-Signatur verwenden",
-  "settings.signatureGmailTaken":
-    "Unten steht die Signatur von {address}. Prüfe die Vorschau und speichere dann.",
   "settings.signatureGmailEmpty":
     "Deine Gmail-Signatur ist leer oder enthält nur Bilder, daher kann Margince sie nicht verwenden.",
   "settings.signatureGmailNoMailbox":
@@ -10702,7 +10697,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "rbac.masked": "Verborgener Wert",
   "settings.passports": "Passports",
   "settings.passportsSub":
-    "Ein Passport ist für Skripte und eigenen Code. Was ihn nutzt, handelt als du, mit den Berechtigungen, die du auswählst, und nie darüber hinaus. Um Margince in einem KI-Tool zu nutzen, verbinde das Tool stattdessen oben.",
+    "Skripte handeln in deinem Namen mit den Rechten, die du vergibst.",
   "passport.scope.read": "Datensätze lesen",
   "passport.scope.draft": "Nachrichten entwerfen",
   "passport.scope.write": "Datensätze ändern",
@@ -11324,8 +11319,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiAccess.guide.checked": "Diese Schritte wurden am {date} geprüft.",
   "aiAccess.dev.title": "Für die Entwicklung",
   "aiAccess.yourAgent.title": "Dein Agent",
-  "aiAccess.dev.sub":
-    "Passports für eigenen Code und was Agenten ohne dich tun dürfen.",
   "aiAccess.dev.tab.passports": "Passports (API-Schlüssel)",
   "aiAccess.dev.tab.rules": "Regeln für Agenten",
   "aiAccess.connect.placeQuestion": "Wo nutzt du sie?",
@@ -11436,7 +11429,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiAccess.cli.docs": "{tool}-Doku",
   "settings.token": "Zugangsdaten",
   "settings.autonomy": "Autonomiestufen",
-  "settings.autonomySub": "Was sofort läuft und was auf Freigabe wartet.",
   "settings.tierRead":
     "Lesen, zusammenfassen, entwerfen: läuft sofort und wird vollständig protokolliert.",
   "settings.tierSend":
@@ -12147,17 +12139,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Gelöscht: Tabellen {tables}, Job-Einträge {jobs}, Event-Streams {streams}, Cache-Schlüssel {keys}, gespeicherte Dateien {objects}.",
 
   "settings.jobs": "Hintergrund-Jobs",
-  "settings.jobsSub":
-    "Wartende und fehlgeschlagene Hintergrund-Jobs nach Zuständigkeit.",
   "jobs.adminOnly":
     "Der Zustand der Hintergrund-Jobs umfasst die gesamte Installation und erfordert eine Berechtigung, die deine Rolle nicht hat.",
-  "jobs.empty":
-    "Die Hintergrundwarteschlange ist leer. Keine Jobs warten, laufen, werden wiederholt oder sind gestoppt.",
+  "jobs.empty": "Keine Hintergrundaufträge",
   "jobs.workspaceKinds": "Dieses Unternehmen",
   "jobs.workspaceEmpty": "Keine Hintergrund-Jobs für dieses Unternehmen.",
   "jobs.dispatcherKinds": "Gemeinsame Hintergrundarbeit",
-  "jobs.dispatcherSub":
-    "Diese Läufe dienen der gesamten Installation. Die Zahlen gelten nicht nur für dieses Unternehmen.",
+  "jobs.dispatcherSub": "Zahlen für die gesamte Installation",
   "jobs.dispatcherEmpty":
     "Aktuell sind keine gemeinsamen Hintergrundläufe gespeichert.",
   "jobs.col.job": "Job",
@@ -12289,14 +12277,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.weekly_review_generate": "Wochenrückblick",
 
   "settings.providerHealth": "Status der KI-Anbieter",
-  "settings.providerHealthSub":
-    "Ob jeder KI-Anbieter antwortet, wie dieser Server es beobachtet hat.",
   "systemHealth.asOf": "Stand: {time}",
   "systemHealth.notSetUp": "Nicht eingerichtet",
   "providerHealth.adminOnly":
     "Der Status der KI-Anbieter betrifft die ganze Installation und erfordert eine Berechtigung, die deine Rolle nicht hat.",
-  "providerHealth.noneConfigured":
-    "Es gibt nichts zu prüfen, da kein KI-Anbieter eingerichtet ist.",
+  "providerHealth.noneConfigured": "Kein KI-Anbieter verbunden",
   "aiProviderHealth.label.degraded": "Eingeschränkt",
   "aiProviderHealth.label.down": "Nicht erreichbar",
   "aiProviderHealth.label.outOfCredit": "Kein Guthaben",
@@ -12327,7 +12312,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extIngest.adminOnly":
     "Der Zustand der Connector-Eingänge umfasst die gesamte Installation und erfordert eine Berechtigung, die deine Rolle nicht hat.",
   "extIngest.empty":
-    "In den letzten {days} Tagen wurden keine Datensätze abgewiesen. Jeder Datensatz, den die installierten Connectors gesendet haben, wurde angenommen.",
+    "In den letzten {days} Tagen wurden keine Datensätze abgewiesen.",
   "extIngest.refusedTotal_one": "{count} Datensatz abgewiesen",
   "extIngest.refusedTotal_other": "{count} Datensätze abgewiesen",
   "extIngest.lastRefused": "zuletzt {when}",
@@ -12345,19 +12330,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extIngest.noDetail":
     "Zeigt nur Anzahlen und die abweisende Prüfung, nie den Datensatz, da das abgewiesene Feld eingesendete Inhalte zitieren kann. Das Connector-Protokoll enthält den vollständigen Grund für jeden Fall.",
   "settings.recoveryHealth": "Wiederherstellungstests",
-  "settings.recoveryHealthSub":
-    "Wann die Wiederherstellung aus dem Backup zuletzt getestet wurde und wie lange sie gedauert hat.",
   "settings.vacuumHealth": "Tabellenspeicher",
   "settings.vacuumHealthSub":
-    "Tabellen, deren Dateien viel Platz ohne lebende Zeilen enthalten. Margince führt die Bereinigung nicht selbst aus.",
+    "Margince bereinigt diese Tabellen nicht automatisch.",
   "vacuumHealth.adminOnly":
     "Der Tabellenspeicher betrifft die ganze Installation und braucht eine Berechtigung, die deine Rolle nicht hat.",
   "vacuumHealth.scope":
     "Gezählt wird nur die Datei der Tabelle selbst. Die Indizes der Tabelle und der eigene Speicher für lange Werte (TOAST) zählen nicht.",
   "vacuumHealth.thresholds":
     "Eine Tabelle wird gelistet, wenn mindestens {percent} ihrer Datei und mindestens {size} keine lebende Zeile enthalten. Die Größen sind Schätzungen aus den Statistiken der Datenbank.",
-  "vacuumHealth.empty":
-    "Keine Tabelle hat so viel Platz ohne lebende Zeilen. Es ist nichts auszuführen.",
+  "vacuumHealth.empty": "Keine Bereinigung nötig",
   "vacuumHealth.unmeasured_one":
     "{count} große Tabelle hat noch keine Statistiken und daher keine Schätzung. Die Datenbank erhebt sie bei der nächsten Analyse der Tabelle.",
   "vacuumHealth.unmeasured_other":
@@ -12382,8 +12364,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vacuumHealth.repack":
     "Ohne Sperre geht es mit dem Werkzeug pg_repack, das eine Tabelle neu schreibt, während sie in Gebrauch bleibt. Es muss auf dem Datenbankserver installiert sein.",
   "settings.automaticWork": "Automatische Arbeit",
-  "settings.automaticWorkSub":
-    "Was Margince jedem Teammitglied von selbst gegeben hat, und wie viel davon als „Nicht meins“ zurückkam.",
   "automaticWork.adminOnly":
     "Automatische Arbeit wird für die ganze Installation gezählt und braucht eine Berechtigung, die deine Rolle nicht hat.",
   "automaticWork.window": "Gezählte Tage",
@@ -12430,8 +12410,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "recoveryHealth.lastDrill": "Letzter Wiederherstellungstest",
   "recoveryHealth.lastDrillHint":
     "Die Zeiten stammen aus dem Eintrag des Tests selbst. Wer den Test durchführt, trägt ihn über die Kommandozeile ein.",
-  "recoveryHealth.never":
-    "Es ist noch kein Wiederherstellungstest eingetragen. Solange keiner eingetragen ist, belegt nichts, dass eine Wiederherstellung die Ziele einhält.",
+  "recoveryHealth.never": "Kein Wiederherstellungstest dokumentiert",
   "recoveryHealth.outcome": "Ergebnis",
   "recoveryHealth.outcome.passed": "Bestanden",
   "recoveryHealth.outcome.failed": "Fehlgeschlagen",
@@ -12448,17 +12427,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "recoveryHealth.withinTarget": "innerhalb des Ziels von {target}",
   "recoveryHealth.overTarget": "über dem Ziel von {target}",
   "recoveryHealth.lastBackup": "Letztes Backup",
-  "recoveryHealth.lastBackupHint":
-    "Backups laufen außerhalb von Margince. Prüfe die Backups in deinem Backup-Werkzeug.",
+  "recoveryHealth.lastBackupHint": "Backups laufen außerhalb von Margince.",
   "recoveryHealth.backupNotObserved": "Von Margince nicht erfasst",
   "settings.captureHealth": "Prüfungen der E-Mail-Erfassung",
-  "settings.captureHealthSub":
-    "Ob die E-Mail-Erfassung mit den Fragen Schritt hält, die sie beantworten muss.",
   "captureHealth.adminOnly":
     "Der Zustand der E-Mail-Erfassung umfasst alle Postfächer und erfordert eine Berechtigung, die deine Rolle nicht hat.",
   "captureHealth.sweeps": "Nachläufe",
-  "captureHealth.sweepsSub":
-    "Hintergrundläufe, die abschließen, was die Erfassung offen gelassen hat.",
   "captureHealth.sweep.settledThreads": "Entschiedene Threads",
   "captureHealth.sweep.strandedContacts": "Nie erfragte Kontakte",
   "captureHealth.sweep.filedMeetings": "Zugeordnete Termine",
@@ -12504,7 +12478,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureHealth.unnamedMailbox": "Postfach ohne Namen",
   "captureHealth.heldMeetings": "Zurückgehaltene Termine",
   "captureHealth.heldMeetingsSub":
-    "Zugeordnete Termine, die das Team noch nicht sieht. Der nächtliche Lauf teilt die Termine mit dem Team.",
+    "Das Team sieht diese Termine nach der nächsten nächtlichen Aktualisierung.",
 
   "audit.you": "Du",
   "audit.system": "System",
@@ -13170,8 +13144,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Datensätze, die eine gesetzliche Aufbewahrungspflicht nach einer Löschung sperrt: welcher Datensatz, warum und bis wann. Die Korrespondenz selbst ist ausgeblendet, damit sie nicht gelesen wird.",
   "restricted.withheld":
     "Nur Admins und Operations sehen, welche Datensätze eine gesetzliche Pflicht sperrt. Dafür gilt dieselbe Berechtigung wie für Aufbewahrungsregeln.",
-  "restricted.empty":
-    "Keine Datensätze gesperrt. Jede bisherige Löschung wurde vollständig ausgeführt.",
+  "restricted.empty": "Keine Datensätze zurückbehalten",
   "restricted.heldLabel": "Derzeit gesperrte Datensätze",
   "restricted.kind": "Datensatz",
   "restricted.deals": "Deal oder Projekt",
@@ -13290,8 +13263,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "pipeline.inUse": "Pipelines in Verwendung",
   "pipeline.catalog": "Alle Pipelines",
   "pipeline.none": "Noch keine Pipelines",
-  "pipeline.noneNote":
-    "Eine Pipeline enthält die Phasen, die ein Deal durchläuft.",
   "pipeline.orderHint":
     "Ziehe eine Pipeline am Griff, oder fokussiere den Griff und drücke die Pfeiltaste nach oben oder unten.",
   "pipeline.handle": "{name} verschieben, {position} von {total}",
@@ -15959,8 +15930,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ich bin einverstanden, dass mein Name und meine E-Mail-Adresse gespeichert werden, um diesen Termin zu vereinbaren und im Anschluss daran nachzufassen.",
 
   "prefs.title": "Wählen Sie aus, welche E-Mails Sie erhalten möchten",
-  "prefs.sub":
-    "Jeder Zweck steht für sich. Transaktionale Nachrichten lassen sich hier nicht deaktivieren, da Sie diese benötigen. Über alle anderen Zwecke bestimmen Sie selbst.",
+  "prefs.sub": "E-Mails zu laufenden Vorgängen können Sie nicht abbestellen.",
   "prefs.unsub.title": "Diese E-Mails nicht mehr erhalten?",
   "prefs.unsub.lead":
     "Mit einem Klick stoppen Sie Nachrichten dieses Typs an Ihre E-Mail-Adresse. Ansonsten ändert sich nichts.",
@@ -16894,8 +16864,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // überschrift darüber sagt das Wort schon, und eine Zeile, die ihre eigene
   // Überschrift wiederholt, benennt nichts.
   "settings.home": "\u00dcbersicht",
-  "settings.home.sub":
-    "Alle Einstellungsseiten, die du öffnen kannst, nach Gruppen geordnet.",
   "settings.home.readOnly": "Schreibgeschützt",
   "settings.home.rolesLabel": "Deine Rolle",
   "settings.home.seatLabel": "Dein Platz",
@@ -17010,7 +16978,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.tab.configuration": "Konfiguration",
   "configuration.title": "Konfiguration",
   "configuration.sub":
-    "Jede Einstellung, die diese Installation liest, mit ihrem Wert und ihrer Herkunft. Diese Seite zeigt sie nur an. Eine gesperrte Einstellung änderst du dort, wo ihre Quelle es sagt.",
+    "Gesperrte Werte kannst du nur an der angegebenen Quelle ändern.",
   "configuration.search": "Nach Schlüssel oder Umgebungsvariable filtern",
   "configuration.noMatch": "Keine Einstellung entspricht diesem Filter.",
   "configuration.col.key": "Schlüssel",
@@ -18027,8 +17995,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.buildStatus.deferred": "In der Warteschlange",
   "settings.voice.buildStatus.pending": "Stilprofil wird erstellt …",
   "roles.title": "Rollen",
-  "roles.sub":
-    "Eine Rolle legt fest, was ihre Mitglieder mit jedem Datensatztyp und jeder Einstellung tun dürfen und wessen Datensätze sie ändern dürfen. Margince bringt vorgegebene Rollen mit. Eine neue Rolle beginnt als Kopie einer bestehenden Rolle.",
   "roles.readOnly": "Deine Rolle darf Rollen lesen, aber nicht ändern.",
   "roles.showArchived": "Archivierte Rollen anzeigen",
   "roles.showArchivedSub":
@@ -18050,8 +18016,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "roles.newSubmit": "Rolle erstellen",
   "roles.notCreated": "Rolle nicht erstellt",
   "roles.created": "{name} erstellt",
-  "roles.detailSub":
-    "Eine Änderung gilt für alle Mitglieder mit dieser Rolle ab ihrer nächsten Anfrage.",
+  "roles.detailSub": "Gilt für alle mit dieser Rolle ab der nächsten Anfrage.",
   "roles.rename": "Umbenennen",
   "roles.renameTitle": "Rolle umbenennen",
   "roles.nameLabel": "Name",
@@ -18184,11 +18149,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine andere Rolle hat bereits diesen Namen. Wähle einen anderen.",
   "roles.refusal.writeNeedsRead":
     "Erstellen, Ändern und Löschen brauchen Lesen. Schalte zuerst Lesen ein.",
-  "roles.refusal.customRole":
-    "Nur eingebaute Rollen haben mitgelieferte Rechte.",
-  "roles.restoreGrants": "Mitgelieferte Rechte wiederherstellen",
+  "roles.refusal.customRole": "Nur vordefinierte Rollen haben Standardrechte.",
+  "roles.restoreGrants": "Standardrechte wiederherstellen",
   "roles.restoreGrantsTitle":
-    "Mitgelieferte Rechte für {name} wiederherstellen?",
+    "Rechte für „{name}“ auf die Standardwerte zurücksetzen?",
   "roles.restoreGrantsBody":
     "Jeder Schalter geht auf den mitgelieferten Stand zurück. Deine Änderungen an den Rechten dieser Rolle gehen verloren.",
   "roles.restoredGrantsToast":
@@ -18256,7 +18220,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "users.teamsSearch": "Teams suchen",
   "users.teamsNoMatch": "Kein Team passt.",
   "users.teamsDone": "Fertig",
-  "users.teamsEmpty": "Gib einen Namen ein, um das erste Team zu erstellen.",
   "users.teamsRemove": "Aus {team} entfernen",
   "users.teamsCreate": "Team „{name}“ erstellen",
   "users.teamMembersLabel": "Teammitglieder",
@@ -18326,15 +18289,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "users.access.mask": "{field} ist {when} ausgeblendet.",
   "users.access.maskAlways": "immer",
   "users.access.maskOutside": "bei Datensätzen ohne Bearbeitungsrecht",
-  "users.inviteSub":
-    "Füge dieser Installation ein Mitglied hinzu und wähle die Startrolle.",
   "users.membersTitle": "Personen",
   "users.col.member": "Name",
   "users.col.activity": "Aktivität",
   "users.addedOn": "Hinzugefügt am {date}",
   "users.lastActiveUnknown": "Nicht verfügbar",
   "users.role.lastAdmin":
-    "Das ist der einzige Admin. Mache zuerst ein anderes Mitglied zum Admin.",
+    "Das ist der einzige Admin. Weise zuerst einer weiteren Person die Adminrolle zu.",
   "users.role.own": "Deine Rolle ändert ein anderer Admin.",
   "users.role.outside": "Diese Rolle liegt außerhalb deines Zugriffs.",
   "users.role.stopsCapture_one":
@@ -18640,8 +18601,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "template.default": "Standard",
 
   "tools.title": "Agenten-Werkzeuge",
-  "tools.sub":
-    "Werkzeuge, die ein Passport aufrufen kann. Ein MCP-Client sieht dieselbe Liste.",
   "tools.egress": "Externer Zugriff",
   "tools.scopeAll": "Alle Passports",
   "tools.scopeLabel": "Nach Passport filtern",
@@ -19192,7 +19151,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.unit.absent":
     "Es ist keine App gespeichert. Die Erweiterung {title} lässt sich erst verbinden, wenn eine gespeichert ist.",
   "oauthApp.unit.redirectSub":
-    "Trage diese URI in der Entwicklerkonsole des Anbieters als Weiterleitungs-URI der App ein.",
+    "Diese Weiterleitungs-URI beim Anbieter hinterlegen.",
   "oauthApp.unit.removeConfirmTitle": "App für {title} entfernen?",
   "oauthApp.unit.removeConfirmBody":
     "Der Clientschlüssel lässt sich nicht wieder auslesen. Um die App wiederherzustellen, müssen Client-ID und Clientschlüssel erneut eingetragen werden. Die Erweiterung {title} kann ihren Zugriff erst wieder erneuern, wenn eine App gespeichert ist.",
@@ -19233,7 +19192,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.microsoft.save": "Microsoft-App speichern",
   "oauthApp.drawer.google.title": "Google-App einrichten",
   "oauthApp.drawer.google.intro":
-    "Ein paar Schritte in der Google Cloud Console, dann fügst du das Ergebnis hier ein. Du brauchst Zugriff auf das Google-Cloud-Projekt deines Unternehmens.",
+    "Du brauchst Zugriff auf das Google-Cloud-Projekt deines Unternehmens.",
   "oauthApp.drawer.google.value":
     "Eine App für das ganze Unternehmen. Sobald sie gespeichert ist, können alle bei {company} Gmail und Google Kalender verbinden, und „Weiter mit Google“ kann auf der Anmeldeseite erscheinen.",
   "oauthApp.drawer.google.step1Title": "OAuth-Client in Google Cloud erstellen",
@@ -19244,7 +19203,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Im Client unter „Autorisierte Weiterleitungs-URIs“. Margince listet eine Adresse für alles, wofür diese Installation Google nutzt. Füge sie genau so ein; fehlt eine, bricht Google die Verbindung mit „redirect_uri_mismatch“ ab und nennt die Adresse nicht.",
   "oauthApp.drawer.microsoft.title": "Microsoft-App einrichten",
   "oauthApp.drawer.microsoft.intro":
-    "Ein paar Schritte im Microsoft Entra Admin Center, dann fügst du das Ergebnis hier ein. Du brauchst Zugriff auf das Entra-Verzeichnis deines Unternehmens.",
+    "Du brauchst Zugriff auf das Entra-Verzeichnis deines Unternehmens.",
   "oauthApp.drawer.microsoft.value":
     "Eine App für das ganze Unternehmen. Sobald sie gespeichert ist, können alle bei {company} Outlook-E-Mail und -Kalender verbinden, und „Weiter mit Microsoft“ kann auf der Anmeldeseite erscheinen.",
   "oauthApp.drawer.microsoft.step1Title": "App in Microsoft Entra registrieren",
@@ -20090,7 +20049,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "workingHours.day.7": "Sonntag",
   "autonomy.title": "Automatische Änderungen",
   "autonomy.sub":
-    "Mit jedem Schalter läuft eine Art von Änderung ohne deine Prüfung. Jeder Schalter gilt für deine Arbeit, nicht für das ganze Team.",
+    "Gilt nur für dich. Aktivierte Aktionen laufen ohne Rückfrage.",
   "autonomy.updateFailed": "Einstellung nicht gespeichert",
   "autonomy.installationOff":
     "Ein Admin hat automatische Änderungen für alle ausgeschaltet. Nichts läuft von selbst, und deine Schalter unten bleiben, wie du sie gesetzt hast.",
@@ -20300,12 +20259,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} widerrufene Passports anzeigen",
   "settings.passportsHideRevoked": "Widerrufene ausblenden",
   "operations.schedules.title": "Zeitpläne der Hintergrund-Jobs",
-  "operations.schedules.sub":
-    "Häufigkeit automatischer Prüfungen einstellen. Jede Zeile erklärt die Auswirkungen. Änderungen gelten innerhalb einer Minute.",
+  "operations.schedules.sub": "Änderungen gelten spätestens nach einer Minute.",
   "operations.schedules.fold": "Alle Zeitpläne",
   "operations.pacing.title": "Versandtempo",
-  "operations.pacing.sub":
-    "Wie schnell ein Postfach senden darf. Eine Änderung gilt ab dem nächsten Versand.",
+  "operations.pacing.sub": "Gilt ab dem nächsten Versand.",
   "operations.adminOnly": "Nur Admins und Operations können das ändern.",
   "operations.updateFailed": "Einstellung nicht geändert",
   "operations.off": "Aus",
@@ -20562,13 +20519,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "financeSource.title": "Buchhaltungsquelle",
   "financeSource.unnamed": "Unbenannte Quelle",
-  "financeSource.sub":
-    "Margince liest Rechnungen und Zahlungen aus einem Buchhaltungssystem und zeigt sie im Tab Finanzen jedes Unternehmens. In die Quelle schreibt Margince nie.",
+  "financeSource.sub": "Rechnungen und Zahlungen können nur gelesen werden.",
   "financeSource.readOnly":
     "Nur Lesezugriff: Eine Buchhaltungsquelle verbinden oder abgleichen können nur Admins.",
   "financeSource.noneInstalled": "Keine Buchhaltungsquelle installiert",
   "financeSource.noneInstalledBody":
-    "Jede Buchhaltungsquelle kommt aus einer Erweiterung. Installiere eine, um sie hier zu verbinden.",
+    "Installiere zuerst eine Schnittstelle zur Buchhaltung.",
   "financeSource.pick": "Quelle",
   "financeSource.connect": "Verbinden",
   "financeSource.lastSync": "Zuletzt synchronisiert {date}",
@@ -20656,7 +20612,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webForms.notSaved": "Formular nicht gespeichert",
   "webForms.drawer.editTitle": "Website-Formular bearbeiten",
   "webForms.drawer.sub":
-    "Jede Sendung wird ein Lead mit der Anfrage als Notiz. Hat ein Lead oder Kontakt die E-Mail schon, bekommt er die Notiz.",
+    "Neue Anfragen werden als Lead mit Notiz erstellt. Ist die E-Mail-Adresse schon bekannt, erhält der Lead oder Kontakt nur eine Notiz.",
   "webForms.drawer.cancel": "Abbrechen",
   "webForms.drawer.save": "Formular speichern",
   "webForms.drawer.create": "Formular erstellen",
@@ -20712,7 +20668,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Einwilligung verlangen, bevor eine Sendung angenommen wird",
   "webForms.field.consentWording": "Einwilligungstext",
   "webForms.field.consentWordingHint":
-    "Der Text, den du neben der Checkbox zeigst. Jede angehakte Sendung hält ihn als Nachweis in ihrer Notiz fest.",
+    "Bei Zustimmung wird der genaue Wortlaut als Nachweis gespeichert.",
   "webForms.field.consentPolicyVersion": "Version der Datenschutzerklärung",
   "webForms.field.consentPolicyVersionHint":
     "Die Version der Erklärung, auf die der Text verweist.",
@@ -20938,8 +20894,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webhooks.title": "Webhooks",
   "webhooks.readOnly":
     "Nur Lesezugriff: Nur Admins und Operations können Abonnements ändern.",
-  "webhooks.sub":
-    "Ausgehende Abonnements, die für ausgewählte Ereignisse signierte HTTP-POSTs erhalten.",
   "webhooks.new": "Neues Abonnement",
   "webhooks.notConfigured":
     "Webhooks brauchen einen Signaturschlüssel (webhook_key), den das Team setzt, das deinen Margince-Server betreibt. Bis dahin wird nichts gesendet.",
@@ -20966,7 +20920,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der aktuelle Signaturschlüssel wird sofort ungültig, und der neue Signaturschlüssel wird einmal angezeigt. Kopiere den neuen Signaturschlüssel und aktualisiere sofort den empfangenden Dienst.",
   "webhooks.secret.title": "Signaturschlüssel",
   "webhooks.secret.warning":
-    "Dieser Signaturschlüssel wird nur einmal angezeigt und lässt sich nicht erneut abrufen. Speichere den Signaturschlüssel jetzt. Zustellungen werden mit diesem Signaturschlüssel signiert.",
+    "Speichere den Signaturschlüssel jetzt. Er wird nur einmal angezeigt.",
   "webhooks.secret.copy": "Kopieren",
   "webhooks.secret.copied": "Kopiert",
   "webhooks.secret.copyFailed":
@@ -21598,8 +21552,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reindexbanner.link": "In den Einstellungen prüfen",
 
   "embedreindex.title": "Suchindex",
-  "embedreindex.sub":
-    "Status der Neuindexierung des Suchindex. Nur für Admins und Operations sichtbar.",
   "embedreindex.withheld":
     "Nur Admins und Operations können den Suchindex sehen. Ein Neuaufbau verbraucht Tokens für die gesamte Installation.",
   "embedreindex.unbound":
@@ -23069,7 +23021,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // reparieren muss.
   "release.skewTitle": "App- und Serverversion unterscheiden sich",
   "release.skewBody":
-    "Diese Seite ist nicht verlässlich, da die App im Browser und der Server mit unterschiedlichen Releases laufen. Bitte lade die Seite neu, um die aktuelle Version zu erhalten. Bleibt die Meldung, bringe alle Komponenten auf dasselbe Release.",
+    "Die Versionen passen nicht zusammen. Lade die Seite neu. Bleibt das Problem, frage deinen Admin.",
   "release.skewVersions": "App {app} · Server {server}",
   "release.skewReload": "Neu laden",
 
@@ -25901,16 +25853,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiTask.name.weekly_learnings": "Erkenntnisse der letzten Woche",
   "aiTask.name.weekly_review": "Wöchentlicher Rückblick",
   "aiTask.name.unknown": "KI-Aufgabe",
-  "oauthApp.google.sub":
-    "Postfächer werden über eine Google-OAuth-App verbunden, die deinem Unternehmen gehört und eigene Zugangsdaten nutzt. Auch die Anmeldung mit Google läuft darüber.",
   "oauthApp.google.absent":
     "Aus keiner Quelle ist eine App verfügbar. Gmail und Kalender lassen sich nicht verbinden, und die Anmeldung mit Google kann nicht angeboten werden.",
   "oauthApp.google.redirectSub":
     "Trage jede der folgenden URIs beim OAuth-Client in der Google Console ein. Fehlt eine URI, scheitert der Vorgang am Zustimmungsbildschirm mit redirect_uri_mismatch, ohne die URI zu nennen.",
   "oauthApp.google.removeConfirmBody":
     "Der Clientschlüssel lässt sich nicht wieder auslesen. Um die App wiederherzustellen, müssen Client-ID und Clientschlüssel erneut aus der Google Console eingetragen werden. Gmail- und Kalender-Verbindungen nutzen diese App. Microsoft- und IMAP-Postfächer sind nicht betroffen. Die Ersteinrichtung fragt erneut nach einer App.",
-  "oauthApp.microsoft.sub":
-    "Outlook-Postfächer und -Kalender werden über eine Entra-App-Registrierung verbunden, die deinem Unternehmen gehört und eigene Zugangsdaten nutzt. Auch die Anmeldung mit Microsoft läuft darüber.",
   "oauthApp.microsoft.absent":
     "Aus keiner Quelle ist eine App verfügbar. Outlook-E-Mail und -Kalender lassen sich nicht verbinden, und die Anmeldung mit Microsoft kann nicht angeboten werden.",
   "oauthApp.microsoft.redirectSub":
@@ -26362,7 +26310,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "health.ownerReviewUnavailable":
     "Prüfe deine E-Mails oder kopiere eine Prüfbitte für das betroffene Postfach.",
   "health.openMyReviews": "Meine Auswahl prüfen",
-  "health.copyRequestRemedy": "Markiere und kopiere die Prüfbitte unten.",
+  "health.copyRequestRemedy": "Kopiere die Anfrage von Hand.",
   "health.senderReviewCount_one": "{count} Absenderentscheidung offen",
   "health.senderReviewCount_other": "{count} Absenderentscheidungen offen",
   "health.threadReviewCount_one": "{count} Gespräch wartet",
@@ -27025,7 +26973,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.settings": "Messenger-Anmeldung",
   "messenger.connectProblem": "Kontoverbindung konnte nicht starten",
   "oauthApp.slack.title": "Slack-App",
-  "oauthApp.slack.sub": "Die App für native Slack-Nachrichten.",
   "oauthApp.slack.absent": "Richte eine Slack-App ein, um Konten zu verbinden.",
   "oauthApp.slack.redirectSub":
     "Trage diese genaue Rückrufadresse in Slack ein.",

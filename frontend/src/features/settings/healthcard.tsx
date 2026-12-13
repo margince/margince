@@ -20,8 +20,8 @@ export function HealthCard<Data>({
   children,
 }: Readonly<{
   title: string;
-  /** The line under the title: what this card reports. */
-  sub: string;
+  /** The line under the title, when the title alone leaves the report unclear. */
+  sub?: string;
   /** What a reader without the grant is told instead of the report. */
   withheld: string;
   /** Whether this reader holds the grant the endpoint asks for. */
@@ -48,13 +48,17 @@ export function HealthCard<Data>({
   }
 
   // The body stands straight in the panel so a report's table bleeds; each
-  // body wraps its own prose in a `PanelBody`.
+  // body wraps its own prose in a `PanelBody`. The opening band exists only
+  // when it has something to hold, so a card with neither sub nor lead does
+  // not start with an empty padded strip.
   return (
     <Panel title={title}>
-      <PanelBody>
-        <PanelIntro>{sub}</PanelIntro>
-        <CardBoundary>{opening}</CardBoundary>
-      </PanelBody>
+      {(sub || opening) && (
+        <PanelBody>
+          {sub && <PanelIntro>{sub}</PanelIntro>}
+          <CardBoundary>{opening}</CardBoundary>
+        </PanelBody>
+      )}
       {/* One card's throw stays inside one card: a body derived from a payload
           a background system writes must not take the Maintenance tab with it.
           No `empty` predicate on the gate: an empty report is a FINDING the

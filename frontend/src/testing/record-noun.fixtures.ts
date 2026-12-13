@@ -43,8 +43,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "analytics.outcomesOwnLensOnly",
     "firstRun.microsoft.tenantHint",
     "firstRun.platform.sub",
-    "oauthApp.google.sub",
-    "oauthApp.microsoft.sub",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",
     "ob.digest.referenceNote",
@@ -112,6 +110,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "record.details.team",
   ],
   de: [
+    // The one admin left is a human being who can be made another admin.
+    "users.role.lastAdmin",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -168,8 +168,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // The meeting host and a booking guest are humans, not the CRM contact
     // record type.
     "scheduling.personalLinksFoot",
-    // Reviewed work names its human author, never a contact record.
-    "homeRepair.reason.adopted",
     // These name users, recipients and participants, not contact records.
     "approval.preview.companyPrivateReadings",
     "approval.merge.handoff_sender",
@@ -299,6 +297,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "privacy.answerRemoved",
   ],
   vi: [
+    // The sender of a web form is a human being who ticks the consent box.
+    "webForms.field.consentWordingHint",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -452,9 +452,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // A colleague's LinkedIn acquaintances (người quen) are people, counted.
     "companyReach.sub",
     "linkedinImport.reachVisibleHelp",
-    // Reviewed work names its human author, never a contact record.
-    "homeRepair.reason.classificationAdopted",
-    "homeRepair.reason.adopted",
     "homeRepair.explain",
     // These name users, recipients and participants, not contact records.
     "approval.scheduled.rearm",

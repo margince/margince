@@ -20,7 +20,6 @@ export function ProviderHealthCard() {
   return (
     <HealthCard
       title={t("settings.providerHealth")}
-      sub={t("settings.providerHealthSub")}
       withheld={t("providerHealth.adminOnly")}
       canSee={canSee}
       query={query}

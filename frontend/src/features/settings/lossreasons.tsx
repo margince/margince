@@ -187,9 +187,6 @@ export function LossReasonsCard() {
         )
       }
     >
-      <PanelBody>
-        <PanelIntro>{t("lossReasons.sub")}</PanelIntro>
-      </PanelBody>
       {query.isSuccess && reasons.length > 0 ? (
         <DataTable
           bleed

@@ -139,7 +139,7 @@ it("says nothing was refused rather than showing an empty card", async () => {
   // names the window, because a reassurance with no span is one the reader has
   // to guess the meaning of.
   expect(
-    await screen.findByText(/No records refused in the last 7 days/),
+    await screen.findByText("No rejected records in the last 7 days."),
   ).toBeInTheDocument();
   expect(screen.queryByText(englishCopy["extIngest.noDetail"])).toBeNull();
 });
@@ -157,7 +157,7 @@ it("reports a malformed payload rather than drawing it as a clean installation",
   // could not be read instead.
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(
-    screen.queryByText(/No records refused in the last/),
+    screen.queryByText(/No rejected records in the last/),
   ).not.toBeInTheDocument();
 });
 

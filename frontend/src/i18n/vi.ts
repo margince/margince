@@ -479,9 +479,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "users.editSave": "Lưu thành viên",
   "users.merge": "Gộp tài khoản trùng",
   "users.mergeRefused.sole_admin":
-    "Đây là quản trị viên duy nhất nên không thể gộp.",
-  "users.mergeRefused.self":
-    "Đây là tài khoản của chính bạn nên không thể gộp.",
+    "Không thể gộp tài khoản quản trị viên cuối cùng.",
+  "users.mergeRefused.self": "Không thể gộp tài khoản của chính mình.",
   "users.mergeRefused.agent_seat": "Không thể gộp chỗ của tác nhân.",
   "users.mergeRefused.other": "Hiện chưa thể gộp tài khoản này.",
   "users.remove": "Xóa thành viên",
@@ -535,7 +534,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeRepair.reason.classificationUncertain":
     "Lần kiểm tra mới chưa chắc chắn. Xem xét tin nhắn trước khi đổi kết quả.",
   "homeRepair.reason.classificationAdopted":
-    "Thay đổi của người dùng hoặc thiếu bằng chứng kiểm toán ngăn việc sửa tự động.",
+    "Không thể tự sửa vì có chỉnh sửa thủ công hoặc thiếu lịch sử thay đổi.",
   "homeRepair.reason.classificationIncomplete":
     "Thư này, hoặc thư gửi đi gần nhất trước đó, chưa được đọc hết.",
   "homeRepair.reason.classificationWithheld":
@@ -573,10 +572,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "dataTasks.blocked.review_required":
     "Xem xét các thay đổi được đề xuất trước khi bắt đầu.",
   "homeRepair.archive": "Chuyển công việc tự động vào kho lưu trữ",
-  "homeRepair.keepReview": "Giữ lại để xem xét",
+  "homeRepair.keepReview": "Để kiểm tra thủ công sau",
   "homeRepair.keepCurrent": "Giữ công việc hiện tại",
-  "homeRepair.reason.adopted":
-    "Công việc này có thể đã được người dùng tạo, sửa hoặc ghim.",
   "homeRepair.reason.unverified":
     "Bằng chứng hiện có chưa đủ để thay đổi tự động.",
   "homeRepair.reason.unavailable":
@@ -3742,7 +3739,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "partner.activatedThroughDeal": "qua deal này",
   "partnerStages.title": "Giai đoạn đối tác",
   "partnerStages.sub":
-    "Các giai đoạn của pipeline đối tác. Mỗi giai đoạn có một ý nghĩa riêng để bộ lọc và quy tắc hoạt động dựa trên đó thay vì tên gọi.",
+    "Bộ lọc và quy tắc vẫn dựa vào ý nghĩa của giai đoạn dù tên đã đổi.",
   "partnerStages.loading": "Đang tải các giai đoạn…",
   "partnerStages.addOpen": "Giai đoạn mới",
   "partnerStages.addTitle": "Giai đoạn đối tác mới",
@@ -7035,8 +7032,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "legalEntities.invalidCountry": "Hãy chọn một quốc gia trong danh sách.",
   "legalEntities.invalidLanguage": "Nhập mã ngôn ngữ hai chữ cái, ví dụ de.",
   "lossReasons.title": "Lý do thua",
-  "lossReasons.sub":
-    "Lý do để chọn khi deal thua. Báo cáo thống kê deal thua theo các lý do này.",
   "lossReasons.builtin.price": "Giá",
   "lossReasons.builtin.competitor": "Khách chọn đối thủ",
   "lossReasons.builtin.no_budget": "Không có ngân sách",
@@ -7060,7 +7055,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã có lý do mang tên hoặc khóa này. Hãy chọn tên khác.",
   "lossReasons.legacyTitle": "Ghi chú lý do thua trước đây",
   "lossReasons.legacySub":
-    "Các deal thua trước khi có danh sách này chỉ có ghi chú. Hãy chọn lý do cho từng ghi chú rồi áp dụng. Ghi chú vẫn giữ nguyên như đã viết.",
+    "Chọn lý do mất deal cho từng ghi chú. Nội dung gốc được giữ nguyên.",
   "lossReasons.colPending": "Còn cần đổi",
   "lossReasons.colNote": "Ghi chú",
   "lossReasons.colMapTo": "Tính là",
@@ -10272,6 +10267,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.signatureTitle": "Chức danh",
   "settings.signaturePhone": "Điện thoại",
   "settings.signaturePreview": "Xem trước chữ ký",
+  "settings.signaturePreviewFrom": "Xem trước chữ ký của {address}",
   "signatureTemplate.title": "Mẫu chữ ký email",
   "signatureTemplate.sub":
     "Một bố cục chữ ký chung cho mọi thành viên. Thư của mỗi thành viên tự điền tên, chức danh và số điện thoại riêng.",
@@ -10306,8 +10302,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.signatureChoiceTemplate":
     "Chữ ký HTML riêng của bạn nằm dưới mọi email bạn gửi. Nếu không có, mẫu của công ty được dùng, điền tên, chức danh và số điện thoại của bạn.",
   "settings.signatureUseGmail": "Dùng chữ ký Gmail của tôi",
-  "settings.signatureGmailTaken":
-    "Chữ ký của {address} ở bên dưới. Kiểm tra bản xem trước, rồi lưu.",
   "settings.signatureGmailEmpty":
     "Chữ ký Gmail của bạn trống hoặc chỉ có hình ảnh nên Margince không dùng được.",
   "settings.signatureGmailNoMailbox":
@@ -10399,7 +10393,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "rbac.masked": "Giá trị đã che",
   "settings.passports": "Passport",
   "settings.passportsSub":
-    "Passport dành cho script và mã của riêng bạn. Công cụ dùng passport làm việc với tư cách của bạn, chỉ trong phạm vi các quyền đã chọn, không hơn. Để dùng Margince trong công cụ AI, hãy kết nối công cụ ở phía trên.",
+    "Tập lệnh thay mặt bạn thực hiện các thao tác được cấp phép.",
   "passport.scope.read": "Xem hồ sơ",
   "passport.scope.draft": "Soạn nháp tin nhắn",
   "passport.scope.write": "Cập nhật hồ sơ",
@@ -10996,8 +10990,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiAccess.guide.checked": "Các bước này được kiểm tra vào {date}.",
   "aiAccess.dev.title": "Dành cho nhà phát triển",
   "aiAccess.yourAgent.title": "Trợ lý AI của bạn",
-  "aiAccess.dev.sub":
-    "Passport cho mã của riêng bạn và những việc công cụ AI được tự thực hiện.",
   "aiAccess.dev.tab.passports": "Passport (khóa API)",
   "aiAccess.dev.tab.rules": "Quy tắc cho công cụ AI",
   "aiAccess.connect.placeQuestion": "Bạn dùng công cụ AI ở đâu?",
@@ -11108,7 +11100,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiAccess.cli.docs": "Tài liệu {tool}",
   "settings.token": "Thông tin xác thực",
   "settings.autonomy": "Mức tự chủ",
-  "settings.autonomySub": "Thao tác nào chạy ngay, thao tác nào chờ duyệt.",
   "settings.tierRead":
     "Đọc, tóm tắt, soạn nháp: chạy ngay, ghi nhật ký đầy đủ.",
   "settings.tierSend":
@@ -11799,17 +11790,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã xóa: bảng {tables}, dòng tác vụ {jobs}, luồng sự kiện {streams}, khóa bộ nhớ đệm {keys}, tệp đã lưu {objects}.",
 
   "settings.jobs": "Tác vụ nền",
-  "settings.jobsSub":
-    "Tác vụ nền đang chờ xử lý và tác vụ bị lỗi, theo bên sở hữu.",
   "jobs.adminOnly":
     "Tình trạng tác vụ nền bao trùm toàn bộ bản cài đặt và cần một quyền mà vai trò hiện tại không có.",
-  "jobs.empty":
-    "Hàng đợi nền đang trống. Không có tác vụ nào đang chờ, đang chạy, đang thử lại hay đã hỏng.",
+  "jobs.empty": "Không có tác vụ chạy nền",
   "jobs.workspaceKinds": "Công ty này",
   "jobs.workspaceEmpty": "Công ty này không có tác vụ nền nào.",
   "jobs.dispatcherKinds": "Công việc nền dùng chung",
-  "jobs.dispatcherSub":
-    "Các lượt chạy này phục vụ toàn bộ hệ thống. Số liệu không giới hạn trong công ty này.",
+  "jobs.dispatcherSub": "Số liệu trên toàn hệ thống",
   "jobs.dispatcherEmpty": "Hiện không còn lưu lượt chạy nền dùng chung nào.",
   "jobs.col.job": "Tác vụ",
   "jobs.col.queue": "Hàng đợi",
@@ -11936,14 +11923,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.weekly_review_generate": "Tổng kết tuần",
 
   "settings.providerHealth": "Trạng thái nhà cung cấp AI",
-  "settings.providerHealthSub":
-    "Từng nhà cung cấp AI có đang phản hồi hay không, theo ghi nhận của máy chủ này.",
   "systemHealth.asOf": "Tính đến {time}",
   "systemHealth.notSetUp": "Chưa thiết lập",
   "providerHealth.adminOnly":
     "Trạng thái nhà cung cấp AI áp dụng cho toàn bộ bản cài đặt và cần quyền mà vai trò hiện tại không có.",
-  "providerHealth.noneConfigured":
-    "Chưa thiết lập nhà cung cấp AI nào nên chưa có gì để kiểm tra.",
+  "providerHealth.noneConfigured": "Chưa kết nối dịch vụ AI",
   "aiProviderHealth.label.degraded": "Suy giảm",
   "aiProviderHealth.label.down": "Không thể truy cập",
   "aiProviderHealth.label.outOfCredit": "Hết số dư",
@@ -11972,8 +11956,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Các mục từ một trình kết nối đã cài mà CRM này không thể lưu.",
   "extIngest.adminOnly":
     "Tình trạng đầu vào của trình kết nối bao trùm toàn bộ bản cài đặt và cần một quyền mà vai trò hiện tại không có.",
-  "extIngest.empty":
-    "Không có mục nào bị từ chối trong {days} ngày qua. Mọi mục do các trình kết nối đã cài gửi đến đều được chấp nhận.",
+  "extIngest.empty": "Không có hồ sơ nào bị từ chối trong {days} ngày qua.",
   "extIngest.refusedTotal_one": "{count} mục bị từ chối",
   "extIngest.refusedTotal_other": "{count} mục bị từ chối",
   "extIngest.lastRefused": "gần nhất {when}",
@@ -11991,19 +11974,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "extIngest.noDetail":
     "Chỉ hiển thị số lượng và bước kiểm tra đã từ chối, không bao giờ hiển thị chính mục đó, vì trường bị từ chối có thể trích dẫn nội dung của bên gửi. Nhật ký trình kết nối có lý do đầy đủ cho từng trường hợp.",
   "settings.recoveryHealth": "Diễn tập khôi phục",
-  "settings.recoveryHealthSub":
-    "Lần gần nhất diễn tập khôi phục từ bản sao lưu và thời gian thực hiện.",
   "settings.vacuumHealth": "Dung lượng bảng",
-  "settings.vacuumHealthSub":
-    "Các bảng có tệp chứa nhiều chỗ trống không có hàng còn sống. Margince không tự chạy việc dọn dẹp.",
+  "settings.vacuumHealthSub": "Margince không tự dọn các bảng này.",
   "vacuumHealth.adminOnly":
     "Dung lượng bảng áp dụng cho toàn bộ bản cài đặt và cần một quyền mà vai trò của bạn không có.",
   "vacuumHealth.scope":
     "Chỉ tính tệp riêng của bảng. Các chỉ mục và vùng lưu riêng cho giá trị dài (TOAST) không được tính.",
   "vacuumHealth.thresholds":
     "Một bảng được liệt kê khi ít nhất {percent} tệp của nó, và ít nhất {size}, không chứa hàng còn sống. Các kích thước là ước tính từ thống kê của cơ sở dữ liệu.",
-  "vacuumHealth.empty":
-    "Không có bảng nào có nhiều chỗ trống như vậy. Không cần chạy gì.",
+  "vacuumHealth.empty": "Không cần dọn dẹp",
   "vacuumHealth.unmeasured_one":
     "{count} bảng lớn chưa có thống kê nên chưa có ước tính. Cơ sở dữ liệu thu thập thống kê khi phân tích bảng lần tới.",
   "vacuumHealth.unmeasured_other":
@@ -12028,8 +12007,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vacuumHealth.repack":
     "Để tránh khóa, công cụ pg_repack ghi lại bảng trong khi bảng vẫn được dùng. Công cụ này phải được cài trên máy chủ cơ sở dữ liệu.",
   "settings.automaticWork": "Việc tự động",
-  "settings.automaticWorkSub":
-    "Những việc Margince tự giao cho từng đồng nghiệp, và bao nhiêu trong số đó họ nói không thuộc về họ.",
   "automaticWork.adminOnly":
     "Việc tự động được đếm cho toàn bộ hệ thống và cần quyền mà vai trò của bạn không có.",
   "automaticWork.window": "Số ngày được đếm",
@@ -12077,8 +12054,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "recoveryHealth.lastDrill": "Lần diễn tập khôi phục gần nhất",
   "recoveryHealth.lastDrillHint":
     "Thời gian lấy từ chính bản ghi diễn tập. Buổi diễn tập được ghi lại bằng dòng lệnh.",
-  "recoveryHealth.never":
-    "Chưa có buổi diễn tập khôi phục nào được ghi lại. Cho đến khi có, không có gì cho thấy việc khôi phục đạt mục tiêu.",
+  "recoveryHealth.never": "Chưa ghi nhận lần thử khôi phục nào",
   "recoveryHealth.outcome": "Kết quả",
   "recoveryHealth.outcome.passed": "Đạt",
   "recoveryHealth.outcome.failed": "Không đạt",
@@ -12095,17 +12071,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "recoveryHealth.withinTarget": "trong mục tiêu {target}",
   "recoveryHealth.overTarget": "vượt mục tiêu {target}",
   "recoveryHealth.lastBackup": "Bản sao lưu gần nhất",
-  "recoveryHealth.lastBackupHint":
-    "Sao lưu chạy bên ngoài Margince, vì vậy hãy kiểm tra trong công cụ sao lưu của bạn.",
+  "recoveryHealth.lastBackupHint": "Việc sao lưu diễn ra bên ngoài Margince.",
   "recoveryHealth.backupNotObserved": "Margince không theo dõi",
   "settings.captureHealth": "Kiểm tra thu thập thư",
-  "settings.captureHealthSub":
-    "Thu thập thư có theo kịp các câu hỏi cần trả lời hay không.",
   "captureHealth.adminOnly":
     "Tình trạng thu thập thư bao gồm mọi hộp thư và cần một quyền mà vai trò hiện tại không có.",
   "captureHealth.sweeps": "Tác vụ khắc phục",
-  "captureHealth.sweepsSub":
-    "Các tác vụ nền hoàn tất những gì khâu thu thập còn để ngỏ.",
   "captureHealth.sweep.settledThreads": "Chuỗi thư đã phân định",
   "captureHealth.sweep.strandedContacts": "Liên hệ chưa được hỏi",
   "captureHealth.sweep.filedMeetings": "Cuộc họp đã gắn hồ sơ",
@@ -12150,7 +12121,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureHealth.unnamedMailbox": "Hộp thư chưa đặt tên",
   "captureHealth.heldMeetings": "Cuộc họp bị giữ lại",
   "captureHealth.heldMeetingsSub":
-    "Cuộc họp đã gắn hồ sơ nhưng vẫn ẩn với đồng nghiệp. Tác vụ chạy hằng đêm sẽ chia sẻ các cuộc họp này.",
+    "Nhóm sẽ xem được các cuộc họp này sau lần cập nhật hằng đêm tiếp theo.",
 
   "audit.you": "Bạn",
   "audit.system": "Hệ thống",
@@ -12803,8 +12774,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Các mục mà nghĩa vụ lưu trữ theo luật định còn giữ lại sau khi xóa: mục nào, vì sao và đến khi nào. Nội dung thư từ bị ẩn để không bị đọc.",
   "restricted.withheld":
     "Chỉ quản trị viên hoặc thành viên Vận hành mới có thể xem mục nào đang bị giữ lại do nghĩa vụ lưu trữ theo luật định. Mục này dùng cùng quyền với chính sách lưu trữ.",
-  "restricted.empty":
-    "Không có mục nào bị giữ lại. Mọi lần xóa đến nay đều đã hoàn tất đầy đủ.",
+  "restricted.empty": "Không có hồ sơ nào phải giữ lại",
   "restricted.heldLabel": "Mục đang bị giữ",
   "restricted.kind": "Loại",
   "restricted.deals": "Deal hoặc dự án",
@@ -12921,7 +12891,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "pipeline.inUse": "Pipeline đang dùng",
   "pipeline.catalog": "Tất cả pipeline",
   "pipeline.none": "Chưa có pipeline nào",
-  "pipeline.noneNote": "Pipeline chứa các giai đoạn mà deal đi qua.",
   "pipeline.orderHint":
     "Kéo pipeline bằng tay nắm, hoặc chọn tay nắm rồi nhấn phím mũi tên lên hoặc xuống.",
   "pipeline.handle": "Di chuyển {name}, vị trí {position} trên {total}",
@@ -15530,8 +15499,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tôi đồng ý cho lưu tên và email của mình để sắp xếp và liên hệ sau cuộc họp này.",
 
   "prefs.title": "Chọn email muốn nhận",
-  "prefs.sub":
-    "Mỗi mục đích được quản lý riêng. Không thể tắt thư giao dịch ở đây vì quý khách cần nhận các thư này; các mục đích còn lại do quý khách lựa chọn.",
+  "prefs.sub": "Không thể hủy nhận email giao dịch.",
   "prefs.unsub.title": "Ng\u1eebng nh\u1eadn nh\u1eefng email n\u00e0y?",
   "prefs.unsub.lead":
     "Một lần nhấp sẽ ngừng gửi loại thư này đến địa chỉ của quý khách. Mọi thứ khác giữ nguyên.",
@@ -16426,8 +16394,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // "Chung" thay vì "Tổ chức" cho mục đầu tiên: tiêu đề nhóm phía trên đã nói
   // từ đó, và một dòng lặp lại tiêu đề của chính nó thì không gọi tên được gì.
   "settings.home": "T\u1ed5ng quan",
-  "settings.home.sub":
-    "Toàn bộ các mục cài đặt dành cho bạn, chia theo từng nhóm.",
   "settings.home.readOnly": "Chỉ đọc",
   "settings.home.rolesLabel": "Vai tr\u00f2 c\u1ee7a b\u1ea1n",
   "settings.home.seatLabel": "Tài khoản của bạn",
@@ -16539,7 +16505,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.tab.configuration": "Cấu hình",
   "configuration.title": "Cấu hình",
   "configuration.sub":
-    "Mọi thiết lập mà bản cài đặt này đọc, giá trị và nguồn của nó. Trang này chỉ hiển thị. Thiết lập bị khóa được đổi ở nơi nguồn của nó chỉ ra.",
+    "Muốn thay đổi mục bị khóa, hãy chỉnh trực tiếp tại nguồn được liệt kê.",
   "configuration.search": "Lọc theo khóa hoặc biến môi trường",
   "configuration.noMatch": "Không có thiết lập nào khớp với bộ lọc này.",
   "configuration.col.key": "Khóa",
@@ -17522,8 +17488,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.buildStatus.deferred": "Đang chờ xử lý",
   "settings.voice.buildStatus.pending": "Đang tạo hồ sơ văn phong…",
   "roles.title": "Vai trò",
-  "roles.sub":
-    "Vai trò quyết định thành viên được làm gì với từng loại hồ sơ và cài đặt, và được thay đổi hồ sơ của ai. Các vai trò có sẵn đi kèm Margince; vai trò mới bắt đầu là bản sao của một vai trò.",
   "roles.readOnly":
     "Vai trò hiện tại chỉ có quyền xem, không có quyền sửa các vai trò.",
   "roles.showArchived": "Hiển thị vai trò trong kho lưu trữ",
@@ -17547,7 +17511,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "roles.notCreated": "Không thể tạo vai trò",
   "roles.created": "Đã tạo {name}",
   "roles.detailSub":
-    "Thay đổi sẽ áp dụng cho mọi thành viên giữ vai trò này từ yêu cầu tiếp theo.",
+    "Thay đổi áp dụng cho mọi thành viên có vai trò này từ yêu cầu tiếp theo.",
   "roles.rename": "Đổi tên",
   "roles.renameTitle": "Đổi tên vai trò",
   "roles.nameLabel": "Tên",
@@ -17745,7 +17709,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "users.teamsSearch": "Tìm nhóm",
   "users.teamsNoMatch": "Không có nhóm nào khớp.",
   "users.teamsDone": "Xong",
-  "users.teamsEmpty": "Nhập tên để tạo nhóm đầu tiên.",
   "users.teamsRemove": "Xóa khỏi {team}",
   "users.teamsCreate": "Tạo nhóm “{name}”",
   "users.teamNobodyToAdd": "Không có thành viên nào để thêm.",
@@ -17815,15 +17778,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "users.access.mask": "{field} bị ẩn {when}.",
   "users.access.maskAlways": "trong mọi trường hợp",
   "users.access.maskOutside": "trên hồ sơ mà họ không có quyền sửa",
-  "users.inviteSub":
-    "Thêm thành viên vào bản cài đặt này và chọn vai trò ban đầu.",
   "users.membersTitle": "Thành viên",
   "users.col.member": "Tên",
   "users.col.activity": "Hoạt động",
   "users.addedOn": "Đã thêm {date}",
   "users.lastActiveUnknown": "Không có dữ liệu",
   "users.role.lastAdmin":
-    "Đây là quản trị viên duy nhất. Chỉ định thành viên khác làm quản trị viên trước.",
+    "Đây là quản trị viên duy nhất. Hãy chỉ định thêm một quản trị viên khác trước.",
   "users.role.own": "Vai trò của bạn do quản trị viên khác thay đổi.",
   "users.role.outside": "Vai trò này nằm ngoài quyền truy cập của bạn.",
   "users.role.stopsCapture_one":
@@ -18125,8 +18086,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "template.default": "Mặc định",
 
   "tools.title": "Lệnh dành cho công cụ AI",
-  "tools.sub":
-    "Các lệnh passport có thể gọi. Công cụ AI kết nối qua MCP cũng thấy đúng danh sách này.",
   "tools.egress": "Truy cập bên ngoài",
   "tools.scopeAll": "Mọi passport",
   "tools.scopeLabel": "Lọc theo passport",
@@ -18656,7 +18615,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.unit.absent":
     "Chưa lưu ứng dụng nào. Chỉ kết nối được tiện ích mở rộng {title} khi đã lưu một ứng dụng.",
   "oauthApp.unit.redirectSub":
-    "Đăng ký URI này làm redirect URI của ứng dụng trong developer console của nhà cung cấp.",
+    "Khai báo URI chuyển hướng này với nhà cung cấp.",
   "oauthApp.unit.removeConfirmTitle": "Gỡ ứng dụng {title}?",
   "oauthApp.unit.removeConfirmBody":
     "Không thể đọc lại client secret, nên muốn khôi phục ứng dụng phải nhập lại client ID và secret. Tiện ích mở rộng {title} không thể làm mới quyền truy cập cho đến khi lưu lại một ứng dụng.",
@@ -18697,7 +18656,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.microsoft.save": "Lưu ứng dụng Microsoft",
   "oauthApp.drawer.google.title": "Thiết lập ứng dụng Google",
   "oauthApp.drawer.google.intro":
-    "Vài bước trong Google Cloud console, rồi dán kết quả vào đây. Bạn cần quyền truy cập dự án Google Cloud của công ty.",
+    "Cần quyền truy cập dự án Google Cloud của công ty.",
   "oauthApp.drawer.google.value":
     "Một ứng dụng cho cả công ty. Khi đã lưu, mọi thành viên ở {company} đều kết nối được Gmail và Google Calendar, và nút Tiếp tục với Google có thể xuất hiện trên màn hình đăng nhập.",
   "oauthApp.drawer.google.step1Title": "Tạo OAuth client trong Google Cloud",
@@ -18708,7 +18667,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Trong client, ở mục Authorized redirect URIs. Margince liệt kê một địa chỉ cho mỗi việc mà bản cài đặt này dùng Google. Dán chính xác; nếu thiếu một địa chỉ, Google sẽ dừng kết nối với lỗi “redirect_uri_mismatch” mà không nói địa chỉ nào.",
   "oauthApp.drawer.microsoft.title": "Thiết lập ứng dụng Microsoft",
   "oauthApp.drawer.microsoft.intro":
-    "Vài bước trong Microsoft Entra admin center, rồi dán kết quả vào đây. Bạn cần quyền truy cập thư mục Entra của công ty.",
+    "Cần quyền truy cập thư mục Entra của công ty.",
   "oauthApp.drawer.microsoft.value":
     "Một ứng dụng cho cả công ty. Khi đã lưu, mọi thành viên ở {company} đều kết nối được thư và lịch Outlook, và nút Tiếp tục với Microsoft có thể xuất hiện trên màn hình đăng nhập.",
   "oauthApp.drawer.microsoft.step1Title":
@@ -19545,7 +19504,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "workingHours.day.7": "Chủ Nhật",
   "autonomy.title": "Thay đổi tự động",
   "autonomy.sub":
-    "Mỗi công tắc cho phép một loại thay đổi tự áp dụng, không cần bạn duyệt. Chỉ tác động đến công việc của bạn, không áp dụng cho cả nhóm.",
+    "Chỉ áp dụng cho bạn. Thao tác đã bật sẽ tự chạy mà không cần duyệt.",
   "autonomy.updateFailed": "Không thể lưu cài đặt",
   "autonomy.installationOff":
     "Quản trị viên đã tắt thay đổi tự động cho cả nhóm. Không có gì tự chạy, và các công tắc bên dưới của bạn vẫn giữ nguyên.",
@@ -19743,12 +19702,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.passportsShowRevoked_other": "Hiện {count} passport đã thu hồi",
   "settings.passportsHideRevoked": "Ẩn passport đã thu hồi",
   "operations.schedules.title": "Lịch chạy nền",
-  "operations.schedules.sub":
-    "Điều chỉnh tần suất từng kiểm tra tự động. Mỗi dòng giải thích tác động của kiểm tra đó. Thay đổi có hiệu lực trong vòng một phút.",
+  "operations.schedules.sub": "Thay đổi có hiệu lực trong vòng một phút.",
   "operations.schedules.fold": "Tất cả lịch chạy",
   "operations.pacing.title": "Nhịp gửi thư",
-  "operations.pacing.sub":
-    "Tốc độ gửi tối đa của một hộp thư. Thay đổi sẽ áp dụng từ lần gửi tiếp theo.",
+  "operations.pacing.sub": "Áp dụng từ lần gửi tiếp theo.",
   "operations.adminOnly":
     "Chỉ quản trị viên hoặc thành viên Vận hành mới có thể thay đổi mục này.",
   "operations.updateFailed": "Không thể thay đổi cài đặt",
@@ -20002,13 +19959,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
 
   "financeSource.title": "Nguồn kế toán",
   "financeSource.unnamed": "Nguồn chưa đặt tên",
-  "financeSource.sub":
-    "Margince đọc hóa đơn và khoản thanh toán từ hệ thống kế toán và hiển thị chúng trong tab Tài chính của từng công ty. Margince không bao giờ ghi vào nguồn này.",
+  "financeSource.sub": "Chỉ được xem hóa đơn và khoản thanh toán.",
   "financeSource.readOnly":
     "Chỉ xem: chỉ quản trị viên mới có thể kết nối hoặc đồng bộ nguồn kế toán.",
   "financeSource.noneInstalled": "Chưa cài nguồn kế toán nào",
   "financeSource.noneInstalledBody":
-    "Mỗi nguồn kế toán đến từ một tiện ích mở rộng. Cài một tiện ích để kết nối tại đây.",
+    "Cần cài tiện ích kết nối phần mềm kế toán trước.",
   "financeSource.pick": "Nguồn",
   "financeSource.connect": "Kết nối",
   "financeSource.lastSync": "Đồng bộ lần cuối {date}",
@@ -20095,7 +20051,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.notSaved": "Không thể lưu biểu mẫu",
   "webForms.drawer.editTitle": "Sửa biểu mẫu trang web",
   "webForms.drawer.sub":
-    "Mỗi bài gửi thành một lead kèm yêu cầu dưới dạng ghi chú. Lead hay liên hệ đã có email đó sẽ nhận ghi chú thay vào đó.",
+    "Mỗi yêu cầu tạo một lead kèm ghi chú. Nếu email đã có trong hồ sơ lead hoặc liên hệ, hệ thống chỉ thêm ghi chú.",
   "webForms.drawer.cancel": "Hủy",
   "webForms.drawer.save": "Lưu biểu mẫu",
   "webForms.drawer.create": "Tạo biểu mẫu",
@@ -20148,7 +20104,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webForms.field.consentRequired": "Yêu cầu đồng ý trước khi nhận bài gửi",
   "webForms.field.consentWording": "Nội dung đồng ý",
   "webForms.field.consentWordingHint":
-    "Văn bản bạn đặt cạnh ô đánh dấu. Mỗi bài gửi có đánh dấu giữ văn bản này trong ghi chú làm bằng chứng.",
+    "Khi người gửi đánh dấu đồng ý, nội dung này được lưu nguyên văn để làm bằng chứng.",
   "webForms.field.consentPolicyVersion": "Phiên bản chính sách quyền riêng tư",
   "webForms.field.consentPolicyVersionHint":
     "Phiên bản chính sách mà nội dung dẫn tới.",
@@ -20364,8 +20320,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webhooks.title": "Webhook",
   "webhooks.readOnly":
     "Chỉ đọc: chỉ quản trị viên hoặc thành viên Vận hành mới có thể thay đổi đăng ký.",
-  "webhooks.sub":
-    "Đăng ký gửi đi, nhận HTTP POST có chữ ký cho các sự kiện đã chọn.",
   "webhooks.new": "Đăng ký mới",
   "webhooks.notConfigured":
     "Webhook cần một khóa ký (webhook_key) do bên vận hành máy chủ Margince của bạn đặt. Chưa thể gửi gì cho đến lúc đó.",
@@ -20391,8 +20345,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "webhooks.rotateConfirm.body":
     "Khóa ký hiện tại sẽ mất hiệu lực ngay lập tức và khóa ký mới chỉ hiện một lần. Sao chép khóa ký mới và cập nhật bên nhận ngay.",
   "webhooks.secret.title": "Khóa ký",
-  "webhooks.secret.warning":
-    "Khóa ký này chỉ hiện một lần và không thể lấy lại. Lưu ngay, vì các lượt gửi được ký bằng khóa này.",
+  "webhooks.secret.warning": "Lưu khóa ký ngay. Khóa chỉ hiển thị một lần.",
   "webhooks.secret.copy": "Sao chép",
   "webhooks.secret.copied": "Đã sao chép",
   "webhooks.secret.copyFailed": "Chọn khóa ký ở trên rồi tự sao chép.",
@@ -21010,8 +20963,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reindexbanner.link": "Xem lại trong Cài đặt",
 
   "embedreindex.title": "Chỉ mục tìm kiếm",
-  "embedreindex.sub":
-    "Trạng thái lập chỉ mục lại của chỉ mục tìm kiếm. Chỉ quản trị viên và thành viên Vận hành xem được.",
   "embedreindex.withheld":
     "Chỉ quản trị viên hoặc thành viên Vận hành xem được chỉ mục tìm kiếm. Dựng lại chỉ mục sẽ tiêu tốn token của cả bản cài đặt.",
   "embedreindex.unbound":
@@ -22452,7 +22403,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // Xem en.ts: hai người đọc cùng lúc — người muốn vào, và người phải sửa.
   "release.skewTitle": "Phiên bản ứng dụng và máy chủ khác nhau",
   "release.skewBody":
-    "Ứng dụng trên trình duyệt và máy chủ đang chạy hai bản phát hành khác nhau, nên trang này không đáng tin cậy. Tải lại để dùng phiên bản hiện tại. Nếu thông báo này vẫn còn, chạy cùng một bản phát hành trên mọi thành phần.",
+    "Phiên bản không khớp. Tải lại trang. Nếu vẫn gặp lỗi, hãy liên hệ quản trị viên.",
   "release.skewVersions": "ứng dụng {app} · máy chủ {server}",
   "release.skewReload": "Tải lại",
 
@@ -25219,16 +25170,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiTask.name.weekly_learnings": "Bài học từ tuần trước",
   "aiTask.name.weekly_review": "Nội dung tổng kết tuần",
   "aiTask.name.unknown": "Tác vụ AI",
-  "oauthApp.google.sub":
-    "Hộp thư được kết nối và thành viên đăng nhập bằng Google qua một ứng dụng Google OAuth do công ty sở hữu, dùng thông tin xác thực riêng của công ty.",
   "oauthApp.google.absent":
     "Không có ứng dụng nào từ bất kỳ nguồn nào. Không thể kết nối Gmail và Lịch, và không thể cung cấp đăng nhập bằng Google.",
   "oauthApp.google.redirectSub":
     "Đăng ký mọi URI bên dưới trên OAuth client trong Google console. Thiếu một URI sẽ gây lỗi redirect_uri_mismatch ở màn hình đồng ý, và lỗi này không nêu URI nào.",
   "oauthApp.google.removeConfirmBody":
     "Không thể đọc lại client secret, nên muốn khôi phục ứng dụng phải nhập lại client ID và secret từ Google console. Kết nối Gmail và Lịch dùng ứng dụng này; hộp thư Microsoft và IMAP không bị ảnh hưởng. Bước thiết lập ban đầu sẽ hỏi lại ứng dụng.",
-  "oauthApp.microsoft.sub":
-    "Hộp thư và lịch Outlook được kết nối và thành viên đăng nhập bằng Microsoft qua một đăng ký ứng dụng Entra do công ty sở hữu, dùng thông tin xác thực riêng của công ty.",
   "oauthApp.microsoft.absent":
     "Không có ứng dụng nào từ bất kỳ nguồn nào. Không thể kết nối thư và lịch Outlook, và không thể cung cấp đăng nhập bằng Microsoft.",
   "oauthApp.microsoft.redirectSub":
@@ -25675,7 +25622,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.ownerReviewUnavailable":
     "Xem xét thư của bạn hoặc gửi liên kết xem xét cho chủ hộp thư.",
   "health.openMyReviews": "Xem xét lựa chọn của tôi",
-  "health.copyRequestRemedy": "Chọn và sao chép yêu cầu xem xét bên dưới.",
+  "health.copyRequestRemedy": "Sao chép yêu cầu theo cách thủ công.",
   "health.senderReviewCount_one": "{count} đề xuất liên hệ đang chờ",
   "health.senderReviewCount_other": "{count} đề xuất liên hệ đang chờ",
   "health.threadReviewCount_one": "{count} hội thoại đang chờ",
@@ -26314,7 +26261,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.settings": "Đăng nhập Messenger",
   "messenger.connectProblem": "Chưa thể bắt đầu kết nối tài khoản",
   "oauthApp.slack.title": "Ứng dụng Slack",
-  "oauthApp.slack.sub": "Ứng dụng cho tính năng nhắn tin Slack qua API.",
   "oauthApp.slack.absent": "Thiết lập ứng dụng Slack để kết nối tài khoản.",
   "oauthApp.slack.redirectSub":
     "Đăng ký chính xác địa chỉ gọi lại này trong Slack.",
