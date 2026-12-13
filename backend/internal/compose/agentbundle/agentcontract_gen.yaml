@@ -38260,25 +38260,13 @@ components:
             60-day no-touch views are the same finding filtered: a deal at
             61 days cannot appear on one surface and not the other.
     DealStatusReading:
-      description: |-
-        What `GET /deals/{id}/status` answers: the card, and beside it the row Home
-        shows for the same deal. The row is not part of the stored card.
-      allOf:
-        - $ref: '#/components/schemas/DealStatusCard'
-        - type: object
-          properties:
-            home_row:
-              allOf: [{$ref: '#/components/schemas/HomeDealRow'}]
-              description: |-
-                The row Home shows for this deal, built by the same code: the same state,
-                sentence, source, due time, action and task id. Absent for a deal that is not
-                open or that the reader may not read. The overview heads with it in place of the
-                card's own verdict line.
-    DealStatusCard:
       type: object
       description: |-
-        Deal360: the deal page's written briefing, the thing a rep reads in a
-        minute before a call.
+        What `GET /deals/{id}/status` answers: every field of the stored card (see
+        `DealStatusCard`), and beside them `home_row`, the row Home shows for the same
+        deal. The row is not part of the stored card, so it has no place on that schema.
+        The card's fields are spelled out here, not pulled in with allOf, so a client
+        and the contract diff see the response as a strict superset of the card.
       required: [deal_id, story, generated_at, generated_by]
       properties:
         mail_coverage: {$ref: '#/components/schemas/MailCaptureCoverage'}
@@ -38335,6 +38323,13 @@ components:
             Read fresh with every read of the card, so it is never older than the records.
         generated_at: {type: string, format: date-time}
         generated_by: {$ref: '#/components/schemas/WrittenBy'}
+        home_row:
+          allOf: [{$ref: '#/components/schemas/HomeDealRow'}]
+          description: |-
+            The row Home shows for this deal, built by the same code: the same state,
+            sentence, source, due time, action and task id. Absent for a deal that is not
+            open or that the reader may not read. The overview heads with it in place of the
+            card's own verdict line.
       additionalProperties: false
     DealAdviceEvidence:
       type: object

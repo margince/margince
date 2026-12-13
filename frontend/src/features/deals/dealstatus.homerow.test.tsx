@@ -14,7 +14,7 @@ import {
 } from "../../testing/story-utils";
 import { DealStatusCardPanel } from "./dealstatus";
 
-type DealStatusCard = components["schemas"]["DealStatusCard"];
+type DealStatusCard = components["schemas"]["DealStatusReading"];
 type HomeDealRow = components["schemas"]["HomeDealRow"];
 
 afterEach(() => {
