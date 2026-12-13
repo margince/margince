@@ -105,6 +105,8 @@ type morningItem struct {
 	source string
 	id     string
 	team   bool
+	// fingerprint is the advice a deal line carried.
+	fingerprint string
 }
 
 // morningRefs is what a morning payload names: its body's tasks and
@@ -124,6 +126,8 @@ func morningRefs(items []morningItem, digest digestLines) sendRefs {
 			continue
 		}
 		switch {
+		case item.source == morningHomeDeal:
+			refs.mailedDeals = append(refs.mailedDeals, id)
 		case item.source == string(crmcontracts.WorklistItemSourceTask) && item.team:
 			refs.teamTasks = append(refs.teamTasks, id)
 		case item.source == string(crmcontracts.WorklistItemSourceTask):

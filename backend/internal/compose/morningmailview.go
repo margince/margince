@@ -23,11 +23,13 @@ import (
 )
 
 type morningSelection struct {
-	body      emailview.Content
-	title     string
-	target    string
-	action    string
-	zone      *time.Location
+	body   emailview.Content
+	title  string
+	target string
+	action string
+	zone   *time.Location
+	// last is the reader's latest morning email the relay accepted.
+	last      *briefs.SubmittedMail
 	day       time.Time
 	seen      map[string]bool
 	shown     int
@@ -74,7 +76,10 @@ func (w *briefGenerateWorker) morningMessageItems(ctx context.Context, now time.
 		if err != nil {
 			return emailview.Message{}, false, nil, err
 		}
-		chosen.appendHome(home, previous, settings, w.mail.PublicBaseURL, words)
+		if chosen.last, err = w.engine.LastSubmittedBefore(ctx, now); err != nil {
+			return emailview.Message{}, false, nil, err
+		}
+		chosen.appendHome(home, settings, w.mail.PublicBaseURL, words)
 		changes := deals.NewStore(InstallationDB(w.pool), DealsInstallation())
 		if err := chosen.appendMorningChanges(ctx, changes, morningChangesSince(previous, now), w.mail.PublicBaseURL, words); err != nil {
 			return emailview.Message{}, false, nil, err
@@ -213,11 +218,11 @@ func (s *morningSelection) append(items []crmcontracts.WorklistItem, limit int, 
 // appendHome writes the deals Home lists as the email's body: the deals that
 // owe a move, the other work due today, then the one suggested call, and a
 // count of the rest.
-func (s *morningSelection) appendHome(home crmcontracts.HomeDeals, previous *time.Time, settings identity.Delivery, base string, words mailcopy.Copy) {
+func (s *morningSelection) appendHome(home crmcontracts.HomeDeals, settings identity.Delivery, base string, words mailcopy.Copy) {
 	plan := planHomeMail(home.Deals)
-	s.appendHomeObligations(plan.obligations, previous, base, words)
+	s.appendHomeObligations(plan.obligations, base, words)
 	s.appendWork(morningWork(home, s.day, s.zone), len(plan.obligations) > 0, settings, base, words)
-	s.appendHomeSuggestion(plan.suggestion, previous, base, words)
+	s.appendHomeSuggestion(plan.suggestion, base, words)
 	s.appendHomeRest(plan.rest, words)
 	if home.Counts.SystemIssues > 0 {
 		s.body.Paragraph(fmt.Sprintf(words.MorningSystemIssues, home.Counts.SystemIssues))

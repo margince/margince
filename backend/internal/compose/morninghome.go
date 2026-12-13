@@ -7,9 +7,13 @@ package compose
 // buyer, the sentence, the date and the link are the ones the Home row shows.
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/briefs"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -22,6 +26,10 @@ const morningDealLines = 5
 
 // morningTask is the item source of a task the email holds at its send.
 const morningTask = "task"
+
+// morningHomeDeal is the item source of a deal line. The item carries the
+// fingerprint of its advice and the basis holds the deal at its standing.
+const morningHomeDeal = "home_deal"
 
 // homeMailPlan sorts Home's deal rows into what the email names.
 type homeMailPlan struct {
@@ -38,7 +46,7 @@ func planHomeMail(rows []crmcontracts.HomeDealRow) homeMailPlan {
 	var plan homeMailPlan
 	var suggested []crmcontracts.HomeDealRow
 	for _, row := range rows {
-		if !row.CountsForToday {
+		if !row.CountsForToday || !ownsDeal(row) {
 			continue
 		}
 		switch row.State {
@@ -59,10 +67,17 @@ func planHomeMail(rows []crmcontracts.HomeDealRow) homeMailPlan {
 	return plan
 }
 
+// ownsDeal says the reader owns the deal. The personal email answers the
+// deals the reader answers. A deal that only sits on an account the reader
+// owns belongs to its owner's email and stays on Home.
+func ownsDeal(row crmcontracts.HomeDealRow) bool {
+	return row.ReaderRole == crmcontracts.HomeDealRowReaderRoleDealOwner || row.ReaderRole == crmcontracts.HomeDealRowReaderRoleBoth
+}
+
 // homeDealItem is one deal as a line of the email: the deal, the buyer, the
 // sentence Home shows, the due time and a mark when the advice is the one the
 // last email carried. The sentence is Home's text and never a second wording.
-func homeDealItem(row crmcontracts.HomeDealRow, previous *time.Time, words mailcopy.Copy, zone *time.Location) emailview.Item {
+func homeDealItem(row crmcontracts.HomeDealRow, last *briefs.SubmittedMail, words mailcopy.Copy, zone *time.Location) emailview.Item {
 	item := emailview.Item{Title: mailcopy.OneLine(row.Name), Verb: words.MailReview}
 	if buyer := homeBuyerName(row); buyer != "" {
 		item.Lines = append(item.Lines, emailview.Line{Text: words.MorningBuyer + ": " + mailcopy.OneLine(buyer)})
@@ -71,7 +86,7 @@ func homeDealItem(row crmcontracts.HomeDealRow, previous *time.Time, words mailc
 	if row.Due != nil {
 		item.Lines = append(item.Lines, emailview.Line{Text: words.MailDue + ": " + homeDueText(*row.Due, words, zone), Tone: emailview.Info})
 	}
-	if homeAdviceUnchanged(row, previous) {
+	if homeAdviceUnchanged(row, last) {
 		item.Lines = append(item.Lines, emailview.Line{Text: words.MorningUnchanged})
 	}
 	return item
@@ -101,46 +116,67 @@ func homeDueText(due crmcontracts.HomeDealDue, words mailcopy.Copy, zone *time.L
 	return words.Date(at)
 }
 
-// homeAdviceUnchanged says the sentence was made before the last morning mail
-// went out. Home makes a new sentence when the standing changes, so an older
-// one is the advice the reader has already had.
-func homeAdviceUnchanged(row crmcontracts.HomeDealRow, previous *time.Time) bool {
-	return previous != nil && !row.Sentence.MadeAt.After(*previous)
+// homeAdviceFingerprint names the decision a deal line carries: its state, its
+// sentence, its source, its due time and its action. The sentence changes with
+// the clock, so a deal whose day came round is a new decision.
+func homeAdviceFingerprint(row crmcontracts.HomeDealRow) string {
+	parts := []string{string(row.State), row.Sentence.Text, string(row.Source.Kind)}
+	if row.Source.Ref != nil {
+		parts = append(parts, row.Source.Ref.Id.String())
+	}
+	if row.Source.At != nil {
+		parts = append(parts, row.Source.At.UTC().Format(time.RFC3339Nano))
+	}
+	if row.Due != nil {
+		parts = append(parts, row.Due.At.UTC().Format(time.RFC3339Nano), fmt.Sprint(row.Due.HasTime), string(row.Due.Owner))
+	}
+	if row.Action != nil {
+		parts = append(parts, string(row.Action.Kind), fmt.Sprint(row.Action.TaskId))
+	}
+	sum := sha256.Sum256([]byte(strings.Join(parts, "\x1f")))
+	return hex.EncodeToString(sum[:8])
+}
+
+// homeAdviceUnchanged says the last email the relay accepted carried this very
+// decision for the deal.
+func homeAdviceUnchanged(row crmcontracts.HomeDealRow, last *briefs.SubmittedMail) bool {
+	return last != nil && last.Decisions[row.Id.String()] == homeAdviceFingerprint(row)
 }
 
 // appendHomeObligations adds the deals that owe the reader a move today.
-func (s *morningSelection) appendHomeObligations(rows []crmcontracts.HomeDealRow, previous *time.Time, base string, words mailcopy.Copy) {
+func (s *morningSelection) appendHomeObligations(rows []crmcontracts.HomeDealRow, base string, words mailcopy.Copy) {
 	named := 0
 	for _, row := range rows {
-		if s.holdsTask(row) {
+		if s.leaves(row) {
 			continue
 		}
 		if named == 0 {
 			s.body.Heading(words.MorningDeals)
 		}
-		s.appendHomeDeal(row, previous, base, words)
+		s.appendHomeDeal(row, base, words)
 		named++
 	}
 }
 
 // appendHomeSuggestion adds the one call Margince suggests, apart from the
 // obligations.
-func (s *morningSelection) appendHomeSuggestion(row *crmcontracts.HomeDealRow, previous *time.Time, base string, words mailcopy.Copy) {
-	if row == nil || s.holdsTask(*row) {
+func (s *morningSelection) appendHomeSuggestion(row *crmcontracts.HomeDealRow, base string, words mailcopy.Copy) {
+	if row == nil || s.leaves(*row) {
 		return
 	}
 	s.body.Heading(words.MorningSuggested)
-	s.appendHomeDeal(*row, previous, base, words)
+	s.appendHomeDeal(*row, base, words)
 }
 
-// holdsTask says the deal's action rests on a task the send basis excluded.
-func (s *morningSelection) holdsTask(row crmcontracts.HomeDealRow) bool {
-	return row.Action != nil && row.Action.TaskId != nil && s.excluded[ids.UUID(*row.Action.TaskId)]
+// leaves says the send basis excluded the deal, or the task its action rests on.
+func (s *morningSelection) leaves(row crmcontracts.HomeDealRow) bool {
+	return s.excluded[ids.UUID(row.Id)] || row.Action != nil && row.Action.TaskId != nil && s.excluded[ids.UUID(*row.Action.TaskId)]
 }
 
-func (s *morningSelection) appendHomeDeal(row crmcontracts.HomeDealRow, previous *time.Time, base string, words mailcopy.Copy) {
-	s.body.Item(homeDealItem(row, previous, words, s.zone))
+func (s *morningSelection) appendHomeDeal(row crmcontracts.HomeDealRow, base string, words mailcopy.Copy) {
+	s.body.Item(homeDealItem(row, s.last, words, s.zone))
 	s.body.ItemAction(words.MailReview, mailcopy.Destination(base, mailcopy.HomeDealFragment(row.Id.String())))
+	s.included = append(s.included, morningItem{source: morningHomeDeal, id: row.Id.String(), fingerprint: homeAdviceFingerprint(row)})
 	if row.Action != nil && row.Action.TaskId != nil {
 		s.included = append(s.included, morningItem{source: morningTask, id: row.Action.TaskId.String()})
 	}
@@ -168,4 +204,15 @@ func nextPlannedReview(rows []crmcontracts.HomeDealRow, now time.Time) *time.Tim
 		}
 	}
 	return next
+}
+
+// morningDecisions is the advice fingerprint of each deal the body names.
+func morningDecisions(items []morningItem) map[string]string {
+	out := map[string]string{}
+	for _, item := range items {
+		if item.source == morningHomeDeal {
+			out[item.id] = item.fingerprint
+		}
+	}
+	return out
 }

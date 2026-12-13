@@ -101,7 +101,7 @@ it("heads the overview with the state, sentence, source, due time and action of 
   expect(screen.getByText("Act now")).toBeInTheDocument();
   expect(screen.getByText(/^Request from Mira Keller/)).toBeInTheDocument();
   expect(screen.getByText(/^Mira asked:/)).toBeInTheDocument();
-  expect(screen.getByText("Call Mira")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /^Call Mira/ })).toBeInTheDocument();
   expect(
     screen.queryByText("The card's own generic headline."),
   ).not.toBeInTheDocument();
@@ -113,4 +113,41 @@ it("keeps the card's own headline when the server sent no Home row", async () =>
     await screen.findByText("The card's own generic headline."),
   ).toBeInTheDocument();
   expect(screen.queryByText("Act now")).not.toBeInTheDocument();
+});
+
+const conflictingMove: DealStatusCard["next"] = {
+  action: "draft_email",
+  reason: "The card's own conflicting move.",
+  arguments: {},
+  evidence: [],
+} as DealStatusCard["next"];
+
+it("draws only the Home row's action when the card names a different move", async () => {
+  show(card({ home_row: homeRow, next: conflictingMove }));
+  expect(
+    await screen.findByRole("link", { name: /^Call Mira/ }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("The card's own conflicting move."),
+  ).not.toBeInTheDocument();
+});
+
+it("draws no move at all for a reader whose Home row has no action", async () => {
+  const { action: _action, ...viewer } = homeRow;
+  show(
+    card({
+      home_row: { ...viewer, reader_role: "viewer" } as HomeDealRow,
+      next: conflictingMove,
+    }),
+  );
+  expect(
+    await screen.findByText("The buyer's request is due today."),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("The card's own conflicting move."),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText("Call Mira")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("link", { name: /^Call Mira/ }),
+  ).not.toBeInTheDocument();
 });

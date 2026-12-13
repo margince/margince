@@ -11,6 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/briefs"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -24,8 +25,9 @@ var morningNow = time.Date(2026, 12, 14, 7, 0, 0, 0, time.UTC)
 func morningDeal(name string, state crmcontracts.HomeDealRowState, sentence string, made time.Time) crmcontracts.HomeDealRow {
 	return crmcontracts.HomeDealRow{
 		Id: openapi_types.UUID(ids.NewV7()), Name: name, State: state, CountsForToday: true,
-		Sentence: crmcontracts.HomeDealSentence{Text: sentence, MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: made},
-		Contact:  &crmcontracts.HomeDealContact{Name: "Mira Keller"},
+		ReaderRole: crmcontracts.HomeDealRowReaderRoleDealOwner,
+		Sentence:   crmcontracts.HomeDealSentence{Text: sentence, MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: made},
+		Contact:    &crmcontracts.HomeDealContact{Name: "Mira Keller"},
 	}
 }
 
@@ -35,11 +37,11 @@ func loadedHome(rows ...crmcontracts.HomeDealRow) crmcontracts.HomeDeals {
 }
 
 // morningFrom renders the morning from Home's answer the way the send does.
-func morningFrom(t *testing.T, home crmcontracts.HomeDeals, previous *time.Time, settings identity.Delivery, excluded map[ids.UUID]bool) (string, bool) {
+func morningFrom(t *testing.T, home crmcontracts.HomeDeals, last *briefs.SubmittedMail, settings identity.Delivery, excluded map[ids.UUID]bool) (string, bool) {
 	t.Helper()
 	words := mailcopy.For("en")
-	chosen := morningSelection{sectioned: true, zone: time.UTC, day: morningNow, seen: map[string]bool{}, excluded: excluded}
-	chosen.appendHome(home, previous, settings, morningBase, words)
+	chosen := morningSelection{sectioned: true, zone: time.UTC, day: morningNow, seen: map[string]bool{}, excluded: excluded, last: last}
+	chosen.appendHome(home, settings, morningBase, words)
 	message, useful, err := chosen.finish(home, morningNow, settings, words)
 	if err != nil {
 		t.Fatal(err)
@@ -90,18 +92,55 @@ func TestActNowAndReviewAreSeparatedFromTheSuggestionAndTheRestIsCounted(t *test
 	}
 }
 
+func submitted(rows ...crmcontracts.HomeDealRow) *briefs.SubmittedMail {
+	last := &briefs.SubmittedMail{At: morningNow.Add(-24 * time.Hour), Decisions: map[string]string{}}
+	for _, row := range rows {
+		last.Decisions[row.Id.String()] = homeAdviceFingerprint(row)
+	}
+	return last
+}
+
 func TestAdviceTheLastMailCarriedIsMarkedUnchanged(t *testing.T) {
 	t.Parallel()
-	previous := morningNow.Add(-24 * time.Hour)
-	old := morningDeal("Old advice", crmcontracts.HomeDealRowStateActNow, "Your follow-up is overdue.", previous.Add(-time.Hour))
-	fresh := morningDeal("Fresh advice", crmcontracts.HomeDealRowStateActNow, "The buyer's request is due today.", previous.Add(time.Hour))
-	text, _ := morningFrom(t, loadedHome(old, fresh), &previous, identity.Delivery{}, nil)
+	old := morningDeal("Old advice", crmcontracts.HomeDealRowStateActNow, "Your follow-up is overdue.", morningNow)
+	fresh := morningDeal("Fresh advice", crmcontracts.HomeDealRowStateActNow, "The buyer's request is due today.", morningNow)
+	text, _ := morningFrom(t, loadedHome(old, fresh), submitted(old), identity.Delivery{}, nil)
 	unchanged := mailcopy.For("en").MorningUnchanged
 	if got := strings.Count(text, unchanged); got != 1 {
 		t.Fatalf("%d deals are marked %q, want only the old one:\n%s", got, unchanged, text)
 	}
 	if strings.Index(text, unchanged) < strings.Index(text, "Old advice") || strings.Index(text, unchanged) > strings.Index(text, "Fresh advice") {
 		t.Errorf("the mark is not on the old advice:\n%s", text)
+	}
+}
+
+// A deal whose day came round reads differently with no recomputation of its
+// standing, so its sentence time is old while its advice is new.
+func TestADealWhoseDayCameRoundIsNotMarkedUnchanged(t *testing.T) {
+	t.Parallel()
+	made := morningNow.Add(-72 * time.Hour)
+	yesterday := morningDeal("Tomorrow's deal", crmcontracts.HomeDealRowStateScheduled, "Next date: tomorrow.", made)
+	today := yesterday
+	today.State, today.Sentence.Text = crmcontracts.HomeDealRowStateActNow, "Your follow-up is due today."
+	text, _ := morningFrom(t, loadedHome(today), submitted(yesterday), identity.Delivery{}, nil)
+	if strings.Contains(text, mailcopy.For("en").MorningUnchanged) {
+		t.Errorf("advice that changed with the clock is marked unchanged:\n%s", text)
+	}
+}
+
+func TestADealOnAnAccountTheReaderOwnsIsNotInThePersonalMail(t *testing.T) {
+	t.Parallel()
+	mine := morningDeal("My deal", crmcontracts.HomeDealRowStateActNow, "The buyer's request is due today.", morningNow)
+	theirs := morningDeal("Colleague's deal", crmcontracts.HomeDealRowStateActNow, "The buyer's request is due today.", morningNow)
+	theirs.ReaderRole = crmcontracts.HomeDealRowReaderRoleAccountOwner
+	sibling := morningDeal("Colleague's suggestion", crmcontracts.HomeDealRowStateSuggested, "A call is suggested.", morningNow)
+	sibling.ReaderRole = crmcontracts.HomeDealRowReaderRoleAccountOwner
+	text, _ := morningFrom(t, loadedHome(theirs, sibling, mine), nil, identity.Delivery{}, nil)
+	if !strings.Contains(text, "My deal") {
+		t.Fatalf("the reader's own deal is missing:\n%s", text)
+	}
+	if strings.Contains(text, "Colleague's") {
+		t.Errorf("a deal another seller owns is in the mail:\n%s", text)
 	}
 }
 
@@ -138,5 +177,14 @@ func TestADealWithNoPermittedChannelDoesNotCountForTheMail(t *testing.T) {
 	text, useful := morningFrom(t, loadedHome(row), nil, identity.Delivery{}, nil)
 	if useful || strings.Contains(text, "Unreachable deal") {
 		t.Errorf("a deal that may be neither called nor mailed was mailed:\n%s", text)
+	}
+}
+
+func TestADealTheSendBasisExcludedIsNotMailed(t *testing.T) {
+	t.Parallel()
+	row := morningDeal("Gone deal", crmcontracts.HomeDealRowStateActNow, "The buyer's request is due today.", morningNow)
+	text, _ := morningFrom(t, loadedHome(row), nil, identity.Delivery{}, map[ids.UUID]bool{ids.UUID(row.Id): true})
+	if strings.Contains(text, "Gone deal") {
+		t.Errorf("a deal the basis excluded is in the mail:\n%s", text)
 	}
 }

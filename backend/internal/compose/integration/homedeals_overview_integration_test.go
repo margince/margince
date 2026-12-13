@@ -8,6 +8,7 @@ package integration_test
 // The deal overview heads with the row Home shows for the same deal.
 
 import (
+	"maps"
 	"reflect"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestTheDealOverviewRecommendationEqualsTheHomeRowOfTheSameDeal(t *testing.T) {
@@ -79,5 +81,44 @@ func TestTheDealOverviewShowsAColleaguesRowWithoutAnAction(t *testing.T) {
 	}
 	if row.Colleague == nil || row.Colleague.Answering == nil || ids.UUID(row.Colleague.Answering.Id) != e.Rep1 {
 		t.Errorf("the colleague's row does not name the deal owner as answering: %+v", row.Colleague)
+	}
+}
+
+func TestTheDealOverviewRowOfAViewerWithAMaskAndNoContactOrActivityGrants(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	mail := newHomeMail(t, e, e.Rep1)
+	sent := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
+	now := sent.Add(2 * time.Hour)
+	x := newStoredEnv(t, e, now)
+	deal := e.SeedDeal(t, "Asked for a quote", pipeline, open, &e.Rep1)
+	company := e.SeedCompany(t, "Account", &e.Rep2)
+	e.WsExec(t, `UPDATE deal SET amount_minor = 250000, currency = 'EUR', company_id = $2 WHERE id = $1`, deal, company)
+	mail.ask(deal, "Could you send me the quote? Thanks.", sent)
+	mail.classify(now)
+	x.recompute(t, []ids.UUID{deal})
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
+	delete(perms.Objects, "contact")
+	delete(perms.Objects, "activity")
+	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskAlways}}
+	card := compose.DealStatusForHomeReadCost(e.Pool, func() time.Time { return now })
+
+	row := card.HomeRow(e.As(e.Rep2, []ids.UUID{e.Team1}, perms), ids.From[ids.DealKind](deal))
+	if row == nil {
+		t.Fatal("a viewer with a mask and no contact or activity grants got no Home row")
+	}
+	if row.Amount != nil && row.Amount.AmountMinor != nil {
+		t.Errorf("the masked amount is on the row: %+v", row.Amount)
+	}
+	if row.AmountMasked == nil || !*row.AmountMasked {
+		t.Error("the row does not say the amount is masked")
+	}
+	if row.Contact != nil || row.Action != nil {
+		t.Errorf("the viewer got a contact %+v or an action %+v without the grants", row.Contact, row.Action)
+	}
+	if row.Source.Ref != nil {
+		t.Errorf("the row cites an activity the viewer may not read: %+v", row.Source.Ref)
 	}
 }

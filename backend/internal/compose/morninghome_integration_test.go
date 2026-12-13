@@ -9,6 +9,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -50,9 +51,10 @@ func TestTheMorningMailNamesADealOfHomeLinksItAndMarksItUnchangedTheNextDay(t *t
 	morning := time.Date(2026, 6, 4, 9, 0, 0, 0, time.UTC)
 	pipeline, open, _ := integration.DealFixture(t, b.Env)
 	deal := b.SeedDeal(t, "Globex Renewal", pipeline, open, &b.Rep1)
+	yesterday := morning.Add(-24 * time.Hour)
 	title, assignee := "Send the revised Globex quote", ids.From[ids.UserKind](b.Rep1)
 	if _, _, err := b.Activities.LogActivity(b.Admin(), activities.LogActivityInput{
-		Kind: "task", Subject: &title, AssigneeID: &assignee, DueAt: &morning, Source: "manual",
+		Kind: "task", Subject: &title, AssigneeID: &assignee, DueAt: &yesterday, Source: "manual",
 		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: deal}},
 	}); err != nil {
 		t.Fatal(err)
@@ -88,5 +90,88 @@ func TestTheMorningMailNamesADealOfHomeLinksItAndMarksItUnchangedTheNextDay(t *t
 	}
 	if err := b.run(t); err != nil || relay.count() != 2 {
 		t.Fatalf("a second run of the same morning mailed again: %d sends, err %v", relay.count(), err)
+	}
+}
+
+// seedActNowDeal makes a deal of Rep1 with an overdue task, so it reads Act now
+// on every morning, and stores its standing.
+func seedActNowDeal(t *testing.T, b *briefJobEnv, morning time.Time) ids.UUID {
+	t.Helper()
+	pipeline, open, _ := integration.DealFixture(t, b.Env)
+	deal := b.SeedDeal(t, "Globex Renewal", pipeline, open, &b.Rep1)
+	due, title, assignee := morning.Add(-24*time.Hour), "Send the revised Globex quote", ids.From[ids.UserKind](b.Rep1)
+	if _, _, err := b.Activities.LogActivity(b.Admin(), activities.LogActivityInput{
+		Kind: "task", Subject: &title, AssigneeID: &assignee, DueAt: &due, Source: "manual",
+		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: deal}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	storeStanding(t, b.Env, morning.Add(-time.Hour), deal)
+	return deal
+}
+
+func TestAClaimedMailThatNeverReachedTheRelayIsNotTheLastEmail(t *testing.T) {
+	t.Parallel()
+	relay := &countingMailer{fail: errRelayRefused}
+	b := setupBriefJob(t).withMailer(relay)
+	morning := time.Date(2026, 6, 4, 9, 0, 0, 0, time.UTC)
+	seedActNowDeal(t, b, morning)
+	b.now = morning
+	if err := b.run(t); err != nil {
+		t.Fatal(err)
+	}
+	// A crash before the relay leaves a claim with no recorded error.
+	if _, err := integration.OwnerConn(t).Exec(context.Background(), `UPDATE brief_run SET mail_error = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	relay.fail = nil
+	b.now = morning.Add(24 * time.Hour)
+	if err := b.run(t); err != nil {
+		t.Fatal(err)
+	}
+	last := relay.bodies[len(relay.bodies)-1]
+	if !strings.Contains(last, "Globex Renewal") {
+		t.Fatalf("the second morning did not name the deal:\n%s", last)
+	}
+	if strings.Contains(last, "Unchanged since the last email") {
+		t.Error("a claim that never reached the relay counted as the last email")
+	}
+}
+
+func TestADealThatChangedOwnerBeforeTheReservationIsNotMailed(t *testing.T) {
+	t.Parallel()
+	relay := &countingMailer{}
+	b := setupBriefJob(t).withMailer(relay)
+	morning := time.Date(2026, 6, 4, 9, 0, 0, 0, time.UTC)
+	deal := seedActNowDeal(t, b, morning)
+	b.now = morning
+	ctx := b.As(b.Rep1, []ids.UUID{b.Team1}, integration.AdminPerms)
+	candidate, ready, err := b.worker.prepareMorningMail(ctx, morning)
+	if err != nil || !ready || !strings.Contains(candidate.body.Text, "Globex Renewal") {
+		t.Fatalf("the first read did not name the deal (ready %v, err %v)", ready, err)
+	}
+	b.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, deal, b.Rep2)
+	b.worker.sendMorning(ctx, candidate, morning)
+	for _, body := range relay.bodies {
+		if strings.Contains(body, "Globex Renewal") {
+			t.Errorf("the former owner was mailed a deal that moved to a colleague:\n%s", body)
+		}
+	}
+}
+
+func TestADealWhoseStandingChangedBeforeTheReservationRefusesIt(t *testing.T) {
+	t.Parallel()
+	b := setupBriefJob(t).withMailer(&countingMailer{})
+	morning := time.Date(2026, 6, 4, 9, 0, 0, 0, time.UTC)
+	deal := seedActNowDeal(t, b, morning)
+	b.now = morning
+	ctx := b.As(b.Rep1, []ids.UUID{b.Team1}, integration.AdminPerms)
+	candidate, ready, err := b.worker.prepareMorningMail(ctx, morning)
+	if err != nil || !ready {
+		t.Fatalf("the morning was not ready: %v", err)
+	}
+	b.WsExec(t, `UPDATE deal SET standing = jsonb_set(standing, '{moved}', 'true') WHERE id = $1`, deal)
+	if _, _, _, err := b.worker.claimMorningMail(ctx, candidate, morning); !errors.Is(err, errSendBasisChanged) {
+		t.Fatalf("a moved standing did not refuse the reservation: %v", err)
 	}
 }

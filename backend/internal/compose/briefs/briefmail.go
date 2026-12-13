@@ -190,6 +190,77 @@ func (e *BriefEngine) LastMailedBefore(ctx context.Context, now time.Time) (*tim
 	return at, nil
 }
 
+// MailSubmitted records that the relay accepted the claimed attempt's message,
+// with a fingerprint of the advice it carried for each deal it named. Only a
+// stamped run counts as the last email.
+func (e *BriefEngine) MailSubmitted(ctx context.Context, runID ids.UUID, at time.Time, decisions map[string]string) error {
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+		return err
+	}
+	userID, err := briefUser(ctx)
+	if err != nil {
+		return err
+	}
+	if decisions == nil {
+		decisions = map[string]string{}
+	}
+	return database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `
+			UPDATE brief_run SET mail_submitted_at = $3, mail_decisions = $4
+			 WHERE id = $1 AND user_id = $2 AND mail_attempted_at IS NOT NULL AND mail_submitted_at IS NULL`,
+			runID, userID, at.UTC(), decisions)
+		if err != nil {
+			return fmt.Errorf("brief: recording a submitted morning mail: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return apperrors.ErrNotFound
+		}
+		_, err = storekit.Audit(ctx, tx, "update", "brief_run", runID,
+			map[string]any{"mail_submitted_at": nil}, map[string]any{"mail_submitted_at": at.UTC()})
+		return err
+	})
+}
+
+// SubmittedMail is the reader's last morning email the relay accepted.
+type SubmittedMail struct {
+	At time.Time
+	// Decisions fingerprints the advice named for each deal, by deal id.
+	Decisions map[string]string
+}
+
+// LastSubmittedBefore is the reader's latest morning email before now that the
+// relay accepted, or nil when none was. A claimed attempt that never reached
+// the relay is not an email the reader has seen.
+func (e *BriefEngine) LastSubmittedBefore(ctx context.Context, now time.Time) (*SubmittedMail, error) {
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	userID, err := briefUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out SubmittedMail
+	var found bool
+	err = database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `
+			SELECT mail_submitted_at, coalesce(mail_decisions, '{}'::jsonb) FROM brief_run
+			 WHERE user_id = $1 AND mail_submitted_at IS NOT NULL AND mail_submitted_at < $2
+			 ORDER BY mail_submitted_at DESC LIMIT 1`, userID, now.UTC()).Scan(&out.At, &out.Decisions)
+		found = err == nil
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		return err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("brief: reading the last submitted morning mail: %w", err)
+	}
+	if !found {
+		return nil, nil
+	}
+	return &out, nil
+}
+
 // RunsAwaitingMail lists this local day's runs that have not spent their mail
 // attempt, oldest rep first so one morning reads the same way twice.
 //
