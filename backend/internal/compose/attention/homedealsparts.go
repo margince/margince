@@ -11,7 +11,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/homecache"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,6 +32,9 @@ type homeParts struct {
 	// workspaceHealth reads the System issues of colleagues for a reader with job_health read.
 	workspaceHealth WorkspaceHealth
 }
+
+// homeComesDueWithin is how soon a deadline must fall for Home to draw its row.
+const homeComesDueWithin = 5 * time.Minute
 
 var errHomeDealsUnbound = errors.New("attention: the deal source of Home is not bound")
 
@@ -197,7 +199,7 @@ func (s *Service) homeCut(rows []ranked, asOf time.Time) []ranked {
 	var drawn []ranked
 	for _, row := range rows {
 		due := row.item.DueAt
-		comesDue := !deadline.Passed(due, asOf) && deadline.Passed(due, asOf.Add(homecache.Life))
+		comesDue := !deadline.Passed(due, asOf) && deadline.Passed(due, asOf.Add(homeComesDueWithin))
 		if row.item.Source == sourceMeeting || comesDue {
 			drawn = append(drawn, row)
 		}

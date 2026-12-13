@@ -275,7 +275,6 @@ var enumBindings = map[string]struct{ pkgDir, typeName string }{
 	"field_mask.condition":                         {"internal/shared/kernel/principal", "MaskCondition"},
 	"forecast_snapshot.scope_kind":                 {"internal/contracts", "ForecastCallScopeKind"},
 	"forecast_snapshot.trigger":                    {"internal/contracts", "ForecastSnapshotRefTrigger"},
-	"home_read_cache.read":                         {"internal/compose/homecache", "Read"},
 	"import_record_map.origin":                     {"internal/modules/migration", "Origin"},
 	"import_run.draft_step":                        {"internal/contracts", "ImportDraftStep"},
 	"intro_request.origin":                         {"internal/modules/introductions", "Origin"},

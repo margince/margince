@@ -90,7 +90,7 @@ func TestTheWorklistFamilyAssemblesInOneTransaction(t *testing.T) {
 		}
 	})
 
-	for _, route := range []string{"/v1/worklist", "/v1/attention", "/v1/worklist/exceptions"} {
+	for _, route := range []string{"/v1/worklist", "/v1/worklist/exceptions"} {
 		var page map[string]any
 		spent := acquisitionsDuring(t, e, func() {
 			// 200 or 403: whether this seat may read the page is another

@@ -233,7 +233,7 @@ func TestASharedMailboxSetToSharedIsReadByEveryoneWhoSeesTheRecord(t *testing.T)
 	}
 }
 
-func TestARemovedMemberLosesSharedMailAndItsCachedHomeAnswerAtOnce(t *testing.T) {
+func TestARemovedMemberLosesSharedMailAtOnce(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
@@ -244,7 +244,6 @@ func TestARemovedMemberLosesSharedMailAndItsCachedHomeAnswerAtOnce(t *testing.T)
 		t.Fatal("the member must read the shared mail before they are removed")
 	}
 
-	fence := adminCount(t, e, `SELECT generation::int FROM home_read_fence`)
 	if _, err := e.Owner.Exec(context.Background(), `DELETE FROM team_membership WHERE team_id = $1 AND user_id = $2`, e.Team1, e.Rep1); err != nil {
 		t.Fatal(err)
 	}
@@ -252,9 +251,6 @@ func TestARemovedMemberLosesSharedMailAndItsCachedHomeAnswerAtOnce(t *testing.T)
 	// rule asks team_membership, not the session.
 	if readable, listed := readsMail(readerAs(e, e.Rep1, e.Team1), t, e, id); readable || listed != 0 {
 		t.Fatalf("a removed member still reads the shared mail: readable=%v listed=%d", readable, listed)
-	}
-	if after := adminCount(t, e, `SELECT generation::int FROM home_read_fence`); after <= fence {
-		t.Fatalf("removing a reader left the Home fence at %d (was %d), so a cached answer would still be served", after, fence)
 	}
 }
 
@@ -394,25 +390,6 @@ func TestAPersonalPurgeDoesNotDestroyAMessageTheSharedMailboxAlsoHolds(t *testin
 	}
 	if len(subject.SoleImports) != 0 || len(subject.SharedImports) != 1 || subject.SharedImports[0] != id {
 		t.Fatalf("the purge would destroy %v and release %v; the shared mailbox's copy must only be released", subject.SoleImports, subject.SharedImports)
-	}
-}
-
-func TestMovingASharedMailboxToOtherReadersDropsCachedHomeAnswers(t *testing.T) {
-	t.Parallel()
-	env := newCaptureEnv(t)
-	e := env.e
-	box, _ := sharedMailbox(t, env, e.Team1, capturemod.PostureHeld)
-	for _, change := range []string{
-		`UPDATE capture_connection SET reader_team_id = $2 WHERE id = $1`,
-		`UPDATE capture_connection SET mail_posture = 'shared' WHERE id = $1 AND $2::uuid IS NOT NULL`,
-	} {
-		fence := adminCount(t, e, `SELECT generation::int FROM home_read_fence`)
-		if _, err := e.Owner.Exec(context.Background(), change, box, e.Team2); err != nil {
-			t.Fatal(err)
-		}
-		if after := adminCount(t, e, `SELECT generation::int FROM home_read_fence`); after <= fence {
-			t.Fatalf("%s left the Home fence at %d, so a cached answer would outlive the change", change, after)
-		}
 	}
 }
 

@@ -7876,7 +7876,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.view.weekly": "Woche",
   // Der Eröffnungssatz des Briefings, aus den Zeilen zusammengesetzt, die die
   // Seite zeigt — nie von einem Modell geschrieben.
-  "brief.updating": "Wird aktualisiert…",
   "brief.briefedAt": "Von Margince vorbereitet um {time}",
   "brief.briefedYesterday": "Gestern um {time} von Margince vorbereitet",
   "brief.briefedOn": "Am {date} um {time} von Margince vorbereitet",

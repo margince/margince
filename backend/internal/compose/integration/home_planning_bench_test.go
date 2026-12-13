@@ -40,7 +40,6 @@ func logHomePlanning(t *testing.T, e *apptest.AppEnv, s Seat, timed []dailyCall,
 		}
 	}
 	for _, call := range timed {
-		forgetHomeAnswers(t, e, s)
 		before := preparedPlans(t, e)
 		if status, _, _ := s.Get(t, e, call.Path); status != http.StatusOK {
 			t.Fatalf("planning %s answered %d", call.Name, status)

@@ -67,8 +67,7 @@ type AppEnv struct {
 	// ownPool is set on an env from Reboot, whose pool no other env shares.
 	ownPool bool
 	// importJobs are the import workers over this server's own object store.
-	importJobs          compose.ImportJobWorkers
-	settleHomeRefreshes func()
+	importJobs compose.ImportJobWorkers
 }
 
 // SetupApp boots the default harness server — no schema pool, so the
@@ -154,11 +153,10 @@ func (e *AppEnv) RebootWith(t *testing.T, tune func(*pgxpool.Config)) *AppEnv {
 	return next.serve(t, e.Client.Jar)
 }
 
-// Close stops requests and drains their refreshes before releasing an owned pool.
+// Close stops requests before releasing an owned pool.
 // SetupApp shares its pool across the test's environments.
 func (e *AppEnv) Close() {
 	e.TS.Close()
-	e.settleHomeRefreshes()
 	if e.ownPool {
 		e.Pool.Close()
 	}
@@ -217,7 +215,6 @@ func (e *AppEnv) serve(t *testing.T, jar http.CookieJar) *AppEnv {
 	var importJobsErr error
 	allOpts = append(allOpts,
 		compose.WithImportJobWorkersForTest(&e.importJobs, &importJobsErr),
-		compose.WithHomeRefreshSettlerForTest(&e.settleHomeRefreshes),
 	)
 	ts.Config.Handler = compose.New(e.Pool, slog.New(slog.NewTextHandler(os.Stderr, nil)), e.extensions, allOpts...)
 	if importJobsErr != nil {

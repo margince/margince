@@ -16913,7 +16913,11 @@ export interface paths {
         };
         /**
          * Everything waiting on the acting rep, in one read, tiered by whether it needs a decision.
-         * @description The feed reads staged approvals, duplicate pairs, open tasks and the ranked
+         * @deprecated
+         * @description Deprecated. Use `/worklist` for the ranked day, `/magic` for the receipt and
+         *     `/digest` for the overnight digest.
+         *
+         *     The feed reads staged approvals, duplicate pairs, open tasks and the ranked
          *     Morning-Brief queue. Home reads the stored overnight digest separately through
          *     `/digest`; the digest is not a lane in this feed.
          *
@@ -17015,7 +17019,7 @@ export interface paths {
          *     * `done`: machine actions that already happened. Nothing to decide; the reader
          *       may disagree, and every line says whether it can be undone and why not when it
          *       cannot.
-         *     * `needs_you`: a decision waiting. The same staged approvals `/attention` serves,
+         *     * `needs_you`: a decision waiting. The staged approvals,
          *       in one place with the rest of the machinery's output.
          *     * `could_not_complete`: work that was approved or scheduled and did not land.
          *       NOT part of `done`: a failure reported as an achievement is the one thing this
@@ -17093,10 +17097,8 @@ export interface paths {
         };
         /**
          * The rep's day as ONE ranked queue: every actionable item, ordered by what to do next.
-         * @description The Worklist. `/attention` answers "which producers have rows?" and leaves the
-         *     reader to compare fourteen lanes; this answers "what comes next, why does
-         *     it matter, and can it be done here?": one list, ordered, with the reason for the
-         *     order on every row.
+         * @description The Worklist. It answers "what comes next, why does it matter, and can it be
+         *     done here?": one list, ordered, with the reason for the order on every row.
          *
          *     The order is HARD LEVELS first, then tie-breaks inside a level. The levels are a
          *     product rule, not a score: a customer waiting outranks a commitment, a commitment
@@ -17116,8 +17118,7 @@ export interface paths {
          *     nothing, which is the question a queue exists to answer.
          *
          *     A source the caller may not read is NOT reported as empty: it is named in
-         *     `sources_unavailable`, exactly as `/attention` names a withheld lane, and a
-         *     source that FAILED is named there too. A day cannot read as clear while something
+         *     `sources_unavailable`, and a source that FAILED is named there too. A day cannot read as clear while something
          *     that would have filled it never answered.
          *
          *     `If-None-Match` with the answer's `ETag` answers 304 when the bytes have not
@@ -67507,8 +67508,7 @@ export interface components {
          *     cannot compare the position of one lane with another to work out that an item
          *     several screens down matters more.
          *
-         *     `sources_unavailable` carries the same completeness guarantee `/attention`'s `lanes_omitted`
-         *     does, widened: a source the caller may not read is named as `withheld`, and one
+         *     `sources_unavailable` carries a completeness guarantee: a source the caller may not read is named as `withheld`, and one
          *     that failed to answer is named as `failed`. Both keep the summary from claiming a
          *     clear day it did not actually see.
          *
@@ -67562,10 +67562,9 @@ export interface components {
              */
             as_of: string;
             /**
-             * @description True when this answer is Home's kept answer past its five-minute freshness,
-             *     or older than the reader's own latest write, served while the server reads it again. It still holds every access rule the
-             *     fresh read would apply. A client asks again a few seconds later for the fresh
-             *     answer. Absent or false means the answer is fresh.
+             * @deprecated
+             * @description Deprecated. Home no longer keeps answers, so this is always false. A client may
+             *     ignore it.
              */
             served_stale?: boolean;
             /**

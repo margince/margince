@@ -93,7 +93,6 @@ var modulesThatWriteNoHistory = gatekit.Waive(map[string]string{
 	"internal/compose/companyscan":  "company_scan, the same per-reader shape — the model's reading of one account for one reader, regenerable from the records at any time and never served to another; the read's own history is the AI activity rail, which every transition announces",
 	"internal/compose/dealstatus":   "deal_move_dismissal, the same per-reader shape: one reader's set-aside of the move their status card proposed",
 	"internal/compose/worklistsnap": "worklist_snapshot, the same per-reader shape — one contact's position in one walk, keyed on reader_id, holding identity and order and no record content at all",
-	"internal/compose/homecache":    "home_read_cache, the same per-reader shape — one reader's last answer to a Home read, never served to another — with the invalidation state that ends it: home_read_fence, one global generation, home_read_fence_pending, the transactions that will advance it, and home_read_forgotten, each reader's last write",
 
 	// The installation's ciphertext store. vault_secret is a ref -> ciphertext
 	// row carrying NO workspace_id — it is installation configuration, not a

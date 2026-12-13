@@ -2358,7 +2358,6 @@
   "brief.view.label": "Home view",
   "brief.view.morning": "Today",
   "brief.view.weekly": "Weekly",
-  "brief.updating": "Updating…",
   "brief.briefedAt": "Prepared by Margince at {time}",
   "brief.briefedYesterday": "Prepared by Margince yesterday at {time}",
   "brief.briefedOn": "Prepared by Margince on {date} at {time}",

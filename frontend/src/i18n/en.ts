@@ -7818,7 +7818,6 @@ export const en = {
   "brief.view.weekly": "Weekly",
   // The Brief's opening sentence, composed from the rows the page is showing —
   // never model-written, so it cannot say what the rows contradict.
-  "brief.updating": "Updating…",
   "brief.briefedAt": "Prepared by Margince at {time}",
   "brief.briefedYesterday": "Prepared by Margince yesterday at {time}",
   "brief.briefedOn": "Prepared by Margince on {date} at {time}",
