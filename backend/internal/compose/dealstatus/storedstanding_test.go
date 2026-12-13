@@ -167,8 +167,10 @@ func TestAReaderWhoCannotOpenTheEvidenceLosesTheMoveAndTheReadinessItem(t *testi
 	doc := Stored{
 		State: StateActNow, Source: storedRef{Kind: SourceRequest, ActivityID: &cited},
 		Readiness: []storedReadiness{{ActivityID: cited}, {ActivityID: hidden}},
-		Move: &storedMove{Action: ActionCreateTask, Contacts: []ids.UUID{contact},
-			Arguments: &map[string]any{"request_activity_id": cited.String()}},
+		Move: &storedMove{
+			Action: ActionCreateTask, Contacts: []ids.UUID{contact},
+			Arguments: &map[string]any{"request_activity_id": cited.String()},
+		},
 	}
 	readable := map[ids.UUID]bool{cited: true}
 	got := admitStored(doc, readable, map[ids.UUID]bool{}, map[ids.UUID]bool{})
@@ -235,8 +237,10 @@ func TestAReaderReceivesNoIdOfWhatTheyCannotOpen(t *testing.T) {
 		Readiness:  []storedReadiness{{ActivityID: source}, {ActivityID: hiddenMail, ContactID: &hiddenContact}},
 		Contacts:   []ids.UUID{openContact, hiddenContact},
 		Evidence:   []ids.UUID{source, hiddenRequest, hiddenMail, hiddenCited},
-		Move: &storedMove{Action: ActionCreateTask, EvidenceIDs: []ids.UUID{hiddenCited},
-			Contacts: []ids.UUID{hiddenContact}},
+		Move: &storedMove{
+			Action: ActionCreateTask, EvidenceIDs: []ids.UUID{hiddenCited},
+			Contacts: []ids.UUID{hiddenContact},
+		},
 	}
 	got := admitStored(doc, map[ids.UUID]bool{source: true}, map[ids.UUID]bool{openContact: true}, map[ids.UUID]bool{})
 	raw, err := json.Marshal(got)

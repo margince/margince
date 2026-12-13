@@ -111,7 +111,7 @@ func TestAnOwnerWhoIsGoneOrCannotSignInLosesTheirDealsStanding(t *testing.T) {
 	x.unseated[e.Rep1] = false
 	x.recompute(t, []ids.UUID{deal})
 
-	real := dealstatus.NewStoredStandings(x.svc, e.Deals, dealstanding.OwnerSeat(compose.IdentityService(e.Pool)))
+	wired := dealstatus.NewStoredStandings(x.svc, e.Deals, dealstanding.OwnerSeat(compose.IdentityService(e.Pool)))
 	recomputeWith := func(stored *dealstatus.StoredStandings) {
 		t.Helper()
 		if err := database.WithTx(x.system, e.Pool, func(tx pgx.Tx) error {
@@ -123,14 +123,14 @@ func TestAnOwnerWhoIsGoneOrCannotSignInLosesTheirDealsStanding(t *testing.T) {
 	}
 	x.recompute(t, []ids.UUID{deal})
 	e.WsExec(t, `UPDATE app_user SET archived_at = now() WHERE id = $1`, e.Rep1)
-	recomputeWith(real)
+	recomputeWith(wired)
 	if stored() != "false" {
 		t.Error("a deactivated owner's deal keeps its stored standing")
 	}
 	e.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, deal, e.Rep2)
 	e.WsExec(t, `UPDATE app_user SET archived_at = now() WHERE id = $1`, e.Rep2)
 	x.unseated[e.Rep2] = false
-	recomputeWith(real)
+	recomputeWith(wired)
 	if stored() != "false" {
 		t.Error("a deal reassigned to an owner who cannot sign in keeps a stored standing")
 	}

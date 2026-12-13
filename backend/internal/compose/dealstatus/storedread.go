@@ -85,16 +85,7 @@ func admitStored(doc Stored, activity, contact, fileable map[ids.UUID]bool) Stor
 		return withoutSource(doc)
 	}
 	if doc.State == StateActNow {
-		counted := 0
-		for _, id := range doc.RequestIDs {
-			if activity[id] {
-				counted++
-			}
-		}
-		if doc.Source.Kind == SourceRequest {
-			counted--
-		}
-		doc.MoreRequests = max(0, counted)
+		doc.MoreRequests = readableMoreRequests(doc, activity)
 	}
 	if doc.Move != nil && !moveAdmitted(*doc.Move, activity, fileable) {
 		doc.Move, doc.MoveWithheld = nil, true
@@ -103,6 +94,20 @@ func admitStored(doc Stored, activity, contact, fileable map[ids.UUID]bool) Stor
 	doc.Evidence = keepOpenable(doc.Evidence, activity)
 	doc.Contacts = keepOpenable(doc.Contacts, contact)
 	return doc
+}
+
+// readableMoreRequests counts the open requests the reader can open beside the cited one.
+func readableMoreRequests(doc Stored, activity map[ids.UUID]bool) int {
+	counted := 0
+	for _, id := range doc.RequestIDs {
+		if activity[id] {
+			counted++
+		}
+	}
+	if doc.Source.Kind == SourceRequest {
+		counted--
+	}
+	return max(0, counted)
 }
 
 // withoutSource is the standing of a deal whose state rests on evidence the
