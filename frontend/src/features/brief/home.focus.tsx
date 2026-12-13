@@ -3,13 +3,11 @@
 
 import { ChevronLeft } from "lucide-react";
 import type { components } from "../../api/schema";
+import { DealAction } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
-import { useViewerZone } from "../../lib/viewerzone";
-import { itemTitle, subjectHref } from "../../lib/worklistcopy";
-import { DealAction } from "./home.dealaction";
 import {
   amountOf,
   colleagueNotes,
@@ -19,7 +17,9 @@ import {
   sourceText,
   stateWord,
   whenText,
-} from "./home.dealrow";
+} from "../../lib/homedealrow";
+import { useViewerZone } from "../../lib/viewerzone";
+import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";

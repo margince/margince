@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useEffect, useState } from "react";
+import { DealAction } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel } from "../../design-system/panel";
@@ -9,11 +10,6 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { formatMoneyWhole, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
-import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { routeHash } from "../../lib/router";
-import { useViewerZone } from "../../lib/viewerzone";
-import { useSectionView } from "./home.currency";
-import { DealAction } from "./home.dealaction";
 import {
   amountOf,
   colleagueNotes,
@@ -24,7 +20,11 @@ import {
   sourceText,
   stateWord,
   whenText,
-} from "./home.dealrow";
+} from "../../lib/homedealrow";
+import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { routeHash } from "../../lib/router";
+import { useViewerZone } from "../../lib/viewerzone";
+import { useSectionView } from "./home.currency";
 import { HomeDealDetail } from "./home.detail";
 import { useLinkedDeal } from "./home.focuslink";
 import {

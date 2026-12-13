@@ -2,17 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { DealAction } from "../../components/homedealaction";
 import { Button } from "../../design-system/atoms";
 import type { Translator } from "../../i18n";
-import type { HomeDealRow } from "../../lib/homedeals";
-import { DealAction } from "../brief/home.dealaction";
 import {
   actionText,
   dueText,
   type RowWords,
   sourceText,
   stateWord,
-} from "../brief/home.dealrow";
+} from "../../lib/homedealrow";
+import type { HomeDealRow } from "../../lib/homedeals";
 import type { DealStandingHead } from "./deal360/dealhowitstands";
 import type { DealMoveFocus } from "./dealstatus";
 
