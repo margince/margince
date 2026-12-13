@@ -109,9 +109,9 @@ export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
 
 /**
  * Where focus goes. Inside the panel, a button that goes away hands focus to
- * the button that replaces it, and leaving a form returns it to the button that
- * opened the form. When the panel itself goes, because the deal left the queue,
- * focus lands on the heading of the item now shown.
+ * the button that replaces it. Leaving a form returns focus to the button that
+ * opened it. When the deal leaves the queue and the panel goes, focus lands on
+ * the heading of the item now shown.
  */
 function useOutcomeFocus(
   root: React.RefObject<HTMLElement | null>,

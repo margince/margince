@@ -27616,16 +27616,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.outcome.needText": "Schreibe, was vereinbart wurde.",
   "home.outcome.needReason": "Schreibe, warum der Kunde kein Interesse hat.",
   "home.outcome.needContact": "Wähle den richtigen Kontakt.",
-  "home.outcome.noContacts": "Bei diesem Unternehmen ist kein anderer Kontakt hinterlegt.",
-  "home.outcome.failed": "Das Ergebnis wurde nicht gespeichert. Versuche es noch einmal.",
-  "home.outcome.undoFailed": "Rückgängig hat nicht geklappt. Versuche es noch einmal.",
+  "home.outcome.noContacts":
+    "Bei diesem Unternehmen ist kein anderer Kontakt hinterlegt.",
+  "home.outcome.failed":
+    "Das Ergebnis wurde nicht gespeichert. Versuche es noch einmal.",
+  "home.outcome.undoFailed":
+    "Rückgängig hat nicht geklappt. Versuche es noch einmal.",
   "home.outcome.closeAsk": "{name} als verloren schließen? Grund: {reason}",
   "home.outcome.close": "Als verloren schließen",
   "home.outcome.keep": "Deal behalten",
   "home.outcome.tries_one": "{count} Versuch ohne Antwort.",
   "home.outcome.tries_other": "{count} Versuche ohne Antwort.",
   "home.outcome.next": "Nächster Versuch {when}.",
-  "home.outcome.proposeEmail": "Drei Versuche ohne Antwort. Schreibe eine E-Mail.",
+  "home.outcome.proposeEmail":
+    "Drei Versuche ohne Antwort. Schreibe eine E-Mail.",
   "home.outcome.windowMissed":
     "Das Zeitfenster des Kunden lässt sich nicht einhalten.",
   "home.outcome.writeEmail": "E-Mail schreiben",
