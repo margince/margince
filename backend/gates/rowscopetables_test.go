@@ -369,7 +369,8 @@ const (
 	// The waivers name functions, and one function can hold several unscoped
 	// statements. This counts statements, so a new one inside a waived function
 	// still fails. It may only fall. Raised by 1 for spokenBuyerContactSQL, the buyer lookup of a call request.
-	modulesTierUnscopedCeiling = 178
+	// Raised by 6 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx, HomeReviewHoldersTx and the three statements of queueQualifyingEvents.
+	modulesTierUnscopedCeiling = 184
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -381,6 +382,9 @@ const (
 var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/activities:DeliveryReportsTx":          "the delivery-report repair pages imported mail under auth.RequireSystem over the whole workspace; each lead id goes only to contacts.ReDeriveLeadFromRemainingTouchesTx, which probes writability",
 	"internal/modules/activities:LockBusinessReplyTx":        "a conversation plan's hand-out runs on the engine's system principal; the contact id goes only to contacts.LockContactOwnerTx and OwnUnownedContactTx, which gate the contact themselves, and no caller is shown it",
+	"internal/modules/activities:HomeReviewHoldersTx":        "answers only for the deal ids it is handed, which compose took from the deals HomeDealsTx listed under the reader's deal scope; the deal ids it returns are those inputs",
+	"internal/modules/activities:HomeSourcesTx":              "the contact id is the first contact an activity the reader may open is filed under; it reaches a reader only through contacts.HomeContactsTx, which applies ScopeClauseFor for contact, and a contact it does not return is never named",
+	"internal/modules/activities:HomeWithheldSourcesTx":      "answers only for the deal ids it is handed, which compose took from the deals HomeDealsTx listed under the reader's deal scope; it returns those inputs with a time and reads no other deal",
 	"internal/modules/activities:HeldMeetingCounterparties":  "a derived-table body Deal Scout composes under its system principal; the company goes to deals.RecordSuggestionTx, and a rep sees a suggestion only through deals' visibility clause with the company row scope",
 	"internal/modules/activities:StampProvenSenderTx":        "the proven-sender stamp runs under auth.RequireSystem and writes the sender onto the stored activity under its row lock; no contact id is returned to a caller",
 	"internal/modules/activities:spokenBuyerContactSQL":      "a scalar subquery inside settlement and lock statements that run under auth.RequireSystem and return no contact id; RequestSourcesTx, its one reader-facing use, bounds the contact with auth.ScopeClauseFor",
@@ -416,6 +420,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 
 	"internal/modules/collections:compareSnapshot": "writes a Live List's entered and left events under the system checker, which must see every record for the history to be whole; every read of those events applies the reader's row scope",
 
+	"internal/modules/consent:queueQualifyingEvents":             "each statement joins the contact ids it is handed, which ContactChannelGuardsTx cut with auth.VisibleSubset for contact, and returns only ids from that join; it names no contact the reader cannot read",
 	"internal/modules/consent:RecordHardBounceTx":                "runs under the connector principal that carried the delivery report, with no seat; the caller chooses no id, and the one contact id it reads only decides which record the audit row hangs from",
 	"internal/modules/consent:bindWithdrawalSubject":             "the send path mints a withdrawal link under the system principal that composes mail; the caller hands over the address the mail goes to, and two matching records bind no subject at all",
 	"internal/modules/consent:deliveryLinks":                     "the transmit gate reads the deal ids the delivery's activity is filed under, for the live-deal arm; the ids decide whether a send proceeds and never leave the gate",

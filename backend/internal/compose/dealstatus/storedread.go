@@ -13,6 +13,7 @@ package dealstatus
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -35,6 +36,30 @@ import (
 //     Waiting with no source, no date and no move. The live read would have
 //     chosen another item, which the stored document cannot rebuild.
 func (w *StoredStandings) ReadAsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]Stored, error) {
+	read, err := w.ReadWithTimesAsTx(ctx, tx, dealIDs)
+	if err != nil {
+		return nil, err
+	}
+	docs := make(map[ids.UUID]Stored, len(read))
+	for id, one := range read {
+		docs[id] = one.Stored
+	}
+	return docs, nil
+}
+
+// StoredRead is one deal's admitted standing with what a list needs beside it.
+type StoredRead struct {
+	Stored
+	// ComputedAt is when the standing was last computed.
+	ComputedAt time.Time
+	// WithheldSource is the activity the standing rests on when the reader
+	// may not open it. The admitted document then holds no source.
+	WithheldSource *ids.UUID
+}
+
+// ReadWithTimesAsTx is ReadAsTx with the computed time and the source the
+// reader could not open, for a list that names the holder of that source.
+func (w *StoredStandings) ReadWithTimesAsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]StoredRead, error) {
 	rows, err := w.store.ReadStandingsTx(ctx, tx, dealIDs)
 	if err != nil {
 		return nil, err
@@ -65,10 +90,16 @@ func (w *StoredStandings) ReadAsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids
 	if err != nil {
 		return nil, err
 	}
+	out := make(map[ids.UUID]StoredRead, len(docs))
 	for id, doc := range docs {
-		docs[id] = admitStored(doc, readable, seen, fileable)
+		one := StoredRead{ComputedAt: rows[id].ComputedAt}
+		if ref := doc.Source.ActivityID; ref != nil && !readable[*ref] {
+			one.WithheldSource = ref
+		}
+		one.Stored = admitStored(doc, readable, seen, fileable)
+		out[id] = one
 	}
-	return docs, nil
+	return out, nil
 }
 
 func admitStored(doc Stored, activity, contact, fileable map[ids.UUID]bool) Stored {

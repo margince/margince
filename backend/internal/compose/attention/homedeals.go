@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package attention
+
+// GET /home/deals: what Home shows on first paint, in one snapshot. The deal
+// rows come from the stored standing through HomeDealSource. The other work and
+// today's meetings come from the same ranked day the Worklist reads, sorted into
+// Home's sections. The read writes nothing and calls no model.
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"time"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// HomeDealsRead is what the deal source answers: the finished rows in the
+// order Home lists them, the header values, and the optional parts that failed.
+type HomeDealsRead struct {
+	Rows []crmcontracts.HomeDealRow
+	// Currency is the base currency TotalMinor is stated in.
+	Currency string
+	// TotalMinor sums the amounts the reader may see, each in the base currency.
+	TotalMinor int64
+	// MaskedLeftOut says an amount a mask withholds is not in TotalMinor.
+	MaskedLeftOut bool
+	// Unpriced counts the deals with a visible amount that has no rate into the
+	// base currency. They are not in TotalMinor.
+	Unpriced int
+	// BriefGeneratedAt is when the reader's newest brief run was generated.
+	BriefGeneratedAt *time.Time
+	// Failed names the optional sources that did not answer. Rows are still whole.
+	Failed []string
+}
+
+// HomeDealSource reads the deal rows of one reader.
+type HomeDealSource interface {
+	HomeDeals(ctx context.Context) (HomeDealsRead, error)
+}
+
+// GetHomeDeals answers what Home shows on first paint.
+func (h Handlers) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
+	out, err := h.svc.HomeDeals(r.Context())
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	httperr.WriteJSONTagged(w, r, out)
+}
+
+// HomeDeals reads the first paint of Home.
+func (s *Service) HomeDeals(ctx context.Context) (crmcontracts.HomeDeals, error) {
+	if err := auth.RequireMember(ctx); err != nil {
+		return crmcontracts.HomeDeals{}, err
+	}
+	var out crmcontracts.HomeDeals
+	err := s.inSnapshot(ctx, ReadHomeDeals, func(ctx context.Context) error {
+		var err error
+		out, err = s.homeDealsIn(ctx)
+		return err
+	})
+	if err == nil {
+		err = ctx.Err()
+	}
+	return out, err
+}
+
+func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, error) {
+	asOf := s.now().UTC()
+	// The reader's own day, as their own list measures it.
+	loc, err := s.forReader().location(ctx)
+	if err != nil {
+		return crmcontracts.HomeDeals{}, err
+	}
+	dealsRead, dealsErr := s.readHomeDeals(ctx)
+	if dealsErr != nil {
+		slog.WarnContext(ctx, "the Home deal rows failed", "error", dealsErr)
+	}
+	owned := map[ids.UUID]bool{}
+	for _, row := range dealsRead.Rows {
+		owned[ids.UUID(row.Id)] = true
+	}
+	day, dayErr := s.readHomeDay(ctx)
+	other, meetings, systemIssues := sortHomeDay(day.Queue, owned, asOf, loc)
+	counts := homeCounts(dealsRead.Rows, other, systemIssues, asOf, loc)
+	out := crmcontracts.HomeDeals{
+		AsOf:             asOf,
+		BriefGeneratedAt: dealsRead.BriefGeneratedAt,
+		Header: crmcontracts.HomeDealsHeader{
+			OpenDeals: len(dealsRead.Rows), AmountTotalMinor: dealsRead.TotalMinor,
+			Currency: dealsRead.Currency, MaskedAmountsLeftOut: dealsRead.MaskedLeftOut, UnpricedDeals: dealsRead.Unpriced,
+		},
+		Counts:    counts,
+		Deals:     nonNil(dealsRead.Rows),
+		OtherWork: nonNil(other),
+		Meetings:  nonNil(meetings),
+	}
+	out.Sections = crmcontracts.HomeDealsSections{
+		Deals:     sectionOf(len(dealsRead.Rows), dealsErr, dealsRead.Failed, false),
+		OtherWork: sectionOf(len(other), dayErr, unavailableNames(day), hasLaterWork(day.Queue, asOf, loc)),
+		Meetings:  sectionOf(len(meetings), dayErr, nil, false),
+	}
+	return out, nil
+}
+
+// readHomeDeals asks the deal source, as a lane the page can lose.
+func (s *Service) readHomeDeals(ctx context.Context) (HomeDealsRead, error) {
+	if s.homeDeals == nil {
+		return HomeDealsRead{}, errHomeDealsUnbound
+	}
+	defer timeStage(ctx, "home_deal_rows")()
+	var read HomeDealsRead
+	err := s.degradable(ctx, "home_deals", laneBudget, func(ctx context.Context) error {
+		var err error
+		read, err = s.homeDeals.HomeDeals(ctx)
+		return err
+	})
+	if err != nil {
+		return HomeDealsRead{}, err
+	}
+	return read, nil
+}
+
+// readHomeDay reads the reader's ranked day without a page, as a lane the page
+// can lose. The deal rows are not in it, so a failed lane here never empties them.
+func (s *Service) readHomeDay(ctx context.Context) (crmcontracts.Worklist, error) {
+	defer timeStage(ctx, "home_other_work")()
+	whole := s.forOtherWork()
+	var day crmcontracts.Worklist
+	err := s.degradable(ctx, "home_day", 4*laneBudget, func(ctx context.Context) error {
+		var err error
+		day, err = whole.worklistIn(ctx, scopeMine, "", ids.UUID{}, worklistMaxPage, "")
+		return err
+	})
+	return day, err
+}
+
+// noBriefing is the night's queue left unread. The deal rows carry the brief.
+type noBriefing struct{}
+
+func (noBriefing) Queue(context.Context, time.Time) ([]BriefEntry, bool, time.Time, error) {
+	return nil, false, time.Time{}, nil
+}
+
+// forOtherWork is the service narrowed to the lanes the Home read puts into
+// Other work. Deal-shaped lanes (the brief, at-risk, decay, waiting customers,
+// awaiting replies, the horizon) are not read, because a deal row already
+// carries them. Each is left unbound on a copy, so the shared service and
+// GET /worklist are untouched.
+func (s *Service) forOtherWork() Service {
+	whole := *s
+	whole.homeAllRows = true
+	whole.briefing = noBriefing{}
+	whole.atRisk = nil
+	whole.decay = nil
+	whole.waiting = nil
+	whole.awaiting = nil
+	whole.horizon = nil
+	whole.recipientSuggestions = nil
+	whole.dealMoves = nil
+	whole.skipReceipts = true
+	return whole
+}

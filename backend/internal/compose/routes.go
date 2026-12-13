@@ -197,6 +197,7 @@ func operationalMux(srv Server, pool *pgxpool.Pool, log *slog.Logger, identitySv
 			jobMetricsSection(srv.extensions.declaredJobs(), func(ctx context.Context) (jobs.Snapshot, error) { return jobs.Stats(ctx, pool) }),
 			backfillFleetSection(backfillFleetReader(pool)),
 			threadBacklogSection(threadBacklogReader(pool)),
+			holderReviewSection(pool),
 		),
 	})))
 	// The anonymous public edges sit between the session middleware (which

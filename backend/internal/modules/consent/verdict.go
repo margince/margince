@@ -192,22 +192,17 @@ func verdictFor(ctx context.Context, tx pgx.Tx, contactID string, address *strin
 	}
 
 	// The same communication_suppression table the transmit gate reads
-	// (liveSuppression, authorizetransmit.go), asked here so the preview this
-	// function answers for cannot say "allowed" a moment after the real send
-	// would refuse. A different table from the contact_consent read above: that
-	// one is this PURPOSE's own recorded state; this one binds by CATEGORY
-	// regardless of what was ever granted for it — an Art. 21 objection blocks
-	// marketing even though nobody ever withdrew consent for it in words.
+	// (liveSuppression, authorizetransmit.go), so this preview cannot say
+	// "allowed" a moment before the real send refuses. It is not the
+	// contact_consent read above. That read is this purpose's own recorded
+	// state. This one binds by category whatever was ever granted, so an Art. 21
+	// objection blocks marketing although nobody withdrew consent in words.
 	//
-	// No address: this answers about the CONTACT in general, the question a
-	// guard read asks, not about one message to one address — an address-level
-	// hard bounce on a stale mailbox must not read as "this contact is blocked"
-	// when they have another channel on file.
-	stops, err := liveSuppression(ctx, tx, contactID, connector.Recipient{})
-	if err != nil {
-		return Verdict{}, err
-	}
-	stop, binds, err := stopBindingPurpose(stops, purpose)
+	// No address: this answers about the contact in general, as a guard read
+	// asks. An address-level hard bounce on a stale mailbox must not read as
+	// "this contact is blocked" when they have another channel on file. A stop
+	// on every address they have does block them.
+	stop, binds, err := stopHolding(ctx, tx, contactID, address, purpose)
 	if err != nil {
 		return Verdict{}, err
 	}
@@ -414,4 +409,22 @@ func PurposesForGuard(ctx context.Context, tx pgx.Tx) ([]PurposeRow, error) {
 		return nil, fmt.Errorf("list the consent purposes: %w", err)
 	}
 	return out, nil
+}
+
+// stopHolding is the live stop that blocks purpose, if one does. With no
+// address the question is about the contact as a whole. Then a stop on every
+// address the contact has holds them as a stop on the contact does.
+func stopHolding(ctx context.Context, tx pgx.Tx, contactID string, address *string, purpose PurposeRow) (liveStop, bool, error) {
+	if address != nil {
+		stops, err := liveSuppression(ctx, tx, contactID, connector.Recipient{})
+		if err != nil {
+			return liveStop{}, false, err
+		}
+		return stopBindingPurpose(stops, purpose)
+	}
+	contactStops, perAddress, err := liveStopsOfContact(ctx, tx, contactID)
+	if err != nil {
+		return liveStop{}, false, err
+	}
+	return stopBindingContact(contactStops, perAddress, purpose)
 }

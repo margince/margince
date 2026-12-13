@@ -17132,6 +17132,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Home shows on first paint, in one read, with no model call.
+         * @description Every open deal the reader owns, or whose company the reader owns, as one finished row.
+         *     A user who holds both roles gets the deal once. Beside the rows the answer carries the
+         *     other work, today's meetings, the header values and the counts, so the screen needs no
+         *     second request.
+         *
+         *     The read writes nothing and calls no model. The sentence on each row comes from the fixed
+         *     rules and says so in `sentence.made_by`. A deal's state is the stored standing read at
+         *     this moment in the reader's zone. The evidence it cites is checked against the reader's
+         *     own access, so a reader who may not open a mail gets no content of it, only the name of the
+         *     colleague who holds it.
+         *
+         *     Each section reports its own state in `sections`. A source that failed names itself there
+         *     and never empties another section: with the accounting sync down, every deal row is
+         *     still here.
+         *
+         *     `If-None-Match` with the answer's `ETag` answers 304 when the bytes have not changed.
+         *     The answer is `private, no-cache`.
+         */
+        get: operations["getHomeDeals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/worklist/pins": {
         parameters: {
             query?: never;
@@ -66904,6 +66940,214 @@ export interface components {
             total: number;
         };
         /**
+         * @description The first paint of Home: the reader's deals as finished rows, the other work, today's
+         *     meetings, the header values, the counts and the state of each section.
+         */
+        HomeDeals: {
+            /**
+             * Format: date-time
+             * @description The instant this answer was read.
+             */
+            as_of: string;
+            /**
+             * Format: date-time
+             * @description When the reader's newest brief run was generated. A row is new since the brief when its event is later. Null when the reader has no brief run.
+             */
+            brief_generated_at?: string | null;
+            header: components["schemas"]["HomeDealsHeader"];
+            counts: components["schemas"]["HomeDealsCounts"];
+            /** @description Every open deal of the reader, in the order Home shows them. No row is cut. */
+            deals: components["schemas"]["HomeDealRow"][];
+            /** @description Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows. */
+            other_work: components["schemas"]["WorklistItem"][];
+            /** @description The meetings of the reader's day, for the right column, as Worklist rows. */
+            meetings: components["schemas"]["WorklistItem"][];
+            sections: components["schemas"]["HomeDealsSections"];
+        };
+        HomeDealsHeader: {
+            open_deals: number;
+            /**
+             * Format: int64
+             * @description The sum of the amounts the reader may see, in minor units of `currency`, each converted to the base currency first.
+             */
+            amount_total_minor: number;
+            /** @description The base currency code. */
+            currency: string;
+            /** @description True when at least one deal amount was masked from the reader and is not in the sum. */
+            masked_amounts_left_out: boolean;
+            /** @description Deals whose amount is visible but has no rate into the base currency, or no currency. They are left out of the sum, never added as zero. */
+            unpriced_deals: number;
+        };
+        /** @description Every count is computed once, from the rows of this answer. */
+        HomeDealsCounts: {
+            /** @description Deals in Act now plus deals in Review that count for today. A deal with no permitted channel is left out. */
+            deals_need_you: number;
+            /** @description Deals in Suggested that count for today, counted on their own. */
+            suggested: number;
+            open_deals: number;
+            /** @description Other work that is due today. Work due on a later day and system issues are not in it. */
+            other_things: number;
+            system_issues: number;
+            /** @description Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read. */
+            work_through: number;
+            new_since_brief: number;
+            by_state: components["schemas"]["HomeDealsStateCounts"];
+        };
+        HomeDealsStateCounts: {
+            act_now: number;
+            suggested: number;
+            review: number;
+            scheduled: number;
+            waiting: number;
+        };
+        HomeDealsSections: {
+            deals: components["schemas"]["HomeSectionState"];
+            other_work: components["schemas"]["HomeSectionState"];
+            meetings: components["schemas"]["HomeSectionState"];
+        };
+        HomeSectionState: {
+            /**
+             * @description `partial` names the sources that failed in `failed_sources`. `failed` means the section could not be built.
+             * @enum {string}
+             */
+            state: "loaded" | "partial" | "failed";
+            failed_sources?: string[];
+            /**
+             * Format: date-time
+             * @description When the failed source last answered, where this read knows it.
+             */
+            last_good_check_at?: string | null;
+            /**
+             * @description Why an empty section is empty. Null when the section holds rows.
+             * @enum {string|null}
+             */
+            empty_reason?: "nothing_due" | "work_outside_today" | "source_unreadable" | null;
+        };
+        /** @description One open deal as a finished row. Nothing in it needs a second request. */
+        HomeDealRow: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            company?: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            stage_label?: string | null;
+            /** @description The deal amount. Null with `amount_masked` true when the reader may not see it. */
+            amount?: components["schemas"]["Money"];
+            amount_masked?: boolean;
+            /** @enum {string} */
+            state: "act_now" | "suggested" | "review" | "scheduled" | "waiting";
+            /** @description The place of this row in the order of the whole list, from 0. */
+            rank: number;
+            /** @enum {string} */
+            reader_role: "deal_owner" | "account_owner" | "both";
+            sentence: components["schemas"]["HomeDealSentence"];
+            source: components["schemas"]["HomeDealSource"];
+            due?: components["schemas"]["HomeDealDue"];
+            /** @description The open requests beyond the cited one that the reader may open. */
+            more_requests: number;
+            more_requests_at_least: boolean;
+            /** @description The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted. */
+            action?: components["schemas"]["HomeDealAction"];
+            contact?: components["schemas"]["HomeDealContact"];
+            /** @description True when mail capture of this deal is partial, which is never read as silence of the buyer. */
+            mail_coverage_partial: boolean;
+            colleague?: components["schemas"]["HomeDealColleague"];
+            /**
+             * @description Null until the overnight score is stored for deals.
+             * @enum {string|null}
+             */
+            score_band?: "hot" | "warm" | "cool" | null;
+            new_since_brief: boolean;
+            /** @description False for a deal whose contact may be neither called nor mailed. */
+            counts_for_today: boolean;
+        };
+        HomeDealSentence: {
+            text: string;
+            /** @enum {string} */
+            made_by: "rule" | "model";
+            /** Format: date-time */
+            made_at: string;
+        };
+        HomeDealSource: {
+            /** @enum {string} */
+            kind: "request" | "task" | "meeting" | "follow_up" | "readiness" | "review" | "exchange" | "none";
+            party?: components["schemas"]["HomeDealParty"];
+            /** Format: date-time */
+            at?: string | null;
+            /** @description The record that opens the cited passage. Null when the reader may not open it. */
+            ref?: components["schemas"]["AttentionSubject"];
+        };
+        HomeDealParty: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        HomeDealDue: {
+            /** Format: date-time */
+            at: string;
+            has_time: boolean;
+            /**
+             * @description Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+             * @enum {string}
+             */
+            owner: "buyer" | "seller" | "margince";
+        };
+        HomeDealAction: {
+            /** @enum {string} */
+            kind: "call" | "email" | "open_task" | "create_task" | "open_meeting_brief" | "bring_in_manager";
+            /** @description The button label in parts, so the screen sets it in the reader's language. */
+            label: {
+                verb: string;
+                object?: string | null;
+            };
+            /**
+             * Format: uuid
+             * @description The existing task the action opens or completes. The action never creates a second one.
+             */
+            task_id?: string | null;
+        };
+        HomeDealContact: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            has_phone: boolean;
+            has_email: boolean;
+            call: components["schemas"]["HomeChannelPermission"];
+            email: components["schemas"]["HomeChannelPermission"];
+            /** @description What stops the contact from being reached, as codes, for example `no_phone`, `phone_blocked`. */
+            missing: string[];
+        };
+        HomeChannelPermission: {
+            /** @description True when the channel is not blocked and the means exist. */
+            permitted: boolean;
+            /** @enum {string} */
+            verdict: "allowed" | "blocked" | "unknown";
+            reason_code?: string | null;
+            /** @description False when the verdict is unknown, so the row can say that no consent is recorded. */
+            consent_recorded: boolean;
+        };
+        HomeDealColleague: {
+            /** @description Set when the reader is not the deal owner. This colleague answers the signal and the reader's row has no button. */
+            answering?: components["schemas"]["HomeDealParty"];
+            last_contact?: components["schemas"]["HomeColleagueContact"];
+            /** @description A colleague who holds a newer exchange on the deal that the reader may not open. Name and time only, never the content. */
+            holder?: components["schemas"]["HomeColleagueHolder"];
+        };
+        HomeColleagueContact: {
+            by: components["schemas"]["HomeDealParty"];
+            kind: string;
+            /** Format: date-time */
+            at: string;
+        };
+        HomeColleagueHolder: {
+            by: components["schemas"]["HomeDealParty"];
+            /** Format: date-time */
+            at: string;
+        };
+        /**
          * @description The rep's day, ranked. One list rather than fourteen lanes, because a reader
          *     cannot compare the position of one lane with another to work out that an item
          *     several screens down matters more.
@@ -98491,6 +98735,43 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    getHomeDeals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reader's own day, deals first. */
+            200: {
+                headers: {
+                    /** @description A weak tag of the answer's bytes, quoted. */
+                    ETag?: string;
+                    /** @description Always `private, no-cache`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDeals"];
+                };
+            };
+            /** @description The client already holds this answer. */
+            304: {
+                headers: {
+                    /** @description The tag the client holds, quoted. */
+                    ETag?: string;
+                    /** @description Always `private, no-cache`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     pinWorklistRow: {
