@@ -31,19 +31,22 @@ export type ReplyCarriage = Readonly<{
  * Where this message breaks its channel's published carriage bounds, and
  * whether the channel takes files at all. Mail and an unnamed provider get no
  * blocks. The dispatcher's `carriageRefusal` decides; this warns before Send.
+ * A channel reply offers files only once the directory says its channel takes
+ * them, so a read still out or refused never shows a paperclip that parks.
  */
 export function useReplyCarriage(
+  isChannelReply: boolean,
   provider: string | undefined,
   files: readonly ChosenFile[],
   body: string,
   enabled = true,
 ): ReplyCarriage {
   const carriageFor = useProviderCarriage(enabled);
-  const labelFor = useProviderLabel();
+  const labelFor = useProviderLabel(enabled);
   const carriage = provider ? carriageFor(provider) : undefined;
   return {
     blocks: carriage ? carriageViolations(carriage, files, body) : [],
-    takesFiles: carriage?.carries !== false,
+    takesFiles: isChannelReply ? carriage?.carries === true : true,
     channel: provider ? labelFor(provider) : undefined,
   };
 }

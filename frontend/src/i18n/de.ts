@@ -14229,8 +14229,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaNavigate":
     "Wähle die App für diese WhatsApp-Nummer. Öffne Use cases, Customize, dann Step 2. Production setup und suche Configure Webhooks. In der älteren Ansicht öffne WhatsApp, dann Configuration, dann Webhook.",
   "connectors.business.metaPublish": "Die App veröffentlichen",
-  "connectors.business.metaPublishHelp":
-    "Eine eigene Nummer erhält Nachrichten erst, wenn die App in Meta auf Live steht. Die Testnummer von Meta funktioniert schon vorher: Eine Nachricht von jedem Handy erreicht Margince, eine Antwort nur die Handys auf ihrer Empfängerliste.",
+  "connectors.business.metaTestNumberHelp":
+    "Mit der Testnummer von Meta erreicht eine Nachricht von jedem Handy Margince, eine Antwort nur die Handys auf ihrer Empfängerliste.",
   "connectors.business.metaStepsLabel": "Schritte in Meta",
   "connectors.business.zaloStepsLabel": "Schritte in Zalo",
   "connectors.business.metaPaste": "Diese beiden Werte in Meta einfügen",

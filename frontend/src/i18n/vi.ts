@@ -13839,8 +13839,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaNavigate":
     "Chọn ứng dụng cho số WhatsApp này. Mở Use cases, Customize, rồi Step 2. Production setup và tìm Configure Webhooks. Trong giao diện cũ, mở WhatsApp, rồi Configuration, rồi Webhook.",
   "connectors.business.metaPublish": "Xuất bản ứng dụng",
-  "connectors.business.metaPublishHelp":
-    "Số của riêng bạn chỉ nhận tin nhắn khi ứng dụng ở trạng thái Live trong Meta. Số thử nghiệm của Meta hoạt động trước đó: tin nhắn từ bất kỳ điện thoại nào cũng đến Margince, còn câu trả lời chỉ đến các điện thoại trong danh sách nhận tin của số đó.",
+  "connectors.business.metaTestNumberHelp":
+    "Với số thử nghiệm của Meta, tin nhắn từ bất kỳ điện thoại nào cũng đến Margince, còn câu trả lời chỉ đến các điện thoại trong danh sách nhận tin của số đó.",
   "connectors.business.metaStepsLabel": "Các bước trong Meta",
   "connectors.business.zaloStepsLabel": "Các bước trong Zalo",
   "connectors.business.metaPaste": "Dán hai giá trị này vào Meta",

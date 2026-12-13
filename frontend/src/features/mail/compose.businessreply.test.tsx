@@ -84,6 +84,10 @@ describe("a reply into a linked business chat", () => {
     expect(requested().some((url) => url.includes("/contacts/p-1"))).toBe(
       false,
     );
+    // A composer not yet open reads no channel directory.
+    expect(requested().some((url) => url.includes("/channel-providers"))).toBe(
+      false,
+    );
     await user.click(reply);
 
     await screen.findByRole("dialog");
@@ -116,19 +120,34 @@ function carriage(provider: string, carries: boolean) {
   };
 }
 
+const DIRECTORY = {
+  data: [
+    carriage("telegram", true),
+    carriage("whatsapp", false),
+    carriage("zalo_oa", false),
+  ],
+};
+
+// A read the test answers when it chooses, so the composer can be seen while
+// the read is still out.
+function heldRead() {
+  let answer: (response: Response) => void = () => undefined;
+  const response = new Promise<Response>((resolve) => {
+    answer = resolve;
+  });
+  return { response: () => response, answer: (r: Response) => answer(r) };
+}
+
 describe("files on a reply into a business chat", () => {
-  async function openReply(provider: string) {
+  async function openReply(
+    provider: string,
+    directory: () => Response | Promise<Response> = () =>
+      jsonResponse(DIRECTORY),
+  ) {
     const chat = { ...CHAT, channel_provider: provider };
     stubRoutes({
       "GET /activities/a-chat": () => jsonResponse(chat),
-      "GET /channel-providers": () =>
-        jsonResponse({
-          data: [
-            carriage("telegram", true),
-            carriage("whatsapp", false),
-            carriage("zalo_oa", false),
-          ],
-        }),
+      "GET /channel-providers": directory,
     });
     render(
       <ChannelReplyAction
@@ -145,6 +164,8 @@ describe("files on a reply into a business chat", () => {
       .setup()
       .click(await screen.findByRole("button", { name: "Reply" }));
     await screen.findByRole("dialog");
+    // The foot draws the paperclip, so its absence counts once the foot is up.
+    await screen.findByRole("button", { name: englishCopy["compose.send"] });
     await waitFor(() =>
       expect(
         requested().some((url) => url.includes("/channel-providers")),
@@ -152,18 +173,90 @@ describe("files on a reply into a business chat", () => {
     );
   }
 
+  const attach = () =>
+    screen.queryByRole("button", {
+      name: new RegExp(englishCopy["compose.attach"]),
+    });
+
   it.each(["whatsapp", "zalo_oa"])(
     "offers no paperclip where the channel carries no files: %s",
     async (provider) => {
       await openReply(provider);
-      await waitFor(() =>
-        expect(screen.queryByRole("button", { name: /Attach/ })).toBeNull(),
-      );
+      expect(attach()).toBeNull();
     },
   );
 
   it("offers the paperclip where the channel carries files", async () => {
     await openReply("telegram");
-    expect(await screen.findByRole("button", { name: /Attach/ })).toBeTruthy();
+    expect(
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["compose.attach"]),
+      }),
+    ).toBeTruthy();
+  });
+
+  it("offers no paperclip and asks no reason while the directory is still out, nor once it fails", async () => {
+    const directory = heldRead();
+    await openReply("whatsapp", directory.response);
+    expect(attach()).toBeNull();
+    expect(screen.queryByText(englishCopy["compose.whyMissing"])).toBeNull();
+
+    directory.answer(jsonResponse({ title: "unavailable" }, 503));
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.results.some((result) => result.type === "return"),
+      ).toBe(true),
+    );
+    expect(attach()).toBeNull();
+    expect(screen.queryByText(englishCopy["compose.whyMissing"])).toBeNull();
+  });
+
+  it("offers the paperclip once the directory says the channel carries files", async () => {
+    const directory = heldRead();
+    await openReply("telegram", directory.response);
+    expect(attach()).toBeNull();
+
+    directory.answer(jsonResponse(DIRECTORY));
+    expect(
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["compose.attach"]),
+      }),
+    ).toBeTruthy();
+  });
+});
+
+describe("the reason a reply is written", () => {
+  it("is not reported missing while the answered message is still being read", async () => {
+    const anchor = heldRead();
+    stubRoutes({
+      "GET /activities/a-chat": anchor.response,
+      "GET /channel-providers": () => jsonResponse(DIRECTORY),
+    });
+    render(
+      <ChannelReplyAction
+        activityId={CHAT.id}
+        kind="message"
+        channelProvider="whatsapp"
+        entityType="contact"
+        entityId="p-1"
+        contactId="p-1"
+        businessReply={{ anchor_id: CHAT.id }}
+      />,
+    );
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Reply" }));
+    await screen.findByRole("button", { name: englishCopy["compose.send"] });
+    expect(screen.queryByText(englishCopy["compose.whyMissing"])).toBeNull();
+
+    anchor.answer(jsonResponse({ ...CHAT, channel_provider: "whatsapp" }));
+    await waitFor(() =>
+      expect(
+        requested().some((url) => url.includes("/channel-providers")),
+      ).toBe(true),
+    );
+    expect(screen.queryByText(englishCopy["compose.whyMissing"])).toBeNull();
   });
 });

@@ -298,7 +298,7 @@ export function WhatsAppPublishStep() {
     <ChecklistStep
       state="open"
       title={t("connectors.business.metaPublish")}
-      caption={t("connectors.business.metaPublishHelp")}
+      caption={t("connectors.business.metaTestNumberHelp")}
     />
   );
 }

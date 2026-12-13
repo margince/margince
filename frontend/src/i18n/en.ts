@@ -14101,8 +14101,8 @@ export const en = {
   "connectors.business.metaNavigate":
     "Select the app for this WhatsApp number. Open Use cases, Customize, then Step 2. Production setup, and find Configure Webhooks. In the older layout, open WhatsApp, then Configuration, then Webhook.",
   "connectors.business.metaPublish": "Publish the app",
-  "connectors.business.metaPublishHelp":
-    "A number of your own receives messages only once the app is Live in Meta. Meta’s test number works before that: a message from any phone reaches Margince, and a reply reaches only the phones on its recipient list.",
+  "connectors.business.metaTestNumberHelp":
+    "With Meta’s test number, a message from any phone reaches Margince, and a reply reaches only the phones on its recipient list.",
   "connectors.business.metaStepsLabel": "Steps in Meta",
   "connectors.business.zaloStepsLabel": "Steps in Zalo",
   "connectors.business.metaPaste": "Paste these two values into Meta",

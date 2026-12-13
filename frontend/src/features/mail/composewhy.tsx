@@ -23,6 +23,7 @@ import type { MissingField } from "./composesend";
 // sees that only marketing carries an unsubscribe link.
 export const ComposeWhy = memo(function ComposeWhy({
   anchorActivity,
+  anchorPending,
   needsReason,
   flagged,
   context,
@@ -30,6 +31,8 @@ export const ComposeWhy = memo(function ComposeWhy({
   meeting,
 }: Readonly<{
   anchorActivity: Activity | undefined;
+  /** The answered message is named but not read yet. */
+  anchorPending: boolean;
   /** The check could not settle why a reply is written, or a reason is set. */
   needsReason: boolean;
   flagged: ReadonlySet<MissingField>;
@@ -38,7 +41,10 @@ export const ComposeWhy = memo(function ComposeWhy({
   meeting: MeetingPick;
 }>) {
   const t = useT();
-  if (!asksWhy(anchorActivity, needsReason || meeting.on)) {
+  const asked = needsReason || meeting.on;
+  // Until the answered message is read, nobody knows whether it gives a reason.
+  if (anchorPending && !asked) return null;
+  if (!asksWhy(anchorActivity, asked)) {
     return null;
   }
   const reason = reasonOf(context, meeting.on);
