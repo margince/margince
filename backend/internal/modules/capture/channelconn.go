@@ -119,6 +119,9 @@ type ChannelConnection struct {
 	LastUpdateAt *time.Time
 	// LegalEntityID is the entity the connection speaks for (storekit.ChannelEntitySQL).
 	LegalEntityID *ids.UUID
+	// FailedEvents reports a Telegram bot's own messages that failed to file
+	// since capture last resumed. Only List reads it.
+	FailedEvents bool
 }
 
 // pollStoppedAfter is four missed ticks of the thirty-second telegram_poll_sweep
@@ -452,11 +455,14 @@ func channelAuditImage(c ChannelConnection) map[string]any {
 	}
 }
 
-func scanChannelConnection(r pgx.Row) (ChannelConnection, error) {
+func scanChannelConnection(r pgx.Row, extra ...any) (ChannelConnection, error) {
 	var c ChannelConnection
 	var address *string
-	err := r.Scan(&c.ID, &c.Provider, &c.ChannelID, &c.ChannelLabel, &address,
-		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt, &c.LegalEntityID)
+	targets := []any{
+		&c.ID, &c.Provider, &c.ChannelID, &c.ChannelLabel, &address,
+		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt, &c.LegalEntityID,
+	}
+	err := r.Scan(append(targets, extra...)...)
 	if address != nil {
 		c.Address = *address
 	}

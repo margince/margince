@@ -15249,16 +15249,17 @@ func (e HandoffAssigneeStatus) Valid() bool {
 
 // Defines values for HealthActionDestination.
 const (
-	HealthActionDestinationCompanyProfile HealthActionDestination = "company_profile"
-	HealthActionDestinationConfiguration  HealthActionDestination = "configuration"
-	HealthActionDestinationConnections    HealthActionDestination = "connections"
-	HealthActionDestinationDiagnostics    HealthActionDestination = "diagnostics"
-	HealthActionDestinationDisclosures    HealthActionDestination = "disclosures"
-	HealthActionDestinationLegalEntities  HealthActionDestination = "legal_entities"
-	HealthActionDestinationModels         HealthActionDestination = "models"
-	HealthActionDestinationRegional       HealthActionDestination = "regional"
-	HealthActionDestinationSearch         HealthActionDestination = "search"
-	HealthActionDestinationUpdates        HealthActionDestination = "updates"
+	HealthActionDestinationCompanyProfile    HealthActionDestination = "company_profile"
+	HealthActionDestinationConfiguration     HealthActionDestination = "configuration"
+	HealthActionDestinationConnections       HealthActionDestination = "connections"
+	HealthActionDestinationDiagnostics       HealthActionDestination = "diagnostics"
+	HealthActionDestinationDisclosures       HealthActionDestination = "disclosures"
+	HealthActionDestinationLegalEntities     HealthActionDestination = "legal_entities"
+	HealthActionDestinationMessagingAccounts HealthActionDestination = "messaging_accounts"
+	HealthActionDestinationModels            HealthActionDestination = "models"
+	HealthActionDestinationRegional          HealthActionDestination = "regional"
+	HealthActionDestinationSearch            HealthActionDestination = "search"
+	HealthActionDestinationUpdates           HealthActionDestination = "updates"
 )
 
 // Valid indicates whether the value is a known member of the HealthActionDestination enum.
@@ -15275,6 +15276,8 @@ func (e HealthActionDestination) Valid() bool {
 	case HealthActionDestinationDisclosures:
 		return true
 	case HealthActionDestinationLegalEntities:
+		return true
+	case HealthActionDestinationMessagingAccounts:
 		return true
 	case HealthActionDestinationModels:
 		return true
@@ -43348,8 +43351,11 @@ type ChannelConnection struct {
 	CreatedAt    *time.Time `json:"createdAt,omitempty"`
 
 	// EventsSecretSet Whether a Dispact events secret is sealed for this connection, so signed notices of new messages are taken. The secret itself is never shown.
-	EventsSecretSet *bool              `json:"eventsSecretSet,omitempty"`
-	Id              openapi_types.UUID `json:"id"`
+	EventsSecretSet *bool `json:"eventsSecretSet,omitempty"`
+
+	// FailedEvents Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider, and in every answer but `listChannelConnections`.
+	FailedEvents *bool              `json:"failedEvents,omitempty"`
+	Id           openapi_types.UUID `json:"id"`
 
 	// LastPolledAt Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.
 	LastPolledAt *time.Time `json:"lastPolledAt,omitempty"`
@@ -56654,12 +56660,12 @@ type HandoverCounts struct {
 type HealthAction struct {
 	Available bool `json:"available"`
 
-	// Destination Where the finding is acted on. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
+	// Destination Where the finding is acted on. `messaging_accounts` is the Integrations part that lists the messaging accounts. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
 	Destination HealthActionDestination `json:"destination"`
 	Reason      *string                 `json:"reason,omitempty"`
 }
 
-// HealthActionDestination Where the finding is acted on. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
+// HealthActionDestination Where the finding is acted on. `messaging_accounts` is the Integrations part that lists the messaging accounts. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
 type HealthActionDestination string
 
 // HealthDimension One named part of the relationship's health, with the reason for its rating.

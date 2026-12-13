@@ -9,6 +9,7 @@ import {
 } from "../../testing/story-utils";
 import {
   footerFinding,
+  messagingFinding,
   overdueFinding,
   zoneFinding,
 } from "./systemhealth.fixtures";
@@ -32,4 +33,7 @@ type Story = StoryObj<typeof meta>;
 export const Overdue: Story = {};
 export const ZoneUnresolved: Story = { args: { finding: zoneFinding } };
 export const FooterIncomplete: Story = { args: { finding: footerFinding } };
+export const MessagingTokenRefused: Story = {
+  args: { finding: messagingFinding },
+};
 export const Dark: Story = { globals: { theme: "dark" } };

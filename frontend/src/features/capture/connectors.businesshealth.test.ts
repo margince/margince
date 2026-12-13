@@ -218,6 +218,32 @@ describe("a business account whose bot stopped", () => {
     expect(progress).not.toContain(en["connectors.tgbiz.botStopped"]);
   });
 
+  it.each([
+    ["auth", "connectors.business.authError"],
+    ["rate_limited", "connectors.errRateLimited"],
+    ["unreachable", "connectors.errUnreachable"],
+    ["internal", "connectors.business.processingError"],
+    ["retained_events", "connectors.business.processingError"],
+  ] as const)("names a %s failure by its own cause", (cls, key) => {
+    const progress = businessAccountProgress(
+      { status: "connected", lastReceivedAt: ago(5), lastErrorClass: cls },
+      say,
+      () => "at",
+    );
+    expect(progress).toContain(en[key]);
+  });
+
+  it("sends a Telegram Business row's refused token to its bot", () => {
+    const progress = businessAccountProgress(
+      { status: "connected", lastReceivedAt: ago(5), lastErrorClass: "auth" },
+      say,
+      () => "at",
+      { credentialsOnBot: true },
+    );
+    expect(progress).toContain(en["connectors.tgbiz.botTokenRefused"]);
+    expect(progress).not.toContain(en["connectors.business.authError"]);
+  });
+
   it("sends a paused row to Retry only after Resume capture", () => {
     const account = {
       status: "connected",

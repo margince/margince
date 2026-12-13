@@ -14243,6 +14243,56 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một tập lệnh dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
   "connectors.telegramTokenReason":
     "Telegram đã từ chối token. Trong BotFather, lấy lại token bằng /token hoặc tạo token mới bằng /revoke, rồi dùng Thay token.",
+  "connectors.problem.notConfigured":
+    "Bản cài đặt này không phục vụ tài khoản nhắn tin. Hãy nhờ người vận hành hệ thống thiết lập.",
+  "connectors.problem.credentialStore":
+    "Bản cài đặt này không có nơi lưu token an toàn, nên không thể lưu hay xóa token. Hãy nhờ người vận hành hệ thống thiết lập kho thông tin xác thực.",
+  "connectors.problem.providerRejected":
+    "Nhà cung cấp nhắn tin đã từ chối yêu cầu này và không có gì thay đổi. Với bot Telegram, hãy kiểm tra trong BotFather rằng bot không bị hạn chế hoặc bị xóa.",
+  "connectors.problem.retryUnavailable":
+    "Không thể thử lại tin nhắn lỗi ở đây vì chưa thiết lập xử lý nền. Hãy hỏi người vận hành hệ thống.",
+  "connectors.problem.tokenRejected":
+    "Nhà cung cấp đã từ chối token này. Hãy kiểm tra bạn đã sao chép đủ và token chưa bị thu hồi. Với bot Telegram, BotFather cho xem token hiện tại bằng /token.",
+  "connectors.problem.botAlreadyConnected":
+    "Một bot khác đã được kết nối. Hãy ngắt kết nối bot đó trước, hoặc dùng Thay token trên bot đó để chuyển sang bot này.",
+  "connectors.problem.signupExpired":
+    "Không có lượt đăng ký WhatsApp nào đang chờ trong trình duyệt này. Lượt đăng ký kết thúc sau mười phút hoặc khi một số đã được kết nối. Hãy chọn lại Kết nối với Meta.",
+  "connectors.problem.zaloDomainSettings":
+    "Bản cài đặt này không lưu cài đặt nên không thể phục vụ tệp xác minh tên miền Zalo. Hãy hỏi người vận hành hệ thống.",
+  "connectors.problem.zaloDomainFile":
+    "Hiện không đọc được tệp xác minh tên miền Zalo. Hãy thử lại sau một phút.",
+  "connectors.botTokenReason":
+    "Dịch vụ đã từ chối token của kết nối này: token sai, hết hạn hoặc đã bị thu hồi. Hãy tạo token mới trong dịch vụ, rồi dùng Thay token.",
+  "connectors.telegramFailedEvents":
+    "Một số tin nhắn bot này nhận được không lưu được. Xem nguyên nhân trong Tình trạng hệ thống, khắc phục, rồi chọn Thử lại sự kiện lỗi.",
+  "connectors.business.authError":
+    "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực, nhập thông tin hiện tại, rồi Thử lại sự kiện lỗi.",
+  "deliveryReason.channelNotConnected":
+    "Tài khoản nhắn tin này chưa được kết nối nên câu trả lời không gửi đi được. Quản trị viên kết nối lại trong Cài đặt, mục Tích hợp, rồi bạn gửi lại câu trả lời.",
+  "deliveryReason.channelNotReader":
+    "Bạn không còn đọc tài khoản nhắn tin này, hoặc việc trả lời đã bị tắt. Hãy hỏi quản trị viên, rồi viết lại câu trả lời.",
+  "deliveryReason.channelSenderInactive":
+    "Tài khoản của người gửi không còn được gửi tin nhắn. Quản trị viên có thể khôi phục.",
+  "deliveryReason.channelRetries":
+    "Nhà cung cấp nhắn tin không nhận câu trả lời sau nhiều lần thử. Hãy kiểm tra tài khoản trong Cài đặt, mục Tích hợp, rồi gửi lại câu trả lời.",
+  "health.code.messaging_token_refused":
+    "Tài khoản nhắn tin bị nhà cung cấp từ chối thông tin xác thực",
+  "health.code.messaging_stopped": "Tài khoản nhắn tin đã ngừng nhận tin nhắn",
+  "health.code.messaging_deliveries_refused":
+    "Tài khoản nhắn tin có lượt gửi không qua kiểm tra chữ ký",
+  "health.code.messaging_filing_failed":
+    "Tài khoản nhắn tin có tin nhắn không lưu được",
+  "health.code.messaging_awaiting_approval":
+    "Tài khoản nhắn tin đang chờ quản trị viên phê duyệt",
+  "health.code.messaging_polling_stopped":
+    "Bot Telegram đã ngừng kiểm tra tin nhắn",
+  "health.recovery.messaging":
+    "Mở Tài khoản nhắn tin trong Cài đặt → Tích hợp. Dòng của tài khoản nêu nguyên nhân và cách khắc phục.",
+  "health.openMessagingAccounts": "Mở Tài khoản nhắn tin",
+  "health.effect.messaging":
+    "Tin nhắn của khách hàng trên các tài khoản này có thể chưa vào CRM cho đến khi quản trị viên khắc phục tài khoản.",
+  "health.messagingNext":
+    "Quản trị viên khắc phục việc này ở dòng của tài khoản trong mục Tài khoản nhắn tin.",
   "connectors.telegramNotPolled":
     "Margince chưa đọc tin nhắn của bot này từ {date}. Tin nhắn chờ ở Telegram cho đến khi Margince đọc lại. Liên hệ người vận hành hệ thống để kiểm tra tác vụ nền của Margince có đang chạy.",
   "connectors.telegramFirstPoll":
@@ -14666,7 +14716,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Kênh này đã thuộc về một deal hoặc dự án khác.",
   "channelLink.refused.recordAlreadyLinked": "Hồ sơ này đã có kênh.",
   "channelLink.refused.providerUnreachable":
-    "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
+    "Không kết nối được tới nhà cung cấp nhắn tin. Chưa có gì thay đổi, hãy thử lại.",
   "channelLink.refused.conversationAlreadyChosen":
     "Liên kết này đã theo dõi một cuộc trò chuyện. Để theo dõi cuộc trò chuyện khác, hãy hủy liên kết kênh rồi liên kết lại.",
   "channelLink.refused.conversationsUnsupported":

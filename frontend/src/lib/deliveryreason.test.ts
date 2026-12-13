@@ -104,6 +104,26 @@ describe("deliveryReasonSentence", () => {
     }
   });
 
+  it("names the messaging account, never a mailbox, when a chat reply fails", () => {
+    const codes = [
+      "no_mailbox",
+      "mailbox_cannot_send",
+      "shared_mailbox_gone",
+      "sender_inactive",
+      "retries_exhausted",
+    ];
+    for (const locale of ["en", "de", "vi"] as const) {
+      const t = translatorFor(locale);
+      for (const code of codes) {
+        const chat = deliveryReasonSentence(t, code, "zalo_oa");
+        expect(chat).not.toBe(deliveryReasonSentence(t, code));
+        expect(chat).not.toMatch(
+          { en: /mail/i, de: /Postfach|Mail/, vi: /hộp thư|thư/ }[locale],
+        );
+      }
+    }
+  });
+
   // A channel message reaches the same sentence, so Vietnamese says "message" as English does.
   it("calls an unconfirmed message a message, not an email, in Vietnamese", () => {
     const vi = translatorFor("vi");

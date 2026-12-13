@@ -4,6 +4,7 @@
 import type { ProviderRowTone } from "../../design-system/providerrow";
 import type { PluralTranslator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { errorClassKey } from "../../lib/connector-status";
 import { valueFor } from "../../lib/labelfor";
 import type { ZaloHealth } from "./connectors.businessapi";
 
@@ -214,6 +215,11 @@ export function businessAccountState(
   };
 }
 
+const TRANSIENT_ERROR_CLASSES: ReadonlySet<string> = new Set([
+  "rate_limited",
+  "unreachable",
+]);
+
 // Each sentence names a fix the row offers. A Telegram Business row's
 // credentials are the bot's, so its token problems point at the bot row.
 // Retry replays only work failed since capture last resumed. It is offered
@@ -227,7 +233,12 @@ function errorExplanation(
     return "connectors.tgbiz.botTokenRefused";
   if (!context.credentialsOnBot && account.lastErrorClass === "forbidden")
     return "connectors.business.permissionHelp";
+  if (!context.credentialsOnBot && account.lastErrorClass === "auth")
+    return "connectors.business.authError";
   if (paused) return "connectors.business.processingErrorPaused";
+  // A provider that limits or cannot be reached is retried by itself.
+  if (TRANSIENT_ERROR_CLASSES.has(account.lastErrorClass ?? ""))
+    return errorClassKey(account.lastErrorClass);
   return context.credentialsOnBot
     ? "connectors.tgbiz.processingError"
     : "connectors.business.processingError";

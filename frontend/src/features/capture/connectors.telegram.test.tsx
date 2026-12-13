@@ -603,6 +603,38 @@ describe("a stopped Telegram bot", () => {
     ).toBeNull();
   });
 
+  it("says a Dispact bot's token was refused, and how to replace it", async () => {
+    stubApi({
+      channels: [{ ...bot, provider: "dispact", status: "reauth_required" }],
+      me: botManager,
+    });
+    render(<DispactRows />);
+
+    const row = await screen.findByTestId("dispact-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.botTokenReason"]),
+    ).toBeVisible();
+    expect(
+      within(row).getByText(englishCopy["connectors.business.attention"]),
+    ).toBeVisible();
+  });
+
+  it("says a polling bot could not file what it received", async () => {
+    stubApi({ channels: [{ ...bot, failedEvents: true }], me: botManager });
+    render(<TelegramChannelPanel />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.telegramFailedEvents"]),
+    ).toBeVisible();
+    expect(
+      within(row).getByText(englishCopy["connectors.business.attention"]),
+    ).toBeVisible();
+    expect(
+      within(row).queryByText(englishCopy["connectors.statusConnected"]),
+    ).toBeNull();
+  });
+
   it("opens Check setup with the row's reason, then what Telegram said", async () => {
     const user = userEvent.setup();
     stubApi({

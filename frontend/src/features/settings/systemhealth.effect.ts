@@ -16,6 +16,12 @@ const effects: Readonly<Record<string, MessageKey>> = {
   capture_thread_uncertain: "health.effect.heldMail",
   capture_unread: "health.effect.unreadMail",
   capture_repair_unverified: "health.effect.captureRepair",
+  messaging_token_refused: "health.effect.messaging",
+  messaging_stopped: "health.effect.messaging",
+  messaging_deliveries_refused: "health.effect.messaging",
+  messaging_filing_failed: "health.effect.messaging",
+  messaging_awaiting_approval: "health.effect.messaging",
+  messaging_polling_stopped: "health.effect.messaging",
   intake_refused: "health.effect.intake",
   providers_blocked: "health.effect.providers",
   search_reindex: "health.effect.search",
@@ -54,6 +60,8 @@ export function findingNextStepKey(finding: Finding): MessageKey {
   if (finding.code === "zone_unresolved") return "health.zoneNext";
   if (finding.code === "footer_incomplete") return "health.footerNext";
   if (finding.responsible === "mailbox_owner") return "health.ownerHandoff";
+  if (finding.action.destination === "messaging_accounts")
+    return "health.messagingNext";
   if (finding.code === "queue_unverified") return "health.stoppedNext";
   return healthImpacts[finding.source] ?? "health.operatorHandoff";
 }

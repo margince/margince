@@ -78,6 +78,137 @@ func TestEveryReaderFacingProblemCodeHasClientCopy(t *testing.T) {
 	}
 }
 
+// Every code the Messaging accounts surface answers an admin with has catalog
+// copy too. Those handlers build httperr.DetailedError by hand, so the codes
+// are read from the literals in each file that declares a ChannelHandlers method.
+func TestEveryMessagingAccountsProblemCodeHasClientCopy(t *testing.T) {
+	t.Parallel()
+	copied := problemCodeCopy(t)
+	files := gatekit.Scope{
+		Roots:   []string{messagingHandlersDir},
+		Subject: func(_ string, file *ast.File) bool { return declaresMethodOn(file, messagingHandlersType) },
+	}.Files(t)
+	consts := gatekit.PackageStringConstants(t, filepath.FromSlash(messagingHandlersDir))
+	sent := map[string]string{}
+	for _, parsed := range files {
+		codes, faults := detailedErrorCodes(gatekit.SourceFileSet(), parsed.File, consts)
+		for _, fault := range faults {
+			t.Errorf("%s: %s", parsed.Path, fault)
+		}
+		for _, code := range codes {
+			sent[code] = parsed.Path
+		}
+	}
+	if len(sent) == 0 {
+		t.Fatalf("read no DetailedError codes from the %s methods: the walk has gone blind", messagingHandlersType)
+	}
+	for _, code := range sortedKeys(sent) {
+		if _, ok := copied[code]; !ok {
+			t.Errorf("%s answers code %q and %s maps no copy to it, so a German or Vietnamese admin gets "+
+				"no reason at all; add the entry and its en, de and vi messages", sent[code], code, problemCopyOwner)
+		}
+	}
+}
+
+const (
+	messagingHandlersDir  = "internal/modules/capture"
+	messagingHandlersType = "ChannelHandlers"
+)
+
+// declaresMethodOn reports whether file declares a method on the named type.
+func declaresMethodOn(file *ast.File, receiver string) bool {
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Recv == nil || len(fn.Recv.List) == 0 {
+			continue
+		}
+		typ := fn.Recv.List[0].Type
+		if star, isStar := typ.(*ast.StarExpr); isStar {
+			typ = star.X
+		}
+		if ident, isIdent := typ.(*ast.Ident); isIdent && ident.Name == receiver {
+			return true
+		}
+	}
+	return false
+}
+
+// detailedErrorCodes reads the Code field of each httperr.DetailedError literal
+// in file. A code passed in by a parameter makes its function a builder, whose
+// callers in file are read at that argument instead. A code it cannot fold to a
+// string is a fault, as it escapes the census.
+func detailedErrorCodes(fset *token.FileSet, file *ast.File, consts map[string]string) (codes, faults []string) {
+	qualifier, _ := gatekit.ImportedAs(file, httperrPath)
+	if qualifier == "" {
+		return nil, nil
+	}
+	read := func(value ast.Expr) {
+		code, readable := gatekit.StringExpr(value, consts, gatekit.FoldStrict)
+		if !readable {
+			faults = append(faults, fmt.Sprintf("line %d: the DetailedError code cannot be read; pass a literal or a package constant",
+				fset.Position(value.Pos()).Line))
+			return
+		}
+		codes = append(codes, code)
+	}
+	builders := map[string]int{}
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Body == nil {
+			continue
+		}
+		for _, value := range detailedErrorCodeValues(fn.Body, qualifier) {
+			if at, isParam := parameterIndex(fn, value); isParam {
+				builders[fn.Name.Name] = at
+				continue
+			}
+			read(value)
+		}
+	}
+	ast.Inspect(file, func(node ast.Node) bool {
+		call, ok := node.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		if name, isIdent := call.Fun.(*ast.Ident); isIdent {
+			if at, isBuilder := builders[name.Name]; isBuilder && at < len(call.Args) {
+				read(call.Args[at])
+			}
+		}
+		return true
+	})
+	return codes, faults
+}
+
+// detailedErrorCodeValues lists the Code values of the DetailedError literals in body.
+func detailedErrorCodeValues(body *ast.BlockStmt, qualifier string) []ast.Expr {
+	var values []ast.Expr
+	ast.Inspect(body, func(node ast.Node) bool {
+		lit, ok := node.(*ast.CompositeLit)
+		if !ok {
+			return true
+		}
+		selector, ok := lit.Type.(*ast.SelectorExpr)
+		if !ok || selector.Sel.Name != "DetailedError" {
+			return true
+		}
+		if pkg, isIdent := selector.X.(*ast.Ident); !isIdent || pkg.Name != qualifier {
+			return true
+		}
+		for _, element := range lit.Elts {
+			field, isField := element.(*ast.KeyValueExpr)
+			if !isField {
+				continue
+			}
+			if key, isKey := field.Key.(*ast.Ident); isKey && key.Name == "Code" {
+				values = append(values, field.Value)
+			}
+		}
+		return true
+	})
+	return values
+}
+
 // sentProblemCodes reads the code of every call to the builder in the module,
 // keyed by code, valued by one file that sends it.
 func sentProblemCodes(t *testing.T, builder codeBuilder) map[string]string {
@@ -205,8 +336,22 @@ func problemCodeCopy(t *testing.T) map[string]string {
 	if err != nil {
 		t.Fatalf("%s: %v", problemCopyOwner, err)
 	}
+	refusals := chatRefusalBlock.FindStringSubmatch(source)
+	if refusals == nil {
+		t.Fatalf("%s: no CHAT_CREDENTIAL_REFUSALS map in the shape this gate reads", problemCopyOwner)
+	}
+	for _, entry := range chatRefusalEntry.FindAllStringSubmatch(gatekit.TSWithoutComments(refusals[1]), -1) {
+		copied[entry[1]] = "connectors.business.refused." + entry[2]
+	}
 	return copied
 }
+
+// chatRefusalBlock is the body of the chat credential refusal map, whose
+// entries PROBLEM_CODE_COPY spreads in under connectors.business.refused.
+var (
+	chatRefusalBlock = regexp.MustCompile(`(?s)const CHAT_CREDENTIAL_REFUSALS: [^=]*= \{(.*?)\};`)
+	chatRefusalEntry = regexp.MustCompile(`([a-z_]+): "([A-Za-z]+)"`)
+)
 
 // parseProblemCodeCopy reads PROBLEM_CODE_COPY with comments removed, so a line
 // that only mentions an entry cannot stand in for one. Every tuple bracket must
