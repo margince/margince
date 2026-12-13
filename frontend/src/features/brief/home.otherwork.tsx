@@ -21,20 +21,11 @@ import { whenText } from "../../lib/worklistcopyreasons";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { usePutDown } from "../worklist/worklist.dispositions";
 import { useSectionView } from "./home.currency";
+import { kindWord } from "./home.kind";
+import { dueToday, earliest, rowKey } from "./home.otherdue";
 import { HomeRow } from "./home.row";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
-
-const KIND_WORD: Partial<Record<WorklistItem["source"], MessageKey>> = {
-  task: "home.kind.task",
-  approval: "home.kind.decision",
-  meeting: "home.kind.meeting",
-  meeting_outcome: "home.kind.meeting",
-  meeting_follow_up: "home.kind.meeting",
-};
-
-const kindOf = (item: WorklistItem): MessageKey =>
-  KIND_WORD[item.source] ?? "home.kind.other";
 
 /** Dismiss is the Worklist's "not mine": it leaves this list and no other. */
 const DISMISS = "not_mine";
@@ -120,7 +111,7 @@ function OtherRow({
       mark="other"
       title={title}
       onTitle={() => onOpen(item)}
-      context={t(kindOf(item))}
+      context={t(kindWord(item))}
       sentence={item.detail ?? item.why?.text}
       due={due}
       urgent={item.overdue}
@@ -156,17 +147,6 @@ function OtherRow({
 }
 
 /**
- * Items due today or earlier, or with no date at all, are rows: the server's
- * `due_group` decides, the same one that counts them. Anything else is later.
- */
-function dueToday(item: WorklistItem): boolean {
-  if (!item.due_at) return true;
-  return item.due_group === "overdue" || item.due_group === "today";
-}
-
-const rowKey = (item: WorklistItem) => `${item.source}:${item.id}`;
-
-/**
  * The rows, and with them those whose write is still out and which the read no
  * longer lists. A row whose write has not answered stays mounted, because the
  * receipt and the Undo belong to the press that is still waiting.
@@ -182,18 +162,6 @@ function withHeld(
       shown.splice(Math.min(Math.max(at, 0), shown.length), 0, item);
   }
   return shown;
-}
-
-/** The row that comes due first. */
-function earliest(items: readonly WorklistItem[]): WorklistItem | undefined {
-  let first: WorklistItem | undefined;
-  for (const item of items) {
-    if (!item.due_at) continue;
-    if (!first?.due_at || Date.parse(item.due_at) < Date.parse(first.due_at)) {
-      first = item;
-    }
-  }
-  return first;
 }
 
 /**

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Calendar, Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
@@ -15,6 +14,7 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useSectionView } from "./home.currency";
+import { DealAction } from "./home.dealaction";
 import {
   actionText,
   amountOf,
@@ -66,17 +66,6 @@ function DealBar({
   );
 }
 
-const ACTION_ICON = {
-  call: Phone,
-  email: Mail,
-  open_meeting_brief: Calendar,
-} as const;
-
-function ActionIcon({ kind }: Readonly<{ kind: string }>) {
-  const Icon = ACTION_ICON[kind as keyof typeof ACTION_ICON];
-  return Icon ? <Icon aria-hidden="true" /> : null;
-}
-
 function DealRow({
   row,
   fresh,
@@ -114,33 +103,13 @@ function DealRow({
       />
     );
   }
-  const label = actionText(row, t);
-  const action =
-    row.action && label ? (
-      row.action.kind === "open_task" && row.action.task_id ? (
-        <Button
-          variant="primary"
-          aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
-          onClick={() => {
-            onOpen(row.id);
-            if (row.action?.task_id) onOpenTask(row.action.task_id);
-          }}
-        >
-          <ActionIcon kind={row.action.kind} />
-          {label}
-        </Button>
-      ) : (
-        <AppLink
-          className="btn btn-primary"
-          href={dealHref(row)}
-          aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
-          onClick={() => onOpen(row.id)}
-        >
-          <ActionIcon kind={row.action.kind} />
-          {label}
-        </AppLink>
-      )
-    ) : undefined;
+  const action = (
+    <DealAction
+      row={row}
+      onOpen={() => onOpen(row.id)}
+      onOpenTask={onOpenTask}
+    />
+  );
   return (
     <HomeRow
       {...common}
