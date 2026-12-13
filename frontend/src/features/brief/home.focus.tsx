@@ -7,8 +7,9 @@ import { DealAction } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { type Translator, useLocale, useT } from "../../i18n";
 import {
+  actionText,
   amountOf,
   colleagueNotes,
   dueText,
@@ -18,11 +19,13 @@ import {
   stateWord,
   whenText,
 } from "../../lib/homedealrow";
+import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
+import { HomeOutcome } from "./home.outcome";
 import type { Commitment, QueueEntry } from "./home.queue";
 import { LeadAction } from "./homeleadaction";
 import {
@@ -131,6 +134,7 @@ function DealFocus({
         />
         {held && <p className="home-row-held">{held}</p>}
       </div>
+      {canRecordOutcome(deal, t) && <HomeOutcome key={deal.id} deal={deal} />}
     </>
   );
 }
@@ -176,6 +180,18 @@ function LeadFocus({
         <LeadAction row={lead} className="home-main" />
       </div>
     </>
+  );
+}
+
+/**
+ * The outcome panel is for a call the reader may make: a call action that is
+ * drawn, on a deal the reader owns or whose task is theirs.
+ */
+function canRecordOutcome(deal: HomeDealRow, t: Translator): boolean {
+  return (
+    deal.action?.kind === "call" &&
+    deal.reader_role !== "viewer" &&
+    actionText(deal, t) !== undefined
   );
 }
 

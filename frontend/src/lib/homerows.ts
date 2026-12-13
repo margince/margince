@@ -7,7 +7,12 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import type { components } from "../api/schema";
-import { type HomeDeals, homeDealsKeyFor } from "./homedeals";
+import {
+  type HomeDealRow,
+  type HomeDealState,
+  type HomeDeals,
+  homeDealsKeyFor,
+} from "./homedeals";
 import { sessionOptions } from "./session";
 
 type Worklist = components["schemas"]["Worklist"];
@@ -115,18 +120,18 @@ export function homeWithoutRows(
 }
 
 /**
- * Takes the rows out of the signed-in seat's cached Home read and returns the
- * call that reads Home again. Make it when the write answered, whether it
- * succeeded or not. A refused write so brings the rows back from the server.
+ * Changes the signed-in seat's cached Home read with `change` and returns the
+ * call that reads Home again. Make that call when the write answered, whether
+ * it succeeded or not. A refused write so brings the rows back from the server.
  *
  * Only that seat's read is written. Another seat's cached Home, left from a
  * session change in another tab, is not this reader's to edit. Only a query
  * found before the wait is written, and only while the cache still holds it.
  * A sign-out in between so leaves nothing behind.
  */
-export async function hideHomeRows(
+export async function patchHome(
   client: QueryClient,
-  rows: readonly HomeRow[],
+  change: (home: HomeDeals) => HomeDeals,
 ): Promise<() => void> {
   const seat = client.getQueryData<{ user?: { id?: string } }>(
     sessionOptions.queryKey,
@@ -139,13 +144,67 @@ export async function hideHomeRows(
   for (const query of found) {
     const data = query.state.data as HomeDeals | undefined;
     if (data && cache.get(query.queryHash) === query) {
-      client.setQueryData<HomeDeals>(
-        query.queryKey,
-        homeWithoutRows(rows, data),
-      );
+      client.setQueryData<HomeDeals>(query.queryKey, change(data));
     }
   }
   return () => {
     void client.invalidateQueries({ queryKey, exact: true });
+  };
+}
+
+/** Takes the rows out of the seat's cached Home read. See `patchHome`. */
+export function hideHomeRows(
+  client: QueryClient,
+  rows: readonly HomeRow[],
+): Promise<() => void> {
+  return patchHome(client, (home) => homeWithoutRows(rows, home));
+}
+
+// What a deal adds to the counts that name the day's work.
+function shareOf(deal: HomeDealRow) {
+  const today = deal.counts_for_today;
+  return {
+    needYou: today && (deal.state === "act_now" || deal.state === "review"),
+    suggested: today && deal.state === "suggested",
+  };
+}
+
+/**
+ * Home's read with one deal row replaced by the row a write answered. The row
+ * keeps its place in the order, because the answer carries none. The counts
+ * move by what the row stood for before and what it stands for now. A deal the
+ * read does not hold stays out until the next read brings it.
+ */
+export function homeWithDeal(home: HomeDeals, row: HomeDealRow): HomeDeals {
+  const old = home.deals.find((deal) => deal.id === row.id);
+  if (!old) return home;
+  const was = shareOf(old);
+  const now = shareOf(row);
+  const needYou = Number(now.needYou) - Number(was.needYou);
+  const suggested = Number(now.suggested) - Number(was.suggested);
+  const { by_state: states } = home.counts;
+  const moved = (state: HomeDealState) =>
+    Math.max(
+      0,
+      states[state] + Number(row.state === state) - Number(old.state === state),
+    );
+  return {
+    ...home,
+    deals: home.deals.map((deal) =>
+      deal.id === row.id ? { ...row, rank: old.rank } : deal,
+    ),
+    counts: {
+      ...home.counts,
+      deals_need_you: Math.max(0, home.counts.deals_need_you + needYou),
+      suggested: Math.max(0, home.counts.suggested + suggested),
+      work_through: Math.max(0, home.counts.work_through + needYou + suggested),
+      by_state: {
+        act_now: moved("act_now"),
+        suggested: moved("suggested"),
+        review: moved("review"),
+        scheduled: moved("scheduled"),
+        waiting: moved("waiting"),
+      },
+    },
   };
 }
