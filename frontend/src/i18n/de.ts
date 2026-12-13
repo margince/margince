@@ -27559,7 +27559,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.deals.noneInState": "Kein Deal in diesem Status.",
   "home.detail.next": "Als Nächstes",
   "home.detail.source": "Quelle",
-  "home.detail.colleagues": "Kollegen",
+  "home.detail.colleagues": "Team",
   "home.detail.madeBy": "So ist dieser Satz entstanden",
   "home.detail.madeByRule": "Nach einer festen Regel, {when}",
   "home.detail.madeByModel": "Von einem Modell, {when}",
