@@ -382,13 +382,16 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 	}
 }
 
-// GET /home/deals reads the whole day for its Other work, so its ceilings sit
-// above the worklist read's own: measured 118 statements and 97 round trips,
-// two above each. Lower them in the diff that removes statements
+// GET /home/deals reads the lanes the issue puts into Other work, still one
+// exchange per lane. Measured with no contact on any deal: 83
+// statements and 54 round trips, flat from 2 to 300 deals. The statements are
+// 25 for the deal rows, 58 for the lanes of Other work. A deal row with a named
+// contact adds the consent batch of nine statements in four exchanges. The
+// ceilings are two above the measure. Lower them in the diff that removes statements
 // or exchanges.
 const (
-	homeDealsStatementCeiling = 120
-	homeDealsRoundTripCeiling = 99
+	homeDealsStatementCeiling = 85
+	homeDealsRoundTripCeiling = 56
 )
 
 // The statements of GET /home/deals grow by at most one per 200 deals, however
@@ -403,14 +406,19 @@ func TestHomeDealsStatementsDoNotGrowWithTheDeals(t *testing.T) {
 		_, err := service.HomeDeals(ctx)
 		return err
 	}
-	if err := read(reader); err != nil {
-		t.Fatal(err)
-	}
 	seeded := 0
-	measure := func(total int) (int64, int64) {
+	seed := func(total int) {
 		for ; seeded < total; seeded++ {
 			e.SeedDeal(t, fmt.Sprintf("Deal %d", seeded), pipeline, stage, &e.Rep1)
 		}
+	}
+	// Warm: the first read with deals prepares the statements a read with none skips.
+	seed(2)
+	if err := read(reader); err != nil {
+		t.Fatal(err)
+	}
+	measure := func(total int) (int64, int64) {
+		seed(total)
 		beforeTrips := trips.Load()
 		_, seen := meterRead(reader, t, read)
 		return seen.Statements, trips.Load() - beforeTrips
