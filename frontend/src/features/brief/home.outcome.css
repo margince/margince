@@ -58,13 +58,15 @@
   align-self: flex-start;
 }
 
-/* A thumb presses the list's toggle through an invisible 44px layer. */
+/* A thumb presses the toggle, Undo and the email link through an invisible 44px layer. */
 @media (pointer: coarse) {
-  .home-outcome-more {
+  .home-outcome-more,
+  .home-outcome-tap {
     position: relative;
   }
 
-  .home-outcome-more::before {
+  .home-outcome-more::before,
+  .home-outcome-tap::before {
     content: "";
     position: absolute;
     inset-inline: 0;

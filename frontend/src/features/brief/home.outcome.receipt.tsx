@@ -11,15 +11,10 @@ import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { dealHref, whenText } from "../../lib/homedealrow";
 import { labelFor } from "../../lib/labelfor";
-import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
+import { useUndoCallOutcome } from "./home.outcome.hooks";
 import { OUTCOME_WORD } from "./home.outcome.words";
-import { useUndoCallOutcome } from "./home.outcome.write";
-import {
-  forgetOutcome,
-  type LoggedOutcome,
-  useLoggedOutcomes,
-} from "./home.outcomelog";
+import { type LoggedOutcome, useLoggedOutcomes } from "./home.outcomelog";
 
 /** The proposal to close a deal as lost, which nothing writes until it is confirmed. */
 export function CloseAsk({
@@ -103,8 +98,6 @@ export function OutcomeReceipt({
 }: Readonly<{ entry: LoggedOutcome; full?: boolean }>) {
   const t = useT();
   const toast = useToast();
-  const seat = useViewerId();
-  const zone = useViewerZone();
   const undo = useUndoCallOutcome();
   const outcome = t(labelFor(OUTCOME_WORD, entry.outcome));
   const name = entry.deal_name;
@@ -116,11 +109,11 @@ export function OutcomeReceipt({
       </p>
       <Button
         variant="link"
+        className="home-outcome-tap"
         pending={undo.isPending}
         aria-label={t("home.outcome.undoFor", { outcome, name })}
         onClick={() =>
           undo.mutate(entry.call_id, {
-            onSuccess: () => forgetOutcome(seat, zone, entry.call_id),
             onError: () =>
               toast.show(t("home.outcome.undoFailed"), { tone: "danger" }),
           })
@@ -163,7 +156,10 @@ function Extras({ entry }: Readonly<{ entry: LoggedOutcome }>) {
         <>
           {" "}
           {t("home.outcome.proposeEmail")}{" "}
-          <AppLink href={dealHref({ id: entry.deal_id })}>
+          <AppLink
+            className="home-outcome-tap"
+            href={dealHref({ id: entry.deal_id })}
+          >
             {t("home.outcome.writeEmail")}
           </AppLink>
         </>

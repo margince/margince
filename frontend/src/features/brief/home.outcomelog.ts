@@ -5,20 +5,12 @@
 // server keeps the undo receipt on the call. This browser keeps only the call's
 // id and the words that name it in the list.
 
-import { useSyncExternalStore } from "react";
 import { calendarDay } from "../../format/calendarday";
+import { seatStore } from "../../lib/seatstore";
 import { useViewerId } from "../../lib/session";
-import {
-  readStored,
-  readStoredJson,
-  STORAGE_KEYS,
-  watchStored,
-  writeStored,
-} from "../../lib/storage";
+import { STORAGE_KEYS } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { CallOutcome } from "./home.outcome.write";
-
-const KEY = STORAGE_KEYS.homeCallOutcomes;
 
 /** One recorded outcome, as the list names it. */
 export type LoggedOutcome = Readonly<{
@@ -37,8 +29,7 @@ export type LoggedOutcome = Readonly<{
 
 type Kept = Readonly<{ seat: string; entries: readonly LoggedOutcome[] }>;
 
-const watch = (changed: () => void) => watchStored(KEY, changed);
-const snapshot = () => readStored(KEY);
+const store = seatStore(STORAGE_KEYS.homeCallOutcomes, parseKept);
 
 function isEntry(value: unknown): value is LoggedOutcome {
   if (typeof value !== "object" || value === null) return false;
@@ -65,8 +56,8 @@ export function loggedToday(
   zone: string,
   now: number,
 ): readonly LoggedOutcome[] {
-  const kept = readStoredJson(KEY, parseKept);
-  if (!kept || seat === undefined || kept.seat !== seat) return [];
+  const kept = store.read(seat);
+  if (!kept) return [];
   const today = calendarDay(new Date(now), zone);
   return kept.entries
     .filter((entry) => calendarDay(new Date(entry.at), zone) === today)
@@ -74,7 +65,7 @@ export function loggedToday(
 }
 
 function keep(seat: string, entries: readonly LoggedOutcome[]) {
-  writeStored(KEY, JSON.stringify({ seat, entries }));
+  store.write(seat, { entries });
 }
 
 /** Adds an outcome to the seat's day. A list kept for another seat is replaced. */
@@ -106,6 +97,7 @@ export function forgetOutcome(
 export function useLoggedOutcomes(): readonly LoggedOutcome[] {
   const seat = useViewerId();
   const zone = useViewerZone();
-  const raw = useSyncExternalStore(watch, snapshot, snapshot);
-  return raw === null ? [] : loggedToday(seat, zone, Date.now());
+  // Reading the store subscribes this render to every write of the list.
+  const kept = store.useValue();
+  return kept ? loggedToday(seat, zone, Date.now()) : [];
 }

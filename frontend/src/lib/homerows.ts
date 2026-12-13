@@ -170,6 +170,46 @@ function shareOf(deal: HomeDealRow) {
 }
 
 /**
+ * Home's read without a deal that left the day, such as one closed as lost.
+ * The counts and the header lose what it stood for. A deal the read does not
+ * hold leaves it as it was.
+ */
+export function homeWithoutDeal(home: HomeDeals, id: string): HomeDeals {
+  const old = home.deals.find((deal) => deal.id === id);
+  if (!old) return home;
+  const share = shareOf(old);
+  const needYou = Number(share.needYou);
+  const suggested = Number(share.suggested);
+  const { header, counts } = home;
+  const priced = old.amount && old.amount.currency === header.currency;
+  return {
+    ...home,
+    deals: home.deals.filter((deal) => deal.id !== id),
+    header: {
+      ...header,
+      open_deals: Math.max(0, header.open_deals - 1),
+      amount_total_minor: priced
+        ? Math.max(
+            0,
+            header.amount_total_minor - (old.amount?.amount_minor ?? 0),
+          )
+        : header.amount_total_minor,
+    },
+    counts: {
+      ...counts,
+      open_deals: Math.max(0, counts.open_deals - 1),
+      deals_need_you: Math.max(0, counts.deals_need_you - needYou),
+      suggested: Math.max(0, counts.suggested - suggested),
+      work_through: Math.max(0, counts.work_through - needYou - suggested),
+      by_state: {
+        ...counts.by_state,
+        [old.state]: Math.max(0, valueFor(counts.by_state, old.state, 0) - 1),
+      },
+    },
+  };
+}
+
+/**
  * Home's read with one deal row replaced by the row a write answered. The row
  * keeps its place in the order, because the answer carries none. The counts
  * move by what the row stood for before and what it stands for now. A deal the

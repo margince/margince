@@ -107,7 +107,7 @@ function DealFocus({
         )}
       </div>
       <div className="home-focus-title">
-        <Heading size="large" as="h2">
+        <Heading size="large" as="h2" tabIndex={-1}>
           {deal.name}
         </Heading>
         {amount?.kind === "amount" && (

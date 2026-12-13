@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { homeWithDeal } from "../../lib/homerows";
+import { homeWithDeal, homeWithoutDeal } from "../../lib/homerows";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { agreedMoment, buyerWindowOf } from "./home.outcome.write";
 
@@ -36,6 +36,25 @@ describe("homeWithDeal", () => {
   it("leaves a deal the read does not hold to the next read", () => {
     const home = homeDeals([dealRow("a", "act_now")]);
     expect(homeWithDeal(home, dealRow("z", "waiting"))).toBe(home);
+  });
+});
+
+describe("homeWithoutDeal", () => {
+  it("drops the deal and what it counted for", () => {
+    const home = homeDeals([
+      dealRow("a", "act_now", { rank: 1 }),
+      dealRow("b", "act_now", { rank: 2 }),
+    ]);
+    const next = homeWithoutDeal(home, "a");
+    expect(next.deals.map((deal) => deal.id)).toEqual(["b"]);
+    expect(next.counts).toMatchObject({
+      open_deals: 1,
+      deals_need_you: 1,
+      work_through: 1,
+      by_state: { act_now: 1 },
+    });
+    expect(next.header.open_deals).toBe(1);
+    expect(homeWithoutDeal(home, "z")).toBe(home);
   });
 });
 

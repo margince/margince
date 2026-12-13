@@ -1,30 +1,28 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../design-system/atoms";
+import { useFocusHandoff } from "../../design-system/focushandoff";
 import { Heading } from "../../design-system/heading";
 import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { labelFor } from "../../lib/labelfor";
-import { useViewerId } from "../../lib/session";
-import { useViewerZone } from "../../lib/viewerzone";
 import { type FormKind, OutcomeForm } from "./home.outcome.forms";
+import { useRecordCallOutcome } from "./home.outcome.hooks";
 import { CloseAsk } from "./home.outcome.receipt";
 import { OUTCOME_WORD } from "./home.outcome.words";
 import {
   buyerWindowOf,
   type CallOutcome,
-  type CallOutcomeResult,
   type OutcomeEntry,
-  useRecordCallOutcome,
 } from "./home.outcome.write";
-import { rememberOutcome } from "./home.outcomelog";
 import "./home.outcome.css";
 
 type View = "list" | "reached" | FormKind;
 type Proposal = Readonly<{ entry: OutcomeEntry; reason: string }>;
+type Opener = Readonly<{ view: View; outcome: string }>;
 
 /**
  * How the call ended, for a deal whose action is a call. A call nobody
@@ -33,27 +31,35 @@ type Proposal = Readonly<{ entry: OutcomeEntry; reason: string }>;
  */
 export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
   const t = useT();
-  const zone = useViewerZone();
-  const seat = useViewerId();
   const title = useId();
+  const root = useRef<HTMLElement>(null);
   const record = useRecordCallOutcome();
   const [view, setView] = useState<View>("list");
   const [proposal, setProposal] = useState<Proposal | null>(null);
+  const focus = useOutcomeFocus(root, view);
   const send = (entry: OutcomeEntry) =>
-    record.mutate(entry, {
-      onSuccess: (answer) => {
-        if (answer.status === "confirmation_needed") {
-          const reason = answer.close_proposal?.reason ?? entry.text ?? "";
-          setProposal({ entry, reason });
-          return;
-        }
-        keepReceipt(seat, zone, deal, entry, answer);
-        setProposal(null);
-        setView("list");
+    !record.isPending &&
+    record.mutate(
+      { entry, dealName: deal.name },
+      {
+        onSuccess: (answer) => {
+          if (answer.status === "confirmation_needed") {
+            const reason = answer.close_proposal?.reason ?? entry.text ?? "";
+            setProposal({ entry, reason });
+            return;
+          }
+          setProposal(null);
+          setView("list");
+          focus.after("no_answer");
+        },
       },
-    });
+    );
+  const go = (next: View, opener: string) => {
+    setView(next);
+    focus.moved(next, view, opener);
+  };
   return (
-    <section className="home-outcome" aria-labelledby={title}>
+    <section ref={root} className="home-outcome" aria-labelledby={title}>
       <Heading size="small" as="h3" id={title} className="home-outcome-title">
         {t("home.outcome.title")}
       </Heading>
@@ -69,9 +75,11 @@ export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
       ) : view === "list" || view === "reached" ? (
         <OutcomeButtons
           reached={view === "reached"}
-          busy={record.isPending ? (record.variables?.outcome ?? true) : false}
+          busy={
+            record.isPending ? (record.variables?.entry.outcome ?? true) : false
+          }
           failed={record.error}
-          onView={setView}
+          onView={go}
           onUnreached={(outcome) =>
             send({
               dealId: deal.id,
@@ -91,12 +99,54 @@ export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
           onSend={send}
           onCancel={() => {
             record.reset();
-            setView("list");
+            focus.leaveForm(setView);
           }}
         />
       )}
     </section>
   );
+}
+
+/**
+ * Where focus goes. Inside the panel, a button that goes away hands focus to
+ * the button that replaces it, and leaving a form returns it to the button that
+ * opened the form. When the panel itself goes, because the deal left the queue,
+ * focus lands on the heading of the item now shown.
+ */
+function useOutcomeFocus(
+  root: React.RefObject<HTMLElement | null>,
+  view: View,
+) {
+  const wanted = useRef<string | null>(null);
+  const opener = useRef<Opener | null>(null);
+  const heading = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    heading.current =
+      root.current
+        ?.closest(".home-focus-body")
+        ?.querySelector<HTMLElement>(".home-focus-title h2") ?? null;
+    if (wanted.current === null || (view !== "list" && view !== "reached"))
+      return;
+    root.current
+      ?.querySelector<HTMLElement>(`[data-outcome="${wanted.current}"]`)
+      ?.focus();
+    wanted.current = null;
+  });
+  useFocusHandoff(root, () => heading.current);
+  return {
+    after: (outcome: string) => {
+      wanted.current = outcome;
+    },
+    moved: (next: View, from: View, button: string) => {
+      if (next === "reached") wanted.current = "back";
+      else if (next === "list") wanted.current = button;
+      else opener.current = { view: from, outcome: button };
+    },
+    leaveForm: (setView: (view: View) => void) => {
+      wanted.current = opener.current?.outcome ?? "no_answer";
+      setView(opener.current?.view ?? "list");
+    },
+  };
 }
 
 const REACHED_OUTCOMES = [
@@ -116,12 +166,17 @@ function OutcomeButtons({
   reached: boolean;
   busy: CallOutcome | boolean;
   failed: unknown;
-  onView: (view: View) => void;
+  onView: (view: View, opener: string) => void;
   onUnreached: (outcome: "no_answer" | "voicemail") => void;
 }>) {
   const t = useT();
   const open = (view: View, outcome: CallOutcome) => (
-    <Button key={outcome} variant="ghost" onClick={() => onView(view)}>
+    <Button
+      key={outcome}
+      variant="ghost"
+      data-outcome={outcome}
+      onClick={() => onView(view, outcome)}
+    >
       {t(labelFor(OUTCOME_WORD, outcome))}
     </Button>
   );
@@ -129,8 +184,8 @@ function OutcomeButtons({
     <Button
       key={outcome}
       variant="ghost"
+      data-outcome={outcome}
       pending={busy === outcome}
-      disabled={busy !== false}
       onClick={() => onUnreached(outcome)}
     >
       {t(labelFor(OUTCOME_WORD, outcome))}
@@ -140,7 +195,11 @@ function OutcomeButtons({
     <div className="home-outcome-group">
       {reached ? (
         <>
-          <Button variant="ghost" onClick={() => onView("list")}>
+          <Button
+            variant="ghost"
+            data-outcome="back"
+            onClick={() => onView("list", "reached")}
+          >
             {t("home.outcome.back")}
           </Button>
           {REACHED_OUTCOMES.map((outcome) => open(outcome, outcome))}
@@ -151,7 +210,11 @@ function OutcomeButtons({
           {unreached("voicemail")}
           {open("call_back_later", "call_back_later")}
           {open("wrong_contact", "wrong_contact")}
-          <Button variant="ghost" onClick={() => onView("reached")}>
+          <Button
+            variant="ghost"
+            data-outcome="reached"
+            onClick={() => onView("reached", "reached")}
+          >
             {t("home.outcome.reached")}
           </Button>
         </>
@@ -161,32 +224,4 @@ function OutcomeButtons({
       ) : null}
     </div>
   );
-}
-
-function keepReceipt(
-  seat: string | undefined,
-  zone: string,
-  deal: HomeDealRow,
-  entry: OutcomeEntry,
-  answer: CallOutcomeResult,
-) {
-  if (!answer.receipt) return;
-  const unreached =
-    entry.outcome === "no_answer" || entry.outcome === "voicemail";
-  rememberOutcome(seat, zone, {
-    call_id: answer.receipt.call_id,
-    deal_id: deal.id,
-    deal_name: deal.name,
-    outcome: entry.outcome,
-    at: new Date().toISOString(),
-    ...(unreached
-      ? {
-          attempts: answer.attempts,
-          next_at: answer.next_attempt_at ?? undefined,
-          next_has_time: answer.next_attempt_has_time,
-          propose_email: answer.propose_email,
-          window_missed: answer.window_cannot_be_met,
-        }
-      : {}),
-  });
 }
