@@ -126,8 +126,8 @@ export const OpenLinks: Story = {
 export const NoOpenLinks: Story = {
   beforeEach: () => installFetchStub(routes(() => jsonResponse({ data: [] }))),
   play: async ({ canvasElement }) => {
-    await openDrawer(canvasElement);
     // state: the empty answer takes the loading placeholder away
+    await openDrawer(canvasElement);
     await waitFor(() =>
       expect(screen.getByRole("dialog").querySelector(".skeleton")).toBeNull(),
     );
