@@ -5,6 +5,7 @@ package compose
 
 import (
 	"fmt"
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"strings"
 	"testing"
 	"time"
@@ -92,7 +93,7 @@ func TestActNowAndReviewAreSeparatedFromTheSuggestionAndTheRestIsCounted(t *test
 func submitted(rows ...crmcontracts.HomeDealRow) *briefs.SubmittedMail {
 	last := &briefs.SubmittedMail{At: morningNow.Add(-24 * time.Hour), Decisions: map[string]string{}}
 	for _, row := range rows {
-		last.Decisions[row.Id.String()] = homeAdviceFingerprint(row)
+		last.Decisions[row.Id.String()] = dealstatus.AdviceDecision(row)
 	}
 	return last
 }

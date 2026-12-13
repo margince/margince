@@ -77,11 +77,14 @@ type homeFacts struct {
 	contacts map[ids.UUID]contacts.HomeContact
 	guards   map[ids.UUID]consent.ChannelGuards
 	touches  map[ids.UUID]crmcontracts.Activity
-	users    map[ids.UUID]string
-	brief    *time.Time
-	// priorBrief is the brief before the newest one. Advice older than it is
-	// unchanged since the last brief the reader read.
-	priorBrief *time.Time
+	// lastExchange is when the newest call, mail or meeting happened on each
+	// deal, by anyone and in either direction. Nil when that read failed.
+	lastExchange map[ids.UUID]time.Time
+	users        map[ids.UUID]string
+	brief        *time.Time
+	// sent is the last morning email the relay accepted, with the advice it
+	// named for each deal. Nil when there was none.
+	sent *briefs.SubmittedMail
 	// marks are the reader's set-asides by deal, which hold a "Not right".
 	marks   map[ids.UUID]dealstatus.SetAsideMark
 	partial bool
@@ -224,7 +227,9 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 	}
 	if !lean {
 		part("brief", func() (err error) {
-			f.brief, f.priorBrief, err = briefs.LastTwoGeneratedAtTx(ctx, tx, f.reader)
+			var read briefs.HomeBrief
+			read, err = briefs.HomeBriefTx(ctx, tx, f.reader, f.now)
+			f.brief, f.sent = read.GeneratedAt, read.Sent
 			return err
 		})
 		part("mail_coverage", func() error {
@@ -253,7 +258,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 	})
 	if !lean {
 		part("colleague_contact", func() (err error) {
-			f.touches, err = h.colleagueTouches(ctx, tx, dealIDs, f.now, f.reader)
+			f.touches, f.lastExchange, err = h.colleagueTouches(ctx, tx, dealIDs, f.now, f.reader)
 			return err
 		})
 	}
@@ -275,7 +280,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 // among the reader's three newest interactions on it.
 func (h homeDealSource) colleagueTouches(
 	ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time, reader ids.UUID,
-) (map[ids.UUID]crmcontracts.Activity, error) {
+) (map[ids.UUID]crmcontracts.Activity, map[ids.UUID]time.Time, error) {
 	limit := 3
 	lists, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
 		Kinds: []string{
@@ -284,10 +289,16 @@ func (h homeDealSource) colleagueTouches(
 		InteractionsAsOf: &now, Limit: &limit, FactsAndCreatorsOnly: true,
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	out := map[ids.UUID]crmcontracts.Activity{}
+	newest := map[ids.UUID]time.Time{}
 	for id, list := range lists {
+		for _, a := range list.Activities {
+			if a.OccurredAt.After(newest[id]) {
+				newest[id] = a.OccurredAt
+			}
+		}
 		for _, a := range list.Activities {
 			if by, ok := homeColleagueBy(a, reader); ok && by != reader {
 				out[id] = a
@@ -295,7 +306,7 @@ func (h homeDealSource) colleagueTouches(
 			}
 		}
 	}
-	return out, nil
+	return out, newest, nil
 }
 
 // CurrentTaskTx is the task Home's row of the deal cites now. That is the task

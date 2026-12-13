@@ -14,7 +14,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/cldrzone"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 )
@@ -48,42 +47,25 @@ func homeSoftSignal(shown dealstatus.Shown, read dealstatus.StoredRead) *crmcont
 	return nil
 }
 
-// homeUnchanged says the advice rests on a passage that was already there at
-// the brief before the newest one. A row that is new since the brief is not.
-func homeUnchanged(f homeFacts, shown dealstatus.Shown, isNew bool) bool {
-	if isNew || f.priorBrief == nil || shown.EventAt == nil {
+// homeUnchanged says the last morning email the relay accepted carried this
+// very decision for the deal. A deal that email did not name has no record and
+// is not unchanged. A row that is new since the brief is not either.
+func homeUnchanged(f homeFacts, row crmcontracts.HomeDealRow) bool {
+	if row.NewSinceBrief || f.sent == nil || !dealstatus.GivesAdvice(row.State) {
 		return false
 	}
-	switch shown.State {
-	case dealstatus.StateActNow, dealstatus.StateSuggested, dealstatus.StateReview:
-		return !shown.EventAt.After(*f.priorBrief)
-	}
-	return false
-}
-
-// homeAdvice puts the advice's name on the row of the deal's owner, and the
-// reader's "Not right" while it holds. A deal that is held back has no action.
-func homeAdvice(f homeFacts, d deals.HomeDeal, row *crmcontracts.HomeDealRow, owner bool) {
-	raw, read, _ := homeStanding(f, d.ID)
-	rec := homeRecommendation(raw, read)
-	if owner && rec != "" {
-		row.RecommendationId = &rec
-	}
-	if mark, held := homeNotRight(f, d.ID, raw, read); held {
-		row.NotRight = &crmcontracts.HomeDealNotRight{
-			Reason: crmcontracts.HomeDealNotRightReason(mark.Reason), RecommendationId: mark.Fingerprint,
-		}
-	}
+	recorded, named := f.sent.Decisions[row.Id.String()]
+	return named && recorded == dealstatus.AdviceDecision(row)
 }
 
 // homeContactZone is the contact's time zone, or nil when the record names no
 // country whose zones share one offset all year. Germany gives Berlin and the
 // United States gives none. A free-text country is not read as a code.
-func homeContactZone(country string) *string {
+func homeContactZone(country string, now time.Time) *string {
 	if len(country) != 2 {
 		return nil
 	}
-	zone, single, err := cldrzone.CountryClockZone(country, time.Now())
+	zone, single, err := cldrzone.CountryClockZone(country, now)
 	if err != nil || !single {
 		return nil
 	}

@@ -10,6 +10,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/briefs"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -92,25 +93,46 @@ func TestAPlainSetAsideWithNoReasonHoldsNothing(t *testing.T) {
 	}
 }
 
-func TestAdviceOlderThanTheBriefBeforeTheNewestIsUnchanged(t *testing.T) {
+func sentWith(deal ids.UUID, decision string) *briefs.SubmittedMail {
+	return &briefs.SubmittedMail{At: signalsNow.Add(-26 * time.Hour), Decisions: map[string]string{openapi_types.UUID(deal).String(): decision}}
+}
+
+func TestAdviceTheLastMailNamedAsItIsNowIsUnchanged(t *testing.T) {
 	t.Parallel()
 	deal := ids.UUID{1}
 	f := signalsFacts(deal, actNowOnRequest(t, ids.UUID{2}, signalsNow.Add(-72*time.Hour)))
-	newest, prior := signalsNow.Add(-2*time.Hour), signalsNow.Add(-26*time.Hour)
-	f.brief, f.priorBrief = &newest, &prior
 	row := homeRowOf(f, f.deals[0])
-	if row.UnchangedSinceBrief == nil || !*row.UnchangedSinceBrief || row.NewSinceBrief {
-		t.Errorf("a passage older than the last brief is unchanged: %+v", row)
+	f.sent = sentWith(deal, dealstatus.AdviceDecision(row))
+	if row := homeRowOf(f, f.deals[0]); row.UnchangedSinceBrief == nil || !*row.UnchangedSinceBrief {
+		t.Errorf("the mail carried this very decision, so it is unchanged: %+v", row)
 	}
-	fresh := signalsFacts(deal, actNowOnRequest(t, ids.UUID{2}, signalsNow.Add(-time.Hour)))
-	fresh.brief, fresh.priorBrief = &newest, &prior
-	if row := homeRowOf(fresh, fresh.deals[0]); *row.UnchangedSinceBrief {
-		t.Errorf("a passage newer than the last brief is not unchanged: %+v", row)
+}
+
+func TestADealTheLastMailDidNotNameIsNotUnchanged(t *testing.T) {
+	t.Parallel()
+	deal := ids.UUID{1}
+	f := signalsFacts(deal, actNowOnRequest(t, ids.UUID{2}, signalsNow.Add(-72*time.Hour)))
+	f.sent = sentWith(ids.UUID{9}, "0123456789abcdef")
+	if row := homeRowOf(f, f.deals[0]); *row.UnchangedSinceBrief {
+		t.Errorf("a deal absent from the last mail cannot be unchanged: %+v", row)
 	}
-	first := signalsFacts(deal, actNowOnRequest(t, ids.UUID{2}, signalsNow.Add(-72*time.Hour)))
-	first.brief = &newest
-	if row := homeRowOf(first, first.deals[0]); *row.UnchangedSinceBrief {
-		t.Errorf("with no earlier brief nothing can be unchanged since it: %+v", row)
+	f.sent = nil
+	if row := homeRowOf(f, f.deals[0]); *row.UnchangedSinceBrief {
+		t.Errorf("with no mail before, nothing is unchanged: %+v", row)
+	}
+}
+
+func TestAChangedActionWithTheSameSourceTimeIsNotUnchanged(t *testing.T) {
+	t.Parallel()
+	deal := ids.UUID{1}
+	f := signalsFacts(deal, actNowOnRequest(t, ids.UUID{2}, signalsNow.Add(-72*time.Hour)))
+	row := homeRowOf(f, f.deals[0])
+	earlier := row
+	earlier.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}
+	earlier.RecommendationId = nil
+	f.sent = sentWith(deal, dealstatus.AdviceDecision(earlier))
+	if now := homeRowOf(f, f.deals[0]); *now.UnchangedSinceBrief {
+		t.Errorf("the mail named another action for the same passage, so this is not unchanged: %+v", now)
 	}
 }
 
@@ -134,7 +156,7 @@ func TestASofterSignalIsNamedWithItsMessageAndSetsNoDate(t *testing.T) {
 func TestAContactInOneZoneCountryHasAZoneAndOtherCountriesHaveNone(t *testing.T) {
 	t.Parallel()
 	for country, want := range map[string]string{"AT": "Europe/Vienna", "DE": "Europe/Berlin", "vn": "Asia/Ho_Chi_Minh", "US": "", "Germany": "", "": ""} {
-		got := homeContactZone(country)
+		got := homeContactZone(country, signalsNow)
 		switch {
 		case want == "" && got != nil:
 			t.Errorf("%q has the zone %s, want none", country, *got)
@@ -144,53 +166,85 @@ func TestAContactInOneZoneCountryHasAZoneAndOtherCountriesHaveNone(t *testing.T)
 	}
 }
 
-func workNextRow(state crmcontracts.HomeDealRowState, quietDays int) crmcontracts.HomeDealRow {
-	at := signalsNow.Add(-time.Duration(quietDays) * 24 * time.Hour)
+func workNextRow(state crmcontracts.HomeDealRowState) crmcontracts.HomeDealRow {
 	return crmcontracts.HomeDealRow{
 		State: state, ReaderRole: crmcontracts.HomeDealRowReaderRoleDealOwner, CountsForToday: true,
-		Source: crmcontracts.HomeDealSource{At: &at},
+	}
+}
+
+// workNextAgo is when the deal's newest exchange happened, that many days back.
+func workNextAgo(days int) time.Time { return signalsNow.Add(-time.Duration(days) * 24 * time.Hour) }
+
+func TestADealContactedYesterdayIsNotProposedWhateverItsSourceSays(t *testing.T) {
+	t.Parallel()
+	old := workNextAgo(30)
+	row := workNextRow(crmcontracts.HomeDealRowStateWaiting)
+	row.Source.At = &old
+	if workNextEligible(row, workNextAgo(1), signalsNow) {
+		t.Error("the reader wrote to the buyer yesterday, so the deal is not quiet")
+	}
+	if !workNextEligible(row, time.Time{}, signalsNow) {
+		t.Error("a deal with no exchange at all is quiet")
+	}
+}
+
+func TestABriefFromBeforeThePreviousWorkingDayGivesNoReasons(t *testing.T) {
+	t.Parallel()
+	monday := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
+	for name, tc := range map[string]struct {
+		made time.Time
+		want bool
+	}{
+		"this morning":           {monday.Add(-3 * time.Hour), true},
+		"on the Friday before":   {time.Date(2026, 12, 11, 6, 0, 0, 0, time.UTC), true},
+		"on the Thursday before": {time.Date(2026, 12, 10, 6, 0, 0, 0, time.UTC), false},
+		"never made":             {time.Time{}, false},
+	} {
+		if got := workNextBriefFresh(tc.made, monday, time.UTC); got != tc.want {
+			t.Errorf("a brief made %s is fresh = %t, want %t", name, got, tc.want)
+		}
 	}
 }
 
 func TestOnlyAQuietOwnDealOfTheRightStateIsProposedToWorkNext(t *testing.T) {
 	t.Parallel()
-	if !workNextEligible(workNextRow(crmcontracts.HomeDealRowStateWaiting, 10), signalsNow) {
+	if !workNextEligible(workNextRow(crmcontracts.HomeDealRowStateWaiting), workNextAgo(10), signalsNow) {
 		t.Error("a deal quiet for ten days is proposed")
 	}
-	if workNextEligible(workNextRow(crmcontracts.HomeDealRowStateWaiting, 2), signalsNow) {
+	if workNextEligible(workNextRow(crmcontracts.HomeDealRowStateWaiting), workNextAgo(2), signalsNow) {
 		t.Error("a deal the buyer was written to two days ago waits for the buyer")
 	}
-	if workNextEligible(workNextRow(crmcontracts.HomeDealRowStateSuggested, 10), signalsNow) {
+	if workNextEligible(workNextRow(crmcontracts.HomeDealRowStateSuggested), workNextAgo(10), signalsNow) {
 		t.Error("a Suggested deal is a full row, never a proposal")
 	}
-	planned := workNextRow(crmcontracts.HomeDealRowStateScheduled, 10)
+	planned := workNextRow(crmcontracts.HomeDealRowStateScheduled)
 	planned.Due = &crmcontracts.HomeDealDue{At: signalsNow.Add(5 * time.Hour)}
-	if workNextEligible(planned, signalsNow) {
+	if workNextEligible(planned, workNextAgo(10), signalsNow) {
 		t.Error("a deal already planned for today is not proposed")
 	}
-	refused := workNextRow(crmcontracts.HomeDealRowStateWaiting, 10)
+	refused := workNextRow(crmcontracts.HomeDealRowStateWaiting)
 	refused.NotRight = &crmcontracts.HomeDealNotRight{}
-	if workNextEligible(refused, signalsNow) {
+	if workNextEligible(refused, workNextAgo(10), signalsNow) {
 		t.Error("a deal the seller refused is not proposed")
 	}
-	colleague := workNextRow(crmcontracts.HomeDealRowStateWaiting, 10)
+	colleague := workNextRow(crmcontracts.HomeDealRowStateWaiting)
 	colleague.ReaderRole = crmcontracts.HomeDealRowReaderRoleAccountOwner
-	if workNextEligible(colleague, signalsNow) {
+	if workNextEligible(colleague, workNextAgo(10), signalsNow) {
 		t.Error("a deal a colleague owns is not the reader's to work")
 	}
 }
 
 func TestAnyBuyerSignalThatCountsEmptiesTheWorkNextList(t *testing.T) {
 	t.Parallel()
-	if !needsReaderNow(workNextRow(crmcontracts.HomeDealRowStateSuggested, 0)) {
+	if !needsReaderNow(workNextRow(crmcontracts.HomeDealRowStateSuggested)) {
 		t.Error("a Suggested row is a buyer signal")
 	}
-	unreachable := workNextRow(crmcontracts.HomeDealRowStateActNow, 0)
+	unreachable := workNextRow(crmcontracts.HomeDealRowStateActNow)
 	unreachable.CountsForToday = false
 	if needsReaderNow(unreachable) {
 		t.Error("a row whose contact may not be reached counts for nothing today")
 	}
-	if needsReaderNow(workNextRow(crmcontracts.HomeDealRowStateWaiting, 0)) {
+	if needsReaderNow(workNextRow(crmcontracts.HomeDealRowStateWaiting)) {
 		t.Error("a waiting row is no signal")
 	}
 }
@@ -198,4 +252,30 @@ func TestAnyBuyerSignalThatCountsEmptiesTheWorkNextList(t *testing.T) {
 func TestTheWorkNextReasonsSpeakEveryShippedLanguage(t *testing.T) {
 	t.Parallel()
 	langcopytest.Census(t, workNextWords)
+}
+
+func TestAHeldMarkEndsWhenTheReadinessKindChanges(t *testing.T) {
+	t.Parallel()
+	deal, message := ids.UUID{1}, ids.UUID{7}
+	standing := func(kind string) dealstatus.StoredRead {
+		return standingDoc(t, map[string]any{
+			"v": 1, "state": "suggested", "owner": "margince",
+			"source":    map[string]any{"kind": "readiness", "activity_id": message},
+			"event_at":  signalsNow.Add(-time.Hour),
+			"readiness": []any{map[string]any{"activity_id": message, "kind": kind, "at": signalsNow}},
+		})
+	}
+	f := signalsFacts(deal, standing("budget_confirmed"))
+	row := homeRowOf(f, f.deals[0])
+	if row.RecommendationId == nil || row.State != crmcontracts.HomeDealRowStateSuggested {
+		t.Fatalf("the fixture must give advice: %+v", row)
+	}
+	f.marks = map[ids.UUID]dealstatus.SetAsideMark{deal: {Fingerprint: *row.RecommendationId, Reason: dealstatus.ReasonTooEarly}}
+	if held := homeRowOf(f, f.deals[0]); held.NotRight == nil {
+		t.Fatalf("the same evidence keeps the mark: %+v", held)
+	}
+	f.stored = map[ids.UUID]dealstatus.StoredRead{deal: standing("legal_cleared")}
+	if back := homeRowOf(f, f.deals[0]); back.NotRight != nil || back.State != crmcontracts.HomeDealRowStateSuggested {
+		t.Fatalf("evidence of another kind must bring the deal back: %+v", back)
+	}
 }

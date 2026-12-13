@@ -24,31 +24,44 @@ func Works(days []int, t time.Time) bool {
 	if len(days) == 0 {
 		days = DefaultDays
 	}
-	weekday := int(t.Weekday())
-	if weekday == 0 {
-		weekday = 7
+	return Includes(days, t)
+}
+
+// Includes reports whether the day t falls on, in t's own zone, is one of the
+// listed ISO weekdays. No days means no day, for a host whose hours are set and
+// who may then be booked on none.
+func Includes(days []int, t time.Time) bool {
+	return slices.Contains(days, ISOWeekday(t.Weekday()))
+}
+
+// ISOWeekday numbers a weekday the ISO way, 1 for Monday and 7 for Sunday.
+// Go counts Sunday as 0.
+func ISOWeekday(d time.Weekday) int {
+	if d == time.Sunday {
+		return 7
 	}
-	return slices.Contains(days, weekday)
+	return int(d)
 }
 
 // NextStart is the start of work on the first working day after the day t falls
 // on, in t's own zone. startMinute counts minutes past local midnight. It is
 // false when the days name no working day.
 func NextStart(days []int, t time.Time, startMinute int) (time.Time, bool) {
+	return nearestStart(days, t, startMinute, 1)
+}
+
+// PreviousStart is the start of work on the last working day before the day t
+// falls on, in t's own zone. It is false when the days name no working day.
+func PreviousStart(days []int, t time.Time, startMinute int) (time.Time, bool) {
+	return nearestStart(days, t, startMinute, -1)
+}
+
+func nearestStart(days []int, t time.Time, startMinute, step int) (time.Time, bool) {
 	for range daysSearched {
-		t = time.Date(t.Year(), t.Month(), t.Day()+1, 0, 0, 0, 0, t.Location())
+		t = time.Date(t.Year(), t.Month(), t.Day()+step, 0, 0, 0, 0, t.Location())
 		if Works(days, t) {
 			return time.Date(t.Year(), t.Month(), t.Day(), 0, startMinute, 0, 0, t.Location()), true
 		}
 	}
 	return time.Time{}, false
-}
-
-// OnWorkingDay is t itself when its day is a working day, else the start of
-// work on the next one. It is false when the days name no working day.
-func OnWorkingDay(days []int, t time.Time, startMinute int) (time.Time, bool) {
-	if Works(days, t) {
-		return t, true
-	}
-	return NextStart(days, t, startMinute)
 }

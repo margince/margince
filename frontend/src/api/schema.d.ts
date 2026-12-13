@@ -27275,6 +27275,10 @@ export interface paths {
          *     One set-aside per reader and deal: a second one replaces the first, because the card
          *     shows one move. Reading the deal is the license to set its move aside; an id the
          *     caller cannot read answers 404, the same as one that does not exist.
+         *
+         *     A `reason` is taken only for the advice the deal's Home row gives now, named by that
+         *     row's `recommendation_id`. Any other fingerprint with a reason answers 409, so a screen
+         *     that went stale never stores a reason for advice nobody sees.
          */
         post: operations["dismissDealMove"];
         /**
@@ -114036,6 +114040,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

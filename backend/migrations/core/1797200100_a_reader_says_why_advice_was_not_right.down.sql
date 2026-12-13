@@ -3,7 +3,7 @@
 
 SET LOCAL lock_timeout = '3s';
 
-ALTER TABLE deal_move_dismissal DROP COLUMN IF EXISTS reason;
+ALTER TABLE deal_move_dismissal DROP COLUMN IF EXISTS reason, DROP COLUMN IF EXISTS reason_fingerprint;
 
 CREATE OR REPLACE TRIGGER "text_bound_insert" AFTER INSERT ON "public"."deal_move_dismissal" FOR EACH ROW
 WHEN (public.text_row_exceeds_bounds(to_jsonb(NEW), NULL, '{"fingerprint":20000}')) EXECUTE FUNCTION public.refuse_oversized_text('{"fingerprint":20000}');

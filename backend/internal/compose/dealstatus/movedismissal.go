@@ -61,15 +61,41 @@ func (h Handlers) RestoreDealMove(w http.ResponseWriter, r *http.Request, id crm
 // table stays bounded anyway, at one row per reader and deal, and a digest
 // that matches no move hides nothing.
 func (s *Service) DismissMove(ctx context.Context, dealID ids.DealID, fingerprint, reason string) error {
-	if reason != "" && !ValidNotRightReason(reason) {
-		return httperr.Validation("reason", "unknown",
-			"the reason is one of wrong_contact, already_done, too_early or not_a_request")
+	if reason != "" {
+		if !ValidNotRightReason(reason) {
+			return httperr.Validation("reason", "unknown",
+				"the reason is one of wrong_contact, already_done, too_early or not_a_request")
+		}
+		if err := s.requireCurrentAdvice(ctx, dealID, fingerprint); err != nil {
+			return err
+		}
 	}
 	return s.setAside(ctx, dealID, fingerprint, `
-		INSERT INTO deal_move_dismissal (user_id, deal_id, fingerprint, reason)
-		VALUES ($1, $2, $3, NULLIF($4, ''))
+		INSERT INTO deal_move_dismissal (user_id, deal_id, fingerprint, reason, reason_fingerprint)
+		VALUES ($1, $2, $3, NULLIF($4, ''), CASE WHEN $4 = '' THEN NULL ELSE $3 END)
 		ON CONFLICT (user_id, deal_id)
-		DO UPDATE SET fingerprint = EXCLUDED.fingerprint, reason = EXCLUDED.reason`, reason)
+		DO UPDATE SET fingerprint = EXCLUDED.fingerprint, reason = EXCLUDED.reason,
+		              reason_fingerprint = EXCLUDED.reason_fingerprint`, reason)
+}
+
+// requireCurrentAdvice refuses a reason given for advice the deal no longer
+// gives. The screen the reader clicked on may be stale, and a reason stored for
+// advice nobody sees would be counted and would hold nothing.
+func (s *Service) requireCurrentAdvice(ctx context.Context, dealID ids.DealID, fingerprint string) error {
+	if s.homeRow == nil {
+		return httperr.Validation("reason", "unavailable", "the advice cannot be checked here, so no reason is taken")
+	}
+	row, err := s.homeRow(ctx, dealID.UUID)
+	if err != nil {
+		return err
+	}
+	if row == nil || row.RecommendationId == nil || *row.RecommendationId != fingerprint {
+		return &httperr.DetailedError{
+			Status: http.StatusConflict, Code: "advice_changed",
+			Detail: "The advice for this deal has changed since the screen loaded. Reload it and choose again.",
+		}
+	}
+	return nil
 }
 
 // RestoreMove clears this reader's set-aside of the move with this digest:

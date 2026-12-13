@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -149,23 +151,37 @@ func TestAnAgentSharesItsUsersSetAsideOnTheDealCard(t *testing.T) {
 }
 
 // A reader's reason for refusing the advice is kept on the same record, one
-// reason per reader and deal, and an unknown reason is refused.
+// reason per reader and deal, and an unknown reason is refused. A reason is
+// taken only for the advice the deal gives now.
 func TestTheReasonForNotRightIsKeptOnTheDismissRecord(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	pipelineID, stage, _ := DealFixture(t, e)
 	deal := e.SeedDeal(t, "Turbinenbau Reason", pipelineID, stage, &e.Rep1)
 	now := clocktest.Now(t)
-	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now })
+	digest := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	current := digest
+	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now }).
+		WithHomeRow(func(context.Context, ids.UUID) (*crmcontracts.HomeDealRow, error) {
+			return &crmcontracts.HomeDealRow{RecommendationId: &current}, nil
+		})
 	dealID := ids.From[ids.DealKind](deal)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, AccountRepPerms)
-	digest := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
 	err := svc.DismissMove(rep, dealID, digest, "because")
 	var problem *httperr.DetailedError
 	if !errors.As(err, &problem) || problem.Status != 422 {
 		t.Fatalf("an unknown reason answered %v, want a 422", err)
 	}
+	current = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+	err = svc.DismissMove(rep, dealID, digest, dealstatus.ReasonTooEarly)
+	if !errors.As(err, &problem) || problem.Status != 409 {
+		t.Fatalf("a reason for advice the deal no longer gives answered %v, want a 409", err)
+	}
+	if n := e.WsCount(t, "SELECT count(*) FROM deal_move_dismissal WHERE deal_id = $1", deal); n != 0 {
+		t.Fatalf("a refused reason left %d records", n)
+	}
+	current = digest
 	if err := svc.DismissMove(rep, dealID, digest, dealstatus.ReasonTooEarly); err != nil {
 		t.Fatalf("setting aside with a reason: %v", err)
 	}
@@ -183,5 +199,53 @@ func TestTheReasonForNotRightIsKeptOnTheDismissRecord(t *testing.T) {
 	}
 	if n := e.WsCount(t, "SELECT count(*) FROM deal_move_dismissal WHERE deal_id = $1", deal); n != 0 {
 		t.Errorf("records after the undo = %d, want none", n)
+	}
+}
+
+// An older replica sets the move aside with a plain "Not now" that writes only
+// the fingerprint. The reason it leaves behind was given for the old
+// fingerprint, so it neither holds the Home row nor counts in the gauge.
+func TestAReasonGivenForOlderAdviceStopsHoldingAfterAPlainSetAside(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	pipelineID, stage, _ := DealFixture(t, e)
+	deal := e.SeedDeal(t, "Turbinenbau Old Replica", pipelineID, stage, &e.Rep1)
+	now := clocktest.Now(t)
+	first := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	second := "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()), func() time.Time { return now }).
+		WithHomeRow(func(context.Context, ids.UUID) (*crmcontracts.HomeDealRow, error) {
+			return &crmcontracts.HomeDealRow{RecommendationId: &first}, nil
+		})
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, AccountRepPerms)
+	if err := svc.DismissMove(rep, ids.From[ids.DealKind](deal), first, dealstatus.ReasonAlreadyDone); err != nil {
+		t.Fatal(err)
+	}
+	marks := func() dealstatus.SetAsideMark {
+		var out map[ids.UUID]dealstatus.SetAsideMark
+		if err := e.DB().Tx(rep, func(tx pgx.Tx) (err error) {
+			out, err = dealstatus.SetAsideMarksTx(rep, tx, []ids.UUID{deal})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return out[deal]
+	}
+	counts := func() int64 {
+		var n map[string]int64
+		if err := e.DB().Tx(rep, func(tx pgx.Tx) (err error) {
+			n, err = dealstatus.ReasonCountsTx(rep, tx)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n[dealstatus.ReasonAlreadyDone]
+	}
+	if got := marks(); got.Reason != dealstatus.ReasonAlreadyDone || counts() != 1 {
+		t.Fatalf("the reason was not held: %+v, counted %d", got, counts())
+	}
+	e.WsExec(t, `UPDATE deal_move_dismissal SET fingerprint = $2 WHERE deal_id = $1`, deal, second)
+	if got := marks(); got.Fingerprint != second || got.Reason != "" || counts() != 0 {
+		t.Errorf("after the old replica's write the mark is %+v, counted %d, want the new fingerprint and no reason", got, counts())
 	}
 }

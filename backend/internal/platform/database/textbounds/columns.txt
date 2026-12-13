@@ -781,6 +781,7 @@ public.deal_loss_reason_mapping.note_key document
 public.deal_loss_reason_mapping.reason_key note
 public.deal_move_dismissal.fingerprint document
 public.deal_move_dismissal.reason label
+public.deal_move_dismissal.reason_fingerprint document
 public.deal_product.component_kind document
 public.deal_product.source document
 public.deal_risk_day.captured_by document

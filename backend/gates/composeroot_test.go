@@ -411,8 +411,8 @@ const (
 	// Raised by 21 for the colleague AI run that reaches job health without its subject.
 	// Raised by 64 for the System health messaging cases.
 	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
-	// Raised by 156 for the Home signal row cases.
-	composeRootTestLines = 371_980
+	// Raised by 237 for the Home signal row cases.
+	composeRootTestLines = 372_063
 )
 
 // A read under these floors stopped early or read the wrong place, and would

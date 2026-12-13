@@ -20,6 +20,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/workweek"
 )
 
 const (
@@ -68,8 +69,8 @@ func needsReaderNow(row crmcontracts.HomeDealRow) bool {
 }
 
 // workNextEligible says a row may be proposed. It is the reader's own deal,
-// held by no state of its own, quiet for a week and not already planned.
-func workNextEligible(row crmcontracts.HomeDealRow, now time.Time) bool {
+// held by no state of its own, with no exchange for a week and not planned.
+func workNextEligible(row crmcontracts.HomeDealRow, lastExchange time.Time, now time.Time) bool {
 	if row.State != crmcontracts.HomeDealRowStateScheduled && row.State != crmcontracts.HomeDealRowStateWaiting {
 		return false
 	}
@@ -79,7 +80,7 @@ func workNextEligible(row crmcontracts.HomeDealRow, now time.Time) bool {
 	if row.ReaderRole != crmcontracts.HomeDealRowReaderRoleDealOwner && row.ReaderRole != crmcontracts.HomeDealRowReaderRoleBoth {
 		return false
 	}
-	if row.Source.At != nil && now.Sub(*row.Source.At) < workNextQuiet {
+	if !lastExchange.IsZero() && now.Sub(lastExchange) < workNextQuiet {
 		return false
 	}
 	return row.Due == nil || row.Due.At.Sub(now) > workNextPlanned
@@ -96,9 +97,14 @@ func (h homeDealSource) workNext(ctx context.Context, tx pgx.Tx, f homeFacts, ro
 			return nil
 		}
 	}
-	var candidates []briefs.WorkNextCandidate
+	if f.lastExchange == nil {
+		// Without the real last exchange a quiet deal looks like one written to
+		// yesterday. No list is better than a wrong one.
+		return nil
+	}
+	var list briefs.WorkNextList
 	err := database.WithDegradableRead(ctx, homeOptionalBudget, func(context.Context) (err error) {
-		candidates, err = briefs.WorkNextCandidatesTx(ctx, tx, f.reader)
+		list, err = briefs.WorkNextCandidatesTx(ctx, tx, f.reader)
 		return err
 	})
 	if err != nil {
@@ -112,9 +118,12 @@ func (h homeDealSource) workNext(ctx context.Context, tx pgx.Tx, f homeFacts, ro
 	}
 	spoken := langcopy.For(f.language)
 	out := []crmcontracts.HomeWorkNext{}
-	for _, c := range candidates {
+	if !workNextBriefFresh(list.GeneratedAt, f.now, f.loc) {
+		return nil
+	}
+	for _, c := range list.Candidates {
 		row, ok := byID[openapi_types.UUID(c.DealID)]
-		if !ok || !workNextEligible(row, f.now) {
+		if !ok || !workNextEligible(row, f.lastExchange[c.DealID], f.now) {
 			continue
 		}
 		next := crmcontracts.HomeWorkNext{Id: row.Id, Name: row.Name, Reason: workNextReason(spoken, c.Features)}
@@ -127,4 +136,15 @@ func (h homeDealSource) workNext(ctx context.Context, tx pgx.Tx, f homeFacts, ro
 		}
 	}
 	return out
+}
+
+// workNextBriefFresh says the brief was made today or on the working day before.
+// An older brief ranks deals by a day that has gone, so its reasons would be
+// stale. Work days default to Monday to Friday here.
+func workNextBriefFresh(generated, now time.Time, loc *time.Location) bool {
+	if generated.IsZero() {
+		return false
+	}
+	cutoff, ok := workweek.PreviousStart(nil, now.In(loc), 0)
+	return ok && !generated.Before(cutoff)
 }
