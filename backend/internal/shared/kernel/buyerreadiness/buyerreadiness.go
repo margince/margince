@@ -21,10 +21,12 @@ const (
 	SigningCopyAsked    = "signing_copy_asked"
 	InvoiceAddressAsked = "invoice_address_asked"
 	StartDateAsked      = "start_date_asked"
+	ContractTermsAsked  = "contract_terms_asked"
+	ProcurementAsked    = "procurement_asked"
 )
 
 // Kinds is the closed set, in the order the prompt lists it.
-var Kinds = []string{BudgetConfirmed, LegalCleared, SigningCopyAsked, InvoiceAddressAsked, StartDateAsked}
+var Kinds = []string{BudgetConfirmed, LegalCleared, SigningCopyAsked, InvoiceAddressAsked, StartDateAsked, ContractTermsAsked, ProcurementAsked}
 
 // SoftSignalWeight is what one softer signal adds to a deal's place among deals
 // of the same state. It is small and only breaks ties. It sets no date and
@@ -36,7 +38,7 @@ const SoftSignalWeight = 0.1
 // and not a statement that the way is clear.
 func Soft(kind string) bool {
 	switch kind {
-	case InvoiceAddressAsked, StartDateAsked:
+	case InvoiceAddressAsked, StartDateAsked, ContractTermsAsked, ProcurementAsked:
 		return true
 	}
 	return false

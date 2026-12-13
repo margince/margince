@@ -26604,6 +26604,8 @@ export const en = {
   "home.notRight.changed": "The advice changed. Here is the new one.",
   "home.soft.invoice_address_asked": "The buyer asked for the invoice address.",
   "home.soft.start_date_asked": "The buyer asked when the work can start.",
+  "home.soft.contract_terms_asked": "The buyer asked about the contract terms.",
+  "home.soft.procurement_asked": "The buyer asked about the purchase process.",
   "home.workNext.title": "Work next",
   "home.deals.noneInState": "No deal in this state.",
   "home.detail.next": "Next",

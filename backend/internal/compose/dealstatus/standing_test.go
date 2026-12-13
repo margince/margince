@@ -320,3 +320,22 @@ func TestAClosedDealIsNeverSuggested(t *testing.T) {
 		t.Fatalf("a won deal with two pieces of readiness = %s, want no suggestion", got.State)
 	}
 }
+
+func TestEverySofterKindAloneIsWaitingWithNoDateAndTwoSeparateOnesSuggest(t *testing.T) {
+	for _, kind := range []string{
+		buyerreadiness.InvoiceAddressAsked, buyerreadiness.StartDateAsked,
+		buyerreadiness.ContractTermsAsked, buyerreadiness.ProcurementAsked,
+	} {
+		t.Run(kind, func(t *testing.T) {
+			one := []signals.Readiness{readinessFrom(ids.NewV7(), kind, standingNow.Add(-time.Hour))}
+			got := standingOfFacts(standingFacts(), standingExtras{readiness: one})
+			if got.State != StateWaiting || got.DueAt != nil {
+				t.Fatalf("%s alone = %s due %v, want Waiting with no date", kind, got.State, got.DueAt)
+			}
+			two := append(one, readinessFrom(ids.NewV7(), kind, standingNow.Add(-2*time.Hour)))
+			if got := standingOfFacts(standingFacts(), standingExtras{readiness: two}); got.State != StateSuggested {
+				t.Fatalf("two separate %s = %s, want Suggested", kind, got.State)
+			}
+		})
+	}
+}

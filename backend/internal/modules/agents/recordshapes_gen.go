@@ -829,7 +829,7 @@ var contractFieldEnums = map[string]contractFieldEnum{
 	"HomeDealRow.score_band":                                            {Values: []string{"hot", "warm", "cool"}, ResponseOnly: []string{}, Description: "Null until the overnight score is stored for deals."},
 	"HomeDealRow.state":                                                 {Values: []string{"act_now", "suggested", "review", "scheduled", "waiting"}, ResponseOnly: []string{}, Description: ""},
 	"HomeDealSentence.made_by":                                          {Values: []string{"rule", "model"}, ResponseOnly: []string{}, Description: ""},
-	"HomeDealSoftSignal.kind":                                           {Values: []string{"invoice_address_asked", "start_date_asked"}, ResponseOnly: []string{}, Description: ""},
+	"HomeDealSoftSignal.kind":                                           {Values: []string{"invoice_address_asked", "start_date_asked", "contract_terms_asked", "procurement_asked"}, ResponseOnly: []string{}, Description: ""},
 	"HomeDealSource.kind":                                               {Values: []string{"request", "task", "meeting", "follow_up", "readiness", "review", "exchange", "none"}, ResponseOnly: []string{}, Description: ""},
 	"HomeLeadAction.kind":                                               {Values: []string{"email", "call", "open_lead"}, ResponseOnly: []string{}, Description: "The one main action. `open_lead` when neither means is on file."},
 	"HomeLeadReply.state":                                               {Values: []string{"within_target", "at_risk", "breached"}, ResponseOnly: []string{}, Description: ""},
