@@ -190,7 +190,7 @@ func (h homeDealSource) colleagueTouches(
 		Kinds: []string{
 			string(crmcontracts.ActivityKindCall), string(crmcontracts.ActivityKindEmail), string(crmcontracts.ActivityKindMeeting),
 		},
-		InteractionsAsOf: &now, Limit: &limit,
+		InteractionsAsOf: &now, Limit: &limit, FactsAndCreatorsOnly: true,
 	})
 	if err != nil {
 		return nil, err

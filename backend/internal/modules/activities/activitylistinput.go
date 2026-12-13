@@ -163,6 +163,9 @@ type ListActivitiesInput struct {
 	// affordances, commitment admissions, offered email and custom values are
 	// not read.
 	FactsOnly bool
+	// FactsAndCreatorsOnly is FactsOnly with each row's creator, for a reader
+	// that decides from who wrote a row. Only ListActivitiesByDealTx reads it.
+	FactsAndCreatorsOnly bool
 	// LinkedFactsOnly is FactsOnly with each row's links, for a reader that
 	// draws a row from its own columns and the records it is filed under.
 	LinkedFactsOnly bool
