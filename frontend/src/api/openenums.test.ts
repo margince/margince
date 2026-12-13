@@ -17,9 +17,17 @@ describe("the api client reads a response enum value it does not know", () => {
   it("returns the whole response, unknown values kept", async () => {
     const body = {
       sources_unavailable: [
-        { source: "a_source_from_a_later_release", reason: "a_reason_from_a_later_release" },
+        {
+          source: "a_source_from_a_later_release",
+          reason: "a_reason_from_a_later_release",
+        },
       ],
-      queue: [{ source: "a_source_from_a_later_release", category: "a_category_from_a_later_release" }],
+      queue: [
+        {
+          source: "a_source_from_a_later_release",
+          category: "a_category_from_a_later_release",
+        },
+      ],
     };
     vi.stubGlobal(
       "fetch",

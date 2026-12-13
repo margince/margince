@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -140,16 +141,17 @@ func BaseLanguageForRecord(ctx context.Context, tx pgx.Tx) textlang.Lang {
 // baseLanguageInSavepoint reads under a savepoint. A failed read aborts only
 // the savepoint, so the caller's transaction runs on after the English answer.
 func baseLanguageInSavepoint(ctx context.Context, tx pgx.Tx) (string, error) {
-	savepoint, err := tx.Begin(ctx)
-	if err != nil {
-		return "", err
-	}
-	lang, err := BaseLanguageOf(ctx, savepoint)
-	if err != nil {
-		return "", errors.Join(err, savepoint.Rollback(ctx))
-	}
-	return lang, savepoint.Commit(ctx)
+	var lang string
+	err := database.WithDegradableSavepoint(ctx, tx, baseLanguageBudget, func(inner pgx.Tx) error {
+		var err error
+		lang, err = BaseLanguageOf(ctx, inner)
+		return err
+	})
+	return lang, err
 }
+
+// baseLanguageBudget is how long the savepoint of one base language read may run.
+const baseLanguageBudget = 4 * time.Second
 
 // baseLanguageReader asks the settings read gate unrecorded. A caller it
 // refuses gets English from both readers above, so the call never needs the

@@ -34,7 +34,7 @@ import (
 // a statement or a round trip.
 const (
 	homeDealsStatementCeiling = 120
-	homeDealsRoundTripCeiling = 86
+	homeDealsRoundTripCeiling = 63
 )
 
 // homeDealsCost is what one read of GET /home/deals cost.

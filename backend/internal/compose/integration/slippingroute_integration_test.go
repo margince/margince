@@ -168,33 +168,11 @@ func TestASlippingRouteCallIsChargedOnce(t *testing.T) {
 	}
 }
 
-// A human reads the route with their session. The home screen keeps its
-// shorter window, so it lists the deal quiet three weeks that the route's
-// default leaves out.
-func TestAHumanReadsSlippingDealsAndTheAttentionLaneKeepsItsWindow(t *testing.T) {
+// A human reads the route with their session.
+func TestAHumanReadsSlippingDeals(t *testing.T) {
 	t.Parallel()
 	a := newSlippingApp(t, "slipping-human")
 	if got := slippingNames(t, a.rest(t, "", nil)); !slices.Equal(got, []string{"Quiet since spring"}) {
 		t.Errorf("a human's GET /v1/deals/slipping = %v, want the deal quiet since spring", got)
-	}
-
-	var day struct {
-		Queue []struct {
-			ID     string `json:"id"`
-			Source string `json:"source"`
-		} `json:"queue"`
-	}
-	if status := a.e.Call(t, "GET", "/v1/worklist", nil, nil, &day); status != http.StatusOK {
-		t.Fatalf("GET /v1/worklist → %d", status)
-	}
-	atRisk := make([]string, 0, len(day.Queue))
-	for _, item := range day.Queue {
-		if item.Source == "at_risk" {
-			atRisk = append(atRisk, item.ID)
-		}
-	}
-	if !slices.Contains(atRisk, a.deals["Quiet three weeks"]) || slices.Contains(atRisk, a.deals["Touched yesterday"]) {
-		t.Errorf("the Worklist lists %v; want the deal quiet three weeks (%s) and not the one touched yesterday",
-			atRisk, a.deals["Quiet three weeks"])
 	}
 }

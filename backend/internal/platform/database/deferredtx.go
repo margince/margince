@@ -161,9 +161,77 @@ func (d *deferredTx) holdsSavepoint() bool {
 	return false
 }
 
-// rides is whether the next statement may carry what is pending.
-func (d *deferredTx) rides(args []any) bool {
-	return len(d.pending) > 0 && carries(args) && !d.holdsSavepoint()
+// rides is whether the next statement may carry what is pending. A pending
+// savepoint must run before its statement is prepared. Then a statement the
+// server cannot parse fails inside the lane and not in the whole transaction.
+// A statement this connection parsed before cannot fail there. It rides with
+// the savepoint, so the lane costs no exchange of its own.
+func (d *deferredTx) rides(args []any, sqls ...string) bool {
+	if len(d.pending) == 0 || !carries(args) {
+		return false
+	}
+	return !d.holdsSavepoint() || allParsed(d.Tx, sqls)
+}
+
+// parsedKey is where a connection keeps the statements it parsed and ran.
+const parsedKey = "margince.parsed_sql"
+
+// parsedLimit bounds the statements one connection remembers.
+const parsedLimit = 4096
+
+// parsedOn is the set of statements this connection parsed and ran without a
+// failure. A connection is used by one goroutine at a time, so the set needs no
+// lock. Another connection, or another database, starts with none.
+func parsedOn(tx pgx.Tx) map[string]struct{} {
+	data := tx.Conn().PgConn().CustomData()
+	set, ok := data[parsedKey].(map[string]struct{})
+	if !ok || len(set) >= parsedLimit {
+		set = map[string]struct{}{}
+		data[parsedKey] = set
+	}
+	return set
+}
+
+func markParsed(tx pgx.Tx, sql string) { parsedOn(tx)[sql] = struct{}{} }
+
+func allParsed(tx pgx.Tx, sqls []string) bool {
+	if len(sqls) == 0 {
+		return false
+	}
+	set := parsedOn(tx)
+	for _, sql := range sqls {
+		if _, ok := set[sql]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// parsedRows marks its statement as parsed once its rows end without a failure.
+type parsedRows struct {
+	pgx.Rows
+	tx     pgx.Tx
+	sql    string
+	closed bool
+}
+
+func (r *parsedRows) Close() {
+	if r.closed {
+		return
+	}
+	r.closed = true
+	r.Rows.Close()
+	if r.Rows.Err() == nil {
+		markParsed(r.tx, r.sql)
+	}
+}
+
+func (r *parsedRows) Next() bool {
+	if r.Rows.Next() {
+		return true
+	}
+	r.Close()
+	return false
 }
 
 // flush sends what is pending on its own, before an exchange that cannot
@@ -194,11 +262,15 @@ func carries(args []any) bool {
 
 func (d *deferredTx) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
 	d.forgetTimeout(sql)
-	if !d.rides(args) {
+	if !d.rides(args, sql) {
 		if err := d.flush(ctx); err != nil {
 			return pgconn.CommandTag{}, err
 		}
-		return d.Tx.Exec(ctx, sql, args...)
+		tag, err := d.Tx.Exec(ctx, sql, args...)
+		if err == nil {
+			markParsed(d.Tx, sql)
+		}
+		return tag, err
 	}
 	batch := &pgx.Batch{}
 	taken := d.take(batch)
@@ -208,17 +280,25 @@ func (d *deferredTx) Exec(ctx context.Context, sql string, args ...any) (pgconn.
 		return pgconn.CommandTag{}, errors.Join(err, br.Close())
 	}
 	tag, err := br.Exec()
-	return tag, errors.Join(err, br.Close())
+	err = errors.Join(err, br.Close())
+	if err == nil {
+		markParsed(d.Tx, sql)
+	}
+	return tag, err
 }
 
 //nolint:ireturn // pgx.Rows is the driver's interface.
 func (d *deferredTx) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
 	d.forgetTimeout(sql)
-	if !d.rides(args) {
+	if !d.rides(args, sql) {
 		if err := d.flush(ctx); err != nil {
 			return nil, err
 		}
-		return d.Tx.Query(ctx, sql, args...)
+		rows, err := d.Tx.Query(ctx, sql, args...)
+		if err != nil {
+			return nil, err
+		}
+		return &parsedRows{Rows: rows, tx: d.Tx, sql: sql}, nil
 	}
 	batch := &pgx.Batch{}
 	taken := d.take(batch)
@@ -231,7 +311,7 @@ func (d *deferredTx) Query(ctx context.Context, sql string, args ...any) (pgx.Ro
 	if err != nil {
 		return nil, errors.Join(err, br.Close())
 	}
-	return &batchRows{Rows: rows, br: br}, nil
+	return &batchRows{Rows: rows, br: br, tx: d.Tx, sql: sql}, nil
 }
 
 //nolint:ireturn // pgx.Row is the driver's interface.
@@ -245,7 +325,11 @@ func (d *deferredTx) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResul
 	for _, queued := range b.QueuedQueries {
 		d.forgetTimeout(queued.SQL)
 	}
-	if !d.rides(nil) {
+	queued := make([]string, 0, len(b.QueuedQueries))
+	for _, q := range b.QueuedQueries {
+		queued = append(queued, q.SQL)
+	}
+	if !d.rides(nil, queued...) {
 		if err := d.flush(ctx); err != nil {
 			return pgx.FailedBatchResults(b, err)
 		}
@@ -293,6 +377,8 @@ func (d *deferredTx) Prepare(ctx context.Context, name, sql string) (*pgconn.Sta
 type batchRows struct {
 	pgx.Rows
 	br     pgx.BatchResults
+	tx     pgx.Tx
+	sql    string
 	closed bool
 	err    error
 }
@@ -304,6 +390,9 @@ func (r *batchRows) Close() {
 	r.closed = true
 	r.Rows.Close()
 	r.err = r.br.Close()
+	if r.err == nil && r.Rows.Err() == nil {
+		markParsed(r.tx, r.sql)
+	}
 }
 
 func (r *batchRows) Next() bool {

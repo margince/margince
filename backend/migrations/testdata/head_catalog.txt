@@ -129,7 +129,6 @@ public.activity.foreign_link boolean gen=- def=-
 public.activity.forwarded_to_self boolean NOT NULL gen=- def=false
 public.activity.guests_left_out integer NOT NULL gen=- def=0
 public.activity.has_calendar_part boolean NOT NULL gen=- def=false
-public.activity.home_read_fence_activity_reach CREATE TRIGGER home_read_fence_activity_reach AFTER UPDATE ON public.activity FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION advance_home_read_fence()
 public.activity.host_user_id uuid gen=- def=-
 public.activity.id uuid NOT NULL gen=- def=uuidv7()
 public.activity.inbound_sender_authenticated boolean NOT NULL gen=- def=false
@@ -202,7 +201,6 @@ public.activity_audience_member.activity_audience_member_subject_type_check CHEC
 public.activity_audience_member.activity_id uuid NOT NULL gen=- def=-
 public.activity_audience_member.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.activity_audience_member.created_by text NOT NULL gen=- def=-
-public.activity_audience_member.home_read_fence_audience_member CREATE TRIGGER home_read_fence_audience_member AFTER DELETE OR UPDATE ON public.activity_audience_member FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.activity_audience_member.subject_id uuid NOT NULL gen=- def=-
 public.activity_audience_member.subject_type text NOT NULL gen=- def=-
 public.activity_audience_member.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.activity_audience_member FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"created_by": 20000, "subject_type": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')
@@ -261,8 +259,6 @@ public.activity_commitment_admission.captured_by text NOT NULL gen=- def=-
 public.activity_commitment_admission.current_work boolean NOT NULL gen=- def=-
 public.activity_commitment_admission.evaluated_at timestamp with time zone NOT NULL gen=- def=-
 public.activity_commitment_admission.evidence_ids uuid[] NOT NULL gen=- def=-
-public.activity_commitment_admission.home_read_fence_commitment_admission CREATE TRIGGER home_read_fence_commitment_admission AFTER INSERT ON public.activity_commitment_admission FOR EACH ROW WHEN (((new.outcome = 'source_unavailable'::text) OR (new.renewed_by IS NOT NULL))) EXECUTE FUNCTION advance_home_read_fence()
-public.activity_commitment_admission.home_read_fence_commitment_admission_change CREATE TRIGGER home_read_fence_commitment_admission_change AFTER UPDATE ON public.activity_commitment_admission FOR EACH ROW WHEN ((((new.outcome = 'source_unavailable'::text) AND (old.outcome IS DISTINCT FROM new.outcome)) OR ((new.renewed_by IS NOT NULL) AND (old.renewed_by IS DISTINCT FROM new.renewed_by)) OR ((old.summary <> ''::text) AND (new.summary = ''::text)) OR ((old.source_quote <> ''::text) AND (new.source_quote = ''::text)) OR ((old.meaning IS NOT NULL) AND (new.meaning IS NULL)) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id) OR (old.locator IS DISTINCT FROM new.locator))) EXECUTE FUNCTION advance_home_read_fence()
 public.activity_commitment_admission.locator text NOT NULL gen=- def=-
 public.activity_commitment_admission.meaning jsonb gen=- def=-
 public.activity_commitment_admission.outcome text NOT NULL gen=- def=-
@@ -356,9 +352,6 @@ public.activity_link.created_at timestamp with time zone NOT NULL gen=- def=now(
 public.activity_link.deal_id uuid gen=- def=-
 public.activity_link.deal_relevance text gen=- def=-
 public.activity_link.entity_type text NOT NULL gen=- def=-
-public.activity_link.home_read_fence_first_link CREATE TRIGGER home_read_fence_first_link AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added_links FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence_on_first_link()
-public.activity_link.home_read_fence_link_change CREATE TRIGGER home_read_fence_link_change AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION advance_home_read_fence()
-public.activity_link.home_read_fence_link_removed CREATE TRIGGER home_read_fence_link_removed AFTER DELETE ON public.activity_link FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.activity_link.id uuid NOT NULL gen=- def=uuidv7()
 public.activity_link.lead_id uuid gen=- def=-
 public.activity_link.project_id uuid gen=- def=-
@@ -580,8 +573,6 @@ public.activity_participant.domain_evidence_at timestamp with time zone gen=- de
 public.activity_participant.domain_evidence_parent_version bigint gen=- def=-
 public.activity_participant.domain_evidence_precision text gen=- def=-
 public.activity_participant.domain_evidence_visible boolean gen=- def=-
-public.activity_participant.home_read_fence_participant CREATE TRIGGER home_read_fence_participant AFTER UPDATE ON public.activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION advance_home_read_fence()
-public.activity_participant.home_read_fence_participant_removed CREATE TRIGGER home_read_fence_participant_removed AFTER DELETE ON public.activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION advance_home_read_fence()
 public.activity_participant.id uuid NOT NULL gen=- def=uuidv7()
 public.activity_participant.inserted_participant_clears_reply_settled CREATE TRIGGER inserted_participant_clears_reply_settled AFTER INSERT ON public.activity_participant REFERENCING NEW TABLE AS written_participant FOR EACH STATEMENT EXECUTE FUNCTION written_participant_clears_reply_settled()
 public.activity_participant.participant_clears_reply_settled CREATE TRIGGER participant_clears_reply_settled AFTER UPDATE OF activity_id, role, address, contact_id ON public.activity_participant FOR EACH ROW EXECUTE FUNCTION participant_clears_reply_settled()
@@ -1023,34 +1014,6 @@ BEGIN
   NEW.domain_evidence_version := OLD.domain_evidence_version + 1;
  END IF;
  RETURN NEW;
-END;
-
-public.advance_home_read_fence() secdef=false cfg=- acl=- 
-BEGIN
-  PERFORM advance_home_read_fence_now('access');
-  RETURN NULL;
-END;
-
-public.advance_home_read_fence_now(fence text) secdef=false cfg=- acl=- 
-BEGIN
-  IF current_setting('margince.home_read_fence_' || fence, true) IS DISTINCT FROM 'on' THEN
-    INSERT INTO home_read_fence_pending (xact, fence) VALUES (pg_current_xact_id(), fence) ON CONFLICT DO NOTHING;
-    PERFORM set_config('margince.home_read_fence_' || fence, 'on', true);
-  END IF;
-END;
-
-public.advance_home_read_fence_on_first_link() secdef=false cfg=- acl=- 
-BEGIN
-  IF EXISTS (
-    SELECT 1
-      FROM (SELECT DISTINCT activity_id FROM added_links) n
-      JOIN activity a ON a.id = n.activity_id AND a.created_at < now()
-     WHERE (SELECT count(*) FROM activity_link l WHERE l.activity_id = n.activity_id)
-         = (SELECT count(*) FROM added_links al WHERE al.activity_id = n.activity_id)
-  ) THEN
-    PERFORM advance_home_read_fence_now('access');
-  END IF;
-  RETURN NULL;
 END;
 
 public.advance_last_activities(tbl regclass, rids uuid[], ats timestamp with time zone[]) secdef=false cfg=- acl=- 
@@ -1495,7 +1458,6 @@ public.app_user.email_domain_folded text gen=- def=-
 public.app_user.failed_login_count integer NOT NULL gen=- def=0
 public.app_user.greeting_name text gen=- def=-
 public.app_user.greeting_name_chosen_at timestamp with time zone gen=- def=-
-public.app_user.home_read_fence_identity CREATE TRIGGER home_read_fence_identity AFTER UPDATE OF merged_into_user_id, email_domain_folded ON public.app_user FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.app_user.id uuid NOT NULL gen=- def=uuidv7()
 public.app_user.is_agent boolean NOT NULL gen=- def=false
 public.app_user.last_active_at timestamp with time zone gen=- def=-
@@ -2022,7 +1984,6 @@ public.audit_log.before jsonb gen=- def=-
 public.audit_log.entity_id uuid NOT NULL gen=- def=-
 public.audit_log.entity_type text NOT NULL gen=- def=-
 public.audit_log.evidence jsonb gen=- def=-
-public.audit_log.home_read_fence_scrub CREATE TRIGGER home_read_fence_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION advance_home_read_fence()
 public.audit_log.id uuid NOT NULL gen=- def=uuidv7()
 public.audit_log.occurred_at timestamp with time zone NOT NULL gen=- def=now()
 public.audit_log.on_behalf_of uuid gen=- def=-
@@ -2547,7 +2508,6 @@ public.capture_connection.history_baseline_set_at timestamp with time zone gen=-
 public.capture_connection.history_baseline_set_by text gen=- def=-
 public.capture_connection.history_baseline_tz text gen=- def=-
 public.capture_connection.history_narrowing_held boolean gen=- def=-
-public.capture_connection.home_read_fence_shared_mailbox_readers CREATE TRIGGER home_read_fence_shared_mailbox_readers AFTER UPDATE OF reader_team_id, mail_posture ON public.capture_connection FOR EACH ROW WHEN (((old.reader_team_id IS DISTINCT FROM new.reader_team_id) OR (old.mail_posture IS DISTINCT FROM new.mail_posture))) EXECUTE FUNCTION advance_home_read_fence()
 public.capture_connection.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_connection.keys_by_provider boolean NOT NULL gen=- def=false
 public.capture_connection.legal_entity_id uuid gen=- def=-
@@ -2640,8 +2600,6 @@ public.capture_import.capture_import_user_id_fkey FOREIGN KEY (user_id) REFERENC
 public.capture_import.capture_import_verdict_status_check CHECK (((verdict_status IS NULL) OR (verdict_status = ANY (ARRAY['pending'::text, 'cleared'::text, 'held'::text, 'unsure'::text, 'shared_by_owner'::text, 'held_by_owner'::text]))))
 public.capture_import.connection_id uuid gen=- def=-
 public.capture_import.delivered_by text[] NOT NULL gen=- def='{}'::text[]
-public.capture_import.home_read_fence_capture_import CREATE TRIGGER home_read_fence_capture_import AFTER UPDATE ON public.capture_import FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION advance_home_read_fence()
-public.capture_import.home_read_fence_capture_import_removed CREATE TRIGGER home_read_fence_capture_import_removed AFTER DELETE ON public.capture_import FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.capture_import.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_import.imported_at timestamp with time zone NOT NULL gen=- def=now()
 public.capture_import.legal_entity_id uuid gen=- def=-
@@ -2937,7 +2895,6 @@ public.channel_connection.created_at timestamp with time zone NOT NULL gen=- def
 public.channel_connection.credential_ref text NOT NULL gen=- def=-
 public.channel_connection.credentials_destroyed_at timestamp with time zone gen=- def=-
 public.channel_connection.events_credential_ref text gen=- def=-
-public.channel_connection.home_read_fence_business_connection CREATE TRIGGER home_read_fence_business_connection AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()
 public.channel_connection.id uuid NOT NULL gen=- def=uuidv7()
 public.channel_connection.last_polled_at timestamp with time zone gen=- def=-
 public.channel_connection.last_update_at timestamp with time zone gen=- def=-
@@ -3334,13 +3291,6 @@ public.commission_entry.updated_at timestamp with time zone NOT NULL gen=- def=n
 public.commission_entry.version bigint NOT NULL gen=- def=1
 public.commission_entry.void_reason text gen=- def=-
 public.commission_entry_pkey CREATE UNIQUE INDEX commission_entry_pkey ON public.commission_entry USING btree (id)
-public.commit_home_read_fence() secdef=false cfg=- acl=- 
-BEGIN
-  UPDATE home_read_fence SET generation = generation + 1 WHERE singleton;
-  DELETE FROM home_read_fence_pending WHERE xact = NEW.xact AND fence = NEW.fence;
-  RETURN NULL;
-END;
-
 public.comms_outbound acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.comms_outbound.activity_id uuid NOT NULL gen=- def=-
 public.comms_outbound.answers_activity_id uuid gen=- def=-
@@ -3759,7 +3709,6 @@ public.company.geocode_lon double precision gen=- def=-
 public.company.geocode_source text gen=- def=-
 public.company.geocode_status text gen=- def=-
 public.company.geocoded_at timestamp with time zone gen=- def=-
-public.company.home_read_fence_company_reach CREATE TRIGGER home_read_fence_company_reach AFTER UPDATE ON public.company FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR (old.visibility IS DISTINCT FROM new.visibility) OR (old.is_anchor IS DISTINCT FROM new.is_anchor) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
 public.company.id uuid NOT NULL gen=- def=uuidv7()
 public.company.industry text gen=- def=-
 public.company.is_anchor boolean NOT NULL gen=- def=false
@@ -3821,8 +3770,6 @@ public.company_domain.company_id uuid NOT NULL gen=- def=-
 public.company_domain.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.company_domain.domain text NOT NULL gen=- def=-
 public.company_domain.domain_folded text gen=- def=-
-public.company_domain.home_read_fence_company_domain CREATE TRIGGER home_read_fence_company_domain AFTER UPDATE ON public.company_domain FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
-public.company_domain.home_read_fence_company_domain_removed CREATE TRIGGER home_read_fence_company_domain_removed AFTER DELETE ON public.company_domain FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.company_domain.id uuid NOT NULL gen=- def=uuidv7()
 public.company_domain.is_primary boolean NOT NULL gen=- def=false
 public.company_domain.source text NOT NULL gen=- def=-
@@ -4622,7 +4569,6 @@ public.contact.entered_at timestamp with time zone NOT NULL gen=- def=now()
 public.contact.first_name text gen=- def=-
 public.contact.full_name text NOT NULL gen=- def=-
 public.contact.greeting_register text gen=- def=-
-public.contact.home_read_fence_contact_reach CREATE TRIGGER home_read_fence_contact_reach AFTER UPDATE ON public.contact FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR (old.visibility IS DISTINCT FROM new.visibility) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
 public.contact.id uuid NOT NULL gen=- def=uuidv7()
 public.contact.last_activity_at timestamp with time zone gen=- def=-
 public.contact.last_name text gen=- def=-
@@ -5696,7 +5642,6 @@ public.deal.expected_arr_minor bigint gen=- def=-
 public.deal.expected_close_date date gen=- def=-
 public.deal.fx_rate_date date gen=- def=-
 public.deal.fx_rate_to_base numeric(20,10) gen=- def=-
-public.deal.home_read_fence_deal_owner CREATE TRIGGER home_read_fence_deal_owner AFTER UPDATE ON public.deal FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
 public.deal.id uuid NOT NULL gen=- def=uuidv7()
 public.deal.last_activity_at timestamp with time zone gen=- def=-
 public.deal.legal_hold boolean NOT NULL gen=- def=false
@@ -7120,44 +7065,6 @@ public.guard_instruction_wording_correction() secdef=false cfg=- acl=- BEGIN
   END IF;
   RETURN NEW;
 END;
-public.home_read_cache acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.home_read_cache.computed_at timestamp with time zone NOT NULL gen=- def=-
-public.home_read_cache.fence bigint NOT NULL gen=- def=-
-public.home_read_cache.home_read_cache_pkey PRIMARY KEY (reader_id, read, request_key)
-public.home_read_cache.home_read_cache_read_check CHECK ((read = ANY (ARRAY['worklist'::text, 'magic'::text])))
-public.home_read_cache.home_read_cache_reader_id_fkey FOREIGN KEY (reader_id) REFERENCES app_user(id) ON DELETE CASCADE
-public.home_read_cache.lifted_snooze_digest bytea gen=- def=-
-public.home_read_cache.payload jsonb NOT NULL gen=- def=-
-public.home_read_cache.read text NOT NULL gen=- def=-
-public.home_read_cache.reader_id uuid NOT NULL gen=- def=-
-public.home_read_cache.request_key text NOT NULL gen=- def=-
-public.home_read_cache.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.home_read_cache FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"read": 20000, "request_key": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"read":20000,"request_key":20000}')
-public.home_read_cache.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.home_read_cache FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"read": 20000, "request_key": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"read":20000,"request_key":20000}')
-public.home_read_cache.valid_until timestamp with time zone NOT NULL gen=- def=-
-public.home_read_cache.walk_id uuid gen=- def=-
-public.home_read_cache_pkey CREATE UNIQUE INDEX home_read_cache_pkey ON public.home_read_cache USING btree (reader_id, read, request_key)
-public.home_read_fence acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.home_read_fence.generation bigint NOT NULL gen=- def=0
-public.home_read_fence.home_read_fence_pkey PRIMARY KEY (singleton)
-public.home_read_fence.home_read_fence_singleton_check CHECK (singleton)
-public.home_read_fence.singleton boolean NOT NULL gen=- def=true
-public.home_read_fence_pending acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.home_read_fence_pending.fence text NOT NULL gen=- def=-
-public.home_read_fence_pending.home_read_fence_at_commit CREATE CONSTRAINT TRIGGER home_read_fence_at_commit AFTER INSERT ON public.home_read_fence_pending DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION commit_home_read_fence()
-public.home_read_fence_pending.home_read_fence_at_commit TRIGGER DEFERRABLE INITIALLY DEFERRED
-public.home_read_fence_pending.home_read_fence_pending_fence_check CHECK ((fence = ANY (ARRAY['access'::text, 'receipt'::text])))
-public.home_read_fence_pending.home_read_fence_pending_pkey PRIMARY KEY (xact, fence)
-public.home_read_fence_pending.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.home_read_fence_pending FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"fence": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"fence":20000}')
-public.home_read_fence_pending.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.home_read_fence_pending FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"fence": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"fence":20000}')
-public.home_read_fence_pending.xact xid8 NOT NULL gen=- def=-
-public.home_read_fence_pending_pkey CREATE UNIQUE INDEX home_read_fence_pending_pkey ON public.home_read_fence_pending USING btree (xact, fence)
-public.home_read_fence_pkey CREATE UNIQUE INDEX home_read_fence_pkey ON public.home_read_fence USING btree (singleton)
-public.home_read_forgotten acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
-public.home_read_forgotten.at timestamp with time zone NOT NULL gen=- def=-
-public.home_read_forgotten.home_read_forgotten_pkey PRIMARY KEY (reader_id)
-public.home_read_forgotten.home_read_forgotten_reader_id_fkey FOREIGN KEY (reader_id) REFERENCES app_user(id) ON DELETE CASCADE
-public.home_read_forgotten.reader_id uuid NOT NULL gen=- def=-
-public.home_read_forgotten_pkey CREATE UNIQUE INDEX home_read_forgotten_pkey ON public.home_read_forgotten USING btree (reader_id)
 public.idempotency_key acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.idempotency_key storage=autovacuum_vacuum_scale_factor=0.02,autovacuum_analyze_scale_factor=0.02 toast=autovacuum_vacuum_scale_factor=0.02
 public.idempotency_key.attempt_id uuid NOT NULL gen=- def=uuidv7()
@@ -8110,7 +8017,6 @@ public.lead.first_response_at timestamp with time zone gen=- def=-
 public.lead.first_response_marked_by uuid gen=- def=-
 public.lead.from_contact_id uuid gen=- def=-
 public.lead.full_name text gen=- def=-
-public.lead.home_read_fence_lead_owner CREATE TRIGGER home_read_fence_lead_owner AFTER UPDATE ON public.lead FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
 public.lead.id uuid NOT NULL gen=- def=uuidv7()
 public.lead.industry text gen=- def=-
 public.lead.lead_company_id_fkey FOREIGN KEY (company_id) REFERENCES company(id) ON DELETE SET NULL
@@ -9546,7 +9452,6 @@ public.project.company_id uuid gen=- def=-
 public.project.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.project.description text gen=- def=-
 public.project.ended_at date gen=- def=-
-public.project.home_read_fence_project_owner CREATE TRIGGER home_read_fence_project_owner AFTER UPDATE ON public.project FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
 public.project.id uuid NOT NULL gen=- def=uuidv7()
 public.project.key text gen=- def=-
 public.project.last_activity_at timestamp with time zone gen=- def=-
@@ -9935,7 +9840,6 @@ CASE
 END
 public.record_grant.expires_at timestamp with time zone gen=- def=-
 public.record_grant.granted_by uuid NOT NULL gen=- def=-
-public.record_grant.home_read_fence_record_grant CREATE TRIGGER home_read_fence_record_grant AFTER DELETE OR UPDATE ON public.record_grant FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.record_grant.id uuid NOT NULL gen=- def=uuidv7()
 public.record_grant.lead_id uuid gen=s def=
 CASE
@@ -10452,7 +10356,6 @@ public.report_execution_pkey CREATE UNIQUE INDEX report_execution_pkey ON public
 public.report_execution_report_history CREATE INDEX report_execution_report_history ON public.report_execution USING btree (report_id, id DESC)
 public.report_projection_fence acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.report_projection_fence.generation bigint NOT NULL gen=- def=0
-public.report_projection_fence.home_read_fence_authority CREATE TRIGGER home_read_fence_authority AFTER UPDATE ON public.report_projection_fence FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.report_projection_fence.report_projection_fence_pkey PRIMARY KEY (singleton)
 public.report_projection_fence.report_projection_fence_singleton_check CHECK (singleton)
 public.report_projection_fence.singleton boolean NOT NULL gen=- def=true
@@ -11683,7 +11586,6 @@ END;
 public.team acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.team.archived_at timestamp with time zone gen=- def=-
 public.team.created_at timestamp with time zone NOT NULL gen=- def=now()
-public.team.home_read_fence_team_archived CREATE TRIGGER home_read_fence_team_archived AFTER UPDATE OF archived_at ON public.team FOR EACH ROW WHEN (((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL))) EXECUTE FUNCTION advance_home_read_fence()
 public.team.id uuid NOT NULL gen=- def=uuidv7()
 public.team.name text NOT NULL gen=- def=-
 public.team.parent_team_id uuid gen=- def=-
@@ -11697,8 +11599,6 @@ public.team.trg_team_updated CREATE TRIGGER trg_team_updated BEFORE UPDATE ON pu
 public.team.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.team_membership acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.team_membership.created_at timestamp with time zone NOT NULL gen=- def=now()
-public.team_membership.home_read_fence_team_membership_moved CREATE TRIGGER home_read_fence_team_membership_moved AFTER UPDATE OF team_id, user_id ON public.team_membership FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
-public.team_membership.home_read_fence_team_membership_removed CREATE TRIGGER home_read_fence_team_membership_removed AFTER DELETE ON public.team_membership FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.team_membership.id uuid NOT NULL gen=- def=uuidv7()
 public.team_membership.report_authority_team_membership CREATE TRIGGER report_authority_team_membership BEFORE INSERT OR DELETE OR UPDATE ON public.team_membership FOR EACH STATEMENT EXECUTE FUNCTION advance_report_projection_authority()
 public.team_membership.team_id uuid NOT NULL gen=- def=-
@@ -13439,8 +13339,6 @@ public.worklist_snapshot_pkey CREATE UNIQUE INDEX worklist_snapshot_pkey ON publ
 public.workspace_email_domain acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.workspace_email_domain.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.workspace_email_domain.domain text NOT NULL gen=- def=-
-public.workspace_email_domain.home_read_fence_workspace_domain CREATE TRIGGER home_read_fence_workspace_domain AFTER UPDATE ON public.workspace_email_domain FOR EACH ROW WHEN (((old.domain IS DISTINCT FROM new.domain) OR (old.verified AND (NOT new.verified)))) EXECUTE FUNCTION advance_home_read_fence()
-public.workspace_email_domain.home_read_fence_workspace_domain_removed CREATE TRIGGER home_read_fence_workspace_domain_removed AFTER DELETE ON public.workspace_email_domain FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.workspace_email_domain.source text NOT NULL gen=- def='mailbox'::text
 public.workspace_email_domain.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.workspace_email_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"domain": 20000, "source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"source":20000}')
 public.workspace_email_domain.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.workspace_email_domain FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"domain": 20000, "source": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"source":20000}')
