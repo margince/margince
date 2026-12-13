@@ -188,42 +188,32 @@ func contactScopePredicate(ctx context.Context, arg func(any) int) (string, erro
 	return scopeOrAllRows(ctx, "contact", "p", arg)
 }
 
-// StrengthForContacts computes §4 for an ARBITRARY contact set inside the
-// caller's own transaction, pruned to their contact row scope and to live
-// rows. A contact the caller may not read, or one that is archived, is
-// absent from the result rather than carried with a zero — the caller
-// learns nothing about a record they cannot open.
-//
-// StrengthForCompanyContacts answers "everyone employed here"; this answers
-// "these contacts", which is what a reader that assembled its own contact
-// set needs — the company view's connection graph scores employees and
-// deal stakeholders together, and asking per contact would open one
-// transaction each and read a different instant for every node.
+// StrengthForContacts computes strength for an arbitrary contact set inside the
+// caller's transaction, pruned to their contact row scope and to live rows. A
+// contact the caller may not read, or an archived one, is absent from the result.
+// Asking per contact would open one transaction each and read a different instant
+// for every node, which the company view's connection graph cannot accept.
 func StrengthForContacts(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, now time.Time) ([]ContactStrength, error) {
-	return strengthForContactsAt(ctx, tx, contacts, now, true, false)
+	return strengthForContactsAt(ctx, tx, contacts, now, strengthRead{present: true})
 }
 
-// StrengthForContactsAsOf answers what §4 WOULD have said at a past instant:
-// the same fold, with the window ending at asOf and every later interaction
-// excluded. It is what "this relationship is going cold" compares against —
-// today's score against the same contact's score a month ago — and it needs
-// no snapshot table to do it.
+// StrengthForContactsAsOf answers what strength would have said at a past
+// instant: the same fold, with every later interaction excluded. It lets "going
+// cold" compare today's score with the same contact's score a month ago.
 //
-// It is a COUNTERFACTUAL over today's corpus, not exact history, and the
-// difference is not pedantic. An activity archived or erased since asOf is
-// absent from this answer even though it was present then. That is the
-// behaviour we want, not a defect to route around: an erasure must not be
-// able to resurrect the strength it removed, or the score becomes a way to
-// read deleted data. What the caller is entitled to say is "strength then,
-// judged by what we may still count today" — and no more than that.
+// It is a counterfactual over today's corpus, not exact history. An activity
+// archived or erased since asOf is absent, so an erasure cannot resurrect the
+// strength it removed.
 func StrengthForContactsAsOf(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, asOf time.Time) ([]ContactStrength, error) {
-	return strengthForContactsAt(ctx, tx, contacts, asOf, false, false)
+	return strengthForContactsAt(ctx, tx, contacts, asOf, strengthRead{})
 }
+
+// strengthRead says how strengthForContactsAt reads. present is contactStrengths'.
+// archived keeps archived contacts, as the single read does.
+type strengthRead struct{ present, archived bool }
 
 // strengthForContactsAt is the shared body; nothing dated after now counts.
-// present is contactStrengths'. archived keeps archived contacts, as the single
-// read does, instead of leaving them out.
-func strengthForContactsAt(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, now time.Time, present, archived bool) ([]ContactStrength, error) {
+func strengthForContactsAt(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, now time.Time, how strengthRead) ([]ContactStrength, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -238,7 +228,7 @@ func strengthForContactsAt(ctx context.Context, tx pgx.Tx, contacts []ids.Contac
 		return nil, err
 	}
 	live := "p.archived_at IS NULL"
-	if archived {
+	if how.archived {
 		live = "TRUE"
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
@@ -259,7 +249,7 @@ func strengthForContactsAt(ctx context.Context, tx pgx.Tx, contacts []ids.Contac
 	if len(visible) == 0 {
 		return nil, nil
 	}
-	return contactStrengths(ctx, tx, visible, now, nil, present)
+	return contactStrengths(ctx, tx, visible, now, nil, how.present)
 }
 
 // contactStrengths folds the strength inputs for a contact set in a fixed

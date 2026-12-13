@@ -34,7 +34,7 @@ func (s *Store) StrengthsWithEvidence(
 		return out, nil
 	}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		scored, err := strengthForContactsAt(ctx, tx, contactIDs, now, false, true)
+		scored, err := strengthForContactsAt(ctx, tx, contactIDs, now, strengthRead{archived: true})
 		if err != nil {
 			return err
 		}
