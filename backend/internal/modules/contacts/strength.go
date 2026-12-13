@@ -115,7 +115,7 @@ func (s *Store) ContactStrength(ctx context.Context, contactID ids.ContactID, no
 	}
 	var out RelationshipStrength
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		if err := auth.EnsureVisibleLive(ctx, tx, "contact", contactID.UUID); err != nil {
+		if err := auth.EnsureVisible(ctx, tx, "contact", contactID.UUID); err != nil {
 			return err
 		}
 		return strengthInputs(ctx, tx, contactID, now, nil, &out)
@@ -136,7 +136,7 @@ func (s *Store) ContactStrengthTx(
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return RelationshipStrength{}, err
 	}
-	if err := auth.EnsureVisibleLive(ctx, tx, "contact", contactID.UUID); err != nil {
+	if err := auth.EnsureVisible(ctx, tx, "contact", contactID.UUID); err != nil {
 		return RelationshipStrength{}, err
 	}
 	var out RelationshipStrength
@@ -200,7 +200,7 @@ func contactScopePredicate(ctx context.Context, arg func(any) int) (string, erro
 // deal stakeholders together, and asking per contact would open one
 // transaction each and read a different instant for every node.
 func StrengthForContacts(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, now time.Time) ([]ContactStrength, error) {
-	return strengthForContactsAt(ctx, tx, contacts, now, true)
+	return strengthForContactsAt(ctx, tx, contacts, now, true, false)
 }
 
 // StrengthForContactsAsOf answers what §4 WOULD have said at a past instant:
@@ -217,12 +217,13 @@ func StrengthForContacts(ctx context.Context, tx pgx.Tx, contacts []ids.ContactI
 // read deleted data. What the caller is entitled to say is "strength then,
 // judged by what we may still count today" — and no more than that.
 func StrengthForContactsAsOf(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, asOf time.Time) ([]ContactStrength, error) {
-	return strengthForContactsAt(ctx, tx, contacts, asOf, false)
+	return strengthForContactsAt(ctx, tx, contacts, asOf, false, false)
 }
 
 // strengthForContactsAt is the shared body; nothing dated after now counts.
-// present is contactStrengths'.
-func strengthForContactsAt(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, now time.Time, present bool) ([]ContactStrength, error) {
+// present is contactStrengths'. archived keeps archived contacts, as the single
+// read does, instead of leaving them out.
+func strengthForContactsAt(ctx context.Context, tx pgx.Tx, contacts []ids.ContactID, now time.Time, present, archived bool) ([]ContactStrength, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -236,10 +237,14 @@ func strengthForContactsAt(ctx context.Context, tx pgx.Tx, contacts []ids.Contac
 	if err != nil {
 		return nil, err
 	}
+	live := "p.archived_at IS NULL"
+	if archived {
+		live = "TRUE"
+	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		SELECT p.id FROM contact p
-		WHERE p.id = ANY($%d) AND p.archived_at IS NULL AND (%s)
-		ORDER BY p.id`, contactsPos, scope), args...)
+		WHERE p.id = ANY($%d) AND %s AND (%s)
+		ORDER BY p.id`, contactsPos, live, scope), args...)
 	if err != nil {
 		return nil, err
 	}

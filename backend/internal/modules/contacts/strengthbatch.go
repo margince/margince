@@ -20,9 +20,9 @@ import (
 // transaction and a fixed number of statements. Each answer carries its
 // contributing activity ids, newest first, up to the same cap.
 //
-// A contact the caller may not read, or an archived one, is absent from the
-// map; the single read answers it with ErrNotFound. Both reads keep only live
-// contacts inside the caller's contact row scope.
+// A contact outside the caller's contact row scope is absent from the map;
+// the single read answers it with ErrNotFound. Both reads keep archived
+// contacts, whose strength the record still shows.
 func (s *Store) StrengthsWithEvidence(
 	ctx context.Context, contactIDs []ids.ContactID, now time.Time,
 ) (map[ids.ContactID]RelationshipStrength, error) {
@@ -34,7 +34,7 @@ func (s *Store) StrengthsWithEvidence(
 		return out, nil
 	}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		scored, err := StrengthForContactsAsOf(ctx, tx, contactIDs, now)
+		scored, err := strengthForContactsAt(ctx, tx, contactIDs, now, false, true)
 		if err != nil {
 			return err
 		}

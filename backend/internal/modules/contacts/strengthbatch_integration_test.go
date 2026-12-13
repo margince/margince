@@ -135,7 +135,7 @@ func TestStrengthsWithEvidenceAnswerNoContactTheReaderMayNotSee(t *testing.T) {
 	}
 }
 
-func TestBothReadsHideAnArchivedContact(t *testing.T) {
+func TestBothReadsAnswerAnArchivedContact(t *testing.T) {
 	t.Parallel()
 	e := setupDedupe(t)
 	now := clocktest.Now(t).UTC()
@@ -144,12 +144,12 @@ func TestBothReadsHideAnArchivedContact(t *testing.T) {
 	e.seedInteraction(t, live, now.Add(-24*time.Hour), "outbound")
 	e.seedInteraction(t, gone, now.Add(-24*time.Hour), "outbound")
 	e.exec(t, `UPDATE contact SET archived_at = now() WHERE id = $1`, gone)
-	if _, err := e.store.ContactStrength(e.as(), gone, now); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("the single read of an archived contact answered %v, want not found", err)
+	if _, err := e.store.ContactStrength(e.as(), gone, now); err != nil {
+		t.Fatalf("the single read of an archived contact answered %v, want its strength", err)
 	}
 	got := e.assertBatchMatchesSingle(e.as(), t, []ids.ContactID{live, gone}, now)
-	if _, ok := got[gone]; ok {
-		t.Error("the batch answers an archived contact")
+	if got[gone].Strength == 0 || len(got[gone].ContributingIDs) != 1 {
+		t.Errorf("the batch answers the archived contact %+v, want its strength and evidence", got[gone])
 	}
 }
 
