@@ -32,7 +32,7 @@ describe("a messaging account finding", () => {
     expect(screen.queryByText(englishCopy["health.inspectMail"])).toBeNull();
   });
 
-  it("sends unfiled messages to Retry first, then to the failed runs", async () => {
+  it("sends unfiled messages to Retry on the account's row", async () => {
     render(<MessagingFilingFailed />);
     expect(
       await screen.findByText(englishCopy["health.messagingFilingNext"]),
@@ -41,8 +41,9 @@ describe("a messaging account finding", () => {
   });
 
   it("opens the Messaging accounts part of Integrations", async () => {
+    const user = userEvent.setup();
     render(<MessagingTokenRefused />);
-    await userEvent.click(
+    await user.click(
       await screen.findByRole("button", {
         name: englishCopy["health.openMessagingAccounts"],
       }),

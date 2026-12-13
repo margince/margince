@@ -3643,7 +3643,7 @@
   "connectors.problem.credentialStore": "This installation has nowhere to keep the token safely, so it cannot be saved or removed. Ask your system operator to set up the credential store.",
   "connectors.problem.providerRejected": "The messaging provider refused this request, and nothing was changed. For a Telegram bot, check in BotFather that the bot was not restricted or deleted.",
   "connectors.problem.retryUnavailable": "Failed messages cannot be retried here, because background work is not set up. Ask your system operator.",
-  "connectors.problem.tokenRejected": "The provider refused this token. Check that you copied all of it and that it was not revoked. For a Telegram bot, BotFather shows the current token with /token.",
+  "connectors.problem.tokenRejected": "This token was rejected. Check that you copied all of it and that it was not revoked. For a Telegram bot, BotFather shows the current token with /token.",
   "connectors.problem.botAlreadyConnected": "Another bot is already connected. Disconnect it first, or use Replace token on it to switch it to this bot.",
   "connectors.problem.signupExpired": "No WhatsApp signup is waiting in this browser. A signup ends after ten minutes, or once a number is connected. Choose Connect with Meta again.",
   "connectors.problem.zaloDomainSettings": "This installation stores no settings, so it cannot serve the Zalo domain file. Ask your system operator.",

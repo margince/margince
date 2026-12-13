@@ -14252,7 +14252,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.problem.retryUnavailable":
     "Không thể thử lại tin nhắn lỗi ở đây vì chưa thiết lập xử lý nền. Liên hệ quản trị viên.",
   "connectors.problem.tokenRejected":
-    "Nhà cung cấp đã từ chối token này. Hãy kiểm tra bạn đã sao chép đủ và token chưa bị thu hồi. Với bot Telegram, BotFather cho xem token hiện tại bằng /token.",
+    "Token này đã bị từ chối. Hãy kiểm tra bạn đã sao chép đủ và token chưa bị thu hồi. Với bot Telegram, BotFather cho xem token hiện tại bằng /token.",
   "connectors.problem.botAlreadyConnected":
     "Một bot khác đã được kết nối. Hãy ngắt kết nối bot đó trước, hoặc dùng Thay token trên bot đó để chuyển sang bot này.",
   "connectors.problem.signupExpired":
@@ -14264,9 +14264,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.botTokenReason":
     "Dịch vụ đã từ chối token của kết nối này: token sai, hết hạn hoặc đã bị thu hồi. Hãy tạo token mới trong dịch vụ, rồi dùng Thay token.",
   "connectors.telegramFailedEvents":
-    "Một số tin nhắn bot này nhận được không lưu được. Chọn Thử lại sự kiện lỗi để lưu lại. Nếu vẫn lỗi, Tình trạng hệ thống liệt kê các lượt chạy nền bị lỗi.",
+    "Một số tin nhắn bot này nhận được không lưu được. Chọn Thử lại sự kiện lỗi để lưu lại.",
   "connectors.business.authError":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực, nhập thông tin hiện tại, rồi Thử lại sự kiện lỗi.",
+  "connectors.business.authErrorPaused":
+    "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy chọn Thay thông tin xác thực và nhập thông tin hiện tại.",
   "deliveryReason.channelNotConnected":
     "Tài khoản nhắn tin này chưa được kết nối nên câu trả lời không gửi đi được. Quản trị viên kết nối lại trong Cài đặt, mục Tích hợp, rồi bạn gửi lại câu trả lời.",
   "deliveryReason.channelNotReader":
@@ -14294,7 +14296,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.messagingNext":
     "Quản trị viên khắc phục việc này ở dòng của tài khoản trong mục Tài khoản nhắn tin.",
   "health.messagingFilingNext":
-    "Ở dòng của tài khoản trong mục Tài khoản nhắn tin, chọn Thử lại sự kiện lỗi. Nếu tin nhắn vẫn lỗi, mục Cần xem xét lượt chạy nền bị lỗi trên trang này cho biết công việc bị lỗi.",
+    "Ở dòng của tài khoản trong mục Tài khoản nhắn tin, chọn Thử lại sự kiện lỗi.",
   "connectors.telegramNotPolled":
     "Margince chưa đọc tin nhắn của bot này từ {date}. Tin nhắn chờ ở Telegram cho đến khi Margince đọc lại. Liên hệ người vận hành hệ thống để kiểm tra tác vụ nền của Margince có đang chạy.",
   "connectors.telegramFirstPoll":

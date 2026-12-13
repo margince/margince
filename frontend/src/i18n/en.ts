@@ -14515,7 +14515,7 @@ export const en = {
   "connectors.problem.retryUnavailable":
     "Failed messages cannot be retried here, because background work is not set up. Ask your system operator.",
   "connectors.problem.tokenRejected":
-    "The provider refused this token. Check that you copied all of it and that it was not revoked. For a Telegram bot, BotFather shows the current token with /token.",
+    "This token was rejected. Check that you copied all of it and that it was not revoked. For a Telegram bot, BotFather shows the current token with /token.",
   "connectors.problem.botAlreadyConnected":
     "Another bot is already connected. Disconnect it first, or use Replace token on it to switch it to this bot.",
   "connectors.problem.signupExpired":
@@ -14527,9 +14527,11 @@ export const en = {
   "connectors.botTokenReason":
     "The service refused this connection’s token: it is wrong, expired or revoked. Create a new token in the service, then use Replace token.",
   "connectors.telegramFailedEvents":
-    "Some messages this bot received could not be filed. Choose Retry failed events to file them again. If they fail again, System health lists the failed background runs.",
+    "Some messages this bot received could not be filed. Choose Retry failed events to file them again.",
   "connectors.business.authError":
     "The provider refused the saved credentials. Choose Replace credentials and enter current ones, then Retry failed events.",
+  "connectors.business.authErrorPaused":
+    "The provider refused the saved credentials. Choose Replace credentials and enter current ones.",
   "deliveryReason.channelNotConnected":
     "This messaging account is not connected, so the reply could not go out. An admin reconnects it in Settings under Integrations, then you send the reply again.",
   "deliveryReason.channelNotReader":
@@ -14558,7 +14560,7 @@ export const en = {
   "health.messagingNext":
     "An admin fixes this on the account’s row under Messaging accounts.",
   "health.messagingFilingNext":
-    "On the account’s row under Messaging accounts, choose Retry failed events. If the messages fail again, Failed background runs need review on this page shows the work that failed.",
+    "On the account’s row under Messaging accounts, choose Retry failed events.",
   "connectors.telegramNotPolled":
     "Margince has not read this bot’s messages since {date}. They wait at Telegram until it reads again. Ask your system operator to check that Margince’s background worker runs.",
   "connectors.telegramFirstPoll":

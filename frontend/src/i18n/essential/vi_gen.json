@@ -3643,7 +3643,7 @@
   "connectors.problem.credentialStore": "Bản cài đặt này không có nơi lưu token an toàn, nên không thể lưu hay xóa token. Liên hệ quản trị viên để thiết lập kho thông tin xác thực.",
   "connectors.problem.providerRejected": "Nhà cung cấp nhắn tin đã từ chối yêu cầu này và không có gì thay đổi. Với bot Telegram, hãy kiểm tra trong BotFather rằng bot không bị hạn chế hoặc bị xóa.",
   "connectors.problem.retryUnavailable": "Không thể thử lại tin nhắn lỗi ở đây vì chưa thiết lập xử lý nền. Liên hệ quản trị viên.",
-  "connectors.problem.tokenRejected": "Nhà cung cấp đã từ chối token này. Hãy kiểm tra bạn đã sao chép đủ và token chưa bị thu hồi. Với bot Telegram, BotFather cho xem token hiện tại bằng /token.",
+  "connectors.problem.tokenRejected": "Token này đã bị từ chối. Hãy kiểm tra bạn đã sao chép đủ và token chưa bị thu hồi. Với bot Telegram, BotFather cho xem token hiện tại bằng /token.",
   "connectors.problem.botAlreadyConnected": "Một bot khác đã được kết nối. Hãy ngắt kết nối bot đó trước, hoặc dùng Thay token trên bot đó để chuyển sang bot này.",
   "connectors.problem.signupExpired": "Không có lượt đăng ký WhatsApp nào đang chờ trong trình duyệt này. Lượt đăng ký kết thúc sau mười phút hoặc khi một số đã được kết nối. Hãy chọn lại Kết nối với Meta.",
   "connectors.problem.zaloDomainSettings": "Bản cài đặt này không lưu cài đặt nên không thể phục vụ tệp xác minh tên miền Zalo. Liên hệ quản trị viên.",

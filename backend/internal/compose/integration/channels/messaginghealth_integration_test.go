@@ -127,6 +127,14 @@ func TestSystemHealthCountsEachMessagingAccountUnderTheCauseItsRowShows(t *testi
 	if got := limitedClass(t, c, limited.id); got != "retained_events" {
 		t.Fatalf("the row reads %q once the retries ran out, want the failed work Retry replays", got)
 	}
+
+	// Pausing keeps the epoch, so the work still matches, but Retry is closed to it.
+	if _, err := c.Owner.Exec(context.Background(), `UPDATE channel_connection SET capture_enabled=false WHERE id=$1`, limited.id); err != nil {
+		t.Fatal(err)
+	}
+	if counts = messagingHealth(t, c); counts["messaging_filing_failed"] != 0 {
+		t.Fatalf("filing_failed = %d for a paused account, want none: Retry is not offered there", counts["messaging_filing_failed"])
+	}
 }
 
 func limitedClass(t *testing.T, c *telegramEnv, id string) string {

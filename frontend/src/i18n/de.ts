@@ -14649,7 +14649,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.problem.retryUnavailable":
     "Fehlgeschlagene Nachrichten lassen sich hier nicht erneut verarbeiten, weil die Hintergrundverarbeitung nicht eingerichtet ist. Wende dich an die Systemadministration.",
   "connectors.problem.tokenRejected":
-    "Der Anbieter hat dieses Token abgelehnt. Prüfe, dass du es vollständig kopiert hast und dass es nicht widerrufen wurde. Bei einem Telegram-Bot zeigt BotFather das aktuelle Token mit /token.",
+    "Dieses Token wurde abgelehnt. Prüfe, dass du es vollständig kopiert hast und dass es nicht widerrufen wurde. Bei einem Telegram-Bot zeigt BotFather das aktuelle Token mit /token.",
   "connectors.problem.botAlreadyConnected":
     "Es ist bereits ein anderer Bot verbunden. Trenne ihn zuerst oder wähle bei ihm „Token ersetzen“, um zu diesem Bot zu wechseln.",
   "connectors.problem.signupExpired":
@@ -14661,9 +14661,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.botTokenReason":
     "Der Dienst hat das Token dieser Verbindung abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle im Dienst ein neues Token und wähle dann „Token ersetzen“.",
   "connectors.telegramFailedEvents":
-    "Einige Nachrichten, die dieser Bot erhalten hat, konnten nicht abgelegt werden. Wähle „Fehlgeschlagene Ereignisse erneut versuchen“, um sie erneut abzulegen. Schlagen sie wieder fehl, listet der Systemzustand die fehlgeschlagenen Hintergrundläufe.",
+    "Einige Nachrichten, die dieser Bot erhalten hat, konnten nicht abgelegt werden. Wähle „Fehlgeschlagene Ereignisse erneut versuchen“, um sie erneut abzulegen.",
   "connectors.business.authError":
     "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“, gib aktuelle ein und wähle dann „Fehlgeschlagene Ereignisse erneut versuchen“.",
+  "connectors.business.authErrorPaused":
+    "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Wähle „Zugangsdaten ersetzen“ und gib aktuelle ein.",
   "deliveryReason.channelNotConnected":
     "Dieses Nachrichtenkonto ist nicht verbunden, daher konnte die Antwort nicht gesendet werden. Ein Admin verbindet es unter Einstellungen bei Anbindungen neu, danach sendest du die Antwort erneut.",
   "deliveryReason.channelNotReader":
@@ -14692,7 +14694,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "health.messagingNext":
     "Ein Admin behebt das in der Zeile des Kontos unter Nachrichtenkonten.",
   "health.messagingFilingNext":
-    "Wähle in der Zeile des Kontos unter Nachrichtenkonten „Fehlgeschlagene Ereignisse erneut versuchen“. Schlagen die Nachrichten wieder fehl, zeigt „Fehlgeschlagene Hintergrundläufe prüfen“ auf dieser Seite die fehlgeschlagene Arbeit.",
+    "Wähle in der Zeile des Kontos unter Nachrichtenkonten „Fehlgeschlagene Ereignisse erneut versuchen“.",
   "connectors.telegramNotPolled":
     "Margince hat die Nachrichten dieses Bots seit {date} nicht gelesen. Die Nachrichten warten bei Telegram, bis Margince wieder liest. Wende dich an die Systemadministration, damit sie prüft, ob der Hintergrunddienst von Margince läuft.",
   "connectors.telegramFirstPoll":

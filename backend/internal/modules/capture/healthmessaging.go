@@ -36,17 +36,18 @@ var MessagingConcernKinds = []string{
 // messagingConcernSQL names the one concern an account counts under, or NULL
 // for a healthy one. It takes the cause the account's row shows. The rows read
 // approval, the token and a stop first. A business account's failed work comes
-// before refused deliveries, and a bot's silence before its failed work.
+// before refused deliveries, and a bot's silence before its failed work. A
+// paused account's failed work is not counted: Retry is closed to it.
 var messagingConcernSQL = `CASE
  WHEN channel_connection.status = '` + channelStatusPendingApproval + `' THEN '` + MessagingAwaitingApproval + `'
  WHEN channel_connection.status = '` + channelStatusReauthRequired + `' THEN '` + MessagingTokenRefused + `'
  WHEN channel_connection.status = '` + channelStatusError + `' THEN '` + MessagingStopped + `'
- WHEN ` + chatErrorNeedsAdminSQL("sync.last_error_class") + `
-  OR (channel_connection.provider <> '` + ProviderTelegram + `' AND ` + retainedChatWorkSQL + `) THEN '` + MessagingFilingFailed + `'
+ WHEN channel_connection.capture_enabled AND (` + chatErrorNeedsAdminSQL("sync.last_error_class") + `
+  OR (channel_connection.provider <> '` + ProviderTelegram + `' AND ` + retainedChatWorkSQL + `)) THEN '` + MessagingFilingFailed + `'
  WHEN coalesce(sync.refused_deliveries, 0) > 0 THEN '` + MessagingDeliveriesRefused + `'
  WHEN channel_connection.provider = '` + ProviderTelegram + `' AND channel_connection.status = '` + channelStatusConnected + `'
   AND coalesce(channel_connection.last_polled_at, channel_connection.updated_at) < @stale_before THEN '` + MessagingPollingStopped + `'
- WHEN ` + retainedChatWorkSQL + ` THEN '` + MessagingFilingFailed + `'
+ WHEN channel_connection.capture_enabled AND ` + retainedChatWorkSQL + ` THEN '` + MessagingFilingFailed + `'
  END`
 
 // MessagingConcernsTx counts the live messaging accounts that wait for an

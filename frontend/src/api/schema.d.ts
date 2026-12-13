@@ -11997,6 +11997,7 @@ export interface paths {
          * @description Admin only. Retries retained discarded ingest jobs for this account and rearms eligible unsent author questions.
          *     A Telegram Business retry is scoped to the selected account. Retrying its parent bot also covers its active approved business links.
          *     Does not fetch history from the provider or recreate erased originals.
+         *     Each call queues at most 100 failed jobs. The answer counts them, so call again while it reports 100.
          */
         post: operations["retryChatConnectionEvents"];
         delete?: never;

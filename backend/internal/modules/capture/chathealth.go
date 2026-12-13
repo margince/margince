@@ -73,6 +73,8 @@ func chatErrorNeedsAdminSQL(class string) string {
 // retainedChatWorkSQL reports work of a channel_connection row that failed
 // since its capture last resumed: what Retry failed events replays. A bot's own
 // work leaves out its linked business accounts', which each count on their row.
+// A question counts once its own retries ran out; one sent in doubt keeps its
+// claim, and Retry never sends it again.
 var retainedChatWorkSQL = `(EXISTS (
  SELECT 1 FROM river_job j JOIN raw_capture r ON r.id=(j.args->>'raw_capture_id')::uuid
  WHERE j.state='discarded' AND r.chat_capture_epoch IS NOT DISTINCT FROM channel_connection.capture_resumed_at
@@ -82,7 +84,8 @@ var retainedChatWorkSQL = `(EXISTS (
  AND (channel_connection.provider<>'` + ProviderTelegram + `' OR coalesce(j.args->>'business_link_id', '')='')
  ) OR EXISTS (
  SELECT 1 FROM raw_capture r JOIN activity a ON a.raw_capture_id=r.id
- WHERE r.held_connection=channel_connection.id AND r.ask_attempts>0 AND r.ask_sent_at IS NULL
+ WHERE r.held_connection=channel_connection.id AND r.ask_attempts>=` + strconv.Itoa(clarifyMaxAttempts) + `
+ AND r.ask_sent_at IS NULL AND r.ask_claimed_at IS NULL
  AND ` + auth.ActivityAvailableClause("a") + ` AND ` + pendingforward.Predicate("a") + `
  ))`
 

@@ -144,6 +144,10 @@ func (a *ChatAsker) ask(ctx context.Context, batch ClarifyBatch) error {
 		messageID = clarifyMessageKey(batch.Provider, batch.ThreadKey, messageID)
 	}
 	settleErr := a.settle(ctx, batch.ID, messageID, sendErr)
+	// A send in doubt is no fault an admin can repair, so the row stays as it was.
+	if errors.Is(sendErr, connector.ErrSendOutcomeUnknown) {
+		return settleErr
+	}
 	if sendErr != nil {
 		healthErr := a.DB.Tx(ctx, func(tx pgx.Tx) error { return RecordChatResultTx(ctx, tx, batch.Connection, sendErr) })
 		return errors.Join(settleErr, healthErr)

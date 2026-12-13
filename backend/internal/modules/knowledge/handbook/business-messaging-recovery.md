@@ -61,7 +61,7 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 - **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials.
 - **Messaging accounts that stopped receiving messages**: the account stopped, for example because another program reads the Telegram bot.
 - **Messaging accounts whose deliveries fail the signature check**: see **Deliveries refused** above.
-- **Messaging accounts with unfiled messages**: some events reached Margince and failed after their retries. Choose **Retry failed events** on the account's row. If they fail again, **Failed background runs need review** shows the work that failed.
+- **Messaging accounts with unfiled messages**: some events reached Margince and failed after their retries, or a question to a colleague could not be sent. Choose **Retry failed events** on the account's row. A paused account is not counted here, because it offers no retry.
 - **Messaging accounts waiting for an admin’s approval**.
 - **Telegram bots that stopped checking for messages**: the bot has not checked for messages for a while, which most often means the background worker stopped.
 
@@ -103,9 +103,9 @@ To retry failed business messages, first fix the cause shown in **System health*
 - a Telegram Business row that is approved and not **Disconnected**, while its capture is on and Margince has failed work on record for it. An account in **Waiting for approval** has no retry;
 - a WhatsApp or Zalo row that is connected or needs reconnect, while its capture is on and it has failed work on record. A **Disconnected** row or one in any other state has no retry.
 
-A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. The **Telegram bot** row can still show **Capturing** and offer retry.
+A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. When the provider limited requests or could not be reached, that row says so instead, and Margince tries again by itself. Once those tries end, the row asks for **Retry failed events**.
 
-A connected **Telegram bot** row whose own messages could not be filed shows **Needs attention** too, and says to choose **Retry failed events**. When the provider limited requests or could not be reached, the row says so instead, and Margince tries again by itself. Once those tries end, the row asks for **Retry failed events** too.
+A connected **Telegram bot** row whose own messages could not be filed shows **Needs attention** too, and says to choose **Retry failed events**. A linked Telegram Business account's failed work shows on that account's row, so the bot row can still show **Capturing** and offer retry.
 
 Retry takes only events that failed since capture last resumed. So retry before you pause an account. A line on that row then says how many events were queued again. That may be none, when the problem on record held no event back.
 

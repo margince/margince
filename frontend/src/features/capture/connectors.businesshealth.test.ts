@@ -259,6 +259,16 @@ describe("a business account whose bot stopped", () => {
     expect(progress).not.toContain(en["connectors.business.processingError"]);
   });
 
+  it("asks a paused row with refused credentials for new ones, not a Retry it hides", () => {
+    const progress = businessAccountProgress(
+      { status: "connected", captureEnabled: false, lastErrorClass: "auth" },
+      say,
+      () => "at",
+    );
+    expect(progress).toContain(en["connectors.business.authErrorPaused"]);
+    expect(progress).not.toContain(en["connectors.business.authError"]);
+  });
+
   it("still waits for approval first", () => {
     expect(
       businessAccountState({ status: "pending_approval" }, { botStopped: true })

@@ -234,7 +234,9 @@ function errorExplanation(
   if (!context.credentialsOnBot && account.lastErrorClass === "forbidden")
     return "connectors.business.permissionHelp";
   if (!context.credentialsOnBot && account.lastErrorClass === "auth")
-    return "connectors.business.authError";
+    return paused
+      ? "connectors.business.authErrorPaused"
+      : "connectors.business.authError";
   if (paused) return "connectors.business.processingErrorPaused";
   // A provider that limits or cannot be reached is retried by itself.
   if (TRANSIENT_ERROR_CLASSES.has(account.lastErrorClass ?? ""))
