@@ -48,7 +48,7 @@ type StoredStandings struct {
 	svc    *Service
 	store  StandingStore
 	seat   SeatContext
-	onMove func(ctx context.Context, tx pgx.Tx, move StandingMove) error
+	onMove func(ctx, seat context.Context, tx pgx.Tx, move StandingMove) error
 }
 
 // StandingMove is a stored standing whose document changed. Before is nil when
@@ -57,11 +57,15 @@ type StandingMove struct {
 	Deal, Owner ids.UUID
 	Before      *string
 	After       string
+	// Evidence is the activity the new standing cites as its source. Nil when
+	// the standing rests on no activity.
+	Evidence *ids.UUID
 }
 
 // WithMoves makes each stored change of a standing also call onMove, in the
-// same transaction. A failure of the callback fails the recompute.
-func (w *StoredStandings) WithMoves(onMove func(ctx context.Context, tx pgx.Tx, move StandingMove) error) *StoredStandings {
+// same transaction. It gets the system context and the owner's seat context.
+// A failure of the callback fails the recompute.
+func (w *StoredStandings) WithMoves(onMove func(ctx, seat context.Context, tx pgx.Tx, move StandingMove) error) *StoredStandings {
 	moved := *w
 	moved.onMove = onMove
 	return &moved
@@ -211,7 +215,8 @@ func (w *StoredStandings) recomputeOwned(ctx context.Context, tx pgx.Tx, owner i
 		}
 		changed += boolInt(wrote)
 		if wrote && w.onMove != nil {
-			if err := w.onMove(ctx, tx, StandingMove{Deal: row.DealID, Owner: owner, Before: before, After: row.State}); err != nil {
+			move := StandingMove{Deal: row.DealID, Owner: owner, Before: before, After: row.State, Evidence: citedActivity(row.Document)}
+			if err := w.onMove(ctx, seatCtx, tx, move); err != nil {
 				return 0, err
 			}
 		}
@@ -459,4 +464,15 @@ func pendingOf(f facts, x standingExtras) *Pending {
 		Source: refOf(Source{Kind: o.kind, ActivityID: o.id}), Owner: o.owner,
 		DueAt: utc(o.due), DueHasTime: o.hasTime, EventAt: utc(o.at),
 	}
+}
+
+// citedActivity is the activity a stored standing cites as its source, or nil.
+func citedActivity(document []byte) *ids.UUID {
+	var doc struct {
+		Source storedRef `json:"source"`
+	}
+	if json.Unmarshal(document, &doc) != nil {
+		return nil
+	}
+	return doc.Source.ActivityID
 }

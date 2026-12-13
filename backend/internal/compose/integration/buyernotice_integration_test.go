@@ -6,13 +6,15 @@
 package integration_test
 
 // New buyer activity that moves a deal into Act now or Review raises one
-// notice for the deal's owner. The seller's own mail raises none. A second
-// recompute on the same mail raises none. A seat that switched the class off
-// sees none in its centre.
+// notice for the deal's owner. The notice rests on the activity the standing
+// cites, and only while that activity is current by its own time. The seller's
+// own mail, a backfilled mail and a move with no buyer mail raise none. A seat
+// that switched the class off sees none in its centre.
 
 import (
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose/dealstanding"
 	"github.com/margince/margince/backend/internal/compose/integration"
@@ -25,6 +27,20 @@ func (x *storedEnv) forgetStanding(t *testing.T, deal ids.UUID) {
 	x.e.WsExec(t, `UPDATE deal SET standing = NULL, standing_state = NULL, standing_version = NULL WHERE id = $1`, deal)
 }
 
+// withNotices raises the buyer notice from the moves the recompute stores.
+func (x *storedEnv) withNotices() {
+	notice := dealstanding.NewBuyerNotices(notices.NewStore(nil), slog.Default()).WithClock(func() time.Time { return x.now })
+	x.stored = x.stored.WithMoves(notice.OnMove)
+}
+
+// mailsHappened sets when the deal's mails were written, relative to the clock.
+func (x *storedEnv) mailsHappened(t *testing.T, deal standingDeal, before time.Duration) {
+	t.Helper()
+	for _, mail := range deal.mails {
+		x.e.WsExec(t, `UPDATE activity SET occurred_at = $2 WHERE id = $1`, mail, x.now.Add(-before))
+	}
+}
+
 func buyerNotices(t *testing.T, e *integration.Env, deal ids.UUID) int {
 	t.Helper()
 	return e.WsCount(t, `SELECT count(*) FROM notice WHERE kind = 'buyer_activity' AND target_id = $1`, deal)
@@ -35,13 +51,21 @@ func TestABuyersMailRaisesOneNoticeAndTheSellersOwnMailNone(t *testing.T) {
 	e := integration.Setup(t)
 	seeded := seedThirtyDeals(t, e)
 	x := newStoredEnv(t, e, seeded.now)
-	x.stored = x.stored.WithMoves(dealstanding.NewBuyerNotices(notices.NewStore(nil), slog.Default()).OnMove)
+	x.withNotices()
 	deal := askedDeal(t, seeded)
 
+	x.mailsHappened(t, deal, 2*24*time.Hour)
+	x.forgetStanding(t, deal.id)
+	x.recompute(t, []ids.UUID{deal.id})
+	if got := buyerNotices(t, e, deal.id); got != 0 {
+		t.Fatalf("a backfilled mail raised %d notices, want none", got)
+	}
+
+	x.mailsHappened(t, deal, 5*time.Minute)
 	x.forgetStanding(t, deal.id)
 	x.recompute(t, []ids.UUID{deal.id})
 	if got := buyerNotices(t, e, deal.id); got != 1 {
-		t.Fatalf("a buyer's mail moved the deal and raised %d notices, want 1", got)
+		t.Fatalf("a current buyer mail moved the deal and raised %d notices, want 1", got)
 	}
 	x.forgetStanding(t, deal.id)
 	x.recompute(t, []ids.UUID{deal.id})
@@ -63,13 +87,37 @@ func TestABuyersMailRaisesOneNoticeAndTheSellersOwnMailNone(t *testing.T) {
 	}
 }
 
+func TestADealMovedWithNoBuyerMailRaisesNoNotice(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	seeded := seedThirtyDeals(t, e)
+	x := newStoredEnv(t, e, seeded.now)
+	x.withNotices()
+	var quiet []ids.UUID
+	for _, d := range seeded.fixture {
+		if len(d.mails) == 0 {
+			quiet = append(quiet, d.id)
+			x.forgetStanding(t, d.id)
+		}
+	}
+	if len(quiet) == 0 {
+		t.Fatal("the fixture holds no deal without mail")
+	}
+	x.recompute(t, quiet)
+	if got := e.WsCount(t, `SELECT count(*) FROM notice WHERE kind = 'buyer_activity'`); got != 0 {
+		t.Errorf("a clock or task move raised %d notices, want none", got)
+	}
+}
+
 func TestASeatThatSwitchedTheClassOffSeesNoBuyerNotice(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	seeded := seedThirtyDeals(t, e)
 	x := newStoredEnv(t, e, seeded.now)
-	x.stored = x.stored.WithMoves(dealstanding.NewBuyerNotices(notices.NewStore(nil), slog.Default()).OnMove)
+	x.withNotices()
 	deal := askedDeal(t, seeded)
+	x.mailsHappened(t, deal, 5*time.Minute)
+
 	x.forgetStanding(t, deal.id)
 	x.recompute(t, []ids.UUID{deal.id})
 	unread := func() int {

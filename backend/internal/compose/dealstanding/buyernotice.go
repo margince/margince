@@ -54,15 +54,15 @@ func asksForAction(state *string) bool {
 
 // OnMove is the callback of dealstatus.StoredStandings.WithMoves. It is best
 // effort inside a savepoint: a refused notice never fails the recompute.
-func (b *BuyerNotices) OnMove(ctx context.Context, tx pgx.Tx, move dealstatus.StandingMove) error {
-	if asksForAction(move.Before) || !asksForAction(&move.After) {
+func (b *BuyerNotices) OnMove(ctx, seat context.Context, tx pgx.Tx, move dealstatus.StandingMove) error {
+	if move.Evidence == nil || asksForAction(move.Before) || !asksForAction(&move.After) {
 		return nil
 	}
 	savepoint, err := tx.Begin(ctx)
 	if err != nil {
 		return nil
 	}
-	if err := b.raise(ctx, savepoint, move); err != nil {
+	if err := b.raise(ctx, seat, savepoint, move); err != nil {
 		b.log.WarnContext(ctx, "a buyer's activity could not raise its notice", "deal", move.Deal, "error", err)
 		if rollback := savepoint.Rollback(ctx); rollback != nil {
 			b.log.WarnContext(ctx, "the savepoint of a buyer notice could not be rolled back", "error", rollback)
@@ -75,27 +75,27 @@ func (b *BuyerNotices) OnMove(ctx context.Context, tx pgx.Tx, move dealstatus.St
 	return nil
 }
 
-func (b *BuyerNotices) raise(ctx context.Context, tx pgx.Tx, move dealstatus.StandingMove) error {
+func (b *BuyerNotices) raise(ctx, seat context.Context, tx pgx.Tx, move dealstatus.StandingMove) error {
 	now := b.now()
-	var activity ids.UUID
-	var name string
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	deal, since, asOf := arg(move.Deal), arg(now.Add(-buyerActivityWindow)), arg(now)
-	content, err := auth.ActivityContentClause(ctx, "a", arg)
-	if err != nil {
-		return err
+	evidence, deal := arg(*move.Evidence), arg(move.Deal)
+	since, asOf := arg(now.Add(-buyerActivityWindow)), arg(now)
+	// The owner's own seat decides what the notice may rest on. With no clause
+	// to build, nothing is raised.
+	content, err := auth.ActivityContentClause(seat, "a", arg)
+	if err != nil || content == "" {
+		return nil //nolint:nilerr // fail closed: no clause, no notice
 	}
-	if content == "" {
-		content = "true"
-	}
+	var activity ids.UUID
+	var name string
 	err = tx.QueryRow(ctx, fmt.Sprintf(`
-		SELECT a.id, d.name FROM deal d
-		  JOIN activity_link l ON l.deal_id = d.id
-		  JOIN activity a ON a.id = l.activity_id
-		 WHERE d.id = $%d AND a.archived_at IS NULL AND a.restricted_at IS NULL AND (%s)
-		   AND a.created_at > $%d AND `+relstrength.BuyerActivitySQL("a", fmt.Sprintf("$%d::timestamptz", asOf))+`
-		 ORDER BY a.created_at DESC, a.id DESC LIMIT 1`, deal, content, since), args...).Scan(&activity, &name)
+		SELECT a.id, d.name FROM activity a
+		  JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = $%d
+		  JOIN deal d ON d.id = l.deal_id
+		 WHERE a.id = $%d AND a.archived_at IS NULL AND a.restricted_at IS NULL AND (%s)
+		   AND a.occurred_at > $%d AND a.occurred_at <= $%d -- occurred_at raw: age bound of the notice window
+		   AND `+relstrength.BuyerActivitySQL("a", fmt.Sprintf("$%d::timestamptz", asOf)), deal, evidence, content, since, asOf), args...).Scan(&activity, &name)
 	if err == pgx.ErrNoRows {
 		return nil
 	}
