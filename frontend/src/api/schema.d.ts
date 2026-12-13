@@ -66975,6 +66975,8 @@ export interface components {
             currency: string;
             /** @description True when at least one deal amount was masked from the reader and is not in the sum. */
             masked_amounts_left_out: boolean;
+            /** @description Deals whose amount is visible but has no rate into the base currency, or no currency. They are left out of the sum, never added as zero. */
+            unpriced_deals: number;
         };
         /** @description Every count is computed once, from the rows of this answer. */
         HomeDealsCounts: {

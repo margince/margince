@@ -90960,7 +90960,7 @@ components:
         sections: { $ref: '#/components/schemas/HomeDealsSections' }
     HomeDealsHeader:
       type: object
-      required: [open_deals, amount_total_minor, currency, masked_amounts_left_out]
+      required: [open_deals, amount_total_minor, currency, masked_amounts_left_out, unpriced_deals]
       properties:
         open_deals: { type: integer, minimum: 0 }
         amount_total_minor:
@@ -90969,6 +90969,7 @@ components:
           description: The sum of the amounts the reader may see, in minor units of `currency`, each converted to the base currency first.
         currency: { type: string, description: 'The base currency code.' }
         masked_amounts_left_out: { type: boolean, description: 'True when at least one deal amount was masked from the reader and is not in the sum.' }
+        unpriced_deals: { type: integer, minimum: 0, description: 'Deals whose amount is visible but has no rate into the base currency, or no currency. They are left out of the sum, never added as zero.' }
     HomeDealsCounts:
       type: object
       description: Every count is computed once, from the rows of this answer.

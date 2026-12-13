@@ -57388,6 +57388,9 @@ type HomeDealsHeader struct {
 	// MaskedAmountsLeftOut True when at least one deal amount was masked from the reader and is not in the sum.
 	MaskedAmountsLeftOut bool `json:"masked_amounts_left_out"`
 	OpenDeals            int  `json:"open_deals" minimum:"0"`
+
+	// UnpricedDeals Deals whose amount is visible but has no rate into the base currency, or no currency. They are left out of the sum, never added as zero.
+	UnpricedDeals int `json:"unpriced_deals" minimum:"0"`
 }
 
 // HomeDealsSections defines model for HomeDealsSections.
