@@ -111,3 +111,47 @@ func HomeHoldersTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	}
 	return out, rows.Err()
 }
+
+// HomeReviewHoldersTx names, for each deal, the colleague asked to share the
+// newest mail the reader may not open, and when that mail arrived. The open
+// review task decides who that is, so a Home row and the task never name two
+// people. A reader who holds the mail, or may open it, is told nothing.
+func HomeReviewHoldersTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, reader ids.UUID) (map[ids.UUID]HomeHolder, error) {
+	out := map[ids.UUID]HomeHolder{}
+	if len(dealIDs) == 0 {
+		return out, nil
+	}
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	source, onDeals, me := arg(HolderReviewTaskSource), arg(dealIDs), arg(reader)
+	opens, err := auth.ActivityContentClause(ctx, "a", arg)
+	if err != nil {
+		return nil, err
+	}
+	if opens == "" {
+		return out, nil
+	}
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT DISTINCT ON (l.deal_id) l.deal_id, a.id, t.assignee_id, a.occurred_at
+		  FROM activity t
+		  JOIN activity a ON a.id = t.source_activity_id AND a.archived_at IS NULL AND a.restricted_at IS NULL
+		  JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = ANY($%d)
+		 WHERE t.source_system = $%d AND t.kind = 'task' AND NOT t.is_done AND t.archived_at IS NULL
+		   AND t.assignee_id <> $%d AND NOT coalesce((%s), false)
+		 ORDER BY l.deal_id, a.occurred_at DESC, a.id`, onDeals, source, me, opens), args...)
+	if err != nil {
+		return nil, fmt.Errorf("read who is asked to share a deal's mail: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var deal ids.UUID
+		var h HomeHolder
+		if err := rows.Scan(&deal, &h.ActivityID, &h.HolderID, &h.At); err != nil {
+			return nil, err
+		}
+		out[deal] = h
+	}
+	return out, rows.Err()
+}

@@ -68,6 +68,8 @@ type homeFacts struct {
 	stored   map[ids.UUID]dealstatus.StoredRead
 	sources  map[ids.UUID]activities.HomeSource
 	holders  map[ids.UUID]activities.HomeHolder
+	// asked is the colleague with an open review of a deal's hidden mail, by deal.
+	asked    map[ids.UUID]activities.HomeHolder
 	contacts map[ids.UUID]contacts.HomeContact
 	guards   map[ids.UUID]consent.ChannelGuards
 	touches  map[ids.UUID]crmcontracts.Activity
@@ -150,7 +152,10 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		return err
 	})
 	part("holders", func() (err error) {
-		f.holders, err = activities.HomeHoldersTx(ctx, tx, homeWithheld(*f))
+		if f.holders, err = activities.HomeHoldersTx(ctx, tx, homeWithheld(*f)); err != nil {
+			return err
+		}
+		f.asked, err = activities.HomeReviewHoldersTx(ctx, tx, dealIDs, f.reader)
 		return err
 	})
 	part("colleague_contact", func() (err error) {

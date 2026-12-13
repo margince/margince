@@ -108,6 +108,9 @@ func homePersonsNamed(f homeFacts) []ids.UUID {
 	for _, h := range f.holders {
 		add(h.HolderID)
 	}
+	for _, h := range f.asked {
+		add(h.HolderID)
+	}
 	for _, s := range f.sources {
 		add(s.AuthorID)
 	}
@@ -268,11 +271,13 @@ func homeColleagueOf(f homeFacts, d deals.HomeDeal, read dealstatus.StoredRead, 
 			}
 		}
 	}
-	if read.WithheldSource != nil {
-		if holder, ok := f.holders[*read.WithheldSource]; ok {
-			if who := homePerson(f, holder.HolderID); who != nil {
-				ensure().Holder = &crmcontracts.HomeColleagueHolder{By: *who, At: holder.At}
-			}
+	holder, held := f.asked[d.ID]
+	if !held && read.WithheldSource != nil {
+		holder, held = f.holders[*read.WithheldSource]
+	}
+	if held {
+		if who := homePerson(f, holder.HolderID); who != nil {
+			ensure().Holder = &crmcontracts.HomeColleagueHolder{By: *who, At: holder.At}
 		}
 	}
 	return out

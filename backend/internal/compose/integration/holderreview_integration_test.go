@@ -347,3 +347,38 @@ func TestTheWorkspaceCountsTheReviewsItOpenedAndSettled(t *testing.T) {
 		t.Errorf("the workspace counts %d open and %d settled reviews, want 1 and 0", open, settled)
 	}
 }
+
+func TestTheHomeRowNamesTheColleagueAskedAboutAHiddenMail(t *testing.T) {
+	t.Parallel()
+	h := newHolderReviewEnv(t, func(e *integration.Env) ids.UUID { return e.Rep1 })
+	h.capture(t, "thread-home", time.Hour, h.e.Rep2, h.e.Rep3)
+	holder := func() *crmcontracts.HomeColleagueHolder {
+		t.Helper()
+		row, ok := homeRowsOf(homeDealsAt(t, h.e, integration.AccountRepPerms, h.now))[h.deal]
+		if !ok {
+			t.Fatal("the owner's deal is not on Home")
+		}
+		if row.Colleague == nil {
+			return nil
+		}
+		return row.Colleague.Holder
+	}
+	h.recompute(t)
+	asked := h.e.WsScalar(t, `SELECT assignee_id::text FROM activity WHERE source_system = $1 AND NOT is_done`, reviewSource)
+	got := holder()
+	if got == nil || ids.UUID(got.By.Id).String() != asked {
+		t.Fatalf("the row names %+v, want the colleague who was asked, %s", got, asked)
+	}
+	if want := h.now.Add(-time.Hour); got.At.Sub(want).Abs() > time.Second {
+		t.Errorf("the mail arrived at %s on the row, want %s", got.At, want)
+	}
+	h.e.WsExec(t, `UPDATE deal SET status = 'won', closed_at = now() WHERE id = $1`, h.deal)
+	h.recompute(t)
+	if n := h.tasks(t, "open"); n != 0 {
+		t.Fatalf("%d reviews stay open on a closed deal", n)
+	}
+	h.e.WsExec(t, `UPDATE deal SET status = 'open', closed_at = NULL WHERE id = $1`, h.deal)
+	if got := holder(); got != nil {
+		t.Errorf("the row still names %+v after the review was settled", got)
+	}
+}
