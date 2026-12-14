@@ -446,6 +446,9 @@ func homeContactOf(c contacts.HomeContact, guard consent.ChannelGuards, guarded 
 		Id: openapi_types.UUID(c.ID), Name: c.Name, HasPhone: c.HasPhone, HasEmail: c.HasEmail, Missing: []string{},
 		TimeZone: homeContactZone(c.Country, now),
 	}
+	if c.Phone != "" {
+		out.Phone = &c.Phone
+	}
 	out.Email = channelPermission(guard.Email, c.HasEmail, "")
 	out.Call = channelPermission(guard.Phone, c.HasPhone, consent.ReasonNoCallPath)
 	if !guarded {

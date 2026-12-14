@@ -11,7 +11,9 @@ import { whenText } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
+import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";
+import { HomeNumber } from "./home.number";
 import { HomeRow } from "./home.row";
 import { LeadAction } from "./homeleadaction";
 import {
@@ -34,11 +36,12 @@ function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
   const zone = useViewerZone();
   const now = useNow(60_000);
   const words = { t, locale, zone, now };
+  const show = () => openQueue(`lead:${row.id}`);
   return (
     <HomeRow
       mark={leadMark(row)}
       title={row.name}
-      titleHref={leadHref(row)}
+      onTitle={show}
       context={row.company ?? undefined}
       flag={row.unassigned ? t("home.lead.unassigned") : undefined}
       fresh={row.new_since_brief}
@@ -47,7 +50,14 @@ function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
       due={leadDueText(row, words)}
       urgent={replyOverdue(row, now)}
       aside={<LeadScoreMark score={row.score} />}
-      action={<LeadAction row={row} />}
+      action={
+        <>
+          <LeadAction row={row} onPress={show} />
+          {row.action.kind === "call" && (
+            <HomeNumber phone={row.channels.phone} />
+          )}
+        </>
+      }
     />
   );
 }

@@ -2,12 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ChevronLeft } from "lucide-react";
+import type { ReactNode, Ref } from "react";
 import type { components } from "../../api/schema";
 import { DealAction } from "../../components/homedealaction";
+import { useTaskUpdate } from "../../components/taskactions";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
+import { lazy } from "../../i18n/lazy";
+import { useCanWrite } from "../../lib/capability";
 import {
   actionText,
   amountOf,
@@ -21,10 +25,14 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
+import { worklistKey } from "../../lib/workkeys";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
+import { Quiet } from "./brief.deferred";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
+import { HomeDealDetail } from "./home.detail";
 import { kindWord } from "./home.kind";
 import { NotRight } from "./home.notright";
+import { HomeNumber } from "./home.number";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import { HomeOutcome } from "./home.outcome";
@@ -70,6 +78,113 @@ export function HomeFocus({ entry, onBack, onOpenTask, onOpenItem }: Props) {
       {entry.kind === "other" && (
         <OtherFocus entry={entry} onOpenItem={onOpenItem} />
       )}
+    </div>
+  );
+}
+
+const TaskDetailPane = lazy(
+  async () => ({
+    default: (await import("../worklist/taskdetailmodal")).TaskDetailPane,
+  }),
+  "complete",
+  Quiet,
+);
+
+const Head = ({
+  className,
+  children,
+}: Readonly<{ className?: string; children: ReactNode }>) => (
+  <div className={className}>{children}</div>
+);
+
+const Body = ({
+  className,
+  children,
+  ref,
+}: Readonly<{
+  className?: string;
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+}>) => (
+  <div ref={ref} className={className}>
+    {children}
+  </div>
+);
+
+/** Dismiss for a queue task, through the same write and receipt as every other row. */
+function TaskDismiss({ item }: Readonly<{ item: WorklistItem }>) {
+  const { aside } = useOtherVerbs(item, () => {}, undefined, undefined, true);
+  return <div className="home-task-dismiss">{aside}</div>;
+}
+
+/**
+ * A task in the drawer's panel.
+ * It shows what the task is, when it is due, who owns it, what it is filed on
+ * and its note.
+ * Done and Snooze show where they are offered.
+ * It is the task's own detail without its window, so a task has one view.
+ */
+export function HomeTaskPane({
+  activityId,
+  item,
+}: Readonly<{ activityId: string; item?: WorklistItem }>) {
+  const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
+  const canUpdate = useCanWrite("activity", "update");
+  return (
+    <div className="home-task">
+      <TaskDetailPane
+        activityId={activityId}
+        item={item}
+        readOnly={
+          !canUpdate || (item ? !item.actions.includes("complete") : false)
+        }
+        update={update}
+        Head={Head}
+        Body={Body}
+      />
+      {item && <TaskDismiss item={item} />}
+    </div>
+  );
+}
+
+/** A task that is not a queue row, opened from a deal or a link: the same view, in view mode. */
+export function HomeTaskViewFocus({
+  activityId,
+  onBack,
+}: Readonly<{ activityId: string; onBack: () => void }>) {
+  const t = useT();
+  return (
+    <div className="home-focus-body">
+      <button
+        type="button"
+        className="link-button home-focus-back"
+        onClick={onBack}
+      >
+        <ChevronLeft aria-hidden="true" />
+        {t("home.drawer.queue")}
+      </button>
+      <HomeTaskPane activityId={activityId} />
+    </div>
+  );
+}
+
+/** A waiting or scheduled deal opened from its Home row: its read-only detail, no action. */
+export function HomeViewFocus({
+  row,
+  onBack,
+}: Readonly<{ row: HomeDealRow; onBack: () => void }>) {
+  const t = useT();
+  return (
+    <div className="home-focus-body">
+      <button
+        type="button"
+        className="link-button home-focus-back"
+        onClick={onBack}
+      >
+        <ChevronLeft aria-hidden="true" />
+        {t("home.drawer.queue")}
+      </button>
+      <HomeDealDetail row={row} />
     </div>
   );
 }
@@ -143,12 +258,17 @@ function DealFocus({
       ))}
       <SoftSignalLine row={deal} />
       <div className="home-focus-go">
-        <DealAction
-          row={deal}
-          className="home-main"
-          onOpen={() => undefined}
-          onOpenTask={onOpenTask}
-        />
+        <div className="home-focus-call">
+          <DealAction
+            row={deal}
+            className="home-main"
+            onOpen={() => undefined}
+            onOpenTask={onOpenTask}
+          />
+          {deal.action?.kind === "call" && deal.contact?.call.permitted && (
+            <HomeNumber phone={deal.contact.phone} />
+          )}
+        </div>
         <DealClocks row={deal} />
         {held && <p className="home-row-held">{held}</p>}
         <NotRight row={deal} />
@@ -202,7 +322,7 @@ function LeadFocus({
         )}
       </div>
       <div className="home-focus-title">
-        <Heading size="large" as="h2">
+        <Heading size="large" as="h2" tabIndex={-1}>
           {lead.name}
         </Heading>
         <LeadScoreMark score={lead.score} />
@@ -213,6 +333,9 @@ function LeadFocus({
       </p>
       <div className="home-focus-go">
         <LeadAction row={lead} className="home-main" />
+        {lead.action.kind === "call" && (
+          <HomeNumber phone={lead.channels.phone} />
+        )}
       </div>
       {lead.action.kind === "call" && !lead.unassigned && (
         <HomeOutcome key={lead.id} target={leadTarget(lead)} />
@@ -233,7 +356,7 @@ function canRecordOutcome(deal: HomeDealRow, t: Translator): boolean {
   );
 }
 
-function OtherFocus({
+function OtherItemFocus({
   entry,
   onOpenItem,
 }: Readonly<{
@@ -245,6 +368,7 @@ function OtherFocus({
   const now = useNow(60_000);
   const { item } = entry;
   const due = useWhen()(item, now);
+
   const { action, aside } = useOtherVerbs(
     item,
     onOpenItem,
@@ -258,7 +382,7 @@ function OtherFocus({
         {due && <span data-urgent={item.overdue ? "" : undefined}>{due}</span>}
       </div>
       <div className="home-focus-title">
-        <Heading size="large" as="h2">
+        <Heading size="large" as="h2" tabIndex={-1}>
           {itemTitle(item, t, locale)}
         </Heading>
       </div>
@@ -270,6 +394,21 @@ function OtherFocus({
         {aside}
       </div>
     </>
+  );
+}
+
+function OtherFocus({
+  entry,
+  onOpenItem,
+}: Readonly<{
+  entry: Extract<QueueEntry, { kind: "other" }>;
+  onOpenItem: (item: WorklistItem) => void;
+}>) {
+  const { item } = entry;
+  return item.source === "task" ? (
+    <HomeTaskPane activityId={item.id} item={item} />
+  ) : (
+    <OtherItemFocus entry={entry} onOpenItem={onOpenItem} />
   );
 }
 

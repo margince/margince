@@ -57683,6 +57683,9 @@ type HomeDealContact struct {
 	Missing []string `json:"missing"`
 	Name    string   `json:"name"`
 
+	// Phone The contact's main number as it is stored, for the row to show beside the call control. Left out when the contact has none or the reader's field mask withholds the number, while `has_phone` keeps its meaning.
+	Phone *string `json:"phone,omitempty"`
+
 	// TimeZone The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says.
 	TimeZone *string `json:"time_zone,omitempty"`
 }
@@ -58018,6 +58021,9 @@ type HomeLeadAttempt struct {
 type HomeLeadChannels struct {
 	Call  bool `json:"call"`
 	Email bool `json:"email"`
+
+	// Phone The lead's number as it is stored, for the row to show beside the call control. Left out when the lead has none or the reader's field mask withholds it.
+	Phone *string `json:"phone,omitempty"`
 }
 
 // HomeLeadReply defines model for HomeLeadReply.

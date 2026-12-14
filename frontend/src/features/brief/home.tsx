@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect, useState } from "react";
-import type { components } from "../../api/schema";
 import { useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { CustomerPaymentsCard } from "./brief.payments";
@@ -17,8 +16,6 @@ import {
   HomeTop,
 } from "./home.top";
 import "./home.css";
-
-type WorklistItem = components["schemas"]["WorklistItem"];
 
 /**
  * Whether the browser has had a quiet moment after Home's first paint. The
@@ -49,8 +46,6 @@ export function HomeScreen({
   dials,
   firstName,
   doneForYou,
-  onOpenItem,
-  onOpenTask,
   onOpenMeeting,
 }: Readonly<{
   /** The Today and Weekly switch, which stays on Home. */
@@ -58,8 +53,6 @@ export function HomeScreen({
   firstName: string | null;
   /** The "Done for you" block, mounted after the first paint. */
   doneForYou: ReactNode;
-  onOpenItem: (item: WorklistItem) => void;
-  onOpenTask: (activityId: string) => void;
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const query = useHomeDeals();
@@ -91,7 +84,7 @@ export function HomeScreen({
       <div className="home-cols">
         <div className="home-main">
           <div id={HOME_DEALS_ID} className="home-section">
-            <DealsSection data={data} read={read} onOpenTask={onOpenTask} />
+            <DealsSection data={data} read={read} />
           </div>
           <div id={HOME_LEADS_ID} className="home-section">
             <LeadsSection data={data} read={read} />
@@ -102,7 +95,6 @@ export function HomeScreen({
               systemIssues={data?.counts.system_issues ?? 0}
               section={data?.sections.other_work}
               read={read}
-              onOpen={onOpenItem}
             />
           </div>
         </div>

@@ -26727,6 +26727,8 @@ export const en = {
   "home.outcome.logged": "Logged today",
   "home.outcome.loggedLine": "{outcome}: {name}",
   "home.outcome.undo": "Undo",
+  "home.outcome.announce": "{outcome}: {name}. Next: {next}.",
+  "home.outcome.announceLast": "{outcome}: {name}. Nothing else is due now.",
   "home.outcome.undoFor": "Undo {outcome}, {name}",
   "home.outcome.earlier_one": "Logged today: {count} more",
   "home.outcome.earlier_other": "Logged today: {count} more",
