@@ -5,11 +5,14 @@ package compose
 
 import (
 	"fmt"
+	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
@@ -40,5 +43,25 @@ func TestTranscriptExplanationLanguageKeepsEveryOutcomeAndCount(t *testing.T) {
 		if !strings.Contains(detail, "777") || !strings.Contains(detail, "88888") || strings.Contains(detail, "private context") {
 			t.Fatalf("%s lost measured counts or exposed the wrapper: %s", language, detail)
 		}
+	}
+}
+
+// The Vietnamese vocabulary names a task record việc cần làm; công việc is
+// work in general and must not stand for one.
+func TestTranscriptCopyNamesATaskInTheVietnameseVocabulary(t *testing.T) {
+	table, namesATask := reflect.ValueOf(transcriptWords), regexp.MustCompile(`\btasks?\b`)
+	names := 0
+	for i := range table.NumField() {
+		phrase, ok := table.Field(i).Interface().(langcopy.Phrase)
+		if !ok || !namesATask.MatchString(phrase.En) {
+			continue
+		}
+		names++
+		if strings.Contains(phrase.Vi, "công việc") || !strings.Contains(phrase.Vi, "việc cần làm") {
+			t.Errorf("%s says %q for a task, want việc cần làm", table.Type().Field(i).Name, phrase.Vi)
+		}
+	}
+	if names == 0 {
+		t.Fatal("no phrase names a task, so the census read nothing")
 	}
 }
