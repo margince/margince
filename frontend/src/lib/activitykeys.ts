@@ -1,4 +1,5 @@
 import type { QueryKey } from "@tanstack/react-query";
+import { dealBillingDependants } from "./dealbillingkeys";
 import type { EntityKind } from "./entity";
 import { LISTS_KEY } from "./listkeys";
 import { worklistKey } from "./workkeys";
@@ -182,7 +183,12 @@ export const DEAL_COVERAGE_KEY: QueryKey = ["deal-coverage"];
 export const STAGE_CHANCES_KEY: QueryKey = ["forecast", "stage-chances"];
 
 const DERIVED_FROM_RECORD: Record<string, (id: string) => QueryKey[]> = {
-  deal: (id) => [DEAL_STATUS_KEY(id), recordListsKey("deal", id)],
+  deal: (id) => [
+    DEAL_STATUS_KEY(id),
+    recordListsKey("deal", id),
+    ["deal-lines", id],
+    ...dealBillingDependants(id),
+  ],
   contact: (id) => [recordListsKey("contact", id)],
   company: (id) => [recordListsKey("company", id)],
   lead: (id) => [recordListsKey("lead", id)],

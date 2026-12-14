@@ -344,16 +344,16 @@ func readOwnerIdentitiesTx(ctx context.Context, tx pgx.Tx, user ids.UUID) (SelfS
 	// It is read rather than declared because nobody should have to declare who
 	// they are to the product they are signed in to.
 	rows, err := tx.Query(ctx, `
-		SELECT own.kind, own.value, own.source, own.source = $2 AND EXISTS (
+		SELECT own.kind, own.value, own.source, own.source = '`+IdentitySourceDeliveredTo+`' AND EXISTS (
 		         SELECT 1 FROM capture_owner_identity other
 		           JOIN app_user u ON u.id = other.user_id AND `+workforce.CaptureSeatSQL("u")+`
 		          WHERE other.user_id <> own.user_id AND other.kind = own.kind
-		            AND other.value = own.value AND other.source = $2)
+		            AND other.value = own.value AND other.source = '`+IdentitySourceDeliveredTo+`')
 		  FROM capture_owner_identity own WHERE own.user_id = $1
 		 UNION ALL
 		SELECT 'address', account_label, '', false FROM capture_connection
 		 WHERE user_id = $1 AND coalesce(account_label, '') <> ''
-`, user, IdentitySourceDeliveredTo)
+`, user)
 	if err != nil {
 		return SelfSet{}, fmt.Errorf("capture: reading the mailbox owner's identities: %w", err)
 	}

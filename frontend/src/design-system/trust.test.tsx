@@ -123,6 +123,19 @@ describe("ProvenanceTag", () => {
     expect(claimsAModel("Via Gmail")).toBe(false);
   });
 
+  // A chat network reads by the name its users know, never its provider key.
+  it.each([
+    ["zalo_oa", "Via Zalo"],
+    ["whatsapp", "Via WhatsApp"],
+    ["telegram", "Via Telegram"],
+  ])(
+    "names the chat network a message came through (%s)",
+    (connector, label) => {
+      render(<ProvenanceTag provenance={{ kind: "connector", connector }} />);
+      expect(screen.getByText(label)).toBeTruthy();
+    },
+  );
+
   // A provider this build cannot name is quoted as sent, never dropped.
   it("quotes a connector this build has no name for", () => {
     render(

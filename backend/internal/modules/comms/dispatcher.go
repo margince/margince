@@ -194,8 +194,7 @@ func (d *Dispatcher) dispositionForUnresolvedSeam(ctx context.Context, del Deliv
 	case errors.Is(err, ErrCannotSend):
 		return d.park(ctx, del.ID, fmt.Sprintf("the %s connection cannot transmit messages", del.Provider))
 	case errors.Is(err, ErrReplyWindowClosed):
-		return d.park(ctx, del.ID, fmt.Sprintf(
-			"the customer's %s reply window closed before the reply went out; reply again once the customer writes", del.Provider))
+		return d.park(ctx, del.ID, replyWindowClosedReason(del.Provider))
 	case errors.Is(err, ErrNoControllerRelay):
 		return d.park(ctx, del.ID,
 			"this installation has no mail relay configured to send its own notices through; configure one, then re-send")

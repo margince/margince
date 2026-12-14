@@ -174,9 +174,9 @@ export const AsideClosed: Story = {
 
 // The pane arriving and leaving, which is why `asideOpen` exists. The content
 // is handed over at every width, and the flag alone decides if the column
-// stands. A screen wires this switch into `PageAsideToggle` and its
-// memory in components/pageaside.tsx. Here it is a bare button, because this
-// story is about the column.
+// stands. A screen reads the flag from the memory in
+// components/pageaside.tsx. Here it is a bare button, because this story is
+// about the column.
 function TogglePane() {
   const [open, setOpen] = useState(true);
   return (

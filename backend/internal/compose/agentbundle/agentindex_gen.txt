@@ -215,6 +215,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /deals/{id}/stakeholders` | listDealStakeholders | List a deal's stakeholders (deal↔contact relationships). | Read records | at once |
 | `GET /deals/{id}/products` | listDealProducts | The products a deal sells, with the value allocated to each. | Read records | at once |
 | `PUT /deals/{id}/products` | replaceDealProducts | Set a deal's products by hand, replacing every allocation it had. | Change records | at once |
+| `GET /deals/{id}/win-billing-preview` | previewWinBilling | Preview the line and rounded contract total before recording billing. | Read records | at once |
 | `GET /deals/{id}/lines` | getDealLines | The products and services a deal sells, and the value they add up to. | Read records | at once |
 | `POST /deals/{id}/lines` | addDealLine | Add a product or a custom item to a deal; the deal's value follows its lines. | Change records | at once |
 | `PATCH /deals/{id}/lines/{lineId}` | updateDealLine | Change one line of a deal; omit a field to leave it as it is, send null to clear it. | Change records | at once |
@@ -558,6 +559,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /analytics/executions/{id}/retry` | retryReportingExecution | Retry reporting execution | Change records | at once |
 | `POST /reports/{report}` | runReport | Run a report (the `run_report` MCP verb) and return aggregate rows. It keeps nothing; to keep figures others can reopen, ask runAnalyticsQuery with `save`. `{report}` is one of activities-by-kind, deals-by-stage, forecast, leads-by-status, loss-events, meeting-conversion, open-deals-per-company, pipeline-current, project-commitments, projects-by-phase, projects-gone-quiet, stage-age, win-loss. | Read records | at once |
 | `GET /reports/{report}/derivation` | explainReport | "Explain This Number": resolve a derivation handle to its definition + source rows. | Read records | at once |
+| `GET /forecast/revenue-by-month` | getRevenueByMonth | Won and weighted open deals spread over their billing months. | Read records | at once |
 | `GET /forecast` | getForecast | What a period is expected to close, and what the figure does not cover. | Read records | at once |
 | `GET /forecast/stage-chances` | getForecastStageChances | The chance the forecast uses for each open stage, and the evidence behind it. | Read records | at once |
 | `GET /forecast/assurance` | getForecastAssurance | What last night's input check found, and how much of the pipeline it reached. | Read records | at once |

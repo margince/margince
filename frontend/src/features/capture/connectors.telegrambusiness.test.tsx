@@ -95,6 +95,32 @@ describe("the Telegram Business accounts", () => {
     ).toBeNull();
   });
 
+  it("fills only Replace token while Telegram refuses the bot, and Approve once it does not", async () => {
+    stubApi({
+      accounts: [pending],
+      bots: [{ ...bot, status: "reauth_required" }],
+    });
+    render();
+    const approve = await screen.findByRole("button", {
+      name: englishCopy["connectors.tgbiz.approve"],
+    });
+    expect(approve).not.toHaveClass("btn-primary");
+    expect(
+      screen.getByRole("button", {
+        name: englishCopy["connectors.telegramEditToken"],
+      }),
+    ).toHaveClass("btn-primary");
+    cleanup();
+
+    stubApi({ accounts: [pending] });
+    render();
+    expect(
+      await screen.findByRole("button", {
+        name: englishCopy["connectors.tgbiz.approve"],
+      }),
+    ).toHaveClass("btn-primary");
+  });
+
   it("checks the bot and reopens the guided steps from an account row", async () => {
     stubApi({ accounts: [live] });
     const user = userEvent.setup();

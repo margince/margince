@@ -10,12 +10,6 @@ import { formatNumber } from "../../format/format";
 import { type Locale, translatePlural } from "../../i18n";
 import type { T } from "../../lib/worklistcopy";
 import {
-  type CountFigure,
-  exactCount,
-  pillFigure,
-  unreadSources,
-} from "../../lib/worklistcounts";
-import {
   categoryInView,
   UPCOMING,
   type WorklistView,
@@ -26,11 +20,17 @@ import type {
   WorklistFilter,
   WorklistItem,
 } from "./worklist.queries";
+import {
+  type CountFigure,
+  exactCount,
+  pillFigure,
+  unreadSources,
+} from "./worklistcounts";
 import { type Represented, represented } from "./worklistunits";
 
 type WorklistCount = Worklist["counts"][number];
 
-export { pillCount, pillFigure } from "../../lib/worklistcounts";
+export { pillCount, pillFigure } from "./worklistcounts";
 
 /**
  * pillFigure, where a floor never reads below the items of its cut already

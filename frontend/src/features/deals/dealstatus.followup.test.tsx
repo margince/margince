@@ -74,8 +74,8 @@ it("names the follow-up it created and opens that task, not the deal", async () 
     await screen.findByText(englishCopy["deal360.followUpCreated"]),
   ).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Open task" }));
-  expect(await screen.findByRole("dialog")).toHaveTextContent(
-    "Agree the next step",
+  await waitFor(() =>
+    expect(screen.getByRole("dialog")).toHaveTextContent("Agree the next step"),
   );
 });
 

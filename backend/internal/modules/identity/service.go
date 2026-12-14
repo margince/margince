@@ -32,7 +32,11 @@ import (
 type Service struct {
 	memberGrantWithdrawal MemberGrantWithdrawal
 	memberWork            MemberWork
-	mailCapture           MailCapture
+	// workingHoursChanged runs in the transaction that saves a member's working
+	// hours, injected because the stored deal standings that read them belong to
+	// compose. Nil queues nothing.
+	workingHoursChanged func(ctx context.Context, tx pgx.Tx, member ids.UUID) error
+	mailCapture         MailCapture
 	// db binds the installation's workspace, resolved through this service's
 	// own InstallationWorkspace — which reads no tenant table, so a service
 	// holding a handle that resolves through it is not circular at runtime
@@ -105,6 +109,13 @@ type Service struct {
 	// rbac is the extension RBAC vocabulary of the composition this service
 	// serves (rbacobjects.go).
 	rbac RbacObjects
+}
+
+// WithWorkingHoursChanged binds the work a saved set of working hours owes the
+// readers of them, in the saving transaction.
+func (s *Service) WithWorkingHoursChanged(run func(ctx context.Context, tx pgx.Tx, member ids.UUID) error) *Service {
+	s.workingHoursChanged = run
+	return s
 }
 
 func NewService(pool *pgxpool.Pool) *Service {

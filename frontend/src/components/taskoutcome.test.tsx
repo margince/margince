@@ -227,7 +227,9 @@ describe("the form on the records a task is filed on", () => {
     );
 
     expect(
-      screen.getByRole("checkbox", { name: englishCopy["tasks.log.markDone"] }),
+      await screen.findByRole("checkbox", {
+        name: englishCopy["tasks.log.markDone"],
+      }),
     ).toBeChecked();
     expect(
       await screen.findByText(englishCopy["log.filesEmpty"]),

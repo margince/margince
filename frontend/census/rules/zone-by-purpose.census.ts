@@ -68,12 +68,52 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/brief/home.signals.test.tsx",
+    why: "A deal clock names two places: the seller in Bangkok and the buyer in Berlin, so two named zones show both clocks.",
+  },
+  {
+    file: "features/brief/home.signals.stories.tsx",
+    why: "Draws a deal clock that names two places: the buyer in Bangkok and the seller in Berlin, so two named zones show both clocks.",
+  },
+  {
+    file: "features/brief/dealclockwords.test.ts",
+    why: "A deal clock names two places: the seller in Bangkok and the buyer in Berlin, so two named zones show both clocks.",
+  },
+  {
+    file: "features/brief/home.outcome.write.test.ts",
+    why: "A day and a clock time become an instant in the reader's zone: only a named zone ahead of UTC shows the wall clock was read in that zone.",
+  },
+  {
+    file: "features/brief/home.outcomelog.test.ts",
+    why: "Today's outcomes are the entries on the reader's calendar day: the instants are UTC days, so the reader is pinned to UTC to read the same day on every runner.",
+  },
+  {
+    file: "lib/dealsignal.test.ts",
+    why: "A deal turns overdue at the record zone's midnight: only a named zone ahead of UTC puts 23:30 UTC on the next calendar day, which tells the record's calendar from the runner's.",
+  },
+  {
+    file: "components/meetingoutcome.dates.test.tsx",
+    why: "The meeting date editor preserves a start across record zones and skipped calendar days.",
+  },
+  {
+    file: "testing/meetingoutcome.testkit.tsx",
+    why: "The shared meeting fixture pins a record zone for its date and time assertions.",
+  },
+  {
+    file: "features/mail/compose-saveddraft.restored.test.tsx",
+    why: "The restored draft retains the send-time zone its author chose.",
+  },
+  {
     file: "components/meetingsheld.test.tsx",
     why: "A day entry must read its own date for a viewer zone at UTC+14, where its stored noon is already the next day; only a named zone that far east tells that apart from the instant's day.",
   },
   {
     file: "design-system/timelinechat.stories.tsx",
     why: "The correction marker fixture compares provider recaps at one explicit record clock in both themes.",
+  },
+  {
+    file: "features/brief/brief.glance.test.tsx",
+    why: "The brief's prepared-at line says yesterday or a date by the reader's calendar day; the fixture's instants are UTC days, so the reader is pinned to UTC to read the same day on every runner.",
   },
   {
     file: "features/companies/companyactivity.test.ts",
@@ -204,7 +244,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Pins a chosen deadline zone against a different reader zone, so the printed clock is the chosen one and the zone suffix shows only when they differ.",
   },
   {
-    file: "features/worklist/snoozetime.test.ts",
+    file: "lib/snoozetime.test.ts",
     why: "Pins the reader zone a snooze is chosen in, so a calendar-day shift and the kept clock are the same on every runner.",
   },
   {
@@ -234,10 +274,6 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "components/websiteinquiry.fixtures.ts",
     why: "The inquiry policy fixture pins Berlin so its deadline example covers a change to daylight saving time independently of the reader's zone.",
-  },
-  {
-    file: "features/sign-in/magic.records.test.tsx",
-    why: "Pins a reader zone apart from any runner's, so a done line's records are dated on the reader's stored clock and not the browser's.",
   },
   {
     file: "features/worklist/worklist.happened.test.ts",
@@ -515,10 +551,6 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "features/worklist/worklist.when.test.tsx",
     why: "The rule under test is which SIDE of the reader's own day a moment falls on — today's meeting shows a bare time, another day's shows the date too. Deciding that needs a zone whose offset is not zero: in UTC the fixture's instants land on the same calendar day under either rule, so every case would pass whichever branch ran. The zone is injected by mocking browserZone, which is the module this gate points callers at; naming it is what makes the expectation ('14:30', not '12:30') checkable at all.",
-  },
-  {
-    file: "features/brief/brief.queue.test.tsx",
-    why: "A snooze keeps the wall time the reader picked, and that time maps to a different instant on each side of a daylight-saving change. Only a named zone with daylight saving makes the expected instant the same on every runner.",
   },
   {
     file: "features/automations/approvalevidence.test.tsx",

@@ -97,6 +97,9 @@ func project(f facts, move crmcontracts.DealStatusCardMove) StatusInput {
 	if move.Recommendation != nil {
 		in.decisionBasis = move.Recommendation.BasisFingerprint
 	}
+	if f.mailCoverage != nil {
+		in.MailScope = "partial"
+	}
 	for _, a := range f.timeline {
 		if len(in.Timeline) == maxTimelineRows {
 			break

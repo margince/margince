@@ -1,0 +1,295 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { calendarDay } from "../format/calendarday";
+import { calendarDaysUntil } from "../format/daysuntil";
+import {
+  formatDueCompact,
+  formatMoneyWhole,
+  formatTimeOfDay,
+} from "../format/format";
+import { relativeTimeFormat } from "../format/formatters";
+import { formatRelativeTime } from "../format/relativetime";
+import type { Locale, Translator } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { recordRoute } from "./entity";
+import type { HomeDealRow, HomeDealState } from "./homedeals";
+import { routeHash } from "./router";
+
+/** What colours the row's mark: a deal's state, or Other work. */
+export type HomeMark =
+  | "act_now"
+  | "suggested"
+  | "review"
+  | "scheduled"
+  | "waiting"
+  | "other";
+
+export type HomeRowAmount =
+  | Readonly<{ kind: "amount"; text: string }>
+  | Readonly<{ kind: "masked" }>;
+
+/** A line under the sentence: a colleague's part, or why the action is held. */
+export type HomeRowNote = Readonly<{ tone: "info" | "warning"; text: string }>;
+
+/** The reader's words, clock and zone: what a row's text is made from. */
+export type RowWords = Readonly<{
+  t: Translator;
+  locale: Locale;
+  zone: string;
+  now: number;
+}>;
+
+/** The five states, in the order Home lists and filters them. */
+export const DEAL_STATES = [
+  "act_now",
+  "suggested",
+  "review",
+  "scheduled",
+  "waiting",
+] as const satisfies readonly HomeDealState[];
+
+const STATE_WORD: Partial<Record<string, MessageKey>> = {
+  act_now: "home.state.act_now",
+  suggested: "home.state.suggested",
+  review: "home.state.review",
+  scheduled: "home.state.scheduled",
+  waiting: "home.state.waiting",
+};
+
+export const stateWord = (state: string, t: Translator): string => {
+  const key = STATE_WORD[state];
+  return key ? t(key) : "";
+};
+
+const firstName = (name: string | undefined) => name?.split(" ")[0] ?? "";
+
+/** The day or the clock a due time reads as: "11:00", "today", "15 Dec". */
+export function whenText(
+  at: string,
+  hasTime: boolean,
+  { t, locale, zone, now }: RowWords,
+): string {
+  const sameDay =
+    calendarDay(new Date(at), zone) === calendarDay(new Date(now), zone);
+  if (sameDay) {
+    return hasTime ? formatTimeOfDay(at, locale, zone) : t("home.due.today");
+  }
+  // Date and time stay on one line.
+  return formatDueCompact(
+    at,
+    hasTime,
+    locale,
+    zone,
+    undefined,
+    new Date(now),
+  ).replace(/ /g, "\u00a0");
+}
+
+/** "Mira asked: before 11:00", "Your follow-up: 15 Dec", "Margince checks again: 14 Dec". */
+export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
+  const { due } = row;
+  if (!due) return undefined;
+  const when = whenText(due.at, due.has_time, words);
+  const { t } = words;
+  if (due.owner === "buyer") {
+    const who = firstName(row.source.party?.name);
+    const before = due.has_time ? t("home.due.before", { when }) : when;
+    return who
+      ? t("home.due.buyer", { name: who, when: before })
+      : t("home.due.buyerAnon", { when: before });
+  }
+  if (due.owner === "seller") return t("home.due.seller", { when });
+  if (due.owner === "margince") return t("home.due.margince", { when });
+  return when;
+}
+
+export function isUrgent(row: HomeDealRow, now: number): boolean {
+  return (
+    row.state === "act_now" &&
+    !!row.due &&
+    Date.parse(row.due.at) <= now + 3_600_000
+  );
+}
+
+const NAMED_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
+  request: ["home.source.request", "home.source.requestAnon"],
+  exchange: ["home.source.exchange", "home.source.exchangeAnon"],
+};
+
+const SOURCE_KIND: Record<string, MessageKey> = {
+  task: "home.source.task",
+  meeting: "home.source.meeting",
+  follow_up: "home.source.followUp",
+  readiness: "home.source.readiness",
+  review: "home.source.review",
+};
+
+/** Today and yesterday are said as the day word and the time, the rest as a date. */
+function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
+  const days = calendarDaysUntil(at, zone, new Date(now));
+  if (days === 0 || days === -1) {
+    const day = relativeTimeFormat(locale, { numeric: "auto" }).format(
+      days,
+      "day",
+    );
+    return `${day} ${formatTimeOfDay(at, locale, zone)}`;
+  }
+  return formatDueCompact(at, true, locale, zone, undefined, new Date(now));
+}
+
+/** The one source line: what it is, who, and when. */
+export function sourceText(
+  row: HomeDealRow,
+  words: RowWords,
+): string | undefined {
+  const { source } = row;
+  const named = NAMED_SOURCE[source.kind];
+  const key = named ? named[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
+  if (!key) return undefined;
+  const { t } = words;
+  const what = t(key, { name: source.party?.name ?? "" });
+  const when = source.at ? sourceWhen(source.at, words) : "";
+  return [what, when].filter(Boolean).join(" · ");
+}
+
+export function amountOf(
+  row: HomeDealRow,
+  locale: Locale,
+): HomeRowAmount | undefined {
+  if (row.amount_masked) return { kind: "masked" };
+  const { amount_minor, currency } = row.amount ?? {};
+  if (amount_minor == null || !currency) return undefined;
+  return {
+    kind: "amount",
+    text: formatMoneyWhole(amount_minor, currency, locale),
+  };
+}
+
+const CONTACT_KIND: Record<string, MessageKey> = {
+  call: "home.colleague.called",
+  email: "home.colleague.emailed",
+};
+
+/** What a colleague has done on the deal, said without their content. */
+export function colleagueNotes(
+  row: HomeDealRow,
+  words: RowWords,
+): HomeRowNote[] {
+  const { t, locale, now } = words;
+  const notes: HomeRowNote[] = [];
+  const last = row.colleague?.last_contact;
+  if (last) {
+    notes.push({
+      tone: "info",
+      text: t(CONTACT_KIND[last.kind] ?? "home.colleague.contacted", {
+        name: last.by.name,
+        when: formatRelativeTime(last.at, locale, new Date(now)),
+      }),
+    });
+  }
+  const holder = row.colleague?.holder;
+  if (holder) {
+    notes.push({
+      tone: "info",
+      text: t("home.colleague.holder", {
+        name: holder.by.name,
+        when: formatRelativeTime(holder.at, locale, new Date(now)),
+      }),
+    });
+  }
+  if (row.mail_coverage_partial) {
+    notes.push({ tone: "info", text: t("home.note.mailPartial") });
+  }
+  return notes;
+}
+
+/** The softer signal the buyer gave, as a line under the sentence. */
+export function softNotes(row: HomeDealRow, t: Translator): HomeRowNote[] {
+  const soft = row.soft_signal;
+  return soft ? [{ tone: "info", text: t(`home.soft.${soft.kind}`) }] : [];
+}
+
+// `consent_unread` in the contact's `missing` list: the permission could not be
+// checked. It is not the same as `consent_recorded: false`, which keeps the
+// button. The code reads the list as plain strings, so a value the contract
+// adds later does not need a new type here.
+export function consentUnread(row: HomeDealRow): boolean {
+  const missing: readonly string[] = row.contact?.missing ?? [];
+  return missing.includes("consent_unread");
+}
+
+/**
+ * Why the action is held, in the words that sit beside the button. A colleague
+ * who is answering holds it; so does a contact with no permitted channel. A
+ * channel with no consent on record keeps its button and says so.
+ */
+export function heldText(
+  row: HomeDealRow,
+  { t }: RowWords,
+): string | undefined {
+  const answering = row.colleague?.answering;
+  if (answering) return t("home.colleague.answering", { name: answering.name });
+  if (consentUnread(row)) return t("home.held.consentUnread");
+  if (!row.action) {
+    const contact = row.contact;
+    if (!contact || (!contact.call.permitted && !contact.email.permitted)) {
+      return contact
+        ? t("home.held.noChannel", { name: firstName(contact.name) })
+        : t("home.held.noChannelAnon");
+    }
+    return undefined;
+  }
+  const channel =
+    row.action.kind === "call"
+      ? row.contact?.call
+      : row.action.kind === "email"
+        ? row.contact?.email
+        : undefined;
+  if (channel && !channel.consent_recorded) return t("home.held.noConsent");
+  return undefined;
+}
+
+const ACTION_WORD: Record<string, MessageKey> = {
+  call: "home.action.call",
+  email: "home.action.email",
+  open_task: "home.action.openTask",
+  create_task: "home.action.createTask",
+  open_meeting_brief: "home.action.openBrief",
+  bring_in_manager: "home.action.bringInManager",
+};
+
+/** The button's words, from the action's kind and the contact it is for. */
+export function actionText(
+  row: HomeDealRow,
+  t: Translator,
+): string | undefined {
+  const { action } = row;
+  if (!action) return undefined;
+  if (
+    consentUnread(row) &&
+    (action.kind === "call" || action.kind === "email")
+  ) {
+    return undefined;
+  }
+  const key = ACTION_WORD[action.kind];
+  if (!key) return action.label.verb;
+  const name = firstName(action.label.object ?? row.contact?.name);
+  if (!name && (action.kind === "call" || action.kind === "email")) {
+    return t(
+      action.kind === "call"
+        ? "home.action.callNobody"
+        : "home.action.emailNobody",
+    );
+  }
+  return t(key, { name });
+}
+
+export function dealHref(row: Pick<HomeDealRow, "id">): string {
+  const route = recordRoute("deal", row.id);
+  return route ? routeHash(route) : "";
+}
+
+export function markOf(state: HomeDealRow["state"]): HomeMark {
+  return state;
+}

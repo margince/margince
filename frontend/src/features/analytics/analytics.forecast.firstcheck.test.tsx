@@ -108,6 +108,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+async function expectRunning() {
+  const start = await screen.findByRole("button", {
+    name: englishCopy["review.firstCheck.start"],
+  });
+  await waitFor(() => expect(start.getAttribute("aria-busy")).toBe("true"));
+  expect(
+    screen.getByText(englishCopy["review.firstCheck.starting"]),
+  ).toBeTruthy();
+  expect(screen.queryByText(englishCopy["review.firstCheck.body"])).toBeNull();
+}
+
 describe("a workspace nobody has started", () => {
   it("offers the check, and says how big the first one would be", async () => {
     show();
@@ -150,7 +161,7 @@ describe("a workspace nobody has started", () => {
     // The findings are not there yet — the pass runs in the background — so the
     // panel has to say so rather than fall back to the offer, which would read
     // as though the press did nothing.
-    expect(await screen.findByText(/check is running/i)).toBeTruthy();
+    await expectRunning();
   });
 
   it("reads a refused second press as the check already running", async () => {
@@ -165,7 +176,7 @@ describe("a workspace nobody has started", () => {
 
     // 409 is not a failure to report as one: the pass this reader wanted is
     // already under way, and an error notice would send them to fix something.
-    expect(await screen.findByText(/check is running/i)).toBeTruthy();
+    await expectRunning();
   });
 
   // The misreading this whole surface exists to prevent, on the one screen

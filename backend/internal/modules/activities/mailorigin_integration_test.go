@@ -136,3 +136,67 @@ func (e *promiseEnv) mailOrigins(ctx context.Context, t *testing.T, mails ...ids
 	}
 	return origins
 }
+
+// A chat message an account sent elsewhere names no member: a client names the
+// team. A reply a member sent from Margince names that member.
+func TestAChatOriginNamesTheMemberWhoSentItFromMargince(t *testing.T) {
+	t.Parallel()
+	e := setupPromises(t)
+	account := e.capturing("connector:zalo_oa")
+	received := e.logMessage(account, t, "inbound")
+	teamSent := e.logMessage(account, t, "outbound")
+	repSent := e.logMessage(e.writing(), t, "outbound")
+
+	origins := e.mailOrigins(e.reading("activity"), t, received, teamSent, repSent)
+	for mail, want := range map[ids.UUID]crmcontracts.AttachmentOriginDirection{
+		received: crmcontracts.AttachmentOriginDirectionInbound,
+		teamSent: crmcontracts.AttachmentOriginDirectionOutbound,
+	} {
+		got := origins[mail]
+		if got == nil || got.Direction == nil || *got.Direction != want || got.Sender != nil {
+			t.Errorf("message %s: origin is %+v, want %s with no sender", mail, got, want)
+		}
+	}
+	got := origins[repSent]
+	if got == nil || got.Sender == nil || got.Sender.UserId == nil || ids.UUID(*got.Sender.UserId) != e.rep ||
+		got.Sender.DisplayName == nil || *got.Sender.DisplayName != "Rep" {
+		t.Errorf("a reply sent from Margince has origin %+v, want the rep who sent it", got)
+	}
+}
+
+// capturing binds a connector that creates and reads activities, as capture does.
+func (e *promiseEnv) capturing(stamp string) context.Context {
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
+	return principal.WithActor(ctx, principal.Principal{
+		Type: principal.PrincipalConnector, ID: stamp,
+		Permissions: principal.Permissions{
+			Objects:  map[string]principal.ObjectGrant{"activity": {Create: true, Read: true}},
+			RowScope: principal.RowScopeAll,
+		},
+	})
+}
+
+// writing binds the rep with create and read on activities.
+func (e *promiseEnv) writing() context.Context {
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
+	return principal.WithActor(ctx, principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,
+		Permissions: principal.Permissions{
+			Objects:  map[string]principal.ObjectGrant{"activity": {Create: true, Read: true}},
+			RowScope: principal.RowScopeAll,
+		},
+	})
+}
+
+// logMessage writes one Zalo chat message through the activity writer.
+func (e *promiseEnv) logMessage(ctx context.Context, t *testing.T, direction string) ids.UUID {
+	t.Helper()
+	body := "the product photo"
+	logged, _, err := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))).LogActivity(ctx, LogActivityInput{
+		Kind: KindMessage, ChannelProvider: "zalo_oa", Direction: &direction, Body: &body, Source: sourceManual,
+	})
+	if err != nil {
+		t.Fatalf("logging a %s message: %v", direction, err)
+	}
+	return ids.UUID(logged.Id)
+}

@@ -96,6 +96,7 @@ const PREVIEW_EFFECT_LABELS: Record<string, MessageKey> = {
   authorize_calendar_invitation: "approval.preview.authorizeInvitation",
   classify_correspondence: "approval.preview.correspondence",
   start_project_delivery: "approval.preview.delivery",
+  create_contract_billing_line: "approval.preview.billingLine",
   authorize_message_send: "approval.preview.authorizeMessage",
   archive_lead_remove_tags: "approval.preview.archiveLead",
   record_meeting_with_consent: "approval.preview.recordMeetingConsent",

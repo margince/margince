@@ -83,15 +83,7 @@ func (h marginceChangeHandlers) GetPendingMarginceChanges(w http.ResponseWriter,
 		Bundles: make([]crmcontracts.MarginceChangeBundle, 0, len(summary.Bundles)),
 	}
 	for _, b := range summary.Bundles {
-		kinds := make([]crmcontracts.MarginceChangeBundleKinds, 0, len(b.Kinds))
-		for _, kind := range b.Kinds {
-			kinds = append(kinds, crmcontracts.MarginceChangeBundleKinds(kind))
-		}
-		out.Bundles = append(out.Bundles, crmcontracts.MarginceChangeBundle{
-			DealId: openapi_types.UUID(b.DealID.UUID), DealName: b.DealName, Version: b.Version,
-			AuditLogIds: wireUUIDs(b.AuditLogIDs), UndoableAuditLogIds: new(wireUUIDs(b.UndoableAuditLogIDs)),
-			Kinds: kinds, ValueBaseMinor: b.ValueBaseMinor, LatestAt: b.LatestAt,
-		})
+		out.Bundles = append(out.Bundles, attention.WireChangeBundle(b))
 	}
 	httperr.WriteJSON(w, http.StatusOK, out)
 }

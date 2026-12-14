@@ -40,34 +40,44 @@ export function OverviewCard({
 }>) {
   const hasBody =
     children !== undefined && children !== null && children !== false;
+  // A card with nothing to say draws no body, so no padding is left under
+  // its head.
+  let body: ReactNode = null;
+  if (hasBody) {
+    body = children;
+  } else if (glyph && empty) {
+    body = (
+      <EmptyState glyph={glyph} action={emptyAction}>
+        {empty}
+      </EmptyState>
+    );
+  } else if (empty || emptyAction) {
+    body = (
+      <div className="overviewcard-empty">
+        {empty && <p className="overviewcard-empty-words">{empty}</p>}
+        {emptyAction}
+      </div>
+    );
+  }
   return (
     <Panel flatHead title={title} titleAction={action} className={className}>
-      <div className="overviewcard-body">
-        {hasBody ? (
-          children
-        ) : glyph && empty ? (
-          <EmptyState glyph={glyph} action={emptyAction}>
-            {empty}
-          </EmptyState>
-        ) : (
-          <div className="overviewcard-empty">
-            {empty && <p className="overviewcard-empty-words">{empty}</p>}
-            {emptyAction}
-          </div>
-        )}
-        {/* A div, because a caller's foot may be a paragraph of its own. */}
-        {foot && (
-          <div
-            className={
-              footTone === "warn"
-                ? "overviewcard-foot overviewcard-foot-warn"
-                : "overviewcard-foot"
-            }
-          >
-            {foot}
-          </div>
-        )}
-      </div>
+      {(body || foot) && (
+        <div className="overviewcard-body">
+          {body}
+          {/* A div, because a caller's foot may be a paragraph of its own. */}
+          {foot && (
+            <div
+              className={
+                footTone === "warn"
+                  ? "overviewcard-foot overviewcard-foot-warn"
+                  : "overviewcard-foot"
+              }
+            >
+              {foot}
+            </div>
+          )}
+        </div>
+      )}
     </Panel>
   );
 }

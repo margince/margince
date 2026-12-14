@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Package channelcredentialreap runs the pass that finishes what a chat
-// disconnect could not: the vault deletes of the sealed credentials its archived
-// connection still names. Which rows and refs qualify is decided in capture.
+// Package channelcredentialreap runs the pass that finishes the vault deletes a
+// lifecycle change could not. It destroys the sealed credentials an archived
+// chat connection still names, which capture decides. It then sweeps the
+// vault's queue of credentials no row names.
 package channelcredentialreap
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,8 +24,9 @@ import (
 // actorID names the pass in whatever it touches.
 const actorID = "system:channel_credential_reap"
 
-// batch bounds one pass. A row takes at most two vault deletes of
-// keyvault.CleanupTimeout each, and the job's declared timeout covers both.
+// batch bounds each half of one pass. An archived row takes at most two vault
+// deletes of keyvault.CleanupTimeout each and a queued ref one, and the job's
+// declared timeout covers all three.
 const batch = 50
 
 // Pass is the pass's dependencies.
@@ -39,9 +42,13 @@ func (p Pass) Workspace(ctx context.Context, _ ids.UUID) error {
 	ctx = principal.SystemActing(ctx, actorID)
 	// The reap reads no provider, so the store needs no provider client.
 	store := capture.NewChannelStore(database.ForInstallation(p.Pool), p.Vault, nil, p.Log)
-	reaped, err := store.ReapArchivedCredentials(ctx, batch)
+	reaped, reapErr := store.ReapArchivedCredentials(ctx, batch)
 	if reaped > 0 {
 		p.Log.InfoContext(ctx, "channel credential reap: destroyed the credentials of archived connections", "rows", reaped)
 	}
-	return err
+	destroyed, sweepErr := keyvault.SweepRetired(ctx, p.Pool, p.Vault, batch)
+	if destroyed > 0 {
+		p.Log.InfoContext(ctx, "channel credential reap: destroyed queued credentials no row names", "refs", destroyed)
+	}
+	return errors.Join(reapErr, sweepErr)
 }

@@ -26,7 +26,6 @@ import {
 import type { RelinkKind } from "../../lib/recordtargets";
 import { useRichTextLabels } from "../../lib/richtextlabels";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { CarriageViolation } from "./carriage";
 import type { Activity, VoiceProfile } from "./compose";
 import { AiDraftBand } from "./composeaiband";
 import { CarriageNotice } from "./composeattachments";
@@ -39,6 +38,7 @@ import { ScheduleMenu, scheduledSendLabel } from "./composeschedule";
 import type { ComposeSend } from "./composesend";
 import { SignOffPreview } from "./composesignoff";
 import type { VoiceDraft } from "./composevoicedraft";
+import type { ReplyCarriage } from "./replycarriage";
 import { NoMailboxLine, SendRefusal } from "./sendrefusal";
 
 // The composer's window: docked beside the page, at its own size, grown or
@@ -210,7 +210,9 @@ export function ComposeFoot({
         <div className="compose-foot-marks" ref={marksRef} />
         <span className="t-caption compose-foot-status" role="status">
           {scheduled
-            ? t("compose.willGoOut", { when: scheduled })
+            ? t(editing ? "compose.scheduleGoesOut" : "compose.notScheduled", {
+                when: scheduled,
+              })
             : savedDraftStatus(savedDraft, t)}
         </span>
         {savedDraft.enabled && (
@@ -359,8 +361,7 @@ export function ComposeBody({
   replying,
   earlier,
   voiceMaturity,
-  channelLabel,
-  carriageBlocks,
+  carriage,
   send,
   sendBlocked,
   voice,
@@ -376,8 +377,8 @@ export function ComposeBody({
   /** The thread's earlier messages, folded under the words of a reply. */
   earlier?: ReactNode;
   voiceMaturity: VoiceProfile["maturity"] | undefined;
-  channelLabel: string | undefined;
-  carriageBlocks: readonly CarriageViolation[];
+  /** What the reply's channel carries: no paperclip where it takes no files. */
+  carriage: ReplyCarriage;
   /** The fields a press of Send flagged; Cmd/Ctrl+Enter is that press. */
   send: ComposeSend;
   /** Cmd/Ctrl+Enter is Send, and waits whenever the Send button does. */
@@ -414,7 +415,7 @@ export function ComposeBody({
         labels={richTextLabels}
         fillRows={8}
         disabled={frozen}
-        actions={attach}
+        actions={carriage.takesFiles ? attach : null}
         footIn={marksIn}
         revealText={voice.drafted}
         thinking={voice.control.pending ? t("compose.draftingBody") : null}
@@ -433,7 +434,7 @@ export function ComposeBody({
       />
       {mail && <SignOffPreview body={fields.body} subject={fields.subject} />}
       {earlier}
-      <CarriageNotice channel={channelLabel} blocks={carriageBlocks} />
+      <CarriageNotice channel={carriage.channel} blocks={carriage.blocks} />
     </>
   );
 }

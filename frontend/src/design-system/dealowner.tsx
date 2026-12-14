@@ -13,7 +13,7 @@ export type DealOwnerSeat = Readonly<{
 }>;
 
 /**
- * Who owns the deal, as a mark at the edge of the company line. Initials alone
+ * Who owns the deal, as a mark at the end of the card's head. Initials alone
  * need decoding, so the full name is its label and its tip. It takes no tab
  * stop: the card's link already holds one.
  */
@@ -67,4 +67,15 @@ export function handOnTo(dealLink: RefObject<HTMLAnchorElement | null>) {
       }
     },
   };
+}
+
+/**
+ * Whether these deals belong to more than one owner, an unowned deal counting
+ * as one. A mark that is the same on every card, as on a board of the reader's
+ * own deals, tells no card apart.
+ */
+export function hasSeveralOwners(
+  deals: readonly Readonly<{ owner?: DealOwnerSeat | null }>[],
+): boolean {
+  return new Set(deals.map((deal) => deal.owner?.id ?? null)).size > 1;
 }

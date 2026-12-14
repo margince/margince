@@ -21,9 +21,11 @@ func ListedMailFileSQL(file string) string {
 }
 
 // notInlineMailImageSQL is true unless file is an inline image of a captured
-// message. A part with no content type is not one; a missing size counts as 0.
+// mail. A part with no content type is not one; a missing size counts as 0. A
+// chat message has no inline parts, so each image on one was chosen to be sent.
 func notInlineMailImageSQL(file string) string {
-	return fmt.Sprintf(`NOT (COALESCE(%[1]s.content_type, '') LIKE 'image/%%' AND COALESCE(%[1]s.byte_size, 0) < %[2]d)`,
+	return fmt.Sprintf(`NOT (COALESCE(%[1]s.content_type, '') LIKE 'image/%%' AND COALESCE(%[1]s.byte_size, 0) < %[2]d
+		AND EXISTS (SELECT 1 FROM activity inline_mail WHERE inline_mail.id = %[1]s.entity_id AND inline_mail.kind = 'email'))`,
 		file, InlineMailImageCeiling)
 }
 

@@ -8,6 +8,7 @@ package agents
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,8 +28,12 @@ func TestLogActivityDeclaresTheContractsMeetingOutcomes(t *testing.T) {
 	if !ok {
 		t.Fatal("log_activity does not declare meeting_status")
 	}
-	if got := strings.Join(field.Enum, ","); got != "booked,held,no_show,canceled" {
-		t.Fatalf("meeting_status enum = %s, want the contract's booked,held,no_show,canceled", got)
+	want, known := contractFieldEnums["CreateActivityRequest.meeting_status"]
+	if !known || len(want.Values) == 0 {
+		t.Fatal("the generated contract has no meeting outcomes")
+	}
+	if !slices.Equal(field.Enum, want.Values) {
+		t.Fatalf("meeting_status enum = %v, want the contract's %v", field.Enum, want.Values)
 	}
 }
 

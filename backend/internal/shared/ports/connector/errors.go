@@ -56,6 +56,12 @@ var ErrSendOutcomeUnknown = errors.New("connector: the provider never reported t
 // Only a seam that can TELL the two apart may report it.
 var ErrRecipientUnreachable = errors.New("connector: the provider will not deliver to this recipient")
 
+// ErrRecipientNotAllowed marks a recipient missing from the list a sender may
+// message, as a test number has. Adding them to that list is the repair, so it
+// is told apart from a block. errors.Is still matches ErrRecipientUnreachable.
+var ErrRecipientNotAllowed = fmt.Errorf("connector: this sender may only message the recipients on its allowed list: %w",
+	ErrRecipientUnreachable)
+
 // ErrOutsideReplyWindow marks a message to someone the provider only lets the
 // sender answer within a window after they last wrote, when that window has
 // passed. The provider gave a definite answer and nothing was transmitted, and

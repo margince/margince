@@ -47,7 +47,7 @@ function story(canManage: boolean) {
           rowHeader="Role"
           sections={[{ key: "endpoint", rows: ROWS }]}
           canManage={canManage}
-          readOnlyReason="Your role can read this page. Changing a grant requires a full seat."
+          readOnlyReason="Changing permissions requires a full seat."
           name={{ labelledBy: "grants-endpoint" }}
           bleed
         />

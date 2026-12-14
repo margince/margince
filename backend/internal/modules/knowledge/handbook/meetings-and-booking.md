@@ -48,22 +48,21 @@ For a meeting that took place, press **It happened** on its Worklist row, under
 **How did it go?**. Write what was said under **Notes**. Add a follow-up task with its
 subject and due date, then press **Log**. Or press **Skip next step** to record the outcome and notes alone.
 
-A customer meeting that has started with no outcome also shows **It happened**
-and **Add notes** on the timeline. The **Meetings** tab of the contact or company shows them too. To say more, or to record a
-no-show, press **Add notes**:
-1. Pick **It happened** or **No-show** and write what was said. Change any of your company's own fields
-   for meetings here too.
-2. Change **Date** only if the meeting was on another day.
-3. Press **Log**.
-The meeting keeps its start time. A meeting moved to another day keeps its time of day there. One
-moved to today at an hour still to come is filed a minute before you save. **It happened** and **No-show**
-wait for the meeting to start. A meeting with a date but no time waits until that day is over.
+The Worklist, timeline and **Meetings** tab ask **How did it go?** with four answers:
 
-Press **Did not happen** on the row for a meeting that did not take place; it is recorded as canceled.
-A meeting with a Margince invitation takes only **It happened** or **No-show**. Its title and date follow the invitation. Internal notes stay in Margince and do not change the invitation or send email.
+- **It happened** opens the notes and next-step dialog and records a held meeting.
+- **No-show** records the outcome straight away. Its confirmation offers **Send a new booking link** and **Remind me tomorrow**. Neither happens until you choose it.
+- **Canceled** records the outcome straight away. You can then choose who called it off: **Them**, **Us** or **Other**. For a past meeting, this sends no cancellation to the guest or calendar, including when a Margince invitation still holds it.
+- **Rescheduled** records that the meeting moved. A Margince booking opens its reschedule page. Other meetings open a message with your booking-page link so the guest can choose another time.
 
-A held meeting shows **Add notes** on the timeline and the **Meetings** tab, or **Edit notes** when it has some.
+A future meeting keeps its existing **Cancel meeting** action through the invitation. A meeting with a date but no time waits until that day is over before asking for an outcome. An outcome question has no **Done** button; answer it or snooze it.
+
+Held and no-show meetings make up the show rate. Canceled and rescheduled meetings have their own counts and do not change that rate. A rescheduled meeting does not count as contact with the customer.
+
+A held meeting shows **Add notes** on the timeline and the **Meetings** tab, or **Edit notes** when it has some. To change the date or other fields of a held meeting, open its timeline menu and choose **Edit**. Fields held by a calendar invitation stay read-only.
+
 Write the notes the next day if you need to, then press **Log**. Anyone who may change the meeting can do this.
+
 The same notes controls work on calendar meetings. Before saving, the editor explains that the notes are visible to readers who may read the content of the meeting.
 
 Choose **Notes and transcripts** on the meeting row in the timeline or **Meetings** tab to read the outcome, internal notes and linked transcripts together. Paste a transcript or choose a `.txt` file, then press **Log**. The original file attaches to this meeting.
@@ -72,7 +71,7 @@ If its upload fails after the text was saved, the dialog keeps the draft and let
 
 A meeting whose subject only arranges how you get somewhere, such as "Airport drop-off" or "Flug nach Hamburg", does not ask for an outcome. It still asks when it is on a deal, lead or project.
 
-A colleague's meeting that you were in but cannot change shows as **No outcome yet for** the meeting. Its host records the outcome. Press **Done** to take it off your list.
+A colleague's meeting that you were in but cannot change shows as **No outcome yet for** the meeting. Its host records the outcome. You can snooze the question until then.
 Also called: mark a meeting held, meeting outcome, no-show, meeting happened.
 
 ### Where do my Google Meet notes and transcripts go?

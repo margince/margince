@@ -442,7 +442,9 @@ describe("DealsScreen range dials the reader cannot use", () => {
         <DealsScreen />
       </SignedIn>,
     );
-    expect(await screen.findByText(englishCopy["common.error"])).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["table.dialsRefused"]),
+    ).toBeTruthy();
     expect(
       screen.queryByText("Your role cannot narrow deals by", { exact: false }),
     ).toBeNull();
@@ -467,7 +469,11 @@ describe("DealsScreen range dials the reader cannot use", () => {
       </SignedIn>,
     );
     const menu = await openFilterMenu(user);
-    expect(within(menu).queryByRole("button", { name: "Value" })).toBeNull();
+    expect(
+      within(menu).queryByRole("button", {
+        name: englishCopy["deals.filterValue"],
+      }),
+    ).toBeNull();
     expect(within(menu).queryByRole("button", { name: "Currency" })).toBeNull();
     expect(within(menu).getByRole("button", { name: "Country" })).toBeTruthy();
   });
@@ -532,9 +538,12 @@ describe("DealsScreen range dials the reader cannot use", () => {
       </SignedIn>,
     );
     expect(
-      await screen.findByText("Your role cannot narrow deals by Value.", {
-        exact: false,
-      }),
+      await screen.findByText(
+        "Your role cannot narrow deals by Total we bill over the whole contract.",
+        {
+          exact: false,
+        },
+      ),
     ).toBeTruthy();
     expect(screen.queryByText("Something went wrong.")).toBeNull();
     await waitFor(() =>

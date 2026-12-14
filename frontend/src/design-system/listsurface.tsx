@@ -70,6 +70,7 @@ const NO_TOGGLES: readonly ViewToggle[] = [];
 export function ListSurface({
   title,
   bare = false,
+  closed = false,
   views = [],
   activeView = 0,
   onViewChange,
@@ -116,6 +117,11 @@ export function ListSurface({
    * switch stays: the rows in hand never include archived ones.
    */
   bare?: boolean;
+  /**
+   * The list is withheld from this reader: no tab, count or dial, since none of
+   * them could change that. The head keeps the page's name and its verbs.
+   */
+  closed?: boolean;
   views?: readonly ListView[];
   activeView?: number;
   onViewChange?: (index: number) => void;
@@ -198,7 +204,8 @@ export function ListSurface({
   );
   // A list can turn short under an open panel. It keeps its toolbar until the
   // panel closes, so the panel never vanishes under the reader.
-  const chromeless = bare && openMenu === null;
+  const chromeless = closed || (bare && openMenu === null);
+  const tabs = closed ? [] : views;
   const root = useRef<HTMLDivElement>(null);
   const focused = useRef<Element | null>(null);
   useEffect(() => {
@@ -229,7 +236,7 @@ export function ListSurface({
 
   return (
     <div className="lt" ref={root}>
-      {(!chromeless || title || views.length > 0 || action) && (
+      {(!chromeless || title || tabs.length > 0 || action) && (
         <div className="lt-head">
           {title && (
             // Out of the tab order; a press that takes its own button away
@@ -238,9 +245,9 @@ export function ListSurface({
               {title}
             </Heading>
           )}
-          {views.length > 0 && (
+          {tabs.length > 0 && (
             <ViewTabs
-              views={views}
+              views={tabs}
               activeView={activeView}
               onViewChange={onViewChange}
             />
@@ -281,7 +288,7 @@ export function ListSurface({
           setOpenMenu={setOpenMenu}
         />
       )}
-      {chromeless && archived && (
+      {chromeless && !closed && archived && (
         <div className="lt-tools">
           <ArchivedSwitch archived={archived} />
         </div>

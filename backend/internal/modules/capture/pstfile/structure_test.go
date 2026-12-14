@@ -162,12 +162,37 @@ func TestEachSupportedCodePageDecodesItsOwnBytes(t *testing.T) {
 		949:   {[]byte{0xB0, 0xA1}, "가"},
 		950:   {[]byte{0xA4, 0x40}, "一"},
 		20866: {[]byte{0xC1}, "а"},
+		874:   {[]byte{0xA1}, "ก"},
+		1251:  {[]byte{0xE0}, "а"},
+		1253:  {[]byte{0xE1}, "α"},
+		1255:  {[]byte{0xE0}, "א"},
+		1256:  {[]byte{0xC7}, "ا"},
+		1257:  {[]byte{0xE0}, "ą"},
+		10000: {[]byte{0x8E}, "é"},
+		21866: {[]byte{0xA4}, "є"},
+		20932: {[]byte{0xA4, 0xA2}, "あ"},
+		51932: {[]byte{0xA4, 0xA2}, "あ"},
+		50220: {[]byte("\x1b$B$\"\x1b(B"), "あ"},
+		50221: {[]byte("\x1b$B$\"\x1b(B"), "あ"},
+		51936: {[]byte{0xC4, 0xE3}, "你"},
+		51949: {[]byte{0xB0, 0xA1}, "가"},
+		54936: {[]byte{0x81, 0x30, 0x81, 0x30}, "\u0080"},
+		28591: {[]byte{0x85}, "\u0085"},
+		28593: {[]byte{0xB1}, "ħ"},
+		28595: {[]byte{0xD0}, "а"},
+		28597: {[]byte{0xE1}, "α"},
+		28603: {[]byte{0xE0}, "ą"},
+		28605: {[]byte{0xA4}, "€"},
+		437:   {[]byte{0x82}, "é"},
+		850:   {[]byte{0x82}, "é"},
+		852:   {[]byte{0xA5}, "ą"},
+		866:   {[]byte{0xA0}, "а"},
 	} {
 		if got, ok := decodeCodepage(tc.in, cp); !ok || got != tc.want {
 			t.Errorf("code page %d: %q, %v, want %q", cp, got, ok, tc.want)
 		}
 	}
-	for _, cp := range []int{0, 437, 65001, 1259} {
+	for _, cp := range []int{0, 50222, 65000, 65001, 1259, 20127} {
 		if _, ok := decodeCodepage([]byte{0xE9}, cp); ok {
 			t.Errorf("code page %d is not supported and must say so", cp)
 		}

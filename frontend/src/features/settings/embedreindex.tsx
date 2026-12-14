@@ -10,7 +10,7 @@ import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { CardBoundary } from "../../design-system/cardboundary";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { formatDuration, formatMoney, formatNumber } from "../../format/format";
@@ -478,16 +478,18 @@ export function EmbedReindexCard() {
   }
 
   // The status rows stand straight in the panel; a withheld or unbound notice
-  // is a sentence under the intro.
+  // is a sentence under the title.
   const listsStatus = canRead && bound;
   // No bottom margin of its own: `.settings-stack` owns the gap between cards.
   return (
     <Panel title={t("embedreindex.title")}>
-      <PanelBody>
-        <PanelIntro>{t("embedreindex.sub")}</PanelIntro>
-        {!listsStatus && <CardBoundary>{body}</CardBoundary>}
-      </PanelBody>
-      {listsStatus && <CardBoundary>{body}</CardBoundary>}
+      {listsStatus ? (
+        <CardBoundary>{body}</CardBoundary>
+      ) : (
+        <PanelBody>
+          <CardBoundary>{body}</CardBoundary>
+        </PanelBody>
+      )}
     </Panel>
   );
 }

@@ -39,6 +39,10 @@ func TestLinkingAnExistingChannelMustSayWhetherToSummarise(t *testing.T) {
 	if err := validateLink(&req); err != nil || req.SummarizeHistory != nil || req.Channel != "" {
 		t.Fatalf("create kept %+v, want no channel and no history question", req)
 	}
+	req = LinkRequest{Mode: ModeCreate, Provider: ProviderTeams}
+	if err := validateLink(&req); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("Teams create = %v, want existing channel required", err)
+	}
 	req = LinkRequest{Mode: ModeCreate, Verbosity: "loud"}
 	if err := validateLink(&req); !errors.Is(err, apperrors.ErrInvalidArgument) {
 		t.Fatalf("an unknown verbosity = %v, want a refusal", err)

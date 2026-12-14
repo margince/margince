@@ -142,7 +142,7 @@ describe("a numeric column's floor", () => {
   });
 });
 
-/** Each word of a header inks `perCharacter()` a letter, on one line. */
+/** A header inks `perCharacter()` a letter, on one line. */
 function laidOutHeaders(perCharacter = () => PER_CHARACTER) {
   Object.defineProperty(Range.prototype, "getClientRects", {
     configurable: true,
@@ -164,15 +164,14 @@ describe("a header's floor", () => {
     { key: "note", header, cell: () => "-" },
   ];
 
-  it("widens a column to the longest word of its header", async () => {
+  it("widens a column to the whole label of its header", async () => {
     laidOutHeaders();
-    const { container } = render(
-      table(testRows(1), titled("Vermittelndes Partnerunternehmen")),
-    );
+    const label = "Vermittelndes Partnerunternehmen";
+    const { container } = render(table(testRows(1), titled(label)));
     await waitFor(() =>
       expect(
         Number.parseFloat(widthOfColumn(container, 1) ?? ""),
-      ).toBeGreaterThanOrEqual("Partnerunternehmen".length * PER_CHARACTER),
+      ).toBeGreaterThanOrEqual(label.length * PER_CHARACTER),
     );
   });
 
@@ -188,7 +187,7 @@ describe("a header's floor", () => {
       ).toBeGreaterThanOrEqual("Partnerunternehmen".length * PER_CHARACTER),
     );
 
-    rerender(table(testRows(1), titled("Referring partner")));
+    rerender(table(testRows(1), titled("Partner")));
 
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("120px"));
   });
@@ -232,9 +231,9 @@ describe("a header's floor", () => {
     expect(reads).toBe(0);
   });
 
-  it("leaves a column whose header words fit at its minimum", async () => {
+  it("leaves a column whose header fits at its minimum", async () => {
     laidOutHeaders();
-    const { container } = render(table(testRows(1), titled("Last activity")));
+    const { container } = render(table(testRows(1), titled("Owner")));
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("120px"));
   });
 });

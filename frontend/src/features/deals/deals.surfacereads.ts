@@ -12,6 +12,7 @@ import {
 } from "../../lib/deals.queries";
 import { useHealthScope } from "../../lib/healthscope";
 import type { usePipelines } from "../../lib/pipelines.queries";
+import { LIST_READ_RETRY } from "../../lib/readretry";
 import { useUrlParams } from "../../lib/urlstate";
 import { useStageColumns } from "./dealboard.queries";
 import type { Stage } from "./deals";
@@ -35,6 +36,7 @@ export function useSurfaceReads(
     tableReads,
     listFetchLimit(perPage),
     listFetchLimit(perPage, { onward: true }),
+    LIST_READ_RETRY,
   );
   const stageColumns = useStageColumns(
     f,

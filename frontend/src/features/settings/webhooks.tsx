@@ -340,8 +340,6 @@ export function WebhooksCard() {
       }
     >
       <PanelBody>
-        {/* Off, the not-enabled line says what webhooks wait for. */}
-        {!deliveryOff && <PanelIntro>{t("webhooks.sub")}</PanelIntro>}
         {/* Outside QueryGate for the same reason the create button is: its
             `empty` branch replaces `children` wholesale, and the posture is most
             needed precisely when the list is empty — a seat that can neither add

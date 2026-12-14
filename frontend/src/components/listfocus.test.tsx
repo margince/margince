@@ -6,11 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Panel } from "../design-system/panel";
 import { translate } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
+import { ProblemError } from "../lib/problem";
 import {
   emptyPage,
   ListTableHarness,
   render,
 } from "../testing/listquery.testkit";
+import type { ListQuery } from "./listquery";
 import { mineEmptyLine } from "./recordlist";
 import { RefusedFiltersNote } from "./refusedfiltersnote";
 
@@ -82,7 +84,7 @@ describe("a press that takes its own button away", () => {
     render(<ListTableHarness fetchPage={fetchPage} />);
     await user.click(
       await screen.findByRole("button", {
-        name: englishCopy["table.clearFilters"],
+        name: englishCopy["table.clearSearch"],
       }),
     );
     expect(screen.getByRole("region")).toBeInTheDocument();
@@ -123,5 +125,41 @@ describe("a press that takes its own button away", () => {
       />,
     );
     await pressAndExpectFocused("Remove Status");
+  });
+
+  it("lands in the search box from Clear search, even under a title", async () => {
+    window.location.hash = "#/contacts?q=zzz";
+    const user = userEvent.setup();
+    render(<ListTableHarness title="Contacts" fetchPage={fetchPage} />);
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["table.clearSearch"],
+      }),
+    );
+    expect(screen.getByRole("searchbox", { name: "Search" })).toHaveFocus();
+  });
+
+  it("hands focus to the list's title from a failed read's Retry", async () => {
+    window.location.hash = "#/contacts";
+    const failing = new ProblemError({ status: 500, code: "internal" });
+    const flaky = vi
+      .fn<typeof fetchPage>()
+      .mockRejectedValueOnce(failing)
+      .mockRejectedValueOnce(failing)
+      .mockResolvedValue(emptyPage());
+    render(<ListTableHarness title="Contacts" fetchPage={flaky} />);
+    await pressAndExpectFocused("Retry");
+  });
+
+  it("hands focus to the list's title from a refused read's Clear filters", async () => {
+    const refusing = vi.fn(async (query: ListQuery) => {
+      if (query.filters.status) {
+        throw new ProblemError({ status: 422, code: "validation_error" });
+      }
+      return emptyPage();
+    });
+    render(<ListTableHarness title="Contacts" fetchPage={refusing} />);
+    await screen.findByText(englishCopy["table.dialsRefused"]);
+    await pressAndExpectFocused("Clear filters");
   });
 });

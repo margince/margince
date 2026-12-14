@@ -140,12 +140,18 @@ func TestDownloadURLDirectFromEcho(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
+		if r.URL.Path == "/empty" {
+			return
+		}
 		if _, err := w.Write(payload); err != nil {
 			t.Errorf("writing the answer: %v", err)
 		}
 	}))
 	t.Cleanup(srv.Close)
 	c := NewClient(srv.Client(), srv.URL, "", WithMediaHosts("127.0.0.1"), WithoutDialGuardForTest())
+	if _, err := c.DownloadURL(context.Background(), testToken, srv.URL+"/empty", 100, b64Sum(payload)); !errors.Is(err, ErrUnreachable) {
+		t.Fatalf("an empty answer with the full file's sum: err = %v, want ErrUnreachable", err)
+	}
 	got, err := c.DownloadURL(context.Background(), testToken, srv.URL+"/m", 100, b64Sum(payload))
 	if err != nil || string(got.Data) != string(payload) {
 		t.Fatalf("DownloadURL = %q, %v", got.Data, err)
@@ -221,7 +227,7 @@ func TestSendTextMapsGraphErrors(t *testing.T) {
 		{"auth code on 400", 400, envelope(190), ErrAuth, false},
 		{"outside window", 400, envelope(131047), ErrOutsideWindow, false},
 		{"recipient not on whatsapp", 400, envelope(131026), ErrRecipientInvalid, false},
-		{"recipient not allowed", 400, envelope(131030), ErrRecipientInvalid, false},
+		{"recipient not on the test list", 400, envelope(131030), ErrRecipientNotListed, false},
 		{"other rejection", 400, envelope(131008), ErrRejected, false},
 		{"unparseable 400", 400, `oops`, ErrRejected, false},
 		{"server fault", 503, `oops`, ErrUnreachable, true},

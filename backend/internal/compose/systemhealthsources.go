@@ -149,35 +149,13 @@ func groupedJobHealth(source crmcontracts.HealthSource, groups map[jobHealthGrou
 func (s Server) captureSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {
 	source := healthSource("capture", healthReadObject)
 	now := utcNow()
-	var categories capture.OperationalCategories
-	var concerns map[string]int
-	var classifier crmcontracts.CaptureClassifierHealth
-	var held crmcontracts.CaptureHeldMeetings
-	var sweeps []crmcontracts.CaptureSweepHealth
-	_, err := healthTx(ctx, s.captureHealthHandlers.pool, func(ctx context.Context, tx pgx.Tx) (bool, error) {
-		var err error
-		concerns, err = captureConcernCounts(ctx, tx, now)
-		if err != nil {
-			return false, err
-		}
-		categories, err = capture.ReadOperationalCategoriesTx(ctx, tx)
-		if err != nil {
-			return false, err
-		}
-		classifier, err = capturehealth.ClassifierHealth(ctx, tx, now)
-		if err != nil {
-			return false, err
-		}
-		held, err = captureHeldMeetings(ctx, tx, now)
-		if err != nil {
-			return false, err
-		}
-		sweeps, err = captureSweepHealth(ctx, tx)
-		return err == nil, err
+	in, err := healthTx(ctx, s.captureHealthHandlers.pool, func(ctx context.Context, tx pgx.Tx) (captureHealthInputs, error) {
+		return readCaptureHealthInputs(ctx, tx, now)
 	})
 	if err != nil {
 		return source, nil, err
 	}
+	categories, classifier, sweeps := in.categories, in.classifier, in.sweeps
 	source.ObservedAt, source.Condition, source.Code = &now, healthClear, "capture_checked"
 	findings := []crmcontracts.HealthFinding{}
 	add := func(code string, condition crmcontracts.HealthSourceCondition, n int, unit, responsible string) {
@@ -203,7 +181,7 @@ func (s Server) captureSummary(ctx context.Context) (crmcontracts.HealthSource, 
 	add("capture_exhausted", healthTechnical, classifier.Exhausted+categories.StalledThreads, "records", "operator")
 	add("capture_thread_processing", healthProcessing, categories.MachineThreads, "threads", "operator")
 	add("capture_unread", healthUnverified, categories.UnreadMailboxes, "mailboxes", "mailbox_owner")
-	add("capture_held", healthProcessing, held.Count, "records", "operator")
+	add("capture_held", healthProcessing, in.held.Count, "records", "operator")
 	repairUnverified := false
 	for _, sweep := range sweeps {
 		if sweep.LastRun == nil {
@@ -219,12 +197,50 @@ func (s Server) captureSummary(ctx context.Context) (crmcontracts.HealthSource, 
 	}
 	for _, kind := range capture.ConcernKinds {
 		condition := captureConcernCondition(kind)
-		add("capture_connection_"+kind, condition, concerns[kind], "items", "mailbox_owner")
+		add("capture_connection_"+kind, condition, in.concerns[kind], "items", "mailbox_owner")
+	}
+	for _, kind := range capture.MessagingConcernKinds {
+		add("messaging_"+kind, messagingConcernCondition(kind), in.messaging[kind], "items", "administrator")
+		if in.messaging[kind] > 0 {
+			sendToMessagingAccounts(&findings[len(findings)-1])
+		}
 	}
 	if classifier.Exhausted > 0 {
 		source.Condition, source.Code = healthTechnical, "capture_exhausted"
 	}
 	return source, findings, nil
+}
+
+// captureHealthInputs is what captureSummary reads, all in one transaction so
+// the counts describe one instant.
+type captureHealthInputs struct {
+	categories          capture.OperationalCategories
+	concerns, messaging map[string]int
+	classifier          crmcontracts.CaptureClassifierHealth
+	held                crmcontracts.CaptureHeldMeetings
+	sweeps              []crmcontracts.CaptureSweepHealth
+}
+
+func readCaptureHealthInputs(ctx context.Context, tx pgx.Tx, now time.Time) (captureHealthInputs, error) {
+	var in captureHealthInputs
+	var err error
+	if in.concerns, err = captureConcernCounts(ctx, tx, now); err != nil {
+		return in, err
+	}
+	if in.messaging, err = capture.MessagingConcernsTx(ctx, tx, now); err != nil {
+		return in, err
+	}
+	if in.categories, err = capture.ReadOperationalCategoriesTx(ctx, tx); err != nil {
+		return in, err
+	}
+	if in.classifier, err = capturehealth.ClassifierHealth(ctx, tx, now); err != nil {
+		return in, err
+	}
+	if in.held, err = captureHeldMeetings(ctx, tx, now); err != nil {
+		return in, err
+	}
+	in.sweeps, err = captureSweepHealth(ctx, tx)
+	return in, err
 }
 
 func (s Server) intakeSummary(ctx context.Context) (crmcontracts.HealthSource, []crmcontracts.HealthFinding, error) {

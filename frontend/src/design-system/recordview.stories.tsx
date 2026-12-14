@@ -132,17 +132,16 @@ export const Default: Story = {
   },
 };
 
-// The details opened past their empty fields: every group stays its own pane,
-// and the link under them folds the fields again.
-export const DetailsOpen: Story = {
+// The details draw only the fields that hold a value: an empty one has no row
+// and no count to open it with.
+export const DetailsHideEmptyFields: Story = {
   args: Default.args,
   play: async ({ canvasElement }) => {
-    // state: the empty rows open only on the press of their count
+    // state: the filled rows show and the empty ones are not drawn
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Show 2 empty fields" }),
-    );
-    await canvas.findByText("VAT ID");
+    await canvas.findByText("Domain");
+    await expect(canvas.queryByText("VAT ID")).toBeNull();
+    await expect(canvas.queryByText("Legal name")).toBeNull();
   },
 };
 

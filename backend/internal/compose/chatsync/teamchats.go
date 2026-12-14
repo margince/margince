@@ -125,7 +125,7 @@ func (t *teamChats) Post(ctx context.Context, id, text, key, root string) (chatw
 	return bot.Post(ctx, id, text, key, root)
 }
 
-func (t *teamChats) PostReviewed(ctx context.Context, id, text, key, root, expected string) (chatwire.Posted, error) {
+func (t *teamChats) PostReviewed(ctx context.Context, id string, text messaging.ChannelText, key, root, expected string) (chatwire.Posted, error) {
 	bot, ok := teamBot(t, id)
 	if !ok {
 		return chatwire.Posted{}, chatwire.ErrNotMember
@@ -141,7 +141,7 @@ func (t *teamChats) Update(ctx context.Context, id, message, text string) error 
 	return bot.Update(ctx, id, message, text)
 }
 
-func (t *teamChats) UpdateReviewed(ctx context.Context, id, message, text, expected string) error {
+func (t *teamChats) UpdateReviewed(ctx context.Context, id, message string, text messaging.ChannelText, expected string) error {
 	bot, ok := teamBot(t, id)
 	if !ok {
 		return chatwire.ErrNotMember

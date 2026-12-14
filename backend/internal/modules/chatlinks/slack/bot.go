@@ -287,12 +287,12 @@ func (b *Bot) Post(ctx context.Context, id, text, key, root string) (chatwire.Po
 	if err != nil {
 		return chatwire.Posted{}, botFailure(err)
 	}
-	return b.PostReviewed(ctx, id, text, key, root, expected)
+	return b.PostReviewed(ctx, id, messaging.PlainText(text), key, root, expected)
 }
 
 // PostReviewed checks the expected audience before a shared post.
-func (b *Bot) PostReviewed(ctx context.Context, id, text, key, root, expected string) (chatwire.Posted, error) {
-	receipt, err := b.client.Send(ctx, messaging.Send{Conversation: id, Text: text, RequestID: key, Root: root, ExpectedAudience: expected})
+func (b *Bot) PostReviewed(ctx context.Context, id string, text messaging.ChannelText, key, root, expected string) (chatwire.Posted, error) {
+	receipt, err := b.client.sendWithBlocks(ctx, messaging.Send{Conversation: id, Text: text.String(), RequestID: key, Root: root, ExpectedAudience: expected}, footerBlocks(text))
 	return chatwire.Posted{ID: receipt.ID}, botFailure(err)
 }
 
@@ -306,11 +306,11 @@ func (b *Bot) Update(ctx context.Context, id, message, text string) error {
 	if err != nil {
 		return err
 	}
-	return b.UpdateReviewed(ctx, id, message, text, expected)
+	return b.UpdateReviewed(ctx, id, message, messaging.PlainText(text), expected)
 }
 
 // UpdateReviewed checks the reviewed audience before replacing a shared message.
-func (b *Bot) UpdateReviewed(ctx context.Context, id, message, text, expected string) error {
+func (b *Bot) UpdateReviewed(ctx context.Context, id, message string, text messaging.ChannelText, expected string) error {
 	audience, err := b.Audience(ctx, id)
 	if err != nil {
 		return err
@@ -320,14 +320,15 @@ func (b *Bot) UpdateReviewed(ctx context.Context, id, message, text, expected st
 		return messaging.ErrInvalid
 	}
 	body, err := json.Marshal(struct {
-		Channel     string `json:"channel"`
-		TS          string `json:"ts"`
-		Text        string `json:"text"`
-		Markdown    bool   `json:"mrkdwn"`
-		Parse       string `json:"parse"`
-		UnfurlLinks bool   `json:"unfurl_links"`
-		UnfurlMedia bool   `json:"unfurl_media"`
-	}{Channel: id, TS: message, Text: text, Parse: "none"})
+		Channel     string      `json:"channel"`
+		TS          string      `json:"ts"`
+		Blocks      []richBlock `json:"blocks"`
+		Text        string      `json:"text"`
+		Markdown    bool        `json:"mrkdwn"`
+		Parse       string      `json:"parse"`
+		UnfurlLinks bool        `json:"unfurl_links"`
+		UnfurlMedia bool        `json:"unfurl_media"`
+	}{Channel: id, TS: message, Blocks: footerBlocks(text), Text: text.String(), Parse: "none"})
 	if err != nil {
 		return chatwire.ErrRequestRejected
 	}

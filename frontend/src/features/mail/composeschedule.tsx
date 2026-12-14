@@ -226,12 +226,8 @@ export function useMomentPicker() {
   return { open, pick, close };
 }
 
-// An edited scheduled message is sent once its new moment is chosen. The send
-// waits a render, so it reads the moment that was just set.
-export function useSendAfterPick(
-  confirm: () => void,
-  editing: boolean,
-): (() => void) | undefined {
+// The send waits a render so it reads the moment that was just chosen.
+export function useSendAfterPick(confirm: () => void): () => void {
   const [chosen, setChosen] = useState(0);
   const sentFor = useRef(0);
   useEffect(() => {
@@ -240,5 +236,5 @@ export function useSendAfterPick(
       confirm();
     }
   }, [chosen, confirm]);
-  return editing ? () => setChosen((n) => n + 1) : undefined;
+  return () => setChosen((n) => n + 1);
 }

@@ -1,173 +1,168 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// What Margince finished for the reader, as one section on Home. The deals it
-// changed come first, each change with what moved, when and why, and its
-// Undo. The small changes follow as the last card, drawn by `completed`.
+// What Margince finished for the reader, as one section on Home, read from
+// GET /home/done. The deals it changed come first, each change with what moved,
+// when and why, and its Undo. Every other change follows as one count.
 //
 // The first five deals show here and every one shows in the drawer of all.
 // Both draw the same rows, so a sixth deal loses nothing a third one had.
 
-import { type ComponentProps, type ReactNode, useId, useState } from "react";
-import { rowsOf } from "../../api/rows";
-import { BundleUndo } from "../../components/marginchanges";
-import { ReceiptsMore } from "../../components/receiptsmore";
+import { type ComponentProps, useId, useState } from "react";
+import {
+  BundleUndo,
+  UndoSettlesFromHome,
+} from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
-import { Button, Checkbox, Modal } from "../../design-system/atoms";
+import { Button, Card, Checkbox, Modal } from "../../design-system/atoms";
 import {
   DrawerBody,
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
+import { OverviewCard } from "../../design-system/overviewcard";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
-import { formatNumber } from "../../format/format";
+import { floorFigure } from "../../format/figure";
+import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { useHandledForYou } from "../../lib/handled";
-import { lacksLane, magicFailed, useMagic } from "../../lib/magic.queries";
 import {
-  type MarginceChangeBundle,
-  type MarginceChangeSummary,
-  usePendingMarginceChanges,
-} from "../../lib/marginchanges";
+  type HomeDone,
+  type HomeDoneDeal,
+  useHomeDone,
+} from "../../lib/homedone";
 import { useRememberedUndoRun } from "../../lib/undorun";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
-import { listReadState } from "../../lib/worklist.listread";
+import { useViewerZone } from "../../lib/viewerzone";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
-import { DealCard } from "./brief.doneforyou.deal";
+import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
 import "./brief.feed.css";
-import {
-  type DealChanges,
-  dealChanges,
-  undoableShown,
-} from "./brief.doneforyou.groups";
+import { useSourceNames } from "./home.currency";
 
 /** How many changed deals Home shows before "See all". */
 export const DONE_PREVIEW_DEALS = 5;
 
-export function DoneForYou({
-  completed,
-}: Readonly<{
-  /** The small changes, collapsed until the reader asks for them. */
-  completed: () => ReactNode;
-}>) {
+export function DoneForYou() {
+  return (
+    <UndoSettlesFromHome>
+      <DoneSection />
+    </UndoSettlesFromHome>
+  );
+}
+
+function DoneSection() {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
-  const titleId = useId();
-  const handled = useHandledForYou();
-  const summary = usePendingMarginceChanges();
-  const pending = summary.data;
-  const magic = useMagic();
-  const [settled, setSettled] = useState<ReadonlySet<string>>(new Set());
-  const settle = (id: string) => setSettled((last) => new Set([...last, id]));
-  const receipts = handled.data?.receipts;
-  const groups = dealChanges(receipts, settled, pending?.bundles);
-  // The server's summary decides what shows, so its own read is the panel's
-  // state: a failed summary is a failed panel, never a quieter list.
-  const state = listReadState(summary, pending ? groups : undefined);
-  const doneLines = rowsOf(magic.data?.done).length > 0;
-  // The small changes card is where Home says the receipt did not load or came
-  // back short, so either keeps the section up.
-  const magicShort = magicFailed(magic) || lacksLane(magic.data);
+  const query = useHomeDone();
+  const data = query.data;
+  const sources = useSourceNames(
+    data?.sources_unavailable.map((entry) => entry.source) ?? [],
+  );
   // The last Undo of many keeps the section up after it emptied the list.
   const lastRun = useRememberedUndoRun() !== null;
-  if (
-    state === "loading" ||
-    (state === "empty" && !doneLines && !lastRun && !magicShort)
-  ) {
-    return null;
-  }
-  const changed = pending?.deals;
+  const state = doneState(query.isError, query.isRefetchError, data);
+  const zone = useViewerZone();
+  if (query.isPending || (state === "empty" && !lastRun)) return null;
+  const changed = data?.deals_total ?? 0;
+  // The count is said once, by See all.
   return (
-    <section className="brief-section brief-done" aria-labelledby={titleId}>
-      {/* Headed like Needs you, so Home's two lists read as one system. */}
-      <div className="brief-first-head brief-done-band">
-        <Eyebrow as="h2" id={titleId} className="brief-section-label">
-          {t("brief.done.title")}
-        </Eyebrow>
-        {changed !== undefined && changed > 0 && (
-          <span className="t-caption t-num brief-first-count">
-            {plural("brief.done.drawerTitle", changed, {
-              count: formatNumber(changed, locale),
-            })}
-          </span>
-        )}
-        <AppLink
-          className="btn btn-ghost brief-first-queue"
-          href={worklistHistoryHref()}
-        >
+    <OverviewCard
+      className="brief-done"
+      title={t("brief.done.title")}
+      action={
+        <AppLink className="btn btn-link" href={worklistHistoryHref()}>
           {t("brief.done.history")}
         </AppLink>
-      </div>
+      }
+      foot={
+        data && changed > 0 ? (
+          <AllChanges data={data} />
+        ) : state === "empty" && lastRun ? (
+          <BundleUndo bundles={[]} remember label="" />
+        ) : undefined
+      }
+    >
       {state !== "empty" && (
         <SurfaceState
           state={state}
           emptyLabel=""
           loadingLabel={t("worklist.handled.loading")}
           detail={{
-            onRetry: () => {
-              void summary.refetch();
-              void handled.refetch();
-            },
+            onRetry: () => void query.refetch(),
+            sources: state === "partial" ? sources : undefined,
+            staleAsOf: formatDateTime(
+              new Date(query.dataUpdatedAt).toISOString(),
+              locale,
+              zone,
+            ),
           }}
         >
-          <DealChangeList
-            groups={groups.slice(0, DONE_PREVIEW_DEALS)}
-            pending={pending}
-            asOf={handled.data?.as_of}
-            onSettled={settle}
-          />
+          {data && (
+            <>
+              <DealChangeList
+                deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
+                currency={data.base_currency}
+                asOf={data.as_of}
+              />
+              <Maintenance maintenance={data.maintenance} />
+            </>
+          )}
         </SurfaceState>
       )}
-      {completed()}
-      {state === "ready" && (
-        <div className="brief-done-foot">
-          <AllChanges
-            count={changed ?? groups.length}
-            groups={groups}
-            pending={pending}
-            asOf={handled.data?.as_of}
-            handled={handled}
-            onSettled={settle}
-          />
-        </div>
-      )}
-      {state === "empty" && lastRun && (
-        <div className="brief-done-foot">
-          <BundleUndo bundles={[]} remember label="" />
-        </div>
-      )}
-    </section>
+    </OverviewCard>
+  );
+}
+
+// A refresh that failed keeps the rows it had, empty or not, and says so.
+function doneState(
+  failed: boolean,
+  refreshFailed: boolean,
+  data: HomeDone | undefined,
+): "failed" | "stale" | "partial" | "empty" | "ready" {
+  if (refreshFailed && data) return "stale";
+  if (failed) return "failed";
+  if (!data) return "ready";
+  if (data.sources_unavailable.length > 0) return "partial";
+  return data.deals.length === 0 && data.maintenance.count === 0
+    ? "empty"
+    : "ready";
+}
+
+/** The changes outside the listed deals, as one count; "at least" when cut short. */
+function Maintenance({
+  maintenance,
+}: Readonly<{ maintenance: HomeDone["maintenance"] }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  if (maintenance.count === 0) return null;
+  return (
+    <Card as="article" className="brief-done-deal brief-done-small">
+      <span className="brief-done-head">
+        <span className="brief-done-name">
+          {plural("brief.done.small", maintenance.count, {
+            count: floorFigure(
+              formatNumber(maintenance.count, locale),
+              maintenance.is_floor,
+              maintenance.count,
+            ),
+          })}
+        </span>
+      </span>
+    </Card>
   );
 }
 
 /** The address dial that holds the drawer of all open, so Back reopens it. */
 export const DONE_REVIEW_PARAM = "done_review";
 
-/** The way into the drawer with every changed deal. */
-function AllChanges({
-  count,
-  groups,
-  pending,
-  asOf,
-  handled,
-  onSettled,
-}: Readonly<{
-  count: number;
-  groups: readonly DealChanges[];
-  pending: MarginceChangeSummary | undefined;
-  asOf: string | undefined;
-  handled: ReturnType<typeof useHandledForYou>;
-  onSettled: (id: string) => void;
-}>) {
+/** The way into the drawer with the changed deals. */
+function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
   const plural = usePlural();
   const { locale } = useLocale();
   const triggerId = useId();
   const [params] = useUrlParams();
-  if (count === 0) return null;
+  const count = data.deals_total;
   return (
     <>
       <Button
@@ -175,53 +170,38 @@ function AllChanges({
         variant="link"
         onClick={() => replaceDial(DONE_REVIEW_PARAM, "1")}
       >
-        {plural("brief.done.seeAll", count, {
-          count: formatNumber(count, locale),
-        })}
+        {data.truncated
+          ? plural("brief.done.seeSome", data.deals.length, {
+              count: formatNumber(data.deals.length, locale),
+              total: formatNumber(count, locale),
+            })
+          : plural("brief.done.seeAll", count, {
+              count: formatNumber(count, locale),
+            })}
       </Button>
       {params.get(DONE_REVIEW_PARAM) === "1" && (
-        <AllChangesDrawer
-          count={count}
-          groups={groups}
-          pending={pending}
-          asOf={asOf}
-          handled={handled}
-          onSettled={onSettled}
-          triggerId={triggerId}
-        />
+        <AllChangesDrawer data={data} triggerId={triggerId} />
       )}
     </>
   );
 }
 
 /**
- * The drawer with every changed deal, each ticked for the Undo at its foot.
- * The deals and the Undo freeze when it opens, so the list drawn is the list
- * the Undo sends. New changes wait for the reader's own refresh.
+ * The drawer with the changed deals, each ticked for the Undo at its foot. The
+ * snapshot freezes when it opens: the deals, their count, the cut flag, the
+ * currency and the time. The list drawn is the list the Undo sends. New changes
+ * wait for the reader's own refresh, which replaces the whole snapshot.
  */
 function AllChangesDrawer({
-  count,
-  groups,
-  pending,
-  asOf,
-  handled,
-  onSettled,
+  data,
   triggerId,
-}: Readonly<{
-  count: number;
-  groups: readonly DealChanges[];
-  pending: MarginceChangeSummary | undefined;
-  asOf: string | undefined;
-  handled: ReturnType<typeof useHandledForYou>;
-  onSettled: (id: string) => void;
-  triggerId: string;
-}>) {
+}: Readonly<{ data: HomeDone; triggerId: string }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const titleId = useId();
-  const [shown, setShown] = useState(groups);
-  const [chosen, setChosen] = useState(() => undoableBundles(groups, pending));
+  const [snap, setSnap] = useState(data);
+  const [chosen, setChosen] = useState(() => undoableBundles(data.deals));
   // The deals the reader unticked. A deal shown later starts ticked.
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const remembered = useRememberedUndoRun() !== null;
@@ -234,7 +214,7 @@ function AllChangesDrawer({
       else next.add(dealId);
       return next;
     });
-  const n = formatNumber(count, locale);
+  const count = snap.deals_total;
   return (
     <Modal
       open
@@ -245,33 +225,41 @@ function AllChangesDrawer({
     >
       <DrawerHead>
         <Heading id={titleId} size="medium" as="h2" className="modal-title">
-          {plural("brief.done.drawerTitle", count, { count: n })}
+          {snap.truncated
+            ? plural("brief.done.drawerSome", snap.deals.length, {
+                count: formatNumber(snap.deals.length, locale),
+                total: formatNumber(count, locale),
+              })
+            : plural("brief.done.drawerTitle", count, {
+                count: formatNumber(count, locale),
+              })}
         </Heading>
       </DrawerHead>
       <DrawerBody>
-        {changedSince(shown, groups) && (
+        {changedSince(snap.deals, data.deals) && (
           <Button
             variant="link"
             onClick={() => {
-              setChosen(undoableBundles(groups, pending));
-              setShown(groups);
+              setChosen(undoableBundles(data.deals));
+              setSnap(data);
             }}
           >
             {t("brief.done.showNew")}
           </Button>
         )}
         <DealChangeList
-          groups={shown}
-          pending={pending}
-          asOf={asOf}
-          onSettled={onSettled}
+          deals={snap.deals}
+          currency={snap.base_currency}
+          asOf={snap.as_of}
           pick={(dealId) =>
             offered.has(dealId)
               ? { on: !left.has(dealId), onChange: (on) => tick(dealId, on) }
               : undefined
           }
         />
-        <ReceiptsMore handled={handled} />
+        {snap.truncated && (
+          <p className="t-caption">{t("worklist.handled.truncated")}</p>
+        )}
       </DrawerBody>
       {(chosen.length > 0 || remembered) && (
         <DrawerFoot className="brief-done-foot">
@@ -300,48 +288,35 @@ function AllChangesDrawer({
 
 // Each deal's Undo names only the changes the list shows and the server still
 // allows.
-function undoableBundles(
-  groups: readonly DealChanges[],
-  pending: MarginceChangeSummary | undefined,
-): MarginceChangeBundle[] {
-  return groups.flatMap((group) => {
-    const bundle = pending?.bundles.find((b) => b.deal_id === group.dealId);
-    const audits = undoableShown(group, bundle);
-    return bundle && audits.length > 0
-      ? [{ ...bundle, audit_log_ids: audits }]
-      : [];
-  });
+function undoableBundles(deals: readonly HomeDoneDeal[]): HomeDoneDeal[] {
+  return deals.flatMap((deal) => undoableBundle(deal) ?? []);
 }
 
 /** The changed deals as previews, with one open at a time. */
 function DealChangeList({
-  groups,
-  pending,
+  deals,
+  currency,
   asOf,
-  onSettled,
   pick,
 }: Readonly<{
-  groups: readonly DealChanges[];
-  pending: MarginceChangeSummary | undefined;
-  asOf: string | undefined;
-  onSettled: (id: string) => void;
+  deals: readonly HomeDoneDeal[];
+  currency: string;
+  asOf: string;
   pick?: (dealId: string) => ComponentProps<typeof DealCard>["pick"];
 }>) {
   const t = useT();
   const [openId, choose] = useState<string | null>(null);
   return (
     <ul className="brief-done-deals" aria-label={t("brief.done.dealsLabel")}>
-      {groups.map((group) => (
+      {deals.map((deal) => (
         <DealCard
-          key={group.dealId}
-          group={group}
-          bundle={pending?.bundles.find((b) => b.deal_id === group.dealId)}
-          currency={pending?.base_currency}
-          open={openId === group.dealId}
-          onOpen={(open) => choose(open ? group.dealId : null)}
+          key={deal.deal_id}
+          deal={deal}
+          currency={currency}
+          open={openId === deal.deal_id}
+          onOpen={(open) => choose(open ? deal.deal_id : null)}
           asOf={asOf}
-          onSettled={onSettled}
-          pick={pick?.(group.dealId)}
+          pick={pick?.(deal.deal_id)}
         />
       ))}
     </ul>
@@ -350,12 +325,12 @@ function DealChangeList({
 
 // Whether the live list holds changes the frozen one does not, or lost some.
 function changedSince(
-  shown: readonly DealChanges[],
-  live: readonly DealChanges[],
+  shown: readonly HomeDoneDeal[],
+  live: readonly HomeDoneDeal[],
 ): boolean {
-  const ids = (groups: readonly DealChanges[]) =>
-    groups
-      .flatMap((group) => group.receipts.map((receipt) => receipt.id))
+  const ids = (deals: readonly HomeDoneDeal[]) =>
+    deals
+      .flatMap((deal) => deal.receipts.map((receipt) => receipt.id))
       .sort(stable)
       .join(",");
   return ids(shown) !== ids(live);

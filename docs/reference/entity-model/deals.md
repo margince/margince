@@ -76,7 +76,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 ## deal
 
-53 columns · primary key `(id)` · referenced by 32 foreign keys
+62 columns · primary key `(id)` · referenced by 32 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -118,12 +118,21 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 | `source_author_name` | `text` |  |  |
 | `source_id` | `text` |  | At most 128 characters. |
 | `stage_id` | `uuid` | yes | The deal's current stage; must belong to pipeline_id. |
+| `standing` | `jsonb` |  |  |
+| `standing_boundary_at` | `timestamp with time zone` |  |  |
+| `standing_computed_at` | `timestamp with time zone` |  |  |
+| `standing_due_at` | `timestamp with time zone` |  |  |
+| `standing_due_has_time` | `boolean` |  |  |
+| `standing_event_at` | `timestamp with time zone` |  |  |
+| `standing_state` | `text` |  |  |
+| `standing_version` | `integer` |  |  |
 | `status` | `text`, default `'open'::text` | yes | One of `open`, `won`, `lost`. |
 | `wait_until` | `date` |  | 'Customer asked your company to wait until' date; suppresses the stalled flag but not the overdue close-date flag. |
 | `win_probability_override` | `smallint` |  |  |
 | `win_probability_set_by` | `text` |  | One of `human`, `margince`. |
 | `won_without_contract_detail` | `text` |  | Required when the reason is `other`, which explains nothing on its own. |
 | `won_without_contract_reason` | `text` |  | Why this deal was won with no contract behind it. |
+| `work_starts_on` | `date` |  | The day work and billing start. |
 | `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
 | `captured_by` | `text` | yes | Server-stamped from the authenticated principal (human:<uuid> \| agent:<id> \| connector:<name>); never client-supplied. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
@@ -197,6 +206,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `idx_deal_lost_reason_note_key`: `btree (md5(lower(btrim(lost_reason)))) WHERE (lost_reason IS NOT NULL)`
 - `idx_deal_merged_into`: `btree (merged_into_id) WHERE (merged_into_id IS NOT NULL)`
 - `idx_deal_name_trgm`: `gin (f_fold_apostrophes(lower(name)) gin_trgm_ops)`
+- `idx_deal_open_standing_by_owner`: `btree (owner_id, standing_state) WHERE ((status = 'open') AND (archived_at IS NULL))`
 - `idx_deal_owner`: `btree (owner_id) WHERE (archived_at IS NULL)`
 - `idx_deal_partner`: `btree (partner_company_id) WHERE ((partner_company_id IS NOT NULL) AND (archived_at IS NULL))`
 - `idx_deal_partner_attribution`: `btree (partner_attribution) WHERE ((partner_attribution IS NOT NULL) AND (archived_at IS NULL))`
@@ -206,6 +216,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `idx_deal_search`: `gin (search_tsv)`
 - `idx_deal_stage`: `btree (stage_id) WHERE (archived_at IS NULL)`
 - `idx_deal_stalled`: `btree (last_activity_at) WHERE ((status = 'open') AND (archived_at IS NULL))`
+- `idx_deal_standing_boundary`: `btree (standing_boundary_at) WHERE ((status = 'open') AND (archived_at IS NULL) AND (standing_boundary_at IS NOT NULL))`
 - `uq_deal_source`: `unique, btree (source_system, source_id) WHERE ((source_system IS NOT NULL) AND (source_id IS NOT NULL))`
 
 **Triggers**
@@ -320,13 +331,14 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 ## deal_line_item
 
-22 columns · primary key `(id)` · referenced by 0 foreign keys
+23 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `billing_interval_months` | `integer` |  |  |
 | `billing_model` | `text` |  | One of `one_time`, `recurring`. |
+| `bills_in_month` | `integer` |  |  |
 | `catalog_name` | `text` |  |  |
 | `component_kind` | `text` |  | One of `software`, `implementation`, `other`. |
 | `currency` | `currency_code` | yes |  |
@@ -356,6 +368,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 **Rules**
 
+- `deal_line_bills_in_month_check`: `CHECK (((bills_in_month IS NULL) OR ((bills_in_month >= 1) AND (NOT (billing_model IS DISTINCT FROM 'one_time')))))`
 - `deal_line_item_billing_interval_check`: `CHECK (((billing_interval_months IS NULL) OR (billing_interval_months = ANY (ARRAY[1, 3, 6, 12]))))`
 - `deal_line_item_billing_model_check`: `CHECK (((billing_model IS NULL) OR (billing_model = ANY (ARRAY['one_time', 'recurring']))))`
 - `deal_line_item_billing_shape`: `CHECK ((((billing_model IS NULL) AND (billing_interval_months IS NULL) AND (interval_count IS NULL)) OR ((billing_model = 'one_time') AND (billing_interval_months IS NULL) AND (interval_count IS NULL)) OR ((billing_model = 'recurring') AND (billing_interval_months IS NOT NULL))))`
@@ -1051,11 +1064,12 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 ## pipeline
 
-8 columns · primary key `(id)` · referenced by 5 foreign keys
+9 columns · primary key `(id)` · referenced by 5 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
+| `billing_asked_from_stage_id` | `uuid` |  | Ask for work start and billing at this open stage and later stages. |
 | `is_default` | `boolean`, default `false` | yes | At most one default per company. |
 | `name` | `text` | yes |  |
 | `position` | `integer`, default `0` | yes |  |
@@ -1063,6 +1077,12 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 | `updated_at` | `timestamp with time zone`, default `now()` | yes | When the row last changed. Refreshed on every write. |
 | `version` | `bigint`, default `1` | yes | Optimistic-concurrency counter. Every write bumps it, so an update built on a stale read is refused instead of overwriting. |
+
+**Points at**
+
+| Columns | Table | When the parent goes |
+|---|---|---|
+| `billing_asked_from_stage_id` | `stage` | deleting the parent keeps this row and clears the link |
 
 **Rules**
 
@@ -1172,7 +1192,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 ## stage
 
-11 columns · primary key `(id)` · referenced by 5 foreign keys
+11 columns · primary key `(id)` · referenced by 6 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|

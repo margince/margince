@@ -83,6 +83,47 @@ it("sets Vietnamese headings in a face that loads the Vietnamese subset", () => 
   expect(vietnameseWeights.sort(stable)).toEqual(["400", "500", "700"]);
 });
 
+// The serif sets Margince's own sentences in every shipped locale. Newsreader
+// ships Latin, Latin Extended and Vietnamese, so Vietnamese keeps the serif and
+// Home needs no per-language switch the way the heading face does.
+it("sets the serif in a face that has every letter of every shipped locale", async () => {
+  const ranges = own
+    .filter((face) => face.family === "Newsreader")
+    .flatMap((face) => face.range.split(","))
+    .map((part) => {
+      const [low, high = low] = part.replace(/U\+/g, "").split("-");
+      return [Number.parseInt(low, 16), Number.parseInt(high, 16)] as const;
+    });
+  const covered = (code: number) =>
+    ranges.some(([low, high]) => code >= low && code <= high);
+  const letters = /[\p{L}\p{M}]/u;
+  const uncovered = new Set<string>();
+  for (const [name, load] of [
+    ["en", () => import("./i18n/en").then((m) => m.en)],
+    ["de", () => import("./i18n/de").then((m) => m.de)],
+    ["vi", () => import("./i18n/vi").then((m) => m.vi)],
+  ] as const) {
+    for (const value of Object.values(await load())) {
+      for (const char of value) {
+        const code = char.codePointAt(0) ?? 0;
+        if (letters.test(char) && !covered(code))
+          uncovered.add(`${name} ${char}`);
+      }
+    }
+  }
+  expect([...uncovered].sort(stable)).toEqual([]);
+  const subsets = own
+    .filter((face) => face.family === "Newsreader")
+    .map((face) => face.file.replace(/.*newsreader-|-400-normal.*/g, ""));
+  expect(subsets.sort(stable)).toEqual(["latin", "latin-ext", "vietnamese"]);
+  const tokens = readFileSync(
+    join(frontendRoot, "src/design-system/tokens.css"),
+    "utf8",
+  );
+  const viRule = /:root:lang\(vi\)\s*\{([^}]*)\}/.exec(tokens)?.[1] ?? "";
+  expect(viRule).not.toContain("--fontFamilySerif");
+});
+
 it("swaps every face in when it arrives", () => {
   const displays = [...declared.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(
     ([, block]) => descriptor(block, "font-display"),

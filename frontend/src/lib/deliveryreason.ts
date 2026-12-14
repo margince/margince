@@ -6,6 +6,7 @@ import type { MessageKey } from "../i18n/en";
 // Each says what stopped the message and who can fix it. Consent codes are
 // the consent engine's own; the rest come from backend deliveryreason.
 const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
+  sent_by_hand: "deliveryReason.sentByHand",
   footer_incomplete: "deliveryReason.footer",
   legal_requirements: "deliveryReason.legal",
   marketing_objection: "deliveryReason.objected",
@@ -44,6 +45,19 @@ const REASON_KEYS: Readonly<Record<string, MessageKey>> = {
   deferred_too_long: "deliveryReason.waitedTooLong",
   mail_setup_incomplete: "deliveryReason.setup",
   reply_window_closed: "deliveryReason.replyWindowClosed",
+  recipient_refused: "deliveryReason.recipientRefused",
+  recipient_not_allowed: "deliveryReason.recipientNotAllowed",
+  undelivered: "deliveryReason.undelivered",
+};
+
+// The codes whose sentence names a mailbox. A chat reply goes out through a
+// messaging account, so it gets the same cause in that account's words.
+const CHANNEL_REASON_KEYS: Readonly<Record<string, MessageKey>> = {
+  no_mailbox: "deliveryReason.channelNotConnected",
+  mailbox_cannot_send: "deliveryReason.channelNotConnected",
+  shared_mailbox_gone: "deliveryReason.channelNotReader",
+  sender_inactive: "deliveryReason.channelSenderInactive",
+  retries_exhausted: "deliveryReason.channelRetries",
 };
 
 /**
@@ -57,8 +71,11 @@ export function deliveryReasonSentence(
   code: string | null | undefined,
   channelProvider?: string,
 ): string {
-  if (code === "connection_rejected" && channelProvider) {
-    return t(channelCredentialKey(channelProvider));
+  if (code && channelProvider) {
+    if (code === "connection_rejected")
+      return t(channelCredentialKey(channelProvider));
+    const channelKey = CHANNEL_REASON_KEYS[code];
+    if (channelKey) return t(channelKey);
   }
   return t((code && REASON_KEYS[code]) || "deliveryReason.other");
 }

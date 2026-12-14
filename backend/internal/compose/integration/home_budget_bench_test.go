@@ -17,10 +17,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/margince/margince/backend/internal/compose/homecache"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // homeBriefDelayEnv plants a delay on every /v1/brief the owner's client sends,
@@ -53,7 +51,6 @@ func TestHomeBudget(t *testing.T) {
 	start = time.Now()
 	rows, timed := runHomeCold(t, e, in)
 	warmHomePlans(t, e, in.Seat, timed)
-	rows = append(rows, runHomeMiss(t, e, in.Seat, timed)...)
 	rows = append(rows, runDailyFlow(t, e, homeWarmFlow, in)...)
 	t.Logf("home-budget: measure %s", time.Since(start).Round(time.Millisecond))
 
@@ -74,11 +71,7 @@ func TestHomeBudget(t *testing.T) {
 	}
 }
 
-// homeCachedReads are the Home reads home_read_cache keeps, by their call's name.
-// That cache lives in the database, so a reboot alone leaves it filled.
-var homeCachedReads = map[string]homecache.Read{"worklist": homecache.Worklist, "magic": homecache.Magic}
-
-// Each cold sample uses a fresh app with no prepared plans or kept Home answer.
+// Each cold sample uses a fresh app with no prepared plans.
 // It returns the rows and the reads it timed.
 func runHomeCold(t *testing.T, e *apptest.AppEnv, in dailyInput) ([]dailyRow, []dailyCall) {
 	t.Helper()
@@ -102,7 +95,6 @@ func runHomeCold(t *testing.T, e *apptest.AppEnv, in dailyInput) ([]dailyRow, []
 				booted.Close()
 				t.Fatalf("cold %s already holds %d prepared plans", call.Name, len(plans))
 			}
-			since := forgetHomeAnswers(t, e, s)
 			stagesBefore := worklistStagesSoFar()
 			status, body, elapsed := s.Get(t, booted, call.Path)
 			if call.Name == "worklist" {
@@ -117,9 +109,6 @@ func runHomeCold(t *testing.T, e *apptest.AppEnv, in dailyInput) ([]dailyRow, []
 				t.Fatalf("cold %s: %v", call.Name, err)
 			}
 			samples[i] = append(samples[i], elapsed)
-			if missed := cacheHits(t, e, s, []dailyCall{call}, since); len(missed) > 0 {
-				t.Fatalf("cold reads %v were served from home_read_cache, so they timed no assembly", missed)
-			}
 		}
 	}
 	for i, call := range timed {
@@ -129,54 +118,19 @@ func runHomeCold(t *testing.T, e *apptest.AppEnv, in dailyInput) ([]dailyRow, []
 	return rows, timed
 }
 
-// runHomeMiss times each read on the warmed app after its kept answer was
-// forgotten, so every sample assembles on plans a running server holds.
-func runHomeMiss(t *testing.T, e *apptest.AppEnv, s Seat, timed []dailyCall) []dailyRow {
-	t.Helper()
-	f := homeMissFlow
-	samples := make([][]time.Duration, len(timed))
-	tallies := make([]dailyTally, len(timed))
-	t.Log("home-budget: miss profile fresh-app=false prepared-plans=chosen kept-answer=forgotten")
-	for range homeColdRounds {
-		for i, call := range timed {
-			since := forgetHomeAnswers(t, e, s)
-			stagesBefore := worklistStagesSoFar()
-			status, body, elapsed := s.Get(t, e, call.Path)
-			if call.Name == "worklist" {
-				logWorklistStages(t, "miss "+s.Role, stagesBefore)
-			}
-			if err := f.admit(dailyResponse{call, status, body}, &tallies[i]); err != nil {
-				t.Fatalf("miss %s: %v", call.Name, err)
-			}
-			samples[i] = append(samples[i], elapsed)
-			if missed := cacheHits(t, e, s, []dailyCall{call}, since); len(missed) > 0 {
-				t.Fatalf("miss reads %v were served from home_read_cache, so they timed no assembly", missed)
-			}
-		}
-	}
-	rows := make([]dailyRow, 0, len(timed))
-	for i, call := range timed {
-		spec := dailyRowSpec{flow: f.Name, id: f.ID, name: dailyRowName(f.Name, call), budget: f.Budget, gated: true}
-		rows = append(rows, dailyMeasuredRow(t, s, spec, samples[i], tallies[i]))
-	}
-	return rows
-}
-
 // homeWarmPasses bounds the warm passes. On the bench corpus the reads
 // alternate between two connections, so the trials end after about twelve.
 const homeWarmPasses = 20
 
 // warmHomePlans sends the timed reads on the rebooted app until the custom-plan
 // trials are over. Every statement the last pass ran must have ended them on
-// every connection that holds it. Each pass forgets the kept answers first, so
-// each read assembles. A running server's connections are past the trials, so the
+// every connection that holds it. A running server's connections are past the trials, so the
 // timed read pays the planning a running server pays.
 func warmHomePlans(t *testing.T, e *apptest.AppEnv, s Seat, timed []dailyCall) {
 	t.Helper()
 	before := preparedPlans(t, e)
 	var trying []preparedStatement
 	for pass := 1; pass <= homeWarmPasses; pass++ {
-		forgetHomeAnswers(t, e, s)
 		for _, call := range timed {
 			if status, _, _ := s.Get(t, e, call.Path); status != http.StatusOK {
 				t.Fatalf("warming %s answered %d", call.Name, status)
@@ -230,44 +184,6 @@ func preparedPlans(t *testing.T, booted *apptest.AppEnv) map[preparedStatement]p
 		}
 	}
 	return plans
-}
-
-// forgetHomeAnswers drops the seat's kept Home answers outright and returns the
-// database clock from before it. The cache's own Forget only marks an answer
-// behind a write and still serves it, which would time no assembly.
-func forgetHomeAnswers(t *testing.T, e *apptest.AppEnv, s Seat) time.Time {
-	t.Helper()
-	ctx := context.Background()
-	var since time.Time
-	if err := e.Owner.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&since); err != nil {
-		t.Fatalf("reading the database clock: %v", err)
-	}
-	if _, err := e.Owner.Exec(ctx, `DELETE FROM home_read_cache WHERE reader_id = $1`, ids.MustParse(s.UserID)); err != nil {
-		t.Fatalf("dropping %s's kept Home answers: %v", s.Name, err)
-	}
-	return since
-}
-
-// cacheHits names each timed read the cache keeps that stored no fresh answer
-// since then. A hit stores nothing, so such a read was served from the cache.
-func cacheHits(t *testing.T, e *apptest.AppEnv, s Seat, timed []dailyCall, since time.Time) []string {
-	t.Helper()
-	var hits []string
-	for _, call := range timed {
-		read, cached := homeCachedReads[call.Name]
-		if !cached {
-			continue
-		}
-		var fresh bool
-		if err := e.Owner.QueryRow(context.Background(), `SELECT EXISTS (SELECT 1 FROM home_read_cache
-		      WHERE reader_id = $1 AND read = $2 AND computed_at >= $3)`, s.UserID, string(read), since).Scan(&fresh); err != nil {
-			t.Fatalf("reading what the cold %s stored: %v", call.Name, err)
-		}
-		if !fresh {
-			hits = append(hits, call.Name)
-		}
-	}
-	return hits
 }
 
 // The initial connection is dialled before timing; any on-demand pool growth

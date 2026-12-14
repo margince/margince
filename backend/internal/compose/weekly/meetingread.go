@@ -29,6 +29,7 @@ func withholdReviewMeetings(review *Review) {
 	if review.Scorecard != nil && review.Scorecard.Lead != nil {
 		lead := *review.Scorecard.Lead
 		lead.Booked, lead.Held, lead.NoShow, lead.PartialHistory = 0, 0, 0, 0
+		lead.Canceled, lead.Rescheduled = nil, nil
 		review.Scorecard.Lead = &lead
 	}
 	review.Narrative, review.NarratedAt = "", nil

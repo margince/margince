@@ -178,7 +178,8 @@ An older Safari on a Mac reads as `unavailable`.
 (`app/connectivitybanner.tsx`) says which problem holds:
 
 - `offline`: the browser reports no network (`navigator.onLine` and the `online`/`offline` events).
-  Reads pause on every screen, as they always have.
+  Reads pause on every screen. Code a screen loads later fails too. `lib/stalebuild.ts` does not
+  take that for a new build, and reloads only once the network is back.
 - `unreachable`: a request to the API is refused at the network level or runs past its client time
   limit. Or it gets a 502, 503 or 504 with no problem body. (A `5xx` with no problem body is a proxy saying
   the API is down; the API itself sends a `5xx` with a problem body.) A `/healthz` check sent at once fails

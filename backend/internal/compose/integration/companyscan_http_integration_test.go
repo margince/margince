@@ -83,7 +83,7 @@ func TestAttentionSurfacesAnswerOverHTTP(t *testing.T) {
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	for _, path := range []string{
-		"/v1/attention", "/v1/magic", "/v1/worklist", "/v1/worklist/team", "/v1/worklist/handled",
+		"/v1/magic", "/v1/worklist", "/v1/worklist/team", "/v1/worklist/handled",
 		"/v1/worklist/exceptions", "/v1/worklist/hidden", "/v1/worklist/response",
 	} {
 		if status := e.Call(t, "GET", path, nil, nil, nil); status != http.StatusOK {

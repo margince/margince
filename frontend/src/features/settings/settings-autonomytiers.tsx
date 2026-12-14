@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel } from "../../design-system/panel";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { AutonomyDot } from "../../design-system/trust";
 import { useT } from "../../i18n";
@@ -13,9 +13,6 @@ export function AutonomyTiersCard() {
   const t = useT();
   return (
     <Panel title={t("settings.autonomy")}>
-      <PanelBody>
-        <PanelIntro>{t("settings.autonomySub")}</PanelIntro>
-      </PanelBody>
       <SettingList bleed="settings">
         <SettingRow
           label={t("settings.tierRead")}

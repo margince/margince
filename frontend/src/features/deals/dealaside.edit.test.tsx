@@ -117,13 +117,14 @@ async function openMoreDetails(
 }
 
 const ABOUT_FIELDS = [
-  en["create.amount"],
+  en["deals.amount"],
   en["create.currency"],
   en["create.expectedClose"],
   en["deal.winProbability"],
   en["deal.priority"],
   en["deal.motion"],
   en["deal.waitUntil"],
+  en["deals.workStarts"],
 ];
 
 function labels(dialog: HTMLElement): string[] {
@@ -189,7 +190,9 @@ it("saves a changed value as that field alone, in one PATCH against the version 
   const user = userEvent.setup();
   const sent = mount(["read", "update"]);
   const about = await openSection(user, "About");
-  const amount = within(about).getByRole("textbox", { name: "Value" });
+  const amount = within(about).getByRole("textbox", {
+    name: en["deals.amount"],
+  });
   await user.clear(amount);
   await user.type(amount, "52000");
   await user.click(within(about).getByRole("button", { name: "Save" }));
@@ -254,7 +257,11 @@ it("offers no money to change beside a masked currency", async () => {
   const user = userEvent.setup();
   mount(["read", "update"], shown);
   const about = await openSection(user, "About");
-  expect(within(about).queryByRole("textbox", { name: "Value" })).toBeNull();
+  expect(
+    within(about).queryByRole("textbox", {
+      name: en["deals.amount"],
+    }),
+  ).toBeNull();
   expect(
     within(about).queryByRole("textbox", { name: en["create.expectedClose"] }),
   ).toBeTruthy();
@@ -339,7 +346,9 @@ it.each([
     await screen.findByRole("button", { name: "Überblick bearbeiten" }),
   );
   const dialog = await screen.findByRole("dialog", { name: "Überblick" });
-  const amount = within(dialog).getByRole("textbox", { name: "Wert" });
+  const amount = within(dialog).getByRole("textbox", {
+    name: "Unser Umsatz über die gesamte Vertragslaufzeit",
+  });
   expect((amount as HTMLInputElement).value).toBe("48000,00");
   await user.clear(amount);
   await user.type(amount, typed);

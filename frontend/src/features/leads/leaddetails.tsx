@@ -333,16 +333,16 @@ function LeadDetailsBody({
   ];
   return (
     <>
-      <RecordDetails sections={sections} lists={lists || undefined} />
-      <RecordCustomFields kind="lead" record={lead} />
-      {edits.element}
-      <LeadStops leadId={lead.id} />
       {!lead.archived_at && (
         <ConversationSuggestionsCard
           key={lead.id}
           record={{ type: "lead", id: lead.id }}
         />
       )}
+      <RecordDetails sections={sections} lists={lists || undefined} />
+      <RecordCustomFields kind="lead" record={lead} />
+      {edits.element}
+      <LeadStops leadId={lead.id} />
     </>
   );
 }

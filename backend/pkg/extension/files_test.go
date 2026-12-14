@@ -28,11 +28,27 @@ func TestSniffContentTypeReadsTheBytesNotTheClaim(t *testing.T) {
 		// an EMPTY one gets.
 		{"empty body is text, not octet-stream", nil, "text/plain"},
 		{"unrecognised bytes are octet-stream", []byte{0x00, 0x01, 0x02, 0xFF}, "application/octet-stream"},
+		{"raw AAC by two ADTS frames", adtsFrames(2, 24), "audio/aac"},
+		{"one ADTS header longer than the head", adtsFrames(1, 900), "audio/aac"},
+		{"an ADTS header not followed by a second frame", append(adtsFrames(1, 24), make([]byte, 16)...), "application/octet-stream"},
+		{"an MPEG layer 3 sync word is not AAC", append([]byte{0xFF, 0xFB, 0x90, 0x00, 0x00, 0x00, 0x00}, make([]byte, 32)...), "application/octet-stream"},
 	} {
 		if got := extension.SniffContentType(c.body); got != c.want {
 			t.Errorf("%s: sniffed %q, want %q", c.name, got, c.want)
 		}
 	}
+}
+
+// adtsFrames builds n AAC frames of frameLen bytes each: an ADTS header for
+// 44.1 kHz stereo, then silence.
+func adtsFrames(n, frameLen int) []byte {
+	var out []byte
+	for range n {
+		frame := make([]byte, frameLen)
+		copy(frame, []byte{0xFF, 0xF1, 0x50, 0x80 | byte(frameLen>>11&0x03), byte(frameLen >> 3), byte(frameLen&0x07)<<5 | 0x1F, 0xFC})
+		out = append(out, frame...)
+	}
+	return out
 }
 
 // A charset must not survive into the column: the media type is what is stored.

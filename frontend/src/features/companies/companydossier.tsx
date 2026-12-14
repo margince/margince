@@ -128,6 +128,13 @@ export function DossierPanel({
       </Button>
     </div>
   );
+  // A dossier with no sections has nothing to say; its footer and the rewrite
+  // error still show.
+  const hasBody =
+    dossier.isPending ||
+    !readable ||
+    readable.sections.length > 0 ||
+    rewrite.error !== null;
   return (
     <Panel
       title={t("co.dossier.title")}
@@ -137,54 +144,36 @@ export function DossierPanel({
       tone="ai"
       titleAction={<Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
     >
-      <PanelBody className="co-brief-body">
-        {dossier.isPending && (
-          <AssemblyWait writing={t("co.dossier.writing")} lines={3} />
-        )}
-        {!dossier.isPending && !readable && (
-          <EmptyState>{t("co.dossier.unavailable")}</EmptyState>
-        )}
-        {readable?.sections.length === 0 && (
-          <EmptyState>{t("co.dossier.empty")}</EmptyState>
-        )}
-        {readable && readable.sections.length > 0 && (
-          // One reading, not five labelled ones. The mockup draws the dossier
-          // as continuous prose with its sources underneath; a heading per
-          // section turned three sentences about one company into a form with
-          // five fields, and the headings said less than the sentences under
-          // them. The sections still ORDER the prose — the server decides
-          // what comes first — they just no longer announce themselves.
-          //
-          // ONE list over every section. Per-section lists would each collect
-          // their own sources, so a one-sentence section still drew a chip
-          // directly under its line — the wall of "fact" relocated rather
-          // than removed. The sections still ORDER the prose; the receipts
-          // gather once, under all of it.
-          //
-          // The prose has ONE piece of shape, and it is not a heading: the
-          // block's own read opens it, set apart from the lines under it. A
-          // heading names a container and says less than the sentences in it;
-          // a leading claim IS a sentence, and it is the one a reader takes
-          // away.
-          <SentenceList
-            nameOf={nameOf}
-            sentences={readable.sections.flatMap(
-              (section) => section.sentences,
-            )}
-            onOpenRecord={onOpenRecord}
-            onOpenReceipt={onOpenReceipt}
-            onOpenEmail={onOpenEmail}
-            citations="collected"
-            // The block's own read leads it. The facts underneath are already
-            // on the cards above, so what this block ADDS is what Margince
-            // makes of them — and four sentences at one volume have no shape
-            // to scan. A dossier the fallback assembled judges nothing and
-            // leads with its first line instead.
-            leadWithJudgement
-          />
-        )}
-        <ErrorLine error={rewrite.error} />
-      </PanelBody>
+      {hasBody && (
+        <PanelBody className="co-brief-body">
+          {dossier.isPending && (
+            <AssemblyWait writing={t("co.dossier.writing")} lines={3} />
+          )}
+          {!dossier.isPending && !readable && (
+            <EmptyState>{t("co.dossier.unavailable")}</EmptyState>
+          )}
+          {readable && readable.sections.length > 0 && (
+            // One reading, not five labelled ones. The sections order the
+            // prose but no longer announce themselves, and the sources gather
+            // once under all of it. The block's own read opens it as a
+            // sentence, not as a heading.
+            <SentenceList
+              nameOf={nameOf}
+              sentences={readable.sections.flatMap(
+                (section) => section.sentences,
+              )}
+              onOpenRecord={onOpenRecord}
+              onOpenReceipt={onOpenReceipt}
+              onOpenEmail={onOpenEmail}
+              citations="collected"
+              // The block's own read leads it. A dossier the fallback
+              // assembled judges nothing and leads with its first line.
+              leadWithJudgement
+            />
+          )}
+          <ErrorLine error={rewrite.error} />
+        </PanelBody>
+      )}
     </Panel>
   );
 }

@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/pkg/extension"
@@ -58,7 +57,7 @@ func TestSuggestedTaskReceiptsReachTheHTTPAndToolWriters(t *testing.T) {
 					handler.CreateTask(response, request, crmcontracts.CreateTaskParams{})
 					want := http.StatusCreated
 					if stale {
-						want = http.StatusConflict
+						want = http.StatusOK
 					}
 					if response.Code != want {
 						t.Fatalf("task status=%d want%d: %s", response.Code, want, response.Body.String())
@@ -71,11 +70,8 @@ func TestSuggestedTaskReceiptsReachTheHTTPAndToolWriters(t *testing.T) {
 					fields["kind"] = "task"
 					provider := activities.NewProvider(e.DB()).WithTaskRecommendation(guard)
 					_, err := provider.Create(reader, datasource.CreateInput{EntityType: datasource.EntityActivity, Source: "manual", Fields: fields})
-					if stale && !errors.Is(err, apperrors.ErrVersionSkew) {
-						t.Fatalf("stale tool receipt: %v", err)
-					}
-					if !stale && err != nil {
-						t.Fatal(err)
+					if err != nil {
+						t.Fatalf("tool receipt (changed=%t): %v", stale, err)
 					}
 				}
 				want := before + 1

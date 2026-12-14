@@ -72,6 +72,10 @@ func (c *Client) Messages(ctx context.Context, conversation, root, cursor string
 
 // Send uses the participant's identity for a reviewed personal message.
 func (c *Client) Send(ctx context.Context, in messaging.Send) (messaging.Receipt, error) {
+	return c.sendWithBlocks(ctx, in, nil)
+}
+
+func (c *Client) sendWithBlocks(ctx context.Context, in messaging.Send, blocks []richBlock) (messaging.Receipt, error) {
 	if strings.TrimSpace(in.Text) == "" || utf8.RuneCountInString(in.Text) > 40000 || in.RequestID == "" {
 		return messaging.Receipt{}, messaging.ErrInvalid
 	}
@@ -87,15 +91,16 @@ func (c *Client) Send(ctx context.Context, in messaging.Send) (messaging.Receipt
 		return messaging.Receipt{}, messaging.ErrInvalid
 	}
 	body, err := json.Marshal(struct {
-		Channel     string `json:"channel"`
-		Text        string `json:"text"`
-		Root        string `json:"thread_ts,omitempty"`
-		ClientID    string `json:"client_msg_id"`
-		Markdown    bool   `json:"mrkdwn"`
-		Parse       string `json:"parse"`
-		UnfurlLinks bool   `json:"unfurl_links"`
-		UnfurlMedia bool   `json:"unfurl_media"`
-	}{Channel: in.Conversation, Text: in.Text, Root: in.Root, ClientID: in.RequestID, Parse: "none"})
+		Channel     string      `json:"channel"`
+		Text        string      `json:"text"`
+		Root        string      `json:"thread_ts,omitempty"`
+		Blocks      []richBlock `json:"blocks,omitempty"`
+		ClientID    string      `json:"client_msg_id"`
+		Markdown    bool        `json:"mrkdwn"`
+		Parse       string      `json:"parse"`
+		UnfurlLinks bool        `json:"unfurl_links"`
+		UnfurlMedia bool        `json:"unfurl_media"`
+	}{Channel: in.Conversation, Text: in.Text, Blocks: blocks, Root: in.Root, ClientID: in.RequestID, Parse: "none"})
 	if err != nil {
 		return messaging.Receipt{}, messaging.ErrInvalid
 	}

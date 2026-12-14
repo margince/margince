@@ -12,6 +12,7 @@ import { pickOption } from "../../../design-system/select-testing";
 import { LocaleProvider } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
 import { ProblemError } from "../../../lib/problem";
+import { completedBillingRead } from "../deals.testkit";
 import {
   advanceErrorBehind,
   ConfirmAdvanceModal,
@@ -44,7 +45,11 @@ const WON: components["schemas"]["Stage"] = {
 it("keeps naming the stage it asked about while the dialog animates out", () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => Response.json({ data: [], page: { has_more: false } })),
+    vi.fn(
+      async (input: RequestInfo | URL) =>
+        completedBillingRead(input) ??
+        Response.json({ data: [], page: { has_more: false } }),
+    ),
   );
   const exits = holdExits();
   const client = new QueryClient();
@@ -75,7 +80,11 @@ it("keeps naming the stage it asked about while the dialog animates out", () => 
 it("holds the dialog through a write and closes it on the answer", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => Response.json({ data: [], page: { has_more: false } })),
+    vi.fn(
+      async (input: RequestInfo | URL) =>
+        completedBillingRead(input) ??
+        Response.json({ data: [], page: { has_more: false } }),
+    ),
   );
   const user = userEvent.setup();
   const client = new QueryClient();
@@ -119,7 +128,11 @@ it("holds the dialog through a write and closes it on the answer", async () => {
 it("lets go of the dialog when the write rejects instead of holding it busy", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () => Response.json({ data: [], page: { has_more: false } })),
+    vi.fn(
+      async (input: RequestInfo | URL) =>
+        completedBillingRead(input) ??
+        Response.json({ data: [], page: { has_more: false } }),
+    ),
   );
   const user = userEvent.setup();
   const client = new QueryClient();
@@ -186,6 +199,8 @@ function stubReads(evidence: Evidence, hold?: Promise<void>) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: Request | string | URL) => {
+      const billing = completedBillingRead(input);
+      if (billing) return billing;
       const url = input instanceof Request ? input.url : String(input);
       if (url.includes("/loss-reasons")) {
         return Response.json({ data: LOSS_REASONS });

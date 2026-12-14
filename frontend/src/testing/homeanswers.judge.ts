@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { HOME_DAY_FRESH_MS, isHomeDayRead, worklistKey } from "../lib/workkeys";
+import { HOME_DAY_FRESH_MS } from "../lib/workkeys";
 import { type Answer, type HomeRead, readerIdFrom } from "./homejourney.judge";
 
 export type RetainedAnswer = { read: HomeRead; journey: string; ageMs: number };
@@ -61,11 +61,9 @@ export class AnswerHistory {
     const retained: RetainedAnswer[] = [];
     if (!this.trusted) return { answers: combined, retained };
     for (const [read, stored] of this.answers) {
-      const key =
-        read === "worklist" ? [...worklistKey, "mine", "all", ""] : [read];
       const ageMs = this.now() - stored.at;
       if (
-        !isHomeDayRead(key) ||
+        read !== "deals" ||
         requested.includes(read) ||
         answers.some((answer) => answer.read === read) ||
         !Number.isFinite(ageMs) ||

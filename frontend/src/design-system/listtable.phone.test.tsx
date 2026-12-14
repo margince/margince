@@ -12,7 +12,7 @@ import { openView, openViewStep } from "../testing/listview.testkit";
 import { phoneRow } from "../testing/phonerow";
 import { stubWindowWidth } from "../testing/phonerow.testkit";
 import type { ListColumn } from "./listtable";
-import { ListTable } from "./listtable";
+import { AbsentCell, ListTable } from "./listtable";
 import { render } from "./listtable.testkit";
 import { ListViewMenu, type ViewRow } from "./listviewmenu";
 
@@ -131,6 +131,25 @@ describe("a phone row", () => {
     deals([{ ...deal, company: null }]);
     expect(rowOf(deal.name).caption).toEqual(["€48,000"]);
     expect(screen.queryByText("Unowned")).toBeNull();
+  });
+
+  it("leaves out a known-empty cell, but keeps a value that reads as the dash", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH);
+    const company: ListColumn<Deal> = {
+      key: "company",
+      header: "Company",
+      cell: (row) => row.company ?? <AbsentCell />,
+      phone: "caption",
+    };
+    deals(
+      [
+        { ...deal, company: null },
+        { ...deal, id: "d2", name: "Dash deal", company: "—" },
+      ],
+      [dealColumns[0], company, dealColumns[4]],
+    );
+    expect(rowOf(deal.name).caption).toEqual(["€48,000"]);
+    expect(rowOf("Dash deal").caption).toEqual(["—", "€48,000"]);
   });
 
   it("draws a fact whose component renders nothing as an empty one, which CSS leaves out", () => {

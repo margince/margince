@@ -145,6 +145,19 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["channel_already_linked", "channelLink.refused.channelAlreadyLinked"],
   ["record_already_linked", "channelLink.refused.recordAlreadyLinked"],
   ["channel_provider_unreachable", "channelLink.refused.providerUnreachable"],
+  // The messaging account refusals; each detail is an English sentence for operators.
+  ["channel_connections_not_configured", "connectors.problem.notConfigured"],
+  ["channel_credentials_not_configured", "connectors.problem.credentialStore"],
+  ["channel_provider_rejected", "connectors.problem.providerRejected"],
+  ["channel_retry_unavailable", "connectors.problem.retryUnavailable"],
+  ["channel_token_rejected", "connectors.problem.tokenRejected"],
+  ["channel_workspace_already_bound", "connectors.problem.botAlreadyConnected"],
+  ["whatsapp_signup_expired", "connectors.problem.signupExpired"],
+  [
+    "zalo_domain_settings_not_configured",
+    "connectors.problem.zaloDomainSettings",
+  ],
+  ["zalo_domain_file_unavailable", "connectors.problem.zaloDomainFile"],
   [
     "channel_conversation_already_chosen",
     "channelLink.refused.conversationAlreadyChosen",

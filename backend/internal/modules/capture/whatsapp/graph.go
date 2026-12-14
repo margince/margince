@@ -165,6 +165,10 @@ func (c *Client) DownloadURL(ctx context.Context, token, mediaURL string, maxByt
 	if err != nil {
 		return Download{}, err
 	}
+	// An empty answer is a file not yet ready, not one that differs from its sum.
+	if len(data) == 0 {
+		return Download{}, fmt.Errorf("whatsapp: the media url answered with no bytes: %w", ErrUnreachable)
+	}
 	for _, want := range sums {
 		if want != "" && !checksumMatches(data, want) {
 			return Download{}, ErrMediaChecksum

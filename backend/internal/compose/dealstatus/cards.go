@@ -100,7 +100,7 @@ func (s *Service) CachedCards(
 // cardFromPayload omits unsupported assessments and verdicts without cited reasoning.
 func cardFromPayload(payload []byte) (CachedCard, bool) {
 	var stored stored
-	if !decodeStored(payload, &stored) {
+	if !decodeCard(payload, &stored) {
 		return CachedCard{}, false
 	}
 	verdict := stored.Card.Verdict

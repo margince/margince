@@ -14,6 +14,15 @@ import { meFixture } from "../testing/mefixture";
 import { day, jsonResponse, row } from "../testing/worklist.testkit";
 import { ChannelReplyHost } from "./channelreplyhost";
 
+// The app shell starts the brief's idle preload, which imports chunks after
+// the last case ends. A worker that closes mid-import fails the shard.
+vi.mock("../features/brief/brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../features/brief/brief.deferred")
+  >()),
+  warmWhenIdle: () => {},
+}));
+
 // A business chat whose window has closed keeps a disabled Reply, so the
 // button shows without opening the composer.
 const CLOSED_CHAT: ChannelReplyProps = {
@@ -127,7 +136,7 @@ describe("the shell's Reply to a chat message", () => {
       "1",
     );
     serveShell();
-    window.location.hash = "#/worklist";
+    window.location.hash = "#/worklist/unassigned";
     renderApp();
     const reply = await screen.findByRole(
       "button",

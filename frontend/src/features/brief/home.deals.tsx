@@ -1,0 +1,284 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useEffect, useState } from "react";
+import { DealAction } from "../../components/homedealaction";
+import { AppLink } from "../../design-system/applink";
+import { FilterPills } from "../../design-system/filterpills";
+import { Panel } from "../../design-system/panel";
+import { SurfaceState } from "../../design-system/surfacestate";
+import { formatMoneyWhole, formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
+import { useLocale, usePlural, useT } from "../../i18n";
+import { BOARD_STATE_PARAM } from "../../lib/deals.queries";
+import {
+  amountOf,
+  colleagueNotes,
+  dealHref,
+  dueText,
+  heldText,
+  isUrgent,
+  softNotes,
+  sourceText,
+  stateWord,
+  whenText,
+} from "../../lib/homedealrow";
+import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { routeHash } from "../../lib/router";
+import { hashWithParams, NO_URL_PARAMS } from "../../lib/urlstate";
+import { useViewerZone } from "../../lib/viewerzone";
+import { useSectionView } from "./home.currency";
+import { HomeDealDetail } from "./home.detail";
+import { useLinkedDeal } from "./home.focuslink";
+import {
+  barSegments,
+  DEAL_STATES,
+  type DealFilter,
+  dealsIn,
+  isFullRow,
+  stateCounts,
+} from "./home.model";
+import { HomeRow } from "./home.row";
+import { HomeWorkNext } from "./home.worknext";
+import { DealClocks } from "./homedealclocks";
+
+type SectionRead = Readonly<{
+  pending: boolean;
+  refreshFailed: boolean;
+  answeredAt?: number;
+  onRetry: () => void;
+}>;
+
+/** The bar: one segment per deal, sized by amount. It is a picture; the filters are the control. */
+function DealBar({
+  deals,
+  filter,
+}: Readonly<{ deals: readonly HomeDealRow[]; filter: DealFilter }>) {
+  return (
+    <div className="home-bar" aria-hidden="true">
+      {barSegments(deals).map((segment) => (
+        <i
+          key={segment.key}
+          data-state={segment.state}
+          data-dim={
+            filter !== "all" && filter !== segment.state ? "" : undefined
+          }
+          style={{ flex: `${segment.weight} 1 0` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function DealRow({
+  row,
+  fresh,
+  selected,
+  onOpen,
+  onDetail,
+  onOpenTask,
+}: Readonly<{
+  row: HomeDealRow;
+  fresh: boolean;
+  selected: boolean;
+  onOpen: (id: string) => void;
+  onDetail: (row: HomeDealRow) => void;
+  onOpenTask: (taskId: string) => void;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const words = { t, locale, zone, now };
+  const amount = amountOf(row, locale);
+  const common = {
+    mark: row.state,
+    title: row.name,
+    sentence: row.sentence.text,
+    amount,
+    selected,
+  } as const;
+  if (!isFullRow(row.state)) {
+    return (
+      <HomeRow
+        {...common}
+        quiet
+        onTitle={() => onDetail(row)}
+        due={
+          row.due ? whenText(row.due.at, row.due.has_time, words) : undefined
+        }
+      />
+    );
+  }
+  const action = (
+    <>
+      <DealAction
+        row={row}
+        onOpen={() => onOpen(row.id)}
+        onOpenTask={onOpenTask}
+      />
+      <DealClocks row={row} />
+    </>
+  );
+  return (
+    <HomeRow
+      {...common}
+      titleHref={dealHref(row)}
+      context={isFullRow(row.state) ? row.company?.name : undefined}
+      stateLabel={stateWord(row.state, t)}
+      source={sourceText(row, words)}
+      notes={[...colleagueNotes(row, words), ...softNotes(row, t)]}
+      due={dueText(row, words)}
+      urgent={isUrgent(row, now)}
+      action={action}
+      held={heldText(row, words)}
+      fresh={fresh}
+      flag={row.unchanged_since_brief ? t("home.row.unchanged") : undefined}
+    />
+  );
+}
+
+function headerMeta(
+  header: HomeDeals["header"],
+  plural: ReturnType<typeof usePlural>,
+  locale: ReturnType<typeof useLocale>["locale"],
+): string {
+  const total = formatMoneyWhole(
+    header.amount_total_minor,
+    header.currency,
+    locale,
+  );
+  const meta = header.masked_amounts_left_out
+    ? plural("home.deals.metaMasked", header.open_deals, {
+        count: formatNumber(header.open_deals, locale),
+        total,
+      })
+    : plural("home.deals.meta", header.open_deals, {
+        count: formatNumber(header.open_deals, locale),
+        total,
+      });
+  const unpriced = header.unpriced_deals;
+  return unpriced > 0
+    ? `${meta} · ${plural("home.deals.unpriced", unpriced, {
+        count: formatNumber(unpriced, locale),
+      })}`
+    : meta;
+}
+
+/**
+ * Deals: the bar, the state filters, full rows for what needs the seller and one
+ * line each for what waits. The bar, the filters and the list are read from the
+ * same rows, so they always agree on how many deals each state holds.
+ */
+export function DealsSection({
+  data,
+  read,
+  onOpenTask,
+}: Readonly<{
+  data: HomeDeals | undefined;
+  read: SectionRead;
+  onOpenTask: (taskId: string) => void;
+}>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const [filter, setFilter] = useState<DealFilter>("all");
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [detail, setDetail] = useState<HomeDealRow | null>(null);
+  const selected = useLinkedDeal();
+  useEffect(() => {
+    if (selected) {
+      document
+        .querySelector('.home-row-title[aria-current="true"]')
+        ?.scrollIntoView?.({ block: "center" });
+    }
+  }, [selected]);
+  const deals = data?.deals ?? [];
+  const view = useSectionView(data?.sections.deals, deals.length, read);
+  const counts = stateCounts(deals);
+  const shown = dealsIn(deals, filter);
+  const open = (id: string) => setOpened((seen) => new Set([...seen, id]));
+  const fullRows = deals.filter((deal) => isFullRow(deal.state)).length;
+  return (
+    <>
+      <Panel
+        title={t("home.deals.title")}
+        titleAction={
+          <>
+            {data && (
+              <span className="t-caption home-section-meta">
+                {headerMeta(data.header, plural, locale)}
+              </span>
+            )}
+            <AppLink
+              className="link-button"
+              href={hashWithParams(
+                routeHash({ screen: "deals" }),
+                filter === "all"
+                  ? NO_URL_PARAMS
+                  : new Map([[BOARD_STATE_PARAM, filter]]),
+              )}
+            >
+              {t("home.deals.openPipeline")}
+            </AppLink>
+          </>
+        }
+      >
+        {deals.length > 0 && (
+          <div className="home-port">
+            <DealBar deals={deals} filter={filter} />
+            <FilterPills
+              label={t("home.deals.filter")}
+              value={filter}
+              onChange={setFilter}
+              pills={[
+                {
+                  value: "all",
+                  label: t("home.deals.all"),
+                  count: deals.length,
+                },
+                ...DEAL_STATES.map((state) => ({
+                  value: state,
+                  label: stateWord(state, t),
+                  count: counts[state],
+                  mark: state,
+                })),
+              ]}
+            />
+          </div>
+        )}
+        <SurfaceState
+          state={view.state}
+          emptyLabel={view.emptyLabel}
+          loadingLabel={t("home.deals.title")}
+          detail={view.detail}
+        >
+          {fullRows === 0 && (
+            <p className="home-foot">{t("home.deals.nothingNeedsYou")}</p>
+          )}
+          {fullRows === 0 && <HomeWorkNext items={data?.work_next} />}
+          {shown.map((row) => (
+            <DealRow
+              key={row.id}
+              row={row}
+              fresh={row.new_since_brief && !opened.has(row.id)}
+              selected={row.id === selected}
+              onOpen={open}
+              onDetail={(deal) => {
+                open(deal.id);
+                setDetail(deal);
+              }}
+              onOpenTask={onOpenTask}
+            />
+          ))}
+          {shown.length === 0 && deals.length > 0 && (
+            <p className="home-foot">{t("home.deals.noneInState")}</p>
+          )}
+        </SurfaceState>
+      </Panel>
+      {detail && (
+        <HomeDealDetail row={detail} onClose={() => setDetail(null)} />
+      )}
+    </>
+  );
+}

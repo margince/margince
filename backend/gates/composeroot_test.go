@@ -65,7 +65,18 @@ const (
 	// Reader greeting selection binds the scoped activity store to the installation database.
 	// Raised by 1 for the seam that gives "Try again now" and "Cancel sending" the
 	// delivery job insert path the staging seam already binds.
-	composeRootProductionFiles = 1_408
+	// Mailbox suggestions and monthly revenue bind module readers and privacy in compose.
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 1 for the deal standing jobs, whose args types the job contract places here.
+	// Raised by 1 for the Telegram poll waiting out a short outage without spending a try.
+	// Raised by 3 for the Home deals read: its seam, rows, facts and consent batch bind private composition readers.
+	// Raised by 2 for the morning email's Home deals: the deal lines and the send basis that holds them, which bind the unexported morning selection.
+	// Raised by 1 for the wiring of the call outcome write, which binds private composition readers.
+	// Raised by 1 for the Home leads seam, which binds the contacts store and the deal contact read.
+	// Raised by 1 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
+	// Raised by 3 for Home's work-next list, its not-right gauge and their seam, which bind private composition readers.
+	// Raised by 1 for the chat thread door, which binds the unit's own transaction and read allowance.
+	composeRootProductionFiles = 1_425
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -100,7 +111,23 @@ const (
 	// Greeting and reader-language cases exercise private Server factories and wiring.
 	// Raised by 1 for the job registry cases of the read-only period, which read
 	// the unexported registry.
-	composeRootTestFiles = 1_948
+	// Raised by 1 for the meeting reminder pass's own test file.
+	// Raised by 1 for the history file sweep cases, which drive the unexported reaper.
+	// Mailbox, revenue, preview and calendar cases bind private composition readers.
+	// Raised by 2 for the call request cases, which drive the unexported transcript reader.
+	// Raised by 1 for the settlement pass case that drives the unexported settler on a call request.
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 2 for the Home deals row cases that drive the unexported rows builder.
+	// Raised by 1 for the System health messaging cases, which call the
+	// unexported capture summary.
+	// Raised by 2 for the morning email Home deals cases, which drive the unexported selection and the mail worker.
+	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
+	// Raised by 1 for the Home System issues case of a messaging account, which
+	// drives the unexported workspace health wiring.
+	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
+	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
+	// Raised by 1 for the cases of a transcript read under a project, which drive the unexported worker.
+	composeRootTestFiles = 1_966
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -259,7 +286,38 @@ const (
 	// Raised by 7 for the business account reply's recheck before the wire, beside its resolve.
 	// Raised by 15 for the capture pause a lapsed license's read-only period lets run.
 	// Raised by 11 for the history requests binding their mailbox once before validation, estimate and start.
-	composeRootProductionLines = 234_750
+	// Raised by 11 for the finance seam carrying a unit's vendor outage onto the
+	// connector outage, beside the unit adapter it wraps.
+	// Raised by 13 for the meeting reminder pass settling a refused send without a
+	// fault, beside the reminder loop it serves.
+	// Raised by 2 for the history file upload declaring its keys in the ledger.
+	// Raised by 16 for the WhatsApp edge marking a reply Meta reports it could not deliver.
+	// Mailbox, revenue, preview and calendar cases bind private composition readers.
+	// Raised by 14 for the deal status wiring Home's deal moves share with the Home read bench.
+	// Raised by 33 for the deal advice test seams.
+	// They bind the Home deal moves, the slipping list and the accept-time
+	// check to the real wiring.
+	// Raised by 16 for the proposer that files a buyer's ask from a call.
+	// Raised by 19 for the settlement pass reading a call's ask as the lead of its evidence.
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 183 for the deal standing jobs, whose args types and workers the job contract places here.
+	// Raised by 49 for the Telegram poll waiting out a short outage without spending a try.
+	// Raised by 8 for the sealed settings queueing a replaced credential in the
+	// write that stops naming it.
+	// Raised by 696 for the Home deals read, whose seam and row builder bind private composition readers.
+	// Raised by 34 for the System health messaging source, its concern kinds and
+	// the Open Messaging accounts destination.
+	// Raised by 387 production lines for the morning email's Home deals, which extend the unexported morning selection, view and send basis.
+	// Raised by 142 for the call outcome write's wiring, the one-deal read of the Home row seam and the task that row cites.
+	// Raised by 92 for the Home leads seam, which binds the contacts store and the deal contact read.
+	// Raised by 22 for the board rows read, which builds Home rows for the deals a board shows.
+	// Raised by 78 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
+	// Raised by 392 for Home's work-next list and the not-right gauge.
+	// Raised by 95 production lines for the chat thread door, its runtime binding and its first-page read accounting.
+	// Raised by 24 for the transcript reading that leaves a project link to a human, inside the reader itself.
+	// Raised by 41 for the softer-signal checks of readiness: buyer, machine sender and one deal.
+	// Raised by 1 for the contract import that names the closed lead statuses in the replay check.
+	composeRootProductionLines = 237_445
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -344,7 +402,32 @@ const (
 	// Saved greeting choices are checked against the sender’s own private mail.
 	// Raised by 9 for the business reply recheck's cases in the resolver's translation table.
 	// Raised by 55 for the job registry cases of the read-only period.
-	composeRootTestLines = 370_328
+	// Raised by 27 test lines for the vendor outage case, which opens the
+	// unexported finance adapter on all four reads.
+	// Raised by 52 test lines for the reminder fault cases, which drive the
+	// unexported reminder pass helper.
+	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
+	// Raised by 69 for the history file sweep cases, which drive the unexported reaper.
+	// Mailbox, revenue, preview and calendar cases bind private composition readers.
+	// Raised by 204 test lines for the same call request cases.
+	// Raised by 91 for the same settlement pass case.
+	// Raised by 88 for the call request cases: no counterparty_email on the call, another contact's mail, a reviewed call.
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 2 for the deal standing sweep kinds in the attempt-cap check.
+	// Raised by 50 for the Telegram poll waiting out a short outage without spending a try.
+	// Raised by 67 for the Home deals row cases.
+	// Raised by 51 for the System issues case: a seller keeps their own mailbox issue, only job health sees the rest.
+	// Raised by 60 for the workspace cases: a colleague's and a shared mailbox, and a colleague's booking page.
+	// Raised by 21 for the colleague AI run that reaches job health without its subject.
+	// Raised by 64 for the System health messaging cases.
+	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
+	// Raised by 310 for the Home signal row cases and the advice identity cases.
+	// Raised by 179 test lines for the chat thread door cases, which drive the unexported unit core.
+	// Raised by 68 for the Home System issues case of a messaging account.
+	// Raised by 283 for the same transcript reading under a project.
+	// Raised by 340 for the softer-signal cases: the contract-terms and procurement kinds and the buyer, forward, machine and two-deal checks of readiness.
+	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
+	composeRootTestLines = 373_040
 )
 
 // A read under these floors stopped early or read the wrong place, and would

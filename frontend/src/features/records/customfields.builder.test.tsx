@@ -78,7 +78,7 @@ describe("FieldBuilder", () => {
     const { user } = builder();
     await user.type(screen.getByLabelText(/Label/i), "Link to parent account");
     expect(
-      screen.getByText(/looks like a new object or relationship/i),
+      screen.getByText(/You can only add simple fields/i),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add field" })).toBeDisabled();
   });

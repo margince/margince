@@ -30,7 +30,7 @@ export type StandingWords = Readonly<{
   companyZone?: string;
 }>;
 
-const CALLED_OFF = new Set(["canceled", "no_show"]);
+const CALLED_OFF = new Set(["canceled", "no_show", "rescheduled"]);
 
 // Done meetings past this many crowd the axis and stretch it back years.
 const MEETINGS_DRAWN = 3;

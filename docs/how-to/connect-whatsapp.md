@@ -197,13 +197,13 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
 
 ## Subscribe the webhook in Meta
 
-1. In Margince, use the webhook step that follows **Verify and connect**, or reopen **Setup guide** from the account menu.
-   Open the [Meta App Dashboard](https://developers.facebook.com/apps/), select the app for this number and open
-   **Use cases → Customize → Step 2. Production setup → Configure Webhooks**. In the older layout, open
-   **WhatsApp → Configuration → Webhook**. While the app is unpublished, Meta delivers only the test webhooks that its
-   dashboard sends, and no customer message, so publish the app to capture real ones.
+1. In Margince, use the webhook step after **Verify and connect**, or reopen **Setup guide** from the account menu. In
+   the [Meta App Dashboard](https://developers.facebook.com/apps/), open this number's app, then **Use cases →
+   Customize → Step 2. Production setup → Configure Webhooks**. In the older layout, open **WhatsApp → Configuration →
+   Webhook**. With Meta's test number, a message from any phone reaches the webhook, and a reply only the phones on
+   its recipient list.
 2. Copy **Callback URL** and **Verify token** into the corresponding Meta fields, then choose **Verify and save**
-   in Meta. For a saved account, select **Show verification token** in the guide. If the callback URL is missing,
+   in Meta. For a saved account, select **Show verify token** in the guide. If the callback URL is missing,
    configure the public HTTPS address first. Meta calls the callback with `hub.challenge` and receives the challenge
    as plain text when the token belongs to a connected number. A mismatched token answers `403`.
 3. Subscribe to `messages` for incoming customer messages. It also carries edits, revokes, reactions and delivery
@@ -222,8 +222,7 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
 
 **Close** dismisses the guide. **Setup guide** in the account menu opens it again.
 
-Other fields, such as `history`, `smb_app_state_sync` and `account_update`, are acknowledged and stored nowhere.
-Subscribing to them changes nothing.
+Other fields, such as `history`, `smb_app_state_sync` and `account_update`, are acknowledged and change nothing.
 
 ## What the webhook does with a delivery
 
@@ -239,12 +238,13 @@ Subscribing to them changes nothing.
   two numbers under two Meta apps cannot file under each other.
 - Each message, echo, edit and revoke that passes is one `raw_capture` row (`source_system = whatsapp`) and one
   `whatsapp_ingest` job, written in one transaction. A redelivered item refreshes its row and queues no second job.
-- A delivery status and a reaction are acknowledged and store nothing.
+- A delivery status and a reaction store nothing. A `failed` status that names the number, message id and customer
+  of a sent reply marks that reply bounced, so **History** reads it as not delivered.
 - An item from an erased customer is dropped before anything is stored. A customer with a phone is keyed by the phone
   digits, and one with only a business-scoped user id by that id inside the WhatsApp Business Account.
 - An item that cannot be decoded is skipped and counted, and the rest of the batch is kept.
-- The call makes no request to Meta, so it answers inside Meta's time limit. A `503` means the delivery could not be
-  stored, and Meta retries it.
+- The call makes no request to Meta, so it answers inside Meta's time limit. A `503` means the delivery or a failed
+  status could not be stored, and Meta retries it.
 
 ## How a message is filed
 

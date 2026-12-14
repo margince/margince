@@ -113,6 +113,8 @@ describe("a lead's signals", () => {
     });
     expect(signals[1]).toMatchObject({ value: "72" });
     expect(signals[1].detail).toBe(t("lead.factor.decision_maker_title"));
+    // Neutral, as the score reads in the list and on the board: no verdict.
+    expect(signals[1].tone).toBeUndefined();
     expect(signals[3]).toMatchObject({ value: "Nordwind Logistik" });
   });
 

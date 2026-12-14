@@ -67,7 +67,7 @@ export const Accounts: Story = {
     );
   },
 };
-// Meta refused one number's token at Check setup: Needs reconnect, with Replace
+// Meta refused one number's token at Check setup: Needs attention, with Replace
 // credentials as the row's action. The other holds failed work, so its menu
 // offers Retry failed events.
 export const TokenRefusedAndFailedWork: Story = {
@@ -106,6 +106,7 @@ export const TokenRefusedAndFailedWork: Story = {
                 displayPhoneNumber: "+49 170 7654321",
                 status: "connected",
                 lastErrorClass: "retained_events",
+                failedEvents: true,
               },
             ],
           }),
@@ -119,10 +120,128 @@ export const TokenRefusedAndFailedWork: Story = {
     );
   },
 };
+
+// A message still retried leaves its number Receiving with no Retry. The
+// other number's tries ran out, so it asks for Retry.
+export const StillRetryingThenFailed: Story = {
+  render: () => {
+    const received = {
+      captureEnabled: true,
+      readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+      mailVisibility: "held",
+      lastReceivedAt: "2026-03-04T09:00:00Z",
+      lastProcessedAt: "2026-03-04T08:58:00Z",
+      status: "connected",
+    };
+    stubWithSession(
+      {
+        "GET /teams": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000e1",
+                name: "Sales desk",
+              },
+            ],
+            page: {},
+          }),
+        "GET /channel-connections/whatsapp": () =>
+          jsonResponse({
+            data: [
+              {
+                ...received,
+                id: "wa-retrying",
+                displayPhoneNumber: "+49 170 1234567",
+                lastReceivedAt: new Date(Date.now() - 60_000).toISOString(),
+                lastProcessedAt: new Date(
+                  Date.now() - 3 * 60_000,
+                ).toISOString(),
+                lastErrorClass: "internal",
+                failedEvents: false,
+              },
+              {
+                ...received,
+                id: "wa-gave-up",
+                displayPhoneNumber: "+49 170 7654321",
+                lastErrorClass: "retained_events",
+                failedEvents: true,
+              },
+            ],
+          }),
+      },
+      { channel_connection: ["read", "create", "update", "delete"] },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+      </StoryProviders>
+    );
+  },
+};
+// A provider that limits a number with nothing failed leaves it Receiving with
+// no Retry. An Official Account whose token the provider refused offers Replace
+// credentials, not Retry.
+export const LimitedAndRefusedToken: Story = {
+  render: () => {
+    const received = {
+      captureEnabled: true,
+      readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+      mailVisibility: "held",
+      lastReceivedAt: "2026-03-04T09:00:00Z",
+      lastProcessedAt: "2026-03-04T09:00:05Z",
+      status: "connected",
+    };
+    stubWithSession(
+      {
+        "GET /teams": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000e1",
+                name: "Sales desk",
+              },
+            ],
+            page: {},
+          }),
+        "GET /channel-connections/whatsapp": () =>
+          jsonResponse({
+            data: [
+              {
+                ...received,
+                id: "wa-limited",
+                displayPhoneNumber: "+49 170 1234567",
+                lastErrorClass: "rate_limited",
+                failedEvents: false,
+              },
+            ],
+          }),
+        "GET /channel-connections/zalo-oa": () =>
+          jsonResponse({
+            data: [
+              {
+                ...received,
+                id: "oa-refused",
+                displayName: "Customer desk",
+                lastErrorClass: "auth",
+                failedEvents: false,
+              },
+            ],
+          }),
+      },
+      { channel_connection: ["read", "create", "update", "delete"] },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+        <BusinessAccountsPanel provider="zalo-oa" />
+      </StoryProviders>
+    );
+  },
+};
 // A number that has had messages, all filed: Capturing, with the last message's
 // time, no test hint, and who answers its new conversations.
-export const Capturing: Story = {
-  render: () => {
+function capturingStory(planStatus: "enabled" | "paused") {
+  return () => {
     stubWithSession(
       {
         "GET /users": () =>
@@ -144,7 +263,7 @@ export const Capturing: Story = {
             automation: {
               id: "plan-live",
               name: "WhatsApp handling",
-              status: "enabled",
+              status: planStatus,
               version: 1,
               params: {
                 mode: "one_colleague",
@@ -185,8 +304,13 @@ export const Capturing: Story = {
         <BusinessAccountsPanel provider="whatsapp" />
       </StoryProviders>
     );
-  },
-};
+  };
+}
+
+export const Capturing: Story = { render: capturingStory("enabled") };
+
+// The same number with its plan paused: the row says nobody is assigned.
+export const HandlingPaused: Story = { render: capturingStory("paused") };
 
 // No account yet: the card's one row is Set up.
 export const Empty: Story = {

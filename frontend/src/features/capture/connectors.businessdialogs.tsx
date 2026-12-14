@@ -110,7 +110,6 @@ export function ConnectBusinessDialog({
       }}
     >
       <div className="form-stack">
-        <p>{t("connectors.business.connectHelp")}</p>
         {provider === "whatsapp" && (
           <p>
             <OffsiteLink href={PROVIDER_LINKS.metaTokenGuide}>

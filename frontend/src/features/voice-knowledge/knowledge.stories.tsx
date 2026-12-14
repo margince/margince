@@ -347,9 +347,14 @@ export const ArchiveConfirm: Story = {
 export const DeleteDocumentConfirm: Story = {
   render: card(sets(administers, [handbook], documents([searchable]))),
   play: async (context) => {
-    // state: the confirm opens from the row menu by presses, once the documents show
+    // state: the confirm opens from the row's delete glyph, once the documents show
     await showDocuments(context);
-    await chooseFromMenu(context.canvasElement, "operating.md", "Delete");
+    await userEvent.click(
+      await within(context.canvasElement).findByRole("button", {
+        name: "Delete, operating.md",
+      }),
+    );
+    await within(context.canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 

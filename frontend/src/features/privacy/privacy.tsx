@@ -13,7 +13,7 @@ import {
   phraseMatches,
 } from "../../design-system/confirmphrase";
 import { FilterPills } from "../../design-system/filterpills";
-import { PanelBody, PanelIntro } from "../../design-system/panel";
+import { PanelBody } from "../../design-system/panel";
 import {
   LoadMoreButton,
   QueryGate,
@@ -237,7 +237,6 @@ export function PrivacyInboxCard() {
   return (
     <>
       <PanelBody>
-        <PanelIntro>{t("settings.privacySub")}</PanelIntro>
         <Stack gap="3">
           {/* Once a cut is chosen it stays, so an empty cut can be left again. */}
           {canSee && (facet !== "all" || rows.length > 0) && (

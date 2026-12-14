@@ -342,7 +342,6 @@ export function LeadManualSignals({
           ))}
           <Field
             label={t("lead.signalReason")}
-            hint={t("lead.signalReasonHint")}
             required
             error={faults.of("note")}
           >

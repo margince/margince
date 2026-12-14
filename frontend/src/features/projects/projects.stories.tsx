@@ -13,9 +13,8 @@ import {
 } from "../../testing/story-utils";
 import { ProjectsScreen } from "./projects";
 
-// The projects list in its two readings — rows, and the instructional
-// first-run plate. The page a row leads to is the other screen, and its
-// stories live beside it in `project360.stories.tsx`.
+// The projects list with rows, and with none yet. The page a row leads to is
+// the other screen, and its stories live beside it in `project360.stories.tsx`.
 
 const meta: Meta<typeof ProjectsScreen> = {
   title: "Records/Projects",
@@ -129,6 +128,7 @@ export const CreateFormOpen: Story = {
   },
 };
 
+/** No project yet: the list's one empty line with the head's create verb. */
 export const FirstRun: Story = {
   render: () => {
     installList([]);

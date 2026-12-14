@@ -14,7 +14,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { listFetchLimit } from "../../components/listquery";
 import { pickOption } from "../../design-system/select-testing";
 import { stable } from "../../format/collate";
-import { formatMoneyWhole } from "../../format/format";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -171,7 +170,11 @@ describe("DealsScreen", () => {
     await showLayout(user, "Table");
     // The save action appears only once something narrows the list; a sort is
     // the cheapest such narrowing to reach from here.
-    await user.click(screen.getByRole("button", { name: "Sort by Value" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: "Sort by Total we bill over the whole contract",
+      }),
+    );
     await user.click(
       within(await openView(user)).getByRole("button", { name: "Save view" }),
     );
@@ -426,25 +429,19 @@ describe("DealsScreen", () => {
       }),
     );
     render(<DealsScreen />);
-    await waitFor(() =>
-      expect(
-        screen.getByText(formatMoneyWhole(9_999_999, "EUR", "en")),
-      ).toBeTruthy(),
-    );
-    expect(
-      screen.getByText(formatMoneyWhole(1_234_567, "EUR", "en")),
-    ).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("€100,000")).toBeTruthy());
+    expect(screen.getByText("€12,346")).toBeTruthy();
     // The true stage count (250), not "1" (the single loaded card's count).
     const column = document.querySelector('[data-stage="s1"]') as HTMLElement;
     expect(within(column).getByText("250 deals")).toBeTruthy();
   });
 
   it.each([
-    { name: "the report frame", timezone: UTC_ZONE, day: "01/10/2026" },
+    { name: "the report frame", timezone: UTC_ZONE, day: "1 Oct 2026" },
     {
       name: "the record clock for older responses",
       timezone: undefined,
-      day: "02/10/2026",
+      day: "2 Oct 2026",
     },
   ])("reads the valuation date on $name", async ({ timezone, day }) => {
     vi.stubGlobal(
@@ -585,9 +582,7 @@ describe("DealsScreen", () => {
     expect(totalsAsked).toBe(false);
     expect(screen.getByText(reason)).toBeTruthy();
     expect(screen.queryByText("250 deals")).toBeNull();
-    expect(
-      screen.queryByText(formatMoneyWhole(9_999_999, "EUR", "en")),
-    ).toBeNull();
+    expect(screen.queryByText("€100,000")).toBeNull();
   });
 
   it("sends the board's active filters to the deals-by-stage totals request", async () => {

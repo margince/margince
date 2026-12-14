@@ -3,6 +3,7 @@
 // company, so the company has to be readable and sortable, and a long name in
 // front of it can no longer push it off the row.
 import type { components } from "../../api/schema";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import type { CreateFieldOption } from "../../components/create.fields";
 import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
@@ -14,16 +15,15 @@ import {
 import { Avatar, Badge } from "../../design-system/atoms";
 import { CellStrip, type ListColumn } from "../../design-system/listtable";
 import { ReadOnlyValue } from "../../design-system/readonlyvalue";
-import { StatusBadge } from "../../design-system/statusbadge";
 import { taskDueOnDay } from "../../format/calendarday";
-import { formatDateAbbrev, formatNumber } from "../../format/format";
+import { listDay } from "../../format/listformat";
 import type { useLocale, useT } from "../../i18n";
 import { leadIdentityName } from "../../lib/leadname";
 import { type LeadOrigin, originLabelFor } from "../../lib/leadorigins";
 import { LeadCompanyName } from "./leadcompany";
 import { openTaskCountLabel } from "./leadopentasks";
 import { LeadPartnerName } from "./leadpartner";
-import { SlaBadge, scoreFactorLabel, scoreTone } from "./leadpresentation";
+import { LeadScore, SlaBadge, scoreFactorLabel } from "./leadpresentation";
 import { archivedMark } from "./leadstanding";
 
 type Lead = components["schemas"]["Lead"];
@@ -49,7 +49,7 @@ export function leadColumns(
             {/* Not the fallback words: they would draw letters for a lead with no name. */}
             <Avatar identity={lead.id} name={shown} kind="lead" />
             <strong>{shown || t("lead.unnamed")}</strong>
-            {mark && <StatusBadge kind="neutral" label={t(mark)} />}
+            {mark && <ArchivedBadge label={t(mark)} />}
           </span>
         );
       },
@@ -87,9 +87,7 @@ export function leadColumns(
           }
           tabStop={false}
         >
-          <Badge tone={scoreTone(lead.score)}>
-            {formatNumber(lead.score, locale)}
-          </Badge>
+          <LeadScore score={lead.score} />
         </ReadOnlyValue>
       ),
       sort: "score",
@@ -123,7 +121,7 @@ export function leadColumns(
             ? ` · ${openTaskCountLabel(locale, lead.open_task_count)}`
             : ""}
           {lead.next_task_due_at
-            ? ` · ${formatDateAbbrev(nextTaskDueOn(lead, recordZone), locale, recordZone)}`
+            ? ` · ${listDay(nextTaskDueOn(lead, recordZone), locale, recordZone)}`
             : ""}
         </span>
       ),
@@ -135,11 +133,7 @@ export function leadColumns(
       header: t("log.dueAt"),
       cell: (lead: Lead) =>
         lead.next_task_subject && lead.next_task_due_at
-          ? formatDateAbbrev(
-              nextTaskDueOn(lead, recordZone),
-              locale,
-              recordZone,
-            )
+          ? listDay(nextTaskDueOn(lead, recordZone), locale, recordZone)
           : null,
       phone: "caption",
       phoneOnly: true,

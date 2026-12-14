@@ -4,7 +4,6 @@
 /** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { formatDate } from "../format/format";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
@@ -41,24 +40,16 @@ function board(columns: BoardMoneyColumn[]) {
   );
 }
 
-function fills(container: HTMLElement): string[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(".meterbar > span"),
-  ).map((fill) => fill.style.width);
-}
-
 describe("the value band under a board column's head", () => {
-  it("fills the expected share of the stage's own open value", () => {
+  // The head states the chance and the band its figures. A bar would say the
+  // share a third time, and on an empty stage it would say nothing.
+  it("draws no bar, on an open, an empty or a closed stage", () => {
     const { container } = board([
       stage("a", 400_000, { weightedMinor: 100_000 }),
-      stage("b", 100_000, { weightedMinor: 100_000 }),
+      stage("empty", null, { count: 0 }),
+      stage("won", 300_000, { closed: "won", count: 2 }),
     ]);
-    // Each band is its own scale: the track is the stage's open value.
-    expect(fills(container)).toEqual(["100%", "100%"]);
-    const parts = Array.from(
-      container.querySelectorAll<HTMLElement>(".meterbar-part"),
-    ).map((part) => part.style.width);
-    expect(parts).toEqual(["25%", "100%"]);
+    expect(container.querySelector(".meterbar")).toBeNull();
   });
 
   it("names the open value and what the reader can expect of it", () => {
@@ -72,15 +63,11 @@ describe("the value band under a board column's head", () => {
 
   // A closed stage holds no chance: what it holds is landed, or lost.
   it("states a won stage's deals instead of a chance", () => {
-    const { container } = board([
-      stage("won", 300_000, { closed: "won", count: 2 }),
-    ]);
+    board([stage("won", 300_000, { closed: "won", count: 2 })]);
     expect(screen.getByText("Won")).not.toBeNull();
     expect(screen.getByText("2 deals won")).not.toBeNull();
     expect(screen.queryByText(/chance/)).toBeNull();
     expect(screen.queryByText(/expected/)).toBeNull();
-    const part = container.querySelector<HTMLElement>(".meterbar-part");
-    expect(part?.style.width).toBe("100%");
   });
 
   it("names the narrowed figure with the label its caller gives", () => {
@@ -146,7 +133,7 @@ describe("the value band under a board column's head", () => {
 
   // What "expected" means, and the notes, are one focus away.
   // Bands line up across the board only if every band has the same rows.
-  it("keeps the notes line in every band, noted or not", () => {
+  it("keeps the notes line in every band once one band has a note", () => {
     const { container } = board([
       stage("noted", 400_000, {
         coverage: { partial: true, noValue: 2, noRate: 0, rateCurrencies: [] },
@@ -160,6 +147,11 @@ describe("the value band under a board column's head", () => {
       (band) => band.querySelector(".board-col-notes")?.textContent,
     );
     expect(notes).toEqual(["2 deals have no value", "", "", ""]);
+  });
+
+  it("draws no notes line in any band when no band has a note", () => {
+    const { container } = board([stage("a", 400_000), stage("b", 100_000)]);
+    expect(container.querySelector(".board-col-notes")).toBeNull();
   });
 
   it("spells out the expected figure and the notes in the total's tip", () => {
@@ -188,8 +180,6 @@ describe("the value band under a board column's head", () => {
     expect(tip).not.toContain("10%");
     expect(tip).toContain(englishCopy["coverage.partialTip"]);
     expect(tip).toContain("6 deals have no exchange rate (JPY).");
-    expect(tip).toContain(
-      `Converted at exchange rates as of ${formatDate("2026-11-03T08:00:00Z", "en", UTC_ZONE)}.`,
-    );
+    expect(tip).toContain("Converted at exchange rates as of 3 Nov 2026.");
   });
 });

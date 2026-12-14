@@ -105,3 +105,47 @@ export const Row: Story = {
     meta: ["Offer", "12 Oct"],
   },
 };
+
+// A stored picture shows itself on the stage, as a photo kept from a chat does.
+export const Picture: Story = {
+  args: {
+    filename: "Photo 2026-12-11 08-45-30.jpg",
+    title: "Photo 2026-12-11 08-45-30.jpg",
+    anchor: {
+      href: "/v1/attachments/photo.png",
+      download: "Photo 2026-12-11 08-45-30.jpg",
+    },
+    picture: "/v1/attachments/photo.png",
+    meta: ["Message attachment", "11 Dec 2026"],
+  },
+};
+
+// A picture in a list row: the badge ends the row and no stamp covers the
+// picture, in either theme.
+export const PictureRow: Story = {
+  decorators: Row.decorators,
+  args: {
+    ...Picture.args,
+    layout: "row",
+    mark: <Badge job="status">Current</Badge>,
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, nothing on the row is drawn over its picture
+    const picture = canvasElement.querySelector(".board-doc-picture");
+    if (!(picture instanceof HTMLElement)) throw new Error("Picture missing");
+    const box = picture.getBoundingClientRect();
+    for (const part of canvasElement.querySelectorAll(
+      ".board-doc-kind, .board-doc-mark",
+    )) {
+      const over = part.getBoundingClientRect();
+      const visible = over.width > 0 && over.height > 0;
+      const overlaps =
+        over.left < box.right &&
+        over.right > box.left &&
+        over.top < box.bottom &&
+        over.bottom > box.top;
+      if (visible && overlaps)
+        throw new Error(`${part.className} covers the picture`);
+    }
+  },
+};

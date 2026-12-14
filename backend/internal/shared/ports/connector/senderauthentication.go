@@ -14,3 +14,8 @@ type SenderAuthentication struct {
 	DMARCPassDomain string
 	GroupRelayed    bool
 }
+
+// GmailAuthServer is the authserv-id Gmail names in its Authentication-Results.
+// Believe a header naming it only on a message Gmail delivered. Another
+// transport can carry a header that names it just as well.
+const GmailAuthServer = "mx.google.com"

@@ -33,7 +33,7 @@ func TestClosingAndReopeningPreviewTheWritersFrozenValues(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.Deals.UpdateDeal(ctx, deal, deals.UpdateDealInput{AmountMinor: new(int64(250000)), Currency: &currency}); err != nil {
+	if _, err := e.Deals.UpdateDeal(ctx, deal, deals.UpdateDealInput{AmountMinor: new(int64(250000)), Currency: &currency, WorkStartsOn: new(time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))}); err != nil {
 		t.Fatal(err)
 	}
 	now := func() time.Time { return time.Date(2026, 9, 15, 8, 0, 0, 0, time.UTC) }
@@ -42,7 +42,13 @@ func TestClosingAndReopeningPreviewTheWritersFrozenValues(t *testing.T) {
 	reader.deals.SetClock(now)
 	svc := approvals.NewService(e.DB()).WithPreview(reader.read)
 	for _, destination := range []ids.StageID{won, open} {
-		raw, hash, err := diffhash.Canonical([]byte(fmt.Sprintf(`{"deal_id":%q,"to_stage_id":%q,"won_without_contract_reason":"verbal"}`, deal, destination)))
+		billing := ""
+		input := deals.AdvanceDealInput{ToStageID: destination, WonWithoutContractReason: new("verbal")}
+		if destination == won {
+			billing = `,"billing_months":1,"billing_model":"one_time"`
+			input.BillingMonths, input.BillingModel = new(1), new(deals.BillingOneTime)
+		}
+		raw, hash, err := diffhash.Canonical([]byte(fmt.Sprintf(`{"deal_id":%q,"to_stage_id":%q,"won_without_contract_reason":"verbal"%s}`, deal, destination, billing)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -54,7 +60,7 @@ func TestClosingAndReopeningPreviewTheWritersFrozenValues(t *testing.T) {
 		if err != nil || proposal.Preview == nil || proposal.Preview.State != "ready" {
 			t.Fatalf("preview=%+v, %v", proposal.Preview, err)
 		}
-		if destination == won && (proposal.Preview.Effects == nil || len(*proposal.Preview.Effects) != 2) {
+		if destination == won && (proposal.Preview.Effects == nil || len(*proposal.Preview.Effects) != 3) {
 			t.Fatalf("win effects=%+v", proposal.Preview.Effects)
 		}
 		if destination == open && proposal.Preview.Effects != nil && len(*proposal.Preview.Effects) != 0 {
@@ -79,7 +85,7 @@ func TestClosingAndReopeningPreviewTheWritersFrozenValues(t *testing.T) {
 		if len(seen) != 4 {
 			t.Fatalf("missing frozen effects: %v", seen)
 		}
-		if _, err := e.Deals.AdvanceDeal(ctx, deal, deals.AdvanceDealInput{ToStageID: destination, WonWithoutContractReason: new("verbal")}); err != nil {
+		if _, err := e.Deals.AdvanceDeal(ctx, deal, input); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -89,8 +95,21 @@ func TestRepricingAndReopeningKeepTheActualFrozenAuditBeforeImage(t *testing.T) 
 	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
-	pipeline, open, won := integration.DealFixture(t, e)
+	pipeline, open, _ := integration.DealFixture(t, e)
 	deal := ids.From[ids.DealKind](e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1))
+	config, err := e.Deals.DefaultPipeline(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lost ids.StageID
+	for _, stage := range *config.Stages {
+		if stage.Semantic == "lost" {
+			lost = ids.From[ids.StageKind](ids.UUID(stage.Id))
+		}
+	}
+	if lost.IsZero() {
+		t.Fatal("fixture has no lost stage")
+	}
 	var currency string
 	if err := e.DB().Tx(ctx, func(tx pgx.Tx) error {
 		var err error
@@ -99,11 +118,11 @@ func TestRepricingAndReopeningKeepTheActualFrozenAuditBeforeImage(t *testing.T) 
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.Deals.UpdateDeal(ctx, deal, deals.UpdateDealInput{AmountMinor: new(int64(250000)), Currency: &currency}); err != nil {
+	if _, err := e.Deals.UpdateDeal(ctx, deal, deals.UpdateDealInput{AmountMinor: new(int64(250000)), Currency: &currency, WorkStartsOn: new(time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))}); err != nil {
 		t.Fatal(err)
 	}
 	e.Deals.SetClock(func() time.Time { return time.Date(2026, 9, 15, 8, 0, 0, 0, time.UTC) })
-	if _, err := e.Deals.AdvanceDeal(ctx, deal, deals.AdvanceDealInput{ToStageID: won, WonWithoutContractReason: new("verbal")}); err != nil {
+	if _, err := e.Deals.AdvanceDeal(ctx, deal, deals.AdvanceDealInput{ToStageID: lost, LostReasonCode: new("competitor")}); err != nil {
 		t.Fatal(err)
 	}
 	for _, operation := range []string{"reprice", "reopen"} {
@@ -152,10 +171,13 @@ func TestALostReasonIsClearedOnEveryLandingThatIsNotLost(t *testing.T) {
 	}
 	for _, destination := range []ids.StageID{won, open} {
 		deal := ids.From[ids.DealKind](e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1))
+		if _, err := e.Deals.UpdateDeal(ctx, deal, deals.UpdateDealInput{AmountMinor: new(int64(0)), Currency: new("EUR")}); err != nil {
+			t.Fatal(err)
+		}
 		if _, err := e.Deals.AdvanceDeal(ctx, deal, deals.AdvanceDealInput{ToStageID: lost, LostReasonCode: new("competitor")}); err != nil {
 			t.Fatal(err)
 		}
-		landed, err := e.Deals.AdvanceDeal(ctx, deal, deals.AdvanceDealInput{ToStageID: destination, WonWithoutContractReason: new("verbal")})
+		landed, err := e.Deals.AdvanceDeal(ctx, deal, deals.AdvanceDealInput{ToStageID: destination, WonWithoutContractReason: new("verbal"), WorkStartsOn: new(time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)), BillingMonths: new(1), BillingModel: new(deals.BillingOneTime)})
 		if err != nil {
 			t.Fatal(err)
 		}

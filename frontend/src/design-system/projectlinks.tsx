@@ -114,7 +114,6 @@ export type ProjectLinksAdapter = Readonly<{
 export function ProjectLinks({
   adapter,
   titleKey,
-  emptyBody,
   words,
   bare = false,
 }: Readonly<{
@@ -122,9 +121,6 @@ export function ProjectLinks({
   // The section's own heading, because a project page saying "Companies" and a
   // company page saying "Projects" are the same section pointed the other way.
   titleKey: MessageKey;
-  // One line saying how a link of this kind comes to exist, shown when there
-  // are none. A bare "nothing here" tells a reader what they can already see.
-  emptyBody: MessageKey;
   // The words this section uses for the thing being linked, already
   // translated. Defaulted to the projects wording because that is every caller
   // but one — the project page's own mirror links COMPANIES, and a section
@@ -203,26 +199,19 @@ export function ProjectLinks({
       ) : null}
     </div>
   );
-  const rows =
-    adapter.linked.length === 0 ? (
+  // An empty pane says nothing: its head already names the section and holds
+  // the verbs. Only a group inside a caller's pane needs a line to hold the
+  // place of its rows.
+  let rows: ReactNode = null;
+  if (adapter.linked.length > 0) {
+    rows = <LinkedRows adapter={adapter} onDetach={startDetach} />;
+  } else if (bare) {
+    rows = (
       <PanelBody>
-        {bare ? (
-          <EmptyState plate title={t("projectLinks.emptyTitle")}>
-            {t(emptyBody)}
-          </EmptyState>
-        ) : (
-          /* One quiet line, the shape every other list on a record page draws
-             for "none yet": as a pane of its own the section already carries
-             its name in the head, so a display-sized heading under it said
-             the same word twice and made an absence the loudest thing in the
-             column. The sentence stays, because how a link of this kind comes
-             to exist is what a reader with none actually needs. */
-          <p className="surfacestate-empty">{t(emptyBody)}</p>
-        )}
+        <EmptyState>{t("projectLinks.emptyTitle")}</EmptyState>
       </PanelBody>
-    ) : (
-      <LinkedRows adapter={adapter} onDetach={startDetach} />
     );
+  }
   const dialogs = (
     <>
       {picking && (

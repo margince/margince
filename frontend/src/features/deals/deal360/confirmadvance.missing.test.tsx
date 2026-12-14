@@ -10,6 +10,7 @@ import type { components } from "../../../api/schema";
 import { LocaleProvider } from "../../../i18n";
 import { en } from "../../../i18n/en";
 import { ProblemError } from "../../../lib/problem";
+import { completedBillingRead } from "../deals.testkit";
 import { ConfirmAdvanceModal } from "./confirmadvance";
 import { WIN_GAP_COPY, type WinGap } from "./winevidence";
 
@@ -36,6 +37,8 @@ function stubEvidence(body: Record<string, unknown>) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: Request | string | URL) => {
+      const billing = completedBillingRead(input);
+      if (billing) return billing;
       const url = input instanceof Request ? input.url : String(input);
       return url.includes("/win-evidence")
         ? Response.json(body)

@@ -49,3 +49,13 @@
   max-width: 22rem;
   overflow-wrap: anywhere;
 }
+
+/* Margince's sentence is set in the serif voice, as on Home's row. */
+.deal-home-say {
+  font: var(--fontVoice);
+}
+
+.deal-home-fact + .deal-home-fact::before {
+  content: "·";
+  margin-inline: var(--space-2);
+}

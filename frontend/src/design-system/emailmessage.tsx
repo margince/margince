@@ -7,6 +7,7 @@ import type { components } from "../api/schema";
 import type { ActivityWhenFormatter } from "../format/activitywhen";
 import { formatBytes, formatNumber } from "../format/format";
 import { translatePlural, useLocale, useT } from "../i18n";
+import { attachmentHref } from "../lib/attachmentlink";
 import { ENTITY } from "../lib/entity";
 import { routeHash } from "../lib/router";
 import { AppLink } from "./applink";
@@ -76,7 +77,7 @@ export function EmailAttachments({
                         : "email.detail.attachmentWithheld",
                     ),
                   }
-                : { href: `/v1/attachments/${file.id}` })}
+                : { href: attachmentHref(file.id) })}
               filename={file.filename}
               // Absent rather than zero when the server sent no size: a size
               // it could not record is not a file of no bytes.

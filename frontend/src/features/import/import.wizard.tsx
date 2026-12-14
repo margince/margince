@@ -99,9 +99,7 @@ export function ImportWizard({
   const hintId = useId();
   const here = STEPS.indexOf(wizard.step);
   if (wizard.missing) return <MissingRun title={title} />;
-  const hint = wizard.editable
-    ? "import.step.hint"
-    : fixedHint(wizard.run.data?.status);
+  const hint = wizard.editable ? null : fixedHint(wizard.run.data?.status);
   return (
     <div className="import-wizard">
       <RecordBack

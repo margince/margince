@@ -6,6 +6,7 @@ package chatedge
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
@@ -28,9 +29,11 @@ const (
 	DropChecksum = "media_checksum_mismatch"
 	// DropUnavailable is a file that stayed unreachable through every retry.
 	DropUnavailable = "media_unavailable"
-	// DropEmpty is a download with no bytes.
-	DropEmpty = mailmap.DropUnreadablePart
 )
+
+// errEmptyDownload is a download that answered with no bytes. A network can
+// serve a file before its upload has finished, so a later attempt may get it.
+var errEmptyDownload = fmt.Errorf("chat media download returned no bytes: %w", connector.ErrUnreachable)
 
 // Refusal is a download failure that repeating cannot cure. The message still
 // files, with the file counted as dropped for Reason.
@@ -54,6 +57,9 @@ type MediaRef struct {
 	Ordinal int
 	// Name and DeclaredType are the sender's claims. Neither is trusted.
 	Name, DeclaredType string
+	// Kind is the network's word for the file, such as image, audio or
+	// sticker. It only names a file the sender left unnamed.
+	Kind string
 	// Download fetches up to limit bytes for the connection. It returns a
 	// Refusal for a failure repeating cannot cure and any other error for one
 	// that may pass.
@@ -81,8 +87,9 @@ func downloadContext(ctx context.Context) (context.Context, context.CancelFunc) 
 
 // attach downloads each file of the message into its Parts and tallies what was
 // not kept into its PartDrops. A failure that may pass is returned, except on the
-// job's last attempt, where the file is dropped so the message still files.
-func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttempt bool, msg *connector.ChatMessage) error {
+// job's last attempt, where the file is dropped so the message still files. An
+// unnamed file is named by its send time in zone.
+func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttempt bool, zone *time.Location, msg *connector.ChatMessage) error {
 	if len(refs) == 0 {
 		return nil
 	}
@@ -96,6 +103,9 @@ func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttem
 			break
 		}
 		body, err := ref.Download(fetchCtx, connection, min(int64(extension.MaxInboundFileBytes), budget))
+		if err == nil && len(body) == 0 {
+			err = errEmptyDownload
+		}
 		var refusal *Refusal
 		switch {
 		case errors.Is(err, connector.ErrAuthRejected):
@@ -106,27 +116,25 @@ func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttem
 			drops[DropUnavailable]++
 		case err != nil:
 			return err
-		case len(body) == 0:
-			drops[DropEmpty]++
 		default:
 			budget -= int64(len(body))
 			sniffed := extension.SniffContentType(body)
 			msg.Parts = append(msg.Parts, connector.Part{
 				Ordinal:      ref.Ordinal,
-				Filename:     extension.SafeFilename(ref.Name, ref.Ordinal),
+				Filename:     partName(ref, sniffed, msg.OccurredAt, zone, i+1),
 				ContentType:  sniffed,
 				DeclaredType: extension.DeclaredTypeDisagreement(ref.DeclaredType, sniffed),
 				Body:         body,
 			})
 		}
 	}
-	for _, reason := range []string{DropTooMany, DropTooLarge, DropRefused, DropChecksum, DropUnavailable, DropEmpty} {
+	for _, reason := range []string{DropTooMany, DropTooLarge, DropRefused, DropChecksum, DropUnavailable} {
 		if n := drops[reason]; n > 0 {
 			msg.PartDrops = append(msg.PartDrops, connector.PartDrop{Reason: reason, Count: n})
 		}
 	}
 	msg.Downloads = &connector.ChatDownloads{
-		Failed:  drops[DropRefused] + drops[DropChecksum] + drops[DropUnavailable] + drops[DropEmpty],
+		Failed:  drops[DropRefused] + drops[DropChecksum] + drops[DropUnavailable],
 		AllKept: len(msg.PartDrops) == 0,
 	}
 	return nil

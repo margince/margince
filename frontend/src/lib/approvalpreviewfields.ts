@@ -81,6 +81,8 @@ const PREVIEW_DETAIL_LABELS: Record<string, MessageKey> = {
   default_tax_rate: "product.taxRate",
   active: "product.active",
   billing_model: "product.billingModel",
+  billing_months: "deals.winBillingMonths",
+  confirmed_billing_total_minor: "deals.amount",
   billing_interval_months: "approval.preview.billingMonths",
   creation_primary_domain: "approval.preview.primaryDomain",
   address_line1: "create.addressLine1",

@@ -8,9 +8,8 @@
 
 import { EntityRef } from "../../components/entityref";
 import { Badge } from "../../design-system/atoms";
-import type { ListColumn } from "../../design-system/listtable";
-import { ABSENT } from "../../format/absent";
-import { formatDateAbbrev } from "../../format/format";
+import { AbsentCell, type ListColumn } from "../../design-system/listtable";
+import { listDay } from "../../format/listformat";
 import { useLocale, useT } from "../../i18n";
 import {
   fieldLabel,
@@ -81,7 +80,7 @@ function useFilterColumns(list: List): ListColumn<MemberRow>[] {
           return linkedText(held.linked, t, held.linked_truncated);
         }
         if (held?.value == null) {
-          return ABSENT;
+          return <AbsentCell />;
         }
         if (held.label == null && known?.references === "app_user") {
           return <EntityRef kind="user" id={held.value} />;
@@ -102,21 +101,23 @@ function useChosenColumns(): ListColumn<MemberRow>[] {
       key: "added_by",
       header: t("lists.members.addedBy"),
       holds: "colleague",
-      cell: (row) => row.listing?.added_by_name ?? ABSENT,
+      cell: (row) => row.listing?.added_by_name ?? <AbsentCell />,
     },
     {
       key: "added_at",
       header: t("lists.members.addedOn"),
       holds: "date",
       cell: (row) =>
-        row.listing?.created_at
-          ? formatDateAbbrev(row.listing.created_at, locale, readerZone)
-          : ABSENT,
+        row.listing?.created_at ? (
+          listDay(row.listing.created_at, locale, readerZone)
+        ) : (
+          <AbsentCell />
+        ),
     },
     {
       key: "note",
       header: t("lists.members.note"),
-      cell: (row) => row.listing?.note ?? ABSENT,
+      cell: (row) => row.listing?.note ?? <AbsentCell />,
     },
   ];
 }

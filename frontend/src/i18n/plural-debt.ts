@@ -96,7 +96,6 @@ const PENDING: readonly string[] = [
   "contact.strip.days",
   "embedreindex.entitiesPending",
   "lead.scoreSources",
-  "ob.conv.recap.readTerminal",
   "ob.conv.voice.dimSentenceEvidence",
   "settings.voice.meter",
   "voice.insights.next.addWords",

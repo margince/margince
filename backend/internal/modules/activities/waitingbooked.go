@@ -39,7 +39,7 @@ func bookedMeetingSQL(asOf, discover string) string {
 	           AND booked.archived_at IS NULL
 	           AND booked.restricted_at IS NULL` + auth.AudienceWorkspaceOnly("booked") + `
 	           AND (` + discover + `)
-	           AND coalesce(booked.meeting_status, '') NOT IN ('canceled', 'no_show')
+	           AND coalesce(booked.meeting_status, '') NOT IN ('canceled', 'no_show', 'rescheduled')
 	           AND ` + occurredday.EndSQL("booked") + ` > ` + asOf + `
 	           AND (booked.created_at > a.occurred_at -- occurred_at raw: booked after the ask, an ordering of rows
 	             OR EXISTS (SELECT 1 FROM audit_log booked_move

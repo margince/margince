@@ -10,6 +10,6 @@ Invoices more than 365 days overdue move to **Long overdue** at the foot of the 
 
 In **Settings**, open the accounting source and set **Long overdue after (days)** to change that age. It changes only the Home grouping. Company totals and the open amounts stay the same. Check write-offs in your accounting system. A credit note or void invoice leaves the overdue list after the next sync.
 
-With no accounting source connected, or no linked company you may read, the card stays off Home. After a complete sync with no overdue invoices, it says **No overdue invoices**. While a first sync or a new customer link still waits for data, amounts stay hidden. If a later sync fails, the last good amounts stay with their date and a warning.
+With no accounting source connected, or no linked company you may read, the card stays off Home. After a complete sync with no overdue invoices, the card leaves Home. While a first sync or a new customer link still waits for data, amounts stay hidden. If a later sync fails, the last good amounts stay with their date and a warning.
 
 Disputed invoices and former customers stay out of collection work. Changes in access apply again on each invoice page. If a share ends, earlier pages are read again before the list continues.

@@ -38,10 +38,12 @@ func cleanLadderName(field, raw string) (string, error) {
 }
 
 type UpdatePipelineInput struct {
-	Name      *string
-	IsDefault *bool
-	Position  *int
-	IfVersion *int64
+	BillingAskedFromStageID *ids.StageID
+	BillingStageSet         bool
+	Name                    *string
+	IsDefault               *bool
+	Position                *int
+	IfVersion               *int64
 }
 
 func (s *Store) UpdatePipeline(ctx context.Context, id ids.PipelineID, in UpdatePipelineInput) (crmcontracts.Pipeline, error) {
@@ -76,6 +78,9 @@ func (s *Store) UpdatePipeline(ctx context.Context, id ids.PipelineID, in Update
 		}
 		if in.IfVersion != nil && *in.IfVersion != current.version {
 			return apperrors.ErrVersionSkew
+		}
+		if err := validateBillingStage(ctx, tx, id, in.BillingAskedFromStageID, in.BillingStageSet); err != nil {
+			return err
 		}
 		// An update naming no field changes nothing, and an audit row for it
 		// would record a transition that never happened.
@@ -326,6 +331,9 @@ func (s *Store) UpdateStage(ctx context.Context, id ids.StageID, in UpdateStageI
 		}
 		if in.IfVersion != nil && *in.IfVersion != current.version {
 			return apperrors.ErrVersionSkew
+		}
+		if err := refuseBillingStageRetype(ctx, tx, id, in.Semantic); err != nil {
+			return err
 		}
 		if err := refuseAgentSemanticChange(ctx, current.semantic, in.Semantic); err != nil {
 			return err

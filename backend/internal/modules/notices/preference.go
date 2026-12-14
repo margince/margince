@@ -57,6 +57,9 @@ const (
 	classAutomation = "automation"
 	// ClassWebsiteLead holds accepted website submissions addressed to their final owner.
 	ClassWebsiteLead = "website_lead"
+	// ClassCustomerChat holds the customer chats handed to a colleague to answer.
+	ClassCustomerChat     = "customer_chat"
+	KindChatReplyAssigned = "chat_reply_assigned"
 	// KindWebsiteLead announces one accepted website submission.
 	KindWebsiteLead = noticekeys.WebsiteLeadKind
 	classLeadSLA    = "lead_sla"
@@ -89,15 +92,9 @@ const (
 // screen reads them: the lanes that carry the most first, the housekeeping
 // last.
 var noticeClasses = []string{
-	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
+	classAutomation, classLeadSLA, ClassApprovalPending, ClassWebsiteLead, ClassCustomerChat, ClassMeetingBooking, classProjectHealth, classCapture, classCoach, classSystem,
 }
 
-// classByKind places every kind a system flow raises.
-//
-// The kinds are spelled by their producers — compose's noticesseam.go and
-// vcardstagereview.go — and a module may not import compose, so this map is
-// where the two meet. A kind missing from it is refused by ClassFor rather than
-// delivered under whatever the fallback happened to be.
 // KindMeetingInvitationAttention tells a host an invitation of theirs waits for them.
 const KindMeetingInvitationAttention = "meeting_invitation_attention"
 
@@ -110,6 +107,9 @@ const KindDealValueNetBasis = "deal_value_net_basis"
 // KindTaskTaken tells a record's owner that a colleague took an unassigned task filed under it.
 const KindTaskTaken = "task_taken"
 
+// classByKind places every kind a system flow raises. Producers in compose spell
+// the kinds, and a module may not import compose, so the two meet here. ClassFor
+// refuses a kind missing from it rather than deliver it under a fallback.
 var classByKind = map[string]string{
 	KindWebsiteLead:                ClassWebsiteLead,
 	"data_task_failed":             classSystem,
@@ -128,6 +128,7 @@ var classByKind = map[string]string{
 	KindExtension:                  classSystem,
 	KindDealValueNetBasis:          classSystem,
 	KindTaskTaken:                  classSystem,
+	KindChatReplyAssigned:          ClassCustomerChat,
 	KindTaskWork:                   classSystem,
 	KindProjectHealthAI:            classProjectHealth,
 	// The answer to a colleague's own request to be handed a record.

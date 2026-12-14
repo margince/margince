@@ -23,6 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
@@ -794,4 +795,65 @@ func TestAFutureDatedActivityIsNotOvernightMomentum(t *testing.T) {
 		return
 	}
 	t.Fatal("deal B left the queue entirely; this test can say nothing about its momentum")
+}
+
+// Home's work-next list reads the deals of the newest brief run that nobody
+// has answered, with the run's time. Its "unchanged" mark reads the advice the
+// last accepted morning email named.
+func TestTheNewestBriefRunGivesWorkNextCandidatesAndTheLastMailsDecisions(t *testing.T) {
+	t.Parallel()
+	b := setupBrief(t)
+	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.engine.MarkActed(b.repCtx, run.Items[0].ID, briefClock.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	user := ids.UUID(b.Rep1)
+	owner := integration.OwnerConn(t)
+	if _, err := owner.Exec(context.Background(), `
+		UPDATE brief_run SET mail_submitted_at = $2, mail_decisions = '{"d1":"abc"}'::jsonb WHERE id = $1`,
+		run.ID, briefClock.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	var list WorkNextList
+	var home HomeBrief
+	err = database.WithTx(b.repCtx, b.Pool, func(tx pgx.Tx) error {
+		var err error
+		if list, err = WorkNextCandidatesTx(b.repCtx, tx, user); err != nil {
+			return err
+		}
+		home, err = HomeBriefTx(b.repCtx, tx, user, briefClock.Add(24*time.Hour))
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Candidates) != len(run.Items)-1 || !list.GeneratedAt.Equal(briefClock) {
+		t.Errorf("candidates = %d made at %v, want the %d items nobody acted on, made at %v",
+			len(list.Candidates), list.GeneratedAt, len(run.Items)-1, briefClock)
+	}
+	for _, c := range list.Candidates {
+		if c.DealID == run.Items[0].DealID {
+			t.Errorf("deal %s was acted on and must not be proposed", c.DealID)
+		}
+	}
+	if home.GeneratedAt == nil || !home.GeneratedAt.Equal(briefClock) || home.Sent == nil || home.Sent.Decisions["d1"] != "abc" {
+		t.Errorf("home brief = %+v, want the run at %v and the mail's decisions", home, briefClock)
+	}
+	early, err := homeBriefAt(t, b, user, briefClock.Add(time.Hour))
+	if err != nil || early.Sent != nil {
+		t.Errorf("a mail not yet sent at that time was read: %+v, %v", early.Sent, err)
+	}
+}
+
+func homeBriefAt(t *testing.T, b *briefEnv, user ids.UUID, at time.Time) (HomeBrief, error) {
+	t.Helper()
+	var out HomeBrief
+	err := database.WithTx(b.repCtx, b.Pool, func(tx pgx.Tx) (err error) {
+		out, err = HomeBriefTx(b.repCtx, tx, user, at)
+		return err
+	})
+	return out, err
 }

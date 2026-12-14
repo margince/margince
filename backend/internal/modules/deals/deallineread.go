@@ -46,6 +46,7 @@ type dealLineRow struct {
 	BillingModel   *string
 	IntervalMonths *int
 	IntervalCount  *int
+	BillsInMonth   *int
 	ComponentKind  *string
 	Version        int64
 	CreatedAt      time.Time
@@ -81,14 +82,20 @@ func readDealCommercialHead(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (
 
 const dealLineColumns = `id, position, product_id, catalog_name, sku, description, unit, quantity::text,
 	unit_price_minor, currency, discount_pct::text, tax_rate::text, tax_category, billing_model,
-	billing_interval_months, interval_count, component_kind, version, created_at, updated_at`
+	billing_interval_months, interval_count, bills_in_month, component_kind, version, created_at, updated_at`
 
 func scanDealLine(row pgx.Row) (dealLineRow, error) {
 	var l dealLineRow
-	err := row.Scan(&l.ID, &l.Position, &l.ProductID, &l.CatalogName, &l.SKU, &l.Description, &l.Unit, &l.Quantity,
-		&l.UnitPriceMinor, &l.Currency, &l.DiscountPct, &l.TaxRate, &l.TaxCategory, &l.BillingModel,
-		&l.IntervalMonths, &l.IntervalCount, &l.ComponentKind, &l.Version, &l.CreatedAt, &l.UpdatedAt)
+	err := row.Scan(l.scanTargets()...)
 	return l, err
+}
+
+func (l *dealLineRow) scanTargets() []any {
+	return []any{
+		&l.ID, &l.Position, &l.ProductID, &l.CatalogName, &l.SKU, &l.Description, &l.Unit, &l.Quantity,
+		&l.UnitPriceMinor, &l.Currency, &l.DiscountPct, &l.TaxRate, &l.TaxCategory, &l.BillingModel,
+		&l.IntervalMonths, &l.IntervalCount, &l.BillsInMonth, &l.ComponentKind, &l.Version, &l.CreatedAt, &l.UpdatedAt,
+	}
 }
 
 func readDealLineRows(ctx context.Context, tx pgx.Tx, dealID ids.DealID) ([]dealLineRow, error) {
@@ -107,30 +114,42 @@ func readDealLineRows(ctx context.Context, tx pgx.Tx, dealID ids.DealID) ([]deal
 // so a category line reads today's rate for the default issuer. A rate the
 // sheet lacks leaves the tax unknown.
 func (s *Store) dealLineFigures(ctx context.Context, tx pgx.Tx, lines []dealLineRow) ([]DealLineInput, DealCommercialFigures, error) {
+	inputs, err := s.dealLineInputs(ctx, tx, lines)
+	if err != nil {
+		return nil, DealCommercialFigures{}, err
+	}
+	figures, err := DealCommercialTotals(inputs)
+	return inputs, figures, err
+}
+
+func (s *Store) dealLineInputs(ctx context.Context, tx pgx.Tx, lines []dealLineRow) ([]DealLineInput, error) {
+	resolved := map[string]*string{}
 	basis := s.draftTaxBasis(ctx, tx, nil)
 	inputs := make([]DealLineInput, 0, len(lines))
 	for _, line := range lines {
 		in := DealLineInput{
 			Quantity: line.Quantity, UnitPriceMinor: line.UnitPriceMinor, DiscountPct: line.DiscountPct,
 			TaxRate: line.TaxRate, BillingModel: line.BillingModel, IntervalMonths: line.IntervalMonths,
-			IntervalCount: line.IntervalCount,
+			IntervalCount: line.IntervalCount, BillsInMonth: line.BillsInMonth,
 		}
 		if line.TaxCategory != nil {
-			rate, err := sheetTaxRate(ctx, tx, basis, *line.TaxCategory)
-			var missing *TaxRateMissingError
-			switch {
-			case errors.As(err, &missing):
-				in.TaxRate = nil
-			case err != nil:
-				return nil, DealCommercialFigures{}, err
-			default:
-				in.TaxRate = &rate
+			rate, known := resolved[*line.TaxCategory]
+			if !known {
+				value, err := sheetTaxRate(ctx, tx, basis, *line.TaxCategory)
+				var missing *TaxRateMissingError
+				if err != nil && !errors.As(err, &missing) {
+					return nil, err
+				}
+				if err == nil {
+					rate = &value
+				}
+				resolved[*line.TaxCategory] = rate
 			}
+			in.TaxRate = rate
 		}
 		inputs = append(inputs, in)
 	}
-	figures, err := DealCommercialTotals(inputs)
-	return inputs, figures, err
+	return inputs, nil
 }
 
 // GetDealLines reads a deal's lines and the value they add up to.
@@ -331,6 +350,7 @@ func withLineNumbers(out crmcontracts.DealLine, line dealLineRow, figures DealLi
 		out.BillingIntervalMonths = new(crmcontracts.DealLineBillingIntervalMonths(*line.IntervalMonths))
 	}
 	out.IntervalCount = line.IntervalCount
+	out.BillsInMonth = line.BillsInMonth
 	out.UnitPriceMinor = line.UnitPriceMinor
 	out.LineNetMinor, out.CommittedNetMinor, out.ArrMinor = figures.NetMinor, figures.CommittedNetMinor, figures.ArrMinor
 	if out.DiscountPct, err = wireFloat("discount_pct", line.DiscountPct); err != nil {

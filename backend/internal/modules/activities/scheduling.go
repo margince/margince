@@ -185,7 +185,7 @@ func (s *Store) Availability(ctx context.Context, host ids.UserID, from, to time
  OR EXISTS (SELECT 1 FROM capture_import held WHERE held.activity_id=a.id AND held.user_id=$%[1]d))))
 			  AND a.occurred_at + (CASE WHEN a.booking_interval_exact THEN coalesce(a.duration_seconds, 3600) ELSE 3600 END) * interval '1 second' > $%[2]d -- meeting end: this read takes instants alone, the rows that hold a host hour
 			  AND a.occurred_at < $%[3]d -- occurred_at raw: the range's upper edge, read for instants alone
-			  AND a.meeting_status IS DISTINCT FROM 'canceled'
+			  AND coalesce(a.meeting_status, '') <> 'canceled'
  AND NOT %[6]s
 			  AND %[5]s
 			ORDER BY a.occurred_at`, hostPos, fromPos, toPos, storekit.MeetingResponsibilitySQL("a", fmt.Sprintf("$%d", hostPos)), scope, auth.MeetingSeatDeclinedSQL("a", fmt.Sprintf("$%d", hostPos)), storekit.MeetingHasCalendarRosterSQL("a")), args...)

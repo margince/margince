@@ -29,7 +29,10 @@ const VOICE_FULL_BUILD_WORDS = 4000;
 
 /** How a build ended, and the server's own words about it when it has any. */
 type BuildOutcome = Readonly<{
-  status: "succeeded" | "failed" | "deferred" | "pending";
+  status: "succeeded" | "failed" | "deferred" | "pending" | "queued";
+  /** The build row this outcome describes, to tell a result apart from the
+   * result of an earlier build while a newer one runs. */
+  buildId?: string;
   /** `status_detail` from the build row: safe operator guidance, already
    * written for a reader. Null when the server had nothing to add. */
   detail?: string | null;
@@ -45,7 +48,7 @@ function buildStatusLine(
   outcome: BuildOutcome | null,
 ): string {
   if (running) {
-    return t("settings.voice.buildRunning");
+    return t("settings.voice.buildStatus.pending");
   }
   if (outcome) {
     return buildOutcomeText(t, outcome);
@@ -67,7 +70,11 @@ function buildOutcomeText(
   if (detail) {
     return detail;
   }
-  return t(`settings.voice.buildStatus.${outcome.status}`);
+  return t(
+    outcome.status === "queued"
+      ? "settings.voice.buildStatus.deferred"
+      : `settings.voice.buildStatus.${outcome.status}`,
+  );
 }
 
 // The newest build as the profile read recorded it, for a page opened after
@@ -80,14 +87,33 @@ function recordedOutcome(
   const build = profile.latest_build;
   switch (build?.status) {
     case "queued":
+      return { status: "queued", buildId: build.id };
     case "running":
-      return { status: "pending", detail: t("settings.voice.buildRunning") };
+      return { status: "pending", buildId: build.id };
     case "failed":
     case "deferred":
-      return { status: build.status, detail: deferralDetail(t, build) };
+      return {
+        status: build.status,
+        buildId: build.id,
+        detail: deferralDetail(t, build),
+      };
     default:
       return null;
   }
+}
+
+// A newer build in flight replaces an earlier build's result. A build's own
+// outcome stands until the profile read catches up with it.
+export function shownOutcome(
+  local: BuildOutcome | null,
+  recorded: BuildOutcome | null,
+): BuildOutcome | null {
+  const inFlight =
+    recorded?.status === "queued" || recorded?.status === "pending";
+  if (recorded && inFlight && recorded.buildId !== local?.buildId) {
+    return recorded;
+  }
+  return local ?? recorded;
 }
 
 // Build creates a durable background build; poll to a terminal state. A slow or
@@ -127,7 +153,11 @@ export function useVoiceBuild(profile: VoiceProfile, onBuilt: () => void) {
           data.status === "failed" ||
           data.status === "deferred"
         ) {
-          return { status: data.status, detail: deferralDetail(t, data) };
+          return {
+            status: data.status,
+            buildId,
+            detail: deferralDetail(t, data),
+          };
         }
         await new Promise((resolve) => {
           globalThis.setTimeout(resolve, 1500);
@@ -136,7 +166,10 @@ export function useVoiceBuild(profile: VoiceProfile, onBuilt: () => void) {
       // Still queued or running after the poll budget: "pending", not
       // "deferred" (which means the AI budget snoozed it). There is no detail
       // to carry, since nothing terminal happened.
-      return { status: "pending", detail: null };
+      return { status: "pending", buildId, detail: null };
+    },
+    onMutate: () => {
+      setOutcome(null);
     },
     onSuccess: (finalOutcome) => {
       setOutcome(finalOutcome);
@@ -182,7 +215,7 @@ export function useVoiceBuild(profile: VoiceProfile, onBuilt: () => void) {
     progress: buildStatusLine(
       t,
       build.isPending,
-      outcome ?? recordedOutcome(t, profile),
+      shownOutcome(outcome, recordedOutcome(t, profile)),
     ),
   };
 }
@@ -267,8 +300,7 @@ export function BuildControls({
                 While it runs this says so in words. The button's spinner and
                 visually-hidden busy label serve a screen reader, not a reader
                 looking at the page. A control that swallows a second press
-                without saying why invites the press again. It also says the
-                wait can be left: a build outlives this page. */}
+                without saying why invites the press again. */}
             <p className="t-caption" role="status">
               {run.progress}
             </p>

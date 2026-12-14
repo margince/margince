@@ -7,8 +7,8 @@ import { formatDayMonth, formatTimeOfDay } from "../../format/format";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import {
+  homeDoneFor,
   jsonResponse,
-  pendingSummaryFor,
   render,
   stubApi,
   writes,
@@ -30,18 +30,11 @@ it("offers a change's Undo and asks for no review of it", async () => {
   const calls = stubApi({
     "GET /me": () =>
       jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
-    "GET /worklist/handled": () =>
-      jsonResponse({
-        as_of: change.occurred_at,
-        truncated: false,
-        receipts: [change],
-      }),
-    "GET /deal-corrections/pending": () =>
-      jsonResponse(pendingSummaryFor([change])),
+    "GET /home/done": () => jsonResponse(homeDoneFor([change])),
     [`GET /deals/${change.subject?.id}`]: () =>
       jsonResponse({ name: "PIM Rollout" }),
   });
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
   expect(screen.queryByText(/review/i)).toBeNull();
   expect(writes(calls)).toEqual([]);
@@ -72,26 +65,17 @@ it("keeps an accepted change's Undo", async () => {
 });
 
 it("draws no group at all when Margince changed nothing", async () => {
-  stubApi({
-    "GET /worklist/handled": () =>
-      jsonResponse({
-        as_of: "2026-09-13T08:00:00Z",
-        truncated: false,
-        receipts: [],
-      }),
-  });
-  const { container, client } = render(<DoneForYou completed={() => null} />);
-  // It draws nothing while loading too. So every empty answer, the receipts,
-  // Margince's changes, the done lane and the viewer, has to come back before
-  // "nothing" means anything.
-  await waitFor(() => {
-    const statuses = client
-      .getQueryCache()
-      .getAll()
-      .map((query) => query.state.status);
-    expect(statuses.length).toBeGreaterThanOrEqual(3);
-    expect(statuses.every((status) => status === "success")).toBe(true);
-  });
+  stubApi({ "GET /home/done": () => jsonResponse(homeDoneFor([])) });
+  const { container, client } = render(<DoneForYou />);
+  // It draws nothing while loading too, so the read has to come back first.
+  await waitFor(() =>
+    expect(
+      client
+        .getQueryCache()
+        .getAll()
+        .some((query) => query.state.status === "success"),
+    ).toBe(true),
+  );
   // An empty section would be a heading over nothing.
   expect(container.innerHTML).toBe("");
   expect(
@@ -107,18 +91,11 @@ it("dates a change from today by its hour and an older one by its day", async ()
     occurred_at: "2026-09-09T14:00:00Z",
   };
   stubApi({
-    "GET /worklist/handled": () =>
-      jsonResponse({
-        as_of: today.occurred_at,
-        truncated: false,
-        receipts: [today, older],
-      }),
-    "GET /deal-corrections/pending": () =>
-      jsonResponse(pendingSummaryFor([today, older])),
+    "GET /home/done": () => jsonResponse(homeDoneFor([today, older])),
     [`GET /deals/${today.subject?.id}`]: () =>
       jsonResponse({ name: "PIM Rollout" }),
   });
-  const { container } = render(<DoneForYou completed={() => null} />);
+  const { container } = render(<DoneForYou />);
   await screen.findByRole("list", { name: en["brief.done.dealsLabel"] });
   const zone = browserZone();
   expect(
@@ -158,18 +135,11 @@ it("keeps an undo-only applied change visible until it is reversed", async () =>
   stubApi({
     "GET /me": () =>
       jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
-    "GET /worklist/handled": () =>
-      jsonResponse({
-        as_of: change.occurred_at,
-        truncated: false,
-        receipts: [change],
-      }),
-    "GET /deal-corrections/pending": () =>
-      jsonResponse(pendingSummaryFor([change])),
+    "GET /home/done": () => jsonResponse(homeDoneFor([change])),
     [`GET /deals/${change.subject?.id}`]: () =>
       jsonResponse({ name: "PIM Rollout" }),
   });
-  render(<DoneForYou completed={() => null} />);
+  render(<DoneForYou />);
   expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
 });
 

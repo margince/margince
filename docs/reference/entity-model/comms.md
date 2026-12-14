@@ -6,7 +6,7 @@ The 1 table owned by `comms`, as the migrations build them. [Back to the entity 
 
 ## comms_outbound
 
-53 columns · primary key `(id)` · referenced by 6 foreign keys
+54 columns · primary key `(id)` · referenced by 6 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -56,6 +56,7 @@ The 1 table owned by `comms`, as the migrations build them. [Back to the entity 
 | `send_claims` | `jsonb` |  |  |
 | `sender_kind` | `text`, default `'user'::text` | yes | One of `user`, `controller`. |
 | `sent_at` | `timestamp with time zone` |  |  |
+| `sent_by_hand_activity_id` | `uuid` |  | Points at `activity.id`. |
 | `status` | `text`, default `'pending'::text` | yes | One of `pending`, `sent`, `parked`. |
 | `subject` | `text` |  |  |
 | `template_key` | `text` |  |  |
@@ -74,6 +75,7 @@ The 1 table owned by `comms`, as the migrations build them. [Back to the entity 
 | `instruction_id` | `communication_instruction` | the parent cannot be deleted while this row points at it |
 | `link_id` | `confirm_token` | deleting the parent keeps this row and clears the link |
 | `resent_from` | `comms_outbound` | deleting the parent keeps this row and clears the link |
+| `sent_by_hand_activity_id` | `activity` | deleting the parent keeps this row and clears the link |
 | `user_id` | `app_user` | the parent cannot be deleted while this row points at it |
 
 **Rules**

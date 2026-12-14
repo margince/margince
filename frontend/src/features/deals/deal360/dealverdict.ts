@@ -24,10 +24,10 @@ export function openDealVerdict(
   inputs: DealStandingInputs,
   words: Words,
 ): StandingVerdict {
+  const recorded =
+    standing === "blocked" ? undefined : recordedVerdict(inputs, words);
   const verdict =
-    standing === "blocked"
-      ? written
-      : (recordedVerdict(inputs, words) ?? written);
+    recorded ?? unfiledStep(written, standing, inputs, words) ?? written;
   if (!inputs.deal.last_activity_at) return verdict;
   return {
     ...verdict,
@@ -35,6 +35,23 @@ export function openDealVerdict(
       .filter(Boolean)
       .join(" "),
   };
+}
+
+// A missing next step on file is a gap in the record. It does not show the
+// deal slipping, so the word says what is missing and rates nothing.
+function unfiledStep(
+  written: StandingVerdict,
+  standing: string | undefined,
+  { card }: DealStandingInputs,
+  { t }: Words,
+): StandingVerdict | undefined {
+  if (
+    standing !== "drifting" ||
+    card?.verdict?.driver?.kind !== "no_next_step"
+  ) {
+    return undefined;
+  }
+  return { ...written, word: t("deal.verdict.noNextStep"), tone: "neutral" };
 }
 
 function recordedVerdict(

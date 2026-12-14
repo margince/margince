@@ -209,7 +209,7 @@ describe("a refused file says what is wrong in the reader's words", () => {
       ],
       [
         { reason: "spreadsheet" },
-        "This is an Excel workbook. Save the sheet as CSV UTF-8 and upload that.",
+        "Excel files cannot be imported. Save the sheet as CSV UTF-8 and upload it again.",
       ],
       [
         {
@@ -276,7 +276,7 @@ describe("a refused file says what is wrong in the reader's words", () => {
       formatWithLabels,
     );
     expect(body()).toBe(
-      "No column identifies each row. Map a column to “Email address” or to “Your own key (ref)”.",
+      "Map an ID column to “Email address” or “Your own key (ref)”.",
     );
   });
 
@@ -289,9 +289,7 @@ describe("a refused file says what is wrong in the reader's words", () => {
       },
       formatWithLabels,
     );
-    expect(body()).toBe(
-      "No column identifies each row. Map a column to “Your own key (ref)”.",
-    );
+    expect(body()).toBe("Map an ID column to “Your own key (ref)”.");
   });
 
   it("states the source name rule with the limit the server sent", () => {

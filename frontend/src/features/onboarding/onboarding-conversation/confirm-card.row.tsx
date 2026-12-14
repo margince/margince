@@ -179,6 +179,12 @@ export function FieldRow({
   }, []);
 
   if (!expanded) {
+    const summaryText =
+      row.value.trim() !== ""
+        ? prosePreview(row.value)
+        : row.emptyHintKey === null
+          ? null
+          : t(row.emptyHintKey);
     return (
       <li
         ref={li}
@@ -196,11 +202,9 @@ export function FieldRow({
         >
           <ChevronRight aria-hidden className="ob-triage-row-caret" />
           <span className="t-label">{row.label}</span>
-          <span className="ob-conv-field-value">
-            {row.value.trim() === ""
-              ? t(row.emptyHintKey)
-              : prosePreview(row.value)}
-          </span>
+          {summaryText !== null && (
+            <span className="ob-conv-field-value">{summaryText}</span>
+          )}
           <span className="ob-triage-row-meta">
             {row.confidence !== null && (
               <span className="ob-triage-score t-caption">

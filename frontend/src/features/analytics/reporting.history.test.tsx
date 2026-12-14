@@ -498,6 +498,7 @@ it("clears capture feedback when publication finishes before the execution refet
   const capture = await screen.findByRole("button", {
     name: englishCopy["reporting.freeze"],
   });
+  await waitFor(() => expect(capture).toBeEnabled());
   await user.click(capture);
   await waitFor(() => expect(freeze).toHaveBeenCalledOnce());
   await waitFor(() => expect(capture).toBeEnabled());

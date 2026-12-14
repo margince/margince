@@ -11,7 +11,7 @@ import {
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { KeyedName } from "../../design-system/keyedname";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { useLastSubject } from "../../design-system/presence";
 import { LoadMoreButton, QueryStates } from "../../design-system/querystates";
@@ -247,14 +247,13 @@ export function AgentClientsCard() {
         ) : undefined
       }
     >
-      <PanelBody>
-        <PanelIntro>{t("agentClients.sub")}</PanelIntro>
-        {!(list.isSuccess && clients.length > 0) && (
+      {!(list.isSuccess && clients.length > 0) && (
+        <PanelBody>
           <QueryStates query={list} pendingLabel={t("agentClients.title")}>
             <EmptyState>{t("agentClients.empty")}</EmptyState>
           </QueryStates>
-        )}
-      </PanelBody>
+        </PanelBody>
+      )}
       {clients.length > 0 && (
         <DataTable
           bleed

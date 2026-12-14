@@ -104,7 +104,7 @@ describe("the OAuth return note", () => {
     expect(screen.getByText("Microsoft 365 connected")).toBeTruthy();
     expect(
       screen.getByText(
-        "Mail is syncing. You can leave this page: the import of past email keeps running on its own.",
+        `${en["connectors.oauthMailOnly"]} ${en["connectors.oauthImportRuns"]}`,
       ),
     ).toBeTruthy();
   });

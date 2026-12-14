@@ -99,33 +99,15 @@ type RepliedRequest struct {
 }
 
 // repliedRequestsSQL selects requests the workspace has answered since.
-//
-// An answer is our attested reply in this conversation, or an answer off the
-// thread as answered.go recognises one: our attested mail to the sender with
-// the same subject, or a logged call or held meeting with their contact. All
-// are bounded at asOf, so a SCHEDULED send cannot settle a request before it
-// has left the building.
-//
-// The thread reply is bound to one correspondent, because the thread triple is
-// not enough. thread_key can be the RFC822 References root, which the SENDER
-// types: a stranger who has seen one of our Message-IDs can forge a thread onto
-// an unrelated customer's conversation. counterparty_email names who the
-// message was actually with, and counterparty_outbound_attested is the
-// provider's own filing of it as sent there; a header cannot forge either. The
-// off-thread arms walk from the request's own sender and carry the same
-// attestation, plus the workspace audience, since their text reaches the model.
-//
-// The watermark arm is what makes the pass idempotent and re-armable at once. A
-// verdict that recorded its evidence is skipped while that evidence is
-// unchanged, so an edit, a narrowing or a backdated answer brings it back. An
-// older verdict without it is skipped while its answer is still the newest. A
-// still_owed verdict from an older rule is never skipped. A never-owed invitation is not judged;
-// $4 is the own-domain list that tells a colleague's invitation.
+// An answer is our attested reply in the thread, or one off the thread as
+// answered.go recognises it. A thread reply binds to one correspondent, since a
+// sender can forge a thread key. A verdict that recorded its evidence is skipped
+// while that evidence is unchanged. $4 is the own-domain list for invitations.
 func repliedRequestsSQL(private bool) string {
-	return `((` + outstandingRequestSQL + `) OR (` + reArmedSettlementSQL + `)) AND (` + acceptedRequestSQL + ` OR NOT ` + invitationNeverOwedSQL("$1::timestamptz", "$4") + `)
+	return `((` + requestSettleableSQL + `) OR (` + reArmedSettlementSQL + `)) AND (` + acceptedRequestSQL + ` OR NOT ` + invitationNeverOwedSQL("$1::timestamptz", "$4") + `)
  AND ` + judgeableAudienceSQL("a", private) + `
  AND NOT ` + auth.ActivityRestrictedSQL("a.id") + `
- AND a.counterparty_email IS NOT NULL
+ AND (a.counterparty_email IS NOT NULL OR (a.kind IN ('call', 'meeting') AND EXISTS (` + spokenBuyerAddressesSQL("a") + `)))
  AND EXISTS (` + settlementAnswersSQL(private) + `)
  AND ` + settlementEvidenceCompleteSQL + `
  AND NOT EXISTS (SELECT 1 FROM activity_request_settlement judged
@@ -149,7 +131,8 @@ func settlementAnswersSQL(private bool) string {
      AND ` + occurredday.BegunSQL("reply", "$1") + `
      AND ` + occurredday.AnswersSQL("reply", "a") + ` AND reply.id <> a.id
  UNION ` + splitAnswersSQL(private) + `
- UNION ` + offThreadAnswersSQL("a", "$1")
+ UNION ` + offThreadAnswersSQL("a", "$1") + `
+ UNION ` + spokenAnswersSQL(private)
 }
 
 // newestAnswerSince names the newest answer to the request.
@@ -206,7 +189,7 @@ func (s *Store) RepliedRequests(ctx context.Context, asOf time.Time, limit int) 
 			return err
 		}
 		rows, err := tx.Query(ctx, storekit.SQLf(`
-			SELECT a.id, coalesce(a.counterparty_email, ''),
+			SELECT a.id, coalesce(a.counterparty_email, (`+spokenBuyerPrimaryAddressSQL("a")+`), ''),
 			       latest.id,
 			       task.id, coalesce(task.version, 0),
 			       -- The reminder is still the machine's to retitle: the pass filed

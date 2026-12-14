@@ -148,7 +148,6 @@ describe("why the reader is back at the gate", () => {
     // without this the reader is asked for a website with no sign that anything
     // of theirs is already in there.
     const state = withThread([
-      { kind: "narration", id: "0:recap:back", i18nKey: "ob.conv.recap.back" },
       {
         kind: "narration",
         id: "1:recap:company",
@@ -193,9 +192,9 @@ describe("why the reader is back at the gate", () => {
       { kind: "narration", id: "2:started", i18nKey: "ob.conv.read.started" },
       {
         kind: "narration",
-        id: "3:recap:read-reading",
-        i18nKey: "ob.conv.recap.readReading",
-        params: { host: "gradion.com", pages: "4" },
+        id: "3:pages",
+        i18nKey: "ob.conv.read.pages",
+        params: { pages: "4" },
       },
     ]);
     expect(gateNoticeFor({ ...input, state })).toBeUndefined();

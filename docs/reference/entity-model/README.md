@@ -30,9 +30,9 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 367 |
-| Columns | 4519 |
-| Foreign keys | 652 |
+| Tables | 368 |
+| Columns | 4541 |
+| Foreign keys | 654 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -42,10 +42,10 @@ Ranked by how many foreign keys point at them.
 | Record | Lives in | Columns | Foreign keys pointing at it |
 |---|---|--:|--:|
 | [`app_user`](identity.md#app_user) | [identity](identity.md) | 52 | 155 |
-| [`activity`](activities.md#activity) | [activities](activities.md) | 97 | 54 |
+| [`activity`](activities.md#activity) | [activities](activities.md) | 98 | 55 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
-| [`deal`](deals.md#deal) | [deals](deals.md) | 53 | 32 |
+| [`deal`](deals.md#deal) | [deals](deals.md) | 62 | 32 |
 | [`lead`](contacts.md#lead) | [contacts](contacts.md) | 51 | 21 |
 | [`project`](projects.md#project) | [projects](projects.md) | 24 | 14 |
 | [`legal_entity`](contacts.md#legal_entity) | [contacts](contacts.md) | 30 | 10 |
@@ -127,7 +127,7 @@ erDiagram
 | [knowledge](knowledge.md) | 3 |
 | [migration](migration.md) | 2 |
 | [notices](notices.md) | 3 |
-| [platform](platform.md) | 15 |
+| [platform](platform.md) | 16 |
 | [privacy](privacy.md) | 2 |
 | [projects](projects.md) | 3 |
 | [recordlinks](recordlinks.md) | 1 |
@@ -142,7 +142,7 @@ erDiagram
 
 | Table | Area | Columns | Referenced by |
 |---|---|--:|--:|
-| [`activity`](activities.md#activity) | activities | 97 | 54 |
+| [`activity`](activities.md#activity) | activities | 98 | 55 |
 | [`activity_audience_member`](activities.md#activity_audience_member) | activities | 5 | 0 |
 | [`activity_calendar_method_backfill`](activities.md#activity_calendar_method_backfill) | activities | 5 | 0 |
 | [`activity_commitment_admission`](activities.md#activity_commitment_admission) | activities | 13 | 0 |
@@ -199,7 +199,7 @@ erDiagram
 | [`booking_alias`](activities.md#booking_alias) | activities | 5 | 0 |
 | [`booking_page`](activities.md#booking_page) | activities | 8 | 2 |
 | [`brief_item`](compose.md#brief_item) | compose | 17 | 0 |
-| [`brief_run`](compose.md#brief_run) | compose | 13 | 1 |
+| [`brief_run`](compose.md#brief_run) | compose | 15 | 1 |
 | [`bulk_confirmation`](compose.md#bulk_confirmation) | compose | 7 | 0 |
 | [`bulk_operation`](compose.md#bulk_operation) | compose | 12 | 0 |
 | [`capture_alias_refused`](capture.md#capture_alias_refused) | capture | 2 | 0 |
@@ -240,7 +240,7 @@ erDiagram
 | [`close_date_run`](deals.md#close_date_run) | deals | 12 | 2 |
 | [`close_date_run_member`](deals.md#close_date_run_member) | deals | 5 | 0 |
 | [`commission_entry`](commissions.md#commission_entry) | commissions | 18 | 1 |
-| [`comms_outbound`](comms.md#comms_outbound) | comms | 53 | 6 |
+| [`comms_outbound`](comms.md#comms_outbound) | comms | 54 | 6 |
 | [`communication_basis`](consent.md#communication_basis) | consent | 12 | 0 |
 | [`communication_decision`](consent.md#communication_decision) | consent | 32 | 0 |
 | [`communication_instruction`](consent.md#communication_instruction) | consent | 21 | 2 |
@@ -286,14 +286,14 @@ erDiagram
 | [`data_subject_request`](consent.md#data_subject_request) | consent | 17 | 1 |
 | [`data_task_review`](platform.md#data_task_review) | platform | 6 | 0 |
 | [`data_task_run`](platform.md#data_task_run) | platform | 23 | 0 |
-| [`deal`](deals.md#deal) | deals | 53 | 32 |
+| [`deal`](deals.md#deal) | deals | 62 | 32 |
 | [`deal_acquisition_source`](deals.md#deal_acquisition_source) | deals | 12 | 1 |
 | [`deal_correction`](deals.md#deal_correction) | deals | 20 | 0 |
 | [`deal_document_hide`](activities.md#deal_document_hide) | activities | 2 | 0 |
-| [`deal_line_item`](deals.md#deal_line_item) | deals | 22 | 0 |
+| [`deal_line_item`](deals.md#deal_line_item) | deals | 23 | 0 |
 | [`deal_loss_reason`](deals.md#deal_loss_reason) | deals | 12 | 3 |
 | [`deal_loss_reason_mapping`](deals.md#deal_loss_reason_mapping) | deals | 6 | 0 |
-| [`deal_move_dismissal`](compose.md#deal_move_dismissal) | compose | 3 | 0 |
+| [`deal_move_dismissal`](compose.md#deal_move_dismissal) | compose | 5 | 0 |
 | [`deal_product`](deals.md#deal_product) | deals | 9 | 0 |
 | [`deal_risk_day`](deals.md#deal_risk_day) | deals | 7 | 1 |
 | [`deal_risk_verdict`](deals.md#deal_risk_verdict) | deals | 2 | 0 |
@@ -394,7 +394,7 @@ erDiagram
 | [`partner`](contacts.md#partner) | contacts | 21 | 0 |
 | [`partner_stage`](contacts.md#partner_stage) | contacts | 13 | 1 |
 | [`passport`](identity.md#passport) | identity | 14 | 7 |
-| [`pipeline`](deals.md#pipeline) | deals | 8 | 5 |
+| [`pipeline`](deals.md#pipeline) | deals | 9 | 5 |
 | [`preference_token`](consent.md#preference_token) | consent | 9 | 0 |
 | [`privacy_notice_case`](consent.md#privacy_notice_case) | consent | 23 | 0 |
 | [`privacy_request_proof`](consent.md#privacy_request_proof) | consent | 15 | 0 |
@@ -456,7 +456,7 @@ erDiagram
 | [`signal_thread_scan`](compose.md#signal_thread_scan) | compose | 10 | 0 |
 | [`site_read`](contacts.md#site_read) | contacts | 34 | 5 |
 | [`site_read_proposal`](contacts.md#site_read_proposal) | contacts | 3 | 0 |
-| [`stage`](deals.md#stage) | deals | 11 | 5 |
+| [`stage`](deals.md#stage) | deals | 11 | 6 |
 | [`stage_exit_criterion`](deals.md#stage_exit_criterion) | deals | 12 | 1 |
 | [`standing_line`](platform.md#standing_line) | platform | 7 | 0 |
 | [`stored_object_intent`](platform.md#stored_object_intent) | platform | 5 | 0 |
@@ -484,6 +484,7 @@ erDiagram
 | [`user_mfa`](identity.md#user_mfa) | identity | 5 | 1 |
 | [`user_record_view`](compose.md#user_record_view) | compose | 8 | 0 |
 | [`vault_secret`](platform.md#vault_secret) | platform | 3 | 0 |
+| [`vault_secret_retired`](platform.md#vault_secret_retired) | platform | 3 | 0 |
 | [`voice_build`](ai.md#voice_build) | ai | 21 | 0 |
 | [`voice_corpus_source`](ai.md#voice_corpus_source) | ai | 23 | 0 |
 | [`voice_learning_signal`](ai.md#voice_learning_signal) | ai | 15 | 0 |
@@ -502,7 +503,7 @@ erDiagram
 | [`weekly_review_learning`](compose.md#weekly_review_learning) | compose | 5 | 1 |
 | [`weekly_review_learning_citation`](compose.md#weekly_review_learning_citation) | compose | 5 | 0 |
 | [`weekly_review_outlook`](compose.md#weekly_review_outlook) | compose | 14 | 0 |
-| [`weekly_review_scorecard`](compose.md#weekly_review_scorecard) | compose | 25 | 0 |
+| [`weekly_review_scorecard`](compose.md#weekly_review_scorecard) | compose | 27 | 0 |
 | [`withdrawal_credential`](consent.md#withdrawal_credential) | consent | 12 | 0 |
 | [`workflow_run`](automation.md#workflow_run) | automation | 9 | 0 |
 | [`worklist_done`](activities.md#worklist_done) | activities | 4 | 0 |

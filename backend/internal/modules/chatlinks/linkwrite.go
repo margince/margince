@@ -328,7 +328,9 @@ func (s *Store) queueSyncChanges(ctx context.Context, tx pgx.Tx, before, after L
 			return err
 		}
 	}
-	if (before.PostDisabled || before.NeedsPostingReview()) && !after.PostDisabled && !after.NeedsPostingReview() {
+	// The flush that met a changed audience ended without a retry, so a
+	// settings write after the review is what sends the waiting posts.
+	if (before.PostDisabled || before.NeedsPostingReview() || before.audienceWaitsForReview()) && !after.PostDisabled && !after.NeedsPostingReview() {
 		if err := s.jobs.EnqueueFlushTx(ctx, tx, after.ID); err != nil {
 			return err
 		}

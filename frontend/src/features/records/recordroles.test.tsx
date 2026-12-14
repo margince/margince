@@ -207,7 +207,6 @@ it("marks which roles ship with Margince and which an admin added", async () => 
   expect(within(shipped).queryByText(en["recordRoles.custom"])).toBeNull();
   expect(within(added).getByText(en["recordRoles.custom"])).toBeTruthy();
   expect(within(added).queryByText(en["recordRoles.builtIn"])).toBeNull();
-  expect(screen.getByText(en["recordRoles.intro"])).toBeInTheDocument();
   expect(
     screen.getByRole("columnheader", { name: en["recordRoles.colActive"] }),
   ).toBeInTheDocument();

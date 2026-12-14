@@ -32,6 +32,7 @@ type message struct {
 	Root        string            `json:"replyToId"`
 	At          time.Time         `json:"createdDateTime"`
 	Edited      *time.Time        `json:"lastEditedDateTime"`
+	Subject     quietText         `json:"subject,omitzero"`
 	Deleted     *time.Time        `json:"deletedDateTime"`
 	From        struct {
 		User struct {
@@ -47,6 +48,12 @@ type message struct {
 		Text string `json:"content"`
 	} `json:"body"`
 }
+
+// quietText is read from Graph and never written back. The revision and the
+// thread digest marshal a message, and a subject must not change either.
+type quietText string
+
+func (quietText) IsZero() bool { return true }
 
 func (m message) normalized() (messaging.Message, error) {
 	author := m.From.User.ID

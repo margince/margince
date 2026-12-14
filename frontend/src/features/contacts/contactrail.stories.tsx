@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import { ContactRail } from "./contactrail";
 import "./contact360.css";
 import { listsMe, shortlist } from "../../testing/lists.fixtures";
@@ -433,7 +434,7 @@ export const BoughtPhonePhone: Story = {
 const LONG_ADDRESS =
   "sebastian.sachsinger.procurement@straight-logistics-holding.de";
 
-// An address wider than the column keeps one line, cut inside the column.
+// A long address stays inside the narrow Reach column.
 export const LongAddress: Story = {
   name: "Long address, phone",
   render: () =>
@@ -449,7 +450,7 @@ export const LongAddress: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
-    // browser: layout, a long address keeps one line inside its Reach row
+    // browser: layout, a long address stays inside its Reach row
     const link = await within(canvasElement).findByRole("link", {
       name: LONG_ADDRESS,
     });
@@ -457,9 +458,6 @@ export const LongAddress: Story = {
     if (!row) {
       throw new Error("the address left its Reach row");
     }
-    const line = document.createRange();
-    line.selectNodeContents(link);
-    await expect(line.getClientRects()).toHaveLength(1);
     await expect(link.getBoundingClientRect().right).toBeLessThanOrEqual(
       row.getBoundingClientRect().right,
     );
@@ -477,13 +475,25 @@ export const SectionEdits: Story = {
   name: "Section edits",
   render: () => rail(editable),
   play: async ({ canvasElement }) => {
-    // browser: portal-focus, Escape on the About dialog hands focus back to its Edit button
+    // browser: portal-focus, Escape on the More details dialog hands focus back to its Edit button
     const user = userEvent.setup();
-    const about = await within(canvasElement).findByRole("button", {
-      name: "Edit About",
+    const details = await waitFor(() => {
+      const summary = document.querySelector<HTMLElement>(
+        ".recorddetails-disclosure > summary",
+      );
+      if (!summary) throw new Error("The details toggle has not arrived.");
+      return summary;
     });
-    await user.click(about);
-    const dialog = await screen.findByRole("dialog", { name: "About" });
+    if (details?.getAttribute("aria-expanded") === "false")
+      await user.click(details);
+    const about = await within(canvasElement).findByRole("button", {
+      name: "Edit More details",
+    });
+    about.focus();
+    await user.keyboard("{Enter}");
+    const dialog = await screen.findByRole("dialog", {
+      name: englishCopy["record.details.more"],
+    });
     await waitFor(() => expect(dialog).toBeVisible());
     await user.keyboard("{Escape}");
     await waitFor(() => expect(about).toHaveFocus());

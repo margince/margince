@@ -26,6 +26,7 @@ import {
   useT,
 } from "../../../i18n";
 import { closeDayOf } from "../../../lib/closeday";
+import { dealAmountWithheld } from "../../../lib/dealamount";
 import {
   lostReasonWords,
   useLossReasons,
@@ -115,11 +116,7 @@ export function DealHeadValue({
   deal: Pick<Deal, "amount_minor" | "currency" | "masked_fields">;
 }>): ReactNode {
   const { locale } = useLocale();
-  if (
-    deal.masked_fields?.includes("amount_minor") ||
-    deal.amount_minor == null ||
-    !deal.currency
-  ) {
+  if (dealAmountWithheld(deal) || deal.amount_minor == null || !deal.currency) {
     return null;
   }
   return (
@@ -154,18 +151,17 @@ export function DealRecordRows({
   return (
     <>
       <FieldRow label={t("deals.stage")}>{stage?.name ?? "—"}</FieldRow>
-      {deal.fx_rate_to_base &&
-        !deal.masked_fields?.includes("amount_minor") && (
-          <FieldRow label={t("deal.standing.baseValue")}>
-            <FxLine
-              amountMinor={deal.amount_minor ?? null}
-              baseCurrency={baseCurrency}
-              fxRateToBase={deal.fx_rate_to_base}
-              fxRateDate={deal.fx_rate_date ?? null}
-              locale={locale}
-            />
-          </FieldRow>
-        )}
+      {deal.fx_rate_to_base && !dealAmountWithheld(deal) && (
+        <FieldRow label={t("deal.standing.baseValue")}>
+          <FxLine
+            amountMinor={deal.amount_minor ?? null}
+            baseCurrency={baseCurrency}
+            fxRateToBase={deal.fx_rate_to_base}
+            fxRateDate={deal.fx_rate_date ?? null}
+            locale={locale}
+          />
+        </FieldRow>
+      )}
       <ClosingRow deal={deal} />
       <FieldRow label={t("trust.addedBy")}>
         <AddedBy record={deal} />

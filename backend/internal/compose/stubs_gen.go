@@ -159,6 +159,10 @@ func (stubs) GetReplyRecipient(w nethttp.ResponseWriter, r *nethttp.Request, id 
 	httperr.NotImplemented(w, r, "GetReplyRecipient")
 }
 
+func (stubs) RetryHandSentDelivery(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "RetryHandSentDelivery")
+}
+
 func (stubs) SendEmail(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.SendEmailParams) {
 	httperr.NotImplemented(w, r, "SendEmail")
 }
@@ -2451,6 +2455,10 @@ func (stubs) GetDealViability(w nethttp.ResponseWriter, r *nethttp.Request, id c
 	httperr.NotImplemented(w, r, "GetDealViability")
 }
 
+func (stubs) PreviewWinBilling(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.PreviewWinBillingParams) {
+	httperr.NotImplemented(w, r, "PreviewWinBilling")
+}
+
 func (stubs) GetDealWinEvidence(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "GetDealWinEvidence")
 }
@@ -2707,6 +2715,10 @@ func (stubs) GetForecastMovement(w nethttp.ResponseWriter, r *nethttp.Request, p
 	httperr.NotImplemented(w, r, "GetForecastMovement")
 }
 
+func (stubs) GetRevenueByMonth(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetRevenueByMonthParams) {
+	httperr.NotImplemented(w, r, "GetRevenueByMonth")
+}
+
 func (stubs) OpenForecastShare(w nethttp.ResponseWriter, r *nethttp.Request, token string) {
 	httperr.NotImplemented(w, r, "OpenForecastShare")
 }
@@ -2749,6 +2761,26 @@ func (stubs) ProposeFxRateRefresh(w nethttp.ResponseWriter, r *nethttp.Request) 
 
 func (stubs) RemoveFxRate(w nethttp.ResponseWriter, r *nethttp.Request, from string) {
 	httperr.NotImplemented(w, r, "RemoveFxRate")
+}
+
+func (stubs) RecordCallOutcome(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.RecordCallOutcomeParams) {
+	httperr.NotImplemented(w, r, "RecordCallOutcome")
+}
+
+func (stubs) UndoCallOutcome(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.UndoCallOutcomeParams) {
+	httperr.NotImplemented(w, r, "UndoCallOutcome")
+}
+
+func (stubs) GetHomeDeals(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "GetHomeDeals")
+}
+
+func (stubs) GetHomeDealRows(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetHomeDealRowsParams) {
+	httperr.NotImplemented(w, r, "GetHomeDealRows")
+}
+
+func (stubs) GetHomeDone(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "GetHomeDone")
 }
 
 func (stubs) ListImportRuns(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListImportRunsParams) {

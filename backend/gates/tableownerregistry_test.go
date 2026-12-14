@@ -76,12 +76,14 @@ var tableOwners = map[string]string{
 	// One reader's frozen walk through their worklist. Owned by the compose
 	// package that writes it, the way compose/weekly owns team_weekly_review.
 	"worklist_snapshot": "internal/compose/worklistsnap",
-	// One reader's cached Home answers, the fence that ends them and the
-	// reader's last write, owned by the compose package that serves them.
-	"home_read_cache":         "internal/compose/homecache",
-	"home_read_fence":         "internal/compose/homecache",
-	"home_read_forgotten":     "internal/compose/homecache",
-	"home_read_fence_pending": "internal/compose/homecache",
+	// Home no longer keeps answers and nothing in this binary uses these four
+	// tables. They stay for the previous binary during a rolling deploy
+	// (docs/how-to/apply-migrations.md), and their fence triggers still run.
+	// A later release drops the tables, the triggers and these entries.
+	"home_read_cache":         "internal/compose",
+	"home_read_fence":         "internal/compose",
+	"home_read_forgotten":     "internal/compose",
+	"home_read_fence_pending": "internal/compose",
 	"relationship":            "internal/modules/contacts",
 	"partner":                 "internal/modules/contacts",
 	"lead":                    "internal/modules/contacts",
@@ -607,6 +609,9 @@ var tableOwners = map[string]string{
 	// workspace_id — a deployment credential belongs to the installation, not a
 	// tenant.
 	"vault_secret": keyVaultStoreDir,
+	// The refs waiting for the vault to confirm their delete, queued in the
+	// transaction that stops naming each one. Same package, same posture.
+	"vault_secret_retired": keyVaultStoreDir,
 
 	// River's own queue table. Owned by the package that runs the fleet, which
 	// is the only one that writes it directly: the client library writes the

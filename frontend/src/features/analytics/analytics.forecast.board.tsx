@@ -24,6 +24,7 @@ import { ForecastReview } from "./analytics.forecast.review";
 import type { ForecastPeriod } from "./forecast.queries";
 import { CallEditorProvider } from "./inputcheck.call";
 import { ReportingForecastGraphs } from "./reporting.forecast";
+import { RevenueByMonth } from "./revenuebymonth";
 
 type Readings = components["schemas"]["ForecastReadings"];
 
@@ -91,6 +92,7 @@ export function ForecastBoard({
         period={period}
         locale={locale}
       />
+      <RevenueByMonth scope={scope} />
       <div className="analytics-review-work">
         <ForecastDeals scope={scope} period={period} />
         <div className="analytics-review-stack">

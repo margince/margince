@@ -377,7 +377,11 @@ export function HomeRepairControls({
           )}
         </>
       )}
-      {activate.isSuccess && <p>{t("homeRepair.started")}</p>}
+      {activate.isSuccess && (
+        <span className="sr-only" role="status">
+          {t("homeRepair.started")}
+        </span>
+      )}
     </>
   );
 }

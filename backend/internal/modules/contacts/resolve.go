@@ -25,21 +25,23 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// ResolveKind is the record type a candidate is asking about. Contact and
-// company are the two the ladder answers; a lead is deliberately not one
-// of them, because no lead-matching tier exists and inventing one here would be
-// a second matching implementation — the thing this file exists not to be.
+// ResolveKind is the record type a candidate is asking about, or a ref names.
+// A candidate asks about a contact or a company. No lead-matching tier exists,
+// so a lead is never asked about. A contact candidate names the live lead that
+// holds one of its addresses, the question a contact write asks too.
 type ResolveKind string
 
-// The two kinds this read answers.
+// The kinds this read answers.
 const (
 	ResolveContact ResolveKind = "contact"
 	ResolveCompany ResolveKind = "company"
+	ResolveLead    ResolveKind = "lead"
 )
 
 // ResolveCandidate is one thing a caller is holding and cannot name yet.
@@ -204,8 +206,14 @@ func resolveContact(ctx context.Context, tx pgx.Tx, c ResolveCandidate, consumer
 	if err != nil {
 		return ResolveOutcome{}, err
 	}
+	// The leads stay out of whether the fuzzy tier runs. A lead the caller
+	// cannot read would otherwise hide a contact match they can.
+	leads, err := leadHoldersOf(ctx, tx, c.Emails)
+	if err != nil {
+		return ResolveOutcome{}, err
+	}
 	if len(keyed) > 0 {
-		return ResolveOutcome{Refs: keyed}, nil
+		return ResolveOutcome{Refs: append(keyed, leads...)}, nil
 	}
 	match, err := DedupeContact(ctx, tx, ContactCandidate{
 		FullName:     c.Name,
@@ -216,7 +224,9 @@ func resolveContact(ctx context.Context, tx pgx.Tx, c ResolveCandidate, consumer
 	if err != nil {
 		return ResolveOutcome{}, err
 	}
-	return contactOutcome(match), nil
+	outcome := contactOutcome(match)
+	outcome.Refs = append(outcome.Refs, leads...)
+	return outcome, nil
 }
 
 // exactContactOwners is every DISTINCT contact the candidate's keys name, in
@@ -256,6 +266,21 @@ func exactContactOwners(ctx context.Context, tx pgx.Tx, c ResolveCandidate) ([]R
 			return nil, err
 		}
 		keep(hits, lanePhone, false)
+	}
+	return out, nil
+}
+
+// leadHoldersOf answers the live leads holding one of these addresses. A contact
+// create refuses such an address. A check that left the lead out would answer
+// "free" for a create that is then refused.
+func leadHoldersOf(ctx context.Context, tx pgx.Tx, emails []string) ([]ResolveRef, error) {
+	holders, err := storekit.IdentityHoldersOf(ctx, tx, storekit.IdentityKeys{Emails: emails})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ResolveRef, 0, len(holders.Leads))
+	for _, lead := range holders.Leads {
+		out = append(out, ResolveRef{Kind: ResolveLead, ID: lead.UUID, Exact: true, Confidence: 1, MatchedOn: LaneEmail})
 	}
 	return out, nil
 }

@@ -155,8 +155,7 @@ type Service struct {
 	// not ask for it, on a per-request copy. A pinned decay row still reads it,
 	// except in a Done check.
 	omitDecay bool
-	// homeShape answers only what Home draws (cut).
-	homeShape bool
+	homeParts // what only a Home read sets (homedealsparts.go)
 	// pinned is this request's reader's own pins, resolved once by readingPins
 	// onto a copy of the service. Nil on the shared service.
 	pinned map[RowRef]bool
@@ -221,7 +220,8 @@ type Service struct {
 	// domainQuestions is the reader's own undecided domains. Optional in the
 	// ordinary way: nil is a feed that does not read the triage ledger at all,
 	// which the queue reports as an absent source rather than an empty one.
-	domainQuestions DomainQuestions
+	domainQuestions      DomainQuestions
+	recipientSuggestions RecipientSuggestions
 	// teammates answers whether a team-scoped reader may open a named contact's
 	// queue. Unlike the lanes above it, nil does NOT mean "absent lane": it
 	// means the question has no answer, and resolveOwner refuses rather than

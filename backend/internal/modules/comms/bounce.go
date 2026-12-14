@@ -26,6 +26,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
+// addressedSQL counts the distinct addresses a comms_outbound row went to.
+const addressedSQL = `(SELECT count(DISTINCT lower(named.addr)) FROM jsonb_array_elements_text(
+	recipients || coalesce(cc, '[]'::jsonb) || coalesce(bcc, '[]'::jsonb)) AS named(addr))`
+
 // bounceReasonCap bounds the stored reason. The text comes from the delivery
 // report — external input — and is shown to operators, so it is kept short
 // enough to read and too short to smuggle a transcript in.
@@ -59,8 +63,11 @@ const bounceReasonCap = 500
 //     than guessable,
 //   - the address the report says failed is one the message actually went to.
 //
-// A forged report failing any of the three records nothing, which reduces
-// the forgery surface to a genuine recipient lying about their own mail.
+// A forged report failing any of the three records nothing. The three do not
+// say who wrote the report, and every recipient of a message can read its
+// message-id and the other addresses. So an address is stopped only when the
+// message went to that one address, or the report's author was proven
+// (stopIfHard). A report that clears the three but not that marks the row only.
 func (s *Store) RecordBounce(ctx context.Context, report connector.BounceReport) (bool, error) {
 	actor, err := storekit.Actor(ctx)
 	if err != nil {
@@ -115,6 +122,7 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var id ids.UUID
 		var activityID ids.ActivityID
+		var addressed int
 		err := tx.QueryRow(ctx, `
 			UPDATE comms_outbound
 			   SET bounced_at = $2, bounce_kind = $3, bounce_reason = nullif($4, ''),
@@ -125,9 +133,9 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 				SELECT 1 FROM jsonb_array_elements_text(
 					recipients || coalesce(cc, '[]'::jsonb) || coalesce(bcc, '[]'::jsonb)
 				) AS went(addr) WHERE lower(went.addr) = lower($6))
-			RETURNING id, activity_id`,
+			RETURNING id, activity_id, `+addressedSQL,
 			report.MessageID, s.now().UTC(), string(report.Kind), reason,
-			mailbox.id, report.Recipient).Scan(&id, &activityID)
+			mailbox.id, report.Recipient).Scan(&id, &activityID, &addressed)
 		if errors.Is(err, pgx.ErrNoRows) {
 			// Nothing to mark. Usually a report about mail this installation
 			// never sent, or a redelivery of one already marked.
@@ -149,19 +157,7 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 			return fmt.Errorf("comms: recording the bounce: %w", err)
 		}
 		marked = true
-
-		// action "update": the ledger's verb list is closed, and a bounce IS an
-		// update to the delivery's record — the evidence carries what changed.
-		auditID, err := storekit.AuditEvent(ctx, tx, "update", "activity", activityID.UUID,
-			map[string]any{"bounce": map[string]any{"message_id": report.MessageID, "kind": string(report.Kind), "reason": reason}})
-		if err != nil {
-			return err
-		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventCommsDeliveryBounced{
-			MessageId: report.MessageID,
-			Kind:      crmcontracts.PublicEventCommsDeliveryBouncedKind(report.Kind),
-			Reason:    reasonPtr(reason),
-		}); err != nil {
+		if err := auditBounceTx(ctx, tx, activityID, report.MessageID, report.Kind, reason); err != nil {
 			return err
 		}
 		// ONLY A HARD BOUNCE stops the address. A soft one is a full mailbox or
@@ -175,9 +171,28 @@ func (s *Store) markBounce(ctx context.Context, report connector.BounceReport, m
 		// address dead on the record and live to the send path, which is exactly
 		// the state this exists to end. The provider redelivers reports, so
 		// failing costs a retry.
-		return s.stopIfHard(ctx, tx, report, id)
+		return s.stopIfHard(ctx, tx, report, id, addressed)
 	})
 	return marked, err
+}
+
+// auditBounceTx writes the audit row and the bounced event of one marked
+// delivery, on the transaction that marked it. Mail and chat bounces both call it.
+func auditBounceTx(
+	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, messageID string, kind connector.BounceKind, reason string,
+) error {
+	// The ledger's verb list is closed, and a bounce is an update to the
+	// delivery's record. The evidence carries what changed.
+	auditID, err := storekit.AuditEvent(ctx, tx, "update", "activity", activityID.UUID,
+		map[string]any{"bounce": map[string]any{"message_id": messageID, "kind": string(kind), "reason": reason}})
+	if err != nil {
+		return err
+	}
+	return storekit.EmitEvent(ctx, tx, auditID, activityID.UUID, crmcontracts.PublicEventCommsDeliveryBounced{
+		MessageId: messageID,
+		Kind:      crmcontracts.PublicEventCommsDeliveryBouncedKind(kind),
+		Reason:    reasonPtr(reason),
+	})
 }
 
 // stopVerifiedHard stops an address whose report named a message this
@@ -195,15 +210,16 @@ func (s *Store) stopVerifiedHard(
 		return nil
 	}
 	var deliveryID ids.UUID
+	var addressed int
 	err := tx.QueryRow(ctx, `
-		SELECT id FROM comms_outbound
+		SELECT id, `+addressedSQL+` FROM comms_outbound
 		 WHERE message_id = $1 AND status IN ('pending', 'sent')
 		   AND `+mailbox.owns("$2")+`
 		   AND EXISTS (
 			SELECT 1 FROM jsonb_array_elements_text(
 				recipients || coalesce(cc, '[]'::jsonb) || coalesce(bcc, '[]'::jsonb)
 			) AS went(addr) WHERE lower(went.addr) = lower($3))
-		 LIMIT 1`, report.MessageID, mailbox.id, report.Recipient).Scan(&deliveryID)
+		 LIMIT 1`, report.MessageID, mailbox.id, report.Recipient).Scan(&deliveryID, &addressed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The report names no message this installation sent to this address.
 		// Nothing is stopped, which is the same silence an unverifiable report
@@ -213,7 +229,7 @@ func (s *Store) stopVerifiedHard(
 	if err != nil {
 		return fmt.Errorf("comms: verifying the bounce that named no markable row: %w", err)
 	}
-	return s.stopIfHard(ctx, tx, report, deliveryID)
+	return s.stopIfHard(ctx, tx, report, deliveryID, addressed)
 }
 
 // stopIfHard tells the observer that this address is permanently gone.
@@ -230,10 +246,20 @@ func (s *Store) stopVerifiedHard(
 //
 // Both callers hand it a real delivery id: the marked arm the row it just
 // marked, the unmarked arm the row stopVerifiedHard found and verified.
+//
+// A stop binds every seat and the controller's own mail, so the report must be
+// one no other recipient could have written. addressed is how many distinct
+// addresses the message went to. With one, the message-id has been read by no
+// address but the one the report condemns. With more, any recipient can read the
+// id and name another, so only a report whose author the receiving server proved
+// (AuthorProven) stops an address. Any other still marks the row.
 func (s *Store) stopIfHard(
-	ctx context.Context, tx pgx.Tx, report connector.BounceReport, deliveryID ids.UUID,
+	ctx context.Context, tx pgx.Tx, report connector.BounceReport, deliveryID ids.UUID, addressed int,
 ) error {
 	if s.bounce == nil || report.Kind != connector.BounceHard {
+		return nil
+	}
+	if addressed != 1 && !report.AuthorProven {
 		return nil
 	}
 	return s.bounce.HardBounceTx(ctx, tx, HardBounceFact{

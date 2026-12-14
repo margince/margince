@@ -3,6 +3,7 @@
 
 import type { components } from "../api/schema";
 import type { MessageKey } from "../i18n/en";
+import { MESSENGER_NAME, messengerOf } from "../lib/callmessengers";
 import { labelFor } from "../lib/labelfor";
 
 type Provider = components["schemas"]["CaptureConnection"]["provider"];
@@ -45,10 +46,14 @@ export function providerNameKey(provider: Provider): MessageKey {
   return labelFor(PROVIDER_NAME, provider);
 }
 
-// An id this build cannot name comes back as sent: a newer server's provider is
-// still one the reader can quote.
+// A chat network reads by its own name ("zalo_oa" is Zalo). An id this build
+// cannot name comes back as sent: a newer server's provider is still quotable.
 export function providerName(id: string, t: (key: MessageKey) => string) {
-  return isCaptureProvider(id) ? t(labelFor(PROVIDER_NAME, id)) : id;
+  if (isCaptureProvider(id)) {
+    return t(labelFor(PROVIDER_NAME, id));
+  }
+  const messenger = messengerOf(id);
+  return messenger ? MESSENGER_NAME[messenger] : id;
 }
 
 /** The two vendors whose mail and calendar are separate connections of one account. */

@@ -12,10 +12,16 @@
 # finishes inside the default budget with the margin below to spare, its entry
 # must be REMOVED so the budget re-arms. An entry marked `covered` had its
 # ceiling set under coverage, so only a run with a coverage tail calls it stale.
+# A ceiling is set from several runs, and so is a stale verdict: one fast run
+# cannot speak for a package whose runs spread wider than the margin.
 # A waived package missing from the log fails too, because a renamed package
 # would otherwise keep a ceiling nobody checks.
 #
 # Usage: check-test-budget.sh <go-test-log>...
+#
+# TEST_BUDGET_EARLIER names a folder of earlier runs' logs, read only to judge a
+# stale entry. Exit status 3 means a waived package came in fast and the gate
+# needs that folder to judge it; scripts/ci-test-budget.sh fetches it.
 set -euo pipefail
 
 if [[ "$#" -eq 0 ]]; then
@@ -33,8 +39,22 @@ WAIVERS="${TEST_BUDGET_WAIVERS:-$(dirname "$0")/test-budget-waivers.txt}"
 # the next, and neither state is green. The spread of one package on one
 # runner, not the ceilings' 1.2x headroom, sets how big the margin must be.
 REMOVAL_MARGIN="${TEST_BUDGET_REMOVAL_MARGIN:-2.5}"
+# How many runs, this one included, must each clear the margin: as many as a
+# ceiling is set from, named in the waiver file's header.
+STALE_RUNS="${TEST_BUDGET_STALE_RUNS:-4}"
+EARLIER="${TEST_BUDGET_EARLIER:-}"
 
-awk -v budget="$BUDGET" -v waivers="$WAIVERS" -v margin="$REMOVAL_MARGIN" '
+earlier_logs=()
+if [[ -n "$EARLIER" && -d "$EARLIER" ]]; then
+  while IFS= read -r -d '' f; do earlier_logs+=("$f"); done < <(find "$EARLIER" -type f -name '*.log' -print0)
+fi
+
+awk -v budget="$BUDGET" -v waivers="$WAIVERS" -v margin="$REMOVAL_MARGIN" \
+  -v needruns="$STALE_RUNS" -v earlier="$EARLIER" -v nearlier="${#earlier_logs[@]}" '
+function measure(key, secs) {
+  runs[key]++
+  if (secs > slowest[key]) slowest[key] = secs
+}
 BEGIN {
   while ((getline line < waivers) > 0) {
     if (line ~ /^[[:space:]]*#/ || line ~ /^[[:space:]]*$/) continue
@@ -43,6 +63,17 @@ BEGIN {
     if (a[3] == "covered") covered[a[2]] = 1
   }
   close(waivers)
+  for (i = 1; i <= nearlier; i++) isEarlier[ARGV[ARGC - i]] = 1
+}
+# An earlier run counts only toward a stale verdict: its time is never held to
+# a ceiling, and a package it ran is not one this run must have run.
+FILENAME in isEarlier {
+  if ($1 == "ok" && $3 ~ /^[0-9.]+s$/) {
+    secs = substr($3, 1, length($3) - 1) + 0
+    measure("any" SUBSEP $2, secs)
+    if ($4 == "coverage:") measure("cov" SUBSEP $2, secs)
+  }
+  next
 }
 # `ok  <pkg>  12.345s` with an optional coverage tail. A `(cached)` line carries
 # no time: the package ran, but this log did not measure it.
@@ -63,9 +94,21 @@ END {
         printf "FAIL: %s took %.1fs (its ceiling is %ds) — make it faster, never raise the ceiling\n", pkg, secs, waived[pkg]
         fail = 1
       } else if (!(pkg in covered) || (pkg in tookCovered)) {
+        key = ((pkg in covered) ? "cov" : "any") SUBSEP pkg
         stale = (pkg in covered) ? tookCovered[pkg] : secs
+        if (slowest[key] > stale) stale = slowest[key]
         if (stale * margin > budget) continue
-        printf "FAIL: %s is down to %.1fs (<= %ds with %.1fx to spare) — remove its stale entry from %s so the budget re-arms\n", pkg, stale, budget, margin, waivers
+        measured = runs[key] + 1
+        if (measured < needruns) {
+          if (earlier == "") {
+            printf "NOTE: %s is down to %.1fs; earlier runs decide whether its entry is stale (TEST_BUDGET_EARLIER)\n", pkg, stale
+            needEarlier = 1
+          } else {
+            printf "NOTE: %s is down to %.1fs in %d of the %d runs a stale verdict needs; its entry stays for now\n", pkg, stale, measured, needruns
+          }
+          continue
+        }
+        printf "FAIL: %s is down to %.1fs over %d runs (<= %ds with %.1fx to spare) — remove its stale entry from %s so the budget re-arms\n", pkg, stale, measured, budget, margin, waivers
         fail = 1
       }
     } else if (secs > budget) {
@@ -88,7 +131,8 @@ END {
     printf "FAIL: test-budget — the %ds per-package budget (ratcheted via %s)\n", budget, waivers
     exit 1
   }
+  if (needEarlier) exit 3
   n = 0; for (pkg in waived) n++
   printf "OK: test-budget — %d packages, none past %ds (waivers: %d)\n", timed, budget, n
 }
-' "$@"
+' "$@" ${earlier_logs[@]+"${earlier_logs[@]}"}

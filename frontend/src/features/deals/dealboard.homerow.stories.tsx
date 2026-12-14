@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { HomeDealRow } from "../../lib/homedeals";
+import { dealRow } from "../../testing/home.fixtures";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
+import { BoardHomeRow } from "./dealboard.homerow";
+
+// A pipeline card's line from Home: the state, Home's sentence, where it came
+// from, the labelled due time and the main action. A deal Home leaves alone
+// carries its state and sentence only.
+
+const meta: Meta = {
+  title: "Records/Deals/Pipeline card recommendation",
+  parameters: { layout: "padded" },
+  // The action reads the session for the seat's grants.
+  beforeEach: () => {
+    installFetchStub({ "GET /me": meRoute({ activity: ["read", "create"] }) });
+  },
+  decorators: [
+    (Story) => (
+      <StoryProviders>
+        <div style={{ maxInlineSize: 280 }}>
+          <Story />
+        </div>
+      </StoryProviders>
+    ),
+  ],
+};
+export default meta;
+type Story = StoryObj;
+
+const permitted = {
+  permitted: true,
+  verdict: "allowed",
+  consent_recorded: true,
+} as const;
+
+const askedForACall: HomeDealRow = dealRow("d1", "act_now", {
+  name: "Fleet retrofit",
+  sentence: {
+    text: "Mira Keller asked for a call before 11:00.",
+    made_by: "rule",
+    made_at: "2026-12-11T06:00:00Z",
+  },
+  source: {
+    kind: "request",
+    party: { id: "c1", name: "Mira Keller" },
+    at: "2026-12-11T06:40:00Z",
+  },
+  due: { at: "2026-12-11T10:00:00Z", has_time: true, owner: "buyer" },
+  action: { kind: "call", label: { verb: "call", object: "Mira Keller" } },
+  contact: {
+    id: "c1",
+    name: "Mira Keller",
+    has_phone: true,
+    has_email: true,
+    call: permitted,
+    email: permitted,
+    missing: [],
+  },
+});
+
+const waiting: HomeDealRow = dealRow("d2", "waiting", {
+  name: "Harbour crane",
+  sentence: {
+    text: "The buyer asked to wait until the January budget round.",
+    made_by: "rule",
+    made_at: "2026-12-11T06:00:00Z",
+  },
+  due: { at: "2027-01-12T09:00:00Z", has_time: false, owner: "buyer" },
+});
+
+export const ActNowWithCall: Story = {
+  render: () => <BoardHomeRow row={askedForACall} />,
+};
+
+export const WaitingWithoutAction: Story = {
+  render: () => <BoardHomeRow row={waiting} />,
+};
+
+export const ActNowWithCallDark: Story = {
+  ...ActNowWithCall,
+  globals: { theme: "dark" },
+};

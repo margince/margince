@@ -59,7 +59,7 @@ export function HeaderCell<Row>({
         {column.verbs === "menu" ? (
           <span className="sr-only">{column.header}</span>
         ) : (
-          column.header
+          <span className="lt-head-label">{column.header}</span>
         )}
         {grip}
       </th>
@@ -90,7 +90,7 @@ export function HeaderCell<Row>({
         aria-label={t("table.sortBy", { column: column.header })}
         onClick={() => sort.onChange(next)}
       >
-        {column.header}
+        <span className="lt-head-label">{column.header}</span>
         <ChevronDown
           size={12}
           strokeWidth={2}

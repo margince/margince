@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/compose/suggestionlanes backend/internal/compose/magic/completed.go backend/internal/compose/completedchanges/reader.go backend/internal/platform/database/readadmission.go backend/internal/platform/database/db.go backend/internal/compose/dealstatus backend/internal/platform/database/storekit/leadengagement.go backend/internal/compose/leadworktasks.go backend/internal/compose/attention backend/internal/compose/dayrule backend/internal/compose/attentionseam.go backend/internal/compose/attentionsnapshotseam.go backend/internal/compose/worklistmetrics.go backend/internal/platform/database/statementmeter.go backend/internal/platform/database/planreuse.go backend/internal/modules/activities/waitingsql.go backend/internal/modules/activities/replysettled.go backend/internal/modules/activities/followupsetting.go backend/internal/platform/settings/memo.go backend/internal/platform/database/txmemo.go backend/internal/platform/database/savepoint.go backend/internal/platform/database/degradableread.go backend/internal/compose/integration/worklistcost_integration_test.go backend/internal/platform/testdb/roundtrips.go backend/internal/modules/consent/noticecase.go backend/internal/compose/commitmentdispatch.go backend/internal/compose/commitmentsettle.go backend/internal/compose/weekly backend/internal/compose/weeklyjobs.go backend/internal/modules/deals/closedate.go backend/internal/modules/deals/changeacceptance.go frontend/src/features/brief/brief.queue.tsx backend/internal/compose/slipping.go backend/internal/compose/attentionriskseam.go backend/internal/modules/deals/deal_read.go backend/internal/modules/deals/atrisklist.go -->
+<!-- describes: backend/internal/compose/homeoutcome backend/internal/compose/calloutcome backend/internal/compose/suggestionlanes backend/internal/compose/magic/completed.go backend/internal/compose/completedchanges/reader.go backend/internal/platform/database/readadmission.go backend/internal/platform/database/db.go backend/internal/compose/dealstatus backend/internal/platform/database/storekit/leadengagement.go backend/internal/compose/leadworktasks.go backend/internal/compose/attention backend/internal/compose/dayrule backend/internal/compose/attentionseam.go backend/internal/compose/attentionsnapshotseam.go backend/internal/compose/worklistmetrics.go backend/internal/platform/database/statementmeter.go backend/internal/platform/database/planreuse.go backend/internal/modules/activities/waitingsql.go backend/internal/modules/activities/replysettled.go backend/internal/modules/activities/followupsetting.go backend/internal/platform/settings/memo.go backend/internal/platform/database/txmemo.go backend/internal/platform/database/savepoint.go backend/internal/platform/database/degradableread.go backend/internal/compose/integration/worklistcost_integration_test.go backend/internal/platform/testdb/roundtrips.go backend/internal/modules/consent/noticecase.go backend/internal/compose/commitmentdispatch.go backend/internal/compose/commitmentsettle.go backend/internal/compose/weekly backend/internal/compose/weeklyjobs.go backend/internal/modules/deals/closedate.go backend/internal/modules/deals/changeacceptance.go frontend/src/features/brief/brief.queue.tsx backend/internal/compose/slipping.go backend/internal/compose/attentionriskseam.go backend/internal/modules/deals/deal_read.go backend/internal/modules/deals/atrisklist.go -->
 # Home and the Worklist: how the day is ranked
 
 Home has one ranking engine behind three views: the Worklist, the **Needs you** section on Home, and the
@@ -26,10 +26,11 @@ The code:
 - `backend/internal/modules/notices/store.go` and `backend/internal/modules/automation/handlers_event.go`: stage change notices.
 - `frontend/src/lib/router.tsx` and `frontend/src/features/brief/brief.queue.tsx`: old addresses.
 
-Home asks for the Worklist with `shape=home`. The read assembles and ranks the same lanes, and Focus,
-the summary, the counted candidates and the figures are the same as the queue's. It then carries only
-the day's meeting rows, which Home's schedule draws, and skips the page cut, the walk and the rows below
-the cut. The Worklist drawer reads the queue itself when it opens.
+The Worklist read still takes `shape=home`. The contract flags it as old, and the web app no longer sends it. The read assembles
+and ranks the same lanes, and Focus, the summary, the counted candidates and the figures are the same as
+the queue's. It then carries only the day's meeting rows, and skips the page cut, the walk and the rows
+below the cut. Home reads `GET /home/deals`, which keeps no answer between reads.
+The Worklist drawer reads the queue itself when it opens.
 
 Worklist snapshots and ranked search queries share the pool's read allowance in
 `database/readadmission.go`. They wait for that allowance before they use a connection.
@@ -482,10 +483,12 @@ offers a write the server would refuse. A task row (`taskActions` in `taskaction
 when nobody holds the task. `take` shows on every scope, because nobody holding a task is a fact about the
 task and not about the view.
 
-A meeting owed an outcome (`meetingOutcomeActions` in `meeting.go`) offers `decide`, and `cancel` only when
-no live calendar invite holds it. `PATCH /activities/{id}` refuses that cancel with `calendar_managed`,
-because the invite owns the meeting's time and words. Record pages ask the same question through
-`Activity.awaiting_outcome`, which uses the lane's rule without its look-back window.
+A meeting owed an outcome (`meetingOutcomeActions` in `meeting.go`) offers `decide` and `cancel`.
+The four answers record held, no-show, canceled or moved. A past booking invite may end
+canceled without a calendar command or guest mail. A future invite still owns the meeting's time
+and words: `PATCH /activities/{id}` refuses that cancel with `calendar_managed`.
+Record pages ask the same question through `Activity.awaiting_outcome`, which uses the lane's rule
+without its look-back window.
 
 A reader who may see a task or meeting and not change it gets no verbs. The reason `read_only` says why,
 so an empty row does not look broken.
@@ -503,3 +506,57 @@ Quiet relationships use the same scoped read and row renderer in a separate opti
 list. They join the work queue and Focus only when the reader pins them. A pin
 keeps the routine meaning and names the reader's choice; it adds no deadline or
 deal dependency. Existing tasks and waiting replies remove duplicate suggestions.
+
+## The new Home screen
+
+Home draws from one read, `GET /home/deals`. It answers the deals that need the reader and the other work due today. It also carries today's meetings, the header values and the counts.
+
+The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist's own key, so a write that refreshes the Worklist refreshes Home too. The screen is in `frontend/src/features/brief/home.*`.
+
+Home has three parts.
+
+- The top has the reader's name, one sentence that counts deals and other work, and one button, `Work through N`. Each count in the sentence links to its section.
+- The Deals section has a bar with one segment per deal, the state filters, and one row per deal. Rows in `Act now`, `Suggested` and `Review` are full rows with one action. Rows in `Scheduled` and `Waiting` are one line and open a read-only detail.
+- The Other work section holds tasks, decisions and meetings that belong to no open deal. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
+
+Every section shows one of the five displays through `SurfaceState`. They are loading, current, last checked, partly available and confirmed empty. The last good check is shown with the time. A partly available section names the failed sources. The count sentence never says "all clear" while a section could not be read.
+
+## The Worklist drawer
+
+`Work through N` opens the Worklist drawer on the day Home already holds. The drawer makes no request of its own. Its queue is built from the `GET /home/deals` answer in `frontend/src/features/brief/home.queue.ts`.
+
+- The queue lists the deals in `Act now`, `Suggested` and `Review` that count for today, and the other work due today. Entries with a deadline come first, earliest first. Entries without one follow in Home's order. Waiting and scheduled deals are not in it. A row shows no money.
+- The focus panel (`home.focus.tsx`) shows the chosen entry. It has the sentence, the source line, notes from colleagues and one action. The deal action is the same component the Home row uses (`homedealaction.tsx` in `frontend/src/components/`). Further actions in the panel belong to #14864.
+- The tabs are Today, Decisions and, when the read counts system issues, System. Decisions is a cut of the queue. The address dial is `queue_view`.
+- The up and down keys move the chosen entry, except inside a text field. They act only while the drawer is the top dialog. Escape closes the drawer and focus returns to the button that opened it. On a phone the queue and the panel are two steps.
+- An empty queue says "Nothing due now" and names the next commitment. It says "All clear for today" only when every source answered.
+- The press on the button sets the mark `home:drawer-press`. The mark `home:drawer` follows after the first frame. The timing check confirms that the gap is under 100 ms and that no `/home/deals` or `/worklist` read runs.
+
+The team and owner views and the System tab still show the Worklist screen inside the drawer. Their addresses are `queue_scope`, `owner` and the redirect from `#/worklist/<owner>`. The Home read has neither those views nor a list of system issues.
+
+The reader's own drawer shows no `Optional reconnections`. They are in the full Worklist. The foot link "The full Worklist" sets `queue_scope=mine`, which opens the Worklist screen for the reader's own day. Their panel sits there. An address with a `filter` that the drawer has no tab for opens that same screen with the filter. One example is `filter=customer_waiting`.
+
+Decisions is the Worklist's own category (`lib/worklistviews.ts`), so every decision source is in the tab.
+
+In the panel, other work has the verbs of its Home row. They are `Review` for an approval, `Done` for a task, `Open`, `Snooze` and `Dismiss`, as its dispositions allow. All of them go through the shared write in `lib/worklistputdown.ts`. `Open` shows the item's detail, where a reply or a meeting outcome is done today.
+
+A task can be the action of a deal. When the task is done, the deal leaves the queue and the counts until the next read.
+
+The single "Done for you" read needs backend work. It is not part of this work.
+
+## Recording a call outcome
+
+`POST /home/call-outcomes` is the one write behind the outcome list of a Home row. The code is `backend/internal/compose/homeoutcome`. The rules for the next attempt and for the time a seller enters are in `backend/internal/compose/calloutcome`, and they read no database.
+
+- One press makes one logged call, one change of the row's task and, for some outcomes, one change of the deal or lead. They commit together. The calls go through the activities, deals and contacts stores, so each keeps its own audit row and event.
+- The attempt count has no column. It is the number of live calls that ended `not_reached` or `voicemail` and name the task as their source. The next attempt time is the due time of the task. Taking a call back lowers the count by itself.
+- The second attempt falls four working hours after the first, and every later one on the next working day. Working hours come from `identity.WorkingHoursOf`. When the buyer named a window and the next attempt would fall after it, the attempt moves into the window. It is 20 minutes before the window ends. It is never sooner than 15 minutes from now. If that does not fit, the answer says `window_cannot_be_met`.
+- A time of day may not be in the past. A day may not be before today. The write takes an RFC 3339 moment and a flag that says whether it names a time of day. Words such as "tomorrow" are the screen's to turn into a moment.
+- `not_interested` on a deal only proposes the close. The deal closes as lost when the same request comes again with `confirmed`. On a lead it closes at once.
+- The server finds the row and its task itself, in the same transaction. A deal's task is the one its stored standing cites, brought up to date first when that standing does not agree with the open tasks. A lead's task is its soonest open task. A `task_id` that is not that task is refused. Only the deal's owner or the seller the task is for may record. A `wrong_contact` contact must work at the company of the row.
+- A deal closes as lost through `deals.CloseLostConfirmed`, which shares the lost-stage lookup with the close Margince makes on its own.
+- The answer holds the changed deal row in the shape of `GET /home/deals`. It is read in the same transaction, after the deal's standing was stored again. It leaves out the three parts that need the whole list, so the screen keeps those of its own row. No Home is built.
+- The receipt is kept on the server, in the `raw` field of the logged call. It holds the seller who recorded it, the task as it was and the version each write left. It also holds the stage move that closed the deal. The answer names only the call.
+- `POST /home/call-outcomes/undo` takes the call id. It checks the seller and archives the call, which uses the receipt up. Then it puts back the task, the contact, the deal or the lead. It does so only where each is as the outcome left it, to the version. A second undo answers `nothing_to_undo`. The row it answers is read from the facts as they are.
+- A task with a time of day that the seller set for later today stays Scheduled until that time. A task with only a date acts for its whole day.
+

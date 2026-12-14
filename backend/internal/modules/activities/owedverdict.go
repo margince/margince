@@ -50,6 +50,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -420,9 +421,10 @@ func setOwedVerdictTx(ctx context.Context, tx pgx.Tx, id ids.UUID, verdict, rule
 		return false, err
 	}
 	judgeable := judgeableAudienceSQL("activity", private)
-	var before, beforeRules *string
-	err = tx.QueryRow(ctx, `SELECT owed_verdict,owed_verdict_ruleset FROM activity WHERE id=@id
- AND archived_at IS NULL AND `+judgeable+` FOR UPDATE`, pgx.NamedArgs{"id": id}).Scan(&before, &beforeRules)
+	var before, beforeRules, beforeAsk *string
+	var beforeAt *time.Time
+	err = tx.QueryRow(ctx, `SELECT owed_verdict,owed_verdict_ruleset,owed_verdict_at,owed_ask FROM activity WHERE id=@id
+ AND archived_at IS NULL AND `+judgeable+` FOR UPDATE`, pgx.NamedArgs{"id": id}).Scan(&before, &beforeRules, &beforeAt, &beforeAsk)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -430,18 +432,28 @@ func setOwedVerdictTx(ctx context.Context, tx pgx.Tx, id ids.UUID, verdict, rule
 		return false, err
 	}
 	reviewed := evidence != nil
-	tag, err := tx.Exec(ctx, `UPDATE activity SET owed_verdict=@verdict,owed_verdict_at=now(),owed_verdict_ruleset=@rules,owed_ask=nullif(@ask,'')
+	var afterAt time.Time
+	var afterAsk *string
+	err = tx.QueryRow(ctx, `UPDATE activity SET owed_verdict=@verdict,owed_verdict_at=now(),owed_verdict_ruleset=@rules,owed_ask=nullif(@ask,'')
  WHERE id=@id AND (@reviewed OR (`+rulesetStaleSQL("owed_verdict_ruleset", "@rules")+`
  AND (owed_verdict_at IS NULL OR owed_verdict_at<@read_at) AND NOT `+humanReviewedOwedSQL("activity")+`))
- AND archived_at IS NULL AND `+judgeable,
-		pgx.NamedArgs{"id": id, "verdict": verdict, "rules": ruleset, "reviewed": reviewed, "read_at": readAt, "ask": ask})
-	if err != nil || tag.RowsAffected() == 0 {
+ AND archived_at IS NULL AND `+judgeable+` RETURNING owed_verdict_at, owed_ask`,
+		pgx.NamedArgs{"id": id, "verdict": verdict, "rules": ruleset, "reviewed": reviewed, "read_at": readAt, "ask": ask}).Scan(&afterAt, &afterAsk)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
 		return false, err
 	}
-	_, err = storekit.AuditWithEvidence(ctx, tx, "update", "activity", id,
-		map[string]any{owedVerdictField: before, "owed_verdict_ruleset": beforeRules},
-		map[string]any{owedVerdictField: verdict, "owed_verdict_ruleset": ruleset}, evidence)
-	return err == nil, err
+	// Every column the write changed is audited, and the change is announced
+	// in the same transaction, like any other update of an activity.
+	auditID, err := storekit.AuditWithEvidence(ctx, tx, "update", "activity", id,
+		map[string]any{owedVerdictField: before, "owed_verdict_ruleset": beforeRules, "owed_verdict_at": beforeAt, "owed_ask": beforeAsk},
+		map[string]any{owedVerdictField: verdict, "owed_verdict_ruleset": ruleset, "owed_verdict_at": afterAt, "owed_ask": afterAsk}, evidence)
+	if err != nil {
+		return false, err
+	}
+	return true, storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.PublicEventActivityUpdated{})
 }
 
 func humanReviewedOwedSQL(alias string) string {

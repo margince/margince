@@ -4,7 +4,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Panel } from "../../design-system/panel";
 import { en as englishCopy } from "../../i18n/en";
-import type { SavedView } from "../../lib/savedviews.queries";
 import {
   listsMe,
   liveList,
@@ -21,6 +20,7 @@ import {
 } from "../../testing/story-utils";
 import { type LibraryItem, libraryItems } from "./library";
 import { LibraryTable } from "./listlibrary";
+import type { SavedView } from "./savedviews.queries";
 
 // The table every library group draws: a quiet kind badge, a count only on a
 // list, and who can find each row. A narrow table folds these under the name.

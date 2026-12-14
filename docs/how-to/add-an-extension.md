@@ -42,7 +42,7 @@ review on its own.
    ```text
    module github.com/margince/margince/extensions/<name>
 
-   go 1.27.4
+   go 1.27.5
 
    replace github.com/margince/margince/backend => ../../backend
 
@@ -1826,6 +1826,10 @@ the sync reads `InvoicesFor` for each linked customer. It writes only what chang
   customer. Follow the vendor's paging until it says there is no more.
 - **Return an error when you could not read.** The sync then marks the connection as failed, keeps what it
   read last time, and tries again on the next pass. Nothing is half written.
+- **Mark a vendor outage.** Your own retries may end with no usable answer: a transport failure, a
+  timeout, a server error or a rate limit. Then wrap `extension.ErrVendorUnreachable`:
+  `fmt.Errorf("%w: the API answered %d", extension.ErrVendorUnreachable, status)`. The sync job then
+  records the failure as the vendor's outage. The core cannot name the cause of any other error.
 - **Never write to the accounting system.** The surface has no way to, and the unit must not add one.
 - **`Provider` is `snake_case`**, with the rule a `Channel` provider follows. Two units cannot declare the
   same provider: the boot refuses it.

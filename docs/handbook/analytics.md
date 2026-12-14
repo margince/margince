@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/analytics backend/internal/modules/reporting backend/internal/modules/forecasting backend/internal/modules/assurance backend/internal/compose/accountcoverage.go backend/internal/compose/individualperformance.go backend/internal/compose/individualperformancefloor.go -->
+<!-- describes: frontend/src/features/analytics backend/internal/modules/reporting backend/internal/modules/forecasting backend/internal/modules/assurance backend/internal/modules/deals/revenuefigures.go backend/internal/modules/deals/revenuespread.go backend/internal/compose/revenueseam.go backend/internal/compose/accountcoverage.go backend/internal/compose/individualperformance.go backend/internal/compose/individualperformancefloor.go -->
 # Analytics and forecasting
 
 **Analytics** in Margince is the reporting screen. It shows forecast, pipeline reports, sales performance, time in stage, your own outcomes, delivery and data coverage. It is in the sidebar under **Insights**. It answers two different kinds of question and keeps them apart: what the records say, and what somebody expects will happen.
@@ -175,7 +175,7 @@ The **Pipeline** section of Analytics holds the pipeline reports, under totals f
 
 **Open deals by stage**: one row per stage, in pipeline order. It shows the stage, how many deals, and the value without and with weighting. Every figure is turned into one base currency, so a stage is one row with no currency column. A deal with no exchange rate or no value is left out of a total. Such a figure carries a star (\*), and one note under the table says how many deals are left out and why.
 
-**Forecast by probability**: a tile per band (0%, 1 to 29%, 30 to 59%, 60 to 89%, 90% or more). Each shows the raw total as the value and the weighted total under it. A note that always shows, **How to read these tiles**, says: "Each tile shows the raw total and, below it, the probability-weighted total. Rounding is per deal, so it always matches Explain this number."
+**Forecast by probability**: a tile per band (0%, 1 to 29%, 30 to 59%, 60 to 89%, 90% or more). Each shows the raw total as the value and the weighted total under it, each under its own label.
 
 A tile with nothing in it says **"No deals"**, never an empty mark.
 
@@ -273,6 +273,13 @@ What the forecast is made of is not guaranteed revenue.
 Where not every deal is priced, a box titled **Not every deal is priced**
 says what that costs: "{priced} of {eligible} deals are priced. Unpriced deals
 add nothing to the totals above."
+
+### How do I see revenue by billing month?
+In **Forecast**, open **Revenue by month**. Choose the first and last month, or keep the next 12 months. Each deal has a row and each month has a column, with totals below. The report follows Forecast's owner and team choice and your permission to read amounts.
+
+Won deals count in full. Open deals use their stage's probability. A recurring line bills on its agreed payment dates. A one-time line bills in its **Billed in month**, or month 1 when empty.
+
+An open deal without a work start uses its expected close month and says **Start not set, close date used**. Deals without lines, a start or complete billing appear under **Cannot be spread**. No amount is guessed into a month. The table uses the base currency and the same currency conversion rules as Forecast. Choose **Download CSV** for the table and its **Cannot be spread** rows.
 
 ### The window
 

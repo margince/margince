@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/pstimport"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -72,6 +73,12 @@ func Prefix(ws ids.UUID, user ids.UserID) string {
 	return blobstore.WorkspaceKey(ids.From[ids.WorkspaceKind](ws), kind, user.String()) + "/"
 }
 
+// Ledger declares a key provisional before its bytes are put, so the reaper
+// can remove a file no run ever started over.
+type Ledger interface {
+	Record(ctx context.Context, kind storedobjects.Kind, key string) error
+}
+
 // ErrFileGone says the file a start named was replaced or never stored.
 var ErrFileGone = errors.New("historyfile: no stored file has this reference")
 
@@ -90,9 +97,10 @@ func Present(ctx context.Context, blob blobstore.Store, prefix, ref string) erro
 }
 
 // Store reads the file, refuses it before anything is stored, and
-// then replaces the member's previous file with it. replace runs the clearing
+// then replaces the member's previous file with it. A nil ledger records
+// nothing, which only a test without a database relies on. replace runs the clearing
 // of the previous file while no run is live, so a run cannot lose its source.
-func Store(ctx context.Context, blob blobstore.Store, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string, replace func(context.Context, func(context.Context) error) error) (crmcontracts.HistoryFilePreview, error) {
+func Store(ctx context.Context, blob blobstore.Store, ledger Ledger, userID ids.UserID, seat capture.FileSeat, file io.ReaderAt, size int64, name string, replace func(context.Context, func(context.Context) error) error) (crmcontracts.HistoryFilePreview, error) {
 	if size > pstimport.MaxFileBytes {
 		return crmcontracts.HistoryFilePreview{}, httperr.BodyTooLargeRefusal(
 			"The file exceeds the " + strconv.FormatInt(pstimport.MaxFileBytes>>20, 10) + " MiB limit. Export part of the mailbox and import it in pieces.")
@@ -109,12 +117,20 @@ func Store(ctx context.Context, blob blobstore.Store, userID ids.UserID, seat ca
 	if err != nil {
 		return crmcontracts.HistoryFilePreview{}, err
 	}
-	return put(ctx, blob, Prefix(seat.Workspace, userID), file, size, idx, meta, replace)
+	return put(ctx, blob, ledger, Prefix(seat.Workspace, userID), file, size, idx, meta, replace)
 }
 
 // put replaces the stored file with the read one, once replace allows it.
-func put(ctx context.Context, blob blobstore.Store, prefix string, file io.ReaderAt, size int64, idx stored, meta []byte, replace func(context.Context, func(context.Context) error) error) (crmcontracts.HistoryFilePreview, error) {
+func put(ctx context.Context, blob blobstore.Store, ledger Ledger, prefix string, file io.ReaderAt, size int64, idx stored, meta []byte, replace func(context.Context, func(context.Context) error) error) (crmcontracts.HistoryFilePreview, error) {
 	ref := ids.NewV7().String()
+	for _, key := range []string{prefix + ref + ".pst", prefix + ref + ".json"} {
+		if ledger == nil {
+			break
+		}
+		if err := ledger.Record(ctx, storedobjects.KindHistoryFile, key); err != nil {
+			return crmcontracts.HistoryFilePreview{}, fmt.Errorf("declaring the data file: %w", err)
+		}
+	}
 	if err := replace(ctx, func(ctx context.Context) error {
 		if err := drop(ctx, blob, prefix); err != nil {
 			return fmt.Errorf("clearing the previous data file: %w", err)

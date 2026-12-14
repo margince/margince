@@ -26,6 +26,7 @@ import {
   type Translator,
   translatePlural,
 } from "../../../i18n";
+import { dealAmountWithheld } from "../../../lib/dealamount";
 import { valueFor } from "../../../lib/labelfor";
 import { nextBookedMeeting } from "../../../lib/standingmarks";
 import type { StandingVerdict } from "../../../lib/standingverdict";
@@ -298,7 +299,7 @@ function valueSignal(
     close.date && deal.status === "open"
       ? [...close.parts, close.date].join(" · ")
       : undefined;
-  if (deal.masked_fields?.includes("amount_minor")) {
+  if (dealAmountWithheld(deal)) {
     return {
       key: "value",
       label: t("deals.amount"),

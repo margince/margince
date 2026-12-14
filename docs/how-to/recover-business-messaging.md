@@ -16,13 +16,13 @@ Choose **Replace credentials** in the **…** menu on the WhatsApp or Zalo accou
 
 For Zalo, obtain a fresh access and refresh token pair together. Do not spend its single-use refresh token in another tool. If renewal fails after the provider issued a replacement but before it was stored, obtain a fresh grant. Reusing the old pair cannot repair that failure.
 
-For WhatsApp, **Setup guide → Show verification token** retrieves the token again. This read requires a human administrator and returns no access token or app secret. The response must not be cached.
+For WhatsApp, **Setup guide → Show verify token** retrieves the token again. This read requires a human administrator and returns no access token or app secret. The response must not be cached.
 
 ## Retry retained failures
 
 After correcting the cause, choose **Retry failed events** in the **…** menu on the connection's row. The menu offers it only to a reader with `channel_connection` update permission, on these rows, and its presence does not signal that retained failures exist:
 
-- the Telegram bot in status `connected` or `reauth_required` (`botRetryable`), so not in **Sync error**;
+- the Telegram bot in status `connected` or `reauth_required` (`botRetryable`), so not while another reader holds its updates;
 - a Telegram Business account in status `connected` with capture on, so an account back in **Waiting for approval** has no retry until it is approved again;
 - a WhatsApp or Zalo account in status `connected` or `reauth_required` with capture on.
 

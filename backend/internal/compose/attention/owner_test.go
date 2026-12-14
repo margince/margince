@@ -221,14 +221,15 @@ func dayOfEveryLane() crmcontracts.Attention {
 			item("approval", "approval"), item("pair", "dedupe_candidate"), item("suggestion", "deal_suggestion"),
 			item("tag-suggestion", "tag_suggestion"), item("case", "contact_case"),
 		},
-		RelationshipDecay: lane(item("decay", "relationship_decay")),
-		CaptureHealth:     lane(item("capture", "capture_health")),
-		BookingHealth:     lane(item("booking", "booking_health")),
-		DomainQuestions:   lane(item("example.com", "domain_question")),
-		AiWorkHealth:      lane(item("ai", "ai_work_health")),
-		AutomationHealth:  lane(item("automation", "automation_run")),
-		Notices:           lane(item("notice", "notice")),
-		Introductions:     lane(item("introduction", "introduction_request")),
+		RelationshipDecay:    lane(item("decay", "relationship_decay")),
+		CaptureHealth:        lane(item("capture", "capture_health")),
+		BookingHealth:        lane(item("booking", "booking_health")),
+		DomainQuestions:      lane(item("example.com", "domain_question")),
+		RecipientSuggestions: lane(RecipientSuggestionItem(ids.NewV7(), "New recipients", readInstant, nil)),
+		AiWorkHealth:         lane(item("ai", "ai_work_health")),
+		AutomationHealth:     lane(item("automation", "automation_run")),
+		Notices:              lane(item("notice", "notice")),
+		Introductions:        lane(item("introduction", "introduction_request")),
 	}
 }
 
@@ -254,6 +255,7 @@ func TestOnlyAReaderBoundLaneNamesTheReader(t *testing.T) {
 		"notice":               "a notice is addressed to one contact",
 		"capture_health":       "a mailbox belongs to one contact",
 		"booking_health":       "a booking page belongs to its host",
+		"recipient_suggestion": "WorklistRecipientSuggestions binds capture_party_source to the acting human",
 		"domain_question":      "OpenDomainQuestionsForOwner asks only the acting human's decider rule: the sole direct recipient of current mail",
 	}
 	rows := classifyDay(dayOfEveryLane(), rankInstant, dayMoney{})

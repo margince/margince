@@ -87,7 +87,7 @@ func (h ChannelHandlers) DisconnectTelegramBusinessConnection(w http.ResponseWri
 func wireBusinessConnection(c BusinessConnection) crmcontracts.TelegramBusinessConnection {
 	return crmcontracts.TelegramBusinessConnection{
 		Id:             openapi_types.UUID(c.ID),
-		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
+		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass, FailedEvents: &c.FailedEvents,
 		AccountId:        c.AccountID,
 		CanAskColleagues: c.CanAskColleagues,
 		OwnerLabel:       c.OwnerLabel,

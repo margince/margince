@@ -17,6 +17,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/nextstep"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
@@ -172,9 +173,14 @@ func nothingAgreed(f facts) call {
 	}
 	at := activitywhen.MomentOf(last)
 	days := max(occurredday.DaysSince(at, f.now, f.loc), 0)
+	text := fmt.Sprintf(said.Say(statusWords.NoStepAgreed), said.since(f.now, at, f.loc))
+	if review, found := openReview(f); found && review.DueAt != nil {
+		due := said.untilOrSince(elapsed.Days(f.now, *review.DueAt, f.loc))
+		text = fmt.Sprintf(said.Say(statusWords.NoStepReview), due, said.since(f.now, at, f.loc))
+	}
 	return call{
 		driver:  driverOf(crmcontracts.DealVerdictDriverKindNoNextStep, &days, nil),
-		because: said.cited(fmt.Sprintf(said.Say(statusWords.NoStepAgreed), said.since(f.now, at, f.loc)), last),
+		because: said.cited(text, last),
 	}
 }
 

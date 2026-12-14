@@ -11,6 +11,7 @@ import {
 } from "../../testing/customerpayments.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { CustomerPaymentsCard } from "./brief.payments";
+import { PAYMENTS_AWAY_MS } from "./brief.payments.queries";
 
 const allowed = meFixture({ allow: { company: ["read"], finance: ["read"] } });
 
@@ -65,7 +66,7 @@ it("shows payment totals and opens the invoice list with a route to company fina
   expect(within(drawer).getByRole("link", { name: "Acme" })).toBeTruthy();
 });
 
-it("keeps currency totals separate and calls a confirmed empty ledger quiet", async () => {
+it("keeps currency totals separate and draws nothing for a settled ledger with nothing overdue", async () => {
   servePayments(
     customerPayments({
       totals: [
@@ -88,8 +89,28 @@ it("keeps currency totals separate and calls a confirmed empty ledger quiet", as
       data: [],
     }),
   );
+  const { container, client } = render(<CustomerPaymentsCard />);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(container.textContent).toBe("");
+});
+
+it("keeps the card while a stale ledger's zero is not yet true", async () => {
+  servePayments(
+    customerPayments({
+      state: "stale",
+      invoice_count: 0,
+      company_count: 0,
+      totals: [],
+      customers: [],
+      data: [],
+    }),
+  );
   render(<CustomerPaymentsCard />);
-  expect(await screen.findByText(en["payments.none"])).toBeTruthy();
+  expect(await screen.findByText(en["payments.stale"])).toBeTruthy();
+  expect(screen.getByText(en["payments.none"])).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: en["payments.viewInvoices"] }),
+  ).toBeNull();
 });
 
 it("labels first sync and failed sync without inventing a zero", async () => {
@@ -331,7 +352,7 @@ it("discards earlier invoice pages when the readable account set changes", async
   expect(screen.getByText(/500.00.*overdue/)).toBeTruthy();
 });
 
-it("starts with one fresh page on focus instead of replaying the whole ledger", async () => {
+it("starts with one fresh page after a long absence instead of replaying the whole ledger", async () => {
   let requests = 0;
   stubApi({
     "GET /me": () => jsonResponse(allowed),
@@ -352,8 +373,17 @@ it("starts with one fresh page on focus instead of replaying the whole ledger", 
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(requests).toBe(2);
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
   focusManager.setFocused(false);
+  clock.mockReturnValue(now + 60_000);
   focusManager.setFocused(true);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(requests).toBe(2);
+  focusManager.setFocused(false);
+  clock.mockReturnValue(now + 60_000 + PAYMENTS_AWAY_MS + 1);
+  focusManager.setFocused(true);
+  clock.mockRestore();
   await waitFor(() => expect(requests).toBe(3));
   await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(requests).toBe(3);

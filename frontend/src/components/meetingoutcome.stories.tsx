@@ -10,7 +10,7 @@ import {
   jsonResponse,
   StoryProviders,
 } from "../testing/story-utils";
-import { MeetingOutcome } from "./meetingoutcome";
+import { EditHeldMeeting, MeetingOutcome } from "./meetingoutcome";
 import { MeetingOutcomeDialog } from "./meetingoutcome.dialog";
 
 // Canceling writes at once; saying how a meeting went opens the composer bound to it.
@@ -60,11 +60,11 @@ type Story = StoryObj<typeof MeetingOutcome>;
 // Opening the composer is the same act in both stories below, so it is one
 // function rather than two copies that can drift apart.
 const openComposer: Story["play"] = async ({ canvasElement }) => {
-  // state: the composer opens only on a press of Add notes
+  // state: the notes dialog opens after choosing It happened
   const canvas = within(canvasElement);
   await userEvent.click(
     await canvas.findByRole("button", {
-      name: "Add notes to Discovery call with Turbinenbau",
+      name: "It happened: Discovery call with Turbinenbau",
     }),
   );
   await within(document.body).findByRole("dialog");
@@ -76,7 +76,7 @@ const openComposer: Story["play"] = async ({ canvasElement }) => {
  * None is filled: a meeting the product knows nothing about has no expected
  * answer, and leading the line with any of them would claim one.
  */
-export const ThreeVerbs: Story = {
+export const FourAnswers: Story = {
   render: () => {
     stubRoutes();
     return (
@@ -87,7 +87,6 @@ export const ThreeVerbs: Story = {
             version={3}
             title="Discovery call with Turbinenbau"
             invalidateKeys={[]}
-            cancellable
           />
         </div>
       </StoryProviders>
@@ -113,7 +112,6 @@ export const ComposerOpen: Story = {
             version={3}
             title="Discovery call with Turbinenbau"
             invalidateKeys={[]}
-            cancellable
           />
         </div>
       </StoryProviders>
@@ -122,20 +120,30 @@ export const ComposerOpen: Story = {
   play: openComposer,
 };
 
-export const NotesDialogDirect: Story = {
+export const EditHeldMeetingDetails: Story = {
   render: () => {
-    stubRoutes();
+    const held = {
+      ...CAPTURED_MEETING,
+      kind: "meeting",
+      meeting_status: "held",
+      occurred_precision: "instant",
+      writable: true,
+      offers_email: false,
+      is_done: false,
+    } satisfies Parameters<typeof EditHeldMeeting>[0]["activity"];
+    stubRoutes(held);
     return (
       <StoryProviders>
-        <MeetingOutcomeDialog
-          id={MEETING_ID}
-          title="Discovery call with Turbinenbau"
-          invalidateKeys={[]}
-          mode="edit"
-          onClose={() => undefined}
-        />
+        <EditHeldMeeting activity={held} invalidateKeys={[]} />
       </StoryProviders>
     );
+  },
+  play: async ({ canvasElement }) => {
+    // state: the editor opens from the held meeting’s menu action
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", { name: "Edit" }),
+    );
+    await within(document.body).findByRole("dialog");
   },
 };
 
@@ -191,7 +199,6 @@ export const NothingCapturedYet: Story = {
             version={3}
             title="Discovery call with Turbinenbau"
             invalidateKeys={[]}
-            cancellable
           />
         </div>
       </StoryProviders>
@@ -220,20 +227,19 @@ export const CalendarManaged: Story = {
             version={3}
             title="Discovery call with Turbinenbau"
             invalidateKeys={[]}
-            cancellable={false}
           />
         </div>
       </StoryProviders>
     );
   },
   play: async (context) => {
-    // state: the composer opens only on a press of Add notes
+    // state: the notes dialog opens after choosing It happened
     await openComposer?.(context);
   },
 };
 
 export const HeldNextStep: Story = {
-  ...ThreeVerbs,
+  ...FourAnswers,
   play: async ({ canvasElement }) => {
     // state: the next-step box exists only after the dialog opens and its box is ticked
     const canvas = within(canvasElement);

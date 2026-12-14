@@ -184,7 +184,6 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
     page.getByText("Damit wechselt auch Brandt ERP zu In Umsetzung."),
   ).toBeVisible();
   // No contract is on the deal, so the dialog asks how it was won on opening.
-  // The one Confirm that follows is the win.
   await choose(
     page,
     dialog.getByRole("combobox", { name: "Wie wurde der Deal gewonnen?" }),
@@ -195,8 +194,13 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
       request.url().endsWith("/v1/deals/d-fleet/advance") &&
       request.method() === "POST",
   );
-  await page.getByRole("button", { name: "Bestätigen" }).click();
-  expect((await won).postDataJSON().won_without_contract_reason).toBe(
+  await expect(
+    dialog.getByRole("spinbutton", { name: de["deals.winBillingMonths"] }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: de["deals.billingSkip"] }).click();
+  const winRequest = await won;
+  expect(winRequest.postDataJSON()).not.toHaveProperty("billing_months");
+  expect(winRequest.postDataJSON().won_without_contract_reason).toBe(
     "purchase_order",
   );
 

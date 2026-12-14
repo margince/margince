@@ -18,6 +18,7 @@ public.activity.due_zone document
 public.activity.kind document
 public.activity.language document
 public.activity.meeting_notes document
+public.activity.meeting_canceled_by exempt a closed enum stores only them, us or other
 public.activity.meeting_status document
 public.activity.meeting_zone document
 public.activity.occurred_precision document
@@ -745,6 +746,7 @@ public.deal.source document
 public.deal.source_author_name exempt imported source attribution retains the original author identity
 public.deal.source_id exempt bounded imported identities keep the existing indexed wire contract
 public.deal.source_system document
+public.deal.standing_state exempt a closed set of five state codes that the standing rules write
 public.deal.status document
 public.deal.win_probability_set_by document
 public.deal.won_without_contract_detail document checked: refused past 500 runes
@@ -778,6 +780,8 @@ public.deal_loss_reason_mapping.decided_by document
 public.deal_loss_reason_mapping.note_key document
 public.deal_loss_reason_mapping.reason_key note
 public.deal_move_dismissal.fingerprint document
+public.deal_move_dismissal.reason label
+public.deal_move_dismissal.reason_fingerprint document
 public.deal_product.component_kind document
 public.deal_product.source document
 public.deal_risk_day.captured_by document
@@ -1451,6 +1455,8 @@ public.transcript_read.status_detail document checked: fixed sentences with coun
 public.user_mfa.secret_ref document
 public.user_record_view.entity_type document
 public.vault_secret.ref document
+public.vault_secret_retired.lifecycle document
+public.vault_secret_retired.ref document
 public.voice_build.candidate_action document
 public.voice_build.reason note
 public.voice_build.source_hash document

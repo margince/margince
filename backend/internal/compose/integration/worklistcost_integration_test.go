@@ -29,7 +29,7 @@ import (
 // to outside_stages, whose count is fixed below.
 var worklistStages = []string{
 	"this_morning", "needs_you", "planned", "relationship_decay", "subject_labels",
-	"waiting_customers", "plan", "awaiting", "deal_moves",
+	"waiting_customers", "plan", "awaiting", "deal_moves", "recipient_suggestions",
 	"meeting_horizon", "rank", "row_names",
 }
 
@@ -44,8 +44,8 @@ const worklistOutsideStatements = 10
 // batch or empty-set shortcut removes calls.
 // waiting_customers reads the private_mail_requests setting once a transaction.
 // needs_you reads the reader's duplicate pairs and their count in one statement.
-// The reader's time zone takes two exchanges, and so does the introductions lane.
-const worklistExchangeBudget = 80
+// The reader's zone, introductions and recipient decisions each take two exchanges.
+const worklistExchangeBudget = 82
 
 const worklistRoundTripBudget = worklistExchangeBudget
 
@@ -194,8 +194,8 @@ func TestAWorklistReadsStatementsAddUpToWhatThePoolSaw(t *testing.T) {
 // Both count the time zone, private_mail_requests, needs_you's pairs, the
 // introductions lane, and the planned, row_names and subject_labels task reads.
 const (
-	homeReadStatementCeiling = 108
-	homeReadRoundTripCeiling = 74
+	homeReadStatementCeiling = 111
+	homeReadRoundTripCeiling = 76
 )
 
 // homeStages are the stages Home's read runs. A lane that stops running lowers
@@ -204,7 +204,7 @@ var homeStages = []string{
 	"ai_work_health", "at_risk", "automation_health", "awaiting", "booking_health", "bounces",
 	"capture_health", "deal_moves", "did_not_run", "domain_questions", "dsr", "introductions",
 	"meeting_horizon", "meetings", "meetings_unreported", "needs_you", "notice_case", "notices",
-	attention.OutsideStages, "plan", "planned", "rank", "row_names", "subject_labels",
+	attention.OutsideStages, "plan", "planned", "rank", "recipient_suggestions", "row_names", "subject_labels",
 	"this_morning", "undelivered", "waiting_customers",
 }
 

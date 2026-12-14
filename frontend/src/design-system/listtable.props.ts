@@ -63,6 +63,11 @@ export type ListTableProps<Row> = Readonly<{
   /** Replaces the empty line and its Clear filters; see `EmptyRow`. */
   emptyLine?: ReactNode;
   /**
+   * What to do next, after the empty line while nothing narrows the list: the
+   * create verb ("No deals yet. New deal"), or where records are made instead.
+   */
+  emptyAction?: ReactNode;
+  /**
    * Omit for a list whose GET has no `q` param; the box is then not rendered.
    * `answered` is the search the rows answer, which `value` runs ahead of while
    * the typing settles. A `body` reads it as `AnsweredSearch`.
@@ -86,6 +91,11 @@ export type ListTableProps<Row> = Readonly<{
    * Defaults to `chosen`, for dials all declared up front.
    */
   narrowKey?: string;
+  /**
+   * The filters narrowing the rows, those no chip shows included (a saved
+   * view's minimum score). Defaults to the keys `chosen` holds a value for.
+   */
+  filteredBy?: readonly string[];
   /** Called with "" to clear. */
   onChipChange?: (key: string, value: string) => void;
   archived?: { checked: boolean; onChange: (next: boolean) => void };
@@ -163,6 +173,11 @@ export type ListTableProps<Row> = Readonly<{
   pending?: boolean;
   /** Why the rows could not be read, with whatever retry the caller offers. */
   problem?: ReactNode;
+  /**
+   * Why this reader may not read the list at all, and who can grant it. It
+   * stands in the body with no dial, tab, count or pager around it.
+   */
+  withheld?: ReactNode;
   /** Names this table for the column widths it remembers between visits. */
   widthsKey?: string;
   /** A verb that is not a dial, at the toolbar's end; see `ListSurface`. */

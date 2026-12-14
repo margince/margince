@@ -56,7 +56,6 @@ function DeveloperSection({ onRules }: Readonly<{ onRules: boolean }>) {
         }
       >
         <div className="aiaccess-dev">
-          <p className="t-caption aiaccess-dev-sub">{t("aiAccess.dev.sub")}</p>
           {/* Not written to the address: every settings address remounts
               the page, which drops focus and this section's state. */}
           <SegmentedControl

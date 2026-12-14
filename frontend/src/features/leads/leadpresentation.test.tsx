@@ -17,7 +17,7 @@ import { carryCard, liftCard } from "../../testing/boardcarry";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
 import { meFixture, READS_RECORDS } from "../../testing/mefixture";
-import { LeadBoard, scoreTone } from "./leadpresentation";
+import { LeadBoard } from "./leadpresentation";
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock("../../lib/router", async (actual) => ({
@@ -89,10 +89,6 @@ afterEach(() => {
 });
 
 describe("lead work-board presentation", () => {
-  it("uses neutral styling for a low score", () => {
-    expect(scoreTone(0)).toBeUndefined();
-  });
-
   it("uses lead-specific counts and shows work context on every card", () => {
     renderBoard(
       <LeadBoard

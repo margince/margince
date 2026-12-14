@@ -421,10 +421,14 @@ REP_EMAIL=lena.fischer@demo.test
 # user in a conversation, and a call that waits for its own user asks that user
 # in the chat on each of them. casesetup.py still mints one where a case needs a
 # call an earlier credential staged.
-connect_passports() {
+sign_in_admin() {
   curl -sS -c "$COOKIES" -X POST -H 'Content-Type: application/json' \
     -d '{"email":"admin@demo.test","password":"demo-password-123"}' \
     "$APP_BASE/v1/auth/login" >/dev/null
+}
+
+connect_passports() {
+  sign_in_admin
 
   PASSPORT_NARROW="$(connect_with "$COOKIES" e2e-llm read write)" || exit 1
   PASSPORT="$PASSPORT_NARROW"
@@ -839,6 +843,9 @@ for scenario in "$SCENARIO_DIR"/*.yaml; do
     # The case's own setup runs on the reset world, which is already marked
     # dirty, so the restore before the next run is what takes it away again.
     setup="$(python3 "$ROOT/e2e/llm/check.py" --field setup "$scenario")"
+    # A setup may mint a passport or connect a channel, which needs a sign-in
+    # inside RecentSignInWindow; the restored world holds the batch's first one.
+    [[ -n "$setup" ]] && sign_in_admin
     if [[ -n "$setup" ]] && ! why="$(python3 "$ROOT/e2e/llm/casesetup.py" "$setup" "$APP_BASE" "$COOKIES" 2>&1)"; then
       echo
       echo "HARNESS: $name run $i could not be set up: $why"

@@ -213,6 +213,9 @@ func validateLink(req *LinkRequest) error {
 	}
 	switch req.Mode {
 	case ModeCreate:
+		if req.Provider == ProviderTeams {
+			return fmt.Errorf("create the channel in Teams and link it as an existing channel: %w", apperrors.ErrInvalidArgument)
+		}
 		req.Channel = ""
 		req.SummarizeHistory = nil
 	case ModeExisting:
@@ -302,7 +305,7 @@ func (s *Store) LinkableProviderChannels(ctx context.Context, kind string, id id
 	}
 	out := make([]chatwire.Channel, 0, len(channels))
 	for _, ch := range channels {
-		if (ch.IsPrivate || ch.PostingAllowed != nil && !*ch.PostingAllowed) && ch.BotIsMember && !ch.IsArchived && !linked[ch.Slug] {
+		if acceptsLink(ch) && !ch.IsArchived && !linked[ch.Slug] {
 			out = append(out, ch)
 		}
 	}

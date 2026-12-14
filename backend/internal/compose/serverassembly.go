@@ -26,7 +26,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/employerchange"
 	"github.com/margince/margince/backend/internal/compose/erasurereturn"
 	"github.com/margince/margince/backend/internal/compose/goalproposal"
-	"github.com/margince/margince/backend/internal/compose/homecache"
 	"github.com/margince/margince/backend/internal/compose/hostauthority"
 	"github.com/margince/margince/backend/internal/compose/magic"
 	"github.com/margince/margince/backend/internal/compose/managermove"
@@ -234,10 +233,9 @@ func (s *Server) wireSurfaces(pool *pgxpool.Pool, log *slog.Logger) {
 // would come to disagree.
 func (s *Server) wireStagedSurfaces(pool *pgxpool.Pool) {
 	staged := approvalsServiceTelling(pool, &siteLeadNoticeLane{}, s.queues)
-	s.homeCache = homecache.New(pool)
-	s.attentionHandlers = newAttentionHandlers(pool, staged).WithHomeCache(s.homeCache)
+	s.attentionHandlers = newAttentionHandlers(pool, staged, s.capturing())
 	s.magicService = newMagicService(pool, staged, time.Now)
-	s.magicHandlers = magic.NewHandlers(s.magicService).WithHomeCache(s.homeCache)
+	s.magicHandlers = magic.NewHandlers(s.magicService)
 }
 
 // wireCaptureSettingsSurface binds the workspace's own capture posture
@@ -260,7 +258,7 @@ func newForecastHandlers(pool *pgxpool.Pool, now func() time.Time) forecasting.H
 		ForecastConversionHistory, ForecastForwardMeasure, ForecastScopeHoldsDeals, now,
 	).WithCallBaseline(ForecastCallBaseline).WithStageChances(chances.StageChances).
 		WithReaderRows(ForecastReaderContributions).WithGoalReadable(newReportingService(pool, now).GoalReadable).
-		WithManagerRequests(managermove.Requests(deals.NewStore(InstallationDB(pool), DealsInstallation())))
+		WithManagerRequests(managermove.Requests(deals.NewStore(InstallationDB(pool), DealsInstallation()))).WithRevenueReader(monthlyRevenueReader(pool))
 }
 
 func (s *Server) wireAnalyticsSurface(pool *pgxpool.Pool) {

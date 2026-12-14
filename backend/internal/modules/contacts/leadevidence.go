@@ -60,6 +60,19 @@ func leadTookPartSQL(leadRef string) string {
 	                 WHERE sender.activity_id = a.id AND sender.role = 'from' AND sender.address IS NOT NULL)))))`
 }
 
+// leadAddressedSQL asks that the lead is a recipient of the mail `a`, not only
+// copied on it. A mail with no recipient address, as hand-logged mail has,
+// names its recipient in counterparty_email.
+func leadAddressedSQL(leadRef string) string {
+	return `EXISTS (SELECT 1 FROM lead party WHERE party.id = ` + leadRef + ` AND (
+	      EXISTS (SELECT 1 FROM activity_participant ap
+	               WHERE ap.activity_id = a.id AND ap.address IS NOT NULL AND NOT ap.past_party_cap
+	                 AND ap.role = 'to' AND ` + storekit.LeadEmailMatchClause("party", "ap.address") + `)
+	      OR (` + storekit.LeadEmailMatchClause("party", "a.counterparty_email") + `
+	          AND NOT EXISTS (SELECT 1 FROM activity_participant rcpt
+	                           WHERE rcpt.activity_id = a.id AND rcpt.role = 'to' AND rcpt.address IS NOT NULL))))`
+}
+
 // leadQualificationEvidenceSQL is the lead read's qualification_evidence
 // column, as of the read's pinned instant.
 func leadQualificationEvidenceSQL(asOf time.Time, arg func(any) int) string {
@@ -89,10 +102,15 @@ type PromoteEvidenceError struct {
 
 func (e *PromoteEvidenceError) Error() string {
 	if e.Cited {
-		return fmt.Sprintf("the cited activity is not live engagement on this lead that shows %s", e.Trigger)
+		return fmt.Sprintf("the cited activity is not live engagement on this lead that shows %s; %s", e.Trigger, humanQualifyRemedy)
 	}
-	return fmt.Sprintf("this lead has no live engagement inside the waiting horizon that shows %s; cite it, or qualify it as human_qualify", e.Trigger)
+	return fmt.Sprintf("this lead has no live engagement inside the waiting horizon that shows %s; "+
+		"cite the activity that shows it, or %s", e.Trigger, humanQualifyRemedy)
 }
+
+// humanQualifyRemedy is the way past a missing record of engagement. It names
+// the trigger value, since `qualify` is also a lead action that promotes nobody.
+const humanQualifyRemedy = "promote with trigger human_qualify when the user confirms the engagement took place"
 
 // FieldFault names the evidence when the caller cited some, and the trigger
 // when the promotion looked for it on the lead and found none.

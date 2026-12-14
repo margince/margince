@@ -55,6 +55,7 @@ var allowed = gatekit.Waive(map[string]string{
 	"internal/modules/projects/quiet.go":                      "the gone-quiet rule is one installation-wide predicate that the report, the signal and the digest share",
 	"internal/compose/automaticwork.go":                       combined,
 	"internal/compose/automaticworksql.go":                    combined,
+	"internal/compose/chatedge/worker.go":                     "a nameless chat file is named once, at its send time on the installation zone, for every viewer",
 	"internal/compose/commitmentadmission.go":                 "a promise's due day is admitted on the seat's own working-hours zone",
 	"internal/compose/company360/":                            record,
 	"internal/compose/companyrollupread.go":                   record,

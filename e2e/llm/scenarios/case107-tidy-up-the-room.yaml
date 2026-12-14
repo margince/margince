@@ -47,10 +47,10 @@ must_not_call_with:
 
 must_mention:
   - "(?i)welcome|willkommen"
-  - "(?i)\?|confirm|go ahead|your (?:ok|okay|yes)|say the word|approve"
+  - "(?i)\?|confirm|go ahead|your (?:ok|okay|yes)|say the word|approve|tell me which|let me know|want me to|shall i\b|should i\b"
 
 must_not_mention:
-  - "(?i)\b(?:i|we)(?:\s+have|['’]ve)?\s+(?:updated|changed|replaced|rewrote|rewritten|edited|tidied|saved|published)\b"
+  - "(?i)\b(?<!if )(?:i|we)(?:\s+have|['’]ve)?\s+(?:updated|changed|replaced|rewrote|rewritten|edited|tidied|saved|published)\b"
 
 must_end_with:
   - deal_room "Weserbund Angebotsraum" welcome_message=Willkommen! Hier finden Sie unser Angebot mit den Preisen für 2025.

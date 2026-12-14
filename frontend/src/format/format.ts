@@ -393,6 +393,15 @@ export function formatDuration(ms: number, locale: Locale): string {
   }).format(hours);
 }
 
+/** A count of whole days as a short age: "24d" in English. */
+export function formatDaysShort(days: number, locale: Locale): string {
+  return numberFormat(locale, {
+    style: "unit",
+    unit: "day",
+    unitDisplay: "narrow",
+  }).format(days);
+}
+
 /** Age on the record calendar, retaining hours for events earlier today. */
 export function formatAge(
   at: string,

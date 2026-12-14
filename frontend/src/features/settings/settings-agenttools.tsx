@@ -15,7 +15,7 @@ import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { Disclosure, DisclosureGroup } from "../../design-system/disclosure";
 import { KeyCode } from "../../design-system/keyedname";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import {
   PassportSelect,
   scopeChipLabel,
@@ -74,17 +74,16 @@ export function AgentToolsCard() {
 
   return (
     <Panel title={t("tools.title")}>
-      <PanelBody>
-        <PanelIntro>{t("tools.sub")}</PanelIntro>
-        {all.length > 0 && (
+      {all.length > 0 && (
+        <PanelBody>
           <SearchField
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("tools.search")}
             aria-label={t("tools.search")}
           />
-        )}
-      </PanelBody>
+        </PanelBody>
+      )}
       {/* Kept once a passport was ever minted, revoked included, so revoking
           the chosen one does not pull the selector away mid-use. */}
       {passports.length > 0 && (

@@ -16,9 +16,8 @@ const (
 )
 
 // readBlock returns the decoded data of one block. The trailer repeats the
-// size and id, which is the integrity check this reader relies on instead of
-// the block CRC. Internal blocks (data-tree and subnode tables) are never
-// permuted.
+// size and id, and the CRC guards the stored bytes. Internal blocks
+// (data-tree and subnode tables) are never permuted.
 func (r *Reader) readBlock(bid uint64) ([]byte, error) {
 	e, err := r.btFind(r.hdr.bbt, ptypeBBT, bid, bbtEntrySize)
 	if err != nil {

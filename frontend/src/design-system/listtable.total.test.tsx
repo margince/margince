@@ -165,7 +165,7 @@ describe("the count line", () => {
     expect(screen.queryByText(/loaded/)).toBeNull();
   });
 
-  it("says an empty list's zero once, in its body, and keeps the order above it", () => {
+  it("says an empty list's zero once, in its body, with no order above it", () => {
     render(
       <ListTable
         rows={[]}
@@ -177,7 +177,7 @@ describe("the count line", () => {
     );
     expect(screen.getAllByText(/No rows yet/)).toHaveLength(1);
     expect(screen.getByRole("table").textContent).toContain("No rows yet.");
-    expect(screen.getByText("Sorted by Name")).toBeTruthy();
+    expect(screen.queryByText(/Sorted by/)).toBeNull();
   });
 });
 

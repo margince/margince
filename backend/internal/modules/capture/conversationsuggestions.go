@@ -99,35 +99,67 @@ func suggestionActivitiesTx(ctx context.Context, tx pgx.Tx, anchor datasource.En
 }
 
 func (s *Sink) suggestionsOnActivityTx(ctx context.Context, tx pgx.Tx, activity suggestionActivity) ([]ConversationSuggestion, error) {
+	allowed, err := s.maySuggestActivityTx(ctx, tx, activity)
+	if err != nil || !allowed {
+		return nil, err
+	}
+	grouped, err := s.suggestionCandidatesTx(ctx, tx, []suggestionActivity{activity})
+	return grouped[activity.ID], err
+}
+
+func (s *Sink) maySuggestActivityTx(ctx context.Context, tx pgx.Tx, activity suggestionActivity) (bool, error) {
 	source := partySource{User: activity.User, Provider: activity.Provider}
 	rec, err := s.guardPartyActivity(ctx, tx, activity.ID, &source, false)
 	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
-		return nil, nil
+		return false, nil
 	}
 	if err != nil {
-		return nil, err
+		return false, err
 	}
 	excluded, err := excludedForTx(ctx, tx, rec, source.User)
 	if err != nil || excluded != "" {
-		return nil, err
+		return false, err
 	}
-	args := []any{activity.ID}
-	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT DISTINCT lower(p.address),coalesce(p.display_name,'') FROM activity_participant p JOIN activity a ON a.id=p.activity_id WHERE p.activity_id=$%d AND p.role IN ('to','cc') AND p.user_id IS NULL AND p.contact_id IS NULL AND NOT p.past_party_cap AND nullif(p.address,'') IS NOT NULL AND `+auth.ParticipantStandsSQL("p", "a")+` AND `+auth.ActivityExternalEvidenceClause("a")+` ORDER BY 1,2`, len(args)), args...)
+	return true, nil
+}
+
+func (s *Sink) suggestionCandidatesTx(ctx context.Context, tx pgx.Tx, activities []suggestionActivity) (map[ids.ActivityID][]ConversationSuggestion, error) {
+	if len(activities) == 0 {
+		return map[ids.ActivityID][]ConversationSuggestion{}, nil
+	}
+	keys := make([]ids.ActivityID, 0, len(activities))
+	for _, activity := range activities {
+		keys = append(keys, activity.ID)
+	}
+	args := []any{keys}
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT DISTINCT p.activity_id,lower(p.address),coalesce(p.display_name,'') FROM activity_participant p JOIN activity a ON a.id=p.activity_id WHERE p.activity_id=ANY($%d) AND p.role IN ('to','cc') AND p.user_id IS NULL AND p.contact_id IS NULL AND NOT p.past_party_cap AND nullif(p.address,'') IS NOT NULL AND `+auth.ParticipantStandsSQL("p", "a")+` AND `+auth.ActivityExternalEvidenceClause("a")+` ORDER BY 1,2,3`, len(args)), args...)
 	if err != nil {
 		return nil, err
 	}
-	parties, err := pgx.CollectRows(rows, pgx.RowToStructByPos[admissionParty])
+	type candidate struct {
+		Activity ids.ActivityID
+		Email    string
+		Name     string
+	}
+	candidates, err := pgx.CollectRows(rows, pgx.RowToStructByPos[candidate])
 	if err != nil {
 		return nil, err
+	}
+	if len(candidates) == 0 {
+		return map[ids.ActivityID][]ConversationSuggestion{}, nil
+	}
+	parties := make([]admissionParty, 0, len(candidates))
+	for _, party := range candidates {
+		parties = append(parties, admissionParty{Email: party.Email, Name: party.Name})
 	}
 	eligible, err := s.suggestiblePartiesTx(ctx, tx, parties)
 	if err != nil {
 		return nil, err
 	}
-	out := []ConversationSuggestion{}
-	for _, party := range parties {
+	out := map[ids.ActivityID][]ConversationSuggestion{}
+	for _, party := range candidates {
 		if eligible[party.Email] {
-			out = append(out, ConversationSuggestion{Address: party.Email, DisplayName: party.Name, Activity: activity.ID})
+			out[party.Activity] = append(out[party.Activity], ConversationSuggestion{Address: party.Email, DisplayName: party.Name, Activity: party.Activity})
 		}
 	}
 	return out, nil

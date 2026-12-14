@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"html"
 	"net/http"
 	"net/url"
 	"strings"
@@ -63,19 +64,20 @@ func (b *Bot) Post(ctx context.Context, id, text, key, root string) (chatwire.Po
 	if err != nil {
 		return chatwire.Posted{}, err
 	}
-	return b.PostReviewed(ctx, id, text, key, root, expected)
+	return b.PostReviewed(ctx, id, messaging.PlainText(text), key, root, expected)
 }
 
 // PostReviewed checks the expected audience before a shared post.
-func (b *Bot) PostReviewed(ctx context.Context, id, text, key, root, expected string) (chatwire.Posted, error) {
-	if strings.TrimSpace(text) == "" || len(text) > 90000 || key == "" {
+func (b *Bot) PostReviewed(ctx context.Context, id string, text messaging.ChannelText, key, root, expected string) (chatwire.Posted, error) {
+	if strings.TrimSpace(text.String()) == "" || len(text.Markdown()) > 90000 || key == "" {
 		return chatwire.Posted{}, messaging.ErrInvalid
 	}
 	if err := b.authorizePost(ctx, id, expected); err != nil {
 		return chatwire.Posted{}, err
 	}
 	_, channel, _ := strings.Cut(id, "/")
-	activity := botActivity{Type: messageKind, Text: text, TextFormat: "plain", ChannelData: botChannelData{Channel: botAccount{ID: channel}, Team: botAccount{ID: b.nativeTeam}, Tenant: botAccount{ID: b.graph.tenant}}}
+	bodyText, format := botText(text)
+	activity := botActivity{Type: messageKind, Text: bodyText, TextFormat: format, ChannelData: botChannelData{Channel: botAccount{ID: channel}, Team: botAccount{ID: b.nativeTeam}, Tenant: botAccount{ID: b.graph.tenant}}}
 	if root != "" {
 		return b.reply(ctx, id, root, activity)
 	}
@@ -204,12 +206,12 @@ func (b *Bot) Update(ctx context.Context, id, message, text string) error {
 	if err != nil {
 		return err
 	}
-	return b.UpdateReviewed(ctx, id, message, text, expected)
+	return b.UpdateReviewed(ctx, id, message, messaging.PlainText(text), expected)
 }
 
 // UpdateReviewed checks the reviewed audience before replacing a shared message.
-func (b *Bot) UpdateReviewed(ctx context.Context, id, message, text, expected string) error {
-	if strings.TrimSpace(text) == "" || len(text) > 90000 {
+func (b *Bot) UpdateReviewed(ctx context.Context, id, message string, text messaging.ChannelText, expected string) error {
+	if strings.TrimSpace(text.String()) == "" || len(text.Markdown()) > 90000 {
 		return messaging.ErrInvalid
 	}
 	if err := b.authorizePost(ctx, id, expected); err != nil {
@@ -219,15 +221,32 @@ func (b *Bot) UpdateReviewed(ctx context.Context, id, message, text, expected st
 	if err != nil {
 		return err
 	}
+	bodyText, format := botText(text)
 	//nolint:tagliatelle // Microsoft's provider protocol fixes these JSON field names.
 	body, err := json.Marshal(struct {
 		Type       string `json:"type"`
 		Text       string `json:"text"`
 		TextFormat string `json:"textFormat"`
-	}{Type: "message", Text: text, TextFormat: "plain"})
+	}{Type: "message", Text: bodyText, TextFormat: format})
 	if err != nil {
 		return messaging.ErrInvalid
 	}
 	_, err = b.connector.Call(ctx, http.MethodPut, "/v3/conversations/"+url.PathEscape(ref.Conversation)+"/activities/"+url.PathEscape(ref.Activity), body)
 	return teamsBotFailure(err)
+}
+
+func botText(parts messaging.ChannelText) (string, string) {
+	if len(parts) == 1 && parts[0].URL == "" {
+		return parts.String(), "plain"
+	}
+	var body strings.Builder
+	for _, part := range parts {
+		value := html.EscapeString(part.Text)
+		if part.URL != "" {
+			body.WriteString(`<a href="` + html.EscapeString(part.URL) + `">` + value + `</a>`)
+		} else {
+			body.WriteString(strings.ReplaceAll(value, "\n", "<br/>"))
+		}
+	}
+	return body.String(), "xml"
 }

@@ -29,6 +29,7 @@ export function DocumentTile({
   meta,
   lapsed = false,
   layout = "tile",
+  picture,
   body,
   children,
 }: Readonly<{
@@ -40,7 +41,7 @@ export function DocumentTile({
   open?: () => void;
   /** Or links the file itself; a stored file previews where it can. */
   anchor?: DocumentAnchor;
-  /** A badge in the stage's far corner: the one fact worth seeing first. */
+  /** A badge in the stage's far corner, or at a row's end: the one fact worth seeing first. */
   mark?: ReactNode;
   /** One line of facts. Each wraps as a unit, so a date never splits. */
   meta?: readonly (string | null | undefined)[];
@@ -48,17 +49,21 @@ export function DocumentTile({
   lapsed?: boolean;
   /** A tile in a gallery, or a row in a list with the stage as its lead. */
   layout?: "tile" | "row";
+  /** A picture's address: the stage shows the picture in place of a page. */
+  picture?: string;
   /** Under the facts, inside the tile's body. */
   body?: ReactNode;
   /** Under the body, each section behind its own hairline. */
   children?: ReactNode;
 }>) {
   const kind = namedKind ?? fileKind(filename);
+  const row = layout === "row";
+  const marked = mark ? <span className="board-doc-mark">{mark}</span> : null;
   return (
     <article
       className={[
         "board-doc",
-        layout === "row" ? "board-doc-row" : null,
+        row ? "board-doc-row" : null,
         lapsed ? "board-doc-lapsed" : null,
       ]
         .filter(Boolean)
@@ -66,27 +71,39 @@ export function DocumentTile({
       aria-label={title}
     >
       <div className="board-doc-stage">
-        {/* A shape, not a rendering: the bytes are never fetched to draw a
-            thumbnail, so the shape promises no page one. */}
-        <span className="board-doc-page" aria-hidden>
-          <span className="board-doc-page-line board-doc-page-head" />
-          <span className="board-doc-page-line" />
-          <span className="board-doc-page-line board-doc-page-short" />
-          <span className="board-doc-page-line" />
-          <span className="board-doc-page-line board-doc-page-short" />
-        </span>
+        {picture ? (
+          <img
+            className="board-doc-picture"
+            src={picture}
+            alt=""
+            loading="lazy"
+          />
+        ) : (
+          // A shape, not a rendering: a document's bytes are never fetched to
+          // draw a thumbnail, so the shape promises no page one.
+          <span className="board-doc-page" aria-hidden>
+            <span className="board-doc-page-line board-doc-page-head" />
+            <span className="board-doc-page-line" />
+            <span className="board-doc-page-line board-doc-page-short" />
+            <span className="board-doc-page-line" />
+            <span className="board-doc-page-line board-doc-page-short" />
+          </span>
+        )}
         {kind ? (
           <span className="board-doc-kind file-chip-kind" aria-hidden>
             {kind}
           </span>
         ) : null}
-        {mark ? <span className="board-doc-mark">{mark}</span> : null}
+        {row ? null : marked}
       </div>
       <div className="board-doc-body">
         <DocumentDoor title={title} open={open} anchor={anchor} />
         <DocumentFacts facts={meta} />
         {body}
       </div>
+      {/* A row's lead is too narrow to hold a badge beside a picture, so the
+          badge ends the row instead. */}
+      {row ? marked : null}
       {children}
     </article>
   );

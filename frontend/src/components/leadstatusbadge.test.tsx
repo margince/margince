@@ -30,9 +30,8 @@ describe("the lead status badge", () => {
       screen.getByText(label).closest(".badge")?.className;
     expect(lookOf(en["lead.statusNew"])).toBe("badge badge-status");
     expect(lookOf(en["lead.statusContacted"])).toBe("badge badge-status");
-    expect(lookOf(en["lead.statusEngaged"])).toBe(
-      "badge badge-warning badge-status",
-    );
+    // Engaged is progress, not a warning: its dot says it is live.
+    expect(lookOf(en["lead.statusEngaged"])).toBe("badge badge-status");
     expect(lookOf(en["lead.statusPromoted"])).toBe(
       "badge badge-success badge-status",
     );

@@ -113,10 +113,11 @@ func (e PublicEventActivityChangedFieldsDirection) Valid() bool {
 
 // Defines values for PublicEventActivityChangedFieldsMeetingStatus.
 const (
-	MeetingWasBooked   PublicEventActivityChangedFieldsMeetingStatus = "booked"
-	MeetingWasCanceled PublicEventActivityChangedFieldsMeetingStatus = "canceled"
-	MeetingWasHeld     PublicEventActivityChangedFieldsMeetingStatus = "held"
-	MeetingWasNoShow   PublicEventActivityChangedFieldsMeetingStatus = "no_show"
+	MeetingWasBooked      PublicEventActivityChangedFieldsMeetingStatus = "booked"
+	MeetingWasCanceled    PublicEventActivityChangedFieldsMeetingStatus = "canceled"
+	MeetingWasHeld        PublicEventActivityChangedFieldsMeetingStatus = "held"
+	MeetingWasNoShow      PublicEventActivityChangedFieldsMeetingStatus = "no_show"
+	MeetingWasRescheduled PublicEventActivityChangedFieldsMeetingStatus = "rescheduled"
 )
 
 // Valid indicates whether the value is a known member of the PublicEventActivityChangedFieldsMeetingStatus enum.
@@ -129,6 +130,8 @@ func (e PublicEventActivityChangedFieldsMeetingStatus) Valid() bool {
 	case MeetingWasHeld:
 		return true
 	case MeetingWasNoShow:
+		return true
+	case MeetingWasRescheduled:
 		return true
 	default:
 		return false
@@ -1163,6 +1166,9 @@ type PublicEventActivityChangedFields struct {
 	// CommitmentAdmissionsChanged The source's recorded commitment decisions changed; fetch the source through its normal content access gate.
 	CommitmentAdmissionsChanged *bool `json:"commitment_admissions_changed,omitempty"`
 
+	// DeliveryChanged Delivery state changed; fetch the activity through its normal content access gate.
+	DeliveryChanged *bool `json:"delivery_changed,omitempty"`
+
 	// Direction `outbound` when capture learned that a message stored as received was the seat's own sent mail. `inbound` when a copy read as a colleague's sent mail is received mail again, because that colleague's address is not at an own domain. Absent otherwise. The counterparty changes with it; a subscriber that must know re-reads the row.
 	Direction *PublicEventActivityChangedFieldsDirection `json:"direction,omitempty"`
 
@@ -1525,19 +1531,19 @@ type PublicEventCommissionDecided struct {
 	ToStatus string  `json:"to_status"`
 }
 
-// PublicEventCommsDeliveryBounced Payload for comms.delivery_bounced. The receiving mail system returned a sent message (comms/store.go's RecordBounce). The entity is the sent message's timeline activity. The kind separates the two facts a consumer can act on. A `hard` bounce means the address does not accept mail, and retrying sends to nobody. A `soft` bounce is a temporary refusal, such as a full mailbox or greylisting, and says nothing lasting about the address.
+// PublicEventCommsDeliveryBounced Payload for comms.delivery_bounced. The receiving mail system returned a sent message (comms/bounce.go's RecordBounce). Or a messaging provider took a chat message and later reported it undelivered (RecordChatUndelivered). The entity is the sent message's timeline activity. The kind separates the two facts a consumer can act on. A `hard` bounce means the address does not accept mail, and retrying sends to nobody. A `soft` bounce is a temporary refusal, such as a full mailbox or greylisting, and says nothing lasting about the address. For a chat message, `hard` means the provider will not deliver to that recipient, such as a number with no account. `soft` is every other failure, one with no stated cause included, so it does not say the failure is temporary.
 type PublicEventCommsDeliveryBounced struct {
-	// Kind Whether the refusal is durable (`hard`) or temporary (`soft`).
+	// Kind Whether the refusal is durable (`hard`) or not known to be (`soft`): temporary for mail, any other cause for chat.
 	Kind PublicEventCommsDeliveryBouncedKind `json:"kind"`
 
-	// MessageId The bounced message's own RFC 5322 Message-ID — the identity the delivery report named, and the key the outbound record was matched on.
+	// MessageId The identity the delivery report named, which the outbound record was matched on. A mail carries its RFC 5322 Message-ID, and a chat message the provider's message id.
 	MessageId string `json:"message_id"`
 
 	// Reason The delivery report's stated reason, bounded and safe to show an operator; empty when the report carried none.
 	Reason *string `json:"reason,omitempty"`
 }
 
-// PublicEventCommsDeliveryBouncedKind Whether the refusal is durable (`hard`) or temporary (`soft`).
+// PublicEventCommsDeliveryBouncedKind Whether the refusal is durable (`hard`) or not known to be (`soft`): temporary for mail, any other cause for chat.
 type PublicEventCommsDeliveryBouncedKind string
 
 // PublicEventCompanyArchived Payload for company.archived — a company was archived. Carries no data.
@@ -3904,7 +3910,7 @@ var PublicEventSamples = map[string]string{
 	"activity.link_suggestion_changed":          "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"status\":\"Sample status\",\"suggestion_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"target_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"target_type\":\"Sample target type\"}",
 	"activity.marked_handled":                   "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\"}",
 	"activity.readiness_recorded":               "{\"activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"preparation_revision\":\"Sample preparation revision\",\"state\":\"ready\"}",
-	"activity.updated":                          "{\"changed_fields\":{\"agenda_changed\":true,\"assignee_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"audience\":\"workspace\",\"automatic_task_repaired\":true,\"body\":true,\"calendar_method\":\"PUBLISH\",\"call_outcome\":\"reached\",\"call_outcome_cleared\":true,\"commitment_admissions_changed\":true,\"direction\":\"outbound\",\"due_at\":\"2026-10-14T09:12:00Z\",\"due_has_time\":true,\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"host_user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"is_done\":true,\"meeting_notes\":true,\"meeting_recap_became_ready\":true,\"meeting_status\":\"booked\",\"meeting_status_cleared\":true,\"occurred_at\":\"2026-10-14T09:12:00Z\",\"occurred_precision\":\"instant\",\"outbound_attested\":true,\"project_filing_undone\":true,\"relinked\":{\"entity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"entity_type\":\"Sample entity type\"},\"remind_at\":\"2026-10-14T09:12:00Z\",\"remind_at_cleared\":true,\"request_settlement_changed\":true,\"restored\":true,\"source_activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"subject\":\"Sample subject\",\"task_type\":\"reply\",\"thread_key\":\"Sample thread key\"},\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"kind\":\"Sample kind\",\"source_system\":\"Sample source system\",\"website_submission_key\":\"Sample website submission key\"}",
+	"activity.updated":                          "{\"changed_fields\":{\"agenda_changed\":true,\"assignee_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"audience\":\"workspace\",\"automatic_task_repaired\":true,\"body\":true,\"calendar_method\":\"PUBLISH\",\"call_outcome\":\"reached\",\"call_outcome_cleared\":true,\"commitment_admissions_changed\":true,\"delivery_changed\":true,\"direction\":\"outbound\",\"due_at\":\"2026-10-14T09:12:00Z\",\"due_has_time\":true,\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"host_user_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"is_done\":true,\"meeting_notes\":true,\"meeting_recap_became_ready\":true,\"meeting_status\":\"booked\",\"meeting_status_cleared\":true,\"occurred_at\":\"2026-10-14T09:12:00Z\",\"occurred_precision\":\"instant\",\"outbound_attested\":true,\"project_filing_undone\":true,\"relinked\":{\"entity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"entity_type\":\"Sample entity type\"},\"remind_at\":\"2026-10-14T09:12:00Z\",\"remind_at_cleared\":true,\"request_settlement_changed\":true,\"restored\":true,\"source_activity_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"subject\":\"Sample subject\",\"task_type\":\"reply\",\"thread_key\":\"Sample thread key\"},\"handling_automation_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"import_run_id\":\"0190a7f2-0000-7000-8000-000000000010\",\"imported\":true,\"kind\":\"Sample kind\",\"source_system\":\"Sample source system\",\"website_submission_key\":\"Sample website submission key\"}",
 	"approval.decided":                          "{\"decided_by\":\"0190a7f2-0000-7000-8000-000000000010\",\"decided_by_system\":true,\"diff_hash\":\"Sample diff hash\",\"edited\":true,\"edited_change\":{},\"kind\":\"Sample kind\",\"verdict\":\"approved\"}",
 	"approval.failure_acknowledged":             "{\"failed_at\":\"2026-10-14T09:12:00Z\",\"kind\":\"Sample kind\"}",
 	"approval.preference_changed":               "{\"kind\":\"Sample kind\"}",

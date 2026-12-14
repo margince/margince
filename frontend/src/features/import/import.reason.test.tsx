@@ -8,6 +8,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { en } from "../../i18n/en";
 import type { Locale } from "../../i18n/locale";
 import { StoryProviders } from "../../testing/story-utils";
 import { UndoErrors } from "./import.notices";
@@ -28,6 +29,23 @@ const coded: ImportRowIssue = {
   reason_code: "link_not_found",
   params: { ref: "CO-9" },
 };
+
+describe("a problem's badge", () => {
+  const badgeOf = (kind: "broken_link" | "unusable_row" | "dropped_link") => {
+    show(<ProblemTable issues={[{ ...coded, kind }]} />, "en");
+    const badge = screen.getByText(en[`import.problem.${kind}`]);
+    cleanup();
+    return badge.parentElement?.className;
+  };
+
+  it("marks a skipped row like every other row that does not import", () => {
+    expect(badgeOf("broken_link")).toBe(badgeOf("unusable_row"));
+  });
+
+  it("marks a link left out of an imported row differently from a skipped row", () => {
+    expect(badgeOf("dropped_link")).not.toBe(badgeOf("broken_link"));
+  });
+});
 
 describe("a problem's reason", () => {
   it("reads in the reader's language from its code and values", () => {

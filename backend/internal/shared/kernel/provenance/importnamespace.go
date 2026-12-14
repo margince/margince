@@ -77,6 +77,11 @@ const (
 // or cancel that follows finds it again.
 const FirstMeetingPrepSource = "first_meeting_prep"
 
+// HolderReviewTaskSource names the task that asks a mail holder to share the
+// mail with its deal or to say it is not about that deal.
+// Its source_id is the message and the holder, so one pair opens one task.
+const HolderReviewTaskSource = "holder_review"
+
 // PrivacyRequestTaskSource names the task a data-subject request owes under a
 // pack with deadlines of its own. Its source_id names the request's act.
 const PrivacyRequestTaskSource = "privacy_request"
@@ -175,6 +180,7 @@ var internalSourceSystems = map[string]bool{
 	WebsiteInquirySource:         true,
 	ChatSummarySource:            true,
 	FirstMeetingPrepSource:       true,
+	HolderReviewTaskSource:       true,
 }
 
 // ReservedSourceSystem reports whether a client-supplied source system
@@ -233,7 +239,7 @@ func EngineTaskSource(source string) bool { return slices.Contains(EngineTaskSou
 func RoutedTaskSource(source string) bool {
 	switch source {
 	case PrivacyRequestTaskSource, LeadSLATaskSource, LeadQualifyTaskSource, AssuranceTaskSource,
-		OvernightReconcileSource, LeadRepliedSource, CommitmentTaskSource, FirstMeetingPrepSource:
+		OvernightReconcileSource, LeadRepliedSource, CommitmentTaskSource, FirstMeetingPrepSource, HolderReviewTaskSource:
 		return true
 	}
 	return EngineTaskSource(source)

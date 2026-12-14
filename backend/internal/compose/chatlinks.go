@@ -85,6 +85,9 @@ func WithChatLinks(inserter *jobs.Runner, private bool, lane ai.Completer) Optio
 		store, chats := chatLinks(pool, func() keyvault.Vault { return s.vault }, inserter, 0, private)
 		chats.App = s.messagingAppCredentials
 		chats.Profiles = store.WorkspaceHistoryProfile
+		if s.extensions != nil {
+			s.extensions.BindChats(chats.OpenProvider)
+		}
 		registry := capture.NewRegistry(InstallationDB(pool), nil, nil, nil)
 		binding := func(ctx context.Context) (capture.LiveBot, error) {
 			return registry.LiveBotIdentity(ctx, chatlinks.ProviderDispact)

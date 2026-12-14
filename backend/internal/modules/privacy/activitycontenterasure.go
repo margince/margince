@@ -21,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/generatedsummary"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	extdecl "github.com/margince/margince/backend/pkg/extension/privacy"
 )
@@ -55,6 +56,11 @@ import (
 // mode, it is an erasure that reports success over an intact original.
 func (e *Eraser) purgeContentDerivedFrom(ctx context.Context, tx pgx.Tx, id ids.UUID, act erasureAct) error {
 	if err := purgeActivityIndexes(ctx, tx, []ids.UUID{id}); err != nil {
+		return err
+	}
+	// A deal's stored standing cites the activity by id and was computed from
+	// its words, so it goes with them.
+	if err := forgetStandings(ctx, tx, generatedsummary.StandingScope{Activities: []ids.UUID{id}}); err != nil {
 		return err
 	}
 	if e.purgeRawCaptures == nil {

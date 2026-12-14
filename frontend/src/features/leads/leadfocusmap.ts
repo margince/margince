@@ -23,7 +23,6 @@ import { translatePlural } from "../../i18n";
 import type { LeadDisqualifyReason } from "../../lib/leaddisqualifyreasons";
 import { addedViaFor } from "../../lib/leadorigins";
 import { scoreFactorLabel } from "./leadpresentation";
-import { scoreTone } from "./leadpresentation.board";
 import { firstResponseClock, leadStanding } from "./leadstanding";
 import { leadNext, type ReadingContext } from "./leadstandingparts";
 
@@ -225,7 +224,6 @@ function fitSignal(
     label: t("lead.score"),
     value: formatNumber(lead.score, locale),
     detail: top ? scoreFactorLabel(top.factor, t) : undefined,
-    tone: scoreTone(lead.score),
   };
 }
 

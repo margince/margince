@@ -1,0 +1,30 @@
+package csvtransform
+
+import (
+ "context"
+ "net/http"
+ "example.test/auth"
+)
+
+type Handlers struct{}
+
+func csvBody(rows []int) ([]byte,error) { return []byte{1},nil }
+
+func checked(ctx context.Context) ([]int,error) {
+ if err:=auth.Require(ctx);err!=nil { return nil,err }
+ return []int{1},nil
+}
+
+func (Handlers) GetChecked(w http.ResponseWriter,r *http.Request) {
+ rows,err:=checked(r.Context())
+ if err!=nil { http.Error(w,"refused",403);return }
+ raw,err:=csvBody(rows)
+ if err!=nil { http.Error(w,"failed",500);return }
+ _,_=w.Write(raw)
+}
+
+func (Handlers) GetUnchecked(w http.ResponseWriter,r *http.Request) {
+ raw,err:=csvBody([]int{2})
+ if err!=nil { http.Error(w,"failed",500);return }
+ _,_=w.Write(raw)
+}

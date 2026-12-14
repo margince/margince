@@ -116,9 +116,7 @@ export function OpenRoomCard({
               {t("room.create.open")}
             </Button>
           }
-        >
-          {t("room.create.sub")}
-        </EmptyState>
+        />
       </PanelBody>
       <ConfirmModal
         open={creating}

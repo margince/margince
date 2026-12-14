@@ -127,6 +127,11 @@ func (s *Store) promoteCohortTx(
 	if err != nil {
 		return CohortPromotion{}, err
 	}
+	participants, err := s.fileParticipantCohort(ctx, tx, held, canonical)
+	if err != nil {
+		return CohortPromotion{}, err
+	}
+	linked = append(linked, participants...)
 	// After the promotion, never before it: this reads the contact-resolved
 	// attendee rows the promotion above has just written.
 	meetings, err := linkAttendedMeetings(ctx, tx, canonical, held)

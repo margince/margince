@@ -20,6 +20,7 @@ import type { WorklistReason } from "./worklisttypes";
 // returns its own key, so an unrecognised value has to be caught here rather
 // than discovered on screen.
 export const KNOWN_REASONS = {
+  could_not_send: true,
   pinned: true,
   reminder_due: true,
   buyer_wrote_last: true,

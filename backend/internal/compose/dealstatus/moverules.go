@@ -13,6 +13,7 @@ const (
 	rulePrepareMeeting  moveRule = "prepare_meeting"
 	ruleMeetingFollowUp moveRule = "meeting_follow_up"
 	ruleOpenTask        moveRule = "open_task"
+	ruleOpenReview      moveRule = "open_review"
 	ruleRequestReminder moveRule = "request_reminder"
 	ruleRequestReplied  moveRule = "request_replied"
 	ruleAcceptRequest   moveRule = "accept_request"
@@ -32,6 +33,7 @@ var moveRules = map[moveRule]moveRuleDefinition{
 	rulePrepareMeeting:  {ActionOpenMeetingBrief, sameCurrentBasis},
 	ruleMeetingFollowUp: {ActionDraftEmail, sameCurrentBasis},
 	ruleOpenTask:        {ActionOpenTask, sameCurrentBasis},
+	ruleOpenReview:      {ActionOpenTask, sameCurrentBasis},
 	ruleRequestReminder: {ActionDraftEmail, sameCurrentBasis},
 	ruleRequestReplied:  {ActionOpenTask, sameCurrentBasis},
 	ruleAcceptRequest:   {ActionCreateTask, sameCurrentBasis},

@@ -31,7 +31,10 @@ TOLERANCE_PER_MILLE=1
 # so the sums are added up here — taking only the first would count part of the
 # tree and report a smaller ratio as a pass.
 # That also makes the batches independent, so they run one per core.
-jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
+jobs="${GATE_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
+case "$jobs" in
+  ''|*[!0-9]*|0*) echo "FAIL: comment-density — GATE_JOBS must be a positive integer" >&2; exit 2 ;;
+esac
 files=$(find backend -name '*.go' ! -name '*_gen.go' ! -name '*.gen.go' | wc -l | tr -d ' ')
 if (( files < 1000 )); then
 	echo "FAIL: comment-density — found only ${files} Go files under backend/; expected thousands" >&2

@@ -162,6 +162,6 @@ describe("useProviderLabel", () => {
       wrapper: wrapper(),
     });
 
-    await waitFor(() => expect(result.current("telegram")).toBe("telegram"));
+    await waitFor(() => expect(result.current("telegram")).toBe("Telegram"));
   });
 });

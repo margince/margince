@@ -25,11 +25,9 @@ const CLOSE_LOST = "deal_close_lost";
 export function ChangeRow({
   receipt,
   asOf,
-  onSettled,
 }: Readonly<{
   receipt: Receipt;
   asOf: string | undefined;
-  onSettled: () => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -62,7 +60,7 @@ export function ChangeRow({
         </figure>
       )}
       <div className="brief-done-controls">
-        <ReceiptVerbs receipt={receipt} onDone={onSettled} />
+        <ReceiptVerbs receipt={receipt} />
         <ReceiptDetail receipt={receipt} />
       </div>
     </li>

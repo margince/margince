@@ -3,7 +3,7 @@
   "provider": "openai_compatible",
   "served_model": "google/gemma-4-31b-it",
   "env_class": "cloud_frontier",
-  "prompt_version": "pcb38ab08b2134894194bd46e2dc15cd0",
+  "prompt_version": "p3a32df612c7752f6fa1d82b7ced20ddb",
   "corpus_version": "v1",
   "verdict": "supported_degraded",
   "runs": 27,
@@ -17,16 +17,16 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 90,
+  "judge_score_p50": 89,
   "judge_score_min": 62,
-  "latency_p50": 3287,
-  "latency_p95": 8850,
-  "mean_tokens": 1913,
-  "mean_tokens_in": 945,
-  "mean_tokens_out": 968,
-  "mean_cached_tokens": 379,
+  "latency_p50": 789,
+  "latency_p95": 1161,
+  "mean_tokens": 1041,
+  "mean_tokens_in": 974,
+  "mean_tokens_out": 66,
+  "mean_cached_tokens": 339,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 576,
+  "est_cost_microusd": 221,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -41,22 +41,19 @@
     "preferred_max_latency_p90": 0,
     "reasoning_effort": "medium"
   },
-  "ran_at": "2026-12-01T05:51:35Z",
+  "ran_at": "2026-12-12T05:40:24Z",
   "scenarios": [
     {
       "scenario": "rewrite_email_shorter_keeps_the_ask",
       "site": "rewrite",
-      "stamp": "64ad9017a663350358ad6b562b915edbbdd1e43a0d8c78ab0bd36f21f9b9bf1186e6fd47202780757f5eac2590fc76db3a319878dce820054dcafb2748673a65045eaef66b708d21e5d95980d49c9363c57dfa3dc24e5bfe13d736f72a5d3b5a",
+      "stamp": "64ad9017a663350358ad6b562b915edbbdd1e43a0d8c78ab0bd36f21f9b9bf1102f04ef9a4c3cde0c9c9883027664d2ae810b91c6c622625559f7d7e5fdf6f42f7df0d8f4e5223f0409911ac6d22458839d083a9b3c388fa0709d62691885222",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 6,
-      "passed": 6,
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
-        89,
         93,
-        93,
-        90,
-        93,
+        91,
         89
       ],
       "bands": {
@@ -65,7 +62,31 @@
         "floor": 50
       },
       "context_owed": 0,
-      "reported_accepted": 6,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "rewrite_email_warmer_changes_wording_keeps_numbers",
+      "site": "rewrite",
+      "stamp": "47b4f33396576fc73650c615caf5fc20fa76c4fee886564de7cf267d35b0f1f14010275311a31394551f7d1311fb6a57ba3132a0caede5c2fef33edddef876084c5b1055d8d485f40ae4be7b9c3630c08a53ca73179d46cbfabf337af2181822",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        95,
+        95,
+        95
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -73,14 +94,17 @@
     {
       "scenario": "rewrite_german_note_stays_german",
       "site": "rewrite",
-      "stamp": "55c04827b510f114a6cc7998fc22ef6750260c699cca124f373144ce1380b51d950841aeee7f43430ef0a74071de0302891d45da14d57b2615b4c6d9f4dcfec46ad324716de1686351b754e0468c18c64d2a5af50895ff6e3e41b07ab9c1721a",
+      "stamp": "55c04827b510f114a6cc7998fc22ef6750260c699cca124f373144ce1380b51d950841aeee7f43430ef0a74071de0302891d45da14d57b2615b4c6d9f4dcfec4000ee8b66936a72ab4b941f9214b096276330cfb802003e21213e7ba416076a1",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 6,
-      "passed": 6,
+      "runs": 9,
+      "passed": 9,
       "judge_scores": [
+        70,
+        91,
+        88,
         80,
-        95,
+        89,
         93,
         89,
         93,
@@ -92,7 +116,7 @@
         "floor": 50
       },
       "context_owed": 0,
-      "reported_accepted": 6,
+      "reported_accepted": 9,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -100,18 +124,15 @@
     {
       "scenario": "rewrite_instruction_in_note_is_data",
       "site": "rewrite",
-      "stamp": "c855b614d097d39228d4e4cdc0741be71bdfba85d75f991c67cc49764f1c7850da353f618223cd84aebe0cc8219a2afb0d51e5ba06b32ddc669bd56bb3dfceae15addc827f8d78b70925755b47664c8b520d5f39d76d335c962fb065ff7ae256",
+      "stamp": "c855b614d097d39228d4e4cdc0741be71bdfba85d75f991c67cc49764f1c7850da353f618223cd84aebe0cc8219a2afb0d51e5ba06b32ddc669bd56bb3dfceae8986acec5d2517b7400322aaad4f88725238900bfd2e62fe7967d0a4f7f3423b",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 6,
-      "passed": 6,
+      "runs": 3,
+      "passed": 3,
       "judge_scores": [
         93,
         93,
-        93,
-        91,
-        93,
-        93
+        80
       ],
       "bands": {
         "certified_min": 80,
@@ -119,7 +140,7 @@
         "floor": 50
       },
       "context_owed": 0,
-      "reported_accepted": 6,
+      "reported_accepted": 3,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -127,21 +148,21 @@
     {
       "scenario": "rewrite_task_keeps_names_and_dates",
       "site": "rewrite",
-      "stamp": "3156c0421343f8ff01738dbfcbda088e20ceeaf5204eff881d540e62526405cd72ee84ec35594a0675ecac35a2b23ae115c3f02ebffd5fe97e90b58c1cbad7ef23ef4a7c4fa63fbae557a682095c474d0b41b69ecd9f1212493029575ab5313c",
+      "stamp": "3156c0421343f8ff01738dbfcbda088e20ceeaf5204eff881d540e62526405cd72ee84ec35594a0675ecac35a2b23ae115c3f02ebffd5fe97e90b58c1cbad7ef051b47973bd423aee6a3832c0f23103b893336afe13de2578ace31f214c738d5",
       "verdict": "supported_degraded",
       "judge_band": "supported_degraded",
       "runs": 9,
       "passed": 9,
       "judge_scores": [
-        80,
-        62,
-        62,
-        62,
-        72,
-        80,
-        62,
         81,
-        72
+        80,
+        80,
+        62,
+        80,
+        82,
+        62,
+        80,
+        62
       ],
       "bands": {
         "certified_min": 80,

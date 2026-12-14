@@ -1,10 +1,12 @@
 import type { components } from "../../api/schema";
 import { usePageName } from "../../app/pagemeta";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import { useBulkSelection } from "../../components/bulkverbs";
 import { EntityRef } from "../../components/entityref";
 import { ListTable, useListQuery } from "../../components/listquery";
 import {
   createdColumn,
+  EmptyCreateLink,
   lastActivityColumn,
   mineEmptyLine,
   ownerColumn,
@@ -20,7 +22,6 @@ import {
   VCARD_COMPANY_DIAL,
   VCardImportAction,
 } from "../../components/vcardimportlink";
-import { Badge } from "../../design-system/atoms";
 import { Avatar } from "../../design-system/avatar";
 import { ContactLink, CopyEmail } from "../../design-system/contactlink";
 import {
@@ -56,7 +57,6 @@ function ContactName({
   contact,
   title,
 }: Readonly<{ contact: Contact; title?: string | null }>) {
-  const t = useT();
   return (
     <span className="avatar-row">
       <Avatar identity={contact.id} name={contact.full_name} />
@@ -64,9 +64,7 @@ function ContactName({
         <strong title={contact.full_name}>{contact.full_name}</strong>
         {title && <span className="t-caption"> · {title}</span>}
       </span>
-      {contact.archived_at && (
-        <Badge tone="warning">{t("record.archived")}</Badge>
-      )}
+      {contact.archived_at && <ArchivedBadge />}
     </span>
   );
 }
@@ -175,6 +173,13 @@ function ContactsList({
         emptyLine={
           mineEmptyLine({ t, state, viewerId, unit: "unit.contacts" }) ??
           sharedEmptyLine({ t, state, unit: "unit.contacts" })
+        }
+        emptyAction={
+          <EmptyCreateLink
+            screen="contacts"
+            requires={{ object: "contact", action: "create" }}
+            label={t("create.contact")}
+          />
         }
         refusal={refusal}
         action={

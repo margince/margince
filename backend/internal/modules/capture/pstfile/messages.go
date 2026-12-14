@@ -150,6 +150,9 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	m.headers = bud.text(p, propTransportHdrs, cpid)
 	m.plain = bud.text(p, propBody, cpid)
 	m.html = bud.text(p, propHTML, cpid)
+	if m.plain == "" && m.html == "" {
+		m.plain, m.html = rtfBody(p, bud, cpid)
+	}
 	m.sender = pickAddress(p, bud, cpid, propSenderName, propSenderEmail, propSenderSMTP)
 	m.from = pickAddress(p, bud, cpid, propRepName, propRepEmail, propRepSMTP)
 	// Only delivery or submission shows when mail arrived or was sent. Creation
@@ -193,6 +196,32 @@ func (b *budget) text(p *pc, id uint16, cpid int) string {
 		p.err = b.take(int64(len(s)))
 	}
 	return s
+}
+
+// rtfBody reads a body kept only as compressed RTF. It returns the text, or
+// the HTML when the RTF wraps an HTML body. A body that cannot be decoded is
+// treated as absent so the rest of the message still imports.
+func rtfBody(p *pc, bud *budget, cpid int) (plain, html string) {
+	b, ok := p.bytes(propRTFCompressed, bud.left)
+	if !ok {
+		return "", ""
+	}
+	raw, err := rtfDecompress(b, bud.left)
+	if errors.Is(err, ErrTooLarge) {
+		p.err = err
+		return "", ""
+	}
+	if err != nil {
+		return "", ""
+	}
+	s, isHTML := rtfText(raw, cpid)
+	if p.err = bud.take(int64(len(s))); p.err != nil {
+		return "", ""
+	}
+	if isHTML {
+		return "", s
+	}
+	return s, ""
 }
 
 // Row caps stop a table of tiny rows from costing more than the byte budget

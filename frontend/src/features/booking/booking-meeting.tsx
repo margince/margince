@@ -31,6 +31,7 @@ import {
 } from "../../lib/meeting-invitation-query";
 import { problemCodeOf, throwProblem } from "../../lib/problem";
 import { navigate } from "../../lib/router";
+import { useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useBookingTitle } from "./booking-common";
 import { BookingReschedule } from "./booking-reschedule";
@@ -57,7 +58,10 @@ export function BookingMeetingScreen({
   const t = useT();
   const client = useQueryClient();
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [reschedule, setReschedule] = useState(false);
+  const [params] = useUrlParams();
+  const [reschedule, setReschedule] = useState(
+    params.get("reschedule") === "1",
+  );
   const [brief, setBrief] = useState(false);
   const queryKey = meetingInvitationKey(id, token);
   const query = useMeetingInvitation(id, token);

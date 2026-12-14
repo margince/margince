@@ -45,7 +45,7 @@ export type ListColumn<Row> = PhonePlacement & {
    * What the column holds, where that sets its width. Width past a date's or
    * a name's length is wasted, and an email tells rows apart, so it grows first.
    */
-  holds?: "date" | "colleague" | "score" | "email";
+  holds?: "date" | "flaggedDate" | "colleague" | "score" | "email";
   /** Starts unticked in the Display menu: offered rather than drawn. */
   initiallyHidden?: boolean;
   /**

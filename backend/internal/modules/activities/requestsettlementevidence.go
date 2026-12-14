@@ -50,7 +50,7 @@ func settlementContextSQL(private bool) string {
 // a newer answer exists. An answer that landed during the verdict is judged,
 // not lost. A verdict that recorded no evidence is
 // judged again only once the reviewed repair asks for it.
-var reArmedSettlementSQL = `a.kind IN ('email', 'message') AND a.direction = 'inbound'
+var reArmedSettlementSQL = `((a.kind IN ('email', 'message') AND a.direction = 'inbound') OR ` + spokenRequestSQL + `)
  AND a.archived_at IS NULL AND a.restricted_at IS NULL AND ` + notDismissedSQL + `
  AND (` + confirmedRequestSQL + `)
  AND EXISTS (SELECT 1 FROM activity_request_settlement rearmed

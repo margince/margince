@@ -352,6 +352,6 @@ export function LeadScreen({ id }: Readonly<{ id: string }>) {
   );
 }
 
-export { promoteEligible, scoreTone } from "./leadpresentation";
+export { promoteEligible } from "./leadpresentation";
 export { LeadsScreen } from "./leads.list";
 export { archivedMark } from "./leadstanding";

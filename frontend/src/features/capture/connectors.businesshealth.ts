@@ -4,6 +4,7 @@
 import type { ProviderRowTone } from "../../design-system/providerrow";
 import type { PluralTranslator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { errorClassKey } from "../../lib/connector-status";
 import { valueFor } from "../../lib/labelfor";
 import type { ZaloHealth } from "./connectors.businessapi";
 
@@ -13,6 +14,7 @@ type BusinessHealth = Readonly<{
   lastReceivedAt?: string | null;
   lastProcessedAt?: string | null;
   lastErrorClass?: string | null;
+  failedEvents?: boolean;
   refusedDeliveries?: number;
   refusedSince?: string | null;
   failedMediaDownloads?: number;
@@ -174,11 +176,29 @@ export function mediaFailureReason(
   });
 }
 
-/** Whether Retry failed events has work to replay. The server reports an error
- *  class whenever retained work waits, so an account without one has none. A
- *  paused account replays nothing. */
+// A refused credential or permission is fixed by the admin, never by Retry.
+// It mirrors the server's credentialChatClasses, and a gate holds them equal.
+const CREDENTIAL_ERROR_CLASSES: ReadonlySet<string> = new Set([
+  "auth",
+  "forbidden",
+]);
+
+// Every other failure is retried by the work's own job. Until its tries run
+// out and leave failed work, the row keeps its state and asks nothing.
+function stillRetrying(account: BusinessHealth): boolean {
+  const errorClass = account.lastErrorClass ?? "";
+  return (
+    errorClass !== "" &&
+    !CREDENTIAL_ERROR_CLASSES.has(errorClass) &&
+    account.failedEvents !== true
+  );
+}
+
+/** Whether to offer Retry failed events: where System health counts the
+ *  account's unfiled work (`messagingConcernOf` on the server), which is work
+ *  that ran out of its retries. A paused account replays nothing. */
 export function retainsFailedWork(account: BusinessHealth): boolean {
-  return account.captureEnabled !== false && Boolean(account.lastErrorClass);
+  return account.captureEnabled !== false && account.failedEvents === true;
 }
 
 export function businessAccountState(
@@ -192,13 +212,9 @@ export function businessAccountState(
     return { tone: "warning", label: "connectors.tgbiz.statusPending" };
   if (account.status === "disconnected")
     return { tone: "default", label: "connectors.business.disconnected" };
-  // The words of a Telegram bot whose token was refused, so one problem reads
-  // the same on every row.
-  if (account.status === "reauth_required")
-    return { tone: "warning", label: "connectors.statusReauth" };
   if (
     account.status !== "connected" ||
-    account.lastErrorClass ||
+    (account.lastErrorClass && !stillRetrying(account)) ||
     account.canAskColleagues === false
   )
     return { tone: "warning", label: "connectors.business.attention" };
@@ -229,8 +245,21 @@ function errorExplanation(
 ): MessageKey {
   if (context.credentialsOnBot && account.lastErrorClass === "auth")
     return "connectors.tgbiz.botTokenRefused";
+  if (
+    context.credentialsOnBot &&
+    account.lastErrorClass === "forbidden" &&
+    account.failedEvents !== true
+  )
+    return "connectors.tgbiz.permissionRefused";
   if (!context.credentialsOnBot && account.lastErrorClass === "forbidden")
     return "connectors.business.permissionHelp";
+  if (!context.credentialsOnBot && account.lastErrorClass === "auth") {
+    if (account.failedEvents !== true)
+      return "connectors.business.authErrorReplace";
+    return paused
+      ? "connectors.business.authErrorPaused"
+      : "connectors.business.authError";
+  }
   if (paused) return "connectors.business.processingErrorPaused";
   return context.credentialsOnBot
     ? "connectors.tgbiz.processingError"
@@ -251,13 +280,31 @@ function progressExplanation(
       : "connectors.tgbiz.approveBeforeTest";
   if (account.status === "reauth_required")
     return context.renewal ? undefined : "connectors.business.reauthHelp";
-  if (account.lastErrorClass) return errorExplanation(account, paused, context);
+  if (account.lastErrorClass && !stillRetrying(account))
+    return errorExplanation(account, paused, context);
   if (deliveriesRefused(account)) return undefined;
   if (!paused && context.botStopped)
     return context.botCause ?? "connectors.tgbiz.botStopped";
   if (paused) return undefined;
+  return capturingExplanation(account, context);
+}
+
+// The sentence for a row that captures and needs no one. A provider that
+// limits or cannot be reached names itself; a delay outranks any other retry,
+// since a stopped worker retries nothing.
+function capturingExplanation(
+  account: BusinessHealth,
+  context: BusinessHealthContext,
+): MessageKey | undefined {
+  const errorClass = account.lastErrorClass;
+  if (
+    stillRetrying(account) &&
+    (errorClass === "rate_limited" || errorClass === "unreachable")
+  )
+    return errorClassKey(errorClass);
   if (filingDelayed(account, context.now))
     return "connectors.business.delayedHelp";
+  if (stillRetrying(account)) return "connectors.business.retrying";
   // The hint is for a row that has had no message yet. After one, the row
   // reports health; the full test stays in the setup guide.
   return account.lastReceivedAt ? undefined : "connectors.business.testSetup";

@@ -61,7 +61,9 @@ it("names each checked domain and what its check concluded", async () => {
   // This build's own catalog, not the server's sentence: both are true, and
   // the catalog is the one that is translated.
   expect(
-    await screen.findByText(/judged to warrant a company record/),
+    await screen.findByText(
+      new RegExp(en["pipeline.reason.company_warranted"]),
+    ),
   ).toBeInTheDocument();
   expect(
     screen.queryByText(/the server's own sentence/),
@@ -90,7 +92,7 @@ it("reports a failed read as unavailable rather than as nothing checked", async 
   // Waited for and asserted POSITIVELY. An absence assertion alone passes
   // before the request settles and passes over a section that rendered nothing
   // at all, which is the same vacuous green either way.
-  expect(await screen.findByText(/Some data did not load/)).toBeInTheDocument();
+  expect(await screen.findByText(en["state.unavailable"])).toBeInTheDocument();
   // And the distinction the whole section turns on: "no domain was checked" is
   // a claim about how this record came to exist, and a request that did not
   // answer cannot support it.

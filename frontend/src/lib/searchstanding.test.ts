@@ -110,7 +110,7 @@ describe("describeHit", () => {
       ),
     ).toEqual({
       subtitle: "Acme Robotics AG",
-      status: { kind: "attention", label: "Engaged", dot: true },
+      status: { kind: "neutral", label: "Engaged", dot: true },
     });
     expect(
       describeHit(hit("lead", { state: "new" }), "Acme Robotics AG", reading)

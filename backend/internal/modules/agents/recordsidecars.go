@@ -33,12 +33,24 @@ func WithRecordSidecars(read RecordSidecarsFor) RegistryOption {
 	return func(r *Registry) { r.recordSidecars = read }
 }
 
+// ProjectHealthFor reads the health reading that stands for one project, nil
+// when nobody has judged it: the reader the project page's health uses.
+type ProjectHealthFor func(ctx context.Context, id ids.ProjectID) (*crmcontracts.ProjectHealthAssessment, error)
+
+// WithProjectHealth injects the project health read. A registry composed
+// without one answers a project's read_record with no health.
+func WithProjectHealth(read ProjectHealthFor) RegistryOption {
+	return func(r *Registry) { r.projectHealth = read }
+}
+
 // readRecordResult is read_record's answer: the record, and what its page
 // shows beside it.
 type readRecordResult struct {
 	recordWithOwner
 	ProfileFields []recordProfileField `json:"profile_fields,omitempty"`
 	Facts         []recordFact         `json:"facts,omitempty"`
+	// Health is a project's current health reading, the one read_project answers.
+	Health *Project360Health `json:"health,omitempty"`
 }
 
 // recordProfileField is one profile field as read_record reports it. Field is
@@ -90,6 +102,19 @@ func withSidecars(ctx context.Context, read RecordSidecarsFor, rec recordWithOwn
 		return readRecordResult{}, err
 	}
 	out.ProfileFields = append(out.ProfileFields, contactFields...)
+	return out, nil
+}
+
+// addProjectHealth adds a project's current health reading to its read.
+func addProjectHealth(ctx context.Context, read ProjectHealthFor, out readRecordResult) (readRecordResult, error) {
+	if read == nil || out.RecordType != string(datasource.EntityProject) {
+		return out, nil
+	}
+	current, err := read(ctx, ids.From[ids.ProjectKind](out.ID))
+	if err != nil {
+		return readRecordResult{}, err
+	}
+	out.Health = project360Health(current)
 	return out, nil
 }
 

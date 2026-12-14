@@ -1,7 +1,11 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from "vitest";
 import { translate } from "../i18n";
-import { ProblemError, problemMessageOf } from "../lib/problem";
+import {
+  ProblemError,
+  problemCatalogMessageOf,
+  problemMessageOf,
+} from "../lib/problem";
 import { withRequestReference } from "./requestreference";
 
 const t = (key: Parameters<typeof translate>[1]) => translate("en", key);
@@ -51,5 +55,26 @@ describe("problemMessageOf with a request id", () => {
     expect(
       problemMessageOf(new ProblemError({ detail: "email taken" }), t),
     ).toBe("email taken");
+  });
+});
+
+describe("problemCatalogMessageOf", () => {
+  it("keeps the reference and drops the server's own words", () => {
+    const error = new ProblemError({
+      status: 500,
+      detail: "boom",
+      request_id: "01JC-abc",
+    });
+    expect(problemCatalogMessageOf(error, t)).toBe("Reference: 01JC-abc");
+  });
+
+  it("says nothing for a failure only the server worded", () => {
+    expect(
+      problemCatalogMessageOf(
+        new ProblemError({ status: 500, title: "Internal Server Error" }),
+        t,
+      ),
+    ).toBeNull();
+    expect(problemCatalogMessageOf(new Error("Failed to fetch"), t)).toBeNull();
   });
 });

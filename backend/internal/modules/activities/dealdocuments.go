@@ -51,6 +51,11 @@ func dealDocumentMembership(deal int) string {
 	return documentMembership(holderDeal, deal)
 }
 
+// hiddenFromDeal holds when the file at.id is hidden from the deal bound at pos.
+func hiddenFromDeal(pos int) string {
+	return fmt.Sprintf("EXISTS (SELECT 1 FROM deal_document_hide h WHERE h.deal_id = $%d AND h.attachment_id = at.id)", pos)
+}
+
 // ListDealDocuments returns the deal's Files area, newest first. The caller
 // must read the deal; each row then passes its own parent's gate, so a
 // captured file follows the message's audience and a colleague outside it sees
@@ -75,7 +80,7 @@ func (s *Store) ListDealDocuments(
 		deal := arg(dealID)
 		where := []string{dealDocumentMembership(deal)}
 		if !in.IncludeHidden {
-			where = append(where, fmt.Sprintf("NOT EXISTS (SELECT 1 FROM deal_document_hide h WHERE h.deal_id = $%d AND h.attachment_id = at.id)", deal))
+			where = append(where, "NOT "+hiddenFromDeal(deal))
 		}
 		if in.Category != nil {
 			where = append(where, fmt.Sprintf("at.category = $%d", arg(*in.Category)))
@@ -94,14 +99,14 @@ func (s *Store) ListDealDocuments(
 		where = append(where, visible)
 		rows, err := tx.Query(ctx, fmt.Sprintf(`
 			SELECT %s,
-			       EXISTS (SELECT 1 FROM deal_document_hide h WHERE h.deal_id = $%d AND h.attachment_id = at.id) AS hidden,
+			       %s AS hidden,
 			       a.id, a.kind, a.subject, a.occurred_at, a.occurred_precision, a.counterparty_email
 			  FROM attachment at
 			  LEFT JOIN activity a ON at.entity_type = '%s' AND a.id = at.entity_id AND a.archived_at IS NULL
 			 WHERE %s
 			 ORDER BY at.created_at DESC, at.id DESC
 			 LIMIT %d`,
-			attachmentColumns, deal, linkEntityActivity, strings.Join(where, " AND "), lim+1), args...)
+			attachmentColumns, hiddenFromDeal(deal), linkEntityActivity, strings.Join(where, " AND "), lim+1), args...)
 		if err != nil {
 			return fmt.Errorf("activities: listing the deal's documents: %w", err)
 		}

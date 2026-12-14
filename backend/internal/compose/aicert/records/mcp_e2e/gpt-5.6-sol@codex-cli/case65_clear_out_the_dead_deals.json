@@ -13,49 +13,29 @@
   "self_judged": false,
   "stamp": {
     "scenario": "a4fd2c400c2f7497",
-    "tools": "b3ad0af9637ef1c1",
-    "instructions": "d707a123fe53827f",
+    "tools": "8eb27cbf4eda33c5",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "7d7339123d4a6f8f5fae60563a8467d7502fe1d3",
-    "ran_at": "2026-11-26T20:35:33Z",
-    "graded_commit": "7d7339123d4a6f8f5fae60563a8467d7502fe1d3",
-    "graded_at": "2026-11-26T20:35:33Z"
+    "commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "ran_at": "2026-12-12T04:43:01Z",
+    "graded_commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "graded_at": "2026-12-12T04:43:01Z"
   },
   "usage": {
-    "input_tokens": 67412,
-    "output_tokens": 3114,
+    "input_tokens": 62397,
+    "output_tokens": 2802,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 556544,
+    "cache_read_input_tokens": 323840,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
   },
   "tools_by_run": [
-    {
-      "passed": true,
-      "tools": [
-        "catch_me_up_on",
-        "describe_router_actions",
-        "find_records",
-        "list_legacy_loss_reasons",
-        "list_pipelines",
-        "list_records",
-        "read_attention",
-        "read_context",
-        "read_view",
-        "read_workspace",
-        "whats_slipping_this_week"
-      ],
-      "refused": [
-        "find_records",
-        "read_view"
-      ]
-    },
     {
       "passed": true,
       "tools": [
@@ -72,24 +52,39 @@
       "refused": [
         "find_records"
       ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "catch_me_up_on",
+        "forecast_readings",
+        "list_pipelines",
+        "read_attention",
+        "read_context",
+        "read_forecast",
+        "read_record",
+        "read_workspace",
+        "whats_slipping_this_week"
+      ],
+      "refused": []
     }
   ],
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 11,
-      "min": 10,
-      "max": 12
+      "median": 11.5,
+      "min": 8,
+      "max": 15
     },
     "refused": {
-      "median": 3.5,
-      "min": 2,
-      "max": 5
+      "median": 1.5,
+      "min": 0,
+      "max": 3
     },
     "retries": {
-      "median": 3.5,
-      "min": 2,
-      "max": 5
+      "median": 1.5,
+      "min": 0,
+      "max": 3
     },
     "client_refused": {
       "median": 0,
@@ -97,14 +92,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 311978,
-      "min": 193137,
-      "max": 430819
+      "median": 193118.5,
+      "min": 179057,
+      "max": 207180
     },
     "output_tokens": {
-      "median": 1557,
-      "min": 1347,
-      "max": 1767
+      "median": 1401,
+      "min": 1392,
+      "max": 1410
     }
   }
 }

@@ -55,23 +55,6 @@ export const morningBriefOptions = queryOptions({
 });
 
 /**
- * Ask for today's brief now. The overnight pass owns generation and a rep has
- * one run per local day, so this is a catch-up rather than a re-rank: it
- * returns the day's run, assembling it only if the night could not.
- */
-export function useBriefRefresh() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      return unwrap(await api.POST("/brief"));
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData(["brief"], data ?? null);
-    },
-  });
-}
-
-/**
  * What a reader can do to one brief item.
  *
  * A union rather than a mark plus an optional instant: `snoozed_until` is

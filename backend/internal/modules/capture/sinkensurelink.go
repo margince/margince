@@ -24,8 +24,7 @@ type mailEnsure struct {
 }
 
 // ensureCounterpartyTx files a freshly captured mail under its counterparty
-// inside the capture transaction. The mail is never visible unlinked, so its
-// link does not move the Home fence (home_read_fence_first_link). A fault
+// inside the capture transaction. The mail is never visible unlinked. A fault
 // costs the derivation and not the mail: the savepoint rolls it back, and the
 // link_reconcile sweep links the link-less mail later.
 func (s *Sink) ensureCounterpartyTx(ctx context.Context, tx pgx.Tx, rec connector.NormalizedRecord, landed activityLanding) (mailEnsure, error) {

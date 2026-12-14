@@ -13,8 +13,11 @@ import {
 
 // Body fields that tell the update what else to do and are never a column it
 // writes, so no history row can name them.
-// Filing uses a relink audit; a follow-up creates a separately audited task.
+// Filing and follow-ups have their own audits; billing answers create a deal line.
 const INSTRUCTIONS = new Set([
+  "billing_model",
+  "billing_months",
+  "confirmed_billing_total_minor",
   "convert_lead_ids",
   "deal_filing",
   "follow_up_task",

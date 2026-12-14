@@ -28,7 +28,7 @@ const CARD_ABOVE: Record<
   Readonly<{ title: MessageKey; sub: MessageKey }>
 > = {
   user: { title: "linkedinReach.title", sub: "linkedinImport.sub" },
-  workspace: { title: "webhooks.title", sub: "webhooks.sub" },
+  workspace: { title: "webhooks.title", sub: "webhooks.readOnly" },
 };
 
 function Page({ scope }: Readonly<{ scope: UnitSecretScope }>) {

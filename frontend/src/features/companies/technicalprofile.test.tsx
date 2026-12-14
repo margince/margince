@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -87,20 +88,67 @@ describe("the technical profile card", () => {
     expect(screen.getByText("Dienste")).toBeTruthy();
   });
 
-  // An empty card with no sentence reads as "this company runs nothing", which
-  // is a different and false claim from "this has not been read yet". The
-  // sentence also has to say the reading happens on its own, because the card
-  // offers no way to ask for one.
-  it("says plainly that nothing has been read yet", async () => {
+  // A bare card would claim this company runs nothing, which is false. A
+  // settled empty read leaves no card at all.
+  it("leaves no card when nothing has been read and no source is unset", async () => {
     installFetchStub({
       "GET /me": A_READER,
       [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
       [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
         new Response(null, { status: 204 }),
     });
+    const { container } = renderCard();
+    await waitFor(() => expect(container.textContent).toBe(""));
+  });
+
+  it.each([
+    ["failed", "co.tech.laneFailed"],
+    ["refused", "co.tech.laneRefused"],
+  ] as const)(
+    "keeps the card for a %s source when no fact was read",
+    async (outcome, key) => {
+      installFetchStub({
+        "GET /me": A_READER,
+        [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
+        [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+          jsonResponse(laneState(outcome)),
+      });
+      renderCard();
+      const note = translate("de", key, { lane: "Zertifikate" });
+      expect(await screen.findByText(note, { exact: false })).toBeTruthy();
+    },
+  );
+
+  it("does not say the lookup is not set up while the lanes are still being read", async () => {
+    let factsServed = false;
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () => {
+        factsServed = true;
+        return jsonResponse({ data: [] });
+      },
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        new Promise<Response>(() => {}),
+    });
+    renderCard();
+    await waitFor(() => expect(factsServed).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByText(translate("de", "co.tech.notSetUp"))).toBeNull();
+  });
+
+  it("keeps the card when the lanes could not be read", async () => {
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        jsonResponse({ title: "Internal", status: 500 }, 500),
+    });
     renderCard();
     expect(
-      await screen.findByText(/Noch keine technischen Daten/),
+      await screen.findByText(translate("de", "state.unavailable")),
     ).toBeTruthy();
   });
 
@@ -172,9 +220,8 @@ describe("the technical profile card", () => {
     });
     renderCard();
     expect(
-      await screen.findByText(/technische Abfragen in dieser Installation/),
+      await screen.findByText(/Technische Abfrage nicht eingerichtet/),
     ).toBeTruthy();
-    expect(screen.queryByText(/Noch keine technischen Daten/)).toBeNull();
   });
 
   it("names a source that is not set up beside what it read before", async () => {
@@ -188,11 +235,7 @@ describe("the technical profile card", () => {
         jsonResponse(laneState("not_configured")),
     });
     renderCard();
-    expect(
-      await screen.findByText(
-        /Für Zertifikate ist in dieser Installation keine Abfrage/,
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText(/ist nicht eingerichtet/)).toBeTruthy();
     expect(
       screen.getByText(englishCopy["connectors.vendorMicrosoft"]),
     ).toBeTruthy();

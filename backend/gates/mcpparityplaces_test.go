@@ -236,6 +236,7 @@ var parityPathAreas = map[string]string{
 	"/extension-reports":                            "extensions",
 	"/extensions":                                   "extensions",
 	"/field-history":                                "audit",
+	"/forecast/revenue-by-month":                    "forecast",
 	"/forecast":                                     "forecast",
 	"/installation":                                 "installation",
 	"/installation/agent-clients":                   "agent_clients",

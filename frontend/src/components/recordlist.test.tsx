@@ -3,13 +3,15 @@ import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render as renderNode, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { ABSENT } from "../format/absent";
-import { type Translator, translate, useT } from "../i18n";
+import { LocaleProvider, type Translator, translate, useT } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { emptyPage, type Row, render } from "../testing/listquery.testkit";
+import { meFixture } from "../testing/mefixture";
 import {
   type ListQuery,
   type ListState,
@@ -18,6 +20,7 @@ import {
 } from "./listquery";
 import {
   createdColumn,
+  EmptyCreateLink,
   lastActivityCell,
   mineEmptyLine,
   ownerColumn,
@@ -233,5 +236,44 @@ describe("an empty list narrowed by its view alone", () => {
       await user.tab();
     }
     expect(showAll).toHaveFocus();
+  });
+});
+
+describe("the empty list's create link", () => {
+  function renderLink(grants: readonly ("read" | "create")[]) {
+    const client = new QueryClient();
+    client.setQueryData(
+      ["me"],
+      meFixture({ rowScope: "all", allow: { deal: grants } }),
+    );
+    renderNode(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <EmptyCreateLink
+            screen="deals"
+            requires={{ object: "deal", action: "create" }}
+            label="New deal"
+          />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+  }
+
+  afterEach(() => {
+    window.location.hash = "";
+  });
+
+  it("opens the form over the list's own dials, the pipeline on screen included", () => {
+    window.location.hash = "#/deals?pipeline_id=pl-2&view=board&ask=1";
+    renderLink(["read", "create"]);
+    expect(
+      screen.getByRole("link", { name: "New deal" }).getAttribute("href"),
+    ).toBe("/#/deals/new?pipeline_id=pl-2&view=board");
+  });
+
+  it("draws nothing for a role that may not create one", () => {
+    window.location.hash = "#/deals?pipeline_id=pl-2";
+    renderLink(["read"]);
+    expect(screen.queryByRole("link", { name: "New deal" })).toBeNull();
   });
 });

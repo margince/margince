@@ -17,6 +17,29 @@ const GROUP_TITLE: Record<LibraryTableGroup, MessageKey> = {
   views: "filters.library.views",
 };
 
+/** A shared group with nothing in it says nothing, so the page draws no block
+ * for it. Rows held from the previous archived toggle, a read still out or
+ * failed, a narrowing cut and a cut-short note each keep it drawn. */
+export function sharedGroupHidden({
+  rows,
+  reads,
+  narrowed,
+  cutShort,
+}: Readonly<{
+  rows: readonly LibraryItem[];
+  reads: LibraryReads;
+  narrowed: boolean;
+  cutShort: readonly CutShortRead[];
+}>): boolean {
+  return (
+    reads.readOf("shared") === "answered" &&
+    !reads.listsHeld &&
+    rows.length === 0 &&
+    !narrowed &&
+    cutShort.length === 0
+  );
+}
+
 /** One group: its rows, or the rows its reads still owe. A deleted view hands
  * focus to the group holding every saved view. */
 export function LibraryGroupPanel({
@@ -77,13 +100,7 @@ export function LibraryGroupPanel({
       )}
       {answered && rows.length === 0 && !narrowed && (
         <PanelBody>
-          <EmptyState>
-            {t(
-              group === "shared"
-                ? "filters.library.sharedEmpty"
-                : "filters.library.mineEmpty",
-            )}
-          </EmptyState>
+          <EmptyState>{t("filters.library.mineEmpty")}</EmptyState>
         </PanelBody>
       )}
     </Panel>

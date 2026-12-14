@@ -145,3 +145,14 @@ func TestWalkFromLimitStopsBeforeDecodingTheNextMessage(t *testing.T) {
 		t.Errorf("the oversized message must still be refused when it is wanted: %v", err)
 	}
 }
+
+// Each "ESC ( B a" is four raw bytes and one decoded byte, so the raw read must
+// allow more than the decoded limit.
+func TestEscapeHeavyISO2022TextIsJudgedOnItsDecodedSize(t *testing.T) {
+	raw := strings.Repeat("\x1b(Ba", 5000)
+	m := &wmsg{subject: "s", plain: raw, cpid: 50220, latin1: true}
+	got := bodyOf(t, m, Limits{MaxMessageBytes: 12 << 10})
+	if !strings.Contains(got, strings.Repeat("a", 5000)) {
+		t.Errorf("body was not decoded: %.40q", got)
+	}
+}

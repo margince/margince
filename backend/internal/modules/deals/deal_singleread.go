@@ -37,7 +37,7 @@ var dealColumns = `id, name, amount_minor, expected_arr_minor, arr_source_offer_
 	company_id, project_id, owner_id, partner_company_id, partner_attribution, status, lost_reason,
 	lost_reason_code, lost_reason_basis, won_without_contract_reason, won_without_contract_detail,
 	description, commercial_motion, priority, acquisition_source,
-	expected_close_date, close_date_provisional, closed_at, win_probability_override, win_probability_set_by,
+	expected_close_date, work_starts_on, close_date_provisional, closed_at, win_probability_override, win_probability_set_by,
 	` + StageWinProbabilitySQL("") + `, wait_until, ` + PauseEndsSQL("") + `, last_activity_at,
 	` + MeetingAheadSQL("") + `, ` + LastActivityDaySQL(dealTable) + `,
 	source, captured_by,
@@ -71,7 +71,7 @@ func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontr
 	var override *int
 	var overrideBy *string
 	var stageProbability int
-	var expectedClose, waitUntil, fxRateDate, pauseEnds *time.Time
+	var workStarts, expectedClose, waitUntil, fxRateDate, pauseEnds *time.Time
 	var closeDateProvisional, meetingAhead, lastActivityDay bool
 	var version int64
 
@@ -84,7 +84,7 @@ func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontr
 		&companyID, &projectID, &ownerID, &partnerID, &d.PartnerAttribution, &status, &d.LostReason,
 		&d.LostReasonCode, &lossBasis, &wonReason, &d.WonWithoutContractDetail,
 		&d.Description, &motion, &priority, &d.AcquisitionSource,
-		&expectedClose, &closeDateProvisional, &d.ClosedAt, &override, &overrideBy, &stageProbability, &waitUntil, &pauseEnds, &d.LastActivityAt,
+		&expectedClose, &workStarts, &closeDateProvisional, &d.ClosedAt, &override, &overrideBy, &stageProbability, &waitUntil, &pauseEnds, &d.LastActivityAt,
 		&meetingAhead, &lastActivityDay,
 		&d.Source, &d.CapturedBy,
 		&sourceSystem, &authorID, &authorName, &authorSeatName,
@@ -114,6 +114,9 @@ func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontr
 	d.OwnerId = uuidPtr(ownerID)
 	d.PartnerCompanyId = uuidPtr(partnerID)
 	d.Status = crmcontracts.DealStatus(status)
+	if workStarts != nil {
+		d.WorkStartsOn = &openapi_types.Date{Time: *workStarts}
+	}
 	if expectedClose != nil {
 		d.ExpectedCloseDate = &openapi_types.Date{Time: *expectedClose}
 	}

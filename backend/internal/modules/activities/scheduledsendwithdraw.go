@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/deliverystop"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -157,7 +158,7 @@ func stopRefusal(row ScheduledSend) error {
 	if err := waitingRefusal(row); err != nil {
 		return err
 	}
-	if row.DeliveryHandoverStarted {
+	if !deliverystop.Allowed(deliverystop.State{Waiting: true, Handover: row.DeliveryHandoverStarted}) {
 		return ErrSendOnItsWay
 	}
 	return nil

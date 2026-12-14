@@ -25,6 +25,7 @@ function Strip({
   return (
     <ComposeWhy
       anchorActivity={undefined}
+      anchorPending={false}
       needsReason={false}
       flagged={new Set<MissingField>(flagged ? ["context"] : [])}
       context={context}

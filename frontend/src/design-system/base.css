@@ -89,14 +89,15 @@
      for `transition-property: all`, which put min-block-size, padding, width
      on a timer too — so a button whose label changed ("Save" → "Saving…")
      animated its own width. The transform is the exception in the list: it is
-     the press, and a press releases on the spring rather than the decel. */
+     the press, and a press releases on the spring rather than the decel,
+     unless a surface sets `--ease-press` (a working list does). */
   transition:
     background-color var(--dur-state) var(--ease-out),
     border-color var(--dur-state) var(--ease-out),
     color var(--dur-state) var(--ease-out),
     box-shadow var(--dur-state) var(--ease-out),
     filter var(--dur-state) var(--ease-out),
-    transform var(--dur-move) var(--ease-spring);
+    transform var(--dur-move) var(--ease-press, var(--ease-spring));
   display: inline-flex;
   align-items: center;
   /* A button shrink-wraps its label, so this changes nothing until something
@@ -651,7 +652,7 @@ a:not([class]):focus-visible {
     color var(--dur-state) var(--ease-out),
     box-shadow var(--dur-state) var(--ease-out),
     filter var(--dur-state) var(--ease-out),
-    transform var(--dur-move) var(--ease-spring);
+    transform var(--dur-move) var(--ease-press, var(--ease-spring));
 }
 /* Under a thumb every control floors at 44px, the house touch target (WCAG
    2.5.5); a control drawn at its own height says so with a more specific rule. */

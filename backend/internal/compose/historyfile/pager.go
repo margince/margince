@@ -21,6 +21,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
+// tempPattern names the local copy of a stored data file.
+const tempPattern = "margince-history-*.pst"
+
 // pstReader adapts the file reader to the seam the import reads through.
 type pstReader struct{ r *pstfile.Reader }
 
@@ -232,7 +235,7 @@ func openCached(ctx context.Context, blobs blobstore.Store, key string, into *ca
 		return fmt.Errorf("reading the stored data file: %w", err)
 	}
 	defer closeQuietly(body)
-	f, err := os.CreateTemp("", "margince-history-*.pst")
+	f, err := os.CreateTemp("", tempPattern)
 	if err != nil {
 		return fmt.Errorf("making room for the data file: %w", err)
 	}
@@ -253,6 +256,7 @@ func openCached(ctx context.Context, blobs blobstore.Store, key string, into *ca
 // comes from the run's own credential bundle, never from the file. The mail is
 // attributed to the mailbox that started the import.
 func NewPager(blobs blobstore.Store) capture.FilePager {
+	sweepTemp(os.TempDir(), time.Now())
 	cache := newFileCache(2)
 	return func(ctx context.Context, auth connector.Auth, raw json.RawMessage, after time.Time, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
 		var src pstimport.Source

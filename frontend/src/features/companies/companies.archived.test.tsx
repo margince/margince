@@ -104,7 +104,7 @@ describe("CompanyScreen — an archived account", () => {
     ).toBeTruthy();
     for (const failure of [
       en["co.partial"],
-      en["co.section.unavailable"],
+      en["state.unavailable"],
       en["state.unavailable"],
       en["state.failed"],
       en["today.failed"],

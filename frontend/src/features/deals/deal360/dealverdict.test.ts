@@ -204,3 +204,35 @@ describe("an open deal's verdict", () => {
     });
   });
 });
+
+describe("a deal with no next step on file", () => {
+  const noStep: DealStatusCard = {
+    deal_id: "d1",
+    story: { sentences: [] },
+    generated_at: AS_OF,
+    generated_by: "model",
+    verdict: {
+      standing: "drifting",
+      because: { sentences: [] },
+      driver: { kind: "no_next_step" },
+    },
+  };
+
+  it("names the missing step and does not call the deal slipping", () => {
+    const out = verdictFor({}, noStep, "drifting");
+    expect(out.word).toBe(t("deal.verdict.noNextStep"));
+    expect(out.tone).toBe("neutral");
+  });
+
+  it("leaves a drifting call that rests on another driver alone", () => {
+    const other: DealStatusCard = {
+      ...noStep,
+      verdict: {
+        standing: "drifting",
+        because: { sentences: [] },
+        driver: { kind: "going_cold" },
+      },
+    };
+    expect(verdictFor({}, other, "drifting").word).toBe(written.word);
+  });
+});

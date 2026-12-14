@@ -127,7 +127,6 @@ export function ResetForm({
   return (
     <form className="auth-card" ref={faultsRoot} noValidate onSubmit={submit}>
       <AuthCardTitle>{t("auth.resetTitle")}</AuthCardTitle>
-      <p>{t("auth.resetSub")}</p>
       <div className="auth-fields">
         <Field
           label={label}

@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Margince Home and Worklist reference</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Outfit:wght@500;600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* One system for both screens.
+   Type: 24 display, 16 title, 16 lead, 14 body, 12 meta. Nothing else.
+   Space: 4, 8, 12, 16, 24, 32.
+   Buttons: 32 high everywhere. One 40 high button exists: the main action in the Worklist. */
+:root{
+  --ink:#182c28; --muted:#5b6b66; --faint:#8a9893; --line:#dfe8e4; --page:#eff6f3; --band:#e4f1ec;
+  --green:#045647; --mid:#48a58f; --soft:#b9d3ca; --red:#b3261e; --ai:#3d3bb3; --white:#fff;
+  --sans:'Geist',system-ui,sans-serif; --head:'Outfit','Geist',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:400 14px/20px var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--mid);outline-offset:2px}
+svg{flex:none}
+
+.t-display{font:600 24px/32px var(--head);letter-spacing:-.01em;margin:0}
+.t-title{font:600 16px/24px var(--head);margin:0}
+.t-lead{font:400 16px/24px var(--sans);margin:0}
+.t-meta{font:400 12px/16px var(--sans);color:var(--muted)}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+b,.strong{font-weight:600}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;
+  font:500 14px/20px var(--sans);white-space:nowrap;border:1px solid var(--line);background:var(--white);color:var(--ink)}
+.btn:hover{border-color:var(--soft);background:#f7faf9}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.primary:hover{background:#03463a}
+.btn.lg{height:40px;padding:0 16px}
+.link{font:500 14px/20px var(--sans);color:var(--green);display:inline-flex;align-items:center;gap:4px}
+.link:hover{text-decoration:underline}
+.link.sm{font-size:12px;line-height:16px}
+
+/* shell */
+.app{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh}
+.side{padding:16px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{display:flex;flex-direction:column;gap:4px;padding:0 8px 16px}
+.brand img{height:24px;width:auto;align-self:flex-start}
+.nav{display:flex;align-items:center;gap:12px;height:32px;padding:0 8px;border-radius:8px;font-weight:500}
+.nav:hover{background:#e6f0ec}
+.nav.on{background:var(--band);color:var(--green);font-weight:600}
+.navh{padding:16px 8px 4px}
+.orb{margin-top:auto;display:flex;align-items:center;gap:12px;padding:8px}
+.orb i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#a9a7ff,#3d3bb3 70%)}
+.top{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 24px 0 0}
+.search{display:flex;align-items:center;gap:8px;width:480px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:16px;background:var(--white);color:var(--muted)}
+.top .r{display:flex;align-items:center;gap:16px;color:var(--muted)}
+.ava{width:28px;height:28px;border-radius:50%;background:var(--band);color:var(--green);display:grid;place-items:center;font:600 12px/1 var(--sans)}
+.sheet{background:var(--white);border-radius:16px 0 0 0;padding:32px 32px 48px;min-height:calc(100vh - 56px)}
+.wrap{max-width:1180px}
+
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:24px}
+.head .t-meta{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ai{color:var(--ai);display:inline-flex;align-items:center;gap:4px}
+.head .t-lead{margin-top:4px;color:var(--muted)}
+.head .t-lead a{color:var(--ink);font-weight:600;border-bottom:1px solid var(--soft)}
+.head .t-lead a:hover{border-color:var(--green)}
+.tools{display:flex;gap:8px}
+
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 288px;gap:24px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:24px}
+
+/* section card */
+.card{border:1px solid var(--line);border-radius:12px;background:var(--white);overflow:hidden}
+.card>header{display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;background:var(--band)}
+.card>header .t-title{color:var(--green)}
+.card>header .link{margin-left:auto}
+
+/* portfolio */
+.port{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.bar{display:flex;gap:2px;height:8px}
+.bar i{display:block;border-radius:2px;min-width:6px;transition:opacity .15s}
+.bar i.dim{opacity:.25}
+.c-act{background:var(--green)} .c-review{background:var(--mid)} .c-waiting{background:var(--soft)}
+.c-scheduled{background:var(--white);box-shadow:inset 0 0 0 1px var(--soft)}
+.filters{display:flex;gap:4px;margin-top:12px}
+.f{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:6px;font:500 12px/16px var(--sans);color:var(--muted)}
+.f:hover{background:#f2f7f5}
+.f.on{background:var(--band);color:var(--green)}
+.f i{width:8px;height:8px;border-radius:2px}
+
+/* rows: one grid for Deals, Leads and Other work, so every column lines up down the page */
+.row{display:grid;grid-template-columns:4px minmax(0,1fr) 88px 80px 144px;column-gap:16px;align-items:start;padding:12px 16px;border-top:1px solid var(--line)}
+.rows>.row:first-child{border-top:0}
+.row .mark{align-self:stretch;border-radius:2px}
+.row .l1{display:flex;align-items:baseline;gap:8px;min-width:0;padding-top:6px}
+.row.quiet .l1{padding-top:0}
+.row .l1 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row:not(.quiet) .l1 span{flex:none}
+.row.quiet .l1 b{flex:none}
+.row .l1 span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .l2{margin-top:2px}
+.row .t-meta{margin-top:4px}
+.row .due{font:500 12px/32px var(--sans);color:var(--muted);white-space:nowrap}
+.row .due.urgent{color:var(--red)}
+.row .amt{font-weight:600;line-height:32px;text-align:right;white-space:nowrap}
+.row .amt.txt{font:500 12px/32px var(--sans);height:32px;color:var(--muted);display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.row .act .btn{width:100%}
+.row.quiet{padding:4px 16px;align-items:center}
+.row.quiet .amt{font-weight:500;color:var(--muted)}
+.row.done .l1 span{color:var(--muted)}
+.row:not(.quiet):not(.done):hover{background:#fafcfb}
+.quote{margin-top:8px;padding:8px 12px;border-left:2px solid var(--green);background:#f4f9f7;border-radius:0 6px 6px 0}
+.more .link{margin-left:auto}
+.more{display:flex;align-items:center;gap:8px;width:100%;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);text-align:left}
+.more:hover{color:var(--ink)}
+.warm{display:inline-flex;align-items:flex-end;gap:2px;height:10px}
+.warm i{width:3px;border-radius:1px;background:var(--soft)}
+.warm i.on{background:var(--green)}
+
+/* rail */
+.rail .card{padding:16px}
+.rail h3{margin-bottom:8px}
+.li{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line)}
+.li .k{flex:none;width:40px;color:var(--muted)}
+.li .v{margin-left:auto;font-weight:600}
+.li .grow{min-width:0;flex:1}
+.rh{display:flex;align-items:baseline;justify-content:space-between}
+
+/* drawer */
+.veil{position:fixed;inset:0;background:rgba(24,44,40,.32);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(984px,calc(100vw - 96px));background:var(--white);z-index:11;
+  transform:translateX(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;
+  box-shadow:-24px 0 48px rgba(24,44,40,.16);border-radius:16px 0 0 16px;overflow:hidden}
+body.open .veil{opacity:1;pointer-events:auto}
+body.open .drawer{transform:none}
+.dh{display:flex;align-items:center;gap:24px;height:64px;padding:0 24px;border-bottom:1px solid var(--line);flex:none}
+.tabs{display:flex;gap:16px;align-self:stretch}
+.tab{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ink);border-color:var(--green)}
+.tab span{font-size:12px;line-height:16px;color:var(--muted)}
+.seg{display:flex;padding:2px;border:1px solid var(--line);border-radius:8px;margin-left:auto}
+.seg button{height:26px;padding:0 12px;border-radius:6px;font-weight:500;color:var(--muted)}
+.seg button.on{background:var(--band);color:var(--green)}
+.x{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.x:hover{background:#f2f7f5}
+.db{display:grid;grid-template-columns:352px minmax(0,1fr);flex:1;min-height:0}
+.queue{border-right:1px solid var(--line);overflow:auto;padding-bottom:16px}
+.qh{display:flex;align-items:baseline;gap:8px;padding:16px 16px 8px;font:600 12px/16px var(--sans);color:var(--green)}
+.qh span{font-weight:400;color:var(--muted)}
+.q{display:block;width:100%;text-align:left;padding:8px 16px 8px 13px;border-left:3px solid transparent}
+.q:hover{background:#f7faf9}
+.q.on{background:var(--band);border-color:var(--green)}
+.q .a{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.q .a b{min-width:0}
+.q .a span{flex:none;font:500 12px/16px var(--sans);color:var(--muted)}
+.q .a span.urgent{color:var(--red)}
+.q .b{font:400 12px/16px var(--sans);color:var(--muted);margin-top:2px}
+.focus{display:flex;flex-direction:column;min-width:0;overflow:auto}
+.fb{padding:32px;flex:1}
+.fm{display:flex;justify-content:space-between;gap:16px;margin-bottom:8px}
+.fm .urgent{color:var(--red);font-weight:500}
+.ft{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.fb .t-lead{margin-top:8px}
+.fb .quote{margin-top:24px;padding:12px 16px}
+.fb .quote .t-meta{margin-top:8px;display:flex;gap:8px;align-items:center}
+.go{display:flex;align-items:center;gap:16px;margin-top:24px;flex-wrap:wrap}
+.ok{display:inline-flex;align-items:center;gap:6px}
+.out{margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
+.out .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.out .grid .btn{padding:0 4px}
+.ff{display:flex;justify-content:space-between;gap:16px;padding:12px 32px;border-top:1px solid var(--line);flex:none}
+.ff kbd{font:500 12px/16px var(--sans);padding:0 4px;border:1px solid var(--line);border-radius:4px;margin-right:4px}
+.ff span{margin-right:16px}
+.empty{display:grid;place-items:center;flex:1;text-align:center;padding:32px}
+
+/* Margince's own sentences are set in the serif typeface, on Home and in the Worklist only. */
+:root{--serif:'Newsreader',Georgia,serif}
+.voice{font-family:var(--serif)}
+.hello{font:400 32px/40px var(--serif);letter-spacing:-.01em;margin:0}
+.t-lead{font:400 20px/28px var(--serif)}
+.head .t-lead{color:var(--ink);margin-top:4px}
+.head .t-lead a{font-weight:400;border:0;background:linear-gradient(#cfeae0,#cfeae0) 0 100%/100% 36% no-repeat}
+.head .t-lead a:hover{background-size:100% 100%}
+.row .l2{font:400 16px/24px var(--serif);margin-top:0}
+.row.quiet .l1 span{font:400 16px/24px var(--serif)}
+.row.done .l1 span{font:400 14px/20px var(--sans)}
+.quote{font:400 14px/20px var(--sans)}
+.quote.draft{font:400 16px/24px var(--serif);border-left-color:var(--ai);background:#f5f5fc}
+.fb .quote.draft .t-meta{font-family:var(--sans)}
+.rail .said{font:400 16px/20px var(--serif)}
+.closing{margin:24px 0 0;font:400 20px/28px var(--serif);color:var(--muted)}
+
+/* No instruction sentences. The score is a three-bar mark, not a word. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+.heat{display:inline-flex;align-items:flex-end;gap:2px;height:12px;flex:none}
+.heat i{width:4px;border-radius:1px;background:var(--line)}
+.heat i:nth-child(1){height:5px}.heat i:nth-child(2){height:8px}.heat i:nth-child(3){height:12px}
+.heat.h1 i:nth-child(1){background:#8fa39d}
+.heat.h2 i:nth-child(-n+2){background:#e0a04a}
+.heat.h3 i{background:#d9641e}
+.new{flex:none;font:500 12px/16px var(--sans);color:var(--ai);display:inline-flex;align-items:center;gap:4px}
+.new:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ai)}
+.chip{display:inline-flex;height:20px;padding:0 8px;border-radius:10px;font:500 12px/20px var(--sans);background:var(--band);color:var(--green)}
+.chip.act{background:var(--green);color:#fff}
+.lab{font:500 12px/16px var(--sans);color:var(--muted);margin-bottom:4px}
+.out .lab{margin-bottom:8px}
+.quote .t-meta{margin-top:8px}
+.quote.draft [contenteditable]{outline:0;border-radius:4px}
+.quote.draft [contenteditable]:focus{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--ai)}
+.fb .src{margin-top:16px}
+.fm .who{display:inline-flex;align-items:center;gap:8px}
+.q .b{display:flex;align-items:center;gap:6px}
+.q .a span{white-space:nowrap}
+.out .grid{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));margin-top:0}
+.row{grid-template-columns:4px minmax(0,1fr) 88px 104px 144px}
+.row .amt{display:flex;justify-content:flex-end;align-items:center;gap:8px;height:32px}
+.row.quiet .amt{height:auto}
+.chip{flex:none}
+.c-suggest{background:var(--ai)}
+.chip.suggest{background:#ececfb;color:var(--ai)}
+.ttl{font:inherit;color:inherit;flex:none;text-align:left;border-radius:4px}
+.ttl:hover b{text-decoration:underline}
+.inp{width:100%;height:40px;padding:0 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:8px;font:400 14px/20px var(--sans);color:var(--ink);background:#fff}
+.inp:focus{outline:2px solid var(--mid);outline-offset:1px}
+.inp[aria-invalid]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:8px}
+.out .go{margin-top:8px}
+.notright{margin-top:32px;color:var(--muted)}
+.backq{display:none;margin-bottom:16px}
+.backq svg{transform:rotate(180deg)}
+.more .link{margin-left:auto}
+.rail .li .link{flex:none}
+.tabs{margin-right:auto}
+@media (prefers-reduced-motion:reduce){.drawer,.veil,.bar i{transition:none}}
+/* Phone: one column, the drawer fills the screen, queue and item are two steps. */
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}.side,.search{display:none}
+  .top{padding:0 16px;justify-content:flex-end}
+  .sheet{padding:16px 16px 32px;border-radius:0}
+  .head{flex-direction:column;align-items:stretch;gap:16px}.tools .btn{flex:1;height:44px}
+  .hello{font-size:28px;line-height:36px}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .filters{flex-wrap:wrap}.f{height:32px}
+  .row{grid-template-columns:4px minmax(0,1fr) auto;row-gap:8px}
+  .row .l1{flex-wrap:wrap;padding-top:0}.row .l1 b{white-space:normal}
+  .row .due{line-height:20px;text-align:right}
+  .row .amt{display:none}
+  .row .act{grid-column:2/-1}.row .act .btn{height:44px}
+  .row.quiet .l1 span{white-space:normal}.row.quiet .act:empty{display:none}
+  .drawer{width:100vw;border-radius:0}
+  .dh{padding:0 16px;gap:16px;height:56px}.dh .t-display{display:none}.x{width:44px;height:44px}
+  .db{grid-template-columns:minmax(0,1fr)}
+  .q{padding-top:12px;padding-bottom:12px}
+  .focus{display:none}body.detail .focus{display:flex}body.detail .queue{display:none}
+  .backq{display:inline-flex}
+  .fb{padding:16px}.ff{padding:12px 16px}.fm{flex-wrap:wrap}
+  .go .btn{height:48px;flex:1}
+  .out .grid{grid-template-columns:1fr 1fr;gap:12px}.out .grid .btn{height:48px}
+}
+</style></head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div>
+    <div class="top">
+      <div class="search"><span id="i-search"></span><span>Search or ask Margince</span></div>
+      <div class="r"><span id="i-clock"></span><span id="i-bell"></span><span class="ava">SR</span></div>
+    </div>
+    <main class="sheet"><div class="wrap">
+      <div class="head">
+        <div>
+          <div class="t-meta">Friday 11 December <span>·</span> <span id="prep"></span></div>
+          <h1 class="hello">Good morning.</h1>
+          <p class="t-lead" id="sum"></p>
+        </div>
+        <div class="tools">
+          <button class="btn">New task</button>
+          <button class="btn primary" id="openwl"></button>
+        </div>
+      </div>
+      <div class="cols">
+        <div class="stack">
+          <section class="card" id="deals"></section>
+          <section class="card" id="leads"></section>
+          <section class="card" id="other"></section>
+        </div>
+        <aside class="stack rail" id="rail"></aside>
+      </div>
+    </div></main>
+  </div>
+</div>
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer" aria-label="Worklist"></aside>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+const P=(d,w=16)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={
+ home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3c2.1.8 3.5 2.8 3.5 5.7"/>',
+ building:'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11.5h2M13 11.5h2M10 21v-4h4v4"/>',
+ lead:'<circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-3.6 3-6 7-6s7 2.4 7 6M19 7v6M16 10h6"/>',
+ deal:'<circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.5-1-1.6-1.7-3-1.7-1.8 0-3 1-3 2.3 0 3 6 1.4 6 4.4 0 1.3-1.2 2.3-3 2.3-1.4 0-2.5-.7-3-1.7M12 5.8v12.4"/>',
+ list:'<path d="M3 6.5l1.8 1.8L8 5M3 13.5l1.8 1.8L8 12M12 7h9M12 14h9M12 20h9M4 20h1"/>',
+ case:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+ layers:'<path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+ target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+ flag:'<path d="M5 21V4M5 4h13l-2.5 4.5L18 13H5"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+ chev:'<path d="m9 6 6 6-6 6"/>',
+ x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ spark:'<path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18l-1.8-5.4L4.5 10.8 10.2 9zM18.5 3v3M17 4.5h3"/>'
+};
+const ico=(n,w)=>P(I[n],w);
+const eur=n=>'€'+n.toLocaleString('en-US');
+
+// All names, companies, amounts and phone numbers below are invented.
+// "at" is the due time in minutes of today. Items without it have no deadline today.
+const ITEMS=[
+ {id:'d1',kind:'deal',warm:3,state:'act',title:'Nordwind pilot',co:'Nordwind Logistik',amt:184000,person:'Mira',fresh:true,
+  say:'Mira Vogel asked for a call before 11:00. They want to sign this week.',
+  src:'Email from Mira Vogel · today 08:40',srcLabel:'Mira wrote',quote:'“Can you call me before 11? We would like to sign this week, there are two points left on the start date.”',
+  due:'11:00',dueWho:'Mira asked: before 11:00',at:660,window:'10:40',urgent:true,act:'Call Mira',icon:'phone',phone:'+49 151 5550 0198',
+  others:[['Jan Holt','CFO','+49 151 5550 0111'],['Sara Lind','Operations','+49 151 5550 0123']]},
+ {id:'d2',kind:'deal',warm:2,state:'act',title:'Kessler lenses',co:'Kessler Optik',amt:62000,
+  say:'Paul Kessler asked for 15 % off. 9 % keeps the margin whole.',
+  src:'Email from Paul Kessler · yesterday 17:22',draft:'Hello Paul, 15 % is more than we can do on this scope. I can offer 9 % if we sign before the end of the month. The revised offer is attached.',
+  due:'Today',dueWho:'You promised: today',urgent:true,act:'Open draft',go:'Send 9 % offer',icon:'mail',alt:'Edit draft',sent:'Offer with 9 % sent today. Follow-up set for Tue 15 Dec.'},
+ {id:'d4',kind:'deal',warm:3,state:'suggest',title:'Peltier audit',co:'Peltier',amt:5000,person:'Felix',
+  say:'Felix Peltier confirmed the budget on Wednesday. Yesterday he wrote that their legal team has no further comments.',
+  src:'Call · Wed 9 Dec, and email from Felix Peltier · yesterday 16:10',srcLabel:'Felix said and wrote',quote:'In the call: “The budget is approved.” By email: “Legal has no further comments on our side.”',
+  due:'This morning',dueWho:'Margince suggests: this morning',act:'Call Felix',icon:'phone',phone:'+49 221 5550 0164',others:[['Nora Peltier','Managing director','+49 221 5550 0160']]},
+ {id:'d3',kind:'deal',warm:2,state:'review',title:'Ostra rollout',co:'Ostra GmbH',amt:100000,
+  say:'Thursday’s meeting was filed after your morning brief. The follow-up is set for Mon 14 Dec.',
+  src:'Meeting · Thu 10 Dec, filed today 07:46',srcLabel:'Meeting notes',quote:'Three decisions were recorded: rollout starts in February, two sites first, pricing as offered.',
+  due:'Mon 14 Dec',dueWho:'Your follow-up: Mon 14 Dec',act:'Review meeting',go:'Looks right',icon:'cal'},
+ {id:'d5',kind:'deal',warm:1,state:'waiting',title:'Halden framework',co:'Halden',amt:96000,say:'The new CFO asked to wait until the January budget round.',due:'12 Jan',src:'Email from Tim Halden · Mon 7 Dec',srcLabel:'Tim wrote',quote:'“Please come back to us after the budget round in January.”'},
+ {id:'d6',kind:'deal',warm:2,state:'waiting',title:'Castell renewal',co:'Castell',amt:140000,say:'Ruth Castell asked for contact after Monday’s procurement meeting.',due:'Tue 15 Dec',src:'Email from Ruth Castell · Wed 9 Dec',srcLabel:'Ruth wrote',quote:'“Please get in touch after our procurement meeting on Monday. Nothing is needed from you before.”'},
+ {id:'d7',kind:'deal',warm:3,state:'scheduled',title:'Tavola kickoff',co:'Tavola',amt:75000,say:'Signed on Thursday. Kickoff meeting is booked.',due:'Thu 17 Dec',src:'Calendar · Thu 17 Dec 10:00'},
+
+ {id:'l1',kind:'lead',warm:3,title:'Priya Nair',co:'Brightlane',fresh:true,
+  say:'Filled in the website form 38 minutes ago. The first reply is due in 22 minutes.',
+  src:'Website form · today 09:34',draft:'Hello Priya, thank you for your request. I have 20 minutes free today at 14:00 or on Monday at 10:00. Which one suits you?',
+  due:'22 min',dueWho:'First reply due in 22 min',at:634,urgent:true,act:'Open draft',go:'Send reply',icon:'mail',alt:'Edit draft',sent:'Reply sent in time. Waiting for an answer.',sentDue:'Mon 14 Dec'},
+ {id:'l2',kind:'lead',warm:3,title:'Erik Sand',co:'Sand Maschinenbau',person:'Erik',
+  say:'Joined the webinar and opened the pricing page twice since.',
+  src:'Webinar · Wed 9 Dec',srcLabel:'Webinar chat',quote:'Asked how long a rollout takes for 40 users.',
+  due:'Today',act:'Call Erik',icon:'phone',phone:'+49 30 5550 0142',others:[['Tom Sand','Managing director','+49 30 5550 0140']]},
+ {id:'l3',kind:'lead',warm:2,title:'Lena Brandt',co:'Brandt Spedition',
+  say:'Asked for a reference in logistics. Kessler agreed to be one.',
+  src:'Email from Lena Brandt · yesterday 11:05',draft:'Hello Lena, Paul Kessler at Kessler Optik is happy to talk about his rollout. I have put him in copy.',
+  due:'Today',act:'Open draft',go:'Send reference',icon:'mail',alt:'Edit draft',sent:'Reference sent today. Waiting for an answer.',sentDue:'Wed 16 Dec'},
+ {id:'l4',kind:'lead',warm:1,title:'Jonas Weber',co:'Meridian Tools',person:'Jonas',
+  say:'Three emails without a reply. The next attempt is a call.',
+  src:'3 emails sent · last on Mon 7 Dec',
+  due:'11:30',dueWho:'Next attempt: today 11:30',at:690,act:'Call Jonas',icon:'phone',phone:'+49 89 5550 0177',others:[['Ida Weber','Purchasing','+49 89 5550 0170']]},
+
+ {id:'o1',kind:'other',type:'Decision',title:'12 contact pairs look like the same person',say:'Merging them cannot be undone later.',act:'Review',go:'Merge all 12',alt:'Keep apart'},
+ {id:'o2',kind:'other',type:'Meeting',title:'Contract walkthrough with Grace Okafor',say:'It was scheduled for Mon 7 Dec. No outcome is recorded.',act:'It happened',alt:'Did not happen',direct:true},
+ {id:'o3',kind:'other',type:'Task',title:'Send the Q4 numbers to Anna',say:'',due:'Today',urgent:true,act:'Done',alt:'Snooze',direct:true},
+ {id:'o4',kind:'other',type:'Task',title:'Prepare Thursday’s partner call',say:'',due:'Mon 14 Dec',later:true}
+];
+const SYSTEM=[{title:'Accounting sync is stale since 9 Dec',say:'Customer payments may be out of date.'}];
+const STATES=[['act','Act now'],['suggest','Suggested'],['review','Review'],['scheduled','Scheduled'],['waiting','Waiting']];
+const SLOTS=['Today 15:00','Mon 14 Dec 10:00','Tue 15 Dec 10:00'];
+const REASONS=['Wrong person','Already done','Too early','Not a request'];
+const ORD=['','1st','2nd','3rd'];
+let view=null, filter='all', sel=null, step=null, tab='today', log=[], opener=null;
+const byId=id=>ITEMS.find(x=>x.id===id);
+const actionable=x=>x.act&&!x.gone&&!x.later;
+const $=id=>document.getElementById(id);
+const pl=(n,a,b)=>`${n} ${n===1?a:b}`;
+// The queue: earliest deadline first across deals and leads. Items without a deadline follow in Home's order.
+const base=x=>ITEMS.indexOf(x)+(x.kind==='deal'?0:x.kind==='lead'?100:200);
+const queue=()=>ITEMS.filter(actionable).sort((a,b)=>(a.at??9999)-(b.at??9999)||base(a)-base(b));
+
+const HEAT=['','Cold','Warm','Hot'];
+const heat=n=>`<span class="heat h${n}" role="img" aria-label="${HEAT[n]}" title="${HEAT[n]}"><i></i><i></i><i></i></span>`;
+const isNew=x=>x.fresh?`<span class="new">New</span>`:'';
+const tries=x=>x.tries?`${ORD[x.tries+1]||(x.tries+1)+'th'} try`:'';
+
+// Reads what the seller typed as a time. "14:00" means today. Returns null when it is not a day and a time.
+function when(s){const m=/^(?:(today|tomorrow|(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s+\d{1,2}\.?\s+[a-z]{3,})\s+)?(?:at\s+)?(\d{1,2})[:.](\d{2})$/i.exec(s.trim());
+  if(!m||+m[2]>23||+m[3]>59) return null;
+  const time=`${m[2].padStart(2,'0')}:${m[3]}`, d=(m[1]||'today').toLowerCase(), today=d==='today';
+  return {today,time,at:+m[2]*60+ +m[3],label:today?`today ${time}`:d==='tomorrow'?`Sat 12 Dec ${time}`:`${m[1]} ${time}`}}
+// What an action does. A deal or lead never vanishes: it moves to its next state with a date.
+// Only Other work, a lead closed as not interested and a deal closed as lost leave Home.
+function apply(id,o,arg){
+  const x=byId(id), prev={...x}, before=queue(), i=before.indexOf(x);
+  const set=(state,say,due)=>Object.assign(x,{state,say,due,dueWho:null,at:undefined,urgent:false,act:null,fresh:false});
+  let note=o;
+  if(o==='No answer'||o==='Voicemail'){
+    x.tries=(x.tries||0)+1;
+    if(x.tries>=3){Object.assign(x,{say:`${o} on the 3rd try. An email is ready instead.`,act:'Open draft',go:'Send email',icon:'mail',phone:null,quote:null,alt:'Edit draft',at:undefined,due:'Today',dueWho:null,urgent:false,
+      draft:'Hello, I tried to reach you by phone three times this week. Would a short call on Monday or Tuesday suit you? You can also reply here.',sent:'Email sent after three calls. Waiting for an answer.'})}
+    else{const next=x.tries===1?(x.window?`today ${x.window}`:'today 14:15'):'Mon 14 Dec 10:15';
+      set('waiting',`${o} on the ${ORD[x.tries]} try. Next try ${next}.`,next.replace(/^t/,'T')); x.retry=next; note=`${o}, next try ${next}`}
+  }
+  else if(o==='callback'){const w=when(arg);
+    if(w.today) Object.assign(x,{state:'act',say:`Callback agreed with ${x.person} for ${w.label}.`,due:w.time,dueWho:`Callback agreed: ${w.label}`,at:w.at,urgent:false,fresh:false,quote:null});
+    else set('scheduled',`Callback agreed for ${w.label}.`,w.label);
+    note=`Callback ${w.label}`}
+  else if(o==='meeting'){set('scheduled',`Meeting booked for ${arg}.`,arg); note=`Meeting ${arg}`}
+  else if(o==='person'){const first=arg[0].split(' ')[0];
+    Object.assign(x,{person:first,act:`Call ${first}`,phone:arg[2],tries:0,fresh:false,
+      say:`${prev.person} was the wrong person. ${arg[0]}, ${arg[1]}, is the contact now.`,others:(x.others||[]).filter(p=>p!==arg)}); note=`Contact changed to ${arg[0]}`}
+  else if(o==='followup'){const w=arg[1], low=arg[0].replace(/^./,c=>c.toLowerCase()), say=`Reached. You promised ${x.person||'the buyer'} to ${low}.`;
+    if(w.today) Object.assign(x,{state:'act',say,due:w.time,dueWho:`You promised: ${w.label}`,at:w.at,urgent:false,fresh:false,
+        act:arg[0],go:'Done',promise:true,icon:null,phone:null,quote:null,draft:null,alt:null,tries:0});
+    else set('scheduled',say,w.label);
+    note=`Promised: ${arg[0]}, ${w.label}`}
+  else if(o==='kept'){note=`Done: ${x.act}`; set('waiting',`Done: ${x.act.replace(/^./,c=>c.toLowerCase())}. Waiting for ${x.person||'the buyer'}.`,'Tue 15 Dec')}
+  else if(o==='lost'){x.gone=true; note='Closed as lost'}
+  else if(o==='keep'){set('waiting',`${x.person} declined on the call. The deal stays open.`,''); note='Declined, deal kept open'}
+  else if(o==='Not interested'){x.gone=true; note='Closed, not interested'}
+  else if(o==='sent'){note=x.go||'Sent'; set('waiting',x.sent||'Sent today. Waiting for an answer.',x.sentDue||'Tue 15 Dec')}
+  else if(o==='reviewed'){set('waiting','Meeting reviewed. The follow-up stays on Mon 14 Dec.','Mon 14 Dec'); note='Meeting reviewed'}
+  else if(o==='snooze'){if(x.kind==='other'){x.later=true;x.due='Mon 14 Dec';x.urgent=false}else set('waiting','Snoozed until Monday.','Mon 14 Dec'); note='Snoozed until Monday'}
+  else if(o==='advice'){set('waiting',`Advice dismissed: ${arg.toLowerCase()}. It returns only on new evidence.`,''); note=`Advice dismissed, ${arg.toLowerCase()}`}
+  else if(o==='done'){x.gone=true; note=x.go||x.act}
+  else if(o==='alt'){x.gone=true; note=x.alt}
+  log.unshift({id,note,title:prev.title,prev,can:o!=='sent'});
+  step=null; view=null;
+  if(!actionable(x)){const q=queue(); const n=before.slice(i+1).find(y=>q.includes(y))||q[0]; sel=n?n.id:null}
+  render();
+  const nx=sel&&byId(sel); $('live').textContent=`Logged: ${note}, ${prev.title}.`+(nx&&nx!==x?` Next: ${nx.title}.`:'');
+  if(document.body.classList.contains('open')){const b=document.querySelector('.q.on')||document.querySelector('[data-close]'); b&&b.focus()}
+}
+// Undo reverses one logged outcome. A sent mail stays sent.
+function undo(n){const e=log[n]; if(!e||!e.can)return; const x=byId(e.id); Object.keys(x).forEach(k=>delete x[k]); Object.assign(x,e.prev);
+  log=log.filter((l,k)=>!(l.id===e.id&&k<=n)); step=null; sel=e.id; render(); $('live').textContent=`Undone: ${e.note}, ${e.title}.`}
+const lastLog=id=>log.findIndex(l=>l.id===id);
+
+function row(x){
+  const mark=x.kind==='deal'?`c-${x.state}`:x.kind==='lead'?(x.urgent?'c-act':'c-waiting'):'';
+  const col4=x.kind==='deal'?`<div class="amt num">${heat(x.warm)}${eur(x.amt)}</div>`
+            :x.kind==='lead'?`<div class="amt txt">${heat(x.warm)}</div>`
+            :`<div class="amt txt">${actionable(x)&&x.alt?`<button class="link sm" data-alt="${x.id}">${x.alt}</button>`:''}</div>`;
+  if(!actionable(x)){const n=lastLog(x.id);
+    return `<div class="row quiet"><i class="mark ${mark}"></i>
+    <div class="l1"><button class="ttl" data-view="${x.id}"><b>${x.title}</b></button><span>${x.say}</span></div>
+    <div class="due">${x.due||''}</div>${col4}<div class="act">${n>=0&&log[n].can?`<button class="btn" data-undo="${n}">Undo</button>`:''}</div></div>`}
+  const sub=x.kind==='other'?x.type:x.co;
+  return `<div class="row"><i class="mark ${mark}"></i>
+    <div><div class="l1"><b>${x.title}</b><span>${sub}</span>${isNew(x)}</div>
+      ${x.say?`<div class="l2">${x.say}</div>`:''}
+      ${x.src?`<div class="t-meta">${x.src}${x.tries?` · ${tries(x)}`:''}</div>`:''}</div>
+    <div class="due ${x.urgent?'urgent':''}">${x.due||''}</div>${col4}
+    <div class="act"><button class="btn primary" data-go="${x.id}">${x.icon?ico(x.icon,14):''}${x.act}</button></div></div>`;
+}
+// A handled item that left its section leaves one receipt line with Undo.
+function receipt(kind){const n=log.findIndex(l=>l.prev.kind===kind&&byId(l.id).gone); const e=log[n];
+  return e?`<div class="more">${ico('check',14)}<span>${e.note} · ${e.title}</span><button class="link sm" data-undo="${n}">Undo</button></div>`:''}
+
+function home(){
+  const deals=ITEMS.filter(x=>x.kind==='deal'&&!x.gone), leads=ITEMS.filter(x=>x.kind==='lead'&&!x.gone), other=ITEMS.filter(x=>x.kind==='other'&&!x.gone);
+  const closed=ITEMS.filter(x=>x.kind==='lead'&&x.gone).length;
+  const q=queue(), sg=q.filter(x=>x.state==='suggest'), nd=q.filter(x=>x.kind==='deal'&&x.state!=='suggest').length, nl=q.filter(x=>x.kind==='lead').length, no=q.filter(x=>x.kind==='other').length;
+  const next=ITEMS.find(x=>x.retry&&!x.gone&&!x.act);
+  const parts=[nd&&`<a href="#deals">${pl(nd,'deal needs','deals need')} you</a>`,nl&&`<a href="#leads">${pl(nl,'lead is','leads are')} waiting</a>`,no&&`<a href="#other">${pl(no,'other thing','other things')}</a>`].filter(Boolean);
+  const sug=sg.length?` <a href="#deals">${sg.length===1?`Margince suggests one call: ${sg[0].person} at ${sg[0].co}`:`Margince suggests ${sg.length} calls`}</a>.`:'';
+  $('sum').innerHTML=(parts.length?(parts.length>2?`${parts[0]}, ${parts[1]}, and ${parts[2]}`:parts.join(' and '))+'.'
+    :next?`Nothing is due now. Next: ${next.title}, ${next.retry}.`:sg.length?'Nothing is due.':'All clear for today.')+sug;
+  $('openwl').innerHTML=`${ico('list',14)}Work through ${q.length}`; $('openwl').hidden=!q.length;
+
+  const total=deals.reduce((s,x)=>s+x.amt,0), order=STATES.map(s=>s[0]);
+  const sorted=deals.slice().sort((a,b)=>order.indexOf(a.state)-order.indexOf(b.state)||(a.at??9999)-(b.at??9999));
+  const shown=sorted.filter(x=>filter==='all'||x.state===filter);
+  $('deals').innerHTML=`<header><h2 class="t-title">Deals</h2><span class="t-meta">${deals.length} open · ${eur(total)}</span></header>
+   <div class="port"><div class="bar" aria-hidden="true">${sorted.map(x=>`<i class="c-${x.state} ${filter!=='all'&&filter!==x.state?'dim':''}" style="flex:${x.amt} 1 0" title="${x.title} · ${STATES.find(s=>s[0]===x.state)[1]} · ${eur(x.amt)}"></i>`).join('')}</div>
+    <div class="filters"><button class="f ${filter==='all'?'on':''}" data-f="all">All ${deals.length}</button>${STATES.map(([k,l])=>`<button class="f ${filter===k?'on':''}" data-f="${k}"><i class="c-${k}"></i>${l} ${deals.filter(x=>x.state===k).length}</button>`).join('')}</div></div>
+   <div class="rows">${shown.map(row).join('')||`<div class="more">No deal in this state.</div>`}</div>${receipt('deal')}`;
+
+  const lsorted=leads.filter(actionable).sort((a,b)=>(a.at??9999)-(b.at??9999)).concat(leads.filter(x=>!actionable(x)));
+  const fr=leads.filter(x=>actionable(x)&&x.urgent).length;
+  $('leads').innerHTML=`<header><h2 class="t-title">Leads</h2><span class="t-meta">${12-closed} open${fr?` · ${pl(fr,'first reply','first replies')} due`:''}</span></header>
+   <div class="rows">${lsorted.map(row).join('')}</div>${receipt('lead')}
+   <div class="more">8 more leads, next due Mon 14 Dec</div>`;
+
+  $('other').innerHTML=`<header><h2 class="t-title">Other work</h2><span class="t-meta">${no} for today</span></header>
+   <div class="rows">${other.map(row).join('')||`<div class="more">Nothing else is open.</div>`}</div>${receipt('other')}
+   <button class="more" data-tab="system">${ico('flag',14)}<span>${pl(SYSTEM.length,'system issue','system issues')}</span><span class="link sm">Show</span></button>`;
+}
+
+function rail(){
+  const li=(k,a,b)=>`<div class="li"><span class="k num">${k}</span><div class="grow"><div class="strong">${a}</div><div class="t-meta">${b}</div></div></div>`;
+  const nu=(a,b)=>`<div class="li"><span>${a}</span><span class="v num">${b}</span></div>`;
+  const dn=(a,b)=>`<div class="li"><span class="grow said">${a}</span><span class="t-meta">${b}</span></div>`;
+  const deals=ITEMS.filter(x=>x.kind==='deal'&&!x.gone), sum=deals.reduce((s,x)=>s+x.amt,0);
+  $('rail').innerHTML=`
+   <div class="card"><h3 class="t-title">Today</h3>${li('09:00','Standup','Team')}${li('13:00','Kessler pricing call','Paul Kessler · Kessler lenses')}${li('16:00','Tavola kickoff prep','Internal · Tavola kickoff')}</div>
+   ${log.length?`<div class="card"><h3 class="t-title">Logged today</h3>${log.slice(0,6).map((e,n)=>`<div class="li"><div class="grow"><div class="strong">${e.title}</div><div class="t-meta">${e.note}</div></div>${e.can?`<button class="link sm" data-undo="${n}">Undo</button>`:`<span class="t-meta">Sent</span>`}</div>`).join('')}</div>`:''}
+   <div class="card"><h3 class="t-title">Numbers</h3>${nu('Open pipeline','€'+Math.round(sum/1000)+'k')}${nu('Calls today',`${4+log.filter(e=>e.prev.phone).length} of 12`)}${nu('First replies on time','9 of 10')}</div>
+   <div class="card"><h3 class="t-title">Done for you</h3>${dn('Ostra meeting filed with 3 decisions','07:46')}${dn('Reply drafted for Priya Nair','09:36')}${dn('Peltier offer logged from your email','10 Dec')}<div class="li t-meta">17 small changes</div></div>
+   <div class="card"><h3 class="t-title">Customer payments</h3>${nu('Castell · paid 10 Dec','€12,400')}${nu('Halden · 6 days overdue','€8,900')}<div class="li t-meta">As of 9 Dec</div></div>`;
+}
+
+function detail(x){
+  if(!x){const next=ITEMS.find(i=>i.retry&&!i.gone&&!i.act);
+    return `<div class="empty"><div><h2 class="t-display">${next?'Nothing due now':'All clear for today'}</h2>${next?`<p class="t-lead">Next: ${next.title}, ${next.retry}.</p>`:''}</div></div>`}
+  const who=x.kind==='deal'?`<span class="chip ${x.state}">${STATES.find(s=>s[0]===x.state)[1]}</span>${heat(x.warm)}<span>${x.co}</span>`
+          :x.kind==='lead'?`${heat(x.warm)}<span>${x.co}</span>`:`<span>${x.type}</span>`;
+  const block=x.quote?`<div class="quote"><div class="lab">${x.srcLabel}</div>${x.quote}<div class="t-meta">${x.src}</div></div>`
+    :x.draft?`<div class="quote draft"><div class="lab">Margince draft</div><div id="draft" contenteditable="true" spellcheck="false">${x.draft}</div><div class="t-meta">Replies to: ${x.src}</div></div>`
+    :x.src?`<div class="t-meta src">${x.src}</div>`:'';
+  const b=(l,attr)=>`<button class="btn" ${attr}>${l}</button>`;
+  const grid=(label,btns,back)=>`<div class="out"><div class="lab">${label}</div><div class="grid">${btns}${back?b('Back','data-step=""'):''}</div></div>`;
+  let acts;
+  if(!actionable(x)) acts='';
+  else if(step==='followup') acts=`<div class="out"><div class="lab">Agreed</div><div class="two"><input class="inp" id="fu" value="Send the signing copy" aria-label="What was agreed"><input class="inp" id="fuw" value="Today 14:00" placeholder="Day and time" aria-label="By when, day and time"></div><div class="go"><button class="btn primary" data-savefu>Save</button>${b('Back','data-step=""')}</div></div>`;
+  else if(step==='reached') acts=grid('Reached',['Meeting booked','Follow-up set','Not interested'].map(o=>b(o,`data-out="${o}"`)).join(''),1);
+  else if(step==='callback'||step==='meeting') acts=grid(step==='callback'?'Call back':'Meeting',SLOTS.map(s=>b(s,`data-slot="${s}"`)).join(''),1);
+  else if(step==='person') acts=grid('Right contact',(x.others||[]).map((p,n)=>b(`${p[0]} · ${p[1]}`,`data-person="${n}"`)).join(''),1);
+  else if(step==='lost') acts=grid('Not interested',b('Close as lost','data-out="lost"')+b('Keep open','data-out="keep"'),1);
+  else if(step==='advice') acts=grid('Not right because',REASONS.map(r=>b(r,`data-reason="${r}"`)).join(''),1);
+  else if(x.phone) acts=`<div class="go"><a class="btn primary lg" href="tel:${x.phone.replace(/ /g,'')}">${ico('phone')}${x.act} · ${x.phone}</a></div>`+
+      grid('Outcome',['Reached','No answer','Voicemail','Call back later','Wrong person'].map(o=>b(o,`data-out="${o}"`)).join(''));
+  else acts=`<div class="go"><button class="btn primary lg" data-main>${x.icon&&x.icon!=='cal'?ico(x.icon):''}${x.go||x.act}</button>${x.alt==='Edit draft'?b('Edit draft','data-edit'):x.alt&&x.alt!=='Snooze'?b(x.alt,'data-altw'):''}${b('Snooze','data-snooze')}</div>`;
+  const wrong=x.kind!=='other'&&!step&&actionable(x)?`<button class="link sm notright" data-step="advice">Not right</button>`:'';
+  return `<div class="fb"><button class="link sm backq" data-backq>${ico('chev',14)}Queue</button>
+     <div class="fm t-meta"><span class="who">${who}${x.tries?`<span>${tries(x)}</span>`:''}${isNew(x)}</span>${x.dueWho||x.due?`<span class="${x.urgent?'urgent':''}">${x.dueWho||x.due}</span>`:''}</div>
+     <div class="ft"><h2 class="t-display">${x.title}</h2>${x.amt?`<span class="t-title num">${eur(x.amt)}</span>`:''}</div>
+     ${x.say?`<p class="t-lead">${x.say}</p>`:''}${block}${acts}${wrong}</div>`;
+}
+function drawer(){
+  const all=queue(), q=tab==='decisions'?all.filter(x=>x.type==='Decision'):all;
+  if(tab!=='system'&&!q.find(x=>x.id===sel)) sel=q[0]?q[0].id:null;
+  const x=tab!=='system'&&(view?byId(view):sel&&byId(sel));
+  const list=tab==='system'?SYSTEM.map(s=>`<div class="q"><div class="a"><b>${s.title}</b></div><div class="b">${s.say}</div></div>`).join('')
+    :q.map(i=>`<button class="q ${!view&&i.id===sel?'on':''}" data-sel="${i.id}">
+      <div class="a"><b>${i.title}</b><span class="num ${i.urgent?'urgent':''}">${i.due||''}</span></div>
+      <div class="b">${i.kind==='other'?'':heat(i.warm)}${i.kind==='other'?i.type:i.co}</div></button>`).join('');
+  const e=log[0];
+  const t=(k,l,n)=>`<button class="tab ${tab===k?'on':''}" data-tab="${k}">${l}<span>${n}</span></button>`;
+  $('drawer').innerHTML=`<div class="dh"><h2 class="t-display">Worklist</h2>
+     <div class="tabs">${t('today','Today',all.length)}${t('decisions','Decisions',all.filter(i=>i.type==='Decision').length)}${t('system','System',SYSTEM.length)}</div>
+     <button class="x" data-close aria-label="Close worklist">${ico('x')}</button></div>
+   <div class="db"><div class="queue">${list||`<div class="q"><div class="b">Nothing here.</div></div>`}</div>
+     <div class="focus">${tab==='system'?`<div class="empty"></div>`:detail(x)}
+       <div class="ff t-meta"><div>${e?`${e.note} · ${e.title}${e.can?` · <button class="link sm" data-undo="0">Undo</button>`:''}`:''}</div><div>${all.length} left today</div></div></div></div>`;
+}
+
+function render(){home();rail();drawer()}
+function open(id){opener=document.activeElement; view=id&&!actionable(byId(id))?id:null; if(id){if(!view)sel=id;tab='today';document.body.classList.add('detail')} step=null; document.body.classList.add('open'); drawer();
+  const f=document.querySelector(id?'.fb .btn.primary':'.q.on')||document.querySelector('[data-close]'); f&&f.focus()}
+function close(){view=null;document.body.classList.remove('open','detail'); if(opener&&document.contains(opener))opener.focus()}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;
+  if(d.f){filter=d.f;home()}
+  else if(d.view){open(d.view)}
+  else if(d.go){const x=byId(d.go);x.direct?apply(x.id,'done'):open(x.id)}
+  else if(d.alt){const x=byId(d.alt);apply(d.alt,x.alt==='Snooze'?'snooze':'alt')}
+  else if(d.undo){undo(+d.undo)}
+  else if(d.sel){view=null;sel=d.sel;step=null;document.body.classList.add('detail');drawer();const b=document.querySelector('.q.on');b&&b.focus()}
+  else if(d.tab){view=null;tab=d.tab;step=null;document.body.classList.contains('open')?drawer():open()}
+  else if(d.out){const x=byId(sel),o=d.out;
+    if(o==='Reached'){step='reached';drawer()}
+    else if(o==='Call back later'){step='callback';drawer()}
+    else if(o==='Meeting booked'){step='meeting';drawer()}
+    else if(o==='Follow-up set'){step='followup';drawer();$('fu').select()}
+    else if(o==='Wrong person'){step='person';drawer()}
+    else if(o==='Not interested'&&x.kind==='deal'){step='lost';drawer()}
+    else apply(sel,o)}
+  else if(d.slot){apply(sel,step,d.slot)}
+  else if('savefu' in d){const el=$('fuw'),w=when(el.value); if(!w){el.setAttribute('aria-invalid','true');el.focus();el.select();return} apply(sel,'followup',[$('fu').value.trim()||'Follow up',w])}
+  else if(d.person){apply(sel,'person',byId(sel).others[+d.person])}
+  else if(d.reason){apply(sel,'advice',d.reason)}
+  else if('step' in d){step=d.step||null;drawer()}
+  else if('main' in d){const x=byId(sel);apply(sel,x.promise?'kept':x.icon==='mail'?'sent':x.icon==='cal'?'reviewed':'done')}
+  else if('edit' in d){const el=$('draft');el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+  else if('altw' in d){apply(sel,'alt')}
+  else if('snooze' in d){apply(sel,'snooze')}
+  else if('backq' in d){document.body.classList.remove('detail')}
+  else if('close' in d){close()}
+  else if(t.id==='openwl'||t.id==='nav-worklist'){e.preventDefault();tab='today';open()}
+});
+$('veil').addEventListener('click',close);
+// Keys: Esc closes, the arrows move in the queue. Enter only activates the control that has focus.
+document.addEventListener('keydown',e=>{
+  if(!document.body.classList.contains('open'))return;
+  if(e.key==='Escape'){close();return}
+  if(e.target.isContentEditable||e.target.tagName==='INPUT'||tab==='system')return;
+  const q=tab==='decisions'?queue().filter(x=>x.type==='Decision'):queue(),i=q.findIndex(x=>x.id===sel),n=e.key==='ArrowDown'?q[i+1]:e.key==='ArrowUp'?q[i-1]:null;
+  if(n){view=null;sel=n.id;step=null;drawer();document.querySelector('.q.on').focus();e.preventDefault()}
+});
+
+$('side').innerHTML=`<a class="brand" href="#"><strong style="font:600 18px Outfit,sans-serif;letter-spacing:-.01em">Margince</strong><span class="t-meta">Reference design</span></a>`+
+ [['home','Home',1],0,'Records',['people','Contacts'],['building','Companies'],['lead','Leads'],['deal','Deals'],0,'Work',['list','Worklist'],['case','Projects'],['layers','Filters and views'],0,'Insights',['chart','Analytics'],['target','My progress'],['flag','Sales goals']]
+ .map(n=>n===0?'':typeof n==='string'?`<div class="navh t-meta">${n}</div>`:`<a class="nav ${n[2]?'on':''}" href="#" ${n[1]==='Worklist'?'id="nav-worklist"':''}>${ico(n[0])}<span>${n[1]}</span></a>`).join('');
+$('i-search').innerHTML=ico('search');$('i-clock').innerHTML=ico('clock',18);$('i-bell').innerHTML=ico('bell',18);
+$('prep').textContent='Prepared at 05:54 · 2 new since';
+render();
+if(location.hash==='#worklist')open();
+</script>
+</body></html>

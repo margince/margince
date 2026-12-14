@@ -63,7 +63,10 @@ export real STRIP_AWK
 
 # Each file is independent, so workers check one batch each, side by side. A
 # batch writes to its own file: one report can outgrow an atomic pipe write.
-jobs="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
+jobs="${GATE_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
+case "$jobs" in
+  ''|*[!0-9]*|0*) echo "FAIL: test-lanes — GATE_JOBS must be a positive integer" >&2; exit 2 ;;
+esac
 reports="$(mktemp -d)"
 trap 'rm -rf "$reports"' EXIT
 export reports

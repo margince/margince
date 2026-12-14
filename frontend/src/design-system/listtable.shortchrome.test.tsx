@@ -109,7 +109,7 @@ describe("a short list that hides its chrome", () => {
   it("keeps every dial once something narrows it", () => {
     render(<Short rows={[]} search="acme" />);
     expect(screen.getByRole("searchbox")).toBeTruthy();
-    expect(screen.getByText(/No rows match these filters/)).toBeTruthy();
+    expect(screen.getByText("No rows match “acme”.")).toBeTruthy();
   });
 
   it("keeps every dial while it shows archived rows too", () => {

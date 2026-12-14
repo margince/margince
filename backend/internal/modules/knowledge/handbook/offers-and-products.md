@@ -20,6 +20,9 @@ While a line has no quantity or price, the card says "Pricing incomplete", with 
 A deal priced from its products refuses a typed value and a hand-set product list. Change its lines instead.
 Also called: line items on a deal, deal products, quote lines before the quote.
 
+### How do I bill a one-time deal line after work starts?
+On the deal's **Products** tab, set a one-time line's **Billed in month**. Month 1 is the work start month; an empty value also means month 1. Use month 4 or month 7 for later payment stages. The field belongs only to one-time deal lines. It does not change a line's contract value.
+
 ### How do I set which products a deal sells?
 To set a deal's products by hand in Margince, open the deal and choose **Set products** on the **Products** card of its **Overview** tab. Pick each one under **Add a product**, give its amount, and choose **Save products**. Product reports count the deal under the products listed there. When an accepted offer set them, saving replaces the offer's list. Saving an empty list takes the offer's products again.
 Also called: deal products for reporting, product split, which product a deal is for.
@@ -136,7 +139,7 @@ A line with no price is marked "unpriced, excluded from total". It is not counte
 
 Where AI drafting is set up, it may also add lines to the new draft from what the deal has on record. When it adds none, or the AI cannot answer, the draft is still made, and Margince says "Copied without AI changes."
 
-You can make an offer **PDF** at any point, draft included. Where your Margince has no file storage set up, it says "PDF rendering is not available on this installation."
+You can make an offer **PDF** at any point, draft included. Where your Margince has no file storage set up, it says "PDF export is not set up".
 
 The PDF prints the offer's own **Intro text** above the lines and its **Terms text** under the totals. It leaves either part out when it is empty. The terms always come from the offer, never from the template.
 
@@ -192,7 +195,7 @@ An agent **may not send, accept, reject, regenerate or render** an offer. Only a
 
 ## The rate card
 
-The rate card in Margince is the **Products** list at **Settings → Products and offers**: "Price list entries that offer lines copy from." If you search for "rate card" in the command palette, it opens the same page; there is no rate-card screen of its own.
+The rate card in Margince is the **Products** list at **Settings → Products and offers**. Offer lines copy their prices from it. If you search for "rate card" in the command palette, it opens the same page; there is no rate-card screen of its own.
 
 ### How do I add a product or change the rate card?
 To add a product to the rate card in Margince, open **Settings → Products and offers** and click **New product**.

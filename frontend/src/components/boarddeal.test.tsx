@@ -52,6 +52,14 @@ describe("toBoardDeal", () => {
     expect(toBoardDeal(deal({}), noCompany).lastEmail).toBeNull();
   });
 
+  it("withholds the value when only its currency is masked", () => {
+    const card = toBoardDeal(
+      deal({ amount_minor: 4_800_000, masked_fields: ["currency"] }),
+      noCompany,
+    );
+    expect(card.valueWithheld).toBe(true);
+  });
+
   it("carries an open deal's win probability", () => {
     const card = toBoardDeal(deal({ win_probability: 40 }), noCompany);
     expect(card.probabilityPct).toBe(40);

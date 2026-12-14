@@ -379,7 +379,6 @@ export function JobHealthCard({
   return (
     <HealthCard
       title={t("settings.jobs")}
-      sub={t("settings.jobsSub")}
       withheld={t("jobs.adminOnly")}
       canSee={canSee}
       query={query}

@@ -50,7 +50,9 @@ A native delivery resolves the complete channel audience and current record read
 content. Every included activity must satisfy its content gate for that audience. Incomplete source
 bodies stay pending with an explanation. The shared summary engine reads the complete bounded
 source and preserves decisions, conditions and open questions. Source and audience are checked
-again after model work. The outgoing preview uses this same engine without posting or changing the
+again after model work. A changed audience records `audience_changed` and ends the flush without a
+retry, since only a member's review clears it; saving the reviewed settings queues the waiting
+posts. The outgoing preview uses this same engine without posting or changing the
 queue.
 
 Delivery claims commit before the provider call. An uncertain acknowledgement blocks later sends

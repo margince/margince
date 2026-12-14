@@ -50,7 +50,6 @@ function draw(adapter: Partial<ProjectLinksAdapter> = {}, bare = false) {
       <ProjectLinks
         adapter={full}
         titleKey="companyProjects.title"
-        emptyBody="companyProjects.empty"
         bare={bare}
       />
     </LocaleProvider>,
@@ -59,29 +58,24 @@ function draw(adapter: Partial<ProjectLinksAdapter> = {}, bare = false) {
 }
 
 describe("ProjectLinks", () => {
-  it("says how a link comes to exist when there are none", () => {
-    draw();
-    // One quiet line, no display heading over it: as a pane of its own the
-    // section already carries its name in the head.
+  it("draws no body for an empty pane, whose head holds the verbs", () => {
+    const { container } = draw();
+    expect(screen.getByRole("button", { name: /attach/i })).toBeTruthy();
     expect(
       screen.queryByText(englishCopy["projectLinks.emptyTitle"]),
     ).toBeNull();
-    // The instructional line, not a bare "nothing here": a reader who cannot
-    // see any is the reader who needs telling how one appears.
-    expect(screen.getByText(/once it is on a project/)).toBeTruthy();
-    // And that line alone. As a pane of its own the section already carries
-    // its name in the head, so a heading under it says the same word twice
-    // and makes an absence the loudest thing in the column.
-    expect(
-      screen.queryByText(englishCopy["projectLinks.emptyTitle"]),
-    ).toBeNull();
+    expect(container.querySelector(".panel-body")).toBeNull();
+    expect(container.querySelector(".surfacestate-empty")).toBeNull();
   });
 
-  // Bare, the section is a GROUP inside a pane the caller holds: no pane of
-  // its own, the title as a group head one level down with the verb beside
-  // it, and the empty state as the plate an empty group draws — titled there,
-  // because a group head is not a pane head and the plate is what carries the
-  // absence.
+  it("draws no body and no verb for an empty read-only pane", () => {
+    const { container } = draw({ readOnly: true });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(container.querySelector(".panel-body")).toBeNull();
+  });
+
+  // Bare, the section is a group inside a pane the caller holds. It draws a
+  // group head with the verb beside it, and the bare title for an absence.
   it("stands as a group inside a pane when the caller holds the pane", () => {
     const { container } = draw({}, true);
     expect(container.querySelector(".panel")).toBeNull();
@@ -91,7 +85,6 @@ describe("ProjectLinks", () => {
     expect(
       container.querySelector(".panel-grouphead button")?.textContent,
     ).toBe(englishCopy["projectLinks.attach"]);
-    expect(container.querySelector(".empty-plate")).toBeTruthy();
     expect(
       screen.getByText(englishCopy["projectLinks.emptyTitle"]),
     ).toBeTruthy();
@@ -359,7 +352,6 @@ describe("ProjectLinks", () => {
             detach: async () => undefined,
           }}
           titleKey="projectCompanies.title"
-          emptyBody="projectCompanies.empty"
           words={{
             attach: "Attach company",
             move: "Attach company",

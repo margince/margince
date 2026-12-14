@@ -1,0 +1,11 @@
+SET LOCAL lock_timeout = '3s';
+ALTER TABLE activity DROP CONSTRAINT activity_meeting_status_check;
+ALTER TABLE activity ADD CONSTRAINT activity_meeting_status_check CHECK (meeting_status IS NULL OR meeting_status IN ('booked','held','no_show','canceled','rescheduled')) NOT VALID;
+ALTER TABLE activity_meeting_history DROP CONSTRAINT activity_meeting_history_status_check;
+ALTER TABLE activity_meeting_history ADD CONSTRAINT activity_meeting_history_status_check CHECK (status IN ('booked','held','no_show','canceled','rescheduled')) NOT VALID;
+ALTER TABLE activity DROP CONSTRAINT activity_meeting_canceled_by_check;
+ALTER TABLE activity ADD CONSTRAINT activity_meeting_canceled_by_check CHECK (meeting_canceled_by IS NULL OR meeting_canceled_by IN ('them','us','other')) NOT VALID;
+ALTER TABLE activity DROP CONSTRAINT activity_meeting_canceled_by_status_check;
+ALTER TABLE activity ADD CONSTRAINT activity_meeting_canceled_by_status_check CHECK (meeting_canceled_by IS NULL OR meeting_status IS NOT DISTINCT FROM 'canceled') NOT VALID;
+ALTER TABLE meeting_invitation DROP CONSTRAINT meeting_invitation_command_check;
+ALTER TABLE meeting_invitation ADD CONSTRAINT meeting_invitation_command_check CHECK (command IN ('create','update','cancel','none')) NOT VALID;

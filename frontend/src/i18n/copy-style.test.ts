@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { COMPANY_SPEAKS_KEYS } from "../../scripts/lib/company-copy";
 import { en } from "./en";
 
 // The mechanical half of docs/reference/ui-copy-style.md, held on the English
@@ -60,6 +61,7 @@ const SPOKEN_BY_THE_READER_PREFIXES = ["prefs.wording.", "trial.mail."];
 function spokenByTheReader(key: string): boolean {
   return (
     SPOKEN_BY_THE_READER.has(key) ||
+    COMPANY_SPEAKS_KEYS.has(key) ||
     SPOKEN_BY_THE_READER_PREFIXES.some((prefix) => key.startsWith(prefix))
   );
 }

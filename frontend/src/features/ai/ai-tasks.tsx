@@ -50,9 +50,6 @@ export function AiTasksCard() {
   }
   return (
     <Panel title={<PanelTitle term="task">{t("aiTasks.title")}</PanelTitle>}>
-      <PanelBody>
-        <PanelIntro>{t("aiTasks.intro")}</PanelIntro>
-      </PanelBody>
       {status.isSuccess && status.data.features.length > 0 ? (
         <AiFeatureTable
           rows={status.data.features}

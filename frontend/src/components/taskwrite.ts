@@ -17,13 +17,14 @@ import { hideHomeRows } from "../lib/homerows";
 import { noteHomeTaskDone } from "../lib/installhint";
 import { problemCodeOf, unwrap } from "../lib/problem";
 import { useRoute } from "../lib/router";
-import { worklistKey } from "../lib/workkeys";
-import { useCompleteTask } from "./taskcomplete";
 import {
   completeFailureKey,
+  refetchAfterDone,
   refetchAfterWrite,
   refreshMovedTask,
-} from "./taskwritefollowup";
+} from "../lib/taskwritefollowup";
+import { worklistKey } from "../lib/workkeys";
+import { useCompleteTask } from "./taskcomplete";
 
 type TaskPatch = {
   id: string;
@@ -78,7 +79,9 @@ export function useTaskUpdate(invalidateKeys: readonly QueryKey[]) {
     onSuccess: (_data, input) =>
       input.body.due_at
         ? undefined
-        : refetchAfterWrite(queryClient, invalidateKeys, input.id),
+        : input.body.is_done
+          ? refetchAfterDone(queryClient, invalidateKeys, input.id)
+          : refetchAfterWrite(queryClient, invalidateKeys, input.id),
     onSettled: (_data, _error, _input, settle) => settle?.(),
     // A stale press is not a failed one: the task moved on under it, so the
     // reads are refreshed to show where it is now.

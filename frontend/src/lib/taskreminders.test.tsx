@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { components } from "../api/schema";
 import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
 import { requestNotificationPermission } from "./notificationpermission";
 import { removeStored, STORAGE_KEYS, writeStored } from "./storage";
 import {
@@ -128,6 +129,9 @@ test("a newly due reminder shows one notification naming the task", async () => 
 
   await waitFor(() => expect(FakeNotification.shown).toHaveLength(1));
   expect(FakeNotification.shown[0]?.title).toBe(REMINDER.subject);
+  expect(FakeNotification.shown[0]?.options?.body).toBe(
+    en["reminder.notification.body"],
+  );
   expect(FakeNotification.shown[0]?.options?.tag).toBe(reminderKey(REMINDER));
   expect(reads[0]?.searchParams.get("reminder_due")).toBe("true");
 });

@@ -17,7 +17,11 @@ type Story = StoryObj<typeof LinkExistingDialog>;
 // The dialog drives the caller's link write; here it resolves to nothing.
 function OpenDialog({
   provider,
-}: Readonly<{ provider?: components["schemas"]["MessengerProvider"] }>) {
+  reloading,
+}: Readonly<{
+  provider?: components["schemas"]["MessengerProvider"];
+  reloading?: boolean;
+}>) {
   const link = useMutation({
     mutationFn: async (
       _body: components["schemas"]["LinkChannelRequest"],
@@ -31,6 +35,8 @@ function OpenDialog({
       open
       onClose={() => {}}
       link={link}
+      channelsReloading={reloading}
+      onReloadChannels={() => {}}
       channels={[
         { slug: "deal-acme", name: "deal-acme" },
         { slug: "deal-globex", name: "deal-globex" },
@@ -56,6 +62,17 @@ export const SlackChannel: Story = {
     return (
       <StoryProviders>
         <OpenDialog provider="slack" />
+      </StoryProviders>
+    );
+  },
+};
+
+export const RefreshingTheList: Story = {
+  render: () => {
+    installFetchStub({});
+    return (
+      <StoryProviders>
+        <OpenDialog reloading />
       </StoryProviders>
     );
   },

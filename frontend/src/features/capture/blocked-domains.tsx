@@ -9,7 +9,7 @@ import { Callout } from "../../design-system/callout";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { CountLine } from "../../design-system/listsurface";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { formatDate } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
@@ -187,14 +187,10 @@ export function BlockedDomainsCard() {
             // `empty`, and only `empty`: no decision has been recorded, which
             // is a fact about the installation rather than a read that failed.
             <PanelBody>
-              <PanelIntro>{t("blockedDomains.sub")}</PanelIntro>
               <EmptyState>{t("blockedDomains.none")}</EmptyState>
             </PanelBody>
           ) : (
             <>
-              <PanelBody>
-                <PanelIntro>{t("blockedDomains.sub")}</PanelIntro>
-              </PanelBody>
               <DataTable
                 bleed
                 fold

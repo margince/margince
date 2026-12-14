@@ -12,7 +12,6 @@ import { useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { useMe } from "../../lib/session";
-import { askedReason, askSentence, saysOpen } from "../../lib/worklistask";
 import {
   briefContextTitle,
   briefSubjectLabel,
@@ -29,7 +28,6 @@ import {
 } from "../../lib/worklistcopy";
 import { emailNamesRow } from "../../lib/worklistemailrow";
 import { conditionOf, eyebrowKeyFor } from "../../lib/worklisteyebrow";
-import { cardLine, useHappenedClock } from "../../lib/worklisthappened";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import {
   BusinessReplyLine,
@@ -42,29 +40,32 @@ import {
   useRowPutDown,
 } from "./worklist.dispositions";
 import { PromiseEmailLine, WaitingEmailLine } from "./worklist.emailtitle";
+import { lastTouch } from "./worklist.lasttouch";
 import { hostText } from "./worklist.meetingparties";
 import { useRowSource } from "./worklist.noticesource";
-import { lastTouch } from "./worklist.pane";
 import { isPinned } from "./worklist.pinmark";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 import { noticeDetail, sharedResponsibility } from "./worklist.reader";
 import { PromiseRecipients } from "./worklist.recipients";
 import {
   aboutRecord,
+  askDrawn,
+  cardTold,
+  RowAsk,
+  type RowReason,
+  saidReason,
   shapedReadings,
   touchOf,
+  useAskLine,
   useListed,
 } from "./worklist.row.captions";
 import { CompactRowLine, type RowReadings } from "./worklist.row.compact";
 import { FoldsEqualVerbs, RowActs } from "./worklist.rowverbs";
+import { askedReason } from "./worklistask";
 import "./worklist.row.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import { PreparationNote } from "./worklist.ready";
-import {
-  type RowPlacement,
-  RowProposal,
-  rowAnswer,
-} from "./worklist.row.answer";
+import { type RowPlacement, rowAnswer } from "./worklist.row.answer";
 import { Rank, RowLead, RowText, titleLinks } from "./worklist.row.cells";
 import { RowTaskStep } from "./worklist.rowstep";
 
@@ -230,18 +231,22 @@ export function WorklistRow({
   // line takes `due_today` the same way when it is drawn: the moment names the
   // hour a rep is racing, and "due today" underneath it is that clock said
   // again in a coarser register.
-  // A card's ask already states its leading reason as a sentence.
-  const asked = askedReason(item, framed);
+  const askLine = useAskLine(item, framed);
+  // A card's ask states its leading reason, once the card has drawn that ask
+  // and not an event or an assessment in its place.
+  const asked = askedReason(item, askDrawn(framed, askLine, reason));
   // A row the reader may only read says so first: it is why no verb is drawn.
   const reasons = phrasedReasons(item, when !== null)
     .filter((reason) => reason.kind !== asked)
     .sort((a, b) => Number(saysReadOnly(b)) - Number(saysReadOnly(a)))
-    .map((reason) => reasonText(reason, t, locale, zone, partyName(item)))
-    .filter((phrase): phrase is string => phrase !== null);
-  // The row says its one current reason; the rest are facts its Details lists.
-  const said = [...new Set(reasons)]
-    .filter((reason) => reason !== detail && reason !== item.verdict?.line)
-    .slice(0, 1);
+    .flatMap((reason): RowReason[] => {
+      const text = reasonText(reason, t, locale, zone, partyName(item));
+      return text === null ? [] : [{ text, readOnly: saysReadOnly(reason) }];
+    });
+  const said = saidReason(reasons, cardTold(framed, reason, askLine.text), [
+    detail,
+    item.verdict?.line,
+  ]);
   // How this row NAMES ITSELF: the canonical email row when there is a message
   // AND somewhere to open it, the title line otherwise. Held as the opener
   // rather than as a flag, so the row cannot be drawn without one — a caller
@@ -332,7 +337,13 @@ export function WorklistRow({
             sentence about it. Everything else keeps the title line it had, and
             the badges below stay on both: they say where the row sits in the
             day, which the email row does not answer. */}
-          {emailOpener && <WaitingEmailLine item={item} onOpen={emailOpener} />}
+          {emailOpener && (
+            <WaitingEmailLine
+              item={item}
+              onOpen={emailOpener}
+              chipDated={framed}
+            />
+          )}
           {/* Not drawn EMPTY. An email row is named by the message above, so
               its title line held nothing at all unless the day had a state to
               put on it — and an empty line still collects the text column's
@@ -352,11 +363,17 @@ export function WorklistRow({
               chipped={chipped}
               marks={titleMarks}
               dueTold={dueTold}
+              verdictTold={verdictAsReason(framed, reason)}
             />
           )}
           <BusinessReplyLine item={item} href={href} density={density} />
-          <PromiseEmailLine item={item} onOpen={onOpenEmail} />
-          <RowAsk item={item} framed={framed} reason={reason} />
+          <PromiseEmailLine item={item} onOpen={onOpenEmail} short={framed} />
+          <RowAsk
+            item={item}
+            framed={framed}
+            line={askLine.text}
+            reason={reason}
+          />
           <PreparationNote item={item} />
           {responsibility && <p className="t-caption">{responsibility}</p>}
           <DepartedOwnerCaption owner={item.owner} />
@@ -402,6 +419,11 @@ export function WorklistRow({
       </PutDownByThumb>
     </PanelRow>
   );
+}
+
+// A framed card with no written reason of its own states the verdict as one.
+function verdictAsReason(framed: boolean, reason: ReactNode): boolean {
+  return framed && reason === undefined;
 }
 
 // The frame names the row's records itself, so a framed row withholds them.
@@ -474,27 +496,4 @@ function framedName(
     heading: subject !== undefined,
     supportingTitle: subject ? briefContextTitle(item) : undefined,
   };
-}
-
-// The card is read on its own, so it says what happened and what to do about
-// it. A queue row leaves that to the details its reader opens.
-function RowAsk({
-  item,
-  framed,
-  reason,
-}: Readonly<{ item: WorklistItem; framed: boolean; reason?: ReactNode }>) {
-  const t = useT();
-  const clock = useHappenedClock();
-  if (!framed) return null;
-  // A reminder Margince cannot check says so in place of its event. A row
-  // asking whether it may be done has its question below, not the stock ask.
-  const event = item.request_check ? null : cardLine(item, t, clock);
-  const ask = saysOpen(item) ? askSentence(item, t) : null;
-  const line = event ?? ask;
-  return (
-    <>
-      {reason ?? (line && <p className="t-body worklist-row-ask">{line}</p>)}
-      <RowProposal item={item} />
-    </>
-  );
 }

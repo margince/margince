@@ -297,8 +297,7 @@ enrichment and the confirm-first actions above.
 A **passport** is the credential that ties one agent to one colleague. You
 create it yourself in **Settings → AI assistants**, under **For developers**, and you
 can revoke it yourself. Revoking cuts off that one agent. The **Passports** card
-says: "A passport is for scripts and your own code. Whatever uses it acts as
-you, with the permissions you tick, and never more."
+says: "Scripts act on your behalf with the permissions you grant."
 
 A passport carries narrower permissions than the colleague has. Each one stands alone: ticking one never includes another. The app names them **Agent permissions**:
 

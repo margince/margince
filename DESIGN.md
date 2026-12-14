@@ -258,8 +258,12 @@ then `[data-theme="dark"]`.
 
 ## 4. Type
 
-Three families, which is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
+Four families, which is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
 face made an amount or a date look like machine text. In a full row, it pulled the eye too much. `tabular-nums` gives a column the lined-up figures that mono was once used for.
+
+The fourth is Newsreader. It sets the sentences Margince wrote on Home and in the Worklist (decision D5 of #14855). That is the greeting, the count sentence, a row's sentence, "Done for you" and a draft. Names, numbers, labels, buttons and the buyer's own words stay in the sans face. A reader sees at once which words are Margince's and which are the buyer's.
+
+Newsreader ships weight 400 only, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rule reads it through `--fontFamilySerif` or the role tokens `--fontVoiceGreeting`, `--fontVoiceLead` and `--fontVoice`. `check-font-lock.sh` refuses the family named anywhere else. The product serves the face from its own origin and never loads a font from a third-party host.
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
@@ -272,7 +276,7 @@ down, with no level skipped. Size may not decide level, and level may not decide
 Body text has three levels on the same base. Each one carries the paragraph space that separates two
 blocks of its own text. 
 
-Weight is meaning. Both text families ship three weights, so a fourth would
+Weight is meaning. Outfit and Geist ship three weights, so a fourth would
 be one the browser made up. Weight 400 is for prose. Weight 500 is for text beside a line icon, and
 for most text inside a component. Weight 700 is for a heading, or for emphasis the text needs.
 
@@ -297,6 +301,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
+| Margince's sentences | **Newsreader**, weight 400 | Sentences Margince wrote: the Home greeting, the count sentence, a row's sentence, "Done for you" lines and drafts. Never a name, a number, a label, a button or the buyer's words. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth
@@ -343,7 +348,7 @@ target for that new build. The shipped sheet may not match it.
 ### More, and less
 
 One layout holds a record with nothing on file and a record with 40 deals. A pane is there only
-when it has something to say. An empty zone is one line in its place with its verb ("No deals yet ·
+when it has something to say. An empty zone is one line in its place with its verb ("No deals yet.
 New deal"), and a withheld zone is its sentence. The order of zones never changes with content.
 
 A thin company leads with the deep-read card where the 360 would be. A thin contact shows its readings
@@ -936,11 +941,11 @@ The primitives in the catalog keep their names and `props`; this is how each one
 | `Panel` | Becomes a **zone pane**: the ground and edge of its level (`--pane` and `--paneEdge` on the page) and an 8px corner; inside, a title in the display face with its count and its verb, a hairline, and rows. `PanelPlate` is a row one level down from the pane. |
 | `StatCard` | The **reading card**: the ground of its level with its hairline and an 8px corner, 138px tall. The eyebrow is its label, with the basis as words with a dotted underline at the end of the label. The figure is at 26px in the display face, tabular (down to 20px where five share a small row). The basis is at 12.5px at the foot. |
 | `FieldGrid` / `FieldRow` | The field row in the details panel: a 96px label with its glyph in `--ink3`, the value in `--ink`, "Add …" in `--ink4` when empty, and the dotted evidence underline when a machine read it. |
-| `ListTable` / `DataTable` | Headers at 11.5px 500 in `--ink3`; 44px rows; hairlines; figures aligned right; the selected row on `--accentBg`. Edge to edge inside its zone. |
+| `ListTable` / `DataTable` | 44px rows; hairlines between rows; figures aligned right. Edge to edge inside its zone. A `ListTable` header is 12px 500 in `--textSecondary`, on one line, cut short with "…"; lines between columns show only in **Compact** rows; the name in the identity cell is 500 beside a 24px chip; a ticked row takes an accent tint. |
 | `RecordTabs` | Quiet: the open tab in `--ink` with a 2px accent underline, a neutral one on hover and never a fill; counts as plain tabular figures at the small body size. The page decides the rule under the strip: a record page draws one hairline across its column. |
 | `SegmentedControl` | `--bg3` track, the pressed part white on the resting shadow, 12px. |
 | `Modal` | White, `--r-lg` (8px) radius, `--shadow-pop`, a scrim of `rgba(24,24,27,.4)`. Five intents, each one a fixed width, but never wider than the glass: a confirm at 440px, a form at 600px, a drawer at 560px, a reading drawer at 880px, and the lightbox at 1240px. The drawers come in from the right with the same surface. On a phone a confirm stays a card over the scrim, and the rest become a full-screen sheet. On a desktop, a form, or a drawer with no bands whose body is one form stack followed by its action row, scrolls that stack, so the title and the actions stay put. A drawer with bands scrolls its body between its head and foot. |
-| `EmptyState` | Aligned left in its own zone, `--ink3`, one sentence and one verb. |
+| `EmptyState` | Aligned left in its own zone, `--ink3`, one sentence and one verb. A record list's empty line is the same: left-aligned at every width, with the verb as a link after the sentence ("No deals yet. New deal"). A list the reader's role cannot read says so in that line, with no tabs, count or pager above it. |
 | `Callout` | A card on a soft wash of the tone's colour. The glyph of the tone and the heading sit on one line, with a body below if there is one. The glyph is in the ink of the tone: a filled Material mark, except `ai`, which keeps the lucide `Sparkles`. The heading (bold) and the body are in plain ink. The verbs are aligned right at the end of the heading line, with the dismiss after them. A callout must have a heading; a heading alone is the most common callout. In a narrow card the verbs drop under the words. Six tones: `info`, `success`, `warning`, `danger`, `discovery` (new to this reader; no verdict) and `ai`. Borders inside the card follow the wash. No `className`. |
 | `StagingCard` / `DecisionCard` | The agent's row: `--aiBg`, `--r-md` (8px) radius, the indigo mark on its own tile (no label beside it: the tile is the claim), the verdict word at 15px 600 (amber when warning, green when calm), the sentence in `--ink`, `What this rests on · n sources` in `--aiText`, and the agent's verb in `--ai`. A staged change is a row with a dashed `--aiLine` edge, Accept and Dismiss. |
 | `Kbd` | 10px legend on a 20px cap, at least 20px wide, with a `--line` outline and a 4px radius. On the search field and the ask field. |
@@ -990,7 +995,8 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 - Does not centre a title, a section or a table.
 - Does not use upper case outside an eyebrow, a reading label and the kind in the timeline. Does not use
   weight 700 outside a heading and a few cases of emphasis.
-- Does not add a fourth typeface, an emoji glyph, a gradient hero, or a shadow under a shadow.
+- Does not add a fifth typeface. Does not set a label or a buyer's word in Newsreader.
+- Does not use an emoji glyph, a gradient hero, or a shadow under a shadow.
 - Does not make a component that the catalog already names. Search the tree first.
 
 ## 11. Putting it in place

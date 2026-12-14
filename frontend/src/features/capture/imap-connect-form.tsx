@@ -34,6 +34,7 @@ import {
 } from "./imap-send-fields";
 import "../../design-system/querystates.css";
 import "./imap-connect-form.css";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 
 // The IMAP connect flavor (RC-8/Task 6): the credential providers' first-
 // connect and reconnect both happen through this one form — there is no OAuth
@@ -118,7 +119,7 @@ export function ImapMailboxForm({
       // GET /connectors drive whatever it shows next.
       setSecret("");
       // Closed only once the roster has redrawn, so focus lands on what it drew.
-      await queryClient.invalidateQueries({ queryKey: ["connectors"] });
+      await invalidateHealthAffecting(queryClient, ["connectors"]);
       onConnected?.();
     },
     onError: () => {

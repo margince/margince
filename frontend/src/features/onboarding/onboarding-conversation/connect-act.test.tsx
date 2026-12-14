@@ -110,7 +110,7 @@ it("refuses a provider this deployment does not serve", async () => {
   );
   renderConnectAct();
 
-  expect(await screen.findByText(/does not serve Microsoft/)).toBeTruthy();
+  expect(await screen.findByText("Microsoft unavailable")).toBeTruthy();
   expect(screen.getByRole("radio", { name: /Microsoft/ })).toBeDisabled();
   expect(
     screen.queryAllByRole("link").map((link) => link.getAttribute("href")),

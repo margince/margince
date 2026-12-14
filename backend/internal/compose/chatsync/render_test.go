@@ -22,8 +22,8 @@ func TestChatTextNeutralisesRecordMarkup(t *testing.T) {
 		ownerName:  "<@owner> Boss",
 	}
 	for name, got := range map[string]string{
-		"card": chatCardText(record, "https://app.test", chatlinks.ProviderDispact),
-		"post": chatPostText(record, []postLine{{text: "a line"}}, "https://app.test"),
+		"card": chatCardText(record, "https://app.test", chatlinks.ProviderDispact).String(),
+		"post": chatPostText(record, []postLine{{text: "a line"}}, "https://app.test").String(),
 	} {
 		if strings.Contains(got, "@channel") {
 			t.Errorf("%s left a live @channel broadcast: %q", name, got)
@@ -71,7 +71,7 @@ func TestAnActivityUpdateNamesWhatChanged(t *testing.T) {
 
 func TestSlackCardShowsOwnerName(t *testing.T) {
 	record := chatRecord{name: "Renewal", ownerEmail: "rep@example.test", ownerName: "Rita Rep"}
-	card := chatCardText(record, "https://example.test", chatlinks.ProviderSlack)
+	card := chatCardText(record, "https://example.test", chatlinks.ProviderSlack).String()
 	if !strings.Contains(card, "Owner Rita Rep") || strings.Contains(card, record.ownerEmail) {
 		t.Fatalf("unexpected owner in Slack card: %s", card)
 	}
@@ -79,8 +79,8 @@ func TestSlackCardShowsOwnerName(t *testing.T) {
 
 func TestBatchedUpdatesKeepEachHistoryEntryWithItsSummary(t *testing.T) {
 	lines := []postLine{{text: "First decision", target: "https://crm.test/first"}, {text: "Second decision", target: "https://crm.test/second"}}
-	want := "• First decision\nWritten by Margince · https://crm.test/first\n• Second decision\nWritten by Margince · https://crm.test/second"
-	if got := chatPostText(chatRecord{}, lines, "https://crm.test"); got != want {
+	want := "• First decision\n[Written by Margince](https://crm.test/first)\n• Second decision\n[Written by Margince](https://crm.test/second)"
+	if got := chatPostText(chatRecord{}, lines, "https://crm.test").Markdown(); got != want {
 		t.Errorf("batched post = %q, want %q", got, want)
 	}
 }
@@ -90,8 +90,8 @@ func TestMixedPostLinksEachItemToItsOwnDestination(t *testing.T) {
 	change := postLine{text: "Offer sent"}
 	email := postLine{text: "Email update", target: "https://crm.test/history"}
 	for _, lines := range [][]postLine{{change, email}, {email, change}} {
-		post := chatPostText(record, lines, "https://crm.test")
-		for _, want := range []string{"• Offer sent\n" + record.signature("https://crm.test"), "• Email update\nWritten by Margince · https://crm.test/history"} {
+		post := chatPostText(record, lines, "https://crm.test").Markdown()
+		for _, want := range []string{"• Offer sent\n" + "[Written by Margince](" + record.destination("https://crm.test") + ")", "• Email update\n[Written by Margince](https://crm.test/history)"} {
 			if !strings.Contains(post, want) {
 				t.Errorf("mixed post %q lacks %q", post, want)
 			}

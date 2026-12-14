@@ -110,6 +110,25 @@ func TestTheIdentityRefusalsKeepTheirCodeOnTheSharedMapping(t *testing.T) {
 	}
 }
 
+// The tool surface reads only the shared classification. The lead to promote
+// must reach it there, and a hidden holder must stay hidden there too.
+func TestALeadHeldRefusalNamesItsReadableLeadOnTheSharedClassification(t *testing.T) {
+	t.Parallel()
+	lead := ids.New[ids.LeadKind]()
+	named := fmt.Errorf("create: %w", &LeadHoldsIdentityError{Field: fieldEmails, LeadIDs: []ids.LeadID{lead}, Convertible: true})
+	fault, ok := httperr.Classify(named)
+	leadIDs, listed := fault.Details["lead_ids"].([]string)
+	if !ok || !listed || fault.Status != http.StatusConflict || fault.Code != CodeLeadHoldsEmail ||
+		len(leadIDs) != 1 || leadIDs[0] != lead.String() || fault.Details["convertible"] != true {
+		t.Fatalf("fault %+v, want 409 %s naming lead %s", fault, CodeLeadHoldsEmail, lead)
+	}
+
+	hidden, ok := httperr.Classify(&LeadHoldsIdentityError{LeadIDs: []ids.LeadID{}})
+	if !ok || hidden.Code != CodeLeadHoldsEmail || len(hidden.Details) != 0 {
+		t.Fatalf("a hidden holder = %+v, want the code and no details", hidden)
+	}
+}
+
 func TestAContactHeldRefusalNamesOnlyAReadableContact(t *testing.T) {
 	t.Parallel()
 	contact := ids.New[ids.ContactKind]()

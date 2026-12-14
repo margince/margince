@@ -111,6 +111,12 @@ export function ContactRail({
   // only where they are on.
   return (
     <>
+      {!view.contact.archived_at && (
+        <ConversationSuggestionsCard
+          key={view.contact.id}
+          record={{ type: "contact", id: view.contact.id }}
+        />
+      )}
       {listsOn && !view.contact.archived_at ? (
         <ContactRailWithLists contactId={view.contact.id} sections={sections} />
       ) : (
@@ -123,12 +129,6 @@ export function ContactRail({
       )}
       <RecordCustomFields kind="contact" record={view.contact} />
       {about.element}
-      {!view.contact.archived_at && (
-        <ConversationSuggestionsCard
-          key={view.contact.id}
-          record={{ type: "contact", id: view.contact.id }}
-        />
-      )}
     </>
   );
 }

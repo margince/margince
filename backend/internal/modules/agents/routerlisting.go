@@ -34,11 +34,11 @@ var listedActions = map[string][]string{
 	},
 	"change_tags": {"apply", "merge", "remove", "update"},
 	"read_details": {
-		"company_brief", "company_contracts", "company_linkedin_reach", "contact_brief",
+		"channel_link", "company_brief", "company_contracts", "company_linkedin_reach", "contact_brief",
 		"contact_consent", "contact_consent_guard", "contact_optout_records", "contact_overrides", "contact_stops",
-		"deal_lines", "dossier", "field_history", "job_health_history",
-		"lead_promotion_preview", "mail_draft", "meeting_proposals", "notice_case_review", "notice_source_evidence",
-		"notice_source_preview", "notices", "scheduled_sends",
+		"deal_margince_changes", "dossier", "field_history", "job_health_history",
+		"lead_promotion_preview", "magic", "meeting_proposals",
+		"notice_case_review", "notice_source_evidence", "notice_source_preview", "notices", "scheduled_sends",
 	},
 	"run_research": {"draft_intro_request", "file_channel_message"},
 }

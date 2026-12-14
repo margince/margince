@@ -66,6 +66,11 @@ it("asks on the way out of a settings draft, and Save writes it before leaving",
 
   const dialog = screen.getByRole("dialog");
   expect(dialog).toHaveTextContent(englishCopy["unsaved.saveTitle"]);
+  expect(dialog.querySelector("p")).toBeNull();
+  const describedBy = dialog.getAttribute("aria-describedby");
+  if (describedBy !== null) {
+    expect(document.getElementById(describedBy)).not.toBeNull();
+  }
   await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
   expect(write).toHaveBeenCalledWith("Jane");

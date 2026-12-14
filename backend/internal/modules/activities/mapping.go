@@ -208,11 +208,12 @@ func activityUpdateInput(req crmcontracts.UpdateActivityRequest, ifVersion *int6
 		IsDone:            req.IsDone,
 		// Carried, not checked: the kind it pairs with is on the stored row. The
 		// store refuses a mismatch with create's MeetingStatusKindError.
-		MeetingStatus:    meetingStatusArg(req.MeetingStatus),
-		CallOutcome:      callOutcomeArg(req.CallOutcome),
-		IfVersion:        ifVersion,
-		CustomFields:     req.AdditionalProperties,
-		doneAtAnyVersion: true,
+		MeetingStatus:     meetingStatusArg(req.MeetingStatus),
+		MeetingCanceledBy: canceledByArg(req.MeetingCanceledBy),
+		CallOutcome:       callOutcomeArg(req.CallOutcome),
+		IfVersion:         ifVersion,
+		CustomFields:      req.AdditionalProperties,
+		doneAtAnyVersion:  true,
 	}
 }
 
@@ -441,6 +442,9 @@ func optionalFieldsFrom(req crmcontracts.CreateActivityRequest, in *LogActivityI
 // across. That is the source system's own copy, how long it took, and the
 // message's own identity and addresses. Its kind is judged by the rule CheckKindFields holds.
 func importedProvenanceFrom(req crmcontracts.CreateActivityRequest, in *LogActivityInput) error {
+	if err := refuseReservedRaw(req.Raw); err != nil {
+		return err
+	}
 	in.Raw = req.Raw
 	if err := checkDurationKind(in.Kind, req.DurationSeconds); err != nil {
 		return err
@@ -455,4 +459,36 @@ func linkInputOf(link *crmcontracts.ActivityLink) *ActivityLinkInput {
 		return nil
 	}
 	return &ActivityLinkInput{EntityType: string(link.EntityType), EntityID: ids.UUID(link.EntityId)}
+}
+
+func canceledByArg(value *crmcontracts.UpdateActivityRequestMeetingCanceledBy) *string {
+	if value == nil {
+		return nil
+	}
+	return new(string(*value))
+}
+
+// ReservedRawKeys are the raw keys only the product writes, to keep what it
+// needs to take its own write back. A client may not send one, because a forged
+// value would be read back as the product's own record.
+var ReservedRawKeys = []string{"call_outcome_receipt"}
+
+// WithProductRaw lets the write carry the reserved raw keys. Only product code
+// that keeps its own receipt on the row calls it, and no request mapping does.
+func (in LogActivityInput) WithProductRaw() LogActivityInput {
+	in.productRaw = true
+	return in
+}
+
+// refuseReservedRaw refuses a raw field that carries a reserved key.
+func refuseReservedRaw(raw *map[string]any) error {
+	if raw == nil {
+		return nil
+	}
+	for _, key := range ReservedRawKeys {
+		if _, found := (*raw)[key]; found {
+			return httperr.Validation("raw."+key, "reserved_key", "this key is written by the product only")
+		}
+	}
+	return nil
 }
