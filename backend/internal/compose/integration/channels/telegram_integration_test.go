@@ -33,11 +33,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// TestAC_TG_1_ConnectValidatesSealsAndRecordsAuditOnly is AC-TG-1 whole: the
-// bot is validated against the provider BEFORE anything is stored, its token is
-// sealed in the vault, and the acting admin is captured for audit and nothing
+// TestAC_TG_1_ConnectValidatesSealsAndAnnouncesTheConnection is AC-TG-1 whole:
+// the bot is validated against the provider BEFORE anything is stored, its token
+// is sealed in the vault, and the acting admin is captured for audit and nothing
 // else — the connection belongs to the workspace, not to them.
-func TestAC_TG_1_ConnectValidatesSealsAndRecordsAuditOnly(t *testing.T) {
+func TestAC_TG_1_ConnectValidatesSealsAndAnnouncesTheConnection(t *testing.T) {
 	t.Parallel()
 	c := setupTelegram(t)
 
@@ -67,7 +67,7 @@ func TestAC_TG_1_ConnectValidatesSealsAndRecordsAuditOnly(t *testing.T) {
 	}
 
 	c.assertTokenSealed(t)
-	c.assertConnectIsAuditOnly(t)
+	c.assertConnectIsAuditedAndAnnounced(t)
 	c.assertConnectionIsWorkspaceOwned(t)
 }
 
@@ -113,10 +113,10 @@ func (c *telegramEnv) assertTokenSealed(t *testing.T) {
 	}
 }
 
-// assertConnectIsAuditOnly holds the write posture the closed event catalog
-// forces: a channel connection has an audit trail and no event half, and the
-// trail names the acting human without ever re-holding the credentials.
-func (c *telegramEnv) assertConnectIsAuditOnly(t *testing.T) {
+// assertConnectIsAuditedAndAnnounced holds the write shape: one audit row names
+// the acting human, one event announces the connect under it, and neither
+// re-holds the credentials.
+func (c *telegramEnv) assertConnectIsAuditedAndAnnounced(t *testing.T) {
 	t.Helper()
 	if n := c.count(t, `
 		SELECT count(*) FROM audit_log
@@ -125,17 +125,20 @@ func (c *telegramEnv) assertConnectIsAuditOnly(t *testing.T) {
 		t.Errorf("%d audit rows name the acting admin for this connection, want 1 — a connect is one atomic step, so there is no second transition to record", n)
 	}
 	if n := c.count(t, `
-		SELECT count(*) FROM event_outbox WHERE envelope::text LIKE '%' || $1::text || '%'`,
-		c.conn.ID); n != 0 {
-		t.Error("the connect emitted an outbox event; the closed event catalog defines no verb for a channel connection, so the write is audit-only")
+		SELECT count(*) FROM event_outbox o JOIN audit_log a ON a.id = (o.envelope->'trace'->>'audit_log_id')::uuid
+		 WHERE a.entity_id = $1 AND o.envelope->>'type' = 'channel_connection.changed'
+		   AND o.envelope->'payload'->>'change' = 'connected'`,
+		c.conn.ID); n != 1 {
+		t.Errorf("%d connected events name the connect's audit row, want 1", n)
 	}
-	// The audit spine must not become a second custodian of the credentials.
+	// The audit spine and the bus must not become a second custodian of the credentials.
 	if n := c.count(t, `
-		SELECT count(*) FROM audit_log
+		SELECT (SELECT count(*) FROM audit_log
 		 WHERE entity_type = 'channel_connection' AND entity_id = $1
-		   AND (before::text LIKE '%' || $2 || '%' OR after::text LIKE '%' || $2 || '%')`,
+		   AND (before::text LIKE '%' || $2 || '%' OR after::text LIKE '%' || $2 || '%'))
+		 + (SELECT count(*) FROM event_outbox WHERE envelope::text LIKE '%' || $2 || '%')`,
 		c.conn.ID, telegramBotToken); n != 0 {
-		t.Error("the audit trail re-stores the bot token")
+		t.Error("the audit trail or the event re-stores the bot token")
 	}
 }
 

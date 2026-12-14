@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -25,20 +26,38 @@ const captureConnectionObject = "capture_connection"
 // inside that mutation's own transaction, so the record and its attribution
 // commit together or not at all.
 //
-// It is audit-only. The paired event half of the write shape needs a kernel
-// entity kind for the record it announces, and the connector connection is not
-// modelled as one — the closed event catalog defines no verb that could carry
-// it. This is the same ratified posture the capture-settings write holds
-// (EVT-NOEVT-3), not an omission.
+// A messaging account also emits channel_connection.changed under that audit
+// row, so every writer of the row announces it. A mailbox connection stays
+// audit-only: the catalog defines no type for it (EVT-NOEVT-3).
 //
 // before is nil when the mutation creates the record. Neither image ever
 // carries credential material: the vault is the custodian of the secret and
 // the audit trail must not become a second one.
 func auditLifecycle(ctx context.Context, tx pgx.Tx, verb, object string, id ids.UUID, before, after map[string]any) error {
-	if _, err := storekit.Audit(ctx, tx, verb, object, id, before, after); err != nil {
+	auditID, err := storekit.Audit(ctx, tx, verb, object, id, before, after)
+	if err != nil {
 		return fmt.Errorf("capture: auditing the %s of %s %s: %w", verb, object, id, err)
 	}
+	if object != channelConnectionObject {
+		return nil
+	}
+	event := crmcontracts.InternalEventChannelConnectionChanged{Change: channelConnectionChange(verb)}
+	if err := storekit.EmitEvent(ctx, tx, auditID, id, event); err != nil {
+		return fmt.Errorf("capture: announcing the %s of %s %s: %w", verb, object, id, err)
+	}
 	return nil
+}
+
+// channelConnectionChange names an audit verb's change to a messaging account.
+func channelConnectionChange(verb string) crmcontracts.InternalEventChannelConnectionChangedChange {
+	switch verb {
+	case auditVerbCreate:
+		return crmcontracts.InternalEventChannelConnectionChangedChangeConnected
+	case "archive":
+		return crmcontracts.InternalEventChannelConnectionChangedChangeDisconnected
+	default:
+		return crmcontracts.InternalEventChannelConnectionChangedChangeUpdated
+	}
 }
 
 // connectionAuditImage is one side of a connector connection's audit trail.

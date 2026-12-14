@@ -82,7 +82,8 @@ func (r *ZaloRenewer) RenewWorkspace(ctx context.Context, workspace ids.UUID) er
 	}
 	var errs error
 	for _, id := range live {
-		if _, err := r.renewOne(ctx, workspace, id, renewWhenDue); err != nil {
+		// Each renewal is its own operation, so its audit row and event share an id.
+		if _, err := r.renewOne(principal.WithCorrelationID(ctx, ids.NewV7()), workspace, id, renewWhenDue); err != nil {
 			errs = errors.Join(errs, fmt.Errorf("capture: renewing zalo connection %s: %w", id, err))
 		}
 	}
