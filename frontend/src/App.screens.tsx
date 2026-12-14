@@ -12,6 +12,7 @@ import {
   PendingBody,
   SectionHeader,
 } from "./design-system/atoms";
+import { ListSkeleton } from "./design-system/listskeleton";
 import { useLocale, useT } from "./i18n";
 import type { MessageKey } from "./i18n/en";
 import { useHiddenCoreFeatures } from "./lib/corefeatures";
@@ -19,7 +20,7 @@ import { findApp, mayOpenApp } from "./lib/extensionapps";
 import { findExtension, unitTitle } from "./lib/extensions";
 import { EXTENSION_SCREEN } from "./lib/extensionscreen";
 import { composedApps, composedScreens } from "./lib/extensionscreens";
-import { navigate, routeHash } from "./lib/router";
+import { navigate, type Route, routeHash, type Screen } from "./lib/router";
 import { useMe } from "./lib/session";
 import { useAddressWriters } from "./lib/urlstate";
 
@@ -262,22 +263,49 @@ export function UnknownAddress() {
 // A reserved placeholder exists to prevent that pop and reflow, and this path
 // reaches every reader.
 //
-// Eight lines, the reservation ceiling: nobody knows which screen is coming, so
-// this cannot match its shape. Between a card far too small and a column of
-// roughly the right size, the column is the truer choice. It says "a page is
-// arriving" rather than "here is a page with one sentence on it".
+// A list page is known by its address, so it arrives into its own head and
+// toolbar. Any other page gets eight lines, the reservation ceiling. Its shape
+// is not known, and a column of about its size beats a card far too small.
 export function OffersRedirect() {
   const { navigateReplacing } = useAddressWriters();
   useEffect(() => navigateReplacing({ screen: "deals" }), [navigateReplacing]);
   return <ScreenPending />;
 }
 
-export function ScreenPending() {
+const LIST_SCREENS: ReadonlySet<Screen> = new Set([
+  "contacts",
+  "companies",
+  "leads",
+  "deals",
+  "projects",
+  "partners",
+]);
+
+export function ScreenPending({ route }: Readonly<{ route?: Route }>) {
   const t = useT();
+  if (route && LIST_SCREENS.has(route.screen) && !opensRecord(route)) {
+    return (
+      <div className="wrap">
+        <ListPendingSkeleton screen={route.screen} />
+      </div>
+    );
+  }
   return (
     <div className="wrap">
       <PendingBody label={t("common.loading")} lines={8} />
     </div>
+  );
+}
+
+// `#/deals/new` is the list with its form open, so it is a list too.
+function opensRecord(route: Route): boolean {
+  return route.id !== undefined && !opensReservedPage(route);
+}
+
+function ListPendingSkeleton({ screen }: Readonly<{ screen: Screen }>) {
+  const t = useT();
+  return (
+    <ListSkeleton title={usePageName(screen)} label={t("common.loading")} />
   );
 }
 

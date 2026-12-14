@@ -13,7 +13,7 @@ import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { stubFontSet } from "./fontsloaded-testing";
-import { CellStrip, type ListColumn, ListTable } from "./listtable";
+import { CellGloss, CellStrip, type ListColumn, ListTable } from "./listtable";
 import { columns, type Row, testRows } from "./listtable.testkit";
 
 afterEach(() => {
@@ -138,6 +138,30 @@ describe("a numeric column's floor", () => {
       cell: (row) => row.name,
     };
     const { container } = render(table(testRows(3), [name, strip]));
+    await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
+  });
+
+  it("takes its floor from the figure and not from the gloss under it", async () => {
+    laidOutText((text) => text.length * PER_CHARACTER);
+    const glossed: ListColumn<Row> = {
+      key: "value",
+      header: "Value",
+      numeric: true,
+      cell: () => (
+        <>
+          <span>€9,000</span>
+          <CellGloss>About US$9,876,543,210</CellGloss>
+        </>
+      ),
+    };
+    const name: ListColumn<Row> = {
+      key: "name",
+      header: "Name",
+      fixed: true,
+      cell: (row) => row.name,
+    };
+    const { container } = render(table(testRows(3), [name, glossed]));
+    // "€9,000" inks 60px, under the 110px default; the gloss would ink 220px.
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
   });
 });

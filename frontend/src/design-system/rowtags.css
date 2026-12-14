@@ -9,11 +9,15 @@
   align-items: center;
   gap: var(--space-1);
   flex-wrap: nowrap;
+  max-inline-size: 100%;
 }
 
 /* A button because the words behind the count must be reachable on focus, not
    a button because it looks like one: no chrome, no fill, no border. */
+/* The count never shrinks: the tags before it fold into an ellipsis first, so
+   "+N" stays in view, and a control the reader can tab to is one they can see. */
 .rowtags-rest {
+  flex: none;
   white-space: nowrap;
   background: none;
   border: 0;

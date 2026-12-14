@@ -2,10 +2,54 @@
 // biome-ignore-all lint/a11y/useSemanticElements: the semantic element is already in use
 
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 import { useT } from "../i18n";
 import type { ListColumn } from "./listcolumn";
 import { nextSortValue, type SortControl } from "./listsurface";
+import { sortState } from "./listtable.query";
+
+/**
+ * The sortable headers are one stop in the Tab order: the column a reader
+ * last stood on, else the sorted one, else the first. The arrows walk the rest.
+ */
+export function useSortStop<Row>(
+  columns: readonly ListColumn<Row>[],
+  sort: SortControl | undefined,
+): { key: string | undefined; set: (key: string) => void } {
+  const [last, setLast] = useState<string | null>(null);
+  const sortable = sort ? columns.filter((column) => column.sort) : [];
+  const key =
+    sortable.find((column) => column.key === last)?.key ??
+    sortable.find((column) => sort && sortState(column, sort.value))?.key ??
+    sortable[0]?.key;
+  return { key, set: setLast };
+}
+
+const HEADER_STEPS: Readonly<
+  Record<string, "prev" | "next" | "first" | "last">
+> = { ArrowLeft: "prev", ArrowRight: "next", Home: "first", End: "last" };
+
+// Left is the previous column in a left-to-right table; a right-to-left one
+// mirrors it, as its columns are.
+function walkHeaders(event: KeyboardEvent<HTMLButtonElement>) {
+  const step = HEADER_STEPS[event.key];
+  const row = event.currentTarget.closest("tr");
+  if (step === undefined || row === null) {
+    return;
+  }
+  const stops = [...row.querySelectorAll<HTMLButtonElement>(".lt-sort")];
+  const here = stops.indexOf(event.currentTarget);
+  const mirrored = getComputedStyle(row).direction === "rtl";
+  const forward = (step === "next") !== mirrored;
+  const target =
+    step === "first"
+      ? stops[0]
+      : step === "last"
+        ? stops.at(-1)
+        : stops[here + (forward ? 1 : -1)];
+  event.preventDefault();
+  target?.focus();
+}
 
 /**
  * The narrowest a dragged column gets. An identity cell's logo and badge fit at
@@ -27,6 +71,8 @@ export function HeaderCell<Row>({
   onResizeStart,
   onResize,
   onResizeEnd,
+  tabStop = true,
+  onStop,
   lead,
 }: Readonly<{
   column: ListColumn<Row>;
@@ -40,6 +86,10 @@ export function HeaderCell<Row>({
   onResizeStart: () => void;
   onResize: (key: string, width: number) => void;
   onResizeEnd: () => void;
+  /** This sort button is the headers' one stop in the Tab order. */
+  tabStop?: boolean;
+  /** Focus landed on this sort button. */
+  onStop?: () => void;
   /** A control before the header's words, outside its sort button. */
   lead?: ReactNode;
 }>) {
@@ -88,6 +138,11 @@ export function HeaderCell<Row>({
         type="button"
         className={`lt-sort${state ? " on" : ""}`}
         aria-label={t("table.sortBy", { column: column.header })}
+        // A description, not the name: the name keeps the words on screen.
+        title={column.sortLabel}
+        tabIndex={tabStop ? 0 : -1}
+        onFocus={onStop}
+        onKeyDown={walkHeaders}
         onClick={() => sort.onChange(next)}
       >
         <span className="lt-head-label">{column.header}</span>

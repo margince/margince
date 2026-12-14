@@ -179,13 +179,6 @@
   inline-size: 9rem;
 }
 
-/* A lead's status and its SLA state, side by side in one table cell. */
-.lead-status-cell {
-  display: inline-flex;
-  gap: var(--space-1);
-  align-items: center;
-}
-
 /* The lists a lead is on, as chips under the left column's Lists label. */
 .lead-aside-chips {
   display: flex;

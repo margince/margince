@@ -11,7 +11,6 @@ import {
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
 import { openFilterValues } from "../../testing/listquery.testkit";
-import { openViewStep } from "../../testing/listview.testkit";
 import { CompaniesScreen } from "./companies";
 import { render } from "./companies.testkit";
 
@@ -56,9 +55,7 @@ describe("CompaniesScreen — the Customers tab", () => {
     render(<CompaniesScreen />);
     await waitFor(() => expect(urls.length).toBeGreaterThan(0));
 
-    await user.click(
-      screen.getByRole("button", { name: "Sort by Last activity" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Sort by Signal" }));
     await user.click(screen.getByRole("button", { name: "Customers" }));
 
     await waitFor(() =>
@@ -121,8 +118,7 @@ describe("CompaniesScreen — industry and size", () => {
     );
   });
 
-  it("offers Industry and Employees as columns, worded for the reader", async () => {
-    const user = userEvent.setup();
+  it("draws Industry and Employees by default, the size as its range alone", async () => {
     stubFetch(async () =>
       jsonResponse({
         data: [{ ...company, industry: "software", size_band: "51-200" }],
@@ -132,12 +128,8 @@ describe("CompaniesScreen — industry and size", () => {
     render(<CompaniesScreen />);
     await screen.findByText("Brandt Automotive GmbH");
 
-    const step = within(await openViewStep(user, "Columns"));
-    await user.click(step.getByRole("checkbox", { name: "Industry" }));
-    await user.click(step.getByRole("checkbox", { name: "Employees" }));
-
     const table = within(screen.getByRole("table"));
-    expect(await table.findByText("Software")).toBeTruthy();
-    expect(table.getByText("51–200 employees")).toBeTruthy();
+    expect(table.getByText("Software")).toBeTruthy();
+    expect(table.getByText("51–200")).toBeTruthy();
   });
 });
