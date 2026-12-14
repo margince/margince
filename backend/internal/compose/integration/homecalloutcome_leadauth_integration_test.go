@@ -19,8 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 )
 
-// leadTask files an open task on the lead, assigned to the user when one is named.
-func (a *outcomeApp) leadTask(lead, assignee string) string {
+// fileLeadTask files an open task on the lead, assigned to the user when one is named.
+func (a *outcomeApp) fileLeadTask(lead, assignee string) {
 	a.t.Helper()
 	body := AnyMap{
 		"subject": "Call the lead", "source": "manual", "due_at": clocktest.Now(a.t).Add(-30 * time.Minute).Format(time.RFC3339), "due_has_time": true,
@@ -29,7 +29,7 @@ func (a *outcomeApp) leadTask(lead, assignee string) string {
 	if assignee != "" {
 		body["assignee_id"] = assignee
 	}
-	return createdRecord(a.t, a.e, "/v1/tasks", body)
+	createdRecord(a.t, a.e, "/v1/tasks", body)
 }
 
 func (a *outcomeApp) noAnswerOnLead(lead string) AnyMap {
@@ -40,7 +40,7 @@ func TestWhoMayRecordACallOutcomeOnALeadRow(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
-	a.leadTask(lead, "")
+	a.fileLeadTask(lead, "")
 	colleague, _ := a.colleague()
 
 	if status := a.outcomeAs(colleague, a.noAnswerOnLead(lead)); status != http.StatusForbidden && status != http.StatusNotFound {
@@ -56,7 +56,7 @@ func TestACurrentTaskAssigneeMayRecordOnALeadTheyDoNotOwn(t *testing.T) {
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
 	colleague, colleagueID := a.colleague()
-	a.leadTask(lead, colleagueID)
+	a.fileLeadTask(lead, colleagueID)
 	if status := a.outcomeAs(colleague, a.noAnswerOnLead(lead)); status != http.StatusOK {
 		t.Errorf("the assignee of the lead's current task answered %d, want 200", status)
 	}
@@ -66,7 +66,7 @@ func TestAnUnassignedPoolLeadIsRefusedBeforeTheClaimAndAllowedAfter(t *testing.T
 	t.Parallel()
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
-	a.leadTask(lead, "")
+	a.fileLeadTask(lead, "")
 	if _, err := a.e.Owner.Exec(context.Background(), `UPDATE lead SET owner_id = NULL WHERE id = $1`, lead); err != nil {
 		t.Fatalf("releasing the lead to the pool: %v", err)
 	}
@@ -86,7 +86,7 @@ func TestABearerAgentCannotRecordACallOutcomeOnALead(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
-	a.leadTask(lead, "")
+	a.fileLeadTask(lead, "")
 	bearer := apptest.PassportBearer(t, a.e, "caller", "read", "write")
 	bearer["Idempotency-Key"] = "agent-press"
 	status := a.e.Call(t, "POST", "/v1/home/call-outcomes", a.noAnswerOnLead(lead), bearer, nil)

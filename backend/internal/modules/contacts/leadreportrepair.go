@@ -139,20 +139,19 @@ func restampFirstResponse(stamp *time.Time, created time.Time, touches []leadRes
 	if stamp == nil {
 		return false, nil
 	}
-	var earliest *time.Time
+	explained := false
 	for _, t := range touches {
-		at := firstResponseStamp(t.respondedAt, created)
-		if at.Equal(*stamp) && isFirstResponseActivity(t) {
+		at, _ := touchFirstResponse(t, created, now)
+		if !at.Equal(*stamp) {
+			continue
+		}
+		if isFirstResponseActivity(t) {
 			return false, nil
 		}
-		if isFirstResponseActivity(t) && !t.respondedAt.After(now) && (earliest == nil || at.Before(*earliest)) {
-			earliest = &at
-		}
+		explained = true
 	}
-	for _, t := range touches {
-		if firstResponseStamp(t.respondedAt, created).Equal(*stamp) {
-			return true, earliest
-		}
+	if explained {
+		return true, earliestFirstResponse(touches, created, now)
 	}
 	return false, nil
 }

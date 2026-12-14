@@ -148,7 +148,7 @@ func TestALeadClosedAsNotInterestedLeavesTheLeadsSection(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
-	a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.reasonID("No interest")})
+	a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.noInterestReasonID()})
 	for _, name := range a.homeLeadNames() {
 		if name == "Pat Prospect" {
 			t.Fatal("the closed lead is still in the Leads section")
@@ -181,9 +181,10 @@ func TestACallThatReachedNobodyLeavesTheFirstReplyTimerRunningAndAReachedCallMee
 	}
 }
 
-// reasonID is the id of the lead disqualify reason with this label.
-func (a *outcomeApp) reasonID(label string) string {
+// noInterestReasonID is the id of the seeded "No interest" lead disqualify reason.
+func (a *outcomeApp) noInterestReasonID() string {
 	a.t.Helper()
+	const label = "No interest"
 	var list struct {
 		Data []crmcontracts.LeadDisqualifyReason `json:"data"`
 	}
@@ -211,7 +212,7 @@ func TestNotInterestedOnALeadNeedsAnActiveReasonAndKeepsItOnTheLead(t *testing.T
 	if status, _ := a.outcome(unknown); status != http.StatusUnprocessableEntity {
 		t.Errorf("an unknown reason answered %d, want 422", status)
 	}
-	body := AnyMap{"item": item, "outcome": "not_interested", "reason_id": a.reasonID("No interest")}
+	body := AnyMap{"item": item, "outcome": "not_interested", "reason_id": a.noInterestReasonID()}
 	status, out := a.outcomeKeyed(body, "close-it")
 	if status != http.StatusOK || out.Lead == nil || out.Lead.DisqualifyReasonId == nil || out.Lead.DisqualifyReasonId.String() != body["reason_id"] {
 		t.Fatalf("closing answered %d with %+v, want the lead closed with the reason", status, out.Lead)
