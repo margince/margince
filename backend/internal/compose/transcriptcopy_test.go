@@ -52,7 +52,7 @@ func TestTranscriptCopyNamesATaskInTheVietnameseVocabulary(t *testing.T) {
 	table, namesATask := reflect.ValueOf(transcriptWords), regexp.MustCompile(`\btasks?\b`)
 	names := 0
 	for i := range table.NumField() {
-		phrase, ok := table.Field(i).Interface().(langcopy.Phrase)
+		phrase, ok := reflect.TypeAssert[langcopy.Phrase](table.Field(i))
 		if !ok || !namesATask.MatchString(phrase.En) {
 			continue
 		}
