@@ -181,6 +181,12 @@ type homeFixture struct {
 	small  homeSmall
 	words  homeWords
 	rep3   ids.UUID
+	// shift moves every instant of the fixture, so that the seller's own clock
+	// reads what a UTC seller's clock reads in the plain fixture. It is zero
+	// unless the seller sits in another zone. locale is the seller's display
+	// language, empty for the installation's.
+	shift  time.Duration
+	locale string
 	rooms  *dealrooms.Store
 	files  *activities.Store
 	// answers are the owed verdicts the fixture stored, by the mail body they
@@ -201,13 +207,32 @@ type homeSmall struct {
 // buildHomeFixture seeds the 30 deals. Nothing is read from them yet.
 func buildHomeFixture(t *testing.T, lang string, mode smallMode) *homeFixture {
 	t.Helper()
+	return buildHomeFixtureFor(t, lang, mode, "", "")
+}
+
+// buildHomeFixtureFor seeds the 30 deals for a seller in the given zone who
+// reads Home in the given display language. An empty zone leaves the seller
+// as the plain fixture has them. A zone gives the seller working hours of 09:00
+// to 17:00 on weekdays there, and moves every instant of the fixture by the
+// zone's offset, so the seller's clock shows the plain fixture's times.
+func buildHomeFixtureFor(t *testing.T, lang string, mode smallMode, zone, locale string) *homeFixture {
+	t.Helper()
 	e := integration.Setup(t)
 	w := newRequestWorld(t, e)
 	h := &homeFixture{
-		requestWorld: w, lang: lang, mode: mode, words: homeTexts[lang],
+		requestWorld: w, lang: lang, mode: mode, words: homeTexts[lang], locale: locale,
 		deal: map[string]ids.UUID{}, buyers: map[string]ids.UUID{}, rep3: e.Rep3,
 		rooms: dealrooms.NewStore(e.DB()),
 		files: activities.NewStore(e.DB()).WithRecordZone(func(context.Context, pgx.Tx) (*time.Location, error) { return time.UTC, nil }),
+	}
+	if zone != "" {
+		loc, err := time.LoadLocation(zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, offset := monday.In(loc).Zone()
+		h.shift = -time.Duration(offset) * time.Second
+		w.hours(e.Rep1, zone, 9*60)
 	}
 	stages := h.openStages()
 	amounts := map[string]int64{shapeSmall: 500_000, shapeLarge: 14_000_000}
@@ -245,6 +270,10 @@ func buildHomeFixture(t *testing.T, lang string, mode smallMode) *homeFixture {
 	return h
 }
 
+// monday is the seller's Monday midnight, and now the instant Home is read.
+func (h *homeFixture) monday() time.Time { return monday.Add(h.shift) }
+func (h *homeFixture) now() time.Time    { return homeNow.Add(h.shift) }
+
 func (h *homeFixture) dealName(shape string) string {
 	if buyer, ok := homeBuyers[shape]; ok {
 		return buyer.company + " rollout"
@@ -270,23 +299,23 @@ func (h *homeFixture) openStages() []ids.StageID {
 // fillShapes writes what each shape consists of, through the product's writers.
 func (h *homeFixture) fillShapes() {
 	h.fillSmall()
-	h.inbound(shapeLarge, h.words.large, activities.OwedVerdictInformsUs, homeNow.Add(-26*time.Hour))
+	h.inbound(shapeLarge, h.words.large, activities.OwedVerdictInformsUs, h.now().Add(-26*time.Hour))
 	h.fillMeeting()
 	h.fillSystemReview()
 	h.fillHeld()
 	h.fillProposal()
-	h.e.WsExec(h.t, `UPDATE deal SET expected_close_date = $2 WHERE id = $1`, h.deal[shapeOldClose], homeNow.AddDate(0, 0, -130).Format(time.DateOnly))
-	h.outbound(shapeOwnMail, h.words.ownMail, homeNow.Add(-30*time.Hour), nil)
+	h.e.WsExec(h.t, `UPDATE deal SET expected_close_date = $2 WHERE id = $1`, h.deal[shapeOldClose], h.now().AddDate(0, 0, -130).Format(time.DateOnly))
+	h.outbound(shapeOwnMail, h.words.ownMail, h.now().Add(-30*time.Hour), nil)
 	h.fillAutomatic()
 	h.fillDownload()
-	h.inbound(shapeDeadline, h.words.deadline, activities.OwedVerdictAsksUs, monday.Add(8*time.Hour+30*time.Minute))
-	h.inbound(shapeTwo, h.words.twoQuote, activities.OwedVerdictAsksUs, monday.Add(7*time.Hour))
-	h.inbound(shapeTwo, h.words.twoContract, activities.OwedVerdictAsksUs, monday.Add(7*time.Hour+10*time.Minute))
-	h.dayTask(shapeToday, "Send the reference list", monday.Add(24*time.Hour-time.Second), h.e.Rep1)
-	h.task(shapeTomorrow, "Book the site visit", homeNow.Add(27*time.Hour), h.e.Rep1)
-	h.inbound(shapeReviewA, h.words.review, "", monday.Add(6*time.Hour))
-	h.inbound(shapeReviewB, h.words.review, "", monday.Add(7*time.Hour+30*time.Minute))
-	h.classify(homeNow)
+	h.inbound(shapeDeadline, h.words.deadline, activities.OwedVerdictAsksUs, h.monday().Add(8*time.Hour+30*time.Minute))
+	h.inbound(shapeTwo, h.words.twoQuote, activities.OwedVerdictAsksUs, h.monday().Add(7*time.Hour))
+	h.inbound(shapeTwo, h.words.twoContract, activities.OwedVerdictAsksUs, h.monday().Add(7*time.Hour+10*time.Minute))
+	h.dayTask(shapeToday, "Send the reference list", h.monday().Add(24*time.Hour-time.Second), h.e.Rep1)
+	h.task(shapeTomorrow, "Book the site visit", h.now().Add(27*time.Hour), h.e.Rep1)
+	h.inbound(shapeReviewA, h.words.review, "", h.monday().Add(6*time.Hour))
+	h.inbound(shapeReviewB, h.words.review, "", h.monday().Add(7*time.Hour+30*time.Minute))
+	h.classify(h.now())
 }
 
 func (h *homeFixture) buyer(shape string) homeBuyer { return homeBuyers[shape] }
@@ -295,31 +324,31 @@ func (h *homeFixture) buyer(shape string) homeBuyer { return homeBuyers[shape] }
 // today's admission rules let pass. Then it writes what its buyer did in this run.
 func (h *homeFixture) fillSmall() {
 	deal := h.deal[shapeSmall]
-	h.task(shapeSmall, "Prepare the order form", homeNow.Add(10*24*time.Hour), h.e.Rep1)
+	h.task(shapeSmall, "Prepare the order form", h.now().Add(10*24*time.Hour), h.e.Rep1)
 	h.e.WsExec(h.t, `INSERT INTO relationship (kind, contact_id, deal_id, role, source, captured_by)
 		VALUES ('deal_stakeholder', $1, $2, 'champion', 'manual', 'human:fixture')`, h.buyers[shapeSmall], deal)
-	at := monday.Add(8*time.Hour + 40*time.Minute)
+	at := h.monday().Add(8*time.Hour + 40*time.Minute)
 	switch h.mode {
 	case smallMail:
 		h.small.mail, h.small.mailMessage = h.inboundIn(shapeSmall, "", h.words.smallAsk, activities.OwedVerdictAsksUs, at)
 	case smallNextWeek:
 		h.small.mail = h.inbound(shapeSmall, h.words.smallNextWeek, activities.OwedVerdictAsksUs, at)
 	case smallCall:
-		h.small.call = h.callRequest(h.words.smallAsk, monday.Add(8*time.Hour+30*time.Minute))
+		h.small.call = h.callRequest(h.words.smallAsk, h.monday().Add(8*time.Hour+30*time.Minute))
 	case smallMailAndCall:
 		// The call is the day before: a call on the mail's own day counts as an answer to it.
-		h.small.call = h.callRequest(h.words.smallAsk, monday.Add(-16*time.Hour+30*time.Minute))
+		h.small.call = h.callRequest(h.words.smallAsk, h.monday().Add(-16*time.Hour+30*time.Minute))
 		h.small.mail = h.inbound(shapeSmall, h.words.smallAsk, activities.OwedVerdictAsksUs, at)
 	case smallSellerReadiness:
-		first := h.transcriptOf(shapeSmall, "Budget call", "Rowan Seller: "+h.words.readyBudget, monday.Add(-4*24*time.Hour), h.buyers[shapeSmall])
-		second := h.transcriptOf(shapeSmall, "Legal call", "Rowan Seller: "+h.words.readyLegal, monday.Add(-2*24*time.Hour), h.buyers[shapeSmall])
-		h.readiness(shapeSmall, first, "budget_confirmed", h.words.readyBudget, monday.Add(-4*24*time.Hour))
-		h.readiness(shapeSmall, second, "legal_cleared", h.words.readyLegal, monday.Add(-2*24*time.Hour))
+		first := h.transcriptOf(shapeSmall, "Budget call", "Rowan Seller: "+h.words.readyBudget, h.monday().Add(-4*24*time.Hour), h.buyers[shapeSmall])
+		second := h.transcriptOf(shapeSmall, "Legal call", "Rowan Seller: "+h.words.readyLegal, h.monday().Add(-2*24*time.Hour), h.buyers[shapeSmall])
+		h.readiness(shapeSmall, first, "budget_confirmed", h.words.readyBudget, h.monday().Add(-4*24*time.Hour))
+		h.readiness(shapeSmall, second, "legal_cleared", h.words.readyLegal, h.monday().Add(-2*24*time.Hour))
 	case smallReadiness:
-		h.small.call = h.transcript(shapeSmall, "Budget call", h.words.readyBudget, monday.Add(-4*24*time.Hour))
-		h.small.mail = h.inbound(shapeSmall, h.words.readyLegal, activities.OwedVerdictInformsUs, monday.Add(-2*24*time.Hour))
-		h.readiness(shapeSmall, h.small.call, "budget_confirmed", h.words.readyBudget, monday.Add(-4*24*time.Hour))
-		h.readiness(shapeSmall, h.small.mail, "legal_cleared", h.words.readyLegal, monday.Add(-2*24*time.Hour))
+		h.small.call = h.transcript(shapeSmall, "Budget call", h.words.readyBudget, h.monday().Add(-4*24*time.Hour))
+		h.small.mail = h.inbound(shapeSmall, h.words.readyLegal, activities.OwedVerdictInformsUs, h.monday().Add(-2*24*time.Hour))
+		h.readiness(shapeSmall, h.small.call, "budget_confirmed", h.words.readyBudget, h.monday().Add(-4*24*time.Hour))
+		h.readiness(shapeSmall, h.small.mail, "legal_cleared", h.words.readyLegal, h.monday().Add(-2*24*time.Hour))
 	}
 }
 
@@ -430,7 +459,7 @@ func (h *homeFixture) meeting(shape, subject, status string, at time.Time) {
 }
 
 func (h *homeFixture) fillMeeting() {
-	h.meeting(shapeMeeting, "Planning call", "booked", monday.Add(8*24*time.Hour+10*time.Hour))
+	h.meeting(shapeMeeting, "Planning call", "booked", h.monday().Add(8*24*time.Hour+10*time.Hour))
 }
 
 // fillSystemReview writes a review the product made itself, due today. A
@@ -439,7 +468,7 @@ func (h *homeFixture) fillSystemReview() {
 	system := principal.WithActor(principal.WithCorrelationID(context.Background(), ids.NewV7()), principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:quiet_review", Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
-	subject, due := "Review this quiet deal", homeNow.Add(8*time.Hour)
+	subject, due := "Review this quiet deal", h.now().Add(8*time.Hour)
 	seller := ids.From[ids.UserKind](h.e.Rep1)
 	if _, _, err := h.e.Activities.LogActivity(system, activities.LogActivityInput{
 		Kind: "task", Subject: &subject, DueAt: &due, DueHasTime: true, Source: "system", AssigneeID: &seller,
@@ -451,7 +480,7 @@ func (h *homeFixture) fillSystemReview() {
 
 // fillHeld files, today, a meeting that took place yesterday.
 func (h *homeFixture) fillHeld() {
-	h.meeting(shapeHeld, "Site visit", "held", homeNow.Add(-24*time.Hour))
+	h.meeting(shapeHeld, "Site visit", "held", h.now().Add(-24*time.Hour))
 }
 
 func (h *homeFixture) fillProposal() {
@@ -459,7 +488,7 @@ func (h *homeFixture) fillProposal() {
 		"Content-Type: application/pdf; name=\"proposal.pdf\"", "Content-Disposition: attachment; filename=\"proposal.pdf\"",
 		"Content-Transfer-Encoding: base64", "", "JVBERi0xLjQKJSBwcm9wb3NhbAo=", "--b1--",
 	}
-	h.outbound(shapeProposal, h.words.proposal, homeNow.Add(-22*time.Hour), pdf)
+	h.outbound(shapeProposal, h.words.proposal, h.now().Add(-22*time.Hour), pdf)
 }
 
 // fillAutomatic runs the two automatic replies through the connector's own
@@ -467,7 +496,7 @@ func (h *homeFixture) fillProposal() {
 // holds only the seller's own mail.
 func (h *homeFixture) fillAutomatic() {
 	for shape, subject := range map[string]string{shapeAway: "Out of office", shapeBounce: "Delivery Status Notification (Failure)"} {
-		h.outbound(shape, h.words.ownMail, homeNow.Add(-40*time.Hour), nil)
+		h.outbound(shape, h.words.ownMail, h.now().Add(-40*time.Hour), nil)
 		h.droppedAutomatic(shape, subject)
 	}
 }
@@ -559,7 +588,7 @@ func (h *homeFixture) standings(reader context.Context, now time.Time) (map[ids.
 
 // read reads the standings as the seller with the signal grant the readiness needs.
 func (h *homeFixture) read() (map[ids.UUID]dealstatus.Standing, []string) {
-	return h.standings(h.reader(h.e.Rep1), homeNow)
+	return h.standings(h.reader(h.e.Rep1), h.now())
 }
 
 // shapeOf names a deal's shape.
