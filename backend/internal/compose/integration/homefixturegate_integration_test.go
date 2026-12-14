@@ -83,9 +83,13 @@ func TestNoRunOfTheFixtureCreatesAFollowUpThroughTheAdvice(t *testing.T) {
 		name, lang string
 		mode       smallMode
 	}{
-		{"en mail", "en", smallMail}, {"de mail", "de", smallMail}, {"mixed mail", "mixed", smallMail},
-		{"en readiness", "en", smallReadiness}, {"de readiness", "de", smallReadiness},
-		{"en call", "en", smallCall}, {"en next week", "en", smallNextWeek},
+		{"en mail", "en", smallMail},
+		{"de mail", "de", smallMail},
+		{"mixed mail", "mixed", smallMail},
+		{"en readiness", "en", smallReadiness},
+		{"de readiness", "de", smallReadiness},
+		{"en call", "en", smallCall},
+		{"en next week", "en", smallNextWeek},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
