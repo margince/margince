@@ -116,6 +116,9 @@ func (s *Store) stageChannelReplyTx(
 	if err := stager.StageChannelTx(ctx, tx, message.delivery(id)); err != nil {
 		return crmcontracts.Activity{}, err
 	}
+	if err := fileSentUploadsTx(ctx, tx, id, message.files, categoryMessageAttachment); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	if business == nil {
 		return sent, nil
 	}

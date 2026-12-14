@@ -179,7 +179,7 @@ func (s *Store) FileChatCapture(ctx context.Context, in ChatCaptureFiling) (Chat
 		if err != nil {
 			return err
 		}
-		return refileAttachment(ctx, tx, in.AttachmentID, filed.ActivityID)
+		return refileAttachment(ctx, tx, in.AttachmentID, filed.ActivityID, nil)
 	})
 	return filed, err
 }
@@ -308,8 +308,9 @@ func attachmentParentID(ctx context.Context, tx pgx.Tx, attachmentID ids.UUID) (
 // and checksum, so the reading of it stays attached and erasure of the
 // activity reaches the image. A held screenshot becomes a live upload there.
 // A held row is archived, so the lock includes it; FileChatCapture has resolved
-// the row as live or the caller's own.
-func refileAttachment(ctx context.Context, tx pgx.Tx, attachmentID, activityID ids.UUID) error {
+// the row as live or the caller's own. A non-nil category is what the file
+// becomes on the activity; nil keeps the one it has.
+func refileAttachment(ctx context.Context, tx pgx.Tx, attachmentID, activityID ids.UUID, category *string) error {
 	if _, err := storekit.LockRow(ctx, tx, "attachment", attachmentID, storekit.IncludeArchived); err != nil {
 		return err
 	}
@@ -322,15 +323,19 @@ func refileAttachment(ctx context.Context, tx pgx.Tx, attachmentID, activityID i
 		source = attachmentSource
 	}
 	if _, err := tx.Exec(ctx, `
-		UPDATE attachment SET entity_type = @parent_type, entity_id = @parent, archived_at = NULL, source = @source
+		UPDATE attachment SET entity_type = @parent_type, entity_id = @parent, archived_at = NULL, source = @source,
+		       category = coalesce(@category, category)
 		 WHERE id = @id`, pgx.StrictNamedArgs{
-		"id": attachmentID, "parent_type": linkEntityActivity, "parent": activityID, fieldSource: source,
+		"id": attachmentID, "parent_type": linkEntityActivity, "parent": activityID, fieldSource: source, fieldCategory: category,
 	}); err != nil {
 		return err
 	}
-	auditID, err := storekit.Audit(ctx, tx, "update", "attachment", attachmentID,
-		map[string]any{fieldEntityType: string(before.EntityType), fieldEntityID: before.EntityId.String(), fieldSource: before.Source},
-		map[string]any{fieldEntityType: linkEntityActivity, fieldEntityID: activityID.String(), fieldSource: source})
+	was := map[string]any{fieldEntityType: string(before.EntityType), fieldEntityID: before.EntityId.String(), fieldSource: before.Source}
+	is := map[string]any{fieldEntityType: linkEntityActivity, fieldEntityID: activityID.String(), fieldSource: source}
+	if category != nil {
+		was[fieldCategory], is[fieldCategory] = before.Category, *category
+	}
+	auditID, err := storekit.Audit(ctx, tx, "update", "attachment", attachmentID, was, is)
 	if err != nil {
 		return err
 	}
