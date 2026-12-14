@@ -229,6 +229,11 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 		Text:   dealstatus.HomeSentence(f.language, f.now, f.loc, shown, len(read.Readiness), withheld),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
 	}
+	if homeAdviceStands(f, shown, read) {
+		row.Sentence = crmcontracts.HomeDealSentence{
+			Text: read.Advice.Text, MadeBy: crmcontracts.HomeDealSentenceMadeByModel, MadeAt: read.Advice.WrittenAt,
+		}
+	}
 	row.Source = homeSourceOf(f, shown)
 	if shown.DueAt != nil {
 		row.Due = &crmcontracts.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: crmcontracts.HomeDealDueOwner(shown.Owner)}
@@ -257,6 +262,17 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	}
 	row.Colleague = homeColleagueOf(f, d, row.Colleague)
 	return row, shown, read
+}
+
+// homeAdviceStands says the model's sentence may be shown for this row. The
+// statement that read the deal already compared its evidence fingerprint with
+// the current one. The standing reader checked that the reader may open every
+// activity it cites. What is left is what the clock moves. The sentence must be
+// in the reader's language. The row must be in the state the sentence was
+// written for. No buyer window may have passed since.
+func homeAdviceStands(f homeFacts, shown dealstatus.Shown, read dealstatus.StoredRead) bool {
+	return read.Advice != nil && read.WithheldSource == nil && read.Advice.Language == f.language &&
+		shown.State == read.State && !dealstatus.WindowPassed(shown, f.now)
 }
 
 func homeReaderRole(d deals.HomeDeal, reader ids.UUID) crmcontracts.HomeDealRowReaderRole {

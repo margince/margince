@@ -76,7 +76,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 ## deal
 
-62 columns · primary key `(id)` · referenced by 32 foreign keys
+62 columns · primary key `(id)` · referenced by 33 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -224,6 +224,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `deal_last_activity`: `AFTER UPDATE OF company_id FOR EACH ROW WHEN ((old.company_id IS DISTINCT FROM new.company_id)) EXECUTE FUNCTION trg_deal_last_activity()`
 - `deal_owner_id_retirement_guard`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND (new.archived_at IS NULL))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')`
 - `deal_source_channel`: `BEFORE UPDATE FOR EACH ROW WHEN ((new.source <> ALL (ARRAY['api', 'automation', 'capture', 'import', 'manual', 'webform']))) EXECUTE FUNCTION move_source_onto_its_channel()`
+- `home_day_version_deal`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_deal()`
 - `home_read_fence_deal_owner`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()`
 - `source_change_is_remembered`: `AFTER UPDATE FOR EACH ROW WHEN ((old.source IS DISTINCT FROM new.source)) EXECUTE FUNCTION remember_a_triggered_source_change()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"name": 120, "source": 20000, "status": 20000, "priority": 20000, "captured_by": 20000, "description": 20000, "lost_reason": 2000, "source_system": 20000, "commercial_mode": 20000, "lost_reason_code": 2000, "commercial_motion": 20000, "lost_reason_basis": 2000, "acquisition_source": 20000, "partner_attribution": 20000, "win_probability_set_by": 20000, "won_without_contract_detail": 20000, "won_without_contract_reason": 2000}')) EXECUTE FUNCTION refuse_oversized_text('{"acquisition_source":20000,"captured_by":20000,"commercial_mode":20000,"commercial_motion":20000,"description":20000,"lost_reason":2000,"lost_reason_basis":2000,"lost_reason_code":2000,"name":120,"partner_attribution":20000,"priority":20000,"source":20000,"source_system":20000,"status":20000,"win_probability_set_by":20000,"won_without_contract_detail":20000,"won_without_contract_reason":2000}')`
@@ -824,6 +825,10 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `fx_rate_current_pair_day`: `unique, btree (from_currency, to_currency, rate_date) WHERE (superseded_at IS NULL)`
 - `fx_rate_pkey`: `unique, btree (id)`
 
+**Triggers**
+
+- `home_day_version_fx_rate`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+
 ## legal_review
 
 17 columns · primary key `(id)` · referenced by 1 foreign key
@@ -1232,6 +1237,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 **Triggers**
 
+- `home_day_version_stage`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"name": 120, "semantic": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"name":120,"semantic":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"name": 120, "semantic": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"name":120,"semantic":20000}')`
 - `trg_stage_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`

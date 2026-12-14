@@ -2145,6 +2145,41 @@ kinds:
       stands keeps the reading the page derives. Unique on the activity while
       one waits or runs, so a redelivered event is one check.
 
+  home_advice_rewrite:
+    role: worker
+    go_type: HomeAdviceRewriteArgs
+    queue: ai_capture
+    timeout: 4m
+    opts_owner: caller
+    registration: {when: [StandingLineBrain], absent: registers_nothing}
+    args:
+      DealID: id
+    reason: >-
+      One model call for one deal's Home sentence, with the structured lane's
+      retry headroom, after one recompute of the deal's standing. The model is
+      asked only when the evidence the sentence was written from changed, and
+      at most once in five minutes per deal; a change inside the window snoozes
+      the job to the window's end. Unique on the deal while one waits or runs, so
+      ten mails in a thread within a minute are one job, and a change during the
+      run is seen by the run's own check afterwards and runs it again. Skipped
+      without a model lane: Home keeps the rule sentence.
+
+  home_advice_catchup:
+    role: worker
+    go_type: HomeAdviceCatchupArgs
+    queue: default
+    timeout: 5m
+    max_attempts: 3
+    opts_owner: args
+    cadence: 24h
+    registration: {when: [StandingLineBrain], absent: registers_nothing}
+    reason: >-
+      The overnight run only catches up. It lists the open deals whose sentence
+      was never written, was written from other evidence or lost its model call,
+      and queues the rewrite job for each, at most five hundred a night. It calls
+      no model itself, so a night after a day with no changes makes no call. The
+      rewrite job keeps the five-minute floor.
+
   deal_standing_recompute:
     role: worker
     go_type: DealStandingRecomputeArgs

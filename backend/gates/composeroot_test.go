@@ -76,7 +76,8 @@ const (
 	// Raised by 1 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
 	// Raised by 3 for Home's work-next list, its not-right gauge and their seam, which bind private composition readers.
 	// Raised by 1 for the chat thread door, which binds the unit's own transaction and read allowance.
-	composeRootProductionFiles = 1_425
+	// Raised by 2 for the Home sentence's rewrite job and the Home version read, which bind the unexported Home deals source.
+	composeRootProductionFiles = 1_427
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -317,7 +318,8 @@ const (
 	// Raised by 41 for the softer-signal checks of readiness: buyer, machine sender and one deal.
 	// Raised by 1 for the contract import that names the closed lead statuses in the replay check.
 	// Raised by 95 production lines for the chat thread door, its runtime binding and its first-page read accounting.
-	composeRootProductionLines = 237_445
+	// Raised by 166 for the Home sentence's rewrite and catch-up jobs and the Home version read.
+	composeRootProductionLines = 237_611
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

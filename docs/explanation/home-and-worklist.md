@@ -560,12 +560,28 @@ The single "Done for you" read needs backend work. It is not part of this work.
 - `POST /home/call-outcomes/undo` takes the call id. It checks the seller and archives the call, which uses the receipt up. Then it puts back the task, the contact, the deal or the lead. It does so only where each is as the outcome left it, to the version. A second undo answers `nothing_to_undo`. The row it answers is read from the facts as they are.
 - A task with a time of day that the seller set for later today stays Scheduled until that time. A task with only a date acts for its whole day.
 
-
 ## The advice follows new buyer activity
 
-An open Home follows a new mail, call or meeting within about a minute. The page reads `GET /home/deals` every 60 seconds while its tab is visible. It reads again when the tab gets focus, and at the next due time. Each read builds the whole Home. So a quiet open Home costs one full build a minute.
+An open Home follows a new mail, call or meeting within about a minute. The page reads `GET /home/deals` every 60 seconds while its tab is visible. It reads again when the tab gets focus, and at the next due time.
 
-A cheaper check that skips the build is not built yet.
+Each seller has one day version, a counter in the table `home_day_version`. Triggers raise it in the same transaction as every write that can change that Home. The read answers it as the `ETag` (`HomeVersion` in `backend/internal/compose/homeversion.go`).
+
+The tag holds the reader's user id, the counter, the time the reader's next grant ends and a ten-minute step of the clock. Two sellers never share a tag. The browser sends the tag back as `If-None-Match` by itself. The answer and the 304 both say `Cache-Control: private, no-cache` and `Vary: Cookie, Authorization`.
+
+When the tag has not changed, the answer is 304 and nothing is built. A quiet open Home costs one statement a minute.
+
+Whose counter moves:
+
+- A deal moves its owner and the owner of its account, old and new. A change of account owner moves both owners and the owners of the account's open deals.
+- An activity moves the seller it is assigned to and the owners of the deals and leads it is filed on. Filing it on a deal or lead, or taking it off, does the same.
+- A lead moves its owner. A lead with no owner moves the human members of the live teams, who are the seats Home offers it to.
+- A contact, its email or its phone moves the owners of the deals and leads it is filed on. A dismissal or a stored sentence moves its seller.
+- A change of language, zone or working hours moves that seller. A change of display name moves every seller.
+- Each of these moves every seller: a team, a team member, a role, a field mask, a record grant and a consent. So does a stage, an exchange rate or an installation setting.
+
+A grant that runs out writes nothing, so the tag holds the time the reader's next grant ends. When that time passes, a held tag no longer matches. The clock step covers what no trigger raises: system issues, approvals, and a due time that only passes. Each reaches an open Home within ten minutes (`homeVersionBackstop`).
+
+The gate `TestEveryTableHomeReadsRaisesTheDayVersion` reads the SQL of the files that build Home's rows. It fails when a table named there has no `home_day_version` trigger.
 
 What counts as buyer activity has one owner, `relstrength.BuyerActivitySQL`. It is an exchange that a human wrote and the seller did not send. Mail the seller sent, mail from a system and a call nobody answered are noise. Noise does not move a deal in the brief.
 
@@ -583,3 +599,21 @@ It does not bring a dismissed deal back and does not lift a snooze.
 - New buyer activity may move a deal into Act now or Review from a state that asked for no action. The deal owner then gets one notice of kind `buyer_activity`. It is raised where the standing is stored, in `compose/dealstanding`.
 - The notice rests on the activity the new standing cites. That activity must be buyer activity and current by its own time, so a backfilled mail raises nothing. The owner's seat decides what it may rest on.
 - The `DedupeKey` is the deal and that activity. A second capture or a rewrite of the same mail raises nothing. The notice follows the setting of the owner for the `system` class. Leads do not raise it yet.
+
+## The sentence under a deal
+
+Each row has a sentence. The fixed rules write it first, and `sentence.made_by` says `rule`. When the model has written one for the deal's owner and it still holds, `made_by` is `model`.
+
+- The table `deal_advice` holds one sentence per deal and owner. It keeps the text and the cited activity ids. It also keeps every activity the model was shown, the language and the time. The last parts are a fingerprint of the evidence, the key of the input and the id of the model call. It has no audit row and no event, and only `generatedsummary` writes it.
+- The fingerprint is one SQL text, `generatedsummary.DealAdviceFingerprintSQL`. It covers the stored standing, each cited activity at its version, and the count and last change of the other activities on the deal. Tasks are left out. The writer and Home use the same text.
+- Home reads it in the statement that reads the deal's standing (`ReadStandingsTx`), joined on the reader. That adds no statement. Only the deal's owner gets it.
+- Home shows it when the fingerprint is current and the language is the reader's. The row must be in the state it was written for, and the row's owner must be the deal's owner and the reader. The reader must be able to open every activity the model was shown, not only the cited ones. That is checked on every read.
+- Otherwise Home shows the rule sentence. A mail captured before any job ran shows the rules at once.
+- The consumer `cg:home-advice` queues one job `home_advice_rewrite` per changed deal. Only one job per deal waits at a time. The table in `compose/homeadvice/changes.go` says which events count, with a reason for each type. A test fails on a deal or activity event type with no decision.
+- The job works out the standing again and reads the cited activities as the owner's seat. It asks the model only when the evidence, the prompt, the routing or the language changed. It uses the `summarize` task of the status line with the record kind `deal`. The prompt and the certification cases are the status line's.
+
+The model is called at most once per deal in five minutes (`dealstatus.ModelCallFloor`). The deal card and this job share that floor through `generatedsummary.LastModelCallTx`. A change inside the window shows the rule sentence and snoozes the job to the window's end. A change during a run runs it once more after the floor.
+
+A call that fails or gives no sentence is stamped, so the floor counts it. The nightly job `home_advice_catchup` queues the same job for open deals whose sentence is out of date, at most 500 a night. That means no sentence, an old fingerprint, another prompt or routing, or another language. The rewrite then skips the model when it would be shown what it was shown before. It calls no model. A night with no changes makes no call.
+
+Leads have no sentence on their row, so the table holds deals only. Erasing a contact deletes every sentence that may quote it. An archived or merged deal does the same.

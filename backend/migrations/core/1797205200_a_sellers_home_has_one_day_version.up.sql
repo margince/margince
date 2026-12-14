@@ -1,0 +1,271 @@
+-- The day version of a seller's Home: one counter per seller, raised in the
+-- same transaction as every write that can change what that seller's Home
+-- shows. GET /v1/home/deals answers it as its ETag, so a check reads one row
+-- and answers 304 while the number is unchanged.
+--
+-- One mechanism: triggers on the tables Home reads. Every trigger calls
+-- bump_home_day_version, so no module writes this table and no module has to
+-- remember to. The triggers fire inside the writing transaction.
+--
+-- Whose counter moves:
+--   deal                      the deal owner and the owner of the deal's account, old and new
+--   activity                  the assignee, and the owners of the deals and leads it is filed on
+--   activity_link             the same, when an activity is filed on or taken off a deal or lead
+--   lead                      the lead owner; with no owner, every seller
+--   company                   the account owner, old and new, and the owners of its deals
+--   deal_advice               the seller the sentence was written for
+--   lead with no owner        the seats of every live team, which are who Home offers it to
+--   deal_move_dismissal       the seller who dismissed
+--   app_user                  the seller whose language, zone or working hours changed;
+--                             every seller when a display name changed
+--   contact, contact_email, contact_phone
+--                             the owners of the deals and leads the contact is filed on
+--   team, team_membership, role, role_assignment, record_grant, field_mask, contact_consent
+--                             every seller: who may read what changed, and the
+--                             rows one seller loses are not named by the write
+--   stage, fx_rate, setting   every seller (setting only for installation.* keys)
+--
+-- A grant that expires writes nothing. The tag therefore also carries the
+-- reader's next grant expiry (see HomeVersion).
+SET LOCAL lock_timeout = '3s';
+
+CREATE TABLE IF NOT EXISTS home_day_version (
+    seller_id uuid NOT NULL,
+    version bigint DEFAULT 1 NOT NULL,
+    bumped_at timestamptz DEFAULT now() NOT NULL,
+    CONSTRAINT home_day_version_pkey PRIMARY KEY (seller_id),
+    CONSTRAINT home_day_version_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES app_user(id) ON DELETE CASCADE ON UPDATE RESTRICT,
+    CONSTRAINT home_day_version_positive CHECK (version BETWEEN 1 AND 9007199254740991)
+);
+
+COMMENT ON TABLE home_day_version IS 'One counter per seller, raised by triggers in the transaction of every write that can change the seller''s Home. A seller with no row has version 0.';
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE home_day_version TO margince_app;
+
+CREATE OR REPLACE FUNCTION bump_home_day_version(sellers uuid[]) RETURNS void LANGUAGE sql AS $$
+    INSERT INTO home_day_version (seller_id)
+    SELECT DISTINCT s FROM unnest(sellers) AS s WHERE s IS NOT NULL
+    ON CONFLICT (seller_id) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now()
+$$;
+
+CREATE OR REPLACE FUNCTION bump_home_day_version_all() RETURNS void LANGUAGE sql AS $$
+    INSERT INTO home_day_version (seller_id) SELECT id FROM app_user
+    ON CONFLICT (seller_id) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now()
+$$;
+
+CREATE OR REPLACE FUNCTION home_day_version_owners_of_deal(deal uuid) RETURNS uuid[] LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(array_agg(o), '{}') FROM (
+        SELECT d.owner_id AS o FROM deal d WHERE d.id = deal
+        UNION SELECT c.owner_id FROM deal d JOIN company c ON c.id = d.company_id WHERE d.id = deal
+    ) s
+$$;
+
+CREATE OR REPLACE FUNCTION home_day_version_deal() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE sellers uuid[] := '{}';
+BEGIN
+    IF TG_OP <> 'DELETE' THEN
+        sellers := sellers || home_day_version_owners_of_deal(NEW.id);
+    END IF;
+    IF TG_OP <> 'INSERT' THEN
+        sellers := sellers || ARRAY[OLD.owner_id] || ARRAY(SELECT c.owner_id FROM company c WHERE c.id = OLD.company_id);
+    END IF;
+    PERFORM bump_home_day_version(sellers);
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_filed_on(act uuid) RETURNS uuid[] LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(array_agg(o), '{}') FROM (
+        SELECT d.owner_id AS o FROM activity_link l JOIN deal d ON d.id = l.deal_id WHERE l.activity_id = act
+        UNION SELECT c.owner_id FROM activity_link l JOIN deal d ON d.id = l.deal_id JOIN company c ON c.id = d.company_id WHERE l.activity_id = act
+        UNION SELECT e.owner_id FROM activity_link l JOIN lead e ON e.id = l.lead_id WHERE l.activity_id = act
+    ) s
+$$;
+
+CREATE OR REPLACE FUNCTION home_day_version_activity() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE sellers uuid[] := '{}';
+BEGIN
+    IF TG_OP <> 'DELETE' THEN
+        sellers := sellers || ARRAY[NEW.assignee_id] || home_day_version_filed_on(NEW.id);
+    END IF;
+    IF TG_OP <> 'INSERT' THEN
+        sellers := sellers || ARRAY[OLD.assignee_id] || home_day_version_filed_on(OLD.id);
+    END IF;
+    PERFORM bump_home_day_version(sellers);
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_link() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    sellers uuid[] := '{}';
+    unowned boolean := false;
+BEGIN
+    IF TG_OP <> 'DELETE' THEN
+        sellers := sellers || home_day_version_owners_of_deal(NEW.deal_id)
+            || ARRAY(SELECT e.owner_id FROM lead e WHERE e.id = NEW.lead_id)
+            || ARRAY(SELECT a.assignee_id FROM activity a WHERE a.id = NEW.activity_id);
+        unowned := unowned OR EXISTS (SELECT 1 FROM lead e WHERE e.id = NEW.lead_id AND e.owner_id IS NULL);
+    END IF;
+    IF TG_OP <> 'INSERT' THEN
+        sellers := sellers || home_day_version_owners_of_deal(OLD.deal_id)
+            || ARRAY(SELECT e.owner_id FROM lead e WHERE e.id = OLD.lead_id)
+            || ARRAY(SELECT a.assignee_id FROM activity a WHERE a.id = OLD.activity_id);
+        unowned := unowned OR EXISTS (SELECT 1 FROM lead e WHERE e.id = OLD.lead_id AND e.owner_id IS NULL);
+    END IF;
+    IF unowned THEN
+        sellers := sellers || home_day_version_sdr_seats();
+    END IF;
+    PERFORM bump_home_day_version(sellers);
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_sdr_seats() RETURNS uuid[] LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(array_agg(DISTINCT tm.user_id), '{}')
+      FROM team_membership tm
+      JOIN team t ON t.id = tm.team_id AND t.archived_at IS NULL
+      JOIN app_user u ON u.id = tm.user_id AND NOT u.is_agent
+$$;
+
+CREATE OR REPLACE FUNCTION home_day_version_lead() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF (TG_OP <> 'DELETE' AND NEW.owner_id IS NULL) OR (TG_OP <> 'INSERT' AND OLD.owner_id IS NULL) THEN
+        PERFORM bump_home_day_version(home_day_version_sdr_seats()
+            || ARRAY[CASE WHEN TG_OP <> 'DELETE' THEN NEW.owner_id END, CASE WHEN TG_OP <> 'INSERT' THEN OLD.owner_id END]);
+        RETURN NULL;
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        PERFORM bump_home_day_version(ARRAY[NEW.owner_id]);
+    ELSIF TG_OP = 'DELETE' THEN
+        PERFORM bump_home_day_version(ARRAY[OLD.owner_id]);
+    ELSE
+        PERFORM bump_home_day_version(ARRAY[NEW.owner_id, OLD.owner_id]);
+    END IF;
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_company() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM bump_home_day_version(ARRAY[NEW.owner_id, OLD.owner_id]
+        || ARRAY(SELECT d.owner_id FROM deal d WHERE d.company_id = NEW.id AND d.status = 'open'));
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_advice() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM bump_home_day_version(ARRAY[COALESCE(NEW.owner_id, OLD.owner_id)]);
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_everyone() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM bump_home_day_version_all();
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_owners_of_contact(contact uuid) RETURNS uuid[] LANGUAGE sql STABLE AS $$
+    SELECT COALESCE(array_agg(DISTINCT o), '{}') FROM (
+        SELECT d.owner_id AS o FROM activity_link c
+          JOIN activity_link dl ON dl.activity_id = c.activity_id
+          JOIN deal d ON d.id = dl.deal_id WHERE c.contact_id = contact
+        UNION SELECT k.owner_id FROM activity_link c
+          JOIN activity_link dl ON dl.activity_id = c.activity_id
+          JOIN deal d ON d.id = dl.deal_id JOIN company k ON k.id = d.company_id WHERE c.contact_id = contact
+        UNION SELECT e.owner_id FROM lead e WHERE e.from_contact_id = contact OR e.promoted_contact_id = contact
+        UNION SELECT o.owner_id FROM contact o WHERE o.id = contact
+    ) s
+$$;
+
+CREATE OR REPLACE FUNCTION home_day_version_contact() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM bump_home_day_version(home_day_version_owners_of_contact(COALESCE(NEW.id, OLD.id)));
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_contact_part() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM bump_home_day_version(home_day_version_owners_of_contact(COALESCE(NEW.contact_id, OLD.contact_id)));
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_self() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM bump_home_day_version(ARRAY[NEW.id]);
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION home_day_version_dismissal() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM bump_home_day_version(ARRAY[COALESCE(NEW.user_id, OLD.user_id)]);
+    RETURN NULL;
+END $$;
+
+DROP TRIGGER IF EXISTS home_day_version_deal ON deal;
+CREATE TRIGGER home_day_version_deal AFTER INSERT OR UPDATE OR DELETE ON deal
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_deal();
+DROP TRIGGER IF EXISTS home_day_version_activity ON activity;
+CREATE TRIGGER home_day_version_activity AFTER INSERT OR UPDATE OR DELETE ON activity
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_activity();
+DROP TRIGGER IF EXISTS home_day_version_link ON activity_link;
+CREATE TRIGGER home_day_version_link AFTER INSERT OR UPDATE OR DELETE ON activity_link
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_link();
+DROP TRIGGER IF EXISTS home_day_version_lead ON lead;
+CREATE TRIGGER home_day_version_lead AFTER INSERT OR UPDATE OR DELETE ON lead
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_lead();
+DROP TRIGGER IF EXISTS home_day_version_company ON company;
+CREATE TRIGGER home_day_version_company AFTER UPDATE OF owner_id ON company
+    FOR EACH ROW WHEN (old.owner_id IS DISTINCT FROM new.owner_id) EXECUTE FUNCTION home_day_version_company();
+DROP TRIGGER IF EXISTS home_day_version_advice ON deal_advice;
+CREATE TRIGGER home_day_version_advice AFTER INSERT OR UPDATE OR DELETE ON deal_advice
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_advice();
+
+DROP TRIGGER IF EXISTS home_day_version_team ON team;
+CREATE TRIGGER home_day_version_team AFTER INSERT OR UPDATE OR DELETE ON team
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_team_membership ON team_membership;
+CREATE TRIGGER home_day_version_team_membership AFTER INSERT OR UPDATE OR DELETE ON team_membership
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_role_assignment ON role_assignment;
+CREATE TRIGGER home_day_version_role_assignment AFTER INSERT OR UPDATE OR DELETE ON role_assignment
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_record_grant ON record_grant;
+CREATE TRIGGER home_day_version_record_grant AFTER INSERT OR UPDATE OR DELETE ON record_grant
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_contact_consent ON contact_consent;
+CREATE TRIGGER home_day_version_contact_consent AFTER INSERT OR UPDATE OR DELETE ON contact_consent
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+
+DROP TRIGGER IF EXISTS home_day_version_role ON role;
+CREATE TRIGGER home_day_version_role AFTER INSERT OR UPDATE OR DELETE ON role
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_field_mask ON field_mask;
+CREATE TRIGGER home_day_version_field_mask AFTER INSERT OR UPDATE OR DELETE ON field_mask
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_stage ON stage;
+CREATE TRIGGER home_day_version_stage AFTER INSERT OR UPDATE OR DELETE ON stage
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fx_rate ON fx_rate;
+CREATE TRIGGER home_day_version_fx_rate AFTER INSERT OR UPDATE OR DELETE ON fx_rate
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_setting ON setting;
+CREATE TRIGGER home_day_version_setting AFTER INSERT OR UPDATE ON setting
+    FOR EACH ROW WHEN (new.key LIKE 'installation.%') EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_setting_removed ON setting;
+CREATE TRIGGER home_day_version_setting_removed AFTER DELETE ON setting
+    FOR EACH ROW WHEN (old.key LIKE 'installation.%') EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_user_self ON app_user;
+CREATE TRIGGER home_day_version_user_self AFTER UPDATE OF locale, timezone, timezone_chosen, work_days, work_start_minute, work_end_minute ON app_user
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_self();
+DROP TRIGGER IF EXISTS home_day_version_user_name ON app_user;
+CREATE TRIGGER home_day_version_user_name AFTER UPDATE OF display_name ON app_user
+    FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_contact ON contact;
+CREATE TRIGGER home_day_version_contact AFTER UPDATE OF full_name, address_country, archived_at, owner_id OR DELETE ON contact
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_contact();
+DROP TRIGGER IF EXISTS home_day_version_contact_email ON contact_email;
+CREATE TRIGGER home_day_version_contact_email AFTER INSERT OR UPDATE OR DELETE ON contact_email
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_contact_part();
+DROP TRIGGER IF EXISTS home_day_version_contact_phone ON contact_phone;
+CREATE TRIGGER home_day_version_contact_phone AFTER INSERT OR UPDATE OR DELETE ON contact_phone
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_contact_part();
+DROP TRIGGER IF EXISTS home_day_version_dismissal ON deal_move_dismissal;
+CREATE TRIGGER home_day_version_dismissal AFTER INSERT OR UPDATE OR DELETE ON deal_move_dismissal
+    FOR EACH ROW EXECUTE FUNCTION home_day_version_dismissal();
