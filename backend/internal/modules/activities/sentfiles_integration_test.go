@@ -30,7 +30,7 @@ func (e *sendEnv) uploader() context.Context {
 }
 
 // A mail send makes the composer's upload the sent mail's own file, as a chat
-// reply does: one row, now an email attachment of the outbound mail.
+// reply does. The one row becomes an email attachment of the outbound mail.
 func TestAFileUploadedForAMailIsTheSentMailsAttachment(t *testing.T) {
 	t.Parallel()
 	e := setupSend(t)

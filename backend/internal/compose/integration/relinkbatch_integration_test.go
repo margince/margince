@@ -180,9 +180,9 @@ func TestBatchRelinkRefusesAnEmptySelection(t *testing.T) {
 const chatMessageOn = `INSERT INTO activity (id, kind, channel_provider, body, occurred_at, source, captured_by, thread_key, direction)
 	VALUES ($1, 'message', 'telegram', 'body', now(), $3, $4, $2, $5)`
 
-// A chat is one conversation. Moving one message of it with the rest of the
-// thread moves the customer's captured messages and the team's replies, and
-// leaves a message of another chat where it is.
+// A chat is one conversation. Moving one message with the rest of the thread
+// moves the customer's captured messages and the team's replies. A message of
+// another chat stays where it is.
 func TestRelinkingAChatThreadMovesTheCustomersMessagesWithTheTeams(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)

@@ -19,10 +19,9 @@ import (
 )
 
 // SameCorrespondenceSQL is the test that row belongs to anchor's correspondence.
-// On a messaging channel the thread key is the provider's own chat id, so the
-// chat is the correspondence: row is any message of anchor's chat. A mail's
-// thread key is read from headers a sender writes, so it is not enough. Row
-// must be on anchor's thread, and:
+// A chat's thread key is the provider's own chat id, so any message of
+// anchor's chat belongs. A mail's thread key is read from headers a sender
+// writes, so it is not enough. Row must be on anchor's thread, and:
 //   - when anchor is proven (correspondence.ProvenSQL), row is our attested mail
 //     to anchor's counterparty or its company domain, or authenticated mail from
 //     them;

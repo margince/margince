@@ -6,8 +6,8 @@
 package channels
 
 // A file sent on a chat reply. The composer files the upload on the contact
-// before the send, and the send makes it the message's own file: History draws
-// it on the reply, and Documents lists it once, from the rep who sent it.
+// before the send, and the send makes it the message's own file. History draws
+// it on the reply. Documents lists it once, from the rep who sent it.
 
 import (
 	"bytes"

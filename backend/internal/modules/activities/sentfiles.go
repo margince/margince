@@ -15,8 +15,7 @@ import (
 
 // The composer files an upload on the record before the send, because a send
 // names files that already exist. Once the message exists, that upload is a
-// file the message carried: History draws it on the message, and Documents
-// lists it once, as the message's attachment from its sender.
+// file the message carried. Documents then lists it once, from its sender.
 
 // The provenance category a sent file takes on its message, by transport.
 const (
@@ -24,15 +23,11 @@ const (
 	categoryMessageAttachment = "message_attachment"
 )
 
-// fileSentUploadsTx moves each file the message carries onto it, when the file
-// is the sender's own unsorted upload on a record the message is filed under.
-//
-// Any other file stays where it is, so a send never takes a document off a
-// record or out of a deal room. That covers one the record already held, a file
-// another message carried, and one a human sorted, pinned, titled or replaced.
-// The moved row keeps its id, bytes and checksum, so the delivery still reads
-// it. A file the message's Documents would hide (a small image on a mail reads
-// as inline) stays too.
+// fileSentUploadsTx moves each carried file onto the message when it is the
+// sender's own unsorted upload on a record the message is filed under.
+// Any other file stays, so a send takes no document off a record or a deal room.
+// So does a file the mail's Documents would read as an inline image.
+// The moved row keeps its id and bytes, so the delivery still reads it.
 func fileSentUploadsTx(ctx context.Context, tx pgx.Tx, message ids.ActivityID, files []OutboundFile, category string) error {
 	if len(files) == 0 {
 		return nil

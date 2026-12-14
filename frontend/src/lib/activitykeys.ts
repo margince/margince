@@ -55,8 +55,8 @@ export function isTimelineRead(key: QueryKey): boolean {
 }
 
 /**
- * The reads that draw a record's timeline rows: its own read and the composite
- * read that seeds its first page, when the record kind has one.
+ * The reads that draw a record's timeline rows. That is its own read, and the
+ * composite read that seeds its first page when the record kind has one.
  */
 export function timelineReadKeys(
   entityType: EntityKind,
