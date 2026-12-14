@@ -5,10 +5,13 @@ package capture
 
 import (
 	"context"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/storedobjects"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // UnreferencedHistoryFileKeys answers which stored history-file keys no live run
@@ -36,4 +39,24 @@ func (s *Sink) UnreferencedHistoryFileKeys(ctx context.Context, keys []string) (
 		return err
 	})
 	return out, err
+}
+
+// queueFinishedHistoryFileTx declares a finished run's data file and its index
+// for removal, on the transaction that ends the run. While the run was live the
+// owner protected both keys, so the reaper retired their ledger rows and nothing
+// else would delete them. The reaper still keeps them while another run reads the file.
+func queueFinishedHistoryFileTx(ctx context.Context, tx pgx.Tx, backfillID ids.UUID) error {
+	var file *string
+	if err := tx.QueryRow(ctx, `SELECT source->>'file' FROM capture_backfill WHERE id = $1`, backfillID).Scan(&file); err != nil {
+		return err
+	}
+	if file == nil || !strings.HasSuffix(*file, ".pst") {
+		return nil
+	}
+	for _, key := range []string{*file, strings.TrimSuffix(*file, ".pst") + ".json"} {
+		if err := storedobjects.RecordDeletionTx(ctx, tx, storedobjects.KindHistoryFile, key); err != nil {
+			return err
+		}
+	}
+	return nil
 }
