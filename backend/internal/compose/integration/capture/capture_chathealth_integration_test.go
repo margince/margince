@@ -84,6 +84,17 @@ func TestARefusedPermissionEndsWithTheNextFilingUnlessAQuestionStillFails(t *tes
 	if got := record(nil); got != "forbidden" {
 		t.Fatalf("a filing while the question still fails leaves %q, want forbidden kept", got)
 	}
+
+	n.provider2.fail = nil
+	b := c.forward("f2", "delivery date?")
+	c.settle(b)
+	c.sweep()
+	if sent := len(n.provider2.messages()); sent != 1 {
+		t.Fatalf("sent %d questions, want the second batch asked while the first waits to retry", sent)
+	}
+	if got := seatClass(t, e, n); got != "forbidden" {
+		t.Fatalf("a question sent while another still fails leaves %q, want forbidden kept", got)
+	}
 }
 
 // giveSeat files the account's health on a seat, which the bare test row lacks.

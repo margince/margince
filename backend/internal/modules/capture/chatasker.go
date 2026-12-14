@@ -152,10 +152,14 @@ func (a *ChatAsker) ask(ctx context.Context, batch ClarifyBatch) error {
 		healthErr := a.DB.Tx(ctx, func(tx pgx.Tx) error { return RecordChatResultTx(ctx, tx, batch.Connection, sendErr) })
 		return errors.Join(settleErr, healthErr)
 	}
+	// A sent question ends its own seat's refused permission unless another
+	// question of the row still fails, as RecordChatResultTx keeps it.
 	healthErr := a.DB.Tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE capture_sync_state SET last_error_class=NULL, failing_since=NULL
- WHERE connection_id=(SELECT seat_id FROM channel_connection WHERE id=@connection)
- AND last_error_class='forbidden'`, pgx.NamedArgs{sqlArgConnection: batch.Connection})
+ FROM channel_connection
+ WHERE capture_sync_state.connection_id=channel_connection.seat_id AND channel_connection.id=@connection
+ AND capture_sync_state.last_error_class='`+string(classForbidden)+`' AND NOT `+failedQuestionSQL,
+			pgx.NamedArgs{sqlArgConnection: batch.Connection})
 		return err
 	})
 	return errors.Join(settleErr, healthErr)
