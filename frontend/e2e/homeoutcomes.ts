@@ -70,32 +70,103 @@ export function manyDeals(
   }));
 }
 
-export type OutcomeFake = { recorded: string[]; undone: string[] };
+/** A task. One filed on a deal is not Other work: only its deal's action reaches it. */
+export type TaskFixture = Readonly<{
+  id: string;
+  title: string;
+  onDeal?: true;
+}>;
+
+const taskRow = ({ id, title }: TaskFixture) => ({
+  id,
+  source: "task",
+  category: "tasks",
+  level: 3,
+  consequence: "task_slips",
+  title,
+  due_at: "2026-12-11T15:00:00Z",
+  due_has_time: true,
+  due_group: "today",
+  because: [{ kind: "due_today" }],
+  actions: ["complete"],
+  dispositions: ["snooze", "not_mine"],
+  occurred_precision: "instant",
+});
+
+export type OutcomeFake = {
+  recorded: string[];
+  undone: string[];
+  /** The `is_done` values sent to PATCH /activities/{id}, in order. */
+  taskWrites: boolean[];
+};
 
 /** Opens the product's Home on the six call deals. Returns what the fake was asked. */
 export async function mockCallHome(
   page: Page,
-  options: { deals?: HomeDealRow[]; leads?: HomeDeals["leads"]["rows"] } = {},
+  options: {
+    deals?: HomeDealRow[];
+    leads?: HomeDeals["leads"]["rows"];
+    tasks?: readonly TaskFixture[];
+  } = {},
 ): Promise<OutcomeFake> {
   await mockApi(page, { homeWalk: true });
   const all = options.deals ?? callDeals;
   const open = [...all];
   const calls = new Map<string, string>();
-  const seen: OutcomeFake = { recorded: [], undone: [] };
+  const seen: OutcomeFake = { recorded: [], undone: [], taskWrites: [] };
+  const taskDone = new Set<string>();
+  const tasks = options.tasks ?? [];
   const body = (): HomeDeals => ({
     ...homeWalkDeals,
     deals: open,
-    other_work: [],
+    other_work: tasks
+      .filter((task) => !task.onDeal && !taskDone.has(task.id))
+      .map(taskRow) as unknown as HomeDeals["other_work"],
     leads: { rows: options.leads ?? [] },
     counts: {
       ...homeWalkDeals.counts,
       deals_need_you: open.length,
       suggested: 0,
-      other_things: 0,
       system_issues: 0,
       leads_need_you: options.leads?.length ?? 0,
-      work_through: open.length + (options.leads?.length ?? 0),
+      work_through:
+        open.length +
+        (options.leads?.length ?? 0) +
+        tasks.filter((task) => !task.onDeal && !taskDone.has(task.id)).length,
+      other_things: tasks.filter(
+        (task) => !task.onDeal && !taskDone.has(task.id),
+      ).length,
     },
+  });
+  await page.route(/\/v1\/activities\/[^/]+$/, async (route) => {
+    const id = route.request().url().split("/").pop() ?? "";
+    const task = tasks.find((row) => row.id === id);
+    if (!task) return route.fallback();
+    if (route.request().method() === "PATCH") {
+      const done = route.request().postDataJSON().is_done;
+      seen.taskWrites.push(done);
+      if (done) taskDone.add(id);
+      else taskDone.delete(id);
+    }
+    return route.fulfill({
+      json: {
+        id,
+        kind: "task",
+        subject: task.title,
+        occurred_at: "2026-12-11T08:00:00Z",
+        due_at: "2026-12-11T15:00:00Z",
+        due_has_time: true,
+        is_done: taskDone.has(id),
+        version: 1 + seen.taskWrites.length,
+        links: [],
+        writable: true,
+        source: "manual",
+        captured_by: "user",
+        created_at: "2026-12-11T08:00:00Z",
+        updated_at: "2026-12-11T08:00:00Z",
+        workspace_id: "w",
+      },
+    });
   });
   await page.route(/\/v1\/contacts\/p-\d+$/, (route) =>
     route.fulfill({

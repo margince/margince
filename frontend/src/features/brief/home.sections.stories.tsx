@@ -57,7 +57,7 @@ function both(
 ) {
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
-      <DealsSection data={data} read={read} onOpenTask={() => {}} />
+      <DealsSection data={data} read={read} />
       <OtherWorkSection
         items={data?.other_work ?? []}
         systemIssues={data?.counts.system_issues ?? 0}

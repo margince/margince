@@ -13,7 +13,6 @@ import {
   useHomeDeals,
 } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
-import { TASK_PARAM } from "../../lib/taskreminders";
 import {
   replaceDial,
   useAddressWriters,
@@ -24,7 +23,12 @@ import {
   QUEUE_ITEM_PARAM,
   WORKLIST_VIEW_PARAM,
 } from "../../lib/worklistrouting";
-import { HomeFocus, HomeNothingDue, HomeViewFocus } from "./home.focus";
+import {
+  HomeFocus,
+  HomeNothingDue,
+  HomeTaskViewFocus,
+  HomeViewFocus,
+} from "./home.focus";
 import { everySourceAnswered } from "./home.model";
 import { useAnnounceOutcome } from "./home.outcome.announce";
 import { HomeOutcomeLog } from "./home.outcome.receipt";
@@ -111,6 +115,8 @@ function arrowStep(event: KeyboardEvent, drawer: HTMLElement | null): number {
   return event.key === "ArrowDown" ? 1 : -1;
 }
 
+const TASK_KEY = "task:";
+
 const TYPING = "input, textarea, select, [contenteditable='true']";
 
 /**
@@ -144,6 +150,24 @@ function useAskedEntry(shown: readonly QueueEntry[]) {
   return { asked, inQueue: shown.some((entry) => entry.key === asked) };
 }
 
+/**
+ * What a Home row or link asked the drawer to show that the queue does not
+ * hold: a deal that waits, or a task. Both are read only views of the panel.
+ */
+function unlistedView(
+  shown: readonly QueueEntry[],
+  data: HomeDeals | undefined,
+  viewKey: string | null,
+): Readonly<{ viewed?: HomeDealRow; viewedTask?: string }> {
+  if (viewKey === null || shown.some((entry) => entry.key === viewKey)) {
+    return {};
+  }
+  if (viewKey.startsWith(TASK_KEY)) {
+    return { viewedTask: viewKey.slice(TASK_KEY.length) };
+  }
+  return { viewed: data?.deals.find((deal) => `deal:${deal.id}` === viewKey) };
+}
+
 function HomeQueue({
   view,
   onOpenItem,
@@ -164,10 +188,16 @@ function HomeQueue({
   const [step, setStep] = useState<"queue" | "detail">(
     asked !== null ? "detail" : "queue",
   );
-  const viewed =
-    viewKey === null || shown.some((e) => e.key === viewKey)
-      ? undefined
-      : data?.deals.find((deal) => `deal:${deal.id}` === viewKey);
+  const { viewed, viewedTask } = unlistedView(shown, data, viewKey);
+  // A deal's task is that task's view: a queue row where it is one, else view mode.
+  const showTask = (id: string) => {
+    const key = `${TASK_KEY}${id}`;
+    if (shown.some((entry) => entry.key === key)) {
+      setViewKey(null);
+      setPicked(key);
+    } else setViewKey(key);
+    setStep("detail");
+  };
   const root = useRef<HTMLDivElement>(null);
   // A row that leaves the queue hands the selection to the row that took its
   // place. The next call is then already in front of the seller.
@@ -229,22 +259,24 @@ function HomeQueue({
     <div
       ref={root}
       className="home-drawer"
-      data-step={selected || viewed ? step : "detail"}
+      data-step={selected || viewed || viewedTask ? step : "detail"}
     >
       <HomeQueueList
         entries={shown}
-        selectedKey={viewed ? undefined : selected?.key}
+        selectedKey={viewed || viewedTask ? undefined : selected?.key}
         onPick={open}
         now={now}
       />
       <div className="home-focus">
         <FocusPane
           viewed={viewed}
+          viewedTask={viewedTask}
           selected={selected}
           data={data}
           queue={queue}
           now={now}
           onBack={back}
+          onOpenTask={showTask}
           onOpenItem={onOpenItem}
         />
         <HomeOutcomeLog />
@@ -269,14 +301,18 @@ function HomeQueue({
 
 function FocusPane({
   viewed,
+  viewedTask,
   selected,
   data,
   queue,
   now,
   onBack,
+  onOpenTask,
   onOpenItem,
 }: Readonly<{
   viewed: HomeDealRow | undefined;
+  viewedTask: string | undefined;
+  onOpenTask: (id: string) => void;
   selected: QueueEntry | undefined;
   data: HomeDeals | undefined;
   queue: readonly QueueEntry[];
@@ -284,6 +320,9 @@ function FocusPane({
   onBack: () => void;
   onOpenItem: (item: WorklistItem) => void;
 }>) {
+  if (viewedTask) {
+    return <HomeTaskViewFocus activityId={viewedTask} onBack={onBack} />;
+  }
   if (viewed) return <HomeViewFocus row={viewed} onBack={onBack} />;
   if (!selected) {
     return (
@@ -297,7 +336,7 @@ function FocusPane({
     <HomeFocus
       entry={selected}
       onBack={onBack}
-      onOpenTask={(id) => replaceDial(TASK_PARAM, id)}
+      onOpenTask={onOpenTask}
       onOpenItem={onOpenItem}
     />
   );

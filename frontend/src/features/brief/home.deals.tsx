@@ -75,13 +75,11 @@ function DealRow({
   fresh,
   selected,
   onOpen,
-  onOpenTask,
 }: Readonly<{
   row: HomeDealRow;
   fresh: boolean;
   selected: boolean;
   onOpen: (id: string) => void;
-  onOpenTask: (taskId: string) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -112,13 +110,14 @@ function DealRow({
   // by its main action. One the queue leaves out (no permitted channel) keeps
   // its own action and its link.
   const inQueue = row.counts_for_today;
-  const show = () => openQueue(`deal:${row.id}`);
+  const task = row.action?.kind === "open_task" ? row.action.task_id : null;
+  const show = () => openQueue(task ? `task:${task}` : `deal:${row.id}`);
   const action = (
     <>
       <DealAction
         row={row}
         onOpen={() => onOpen(row.id)}
-        onOpenTask={onOpenTask}
+        onOpenTask={(id) => openQueue(`task:${id}`)}
         onPress={inQueue ? show : undefined}
       />
       <DealClocks row={row} />
@@ -178,11 +177,9 @@ function headerMeta(
 export function DealsSection({
   data,
   read,
-  onOpenTask,
 }: Readonly<{
   data: HomeDeals | undefined;
   read: SectionRead;
-  onOpenTask: (taskId: string) => void;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -267,7 +264,6 @@ export function DealsSection({
             fresh={row.new_since_brief && !opened.has(row.id)}
             selected={row.id === selected}
             onOpen={open}
-            onOpenTask={onOpenTask}
           />
         ))}
         {shown.length === 0 && deals.length > 0 && (

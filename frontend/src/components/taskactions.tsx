@@ -1,8 +1,12 @@
 import { ChevronDown } from "lucide-react";
 import {
+  type ComponentProps,
+  type ComponentType,
   type ReactNode,
+  type Ref,
   type RefCallback,
   useId,
+  useImperativeHandle,
   useRef,
   useState,
 } from "react";
@@ -116,20 +120,64 @@ export function TaskCompleteCheck({
  * then what it came from.
  */
 export function TaskDetailDialog({
+  onClose,
+  ...props
+}: Readonly<
+  { onClose: () => void } & Omit<
+    ComponentProps<typeof TaskDetailPanel>,
+    "Head" | "Body" | "ref"
+  >
+>) {
+  const titleId = useId();
+  const panel = useRef<TaskPanelHandle>(null);
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      labelledBy={titleId}
+      intent="drawer"
+      initialFocusTo={() => panel.current?.firstFocus() ?? null}
+    >
+      <TaskDetailPanel
+        {...props}
+        ref={panel}
+        titleId={titleId}
+        Head={DrawerHead}
+        Body={DrawerBody}
+      />
+    </Modal>
+  );
+}
+
+export type TaskPanelHandle = Readonly<{
+  firstFocus: () => HTMLElement | null;
+}>;
+
+type HeadProps = Readonly<{ className?: string; children: ReactNode }>;
+type BodyProps = HeadProps & Readonly<{ ref?: Ref<HTMLDivElement> }>;
+
+/**
+ * The task's head and body without a window around them: the dialog above puts
+ * them in a drawer, and Home's drawer puts them in its panel. The caller names
+ * the two bands, so each host keeps its own spacing.
+ */
+export function TaskDetailPanel({
   activityId,
   readOnly,
-  onClose,
   update,
   openerFor,
   why,
   title,
+  titleId,
+  Head,
+  Body,
+  ref,
 }: Readonly<{
   activityId: string;
   // An archived company takes no new activity, so the verbs below would only
   // be refused server-side — omitted here rather than disabled and left
   // visible.
   readOnly: boolean;
-  onClose: () => void;
   update: ReturnType<typeof useTaskUpdate>;
   /** Opens the task's source whole; see `SourceEvidence`. */
   openerFor: SourceOpenerFor;
@@ -137,9 +185,12 @@ export function TaskDetailDialog({
   why?: ReactNode;
   // The name the opening card gave the task, so the two read alike.
   title?: string;
+  titleId?: string;
+  Head: ComponentType<HeadProps>;
+  Body: ComponentType<BodyProps>;
+  ref?: Ref<TaskPanelHandle>;
 }>) {
   const t = useT();
-  const titleId = useId();
   const query = useActivity(activityId);
   const task: Activity | undefined = query.data;
   // The fetched activity carries the server's per-row answer, so the dialog
@@ -157,6 +208,7 @@ export function TaskDetailDialog({
     (own.current && focusableWithin(own.current)[0]) ??
     body.current?.closest<HTMLElement>('[role="dialog"]') ??
     null;
+  useImperativeHandle(ref, () => ({ firstFocus }));
   // Opening the log form unmounts the verbs that held focus, and closing it
   // unmounts the form. Each move puts focus where the reader now is; the
   // microtask waits for the verbs the close brings back.
@@ -168,77 +220,67 @@ export function TaskDetailDialog({
     } else queueMicrotask(() => firstFocus()?.focus());
   };
   return (
-    <Modal
-      open
-      onClose={onClose}
-      labelledBy={titleId}
-      intent="drawer"
-      initialFocusTo={firstFocus}
-    >
-      <CallStartProvider start={callLog.start}>
-        <DrawerHead className="task-detail-head">
-          <Heading size="medium" as="h2" id={titleId}>
-            {title ?? <TaskDetailTitle task={task} />}
-          </Heading>
-          {task && (
-            <>
-              <TaskDetailMeta task={task} update={update} canAct={canAct} />
-              {!logging && (
-                <TaskDetailVerbs
+    <CallStartProvider start={callLog.start}>
+      <Head className="task-detail-head">
+        <Heading size="medium" as="h2" id={titleId}>
+          {title ?? <TaskDetailTitle task={task} />}
+        </Heading>
+        {task && (
+          <>
+            <TaskDetailMeta task={task} update={update} canAct={canAct} />
+            {!logging && (
+              <TaskDetailVerbs
+                task={task}
+                canAct={canAct}
+                update={update}
+                own={own}
+                onLog={() => setLogging(true)}
+              />
+            )}
+            {!logging && <TaskWriteFailure taskId={task.id} update={update} />}
+          </>
+        )}
+      </Head>
+      <Body ref={body}>
+        {query.isPending && <PendingBody label={t("tasks.detailLoading")} />}
+        <WriteRefused
+          titleKey="tasks.detailLoadFailed"
+          error={query.error}
+          actions={
+            <Button
+              variant="ghost"
+              pending={query.isFetching}
+              onClick={() => query.refetch()}
+            >
+              {t("common.retry")}
+            </Button>
+          }
+        />
+        {task && (
+          <div className="form-stack task-detail-sections">
+            {logging && (
+              <div ref={formMounted}>
+                <TaskOutcomeForm
                   task={task}
-                  canAct={canAct}
-                  update={update}
-                  own={own}
-                  onLog={() => setLogging(true)}
+                  onLogged={closeLog}
+                  onBack={closeLog}
                 />
-              )}
-              {!logging && (
-                <TaskWriteFailure taskId={task.id} update={update} />
-              )}
-            </>
-          )}
-        </DrawerHead>
-        <DrawerBody ref={body}>
-          {query.isPending && <PendingBody label={t("tasks.detailLoading")} />}
-          <WriteRefused
-            titleKey="tasks.detailLoadFailed"
-            error={query.error}
-            actions={
-              <Button
-                variant="ghost"
-                pending={query.isFetching}
-                onClick={() => query.refetch()}
-              >
-                {t("common.retry")}
-              </Button>
-            }
-          />
-          {task && (
-            <div className="form-stack task-detail-sections">
-              {logging && (
-                <div ref={formMounted}>
-                  <TaskOutcomeForm
-                    task={task}
-                    onLogged={closeLog}
-                    onBack={closeLog}
-                  />
-                </div>
-              )}
-              {callLog.call && (
-                <CallLogInline
-                  key={callLog.call.entityId}
-                  call={callLog.call}
-                  onClose={callLog.close}
-                />
-              )}
-              {why}
-              <TaskDetailContext task={task} openerFor={openerFor} />
-              <TaskDetailFootnote task={task} />
-            </div>
-          )}
-        </DrawerBody>
-      </CallStartProvider>
-    </Modal>
+              </div>
+            )}
+            {callLog.call && (
+              <CallLogInline
+                key={callLog.call.entityId}
+                call={callLog.call}
+                onClose={callLog.close}
+              />
+            )}
+            {why}
+            <TaskDetailContext task={task} openerFor={openerFor} />
+            <TaskDetailFootnote task={task} />
+          </div>
+        )}
+      </Body>
+    </CallStartProvider>
   );
 }
 

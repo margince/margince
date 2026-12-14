@@ -76,7 +76,12 @@ test("Back keeps the selected row and the place in the queue", async ({
   });
   const before = await queue.evaluate((el) => el.scrollTop);
   expect(before).toBeGreaterThan(100);
-  await drawer.locator(".home-q").last().tap();
+  // A click in the page, so the test tool does not scroll the row into view
+  // first and move the place this test is checking.
+  await drawer
+    .locator(".home-q")
+    .last()
+    .evaluate((row) => row.click());
   await drawer.getByRole("button", { name: "Queue" }).tap();
   await expect(queue).toBeVisible();
   await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(

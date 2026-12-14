@@ -46,7 +46,6 @@ export function HomeScreen({
   dials,
   firstName,
   doneForYou,
-  onOpenTask,
   onOpenMeeting,
 }: Readonly<{
   /** The Today and Weekly switch, which stays on Home. */
@@ -54,7 +53,6 @@ export function HomeScreen({
   firstName: string | null;
   /** The "Done for you" block, mounted after the first paint. */
   doneForYou: ReactNode;
-  onOpenTask: (activityId: string) => void;
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const query = useHomeDeals();
@@ -86,7 +84,7 @@ export function HomeScreen({
       <div className="home-cols">
         <div className="home-main">
           <div id={HOME_DEALS_ID} className="home-section">
-            <DealsSection data={data} read={read} onOpenTask={onOpenTask} />
+            <DealsSection data={data} read={read} />
           </div>
           <div id={HOME_LEADS_ID} className="home-section">
             <LeadsSection data={data} read={read} />

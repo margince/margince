@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect, useId, useState } from "react";
-import { useTaskUpdate } from "../../components/taskactions";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
@@ -10,33 +9,39 @@ import { greetingNameOf } from "../../format/greetingname";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { APPROVAL_PARAM } from "../../lib/approvalhref";
-import { useCan, useCanWrite } from "../../lib/capability";
+import { useCan } from "../../lib/capability";
 import { useMe } from "../../lib/session";
 import { TASK_PARAM } from "../../lib/taskreminders";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
-import { type WorklistItem, worklistKey } from "../worklist/worklist.queries";
+import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
+import type { WorklistItem } from "../worklist/worklist.queries";
 import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
 import { DoneForYou } from "./brief.doneforyou";
 import { BriefGlance } from "./brief.glance";
 import { useWeeklyReview } from "./brief.queries";
-import { BriefQueue, loadHomeDrawer, loadWorklistScreen } from "./brief.queue";
+import {
+  BriefQueue,
+  loadHomeDrawer,
+  loadWorklistScreen,
+  openQueue,
+} from "./brief.queue";
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
 import { HomeScreen } from "./home";
 import { useLinkedFocus } from "./home.focuslink";
+import { rowKey } from "./home.otherdue";
 import "./brief.css";
 
 export function BriefScreen() {
   const me = useMe();
   // The row Home or the queue drawer opened, shown above whichever opened it.
   const [item, setItem] = useState<WorklistItem | null>(null);
-  // Finishing a task also changes the advice on its deal and contact.
-  const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   const [params, setParams] = useUrlParams();
   // A row the morning mail linked opens as a click on it would.
-  useLinkedFocus(setItem);
+  useLinkedFocus((row) =>
+    row.source === "task" ? openQueue(rowKey(row)) : setItem(row),
+  );
   const address = shownAddress(addressFrom(params), me.data?.team_week);
   const review = useWeeklyReview(address.week, address.view === "weekly");
   const firstName = greetingNameOf(me.data?.user);
@@ -53,7 +58,7 @@ export function BriefScreen() {
       <LinkedApprovalDrawer />
       <div className="brief-frame arrive-stack">
         {morning ? (
-          <HomeMorning dials={dials} firstName={firstName} update={update} />
+          <HomeMorning dials={dials} firstName={firstName} />
         ) : (
           <>
             <BriefGlance
@@ -69,13 +74,7 @@ export function BriefScreen() {
         )}
       </div>
       <BriefQueue onOpenItem={setItem} />
-      {item && (
-        <FocusDetails
-          item={item}
-          update={update}
-          onClose={() => setItem(null)}
-        />
-      )}
+      {item && <FocusDetails item={item} onClose={() => setItem(null)} />}
     </div>
   );
 }
@@ -92,19 +91,21 @@ function DoneBlock() {
 function HomeMorning({
   dials,
   firstName,
-  update,
 }: Readonly<{
   dials: ReactNode;
   firstName: string | null;
-  update: ReturnType<typeof useTaskUpdate>;
 }>) {
-  const [taskId, setTaskId] = useState<string | null>(null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [params] = useUrlParams();
-  const canUpdateTask = useCanWrite("activity", "update");
-  // A task named by the address, as a reminder notification opens it.
+  // A task named by the address, as a reminder notification opens it, opens in
+  // the drawer. The dial is dropped first, so Back returns to Home as it was.
   const linkedTask = params.get(TASK_PARAM);
-  const openTask = taskId ?? linkedTask;
+  const { replaceDial } = useAddressWriters();
+  useEffect(() => {
+    if (!linkedTask) return;
+    replaceDial(TASK_PARAM, undefined);
+    openQueue(`task:${linkedTask}`);
+  }, [linkedTask, replaceDial]);
   useEffect(() => {
     warmWhenIdle([
       loadDetails,
@@ -120,20 +121,8 @@ function HomeMorning({
         dials={dials}
         firstName={firstName}
         doneForYou={<DoneBlock />}
-        onOpenTask={setTaskId}
         onOpenMeeting={setMeetingId}
       />
-      {openTask && (
-        <TaskDetailModal
-          activityId={openTask}
-          readOnly={!canUpdateTask}
-          update={update}
-          onClose={() => {
-            setTaskId(null);
-            if (linkedTask) replaceDial(TASK_PARAM, undefined);
-          }}
-        />
-      )}
       {meetingId && (
         <ActivityDetailModal
           activityId={meetingId}
@@ -144,15 +133,13 @@ function HomeMorning({
   );
 }
 
-// The row in hand, opened. A task opens its own read, a meeting outcome the
-// meeting reader, and any other row what it asks beside its contact.
+// The row in hand, opened. A meeting outcome opens the meeting reader, and any
+// other row what it asks beside its contact. A task opens in the drawer.
 function FocusDetails({
   item,
-  update,
   onClose,
 }: Readonly<{
   item: WorklistItem;
-  update: ReturnType<typeof useTaskUpdate>;
   onClose: () => void;
 }>) {
   const t = useT();
@@ -161,18 +148,6 @@ function FocusDetails({
   const titleId = useId();
   if (item.source === "meeting_outcome") {
     return <MeetingDetailModal item={item} onClose={onClose} />;
-  }
-  if (item.source === "task") {
-    return (
-      <TaskDetailModal
-        activityId={item.id}
-        item={item}
-        title={taskName(item, viewer, t, locale)}
-        readOnly={!item.actions.includes("complete")}
-        update={update}
-        onClose={onClose}
-      />
-    );
   }
   return (
     <Modal open onClose={onClose} labelledBy={titleId} intent="drawer" fit>
@@ -193,12 +168,6 @@ function FocusDetails({
 const loadDetails = () => import("../worklist/taskdetailmodal");
 const loadPane = () => import("../worklist/worklist.pane");
 const loadApproval = () => import("../automations/approvaldrawer");
-
-const TaskDetailModal = lazy(
-  async () => ({ default: (await loadDetails()).TaskDetailModal }),
-  "complete",
-  Quiet,
-);
 
 const MeetingDetailModal = lazy(
   async () => ({ default: (await loadDetails()).MeetingDetailModal }),

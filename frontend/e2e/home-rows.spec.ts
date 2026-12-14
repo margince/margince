@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { callDeals, mockCallHome } from "./homeoutcomes";
+import { callDeals, mockCallHome, type TaskFixture } from "./homeoutcomes";
 import { homeWalkDeals } from "./mockapi/home";
 
 /**
@@ -72,4 +72,94 @@ test("a waiting row shows its read-only detail in the drawer, with no action", a
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(title).toBeFocused();
+});
+
+const tasks: readonly TaskFixture[] = [
+  { id: "task-row-1", title: "Send the signing copy" },
+  { id: "task-deal-1", title: "Prepare the Kessler discount", onDeal: true },
+];
+
+test.describe("a task", () => {
+  const withTask = {
+    ...callDeals[1],
+    action: {
+      kind: "open_task" as const,
+      label: { verb: "Open task" },
+      task_id: "task-deal-1",
+    },
+  };
+
+  test.beforeEach(async ({ page }) => {
+    await mockCallHome(page, { deals: [callDeals[0], withTask], tasks });
+  });
+
+  const taskView = (page: import("@playwright/test").Page, title: string) =>
+    page
+      .getByRole("dialog")
+      .locator(".home-task")
+      .getByRole("heading", { level: 2, name: title });
+
+  test("a task row opens the drawer on the task, with no second dialog, and Esc returns focus", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.locator(".home-row").first().waitFor();
+    const title = page.locator(".home-row-title", {
+      hasText: "Send the signing copy",
+    });
+    await title.click();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(taskView(page, "Send the signing copy")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(title).toBeFocused();
+  });
+
+  test("a deal row whose action is open task opens the drawer on that task", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.locator(".home-row").first().waitFor();
+    const button = page.getByRole("button", { name: /^Open task/ });
+    await button.click();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(taskView(page, "Prepare the Kessler discount")).toBeVisible();
+    await expect(
+      page.getByRole("dialog").locator(".home-q[aria-current='true']"),
+    ).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+  });
+
+  test("the task link in the address, as a reminder opens it, shows the task in the drawer", async ({
+    page,
+  }) => {
+    await page.goto("/#/home?task=task-deal-1");
+    await expect(taskView(page, "Prepare the Kessler discount")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    expect(page.url()).not.toContain("task=");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("Done puts the task away and Undo puts it back", async ({ page }) => {
+    const fake = await mockCallHome(page, {
+      deals: [callDeals[0]],
+      tasks: [tasks[0]],
+    });
+    await page.goto("/");
+    await page.locator(".home-row").first().waitFor();
+    await page
+      .locator(".home-row-title", { hasText: "Send the signing copy" })
+      .click();
+    const view = page.getByRole("dialog").locator(".home-task");
+    await view.getByRole("button", { name: /^Done/ }).click();
+    await expect.poll(() => fake.taskWrites).toEqual([true]);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect.poll(() => fake.taskWrites).toEqual([true, false]);
+    await page.keyboard.press("Escape");
+    await expect(
+      page.locator(".home-row-title", { hasText: "Send the signing copy" }),
+    ).toBeVisible();
+  });
 });

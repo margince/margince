@@ -225,15 +225,28 @@ it("keeps the same buyer in the panel when Home is read again and the order chan
   expect(heading()).toContain("Deal b");
 });
 
-it("sends nothing and finishes nothing when Enter is pressed on the panel's controls", async () => {
-  const calls = answer(homeDeals([], [task("t1", "Send the contract")]));
+it("sends nothing and finishes nothing when Enter is pressed in a task's view", async () => {
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([], [task("t1", "Send the contract")])),
+    "GET /activities/t1": () =>
+      jsonResponse({
+        id: "t1",
+        kind: "task",
+        subject: "Send the contract",
+        occurred_at: "2026-09-13T08:00:00Z",
+        is_done: false,
+        version: 1,
+        links: [],
+      }),
+  });
   render(<BriefScreen />);
   const { user } = await openDrawer(1);
   const open = await waitFor(() => {
     const main = screen
       .getByRole("dialog")
-      .querySelector<HTMLElement>(".home-main");
-    if (!main) throw new Error("the panel has no main action");
+      .querySelector<HTMLElement>(".home-task h2");
+    if (!main) throw new Error("the panel has no task view");
     return main;
   });
   open.focus();
@@ -424,13 +437,12 @@ it("offers the row's own verbs in the panel and puts a row down through the shar
   const { user, queue } = await openDrawer(2);
   const panel = () => document.querySelector(".home-focus") as HTMLElement;
   expect(
-    within(panel()).getByRole("button", { name: /Snooze: Send the quote/ }),
-  ).toBeTruthy();
-  expect(
-    within(panel()).getByRole("button", { name: /Dismiss: Send the quote/ }),
+    await within(panel()).findByRole("button", {
+      name: /Dismiss: Send the quote/,
+    }),
   ).toBeTruthy();
   await user.click(
-    within(panel()).getByRole("button", { name: /Snooze: Send the quote/ }),
+    within(panel()).getByRole("button", { name: /Dismiss: Send the quote/ }),
   );
   await waitFor(() =>
     expect(

@@ -65,7 +65,6 @@ function WholeScreen() {
       dials={null}
       firstName="Sam"
       doneForYou={null}
-      onOpenTask={() => {}}
       onOpenMeeting={() => {}}
     />
   );
