@@ -6853,6 +6853,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zuerst den Gesamtumsatz und die Währung eintragen.",
   "deals.amount": "Unser Umsatz über die gesamte Vertragslaufzeit",
   "deals.lastSignal": "Letztes Signal",
+  "deals.amountBase": "Etwa {amount}",
+  "deals.amountBaseRate": "Umgerechnet zum Kurs vom {day}",
   "deals.lastSignalNone": "noch kein Signal",
   "deals.lastMailNone": "noch keine E-Mail",
   "deals.stage": "Phase",

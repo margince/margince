@@ -34019,6 +34019,11 @@ components:
           readOnly: true
           description: >-
             When something last happened with this contact: the newest `occurred_at` at or before now of an activity linked to it, so a booked meeting counts once it starts. A task never counts, whoever filed it, and neither does a canceled or no-show meeting. It is maintained on the activity write as `deal.last_activity_at` is (a read accelerator that a rebuild must reproduce). NULL until the first linked activity. Sortable.
+        open_task_count: {type: integer, readOnly: true, description: 'Open tasks linked to this contact that the caller may open. Filled on `listContacts` only, as the next-task fields below are; absent for a caller with no `activity:read`.'}
+        next_task_subject: {type: string, readOnly: true, description: 'Subject of the earliest open task linked to this contact that the caller may open, read as the same field on a lead row is. Never names a task the caller cannot open.'}
+        next_task_due_at: {type: string, format: date-time, readOnly: true, description: 'Due time of that task, absent when it has none; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.'}
+        next_task_due_has_time: {type: boolean, readOnly: true, description: 'True when next_task_due_at names a time of day; false when the next task is due on a date with no time.'}
+        next_task_due_intent: {allOf: [{$ref: '#/components/schemas/IntentTime'}], readOnly: true, description: 'The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.'}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
         archived_at: {type: [string, 'null'], format: date-time}
@@ -34542,6 +34547,17 @@ components:
           minimum: 0
           description: >-
             How many open, live deals belong to this account, counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums. The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read`. Present on `listCompanies` and `getCompany`; write responses omit it.
+        open_pipeline_minor_base:
+          type: integer
+          format: int64
+          readOnly: true
+          description: >-
+            What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Absent, with `open_pipeline_partial` true, when open deals exist and none could be priced or the sum does not fit: the total cannot be stated. Absent together with `open_pipeline_partial` when the caller may not read it: no `deal:read` or `computed_field:read`, or a masked deal amount or currency. Sent on `listCompanies` only.
+        open_pipeline_partial:
+          type: boolean
+          readOnly: true
+          description: >-
+            True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Absent when the caller may not read the pipeline, as described on `open_pipeline_minor_base`.
         source: {type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it.'}
         source_system: {type: [string, 'null'], readOnly: true, description: 'The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.'}
         captured_by: {type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.'}
@@ -40851,6 +40867,19 @@ components:
             The fields of this deal that a model wrote and nobody has edited since, such as `description` or `amount_minor`. `currency` is named when the amount's words named no currency and the base currency was assumed. A client marks each as written by Margince. Any edit of a field removes it from the list. A field withheld from the reader (`masked_fields`) is never named. Filled only by `GET /deals/{id}`; every other read leaves it absent. Absent or empty means none.
         fx_rate_to_base: {type: [string, 'null'], description: 'Native→base, frozen at close (null while open). Decimal-as-string to avoid float rounding of the 10-dp rate.'}
         fx_rate_date: {type: [string, 'null'], format: date}
+        amount_base_minor:
+          type: integer
+          format: int64
+          readOnly: true
+          description: >-
+            `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Absent when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+        amount_base_currency: {type: string, readOnly: true, pattern: '^[A-Z]{3}$', description: 'The installation''s base currency, present exactly when `amount_base_minor` is.'}
+        amount_base_rate_date:
+          type: string
+          format: date
+          readOnly: true
+          description: >-
+            The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate on or before today. Absent for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is absent.
         pipeline_id: {type: [string, 'null'], format: uuid, description: 'The deal''s pipeline. A zero/placeholder UUID here is forbidden (dangling FK).'}
         stage_id: {type: [string, 'null'], format: uuid, description: 'The deal''s current stage; must belong to pipeline_id.'}
         company_id: {type: [string, 'null'], format: uuid, description: 'Primary company; never a raw lead. Null when the caller may not read that company, in which case `masked_fields` names it.'}

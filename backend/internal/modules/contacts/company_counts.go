@@ -39,7 +39,8 @@ import (
 // row's visibility gate (STATE-4): a role without computed_field:read is
 // shown no count of a pipeline it may not see. Absent means withheld; every
 // visible account carries a number, zero included, so a reader can tell
-// "none" from "not yours to know".
+// "none" from "not yours to know". The pipeline sum follows the same gate, and
+// a reader whose deal amount or currency is masked gets no sum.
 func attachCompanyCounts(ctx context.Context, tx pgx.Tx, companies []crmcontracts.Company, asOf time.Time) error {
 	if len(companies) == 0 {
 		return nil
@@ -47,12 +48,20 @@ func attachCompanyCounts(ctx context.Context, tx pgx.Tx, companies []crmcontract
 	idx := make(map[openapi_types.UUID]*crmcontracts.Company, len(companies))
 	companyIDs := make([]ids.UUID, len(companies))
 	dealsVisible := pipelineCountsVisible(ctx)
+	withheld, err := withholdsDealDetail(ctx)
+	if err != nil {
+		return err
+	}
 	for i := range companies {
 		idx[companies[i].Id] = &companies[i]
 		companyIDs[i] = ids.UUID(companies[i].Id)
 		if dealsVisible {
 			zero := 0
 			companies[i].OpenDealCount = &zero
+			if !withheld {
+				none, complete := int64(0), false
+				companies[i].OpenPipelineMinorBase, companies[i].OpenPipelinePartial = &none, &complete
+			}
 		}
 	}
 	if err := fillContactCounts(ctx, tx, idx, companyIDs); err != nil {
@@ -61,7 +70,7 @@ func attachCompanyCounts(ctx context.Context, tx pgx.Tx, companies []crmcontract
 	if !dealsVisible {
 		return nil
 	}
-	return fillOpenDealCounts(ctx, tx, idx, companyIDs, asOf)
+	return fillOpenDealCounts(ctx, tx, idx, companyIDs, asOf, withheld)
 }
 
 // contactCountVisible decides whether contact_count and its sort show. The
@@ -192,13 +201,43 @@ func HiddenCompanyContactsTx(ctx context.Context, tx pgx.Tx, companyID ids.Compa
 // for the page — the ONE spelling of "open deal" this module reads, so the
 // list's count and the company page's open-pipeline tile derive from the
 // same rows and cannot disagree.
+//
+// The same statement carries the sum.
 // Held by: TestEveryOpenDealCountComesFromTheRollup (backend/internal/modules/contacts/opendealcount_test.go)
-func fillOpenDealCounts(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*crmcontracts.Company, companyIDs []ids.UUID, asOf time.Time) error {
-	return fillCount(ctx, tx, idx,
-		`SELECT company_id, open_deal_count
+func fillOpenDealCounts(ctx context.Context, tx pgx.Tx, idx map[openapi_types.UUID]*crmcontracts.Company, companyIDs []ids.UUID, asOf time.Time, withheld bool) error {
+	rows, err := tx.Query(ctx,
+		`SELECT company_id, open_deal_count, open_pipeline_minor_base, priced_deal_count
 		 FROM company_open_pipeline_rollup(`+occurredday.TodaySQL("$2::timestamptz")+`)
-		 WHERE company_id = ANY($1)`, []any{companyIDs, asOf},
-		func(o *crmcontracts.Company, n int) { o.OpenDealCount = &n })
+		 WHERE company_id = ANY($1)`, companyIDs, asOf)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var companyID ids.UUID
+		var roll openPipeline
+		if err := rows.Scan(&companyID, &roll.dealCount, &roll.minorBase, &roll.pricedCount); err != nil {
+			return err
+		}
+		company, ok := idx[openapi_types.UUID(companyID)]
+		if !ok {
+			continue
+		}
+		count := roll.dealCount
+		company.OpenDealCount = &count
+		if !withheld {
+			company.OpenPipelineMinorBase, company.OpenPipelinePartial = listPipelineValue(roll)
+		}
+	}
+	return rows.Err()
+}
+
+// listPipelineValue is a list row's open pipeline and whether it is short.
+// No open deal is a real zero. A total with deals left out, or too big for a
+// bigint, is partial.
+func listPipelineValue(roll openPipeline) (*int64, *bool) {
+	partial := roll.pricedCount < roll.dealCount || (roll.minorBase == nil && roll.dealCount > 0)
+	return roll.minorBase, &partial
 }
 
 // fillCount runs one (company_id, count) query and hands each row's
