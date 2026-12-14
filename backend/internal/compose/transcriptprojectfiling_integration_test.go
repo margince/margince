@@ -67,7 +67,7 @@ func (e *transcriptEnv) fileUnderDealAndProject(t *testing.T) projectMeeting {
 	return projectMeeting{deal: deal, project: project}
 }
 
-func (e *transcriptEnv) readAsRep2(t *testing.T, brain completer, store transcriptReadStore) activities.TranscriptRead {
+func (e *transcriptEnv) readAsRep2(t *testing.T, brain completer) activities.TranscriptRead {
 	t.Helper()
 	started, _, err := e.Activities.StartTranscriptReadQueued(e.ctx, e.activity, "human:"+e.Rep2.String(), nil)
 	if err != nil {
@@ -79,10 +79,7 @@ func (e *transcriptEnv) readAsRep2(t *testing.T, brain completer, store transcri
 		t.Fatalf("binding the reader for Rep2: live=%t err=%v", live, err)
 	}
 	proposer := NewTranscriptProposer(e.Pool, brain, e.svc, func() time.Time { return clocktest.Now(t) }, slog.New(slog.DiscardHandler))
-	if store == nil {
-		store = e.Activities
-	}
-	err = proposer.Read(worker, store, started.ID, e.activity)
+	err = proposer.Read(worker, e.Activities, started.ID, e.activity)
 	if err != nil {
 		t.Logf("the reading returned %v", err)
 	}
@@ -108,7 +105,7 @@ func TestAMeetingFiledUnderAProjectIsReadAndItsTaskLeavesTheProjectToAMember(t *
 	e := setupTranscript(t)
 	filed := e.fileUnderDealAndProject(t)
 
-	read := e.readAsRep2(t, cannedBrain{reply: attributedReply(t, "Priya Raman", "seat:"+e.Rep2.String(), 0.9)}, nil)
+	read := e.readAsRep2(t, cannedBrain{reply: attributedReply(t, "Priya Raman", "seat:"+e.Rep2.String(), 0.9)})
 
 	if read.Status != activities.TranscriptReadDone {
 		t.Fatalf("the reading is %s (%v), want done", read.Status, read.Outcome)
@@ -124,7 +121,7 @@ func TestAMeetingFiledUnderAProjectIsReadAndItsTaskLeavesTheProjectToAMember(t *
 		t.Errorf("the rep is told %v, want it to say the project is theirs to add", read.StatusDetail)
 	}
 
-	again := e.readAsRep2(t, cannedBrain{reply: attributedReply(t, "Priya Raman", "seat:"+e.Rep2.String(), 0.9)}, nil)
+	again := e.readAsRep2(t, cannedBrain{reply: attributedReply(t, "Priya Raman", "seat:"+e.Rep2.String(), 0.9)})
 	if again.Status != activities.TranscriptReadDone {
 		t.Fatalf("the second reading is %s, want done", again.Status)
 	}
@@ -153,7 +150,7 @@ func TestAReadingAfterAMemberFiledTheTaskUnderTheProjectKeepsItAndStaysQuiet(t *
 		t.Fatalf("a member filing the task under the project: %v", err)
 	}
 
-	again := e.readAsRep2(t, brain, nil)
+	again := e.readAsRep2(t, brain)
 
 	if again.Status != activities.TranscriptReadDone {
 		t.Fatalf("the second reading is %s (%+v), want done", again.Status, again.Outcome)
@@ -174,7 +171,7 @@ func TestAcceptingAProposalFromAProjectMeetingFilesItUnderTheProject(t *testing.
 	e := setupTranscript(t)
 	filed := e.fileUnderDealAndProject(t)
 
-	read := e.readAsRep2(t, cannedBrain{reply: attributedReply(t, "Priya Raman", "seat:"+e.Rep2.String(), 0.6)}, nil)
+	read := e.readAsRep2(t, cannedBrain{reply: attributedReply(t, "Priya Raman", "seat:"+e.Rep2.String(), 0.6)})
 	if read.Status != activities.TranscriptReadDone || len(read.ProposalIDs) != 1 {
 		t.Fatalf("the reading is %s with %d proposals, want done with one", read.Status, len(read.ProposalIDs))
 	}
