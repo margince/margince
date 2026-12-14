@@ -7859,15 +7859,14 @@ export interface paths {
         put?: never;
         /**
          * Send a (possibly edited) email draft: runs directly, consent-gated.
-         * @description The `send_email` MCP verb. It RUNS DIRECTLY (ADR-0055): a passport carries the
-         *     granting human's own seat, grants and row scope, so a send it can make is one its
-         *     holder could make unaided in the app, and asking that same contact to confirm again
-         *     made the agent surface weaker than the contact behind it rather than safer. An
-         *     installation that wants sends confirmed sets a tier floor on `send_email`, which
-         *     stages the call for a human exactly as it always did.
-         *
-         *     A reply on a project conversation waits for a member, whose approval files it under that
-         *     project. A moved conversation refuses it, and so does `scheduled_at`.
+         * @description The `send_email` MCP verb. It runs directly (ADR-0055), except a reply on a conversation
+         *     filed under a project the caller can see: that reply waits for a member, whose approval
+         *     files it under that project. Such a reply is refused when the conversation changed after
+         *     the approval, and when it sets `scheduled_at`. A passport carries the granting human's own
+         *     seat, grants and row scope, so a send it can make is one its holder could make unaided in
+         *     the app, and asking that same contact to confirm again made the agent surface weaker than
+         *     the contact behind it rather than safer. An installation that wants sends confirmed sets a
+         *     tier floor on `send_email`, which stages the call for a human exactly as it always did.
          *
          *     Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4): the send is
          *     suppressed (409, `code: consent_not_granted`) unless an active, proven `granted`
@@ -8178,13 +8177,13 @@ export interface paths {
         put?: never;
         /**
          * Reply on a captured messaging-channel conversation: runs directly, consent-gated.
-         * @description The `send_message` MCP verb: the channel twin of `send_email`. It RUNS DIRECTLY
-         *     (ADR-0055), on the passport holder's own seat, grants and row scope: a reply it can
-         *     send is one that contact could send unaided in the app. An installation that wants
-         *     replies confirmed sets a tier floor on `send_message`.
-         *
-         *     A reply on a project conversation waits for a member, whose approval files it under that
-         *     project. A moved conversation refuses it.
+         * @description The `send_message` MCP verb: the channel twin of `send_email`. It runs directly
+         *     (ADR-0055), except a reply on a conversation filed under a project the caller can see:
+         *     that reply waits for a member, whose approval files it under that project, and it is
+         *     refused when the conversation changed after the approval. It runs on the passport
+         *     holder's own seat, grants and row scope: a reply it can send is one that contact could
+         *     send unaided in the app. An installation that wants replies confirmed sets a tier floor
+         *     on `send_message`.
          *
          *     The `{id}` activity is the conversation being answered, and its `channel_provider` names
          *     the transport the reply transmits through, NOT its `kind`, which since ADR-0107 says
