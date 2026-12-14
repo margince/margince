@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/workweek"
 )
 
 // State is the one of five a deal is in.
@@ -393,10 +394,6 @@ func reviewRequest(f facts, openRequests int) *crmcontracts.Activity {
 // that falls inside the seller's working hours.
 func nextWorkingMoment(now time.Time, hours sellerHours) time.Time {
 	loc := cmp.Or(hours.Loc, time.UTC)
-	days := hours.Days
-	if len(days) == 0 {
-		days = []int{1, 2, 3, 4, 5}
-	}
 	end := cmp.Or(hours.EndMinute, 17*60)
 	start := hours.StartMinute
 	at := now.In(loc).Truncate(suggestionStep)
@@ -405,14 +402,11 @@ func nextWorkingMoment(now time.Time, hours sellerHours) time.Time {
 	}
 	for range 14 {
 		minute := at.Hour()*60 + at.Minute()
-		weekday := int(at.Weekday())
-		if weekday == 0 {
-			weekday = 7
-		}
+		works := workweek.Works(hours.Days, at)
 		switch {
-		case slices.Contains(days, weekday) && minute >= start && minute < end:
+		case works && minute >= start && minute < end:
 			return at
-		case slices.Contains(days, weekday) && minute < start:
+		case works && minute < start:
 			return time.Date(at.Year(), at.Month(), at.Day(), 0, start, 0, 0, loc)
 		}
 		at = time.Date(at.Year(), at.Month(), at.Day()+1, 0, start, 0, 0, loc)

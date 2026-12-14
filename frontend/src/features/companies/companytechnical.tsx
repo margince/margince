@@ -101,21 +101,26 @@ export function TechnicalProfilePanel({
     },
   });
 
+  const settledEmpty =
+    facts.isSuccess &&
+    !lanes.isPending &&
+    !lanes.isError &&
+    !facts.data.some(isTechnicalFact) &&
+    noticeLanes(lanes.data?.lanes ?? []).length === 0;
+  if (settledEmpty) {
+    return null;
+  }
+
   return (
     <Panel title={t("co.tech.title")}>
-      {/* Which public records these values were read from is the answer to
-          "how do you know?", so it is a sentence rather than a truncated
-          line: it leads the panel in a block of its own, and the panel's own
-          seam divides it from the facts it qualifies. */}
-      <PanelBody>
-        <p className="t-sub">{t("co.tech.sub")}</p>
-      </PanelBody>
       <PanelBody>
         <QueryGate query={facts} pendingLabel={t("co.tech.title")}>
           {(rows) => (
             <TechnicalSections
               facts={rows.filter(isTechnicalFact)}
               lanes={lanes.data?.lanes ?? []}
+              lanesFailed={lanes.isError}
+              lanesPending={lanes.isPending}
             />
           )}
         </QueryGate>
@@ -124,26 +129,52 @@ export function TechnicalProfilePanel({
   );
 }
 
-/** TechnicalSections draws the four groups, and says plainly when there is
- * nothing rather than rendering four empty headings. */
+/** TechnicalSections draws the four groups. With no fact it says why, not
+ * four empty headings. The lookup is not set up, a source did not answer,
+ * or the lanes could not be read. */
 function TechnicalSections({
   facts,
   lanes,
+  lanesFailed,
+  lanesPending,
 }: Readonly<{
   facts: readonly CompanyFact[];
   lanes: readonly TechnicalEnrichLane[];
+  lanesFailed: boolean;
+  lanesPending: boolean;
 }>): ReactNode {
   const t = useT();
   if (facts.length === 0) {
+    const notices = noticeLanes(lanes);
+    if (lanesPending) {
+      return (
+        <SurfaceState
+          state="loading"
+          emptyLabel={t("co.tech.notSetUp")}
+          loadingLabel={t("co.tech.title")}
+        >
+          {null}
+        </SurfaceState>
+      );
+    }
+    if (lanesFailed) {
+      return (
+        <SurfaceState
+          state="unavailable"
+          emptyLabel={t("co.tech.notSetUp")}
+          loadingLabel={t("co.tech.title")}
+        >
+          {null}
+        </SurfaceState>
+      );
+    }
+    if (notices.some((lane) => lane.outcome !== "not_configured")) {
+      return <LaneNotices lanes={lanes} />;
+    }
     return (
       <SurfaceState
         state="empty"
-        emptyLabel={t(
-          // "Filled in automatically" would promise a lookup nobody set up.
-          lanes.some((lane) => lane.outcome === "not_configured")
-            ? "co.tech.notSetUp"
-            : "co.tech.empty",
-        )}
+        emptyLabel={t("co.tech.notSetUp")}
         loadingLabel={t("co.tech.title")}
       >
         {null}
@@ -210,6 +241,18 @@ function technicalFieldLabel(field: string): MessageKey {
   }
 }
 
+/** noticeLanes keeps the lanes that gave no answer and so have a note. */
+function noticeLanes(
+  lanes: readonly TechnicalEnrichLane[],
+): readonly TechnicalEnrichLane[] {
+  return lanes.filter(
+    (lane) =>
+      lane.outcome === "failed" ||
+      lane.outcome === "refused" ||
+      lane.outcome === "not_configured",
+  );
+}
+
 /**
  * LaneNotices says which sources did not answer.
  *
@@ -222,12 +265,7 @@ function LaneNotices({
   lanes,
 }: Readonly<{ lanes: readonly TechnicalEnrichLane[] }>): ReactNode {
   const t = useT();
-  const notices = lanes.filter(
-    (lane) =>
-      lane.outcome === "failed" ||
-      lane.outcome === "refused" ||
-      lane.outcome === "not_configured",
-  );
+  const notices = noticeLanes(lanes);
   if (notices.length === 0) {
     return null;
   }

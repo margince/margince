@@ -214,8 +214,7 @@ A route you have already asked about is marked **Already asked**, and one that w
 
 The introduction request has three parts, and the form says who reads which:
 
-- **Reason for request** (required): "Your colleague reads this, not the
-  contact. State why the introduction is worth making."
+- **Reason for request** (required): "Your colleague sees this. The contact does not."
 - **Value for the contact**: "Why the contact would want this introduction."
 - **Forwardable note**: "The only part the contact reads. Write it so it can be
   pasted as is."
@@ -357,7 +356,7 @@ The dossier, the scan and the growth fit are yours alone, because each is made f
 If your Margince has no website reader, the panel says "Website research is not configured on this server." The button stays in view, so if you press it and get that sentence, the cause is your Margince, not the company's website.
 
 ### What does the Technology card on a company show?
-The **Technology** card shows "What this company publicly runs, read from its DNS records, certificates and homepage."
+The **Technology** card shows what this company publicly runs, read from its DNS records, certificates and home page.
 1. Open the company and choose the **Profile** tab.
 2. Find **Technology** under the website research card.
 3. Read its parts: **Mail**, **Website technology**, **Services** and **Hosting**.
@@ -367,7 +366,7 @@ Also called: tech stack, technographics, what software a company uses, mail prov
 
 ## What a company publicly runs
 
-The **Technology** card fills in on its own after the company's website is read. Until then it says "No technical data yet. Filled in and refreshed automatically when the company's website is read."
+The **Technology** card fills in on its own after the company's website is read. Until then the card does not appear.
 
 | Part | What it says | Read from |
 |---|---|---|

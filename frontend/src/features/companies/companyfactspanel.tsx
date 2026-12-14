@@ -25,7 +25,6 @@ import { invalidateCompany } from "../../lib/recordwritekeys";
 import { FactRow } from "./companyfactrow";
 import { isTechnicalFact } from "./companytechnical";
 import "./company360.css";
-import { SurfaceState } from "../../design-system/surfacestate";
 
 type CompanyFact = components["schemas"]["CompanyFact"];
 type FactCategory = CompanyFact["category"];
@@ -147,28 +146,16 @@ export function CompanyFactsPanel({
         </PanelBody>
       )}
       <QueryStates query={factsQuery} pendingLabel={t("co.facts.title")}>
-        {facts.length === 0 ? (
-          <PanelBody>
-            <SurfaceState
-              state="empty"
-              emptyLabel={t("co.facts.empty")}
-              loadingLabel={t("co.facts.title")}
-            >
-              {null}
-            </SurfaceState>
-          </PanelBody>
-        ) : (
-          listFacts(facts, t, locale).map((group) => (
-            <FactCategoryBlock
-              key={group.category}
-              companyId={companyId}
-              anchor={anchor}
-              group={group}
-              canEdit={canEdit}
-              onOpenHistory={onOpenHistory}
-            />
-          ))
-        )}
+        {listFacts(facts, t, locale).map((group) => (
+          <FactCategoryBlock
+            key={group.category}
+            companyId={companyId}
+            anchor={anchor}
+            group={group}
+            canEdit={canEdit}
+            onOpenHistory={onOpenHistory}
+          />
+        ))}
       </QueryStates>
     </Panel>
   );

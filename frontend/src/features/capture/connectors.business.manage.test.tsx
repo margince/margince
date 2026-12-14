@@ -271,7 +271,9 @@ it("offers no conversation handling for a number without a reader team", async (
 it("retries a number's failed events from its menu", async () => {
   const writes = mount("whatsapp", {
     retryCount: 2,
-    accounts: [{ ...liveNumber, lastErrorClass: "retained_events" }],
+    accounts: [
+      { ...liveNumber, lastErrorClass: "retained_events", failedEvents: true },
+    ],
   });
   const user = userEvent.setup({ delay: null });
   await user.click(

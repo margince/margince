@@ -27,6 +27,7 @@ import {
   type ToolCall,
   type Warning,
 } from "../types";
+import { say, sayCount } from "../words";
 import "../view.css";
 
 declareActions(actions["approval-queue"]);
@@ -42,7 +43,9 @@ function draw(
 ): void {
   root.replaceChildren();
   if (call.refusal !== null) {
-    root.appendChild(refusalPanel("Could not read the queue", call.refusal));
+    root.appendChild(
+      refusalPanel(say("mcpApps.queue.loadFailed"), call.refusal),
+    );
     return;
   }
   const page = asRecord(data);
@@ -53,20 +56,18 @@ function draw(
   const open = proposals.filter((p) => isOpen(p, now));
   const outcomes = outcomesOf(root);
   const waiting = open.filter((p) => outcomes.get(p.id)?.kind !== "decided");
-  const card = panel("Waiting for your decision", {
+  const card = panel(say("mcpApps.queue.title"), {
     level: "h1",
     action: badge(
       String(waiting.length),
       waiting.length > 0 ? "accent" : "success",
     ),
   });
-  const body = panelBody();
   if (proposals.length === 0) {
-    body.appendChild(el("p", "intro", "Nothing is waiting for a decision."));
-    card.appendChild(body);
     root.appendChild(card);
     return;
   }
+  const body = panelBody();
   body.appendChild(lead(open, waiting, now));
   const again = () => render(root, data, warnings, call);
   // A bundle_id answer reaches every waiting member. So it is offered only
@@ -121,24 +122,29 @@ function lead(open: Proposal[], waiting: Proposal[], now: number): HTMLElement {
     return !Number.isNaN(at) && decisionUrgency(at - now) !== "calm";
   }).length;
   const byAssistant = waiting.filter((p) => p.byAssistant).length;
+  const assistant = sayCount("mcpApps.queue.byAssistant", byAssistant);
   const sentence =
     waiting.length === 0
-      ? "Everything on this page is answered."
+      ? undefined
       : soon > 0
-        ? `${soon} ${soon === 1 ? "runs" : "run"} out within 6 hours. ${byAssistant} proposed by an assistant.`
-        : `${byAssistant} proposed by an assistant. Nothing runs out within 6 hours.`;
+        ? `${sayCount("mcpApps.queue.runsOut", soon)} ${assistant}`
+        : `${assistant} ${say("mcpApps.queue.nothingRunsOut")}`;
   return hero({
     figure: String(waiting.length),
-    caption: waiting.length === 1 ? "decision waiting" : "decisions waiting",
-    sentence,
+    caption: sayCount("mcpApps.queue.caption", waiting.length),
+    ...(sentence === undefined ? {} : { sentence }),
     picture: segments([
       {
-        label: "Answered here",
+        label: say("mcpApps.queue.answeredHere"),
         value: open.length - waiting.length,
         tone: "success",
       },
-      { label: "Running out soon", value: soon, tone: "warning" },
-      { label: "Waiting", value: waiting.length - soon, tone: "neutral" },
+      { label: say("mcpApps.queue.runningOut"), value: soon, tone: "warning" },
+      {
+        label: say("mcpApps.queue.waiting"),
+        value: waiting.length - soon,
+        tone: "neutral",
+      },
     ]),
   });
 }
@@ -174,11 +180,16 @@ function bundleLine(
   const busy = members.some((p) => outcomes.get(p.id)?.kind === "busy");
   const settled = members.every((p) => outcomes.get(p.id)?.kind === "decided");
   line.appendChild(
-    el("p", "meta", `${members.length} changes were proposed together.`),
+    el("p", "meta", sayCount("mcpApps.queue.together", members.length)),
   );
   if (!settled) {
     line.appendChild(
-      button(`Approve all ${members.length}`, "ghost", approveAll, busy),
+      button(
+        sayCount("mcpApps.queue.approveAll", members.length),
+        "ghost",
+        approveAll,
+        busy,
+      ),
     );
   }
   return line;
@@ -186,9 +197,8 @@ function bundleLine(
 
 function morePage(cursor: string): HTMLElement {
   const line = el("div", "choices");
-  line.append(
-    el("p", "meta", "More are waiting than this page shows."),
-    rowAction("Show the next page", () =>
+  line.appendChild(
+    rowAction(say("mcpApps.queue.nextPage"), () =>
       askAssistant(
         `Show me the next page of approvals waiting for me (cursor ${cursor}).`,
       ),

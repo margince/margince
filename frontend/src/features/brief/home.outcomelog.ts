@@ -11,15 +11,18 @@ import { seatStore } from "../../lib/seatstore";
 import { useViewerId } from "../../lib/session";
 import { STORAGE_KEYS } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
-import type { CallOutcome } from "./home.outcome.write";
+import type { CallOutcome, OutcomeItem } from "./home.outcome.write";
 
 /** One recorded outcome, as the list names it. */
 export type LoggedOutcome = Readonly<{
   call_id: string;
-  deal_id: string;
-  deal_name: string;
+  item_kind: OutcomeItem["kind"];
+  item_id: string;
+  item_name: string;
   outcome: CallOutcome;
   at: string;
+  /** The deal a lead became. Such an outcome has no Undo, only this link. */
+  opened_deal_id?: string;
   /** What the answer said about the next try, kept to show on the newest line. */
   attempts?: number;
   next_at?: string;
@@ -37,18 +40,28 @@ function isEntry(value: unknown): value is LoggedOutcome {
   const v = value as Record<string, unknown>;
   return (
     typeof v.call_id === "string" &&
-    typeof v.deal_id === "string" &&
-    typeof v.deal_name === "string" &&
+    (v.item_kind === "deal" || v.item_kind === "lead") &&
+    typeof v.item_id === "string" &&
+    typeof v.item_name === "string" &&
     typeof v.outcome === "string" &&
     typeof v.at === "string"
   );
+}
+
+// An entry kept before leads had outcomes names a deal in deal_id and deal_name.
+function current(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value;
+  const { deal_id, deal_name, ...rest } = value as Record<string, unknown>;
+  return deal_id === undefined
+    ? value
+    : { ...rest, item_kind: "deal", item_id: deal_id, item_name: deal_name };
 }
 
 function parseKept(value: unknown): Kept | null {
   if (typeof value !== "object" || value === null) return null;
   const { seat, entries } = value as Record<string, unknown>;
   if (typeof seat !== "string" || !Array.isArray(entries)) return null;
-  return { seat, entries: entries.filter(isEntry) };
+  return { seat, entries: entries.map(current).filter(isEntry) };
 }
 
 /** The entries kept for `seat`, newest first, of the day `now` falls on in `zone`. */

@@ -16,6 +16,7 @@ import { type Locale, LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { AutomationsAdmin } from "./automations";
+import { AUTOMATION_CATALOG } from "./automations.fixtures";
 import { ConfiguredAutomations } from "./automations.instances";
 import { paramFields } from "./automations.params";
 
@@ -525,6 +526,34 @@ describe("AutomationsAdmin (B-EP09.15)", () => {
 
   // Every template is one row: its name, what it does, and what sets it off in
   // words. The wire's own identifiers never reach the screen.
+  it.each([
+    "list_membership_task",
+    "list_membership_notify",
+    "list_membership_shortlist",
+  ])(
+    "shows the list timing note once in the dialog of %s opened from the library",
+    async (key) => {
+      vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+        const url = String(input instanceof Request ? input.url : input);
+        if (url.endsWith("/v1/me")) {
+          return jsonResponse(meFixture({ allow: AUTOMATION_OPERATOR }));
+        }
+        if (url.includes("/automations/catalog")) {
+          return jsonResponse({ data: AUTOMATION_CATALOG });
+        }
+        return jsonResponse({ data: [], page: { next_cursor: null } });
+      });
+      render(<AutomationsAdmin view="library" />);
+      const row = await screen.findByTestId(`template-${key}`);
+      expect(row).not.toHaveTextContent(en["auto.listTriggerNote"]);
+      await userEvent.click(within(row).getByRole("button"));
+      const dialog = screen.getByRole("dialog");
+      expect(
+        within(dialog).getAllByText(en["auto.listTriggerNote"]),
+      ).toHaveLength(1);
+    },
+  );
+
   it("gives every library entry a row with its trigger in words", async () => {
     vi.stubGlobal("fetch", automationsBackend([], []));
     render(<AutomationsAdmin view="library" />);

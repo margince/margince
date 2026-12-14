@@ -19,7 +19,7 @@ import {
   nameRefusal,
   useRefusedName,
 } from "../../design-system/namedialog";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { useSinglePress } from "../../design-system/presslatch";
 import { QueryStates } from "../../design-system/querystates";
@@ -326,9 +326,6 @@ export function LeadOriginsCard() {
         )
       }
     >
-      <PanelBody>
-        <PanelIntro>{t("leadOrigins.sub")}</PanelIntro>
-      </PanelBody>
       {query.isSuccess && administered.length > 0 ? (
         <DataTable
           bleed

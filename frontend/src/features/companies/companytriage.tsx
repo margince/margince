@@ -62,7 +62,6 @@ export function CompanyTriageSection({
     // slices down the column.
     <Disclosure summary={<SectionSummary title={t("companyTriage.title")} />}>
       <PanelBody>
-        <p className="t-sub">{t("companyTriage.sub")}</p>
         <SurfaceState
           loadingLabel={t("companyTriage.title")}
           state={triageState(query)}

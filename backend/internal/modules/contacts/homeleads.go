@@ -179,11 +179,17 @@ func (p homeLeadPool) where(arg func(any) int) string {
 }
 
 // homeLeadMailAtSQL is the newest mail of one direction the reader's audience
-// may see on the lead.
+// may see on the lead. An inbound mail must come from the lead's address. An
+// outbound mail must be addressed to it, and a copy to the lead does not count.
 func homeLeadMailAtSQL(direction string) string {
+	party := leadTookPartSQL("lead.id")
+	if direction == touchOutbound {
+		party = leadAddressedSQL("lead.id")
+	}
 	return `(SELECT max(a.occurred_at) FROM activity_link l JOIN activity a ON a.id = l.activity_id
 	   WHERE l.lead_id = lead.id AND a.kind = 'email' AND a.direction = '` + direction + `'
-	     AND a.archived_at IS NULL AND a.restricted_at IS NULL` + auth.AudienceWorkspaceOnly("a") + `)`
+	     AND a.archived_at IS NULL AND a.restricted_at IS NULL` + auth.AudienceWorkspaceOnly("a") + `
+	     AND ` + party + `)`
 }
 
 func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader textlang.Lang) (HomeLead, error) {

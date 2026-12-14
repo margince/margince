@@ -20,7 +20,7 @@ export function hero(
   opts: Readonly<{
     figure: string;
     caption: string;
-    sentence: string;
+    sentence?: string;
     picture?: HTMLElement;
     beside?: HTMLElement;
   }>,
@@ -32,7 +32,10 @@ export function hero(
     el("span", "view-hero-number", opts.figure),
     el("span", "view-hero-caption", opts.caption),
   );
-  words.append(figure, el("p", "view-hero-sentence", opts.sentence));
+  words.appendChild(figure);
+  if (opts.sentence !== undefined && opts.sentence !== "") {
+    words.appendChild(el("p", "view-hero-sentence", opts.sentence));
+  }
   lead.appendChild(words);
   if (opts.beside !== undefined) {
     lead.classList.add("view-hero-split");

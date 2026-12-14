@@ -378,3 +378,40 @@ describe("a list rule's form", () => {
     await waitFor(() => expect(target).toBeEnabled());
   });
 });
+
+describe("the list timing note", () => {
+  const entry = (trigger: string, key: string) => ({
+    key,
+    name: "Rule",
+    trigger,
+    action: "notify",
+    params_schema: { type: "object", properties: {} },
+  });
+  const open = (trigger: string, key: string) =>
+    render(
+      <StoryProviders>
+        <AutomationDialog
+          open
+          entry={entry(trigger, key)}
+          initialName="Rule"
+          submitLabel="Create"
+          pending={false}
+          onSubmit={() => undefined}
+          onClose={() => undefined}
+        />
+      </StoryProviders>,
+    );
+
+  it("shows once beside a list trigger, whichever route opened the form", async () => {
+    open("list.evaluated", "list_membership_notify");
+    expect(await screen.findAllByText(en["auto.listTriggerNote"])).toHaveLength(
+      1,
+    );
+  });
+
+  it("is absent for a trigger that is not a list check", async () => {
+    open("deal.stage_changed", "task_on_stage_entry");
+    await screen.findByRole("dialog");
+    expect(screen.queryByText(en["auto.listTriggerNote"])).toBeNull();
+  });
+});

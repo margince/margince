@@ -46,7 +46,11 @@ describe("business connection evidence", () => {
 
   it.each([
     { status: "connected", lastErrorClass: "auth" },
-    { status: "connected", lastErrorClass: "retained_events" },
+    {
+      status: "connected",
+      lastErrorClass: "retained_events",
+      failedEvents: true,
+    },
     { status: "connected", lastErrorClass: "forbidden" },
     { status: "connected", canAskColleagues: false },
     { status: "unknown_future_status" },
@@ -153,6 +157,27 @@ describe("a worker that stopped filing", () => {
     ).toBe(delayed);
   });
 
+  it.each([
+    ["internal", "connectors.business.delayedHelp"],
+    ["rate_limited", "connectors.errRateLimited"],
+  ] as const)(
+    "explains a delayed row whose %s work is still retried with %s",
+    (cls, key) => {
+      const delayed = {
+        status: "connected",
+        lastReceivedAt: ago(11),
+        lastErrorClass: cls,
+        failedEvents: false,
+      };
+      const say: ReturnType<typeof useT> = (key, params) =>
+        translate("en", key, params);
+      const progress = businessAccountProgress(delayed, say, () => "at", {
+        now,
+      });
+      expect(progress).toContain(en[key]);
+    },
+  );
+
   it("is not judged without a clock", () => {
     expect(
       filingDelayed(
@@ -220,19 +245,28 @@ describe("a business account whose bot stopped", () => {
   });
 
   it.each([
-    ["auth", "connectors.business.authErrorReplace"],
-    ["rate_limited", "connectors.errRateLimited"],
-    ["unreachable", "connectors.errUnreachable"],
-    ["internal", "connectors.business.processingError"],
-    ["retained_events", "connectors.business.processingError"],
-  ] as const)("names a %s failure by its own cause", (cls, key) => {
-    const progress = businessAccountProgress(
-      { status: "connected", lastReceivedAt: ago(5), lastErrorClass: cls },
-      say,
-      () => "at",
-    );
-    expect(progress).toContain(en[key]);
-  });
+    ["auth", false, "connectors.business.authErrorReplace"],
+    ["rate_limited", false, "connectors.errRateLimited"],
+    ["unreachable", false, "connectors.errUnreachable"],
+    ["internal", false, "connectors.business.retrying"],
+    ["history_gone", false, "connectors.business.retrying"],
+    ["retained_events", true, "connectors.business.processingError"],
+  ] as const)(
+    "names a %s failure by its own cause",
+    (cls, failedEvents, key) => {
+      const progress = businessAccountProgress(
+        {
+          status: "connected",
+          lastReceivedAt: ago(5),
+          lastErrorClass: cls,
+          failedEvents,
+        },
+        say,
+        () => "at",
+      );
+      expect(progress).toContain(en[key]);
+    },
+  );
 
   it("sends a Telegram Business row's refused token to its bot", () => {
     const progress = businessAccountProgress(
@@ -278,7 +312,8 @@ describe("a business account whose bot stopped", () => {
       status: "connected",
       captureEnabled: false,
       lastReceivedAt: ago(5),
-      lastErrorClass: "processing",
+      lastErrorClass: "retained_events",
+      failedEvents: true,
     };
     const progress = businessAccountProgress(account, say, () => "at");
     expect(progress).toContain(en["connectors.business.processingErrorPaused"]);
@@ -341,15 +376,39 @@ describe("a business account whose bot stopped", () => {
     },
   );
 
-  it("offers Retry for a fault the seat records, as System health counts it", () => {
-    const failing = { status: "connected", lastErrorClass: "internal" };
-    expect(retainsFailedWork(failing)).toBe(true);
-    expect(retainsFailedWork({ ...failing, lastErrorClass: "forbidden" })).toBe(
-      false,
+  it("keeps a row whose message is still retried receiving, with no Retry", () => {
+    const retrying = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastProcessedAt: ago(10),
+      lastErrorClass: "internal",
+      failedEvents: false,
+    };
+    expect(businessAccountState(retrying)).toEqual({
+      tone: "success",
+      label: "connectors.business.receiving",
+    });
+    expect(retainsFailedWork(retrying)).toBe(false);
+    const progress = businessAccountProgress(retrying, say, () => "at");
+    expect(progress).toContain(en["connectors.business.retrying"]);
+    expect(progress).not.toContain(en["connectors.business.processingError"]);
+  });
+
+  it("offers Retry once a message's own retries ran out, as System health counts it", () => {
+    const failed = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "retained_events",
+      failedEvents: true,
+    };
+    expect(businessAccountState(failed).label).toBe(
+      "connectors.business.attention",
     );
-    expect(retainsFailedWork({ ...failing, captureEnabled: false })).toBe(
-      false,
+    expect(retainsFailedWork(failed)).toBe(true);
+    expect(businessAccountProgress(failed, say, () => "at")).toContain(
+      en["connectors.business.processingError"],
     );
+    expect(retainsFailedWork({ ...failed, captureEnabled: false })).toBe(false);
   });
 
   it("still waits for approval first", () => {

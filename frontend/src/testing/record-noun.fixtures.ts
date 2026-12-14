@@ -110,6 +110,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "homeRepair.reason.adopted",
     // The one admin left is a human being who can be made another admin.
     "users.role.lastAdmin",
+    // The person who owns the rule is a colleague, not a contact record.
+    "auto.template.list_membership_notify.description",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -146,6 +148,7 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "inquiry.assignment.taskOnly",
     // The room names a colleague who answers buyers, not a contact record.
     "room.stewardNeeded.body",
+    "roomtab.setup.inviteHint",
     // The signature belongs to a human member, not a contact record.
     "settings.signatureReviewIntro",
     "analytics.team.eventCredit",
@@ -302,6 +305,9 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "webForms.field.consentWordingHint",
     "share.rosterErrorUsers",
     "projectFiling.refusal.hidden_project",
+    // These name the colleague who owns the rule, or the users a sign-in method serves.
+    "agentClients.methods.sub",
+    "auto.template.list_membership_notify.description",
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
@@ -459,8 +465,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "approval.scheduled.rearm",
     "sendPermission.appliesToSome_one",
     "sendPermission.appliesToSome_other",
-    "approval.read.retained",
-    "approval.read.effect",
     "approval.preview.companyPrivateReadings",
     "approval.merge.draft_bcc",
     "approval.merge.draft_cc",
@@ -576,7 +580,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "trust.addedBy",
     "common.permissionDenied",
     "deepread.sub",
-    "extUnits.workspace.sub",
     "firstRun.microsoft.tenantHint",
     "ob.conv.invite.noBody",
     "ob.conv.team.body",
@@ -633,7 +636,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "buyer.contactEyebrow",
     "buyer.deadAskContact",
     "buyer.docs.downloadFailed",
-    "room.previewBanner",
     "buyer.stewardUnknown",
     "captureNotice.yourControl",
     "captureSettings.signatureEnrich.help",
@@ -684,9 +686,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "roomtab.manage.welcomeHint",
     "roomtab.setup.invite",
     "roomtab.setup.inviteHint",
-    "roomtab.setup.textHint",
-    "roomtab.setup.threadHint",
-    "roomtab.welcomeEmpty",
     "sched.held.consentWithdrawn",
     "sched.recipientsMore",
     "sched.recipientsUnknown",
@@ -775,7 +774,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "consent.askToConfirmWhat",
     "consent.doiBySubject",
     "consent.operatorWording",
-    "contact.intro.answerNameDropHelp",
     "contact.intro.noteHint",
     "contact.intro.reasonHint",
     "contact.intro.valueHint",
@@ -791,14 +789,11 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "owner.rosterFailed",
     "privacy.assignee",
     "privacy.correctionNote",
-    "project.stakeholders.empty",
     // "người chịu trách nhiệm" is the deal's owner, a colleague, as deal.ownerKeep says it.
     "role.rep",
     "room.card.lastSeen",
     // "người mua" is the BUYER who walks into the room: a human being from
     // outside the company, not a contact record.
-    "room.create.sub",
-    "room.create.titleHint",
     "senders.colSender",
     "senders.kind.contact",
     "senders.keepOutBody",

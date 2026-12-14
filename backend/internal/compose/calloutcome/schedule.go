@@ -5,8 +5,9 @@ package calloutcome
 
 import (
 	"errors"
-	"slices"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/workweek"
 )
 
 // The retry rules of an unreached call. Each value is one decision.
@@ -47,13 +48,7 @@ func (h Hours) location() *time.Location {
 	return h.Loc
 }
 
-func (h Hours) works(t time.Time) bool {
-	weekday := int(t.Weekday())
-	if weekday == 0 {
-		weekday = 7
-	}
-	return slices.Contains(h.Days, weekday)
-}
+func (h Hours) works(t time.Time) bool { return workweek.Works(h.Days, t) }
 
 func (h Hours) valid() bool {
 	return len(h.Days) > 0 && h.StartMinute >= 0 && h.StartMinute < h.EndMinute && h.EndMinute <= minutesPerDay
@@ -65,14 +60,11 @@ func dayStart(t time.Time, minute int) time.Time {
 
 // nextWorkingStart is the start of the first working day after the day t falls on.
 func (h Hours) nextWorkingStart(t time.Time) (time.Time, error) {
-	t = t.In(h.location())
-	for range daysSearched {
-		t = time.Date(t.Year(), t.Month(), t.Day()+1, 0, 0, 0, 0, t.Location())
-		if h.works(t) {
-			return dayStart(t, h.StartMinute), nil
-		}
+	next, ok := workweek.NextStart(h.Days, t.In(h.location()), h.StartMinute)
+	if !ok {
+		return time.Time{}, ErrNoWorkingDay
 	}
-	return time.Time{}, ErrNoWorkingDay
+	return next, nil
 }
 
 // AddWorking moves from forward by d, counting only working time. A moment
@@ -129,7 +121,9 @@ func NextAttempt(now time.Time, unreached int, hours Hours, windowEnd *time.Time
 		return out, nil
 	}
 	inside := windowEnd.Add(-WindowEndLead)
-	if inside.Before(now.Add(NextAttemptFloor)) {
+	// The buyer's window and its end are the buyer's own and stay as they are.
+	// An attempt inside it on a day the seller does not work is not made.
+	if inside.Before(now.Add(NextAttemptFloor)) || !hours.works(inside.In(hours.location())) {
 		out.WindowCannotBeMet = true
 		return out, nil
 	}

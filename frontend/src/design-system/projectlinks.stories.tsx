@@ -104,7 +104,6 @@ function Live(props: Readonly<{ over?: Partial<ProjectLinksAdapter> }>) {
         },
       })}
       titleKey="companyProjects.title"
-      emptyBody="companyProjects.empty"
     />
   );
 }
@@ -113,10 +112,7 @@ function Live(props: Readonly<{ over?: Partial<ProjectLinksAdapter> }>) {
  * openable, with the verb to attach another. */
 export const Linked: Story = { render: () => <Live /> };
 
-/**
- * None yet. The empty body says how a link of this kind comes to EXIST — a bare
- * "nothing here" tells a reader only what they can already see.
- */
+/** None yet. The head still carries the verbs; the pane draws no body. */
 export const Empty: Story = { render: () => <Live over={{ linked: [] }} /> };
 
 /**
@@ -148,7 +144,6 @@ export const NotDetachableHere: Story = {
     <ProjectLinks
       adapter={adapterFor({ detach: undefined })}
       titleKey="companyProjects.title"
-      emptyBody="companyProjects.empty"
     />
   ),
 };

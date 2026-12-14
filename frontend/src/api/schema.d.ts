@@ -17285,7 +17285,15 @@ export interface paths {
          *     With no `task_id` the write uses that task, answers 422 `task_required` when the row has
          *     open tasks that Home does not cite, and makes a task only when the row has none.
          *
-         *     `not_interested` on a lead closes it with `text` as the note. On a deal it only proposes:
+         *     `meeting_booked` on a lead with `open_deal` true also turns the lead into a contact with a deal,
+         *     through the lead qualification, in the same transaction. The lead leaves Leads, the contact
+         *     is the one the lead holds or a new one, and the deal carries the meeting task. A retry with the
+         *     same `Idempotency-Key` answers the first result again, as long as the caller can still see the
+         *     retired lead and the contact and deal it became. A press under a new key finds the lead archived,
+         *     answers 409 and makes no second contact or deal. That outcome has no undo: its undo answers
+         *     `nothing_to_undo`.
+         *
+         *     `not_interested` on a lead closes it with `reason_id` as its reason and `text` as the optional note. On a deal it only proposes:
          *     without `confirmed` it writes nothing and answers `status: confirmation_needed` with
          *     `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
          *     `text` as the reason and completes the task.
@@ -27267,6 +27275,10 @@ export interface paths {
          *     One set-aside per reader and deal: a second one replaces the first, because the card
          *     shows one move. Reading the deal is the license to set its move aside; an id the
          *     caller cannot read answers 404, the same as one that does not exist.
+         *
+         *     A `reason` is taken only for the advice the deal's Home row gives now, named by that
+         *     row's `recommendation_id`. Any other fingerprint with a reason answers 409, so a screen
+         *     that went stale never stores a reason for advice nobody sees.
          */
         post: operations["dismissDealMove"];
         /**
@@ -36284,9 +36296,9 @@ export interface components {
              * @description Most recent event processed successfully. This does not attest a complete capture interval.
              */
             readonly lastProcessedAt?: string | null;
-            /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
+            /** @description Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work. */
             readonly lastErrorClass?: string | null;
-            /** @description Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and a provider that is still retried (`rate_limited`, `unreachable`) has none. */
+            /** @description Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry. */
             readonly failedEvents?: boolean;
             /** @description Events naming this Official Account and app that its saved OA secret key did not sign, since `refusedSince`. Nothing of them was kept for this account; an event no saved key signs is answered `403`. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong OA secret key. Recording a refusal can fail, so this counts the refusals recorded. */
             readonly refusedDeliveries?: number;
@@ -36450,9 +36462,9 @@ export interface components {
              * @description Most recent successfully processed business event.
              */
             readonly lastProcessedAt?: string | null;
-            /** @description Class of a processing failure or retained failed work. */
+            /** @description Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work. */
             readonly lastErrorClass?: string | null;
-            /** @description Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and a provider that is still retried (`rate_limited`, `unreachable`) has none. */
+            /** @description Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry. */
             readonly failedEvents?: boolean;
             /** Format: uuid */
             id: string;
@@ -36569,9 +36581,9 @@ export interface components {
              * @description Most recent event processed successfully. This does not attest a complete capture interval.
              */
             readonly lastProcessedAt?: string | null;
-            /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
+            /** @description Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work. */
             readonly lastErrorClass?: string | null;
-            /** @description Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and a provider that is still retried (`rate_limited`, `unreachable`) has none. */
+            /** @description Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry. */
             readonly failedEvents?: boolean;
             /** @description Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded. */
             readonly refusedDeliveries?: number;
@@ -42128,9 +42140,14 @@ export interface components {
             claim_key: string;
             evidence_fingerprint: string;
         };
-        /** @description The move to set aside, named by the fingerprint the card served it with. */
+        /** @description The advice to set aside, named by the fingerprint the card or the Home row served it with. */
         DismissDealMoveRequest: {
             fingerprint: string;
+            /**
+             * @description Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
+             * @enum {string}
+             */
+            reason?: "wrong_contact" | "already_done" | "too_early" | "not_a_request";
         };
         /**
          * @description The pre-meeting brief for one booked meeting (ADR-0097 D5), assembled fresh on every
@@ -67205,6 +67222,16 @@ export interface components {
             meetings: components["schemas"]["WorklistItem"][];
             system: components["schemas"]["HomeSystemIssues"];
             sections: components["schemas"]["HomeDealsSections"];
+            /** @description Up to three deals to work next, listed only when no deal needs the reader now: no Act now, Suggested or Review row that counts for today. They stand outside every count. A Suggested deal is never here, because it is a full row. A deal whose buyer wrote or was written to in the last week is never here. Empty is a valid answer. */
+            work_next?: components["schemas"]["HomeWorkNext"][];
+        };
+        HomeWorkNext: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            company?: string | null;
+            /** @description One sentence in the reader's language that says why this deal is worth the time. */
+            reason: string;
         };
         /** @description The Home rows of the deals a reader asked for. */
         HomeDealRows: {
@@ -67402,6 +67429,13 @@ export interface components {
             buyer_window_ends_at?: string | null;
             /** @description True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it. */
             confirmed?: boolean;
+            /**
+             * Format: uuid
+             * @description An active lead disqualify reason, from `GET /lead-disqualify-reasons`. `not_interested` on a lead needs it and answers 422 `required` without it. An unknown or retired reason answers 422.
+             */
+            reason_id?: string | null;
+            /** @description Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same write, as the lead qualification does. Agents never reach this write. */
+            open_deal?: boolean;
         };
         /** @description The name of the logged call. The server keeps what the outcome changed on that call, so an undo names only the call and nothing the screen sends can widen it. */
         CallOutcomeReceipt: {
@@ -67436,6 +67470,13 @@ export interface components {
             window_cannot_be_met: boolean;
             close_proposal?: {
                 reason: string;
+            } | null;
+            /** @description The contact and the deal a lead became, when the write was asked to open one. */
+            opened?: {
+                /** Format: uuid */
+                contact_id: string;
+                /** Format: uuid */
+                deal_id: string;
             } | null;
             receipt?: components["schemas"]["CallOutcomeReceipt"];
         };
@@ -67473,6 +67514,8 @@ export interface components {
             contact?: components["schemas"]["HomeDealContact"];
             /** @description True when mail capture of this deal is partial, which is never read as silence of the buyer. */
             mail_coverage_partial: boolean;
+            /** @description True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`. */
+            unchanged_since_brief?: boolean;
             colleague?: components["schemas"]["HomeDealColleague"];
             /**
              * @description Null until the overnight score is stored for deals.
@@ -67482,6 +67525,24 @@ export interface components {
             new_since_brief: boolean;
             /** @description False for a deal whose contact may be neither called nor mailed. */
             counts_for_today: boolean;
+            /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
+            recommendation_id?: string | null;
+            /** @description The newest softer readiness signal on this deal, such as a question about the invoice address. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness. */
+            soft_signal?: components["schemas"]["HomeDealSoftSignal"];
+            /** @description Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere. */
+            not_right?: components["schemas"]["HomeDealNotRight"];
+        };
+        /** @description A softer readiness signal the buyer gave, named with the message it came from. */
+        HomeDealSoftSignal: {
+            /** @enum {string} */
+            kind: "invoice_address_asked" | "start_date_asked";
+            ref: components["schemas"]["AttentionSubject"];
+        };
+        HomeDealNotRight: {
+            /** @enum {string} */
+            reason: "wrong_contact" | "already_done" | "too_early" | "not_a_request";
+            /** @description The advice that was set aside. Send it to the restore route to take the mark back. */
+            recommendation_id: string;
         };
         /**
          * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
@@ -67494,6 +67555,23 @@ export interface components {
             rows: components["schemas"]["HomeLeadRow"][];
             /** @description The leads with no action due today. Absent when there are none. */
             folded?: components["schemas"]["HomeLeadsFolded"];
+            /**
+             * @description Leads the reader answered today that have not written back since. Their first-reply
+             *     deadline is met, so they owe no action and are not in `rows` or `folded`. A lead
+             *     returns to `rows` when it writes again or when its next attempt is due. Absent when there are none.
+             */
+            waiting?: components["schemas"]["HomeLeadWaiting"][];
+        };
+        HomeLeadWaiting: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            company?: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest reply left.
+             */
+            replied_at: string;
         };
         HomeLeadsFolded: {
             count: number;
@@ -67615,6 +67693,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says. */
+            time_zone?: string | null;
             has_phone: boolean;
             has_email: boolean;
             call: components["schemas"]["HomeChannelPermission"];
@@ -113967,6 +114047,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

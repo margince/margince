@@ -7,16 +7,15 @@ import { useFocusHandoff } from "../../design-system/focushandoff";
 import { Heading } from "../../design-system/heading";
 import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
-import type { HomeDealRow } from "../../lib/homedeals";
 import { labelFor } from "../../lib/labelfor";
 import { type FormKind, OutcomeForm } from "./home.outcome.forms";
 import { useRecordCallOutcome } from "./home.outcome.hooks";
 import { CloseAsk } from "./home.outcome.receipt";
 import { OUTCOME_WORD } from "./home.outcome.words";
-import {
-  buyerWindowOf,
-  type CallOutcome,
-  type OutcomeEntry,
+import type {
+  CallOutcome,
+  OutcomeEntry,
+  OutcomeTarget,
 } from "./home.outcome.write";
 import "./home.outcome.css";
 
@@ -25,11 +24,11 @@ type Proposal = Readonly<{ entry: OutcomeEntry; reason: string }>;
 type Opener = Readonly<{ view: View; outcome: string }>;
 
 /**
- * How the call ended, for a deal whose action is a call. A call nobody
- * answered is one press. A call that reached the buyer is two. The row changes
- * from the answer, and the receipt stays in the day's list.
+ * How the call ended, for a deal or a lead whose action is a call. A call
+ * nobody answered is one press. A call that reached the buyer is two. The row
+ * changes from the answer, and the receipt stays in the day's list.
  */
-export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
+export function HomeOutcome({ target }: Readonly<{ target: OutcomeTarget }>) {
   const t = useT();
   const title = useId();
   const root = useRef<HTMLElement>(null);
@@ -40,7 +39,7 @@ export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
   const send = (entry: OutcomeEntry) =>
     !record.isPending &&
     record.mutate(
-      { entry, dealName: deal.name },
+      { entry, name: target.name },
       {
         onSuccess: (answer) => {
           if (answer.status === "confirmation_needed") {
@@ -65,7 +64,7 @@ export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
       </Heading>
       {proposal ? (
         <CloseAsk
-          name={deal.name}
+          name={target.name}
           reason={proposal.reason}
           pending={record.isPending}
           error={record.error}
@@ -75,6 +74,7 @@ export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
       ) : view === "list" || view === "reached" ? (
         <OutcomeButtons
           reached={view === "reached"}
+          lead={target.item.kind === "lead"}
           busy={
             record.isPending ? (record.variables?.entry.outcome ?? true) : false
           }
@@ -82,18 +82,18 @@ export function HomeOutcome({ deal }: Readonly<{ deal: HomeDealRow }>) {
           onView={go}
           onUnreached={(outcome) =>
             send({
-              dealId: deal.id,
+              item: target.item,
               outcome,
-              buyer_window_ends_at: buyerWindowOf(deal.due),
+              buyer_window_ends_at: target.windowEndsAt,
             })
           }
         />
       ) : (
         <OutcomeForm
           kind={view}
-          dealId={deal.id}
-          companyId={deal.company?.id}
-          contactId={deal.contact?.id}
+          item={target.item}
+          companyId={target.companyId}
+          contactId={target.contactId}
           pending={record.isPending}
           error={record.error}
           onSend={send}
@@ -158,12 +158,15 @@ const REACHED_OUTCOMES = [
 /** The first group of outcomes, or after Reached the three that need a second press. */
 function OutcomeButtons({
   reached,
+  lead,
   busy,
   failed,
   onView,
   onUnreached,
 }: Readonly<{
   reached: boolean;
+  /** A lead has no company contacts, so it has no wrong contact. */
+  lead: boolean;
   busy: CallOutcome | boolean;
   failed: unknown;
   onView: (view: View, opener: string) => void;
@@ -209,7 +212,7 @@ function OutcomeButtons({
           {unreached("no_answer")}
           {unreached("voicemail")}
           {open("call_back_later", "call_back_later")}
-          {open("wrong_contact", "wrong_contact")}
+          {!lead && open("wrong_contact", "wrong_contact")}
           <Button
             variant="ghost"
             data-outcome="reached"

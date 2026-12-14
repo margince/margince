@@ -80,7 +80,11 @@ const AUTHORING_ME = () =>
   );
 
 function renderCatalogue() {
-  installFetchStub({ "GET /me": AUTHORING_ME, "GET /products": catalogueRead });
+  return renderCatalogueAs(AUTHORING_ME);
+}
+
+function renderCatalogueAs(me: () => Response) {
+  installFetchStub({ "GET /me": me, "GET /products": catalogueRead });
   return (
     <StoryProviders>
       <ProductsAdmin />
@@ -104,12 +108,17 @@ export const List: Story = {
   },
 };
 
-// A short list keeps only the archived switch, flush under the intro's interval.
+// A short list keeps only the archived switch. A reader who may only read gets
+// the one intro this panel has, and the switch sits flush under its interval.
+const READING_ME = () =>
+  jsonResponse(meFixture({ allow: { product: ["read"] } }));
+
 export const ShortWithArchivedSwitch: Story = {
-  render: renderCatalogue,
+  render: () => renderCatalogueAs(READING_ME),
   play: async ({ canvasElement }) => {
     // browser: resolved-value, the short list's tool strip sits flush under the intro
     const canvas = within(canvasElement);
+    await canvas.findByText(englishCopy["product.readOnly"]);
     await canvas.findByRole("row", { name: /Support Plan/ });
     await waitFor(() => {
       const tools = canvas
