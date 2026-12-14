@@ -14151,7 +14151,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupStandardWarning":
     "Ist diese Nummer in WhatsApp auf einem Telefon, funktioniert WhatsApp dort nicht mehr.",
   "connectors.whatsapp.signupCoexistenceWarning":
-    "Normales WhatsApp kann das nicht. Zieh die Nummer zuerst zu WhatsApp Business um.",
+    "Normales WhatsApp kann das nicht. Ziehe die Nummer zuerst zu WhatsApp Business um.",
   "connectors.whatsapp.signupCoexistenceFiled":
     "Neue Chats dieser Nummer, auch private, werden in Margince abgelegt, solange sie verbunden ist. Ältere Chats werden nicht importiert.",
   "connectors.whatsapp.signupSafeNumber": "Welche Nummer sicher ist",

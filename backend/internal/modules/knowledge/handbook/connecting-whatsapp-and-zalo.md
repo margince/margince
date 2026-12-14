@@ -47,7 +47,14 @@ Also called: Meta app, WhatsApp login app, what is the Meta app row.
 
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
-To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business** and **Connect with Meta**. On a **WhatsApp Business** card with no number yet, **Set up** on the **WhatsApp number** row opens the same steps. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, the steps open again: pick the number and its reader team and choose **Connect number**. The steps then go on to the test message.
+To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business** and **Connect with Meta**. On a **WhatsApp Business** card with no number yet, **Set up** on the **WhatsApp number** row opens the same steps. Choose the kind of number, then choose **Continue to Meta**:
+
+- **A number for the Cloud API**: a new number, or one not in use in any WhatsApp app. If the number is in WhatsApp on a phone, WhatsApp stops working there.
+- **A number in the WhatsApp Business app**: best for a company number. It keeps working in the app, and you scan a code from Meta in the app to connect it. The normal WhatsApp app cannot do this, so move the number to WhatsApp Business first. While the number is connected, new chats on it are filed in Margince, private ones too. Older chats are not imported.
+
+The dialog warns about the kind you chose and links to the next answer, on which number to connect.
+
+Log in to Meta and pick the business and its number in the Meta window. Back in Margince, the steps open again: pick the number and its reader team and choose **Connect number**. The steps then go on to the test message.
 
 Margince keeps the Meta token sealed and tells Meta to send the account's messages to this Margince. For a number new to the Cloud API, Margince also makes its two-step PIN and registers the number. A number that stays in the WhatsApp Business app gets no PIN and is not registered again. The same holds for a number Meta already lists on the Cloud API.
 
@@ -55,8 +62,9 @@ You type no ID, token or PIN, and there is no webhook to paste. If Meta refuses 
 
 When **Connect with Meta** stops before you pick a number, the step says why and what to do:
 
-- You canceled the Meta login, or left before the end: start **Connect with Meta** again and finish every step in the Meta window.
-- The login did not give Margince a WhatsApp Business Account: in the Meta window, pick the business account and allow access to it.
+- You canceled the Meta login, or Meta stopped it: start **Connect with Meta** again and finish every step in the Meta window. If Meta said the app cannot onboard customers, the business that owns the Meta app must first onboard as a Tech Provider with Meta. Until then the login stops at that screen for every business. Whoever runs Margince finds the error from Meta in the server log.
+- You left before the end: start again and finish every step in the Meta window.
+- The login did not give Margince a WhatsApp Business Account. This happens when Meta says you have linked before and you choose **Continue**. Start again, choose **Edit Settings** on that screen, then pick the WhatsApp account and allow access to it.
 - Connecting took longer than 10 minutes, or Margince could not check the return from Meta: start again. If Meta asks you to create a business account or confirm a number, have that ready first.
 - Margince could not match the return from Meta to this browser. Meta came back to another browser, you started again since, or the browser does not keep site data. Let it keep data for Margince, start once, and finish in the same browser.
 - The Meta login code ran out or was used once already: start again and finish without loading the page again.
@@ -68,6 +76,19 @@ When **Connect with Meta** stops before you pick a number, the step says why and
 
 **Connect with Meta** shows once the **Meta app for WhatsApp** row has its app ID, app secret and configuration ID. That row sits in the **WhatsApp Business** card, under the numbers. Whoever runs Margince sets up that one app; each business keeps its own WhatsApp account.
 Also called: connect WhatsApp through Meta, WhatsApp onboarding.
+
+### Which number should I connect with Meta?
+<!-- opens: settings/integrations -->
+Choose the kind that matches where the number is in use today:
+
+- A number with no WhatsApp on it, or one only on the Cloud API: choose **A number for the Cloud API**. Margince registers it with Meta.
+- The company number in the WhatsApp Business app: choose **A number in the WhatsApp Business app**. Staff keep using the app on the phone, and Margince files its chats too.
+- A number in the normal WhatsApp app: first move it to the WhatsApp Business app on the phone. Then connect it as a Business app number. The normal app cannot stay in use beside Margince.
+
+Never choose **A number for the Cloud API** for a number still in use in WhatsApp on a phone: WhatsApp stops working on that phone.
+
+While a Business app number is connected, every new chat on it is filed in Margince, private chats too. Connect a number used only for work. Meta may offer to share older chats when you scan its code. Margince does not import them, so **History** starts with the first message after you connect.
+Also called: which WhatsApp number to use, Coexistence or Cloud API, keep WhatsApp Business app.
 
 ### How do I connect WhatsApp Business by hand?
 <!-- opens: settings/integrations -->
@@ -87,7 +108,7 @@ If you load the page again during this step, choose **Show verify token** to see
 
 **Check setup** also says how Meta serves the number. **Cloud API** means Meta lists the number on the Cloud API. **Coexistence** is a number that stays in use in the WhatsApp Business app. If it shows **neither the Cloud API nor Coexistence**, no message of the number reaches Margince yet. Register the number for the Cloud API in WhatsApp Manager, then check again. To have **Connect with Meta** register it, disconnect the number first, then connect it with **Connect with Meta**.
 
-Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps.
+For a **Coexistence** number, **Check setup** also asks Meta whether the Meta app's webhook includes the field `smb_message_echoes`. Without it, replies staff type in the WhatsApp Business app never reach Margince, so the check fails and names the field. Ask the Meta app admin to turn it on, then check again. A **Cloud API** number has no app to type replies in, so its check does not ask. **Close** ends the setup steps.
 
 To return to them, choose **Setup guide** in the account's **…** menu. It opens these steps again at the connect step and asks Meta about the number at once. A webhook Meta checked in the last 24 hours shows as done, and **Enter the webhook in Meta again** shows its values. The step to choose the messages to receive stays in view, as the check by Meta does not cover it. Select **Show verify token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.

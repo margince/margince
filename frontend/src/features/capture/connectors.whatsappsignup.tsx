@@ -124,7 +124,7 @@ export function WhatsAppSignupStart({
 
 /** The handbook's answer on which number keeps working where it is today. */
 export const SAFE_NUMBER_GUIDE =
-  "https://github.com/margince/margince/blob/main/docs/handbook/connecting-whatsapp-and-zalo.md#which-number-is-safe-to-connect-with-meta";
+  "https://github.com/margince/margince/blob/main/docs/handbook/connecting-whatsapp-and-zalo.md#which-number-should-i-connect-with-meta";
 
 /** What the chosen kind costs the number, said before the admin leaves for
  *  Meta: a Cloud API number leaves WhatsApp on its phone, and a Business app
