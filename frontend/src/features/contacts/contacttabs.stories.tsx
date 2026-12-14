@@ -300,7 +300,8 @@ export const FiveVerbsBesideTheHead: Story = {
 
 /**
  * A thread head in a phone-wide column wraps its facts onto further lines. Each
- * dot closes the fact before it, so no line opens on a dot.
+ * dot sits in the gap before its fact. A dot that wraps to a line's start falls
+ * outside the head's clip, so no line opens on a dot.
  */
 export const ThreadHeadWraps: Story = {
   tags: ["uat-phone"],
@@ -337,17 +338,28 @@ export const ThreadHeadWraps: Story = {
     // browser: layout, a thread head wraps its facts and no line opens on a dot
     const page = within(canvasElement);
     await page.findAllByRole("listitem");
+    const head = canvasElement.querySelector<HTMLElement>(".tl-head");
     const parts = [
       ...canvasElement.querySelectorAll<HTMLElement>(
         ".tl-head > .tl-head-part",
       ),
     ];
     const firstLine = parts[0]?.getBoundingClientRect().bottom ?? 0;
-    await expect(
-      parts.some((part) => part.getBoundingClientRect().top >= firstLine),
-    ).toBe(true);
-    for (const part of parts) {
-      await expect(getComputedStyle(part, "::before").content).toBe("none");
+    const wrapped = parts.filter(
+      (part) => part.getBoundingClientRect().top >= firstLine,
+    );
+    await expect(wrapped.length).toBeGreaterThan(0);
+    await expect(head && getComputedStyle(head).clipPath).toMatch(/^inset/);
+    // The fact that opens the second line starts at the head's edge, so the
+    // dot drawn in the gap before it is clipped away.
+    await expect(wrapped[0]?.getBoundingClientRect().left).toBeCloseTo(
+      head?.getBoundingClientRect().left ?? Number.NaN,
+      0,
+    );
+    for (const part of parts.slice(1)) {
+      await expect(getComputedStyle(part, "::before").position).toBe(
+        "absolute",
+      );
     }
   },
 };

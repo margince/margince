@@ -124,14 +124,14 @@ export const NoWriteGrant: Story = {
   render: () => <Details company={company} canUpdate={false} />,
 };
 
-// The owner is the one change under Ownership, so its Edit opens the owner.
+// The owner is the one change under People, so its Edit opens the owner.
 export const OwnerFlow: Story = {
   render: () => <Details company={company} />,
   play: async ({ canvasElement }) => {
-    // state: the dialog opens from the Ownership Edit button, which no prop presses
+    // state: the dialog opens from the People Edit button, which no prop presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Edit Ownership",
+        name: "Edit People",
       }),
     );
     const dialog = await screen.findByRole("dialog", { name: "Owner" });
@@ -139,15 +139,18 @@ export const OwnerFlow: Story = {
   },
 };
 
-// The VAT number is the one change under Registration, on its own write.
+// The VAT number is a change of its own under More details, on its own write.
 export const VatFlow: Story = {
   render: () => <Details company={company} />,
   play: async ({ canvasElement }) => {
-    // state: the dialog opens from the Registration Edit button, which no prop presses
+    // state: the dialog opens from More details' Edit, which no prop presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Edit Registration",
+        name: "Edit More details",
       }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Change VAT ID" }),
     );
     const dialog = await screen.findByRole("dialog", { name: "VAT ID" });
     await waitFor(() =>
@@ -199,7 +202,7 @@ export const Archived: Story = {
 };
 
 // The legal identity nobody has stated: the VAT row folds behind the
-// empty-fields link, and Registration's Edit still opens it.
+// empty-fields link, and More details' Edit still opens it.
 export const LegalIdentityUnstated: Story = {
   render: () => <Details company={company} profileFields={[]} />,
 };
