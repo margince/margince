@@ -48,7 +48,7 @@ type StageHead = Readonly<{
   /** The part of this stop the reader is in, for the band beside the step. */
   where?: string;
   title: string;
-  sub: string;
+  sub?: string;
 }>;
 
 // `pages_read` is the server's own tally; where it is absent the fetched pages
@@ -88,12 +88,6 @@ function stageHead(
     title: settled
       ? t("ob.scan.doneTitle", { host: scan.host })
       : t("ob.scan.title", { host: scan.host }),
-    sub: settled
-      ? t("ob.scan.doneSub", {
-          facts: formatNumber(scan.read.facts.length, scan.locale),
-          fields: formatNumber(scan.read.profile_fields.length, scan.locale),
-        })
-      : t("ob.scan.sub"),
     // The page count belongs in the band and only here. A second line above a
     // tally with the same two-word label would print it twice.
     where: t("ob.scan.pagesRead", {

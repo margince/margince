@@ -16913,7 +16913,11 @@ export interface paths {
         };
         /**
          * Everything waiting on the acting rep, in one read, tiered by whether it needs a decision.
-         * @description The feed reads staged approvals, duplicate pairs, open tasks and the ranked
+         * @deprecated
+         * @description Deprecated. Use `/worklist` for the ranked day, `/magic` for the receipt and
+         *     `/digest` for the overnight digest.
+         *
+         *     The feed reads staged approvals, duplicate pairs, open tasks and the ranked
          *     Morning-Brief queue. Home reads the stored overnight digest separately through
          *     `/digest`; the digest is not a lane in this feed.
          *
@@ -17015,7 +17019,7 @@ export interface paths {
          *     * `done`: machine actions that already happened. Nothing to decide; the reader
          *       may disagree, and every line says whether it can be undone and why not when it
          *       cannot.
-         *     * `needs_you`: a decision waiting. The same staged approvals `/attention` serves,
+         *     * `needs_you`: a decision waiting. The staged approvals,
          *       in one place with the rest of the machinery's output.
          *     * `could_not_complete`: work that was approved or scheduled and did not land.
          *       NOT part of `done`: a failure reported as an achievement is the one thing this
@@ -17093,10 +17097,8 @@ export interface paths {
         };
         /**
          * The rep's day as ONE ranked queue: every actionable item, ordered by what to do next.
-         * @description The Worklist. `/attention` answers "which producers have rows?" and leaves the
-         *     reader to compare fourteen lanes; this answers "what comes next, why does
-         *     it matter, and can it be done here?": one list, ordered, with the reason for the
-         *     order on every row.
+         * @description The Worklist. It answers "what comes next, why does it matter, and can it be
+         *     done here?": one list, ordered, with the reason for the order on every row.
          *
          *     The order is HARD LEVELS first, then tie-breaks inside a level. The levels are a
          *     product rule, not a score: a customer waiting outranks a commitment, a commitment
@@ -17116,8 +17118,7 @@ export interface paths {
          *     nothing, which is the question a queue exists to answer.
          *
          *     A source the caller may not read is NOT reported as empty: it is named in
-         *     `sources_unavailable`, exactly as `/attention` names a withheld lane, and a
-         *     source that FAILED is named there too. A day cannot read as clear while something
+         *     `sources_unavailable`, and a source that FAILED is named there too. A day cannot read as clear while something
          *     that would have filled it never answered.
          *
          *     `If-None-Match` with the answer's `ETag` answers 304 when the bytes have not
@@ -17144,8 +17145,13 @@ export interface paths {
          * What Home shows on first paint, in one read, with no model call.
          * @description Every open deal the reader owns, or whose company the reader owns, as one finished row.
          *     A user who holds both roles gets the deal once. Beside the rows the answer carries the
-         *     other work, today's meetings, the header values and the counts, so the screen needs no
-         *     second request.
+         *     leads, the other work, today's meetings, the header values and the counts, so the screen
+         *     needs no second request.
+         *
+         *     `leads` holds the open leads the reader owns and the unassigned leads whose first reply
+         *     is overdue, which every seat that may take a lead sees. Someone who is also a contact on
+         *     one of the listed deals is on the deal only. Taking an unassigned lead is
+         *     `POST /records/lead/{id}/claim` with `If-Match` on the row's `version`.
          *
          *     The read writes nothing and calls no model. The sentence on each row comes from the fixed
          *     rules and says so in `sentence.made_by`. A deal's state is the stored standing read at
@@ -17161,6 +17167,39 @@ export interface paths {
          *     The answer is `private, no-cache`.
          */
         get: operations["getHomeDeals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/deals/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Home's row for each of several deals the reader may read, in one read.
+         * @description The pipeline board shows every card with the row Home shows for the same deal: the same
+         *     state, sentence, source, due time and action. This is that row, for the deals the board
+         *     holds, built by the code that builds the rows of `GET /home/deals`. The read costs the same
+         *     number of statements for one deal as for a hundred.
+         *
+         *     Any reader who may read a deal gets its row, and not only its owners. A reader who owns
+         *     neither the deal nor its account gets `reader_role` `viewer` and no action, and sees who
+         *     answers. An id the reader may not read, a deal that is not open and an unknown id are left
+         *     out without a word, so the answer never says which of them it was. The amount follows the
+         *     reader's field mask: a masked amount is `amount_masked` with no figure.
+         *
+         *     `rank` is the place among the rows of this answer and not among the reader's whole list.
+         *
+         *     The read writes nothing and calls no model.
+         */
+        get: operations["getHomeDealRows"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17199,6 +17238,92 @@ export interface paths {
         get: operations["getHomeDone"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/call-outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record how a call on a Home row ended, in one write.
+         * @description One press on Home's outcome list. The write logs one call, moves the one open task of the
+         *     row and changes the deal or lead, all in one transaction, and answers the changed row so
+         *     the screen needs no second read. It builds no Home. Send the same `Idempotency-Key` on a
+         *     retry and it makes one call.
+         *
+         *     `no_answer` and `voicemail` count an unreached attempt. The next attempt is four working
+         *     hours after the first, and on the next working day after the second and every later
+         *     one, on the reader's own working hours. The third unreached attempt sets
+         *     `propose_email`. When the buyer named a window and the next attempt would fall after it,
+         *     the next attempt is 20 minutes before the window ends, and never sooner than 15 minutes
+         *     from now. When that is not possible `window_cannot_be_met` is true and the task keeps the
+         *     ordinary time for the seller to change.
+         *
+         *     `call_back_later`, `meeting_booked` and `follow_up_set` need `at`. With
+         *     `at_has_time` true the moment is the agreed time and may not lie in the past. With it
+         *     false `at` names a day, read in the reader's zone, and the task is due at the end of that
+         *     day. A moment that is missing or in the past answers 422 `invalid_time`. `follow_up_set`
+         *     needs `text`, the action agreed, and puts it on the existing task. It creates a task only
+         *     when the row has none.
+         *
+         *     `wrong_contact` needs `contact_id`, and the contact must work at the company of the deal or
+         *     lead. The chosen contact replaces the contact link of the task, and the call is logged on
+         *     that contact.
+         *
+         *     The server finds the row's open task itself, in the same transaction, from the standing Home
+         *     draws. A `task_id` that is not that task answers 422 `not_current_task`. Only the seller who
+         *     owns the deal, or the assignee of the task, may record. A caller who is neither answers 403.
+         *     With no `task_id` the write uses that task, answers 422 `task_required` when the row has
+         *     open tasks that Home does not cite, and makes a task only when the row has none.
+         *
+         *     `not_interested` on a lead closes it with `text` as the note. On a deal it only proposes:
+         *     without `confirmed` it writes nothing and answers `status: confirmation_needed` with
+         *     `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
+         *     `text` as the reason and completes the task.
+         *
+         *     The answer holds `receipt`. Send its `call_id` to `POST /home/call-outcomes/undo` to take the
+         *     outcome back.
+         *
+         *     An archived deal or lead answers `409 record_archived`. So does an archived `task_id` or
+         *     `contact_id` that belongs to that row. One that does not belong to the row answers the same
+         *     422 as a live one.
+         */
+        post: operations["recordCallOutcome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/call-outcomes/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a recorded call outcome back and recompute the row from today's facts.
+         * @description Takes the call back by its id. The server keeps what the outcome changed on the call itself and
+         *     checks that the caller is the seller who recorded it. It puts back only what is exactly as the
+         *     outcome left it: the task at the version the outcome wrote, the deal while the close it wrote
+         *     is its newest stage move, the lead at the version the close wrote. Whatever a colleague or a
+         *     later outcome changed stays. A call that is already taken back, or that was never an outcome,
+         *     answers `nothing_to_undo` with the current row and writes nothing. A call of another seller
+         *     answers 404.
+         */
+        post: operations["undoCallOutcome"];
         delete?: never;
         options?: never;
         head?: never;
@@ -67073,12 +67198,23 @@ export interface components {
             counts: components["schemas"]["HomeDealsCounts"];
             /** @description Every open deal of the reader, in the order Home shows them. No row is cut. */
             deals: components["schemas"]["HomeDealRow"][];
+            leads: components["schemas"]["HomeLeads"];
             /** @description Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows. */
             other_work: components["schemas"]["WorklistItem"][];
             /** @description The meetings of the reader's day, for the right column, as Worklist rows. */
             meetings: components["schemas"]["WorklistItem"][];
             system: components["schemas"]["HomeSystemIssues"];
             sections: components["schemas"]["HomeDealsSections"];
+        };
+        /** @description The Home rows of the deals a reader asked for. */
+        HomeDealRows: {
+            /**
+             * Format: date-time
+             * @description The instant this answer was read.
+             */
+            as_of: string;
+            /** @description One finished row per open, readable deal asked for, in the order Home would list them. */
+            deals: components["schemas"]["HomeDealRow"][];
         };
         /**
          * @description What Margince did for the reader: the changes to the reader's own deals first, every
@@ -67187,6 +67323,8 @@ export interface components {
             /** @description Deals in Suggested that count for today, counted on their own. */
             suggested: number;
             open_deals: number;
+            /** @description Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`. */
+            leads_need_you: number;
             /** @description Other work that is due today. Work due on a later day and system issues are not in it. */
             other_things: number;
             /** @description The length of `system.issues`. Zero for a reader who may not see System health. */
@@ -67205,6 +67343,7 @@ export interface components {
         };
         HomeDealsSections: {
             deals: components["schemas"]["HomeSectionState"];
+            leads: components["schemas"]["HomeSectionState"];
             other_work: components["schemas"]["HomeSectionState"];
             meetings: components["schemas"]["HomeSectionState"];
         };
@@ -67225,6 +67364,80 @@ export interface components {
              * @enum {string|null}
              */
             empty_reason?: "nothing_due" | "work_outside_today" | "source_unreadable" | null;
+        };
+        /** @description The deal or lead a call outcome is about. */
+        CallOutcomeItem: {
+            /** @enum {string} */
+            kind: "deal" | "lead";
+            /** Format: uuid */
+            id: string;
+        };
+        RecordCallOutcomeRequest: {
+            item: components["schemas"]["CallOutcomeItem"];
+            /**
+             * Format: uuid
+             * @description The open task Home shows for the row. The server reads that task itself and refuses another one. Left out, the write uses that task, and makes a task only when the row has no open task at all.
+             */
+            task_id?: string | null;
+            /** @enum {string} */
+            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_contact" | "meeting_booked" | "follow_up_set" | "not_interested";
+            /**
+             * Format: date-time
+             * @description The agreed time or day. Needed by `call_back_later`, `meeting_booked` and `follow_up_set`.
+             */
+            at?: string | null;
+            /** @description True when `at` names a time of day. False when it names a day, read in the reader's zone. */
+            at_has_time?: boolean;
+            /** @description What was agreed (`follow_up_set`), or the reason (`not_interested`), or a note on any other outcome. */
+            text?: string | null;
+            /**
+             * Format: uuid
+             * @description The right contact for `wrong_contact`. On the other outcomes the contact the call was with.
+             */
+            contact_id?: string | null;
+            /**
+             * Format: date-time
+             * @description When the window the buyer named ends. Only `no_answer` and `voicemail` read it.
+             */
+            buyer_window_ends_at?: string | null;
+            /** @description True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it. */
+            confirmed?: boolean;
+        };
+        /** @description The name of the logged call. The server keeps what the outcome changed on that call, so an undo names only the call and nothing the screen sends can widen it. */
+        CallOutcomeReceipt: {
+            /** Format: uuid */
+            call_id: string;
+            item: components["schemas"]["CallOutcomeItem"];
+            /** @enum {string} */
+            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_contact" | "meeting_booked" | "follow_up_set" | "not_interested";
+        };
+        UndoCallOutcomeRequest: {
+            /**
+             * Format: uuid
+             * @description The call the outcome logged. Only the seller who recorded the outcome can take it back, once, and only what nobody has changed since.
+             */
+            call_id: string;
+        };
+        CallOutcomeResult: {
+            /** @enum {string} */
+            status: "recorded" | "confirmation_needed" | "undone" | "nothing_to_undo";
+            item: components["schemas"]["CallOutcomeItem"];
+            /** @description The changed deal as GET /home/deals shows it. Its `rank` is 0, because the place in the day's order is the screen's to keep. Null for a lead. */
+            deal?: components["schemas"]["HomeDealRow"];
+            /** @description The lead after the outcome. Null for a deal. */
+            lead?: components["schemas"]["Lead"];
+            /** @description Unreached calls counted on the task after this write. */
+            attempts: number;
+            /** Format: date-time */
+            next_attempt_at?: string | null;
+            next_attempt_has_time?: boolean;
+            /** @description True from the third unreached attempt. */
+            propose_email: boolean;
+            window_cannot_be_met: boolean;
+            close_proposal?: {
+                reason: string;
+            } | null;
+            receipt?: components["schemas"]["CallOutcomeReceipt"];
         };
         /** @description One open deal as a finished row. Nothing in it needs a second request. */
         HomeDealRow: {
@@ -67269,6 +67482,89 @@ export interface components {
             new_since_brief: boolean;
             /** @description False for a deal whose contact may be neither called nor mailed. */
             counts_for_today: boolean;
+        };
+        /**
+         * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+         *     which every seat that may take a lead sees. Someone who is also a contact on an open
+         *     deal of the reader is on that deal's row and not here. Leads that owe an action today are
+         *     `rows`, never cut. The rest are one `folded` line.
+         */
+        HomeLeads: {
+            /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
+            rows: components["schemas"]["HomeLeadRow"][];
+            /** @description The leads with no action due today. Absent when there are none. */
+            folded?: components["schemas"]["HomeLeadsFolded"];
+        };
+        HomeLeadsFolded: {
+            count: number;
+            /**
+             * Format: date-time
+             * @description The earliest open task among them. Null when none has one.
+             */
+            next_due_at?: string | null;
+        };
+        /** @description One open lead as a finished row. */
+        HomeLeadRow: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description The lead version, sent as `If-Match` when the reader takes an unassigned lead.
+             */
+            version: number;
+            name: string;
+            company?: string | null;
+            /**
+             * @description `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+             * @enum {string}
+             */
+            state: "reply_due" | "answered" | "attempt_due";
+            /** @description The place of this row in the order of the section, from 0. */
+            rank: number;
+            /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
+            unassigned: boolean;
+            new_since_brief: boolean;
+            /** @description The lead score. The screen reads the band from it. */
+            score: number;
+            source: {
+                /** @description The channel the lead arrived by. */
+                channel: string;
+                /** @description The label of the lead origin, when one is set. */
+                origin?: string | null;
+            };
+            /** @description The first-reply clock. Null once the lead has been answered or when no target is set. */
+            reply?: components["schemas"]["HomeLeadReply"];
+            /** @description The earliest open task of the lead. */
+            next_attempt?: components["schemas"]["HomeLeadAttempt"];
+            channels: components["schemas"]["HomeLeadChannels"];
+            action: components["schemas"]["HomeLeadAction"];
+        };
+        HomeLeadReply: {
+            /**
+             * Format: date-time
+             * @description When the first reply falls due.
+             */
+            sla_deadline_at: string;
+            /** @enum {string} */
+            state: "within_target" | "at_risk" | "breached";
+        };
+        HomeLeadAttempt: {
+            /** Format: date-time */
+            at: string | null;
+            has_time: boolean;
+            subject?: string | null;
+        };
+        /** @description Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls. */
+        HomeLeadChannels: {
+            email: boolean;
+            call: boolean;
+        };
+        HomeLeadAction: {
+            /**
+             * @description The one main action. `open_lead` when neither means is on file.
+             * @enum {string}
+             */
+            kind: "email" | "call" | "open_lead";
         };
         HomeDealSentence: {
             text: string;
@@ -67358,8 +67654,7 @@ export interface components {
          *     cannot compare the position of one lane with another to work out that an item
          *     several screens down matters more.
          *
-         *     `sources_unavailable` carries the same completeness guarantee `/attention`'s `lanes_omitted`
-         *     does, widened: a source the caller may not read is named as `withheld`, and one
+         *     `sources_unavailable` carries a completeness guarantee: a source the caller may not read is named as `withheld`, and one
          *     that failed to answer is named as `failed`. Both keep the summary from claiming a
          *     clear day it did not actually see.
          *
@@ -67413,10 +67708,9 @@ export interface components {
              */
             as_of: string;
             /**
-             * @description True when this answer is Home's kept answer past its five-minute freshness,
-             *     or older than the reader's own latest write, served while the server reads it again. It still holds every access rule the
-             *     fresh read would apply. A client asks again a few seconds later for the fresh
-             *     answer. Absent or false means the answer is fresh.
+             * @deprecated
+             * @description Deprecated. Home no longer keeps answers, so this is always false. A client may
+             *     ignore it.
              */
             served_stale?: boolean;
             /**
@@ -98899,7 +99193,10 @@ export interface operations {
                  */
                 relationships?: "include" | "omit";
                 /**
-                 * @description How much of the ranked day the page carries. `queue` is the page of the queue
+                 * @deprecated
+                 * @description Deprecated. Home reads `/home/deals` and no longer sends `shape`; no announcing
+                 *     release is published yet, so `x-deprecation` stays absent. How much of the
+                 *     ranked day the page carries. `queue` is the page of the queue
                  *     and its cursor. `home` is what Home draws: `focus`, every figure, and as `queue`
                  *     the day's meeting rows plus every row that comes due in the next five minutes,
                  *     with no cursor and no rows below the cut. Focus, the
@@ -98980,6 +99277,34 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getHomeDealRows: {
+        parameters: {
+            query: {
+                /** @description The deals to read. Repeat the parameter for several, up to 100; more is `422`. */
+                id: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rows of the deals that are open and readable. */
+            200: {
+                headers: {
+                    /** @description Always `private, no-cache`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDealRows"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getHomeDone: {
         parameters: {
             query?: never;
@@ -99000,6 +99325,139 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    recordCallOutcome: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Client-supplied key making a mutation safe to retry: an update exactly as much as a
+                 *     create (API-CC-6). **Scope:** the key is unique within
+                 *     `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+                 *     returns the original status + body. A connected agent's principal is its connection, so a
+                 *     retry on a refreshed token replays too. An agent tool that runs this route takes the same
+                 *     key as its `idempotency_key`. Reusing the same key with a *different* request body
+                 *     returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+                 *     do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+                 *     means the first request under the key is still running and carries `Retry-After`;
+                 *     resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+                 *     request under the key failed after it had started, so check whether it took effect before
+                 *     retrying under a new key.
+                 *     A request the server stopped for time answers `503 code: request_timed_out` with
+                 *     `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+                 *     If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+                 *     **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+                 *     answer lost": without it the blind retry answers `409 version_skew`, because the first
+                 *     attempt already bumped the version.
+                 *     **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+                 *     retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+                 *     (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+                 *     what makes an operation replay-safe**: an operation that omits it ignores the header rather
+                 *     than half-honoring it, so read this contract, not the client, to know which calls are safe
+                 *     to retry blind.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordCallOutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description The outcome, or the proposal that needs a confirmation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOutcomeResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /**
+             * @description The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+             *     the first request under the key is still running; send the same request again after
+             *     `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+             *     retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+             *     started; check whether it took effect before you retry under a new key.
+             *     `record_archived`: the deal or lead is archived, or so is the task or contact it names
+             *     on that row.
+             */
+            409: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
+        };
+    };
+    undoCallOutcome: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Client-supplied key making a mutation safe to retry: an update exactly as much as a
+                 *     create (API-CC-6). **Scope:** the key is unique within
+                 *     `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+                 *     returns the original status + body. A connected agent's principal is its connection, so a
+                 *     retry on a refreshed token replays too. An agent tool that runs this route takes the same
+                 *     key as its `idempotency_key`. Reusing the same key with a *different* request body
+                 *     returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+                 *     do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+                 *     means the first request under the key is still running and carries `Retry-After`;
+                 *     resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+                 *     request under the key failed after it had started, so check whether it took effect before
+                 *     retrying under a new key.
+                 *     A request the server stopped for time answers `503 code: request_timed_out` with
+                 *     `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+                 *     If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+                 *     **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+                 *     answer lost": without it the blind retry answers `409 version_skew`, because the first
+                 *     attempt already bumped the version.
+                 *     **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+                 *     retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+                 *     (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+                 *     what makes an operation replay-safe**: an operation that omits it ignores the header rather
+                 *     than half-honoring it, so read this contract, not the client, to know which calls are safe
+                 *     to retry blind.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndoCallOutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description The row after the undo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOutcomeResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     pinWorklistRow: {

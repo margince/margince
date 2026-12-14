@@ -115,7 +115,6 @@ export default function OpenchannelScreen() {
       {/* level 1: the app shell yields the page's name to a composed unit, so
           the screen's own top header IS the page's h1. */}
       <SectionHeader title={t("extOpenchannel.title")} level={1} />
-      <p>{t("extOpenchannel.sub")}</p>
       {/* Each card names the object it lacks; this says once where Read is
           granted, and only one who edits roles is told to grant it. */}
       {!(canReadEndpoint && canReadInbound && canReadOutbound) && (

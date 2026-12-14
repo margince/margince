@@ -51,7 +51,6 @@ export function SenderCorrections() {
   ];
   return (
     <div className="form-stack">
-      <p>{t("senders.sub")}</p>
       <SearchField
         aria-label={t("senders.search")}
         value={typed}

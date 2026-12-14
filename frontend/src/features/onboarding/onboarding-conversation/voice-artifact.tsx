@@ -4,8 +4,8 @@ import { Button } from "../../../design-system/atoms";
 import { Heading } from "../../../design-system/heading";
 import { formatNumber } from "../../../format/format";
 import { useLocale, usePlural, useT } from "../../../i18n";
-import type { MessageKey } from "../../../i18n/en";
 import { labelFor } from "../../../lib/labelfor";
+import { BUILD_STEPS, buildStepLabelKeys, reachedStep } from "./build-steps";
 import type { BuildStage } from "./conversation-machine";
 import { bandLabelKeys } from "./narration";
 import { type CorpusManifestEntry, manifestCount } from "./voice-manifest";
@@ -19,28 +19,10 @@ import { WayOnward } from "./way-onward";
 
 type CorpusSummary = components["schemas"]["VoiceCorpusSummary"];
 
-const BUILD_STAGES: readonly BuildStage[] = [
-  "snapshot",
-  "extract",
-  "evaluate",
-  "activate",
-];
-
-const stageLabelKeys = {
-  snapshot: "ob.conv.build.snapshot",
-  extract: "ob.conv.build.extract",
-  evaluate: "ob.conv.build.evaluate",
-  activate: "ob.conv.build.activate",
-} as const;
-
-// Which outcome the reader is leaving the voice act from: picks the pinned
-// bar's status line, and only "failed" ever offers a retry beside Continue.
+// Which outcome the reader is leaving the voice act from. Only "failed"
+// offers a retry and a status beside Continue. The scene's headline already
+// names a deferred build.
 export type VoiceContinueReason = "failed" | "deferred";
-
-const continueStatusKeys: Record<VoiceContinueReason, MessageKey> = {
-  failed: "ob.conv.voice.continueFailedStatus",
-  deferred: "ob.conv.voice.continueDeferredStatus",
-};
 
 type VoiceActArtifactProps = Readonly<{
   summary: CorpusSummary | null;
@@ -77,29 +59,20 @@ export function VoiceActArtifact({
       <div className="mw-review-heading">
         <span>{t("ob.ai.liveArtifact")}</span>
         <Heading size="large">{t("ob.conv.voice.artifactTitle")}</Heading>
-        <p>{t("ob.conv.voice.artifactBody")}</p>
       </div>
-      {summary === null && manifest.length === 0 ? (
-        <p className="ob-conv-artifact-empty">
-          {t("ob.conv.voice.artifactEmpty")}
-        </p>
-      ) : (
-        <>
-          {summary !== null && <CorpusMeter summary={summary} />}
-          {manifest.length > 0 && (
-            <ul className="ob-conv-manifest">
-              {manifest.map((entry) => (
-                <li key={entry.ref}>
-                  <Check aria-hidden />
-                  <span>
-                    <strong>{entry.label}</strong>
-                    <small>{manifestCount(entry, plural, locale)}</small>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+      {summary !== null && <CorpusMeter summary={summary} />}
+      {manifest.length > 0 && (
+        <ul className="ob-conv-manifest">
+          {manifest.map((entry) => (
+            <li key={entry.ref}>
+              <Check aria-hidden />
+              <span>
+                <strong>{entry.label}</strong>
+                <small>{manifestCount(entry, plural, locale)}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
       {building && <BuildTracker stage={stage} />}
       {continueBar && (
@@ -107,9 +80,11 @@ export function VoiceActArtifact({
           label={t("ob.conv.results.continue")}
           stillNeeded={(why) => why.join(" ")}
           note={
-            <p className="ob-stage-hint" role="status">
-              {t(continueStatusKeys[continueBar.reason])}
-            </p>
+            continueBar.reason === "failed" ? (
+              <p className="ob-stage-hint" role="status">
+                {t("ob.conv.voice.continueFailedStatus")}
+              </p>
+            ) : undefined
           }
           onGo={continueBar.onContinue}
         >
@@ -169,10 +144,10 @@ function CorpusMeter({ summary }: Readonly<{ summary: CorpusSummary }>) {
 // ones before it a check. A queued build shows the full untouched ladder.
 function BuildTracker({ stage }: Readonly<{ stage: BuildStage | null }>) {
   const t = useT();
-  const reached = stage === null ? -1 : BUILD_STAGES.indexOf(stage);
+  const reached = reachedStep(stage);
   return (
     <ol className="ob-conv-stages" aria-label={t("ob.conv.voice.stageTitle")}>
-      {BUILD_STAGES.map((name, index) => (
+      {BUILD_STEPS.map((name, index) => (
         <li
           key={name}
           data-state={
@@ -184,7 +159,7 @@ function BuildTracker({ stage }: Readonly<{ stage: BuildStage | null }>) {
           ) : (
             <Loader aria-hidden className={index === reached ? "spin" : ""} />
           )}
-          <span>{t(stageLabelKeys[name])}</span>
+          <span>{t(buildStepLabelKeys[name])}</span>
         </li>
       ))}
     </ol>

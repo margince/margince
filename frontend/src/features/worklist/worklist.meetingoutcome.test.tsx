@@ -293,7 +293,9 @@ describe("a meeting that owes an answer", () => {
     );
     // A refused write leaves the row exactly as it was, which renders the same
     // as a click that did nothing.
-    expect(await screen.findByText(/Outcome was not recorded/i)).not.toBeNull();
+    expect(
+      await screen.findByText(en["worklist.verb.meetingOutcomeFailed"]),
+    ).not.toBeNull();
   });
 
   it("reads the queue again when the meeting changed under the row, so a retry carries its new version", async () => {
@@ -316,7 +318,9 @@ describe("a meeting that owes an answer", () => {
 
     await user.click(cancel);
 
-    expect(await screen.findByText(/Outcome was not recorded/i)).not.toBeNull();
+    expect(
+      await screen.findByText(en["worklist.verb.meetingOutcomeFailed"]),
+    ).not.toBeNull();
     await waitFor(() => expect(worklistReads()).toBeGreaterThan(before));
   });
 
@@ -343,7 +347,9 @@ describe("a meeting that owes an answer", () => {
     const user = userEvent.setup();
     renderUnderAToastRegion();
     await user.click(await screen.findByRole("button", { name: "Canceled" }));
-    expect(await screen.findByText(/Outcome was not recorded/i)).not.toBeNull();
+    expect(
+      await screen.findByText(en["worklist.verb.meetingOutcomeFailed"]),
+    ).not.toBeNull();
     expect(sent).toEqual([{ meeting_status: "canceled" }]);
     expect(screen.getByRole("button", { name: "Canceled" })).not.toBeNull();
   });

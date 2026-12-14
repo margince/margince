@@ -611,7 +611,9 @@ describe("NotificationBell", () => {
       await screen.findByRole("button", { name: /notifications/i }),
     );
 
-    expect(await screen.findByText(/Nothing has come in/i)).not.toBeNull();
+    expect(
+      await screen.findByText(englishCopy["notifications.empty"]),
+    ).not.toBeNull();
   });
 
   // A PANEL IS CHROME OVER THE PAGE IT OPENS. The popover deliberately ignores

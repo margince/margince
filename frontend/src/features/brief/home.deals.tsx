@@ -10,6 +10,7 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { formatMoneyWhole, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { BOARD_STATE_PARAM } from "../../lib/deals.queries";
 import {
   amountOf,
   colleagueNotes,
@@ -23,6 +24,7 @@ import {
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
+import { hashWithParams, NO_URL_PARAMS } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useSectionView } from "./home.currency";
 import { HomeDealDetail } from "./home.detail";
@@ -203,7 +205,12 @@ export function DealsSection({
             )}
             <AppLink
               className="link-button"
-              href={routeHash({ screen: "deals" })}
+              href={hashWithParams(
+                routeHash({ screen: "deals" }),
+                filter === "all"
+                  ? NO_URL_PARAMS
+                  : new Map([[BOARD_STATE_PARAM, filter]]),
+              )}
             >
               {t("home.deals.openPipeline")}
             </AppLink>

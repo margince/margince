@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { DEAL_STATES } from "../../lib/homedealrow";
 import type {
   HomeDealRow,
   HomeDealState,
@@ -8,14 +9,7 @@ import type {
   HomeSectionState,
 } from "../../lib/homedeals";
 
-/** The five states, in the order Home lists and filters them. */
-export const DEAL_STATES = [
-  "act_now",
-  "suggested",
-  "review",
-  "scheduled",
-  "waiting",
-] as const satisfies readonly HomeDealState[];
+export { DEAL_STATES };
 
 /** Act now, Suggested and Review are full rows with a button. */
 export function isFullRow(state: HomeDealState): boolean {
@@ -126,15 +120,22 @@ export function currencyOf(
 export function sentenceCounts(counts: HomeDeals["counts"]) {
   const parts = {
     deals: counts.deals_need_you,
+    leads: counts.leads_need_you,
     others: counts.other_things,
     suggested: counts.suggested,
   };
-  return { ...parts, total: parts.deals + parts.others + parts.suggested };
+  return {
+    ...parts,
+    total: parts.deals + parts.leads + parts.others + parts.suggested,
+  };
 }
 
 /** Every section answered in full, so "all clear" may be said. */
 export function everySourceAnswered(sections: HomeDeals["sections"]): boolean {
-  return [sections.deals, sections.other_work, sections.meetings].every(
-    (section) => section.state === "loaded",
-  );
+  return [
+    sections.deals,
+    sections.leads,
+    sections.other_work,
+    sections.meetings,
+  ].every((section) => section.state === "loaded");
 }

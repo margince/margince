@@ -160,18 +160,32 @@ export function RowCaptions({
   );
 }
 
+/** The card's line, and whether it is the stock ask rather than an event. */
+export type AskLine = Readonly<{ text: string | null; stock: boolean }>;
+
 // The card is read on its own, so it says what happened and what to do about
 // it. A queue row leaves that to the details its reader opens.
-export function useAskLine(item: WorklistItem, framed: boolean): string | null {
+export function useAskLine(item: WorklistItem, framed: boolean): AskLine {
   const t = useT();
   const clock = useHappenedClock();
-  if (!framed) return null;
+  if (!framed) return { text: null, stock: false };
   // A saved assessment names the concrete fact, so it is the card's reason.
-  if (item.verdict) return item.verdict.line;
+  if (item.verdict) return { text: item.verdict.line, stock: false };
   // A reminder Margince cannot check says so in place of its event. A row
   // asking whether it may be done has its question below, not the stock ask.
   const event = item.request_check ? null : cardLine(item, t, clock);
-  return event ?? (saysOpen(item) ? askSentence(item, t) : null);
+  if (event) return { text: event, stock: false };
+  const ask = saysOpen(item) ? askSentence(item, t) : null;
+  return { text: ask, stock: ask !== null };
+}
+
+/** Whether the card drew the stock ask, which a caller's own reason replaces. */
+export function askDrawn(
+  framed: boolean,
+  askLine: AskLine,
+  reason: ReactNode,
+): boolean {
+  return framed && askLine.stock && reason === undefined;
 }
 
 export function cardTold(

@@ -29,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/dealseat"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // briefUnnarrowed is the predicate that narrows nothing — what a clause becomes
@@ -208,71 +209,108 @@ func briefCandidates(ctx context.Context, tx pgx.Tx, userID ids.UUID, now time.T
 
 // briefEvidenceRows gathers each candidate's overnight activities (the
 // momentum evidence) and stakeholder contacts, after the candidate rows
-// are drained (one connection, one active query).
+// are drained. Two statements read every candidate at once.
 //
-// It reports whether the seat evidence was READABLE, because that is not the
-// same as a deal having no stakeholders. A refused caller gets a floored warmth
-// factor on every deal, which reorders the queue; the caller has to be told, or
-// they read an order that is wrong rather than one that is short.
+// It reports whether the seat evidence was readable, which differs from a deal
+// having no stakeholders. A refused caller gets a floored warmth factor on
+// every deal, which reorders the queue, so the caller has to be told.
 func briefEvidenceRows(
 	ctx context.Context, tx pgx.Tx, lastView *time.Time, asOf time.Time,
 	facts map[ids.UUID]briefDealFacts, order []ids.UUID, stakeholders map[ids.UUID][]ids.UUID,
 ) (seatsReadable bool, err error) {
-	// The seat edge's admission is resolved ONCE, ahead of the loop: it is a
-	// property of the caller, not of the deal being read, and asking per deal
-	// would put a grant lookup inside a per-row loop for an answer that cannot
-	// change. A refused caller runs no stakeholder query at all.
+	// The seat edge's admission is resolved once: it is a property of the
+	// caller, not of the deal being read. A refused caller runs no stakeholder
+	// query at all.
 	edgeArgs, edgeBound, mayReadSeats, err := seatEvidenceBound(ctx)
 	if err != nil {
 		return false, err
 	}
-	// One statement for every deal, rendered once: the activity clause is a
-	// property of the caller, like the seat edge above. The deal's slot is
-	// registered first and rebound per deal, so the clause's own parameters
-	// keep the positions it rendered against.
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	dealPos, sincePos, asOfPos, capPos := arg(ids.Nil), arg(lastView), arg(asOf.UTC()), arg(briefOvernightEvidenceCap)
-	readable, err := briefActivityClause(ctx, "a", arg)
+	if len(order) == 0 {
+		return mayReadSeats, nil
+	}
+	if err := briefOvernightRows(ctx, tx, lastView, asOf, facts, order); err != nil {
+		return false, err
+	}
+	if !mayReadSeats {
+		return false, nil
+	}
+	rows, err := tx.Query(ctx, fmt.Sprintf(`
+		SELECT r.deal_id, r.contact_id FROM relationship r
+		WHERE %s AND r.deal_id = ANY($1)
+		  AND (%s)
+		ORDER BY r.deal_id, r.contact_id`, dealseat.CurrentSQL("r"), edgeBound), append([]any{order}, edgeArgs...)...)
 	if err != nil {
 		return false, err
 	}
-	overnightSQL := fmt.Sprintf(`
-		SELECT a.id FROM activity a
-		JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = $%[1]d
-		WHERE a.archived_at IS NULL
-		  AND ($%[2]d::timestamptz IS NULL OR a.occurred_at > $%[2]d) -- occurred_at raw: since the last view of the reader, a window edge
-		  -- Bounded at the cutoff, the way the dismissal filter above is: a
-		  -- future-dated row has not happened, so counting it as overnight
-		  -- movement claims the deal moved for something still to come.
-		  AND %[3]s
-		  AND %[5]s
-		ORDER BY a.occurred_at DESC, a.id DESC
-		LIMIT $%[4]d`, dealPos, sincePos, occurredday.HappenedSQL("a", fmt.Sprintf("$%d", asOfPos)), capPos, readable)
-	for _, dealID := range order {
-		f := facts[dealID]
-		args[dealPos-1] = dealID
-		overnight, err := collectIDList(tx.Query(ctx, overnightSQL, args...))
-		if err != nil {
+	defer rows.Close()
+	for rows.Next() {
+		var dealID, contactID ids.UUID
+		if err := rows.Scan(&dealID, &contactID); err != nil {
 			return false, err
 		}
-		f.overnightActivityIDs = overnight
-		facts[dealID] = f
-
-		if !mayReadSeats {
-			continue
-		}
-		contacts, err := collectIDList(tx.Query(ctx, fmt.Sprintf(`
-			SELECT r.contact_id FROM relationship r
-			WHERE %s AND r.deal_id = $1
-			  AND (%s)
-			ORDER BY r.contact_id`, dealseat.CurrentSQL("r"), edgeBound), append([]any{dealID}, edgeArgs...)...))
-		if err != nil {
-			return false, err
-		}
-		stakeholders[dealID] = contacts
+		stakeholders[dealID] = append(stakeholders[dealID], contactID)
 	}
-	return mayReadSeats, nil
+	return true, rows.Err()
+}
+
+// briefOvernightRows reads each candidate's newest overnight activities, at
+// most briefOvernightEvidenceCap per deal, in one statement. The activity
+// clause is a property of the caller, rendered once.
+func briefOvernightRows(
+	ctx context.Context, tx pgx.Tx, lastView *time.Time, asOf time.Time,
+	facts map[ids.UUID]briefDealFacts, order []ids.UUID,
+) error {
+	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+		return err
+	}
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	dealsPos, sincePos, asOfPos, capPos := arg(order), arg(lastView), arg(asOf.UTC()), arg(briefOvernightEvidenceCap)
+	readable, err := briefActivityClause(ctx, "a", arg)
+	if err != nil {
+		return err
+	}
+	// The candidates were row-scoped when they were read. The deal id leaves
+	// this statement, so its own scope is applied again rather than trusted.
+	dealScope, err := auth.ScopeClauseFor(ctx, "deal", "d", arg)
+	if err != nil {
+		return err
+	}
+	if dealScope == "" {
+		dealScope = briefUnnarrowed
+	}
+	rows, err := tx.Query(ctx, fmt.Sprintf(`
+		SELECT ranked.deal_id, ranked.id FROM (
+			SELECT l.deal_id, a.id,
+			       row_number() OVER (PARTITION BY l.deal_id ORDER BY a.occurred_at DESC, a.id DESC) AS n
+			FROM activity a
+			JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = ANY($%[1]d)
+			JOIN deal d ON d.id = l.deal_id AND %[6]s
+			WHERE a.archived_at IS NULL
+			  AND ($%[2]d::timestamptz IS NULL OR a.occurred_at > $%[2]d) -- occurred_at raw: since the last view of the reader, a window edge
+			  -- Bounded at the cutoff, the way the dismissal filter above is: a
+			  -- future-dated row has not happened, so counting it as overnight
+			  -- movement claims the deal moved for something still to come.
+			  AND %[3]s
+			  AND %[5]s
+		) ranked
+		WHERE ranked.n <= $%[4]d
+		ORDER BY ranked.deal_id, ranked.n`,
+		dealsPos, sincePos, occurredday.HappenedSQL("a", fmt.Sprintf("$%d", asOfPos)), capPos, readable, dealScope), args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var dealID, activityID ids.UUID
+		if err := rows.Scan(&dealID, &activityID); err != nil {
+			return err
+		}
+		f := facts[dealID]
+		f.overnightActivityIDs = append(f.overnightActivityIDs, activityID)
+		facts[dealID] = f
+	}
+	return rows.Err()
 }
 
 // collectIDList drains a single-uuid-column result set (the compose

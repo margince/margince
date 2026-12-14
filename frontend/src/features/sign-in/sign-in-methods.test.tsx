@@ -590,11 +590,7 @@ describe("the group role grant editor", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /add group/i }));
     expect(screen.getByText(/groups only ever add a role/i)).toBeTruthy();
-    expect(
-      screen.getByText(
-        /taking someone out of a directory group does not take/i,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(englishCopy["groupRoles.grantOnly"])).toBeTruthy();
     expect(
       screen.getByText(/a group mapped to admin makes every invited member/i),
     ).toBeTruthy();

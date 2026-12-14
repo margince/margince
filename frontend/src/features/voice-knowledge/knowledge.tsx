@@ -12,7 +12,7 @@ import {
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { useLastSubject } from "../../design-system/presence";
 import { QueryGate } from "../../design-system/querystates";
 import { Switch } from "../../design-system/switch";
@@ -112,7 +112,6 @@ export function KnowledgeCard() {
     return (
       <Panel title={t("knowledge.title")}>
         <PanelBody>
-          <PanelIntro>{t("knowledge.sub")}</PanelIntro>
           <EmptyState>{t("knowledge.withheld")}</EmptyState>
         </PanelBody>
       </Panel>
@@ -137,9 +136,6 @@ export function KnowledgeCard() {
         )
       }
     >
-      <PanelBody>
-        <PanelIntro>{t("knowledge.sub")}</PanelIntro>
-      </PanelBody>
       <QueryGate query={query} pendingLabel={t("knowledge.title")}>
         {(data) =>
           data.items.length === 0 ? (

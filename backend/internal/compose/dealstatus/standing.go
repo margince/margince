@@ -158,7 +158,7 @@ func standingOf(f facts, x standingExtras) Standing {
 	obligations, openRequests := mergeSameRequest(obligations, len(requestIDs), x)
 	out.RequestIDs = withoutFolded(requestIDs, obligations)
 	out.MoreRequestsAtLeast = x.cut
-	today, later, undated := byDueDay(obligations, dayEnd(f.now, f.loc))
+	today, later, undated := byDueDay(obligations, f.now, f.loc)
 	sortObligations(today)
 	sortObligations(later)
 	switch {
@@ -187,14 +187,15 @@ func standingOf(f facts, x standingExtras) Standing {
 	return out
 }
 
-// byDueDay splits obligations into those due by the end of today, those due
+// byDueDay splits obligations into those that act now, those due
 // later and those with no date. An explicit request without a date is due today.
-func byDueDay(obligations []obligation, endOfToday time.Time) (today, later, undated []obligation) {
+func byDueDay(obligations []obligation, now time.Time, loc *time.Location) (today, later, undated []obligation) {
+	endOfToday := dayEnd(now, loc)
 	for _, o := range obligations {
 		switch {
 		case o.due == nil:
 			undated = append(undated, o)
-		case deadline.Passed(o.due, endOfToday):
+		case actsNow(o.due, o.hasTime, o.owner, o.kind, now, loc):
 			today = append(today, o)
 		default:
 			later = append(later, o)

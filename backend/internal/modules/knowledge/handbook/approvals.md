@@ -237,8 +237,7 @@ under **Handled for you** on the Worklist rather than as an approval.
 
 This is set per seat, and it is **on by default**. The switches are at
 **Settings → AI assistants**, under **Your agent**. The **Automatic changes**
-card says: "Each switch lets one kind of change run without your review. It
-applies to your work, not the whole team."
+card says: "Applies only to you. Enabled actions run without approval."
 
 Each switch shows how you have answered that kind of proposal so far.
 It reads: "So far: {clean} approved as proposed, {edited} approved after edits, {rejected}

@@ -40,18 +40,13 @@ export type NavLevelEntry = {
   // Settings home is the only one today: it is the settings address with no
   // page segment, so its id names a row and never a destination.
   level?: true;
-  // One line under the page's heading, when the entry's own name does not say
-  // enough. On the ENTRY rather than in a screen-keyed table, because a section
-  // is many pages behind one screen — `PAGE_SUB_KEYS[route.screen]` can only
-  // describe all of them at once, which is no description of any of them.
-  subKey?: MessageKey;
   // Whose state this page changes, in the reader's own words — "Only you",
   // "Company", "Installation". A settings page is the one place a contact cannot
   // tell that from the controls: a toggle that changes your signature and a
   // toggle that changes everybody's mail routing look identical.
   //
-  // On the ENTRY for the same reason `subKey` is: the section knows which page
-  // this is, and a screen-keyed table would have to answer for all of them.
+  // On the entry because a section is many pages behind one screen. The
+  // section knows which page this is; a screen-keyed table would not.
   scopeKey?: MessageKey;
   icon: LucideIcon;
   // The level this entry opens. Grouping is possible at every depth, so the

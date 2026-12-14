@@ -93,6 +93,16 @@ func (p *Passes) Recompute(ctx context.Context, dealIDs []ids.UUID) (int, error)
 	return changed, err
 }
 
+// RecomputeOne stores the standing of one deal in the caller's transaction. It
+// leaves out the holder reviews. A write that touches no mail has no reason to
+// reconcile them, so the call costs only the deal's own recompute.
+func (p *Passes) RecomputeOne(ctx context.Context, deal ids.UUID) error {
+	return database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
+		_, err := p.stored.RecomputeTx(ctx, tx, []ids.UUID{deal})
+		return err
+	})
+}
+
 // Sweep recomputes the open deals page by page, each page in its own
 // transaction. With missingOnly it takes only those with no standing at the
 // current rule version.

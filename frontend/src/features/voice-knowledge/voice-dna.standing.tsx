@@ -27,10 +27,5 @@ export function VoiceStanding({
 }
 
 export function DerivedVoice({ profile }: Readonly<{ profile: VoiceProfile }>) {
-  const t = useT();
-  return profile.voice_profile_md ? (
-    <p className="vdna-derived">{profile.voice_profile_md}</p>
-  ) : (
-    <p>{t("settings.voice.derivedEmpty")}</p>
-  );
+  return <p className="vdna-derived">{profile.voice_profile_md}</p>;
 }

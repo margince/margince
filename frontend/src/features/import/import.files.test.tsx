@@ -210,7 +210,7 @@ describe("a CSV-only drop zone", () => {
     drop(onPick, new File(["PK"], "crm.zip"));
     expect(onPick).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Only a CSV file can be imported here",
+      englishCopy["import.hub.csvOnly"],
     );
   });
 

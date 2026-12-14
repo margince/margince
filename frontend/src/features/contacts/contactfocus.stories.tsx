@@ -56,6 +56,7 @@ function render(
 // good news but never reads green, and the reply shows as owed.
 const reEngaged: Contact360 = {
   ...populated,
+  relationship_direction: "inbound_only",
   strength: {
     score: 18,
     bucket: "weak",
@@ -88,8 +89,12 @@ export const ReEngagedOnAWeakRelationship: Story = {
     await expect(status.textContent).toContain(
       en["contact.moment.rule.re_engaged"],
     );
-    await expect(canvas.getByText(en["contact.focus.owe"])).toBeTruthy();
-    await expect(canvas.getByText("1 reply")).toBeTruthy();
+    const owe = canvas
+      .getByText(en["contact.focus.owe"])
+      .closest(".focus-card-signal");
+    await expect(owe?.textContent).toContain(
+      en["contact.focus.replies_one"].replace("{count}", "1"),
+    );
   },
 };
 

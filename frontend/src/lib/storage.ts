@@ -140,6 +140,13 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "seat",
   },
+  // The call outcomes this seller recorded on Home today and may still take back.
+  // The server keeps the undo receipt on the call, so this holds only the names.
+  homeCallOutcomes: {
+    name: "margince.home.callOutcomes",
+    area: "local",
+    lifetime: "seat",
+  },
   // The task reminders this browser has shown as a notification, so each is
   // shown once across its tabs. Seat: the next seat to sign in starts afresh.
   taskRemindersShown: {

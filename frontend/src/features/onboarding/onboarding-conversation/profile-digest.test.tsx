@@ -23,7 +23,7 @@ function row(
     state: value === "" ? "empty" : "typed",
     evidence: null,
     confidence: null,
-    emptyHintKey: "ob.conv.triage.emptyHint",
+    emptyHintKey: null,
     omissionReasonKey: null,
   };
 }

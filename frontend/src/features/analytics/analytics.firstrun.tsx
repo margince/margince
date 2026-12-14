@@ -35,16 +35,14 @@ export function FirstRunNotice({
             {t("analytics.emptyOwnAction")}
           </Button>
         }
-      >
-        {t("analytics.emptyOwnBody")}
-      </EmptyState>
+      />
     );
   }
   if (scope.kind === "team") {
     return (
-      <EmptyState title={t("analytics.emptyTeamTitle", { scope: scope.label })}>
-        {t("analytics.emptyTeamBody", { scope: scope.label })}
-      </EmptyState>
+      <EmptyState
+        title={t("analytics.emptyTeamTitle", { scope: scope.label })}
+      />
     );
   }
   return (
@@ -55,8 +53,6 @@ export function FirstRunNotice({
           {t("analytics.firstRunAction")}
         </Button>
       }
-    >
-      {t("analytics.firstRunBody")}
-    </EmptyState>
+    />
   );
 }

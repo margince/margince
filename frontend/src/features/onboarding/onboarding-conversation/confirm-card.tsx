@@ -129,6 +129,7 @@ function ReviewContinueBar({
       : blockedByQuestion
         ? "ob.conv.review.confirmQuestionOpen"
         : "ob.conv.review.requiredDone";
+  const done = remaining === 0 && !blockedByQuestion;
   return (
     <div className="ob-triage-continue">
       <progress
@@ -146,7 +147,11 @@ function ReviewContinueBar({
         className="ob-triage-continue-status t-sub"
         role="status"
       >
-        {t(statusKey, { count: formatNumber(remaining, locale) })}
+        {/* Done is said to a screen reader and not drawn: the enabled
+            Continue button is what a sighted reader sees change. */}
+        <span className={done ? "sr-only" : undefined}>
+          {t(statusKey, { count: formatNumber(remaining, locale) })}
+        </span>
       </p>
       <Button
         variant="primary"

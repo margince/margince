@@ -35,7 +35,7 @@ export function ProblemsDownload({ runId }: Readonly<{ runId: string }>) {
 }
 
 const PROBLEM_TONE = {
-  broken_link: "warning",
+  broken_link: "danger",
   dropped_link: "default",
   invalid_value: "danger",
   unknown_owner: "info",

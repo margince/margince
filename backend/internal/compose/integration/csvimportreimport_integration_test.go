@@ -103,7 +103,7 @@ func TestAReImportSkipsARowWhoseContactWasArchived(t *testing.T) {
 	if report.Disposition.Skipped != 1 || report.Disposition.Created != 0 {
 		t.Fatalf("disposition = %+v, want the row skipped and nothing created", report.Disposition)
 	}
-	if len(report.Issues) != 1 || !strings.Contains(report.Issues[0].Reason, "archived") {
+	if len(report.Issues) != 1 || !strings.Contains(strings.ToLower(report.Issues[0].Reason), "archived") {
 		t.Fatalf("issues = %+v, want one that says the record is archived", report.Issues)
 	}
 	if got := importedContactCount(t, e); got != 0 {

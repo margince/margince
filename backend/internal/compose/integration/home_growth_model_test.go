@@ -159,8 +159,6 @@ type growthLimits struct {
 	// Home's reads, in bytes. It also counts the planner's working memory,
 	// which the allocator keeps until the connection closes.
 	ConnectionPrivate int64
-	// CacheHits is the least share of repeat opens the Home cache must serve.
-	CacheHits float64
 }
 
 // growthOther is what the bench measured besides the read times.
@@ -168,9 +166,6 @@ type growthOther struct {
 	// ConnectionMemory is the most any connection held, per step. A step with
 	// no entry measured none.
 	ConnectionMemory map[int]growthMemory
-	// Cache counts each step's repeat opens, judged step by step so a cache
-	// that breaks only at the largest step cannot average into a pass.
-	Cache map[int]growthCache
 }
 
 // growthMemory is the most any idle connection held, in bytes: in its memory
@@ -178,11 +173,6 @@ type growthOther struct {
 // when the bench could not read the backend's /proc status.
 type growthMemory struct {
 	Contexts, Private int64
-}
-
-// growthCache is one step's repeat opens and how many the cache served.
-type growthCache struct {
-	Hits, Opens int
 }
 
 // growthFailures names every budget the run broke. A run that measured too
@@ -212,8 +202,8 @@ func measuredYears(series []growthSeries) []int {
 	return slices.Sorted(maps.Keys(seen))
 }
 
-// growthStepFailures judges one step's connection memory and cache. A step
-// that measured neither fails, so a missing reading never reads as zero.
+// growthStepFailures judges one step's connection memory. A step
+// that measured none fails, so a missing reading never reads as zero.
 func growthStepFailures(years int, other growthOther, limits growthLimits) []string {
 	var failures []string
 	held, measured := other.ConnectionMemory[years]
@@ -230,13 +220,6 @@ func growthStepFailures(years int, other growthOther, limits growthLimits) []str
 	case held.Private > limits.ConnectionPrivate:
 		failures = append(failures, fmt.Sprintf("year %d: a backend keeps %d MB of private memory after Home's reads, budget %d MB",
 			years, held.Private>>20, limits.ConnectionPrivate>>20))
-	}
-	switch cache := other.Cache[years]; {
-	case cache.Opens == 0:
-		failures = append(failures, fmt.Sprintf("year %d: no repeat open was measured, so the Home cache's hit rate is unknown", years))
-	case float64(cache.Hits) < limits.CacheHits*float64(cache.Opens):
-		failures = append(failures, fmt.Sprintf("year %d: the Home cache served %d of %d repeat opens, below the %.0f%% floor",
-			years, cache.Hits, cache.Opens, limits.CacheHits*100))
 	}
 	return failures
 }

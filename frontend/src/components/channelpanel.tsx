@@ -162,10 +162,7 @@ function UnlinkedBody({
     <>
       {!hasEndedSync && (
         <OverviewList>
-          <OverviewRow
-            title={t("channelLink.none")}
-            sub={t("channelLink.noneSub")}
-          />
+          <OverviewRow title={t("channelLink.none")} />
         </OverviewList>
       )}
       <QueryStates query={service} pendingLabel={t("messenger.loading")}>

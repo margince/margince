@@ -442,6 +442,9 @@ func optionalFieldsFrom(req crmcontracts.CreateActivityRequest, in *LogActivityI
 // across. That is the source system's own copy, how long it took, and the
 // message's own identity and addresses. Its kind is judged by the rule CheckKindFields holds.
 func importedProvenanceFrom(req crmcontracts.CreateActivityRequest, in *LogActivityInput) error {
+	if err := refuseReservedRaw(req.Raw); err != nil {
+		return err
+	}
 	in.Raw = req.Raw
 	if err := checkDurationKind(in.Kind, req.DurationSeconds); err != nil {
 		return err
@@ -463,4 +466,29 @@ func canceledByArg(value *crmcontracts.UpdateActivityRequestMeetingCanceledBy) *
 		return nil
 	}
 	return new(string(*value))
+}
+
+// ReservedRawKeys are the raw keys only the product writes, to keep what it
+// needs to take its own write back. A client may not send one, because a forged
+// value would be read back as the product's own record.
+var ReservedRawKeys = []string{"call_outcome_receipt"}
+
+// WithProductRaw lets the write carry the reserved raw keys. Only product code
+// that keeps its own receipt on the row calls it, and no request mapping does.
+func (in LogActivityInput) WithProductRaw() LogActivityInput {
+	in.productRaw = true
+	return in
+}
+
+// refuseReservedRaw refuses a raw field that carries a reserved key.
+func refuseReservedRaw(raw *map[string]any) error {
+	if raw == nil {
+		return nil
+	}
+	for _, key := range ReservedRawKeys {
+		if _, found := (*raw)[key]; found {
+			return httperr.Validation("raw."+key, "reserved_key", "this key is written by the product only")
+		}
+	}
+	return nil
 }

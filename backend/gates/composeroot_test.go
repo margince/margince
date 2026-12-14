@@ -71,8 +71,10 @@ const (
 	// Raised by 1 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 3 for the Home deals read: its seam, rows, facts and consent batch bind private composition readers.
 	// Raised by 2 for the morning email's Home deals: the deal lines and the send basis that holds them, which bind the unexported morning selection.
+	// Raised by 1 for the wiring of the call outcome write, which binds private composition readers.
+	// Raised by 1 for the Home leads seam, which binds the contacts store and the deal contact read.
 	// Raised by 1 for the chat thread door, which binds the unit's own transaction and read allowance.
-	composeRootProductionFiles = 1_419
+	composeRootProductionFiles = 1_421
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -301,8 +303,11 @@ const (
 	// Raised by 34 for the System health messaging source, its concern kinds and
 	// the Open Messaging accounts destination.
 	// Raised by 387 production lines for the morning email's Home deals, which extend the unexported morning selection, view and send basis.
+	// Raised by 142 for the call outcome write's wiring, the one-deal read of the Home row seam and the task that row cites.
+	// Raised by 92 for the Home leads seam, which binds the contacts store and the deal contact read.
+	// Raised by 22 for the board rows read, which builds Home rows for the deals a board shows.
 	// Raised by 86 production lines for the chat thread door and its runtime binding.
-	composeRootProductionLines = 236_644
+	composeRootProductionLines = 236_900
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

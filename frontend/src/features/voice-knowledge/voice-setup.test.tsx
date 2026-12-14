@@ -303,7 +303,7 @@ describe("finishing setup with a trained voice awaiting review", () => {
     );
 
     expect(
-      await within(await setupPanel()).findByText("Setup complete"),
+      await within(await setupPanel()).findByText(englishCopy["ob.conv.done"]),
     ).toBeTruthy();
   });
 
@@ -329,7 +329,7 @@ describe("finishing setup with a trained voice awaiting review", () => {
         name: englishCopy["setup.action.voiceReview"],
       }),
     ).toBeTruthy();
-    expect(within(setup).queryByText("Setup complete")).toBeNull();
+    expect(within(setup).queryByText(englishCopy["ob.conv.done"])).toBeNull();
   });
 
   it("keeps setup complete for an active voice with a newer candidate", async () => {
@@ -344,7 +344,7 @@ describe("finishing setup with a trained voice awaiting review", () => {
     renderBoth();
 
     expect(
-      await within(await setupPanel()).findByText("Setup complete"),
+      await within(await setupPanel()).findByText(englishCopy["ob.conv.done"]),
     ).toBeTruthy();
     expect(await screen.findByText("Voice v2 ready for review")).toBeTruthy();
   });

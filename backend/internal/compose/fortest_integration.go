@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/compose/homeoutcome"
 	"github.com/margince/margince/backend/internal/compose/loopfault"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -111,6 +112,11 @@ func WithConsentClockForTest(now func() time.Time) Option {
 	return func(s *Server, _ *pgxpool.Pool) { s.consentHandlers = s.WithClock(now) }
 }
 
+// WithCallOutcomeClockForTest pins the clock the call outcome write reads.
+func WithCallOutcomeClockForTest(now func() time.Time) Option {
+	return func(s *Server, pool *pgxpool.Pool) { s.homeOutcomeHandlers = newHomeOutcomeHandlers(pool, now) }
+}
+
 // WithRunnerReadFailureForTest refuses selected reads inside the real registry.
 func WithRunnerReadFailureForTest(fail loopfault.Failure) RunnerOption {
 	return func(s *RunnerService) { s.features.readFailure = fail }
@@ -126,4 +132,9 @@ func InstallationBindingForTest(pool *pgxpool.Pool) *jobs.WorkerBindingPlugin {
 // read it, so the home-read-cost bench times the production wiring.
 func DealStatusForHomeReadCost(pool *pgxpool.Pool, now func() time.Time) *dealstatus.Service {
 	return newDealMovesStatusService(pool, now)
+}
+
+// CallOutcomeServiceForTest is the call outcome write without its HTTP door, for a test that meters its statements.
+func CallOutcomeServiceForTest(pool *pgxpool.Pool, now func() time.Time) homeoutcome.Service {
+	return newHomeOutcomeService(pool, now)
 }

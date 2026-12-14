@@ -258,7 +258,7 @@ export const SetAsideForMe: Story = {
         snooze: {
           onSnooze: noop,
           label: "Hide for me",
-          hint: "Hides this card only for you. The owner and your team still see it.",
+          hint: "Only hidden for you",
         },
       },
     ],

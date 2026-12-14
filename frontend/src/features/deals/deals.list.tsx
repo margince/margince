@@ -47,6 +47,7 @@ import {
   type PendingAdvance,
 } from "./deal360/confirmadvance";
 import { useAdvanceDeal } from "./dealadvance";
+import { narrows, useHomeNarrow } from "./dealboard.homefilter";
 import type { StageColumnRead } from "./dealboard.queries";
 import type { Deal, Stage } from "./deals";
 import {
@@ -152,6 +153,7 @@ export function DealsScreen({
   const totalsWithheld =
     totalsWithheldBecause(dealFilters) ??
     totalsRefusedBecause(stageTotalsQuery.data);
+  const homeNarrow = useHomeNarrow().narrow;
   const [pending, setPending] = useState<PendingAdvance | null>(null);
   // The deal that just closed, while the review is on offer for it. Separate
   // from `pending`, which is the question before the close; this is the offer
@@ -285,7 +287,8 @@ export function DealsScreen({
         bodyEmpty={held || boardIsEmpty(stageColumns)}
         countScope={effectivePipeline?.name}
         bodyCount={
-          boardBody && (
+          boardBody &&
+          !narrows(homeNarrow) && (
             <BoardHeadCount
               pipeline={effectivePipeline}
               stageColumns={stageColumns}
