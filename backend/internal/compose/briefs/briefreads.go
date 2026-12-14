@@ -30,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // briefUnnarrowed is the predicate that narrows nothing — what a clause becomes
@@ -153,10 +154,11 @@ func briefCandidates(ctx context.Context, tx pgx.Tx, userID ids.UUID, now time.T
 				  -- lineage read bounds itself the same way, so an unbounded
 				  -- one here would return deals whose card can say nothing.
 				  AND %s
+				  AND %s
 				  AND %s) END)`,
 		deals.WinProbabilitySQL("d"), baseValue, userPos,
 		briefSnoozeHoldsSQL("bi", asOf),
-		occurredday.HappenedSQL("a", asOf), readable)
+		occurredday.HappenedSQL("a", asOf), readable, relstrength.BuyerActivitySQL("a", asOf))
 	if scope != "" {
 		q += " AND " + scope
 	}
@@ -293,10 +295,14 @@ func briefOvernightRows(
 			  -- movement claims the deal moved for something still to come.
 			  AND %[3]s
 			  AND %[5]s
+			  -- Buyer activity only. The seller's own mail, a system's mail and
+			  -- a call nobody answered are no news about the buyer.
+			  AND %[7]s
 		) ranked
 		WHERE ranked.n <= $%[4]d
 		ORDER BY ranked.deal_id, ranked.n`,
-		dealsPos, sincePos, occurredday.HappenedSQL("a", fmt.Sprintf("$%d", asOfPos)), capPos, readable, dealScope), args...)
+		dealsPos, sincePos, occurredday.HappenedSQL("a", fmt.Sprintf("$%d", asOfPos)), capPos, readable, dealScope,
+		relstrength.BuyerActivitySQL("a", fmt.Sprintf("$%d::timestamptz", asOfPos))), args...)
 	if err != nil {
 		return err
 	}

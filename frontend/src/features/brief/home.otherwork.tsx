@@ -13,6 +13,7 @@ import { dueToday } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
 import { itemTitle } from "../../lib/worklistcopy";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
+import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";
 import { kindWord } from "./home.kind";
 import { earliest, rowKey, useWhen } from "./home.otherdue";
@@ -27,11 +28,9 @@ type WorklistItem = components["schemas"]["WorklistItem"];
  */
 function OtherRow({
   item,
-  onOpen,
   onHold,
 }: Readonly<{
   item: WorklistItem;
-  onOpen: (item: WorklistItem) => void;
   /** Keeps this row mounted while its write is out, so its receipt can show. */
   onHold: (item: WorklistItem, held: boolean) => void;
 }>) {
@@ -39,12 +38,13 @@ function OtherRow({
   const { locale } = useLocale();
   const now = useNow(60_000);
   const due = useWhen()(item, now);
-  const { action, aside } = useOtherVerbs(item, onOpen, onHold);
+  const show = () => openQueue(rowKey(item));
+  const { action, aside } = useOtherVerbs(item, show, onHold);
   return (
     <HomeRow
       mark="other"
       title={itemTitle(item, t, locale)}
-      onTitle={() => onOpen(item)}
+      onTitle={show}
       context={t(kindWord(item))}
       sentence={item.detail ?? item.why?.text}
       due={due}
@@ -85,13 +85,11 @@ export function OtherWorkSection({
   systemIssues,
   section,
   read,
-  onOpen,
 }: Readonly<{
   items: readonly WorklistItem[];
   systemIssues: number;
   section: Parameters<typeof useSectionView>[0];
   read: Parameters<typeof useSectionView>[2];
-  onOpen: (item: WorklistItem) => void;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -134,12 +132,7 @@ export function OtherWorkSection({
         detail={view.detail}
       >
         {rows.map((item) => (
-          <OtherRow
-            key={rowKey(item)}
-            item={item}
-            onOpen={onOpen}
-            onHold={hold}
-          />
+          <OtherRow key={rowKey(item)} item={item} onHold={hold} />
         ))}
       </SurfaceState>
       {later.length > 0 && next && (

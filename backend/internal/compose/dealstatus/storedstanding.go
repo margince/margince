@@ -37,7 +37,7 @@ type SeatContext func(ctx context.Context, tx pgx.Tx, owner ids.UUID) (context.C
 
 // StandingStore is the deals module's part of the stored standing.
 type StandingStore interface {
-	SetStandingTx(ctx context.Context, tx pgx.Tx, standing deals.StoredStanding) (bool, error)
+	SetStandingTx(ctx context.Context, tx pgx.Tx, standing deals.StoredStanding) (bool, *string, error)
 	ClearStandingTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (int, error)
 	StandingTargetsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) ([]deals.StandingTarget, error)
 	ReadStandingsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]deals.StoredStanding, error)
@@ -45,9 +45,30 @@ type StandingStore interface {
 
 // StoredStandings computes standings and writes them to the deal rows.
 type StoredStandings struct {
-	svc   *Service
-	store StandingStore
-	seat  SeatContext
+	svc    *Service
+	store  StandingStore
+	seat   SeatContext
+	onMove func(ctx, seat context.Context, tx pgx.Tx, move StandingMove) error
+}
+
+// StandingMove is a stored standing whose document changed. Before is nil when
+// the deal had none.
+type StandingMove struct {
+	Deal, Owner ids.UUID
+	Before      *string
+	After       string
+	// Evidence is the activity the new standing cites as its source. Nil when
+	// the standing rests on no activity.
+	Evidence *ids.UUID
+}
+
+// WithMoves makes each stored change of a standing also call onMove, in the
+// same transaction. It gets the system context and the owner's seat context.
+// A failure of the callback fails the recompute.
+func (w *StoredStandings) WithMoves(onMove func(ctx, seat context.Context, tx pgx.Tx, move StandingMove) error) *StoredStandings {
+	moved := *w
+	moved.onMove = onMove
+	return &moved
 }
 
 // NewStoredStandings binds the service whose rules compute a standing.
@@ -188,11 +209,17 @@ func (w *StoredStandings) recomputeOwned(ctx context.Context, tx pgx.Tx, owner i
 			continue
 		}
 		stored[row.DealID] = true
-		wrote, err := w.store.SetStandingTx(ctx, tx, row)
+		wrote, before, err := w.store.SetStandingTx(ctx, tx, row)
 		if err != nil {
 			return 0, err
 		}
 		changed += boolInt(wrote)
+		if wrote && w.onMove != nil {
+			move := StandingMove{Deal: row.DealID, Owner: owner, Before: before, After: row.State, Evidence: citedActivity(row.Document)}
+			if err := w.onMove(ctx, seatCtx, tx, move); err != nil {
+				return 0, err
+			}
+		}
 	}
 	var unread []ids.UUID
 	for _, id := range owned {
@@ -437,4 +464,15 @@ func pendingOf(f facts, x standingExtras) *Pending {
 		Source: refOf(Source{Kind: o.kind, ActivityID: o.id}), Owner: o.owner,
 		DueAt: utc(o.due), DueHasTime: o.hasTime, EventAt: utc(o.at),
 	}
+}
+
+// citedActivity is the activity a stored standing cites as its source, or nil.
+func citedActivity(document []byte) *ids.UUID {
+	var doc struct {
+		Source storedRef `json:"source"`
+	}
+	if json.Unmarshal(document, &doc) != nil {
+		return nil
+	}
+	return doc.Source.ActivityID
 }

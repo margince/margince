@@ -53,9 +53,14 @@ func TestARefusedWhatsAppNumberIsAHomeSystemIssueForAJobHealthReader(t *testing.
 	if !ok {
 		t.Fatalf("the refused number is not a Home System issue: %+v", seen.System.Issues)
 	}
-	if issue.Kind != crmcontracts.HomeSystemIssueKindCapture || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenSystemHealth ||
+	if issue.Kind != crmcontracts.HomeSystemIssueKindMessaging || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenMessagingAccounts ||
+		issue.Fix.RecordId == nil || ids.UUID(*issue.Fix.RecordId) != number.ID ||
 		issue.Title == nil || *issue.Title != "+49 30 7300" {
-		t.Errorf("issue %+v, want a capture issue titled with the number and fixed on System health", issue)
+		t.Errorf("issue %+v, want a messaging issue titled with the number and fixed on its row", issue)
+	}
+	want := crmcontracts.HomeSystemMessaging{Provider: "whatsapp", Concern: crmcontracts.HomeSystemMessagingConcernTokenRefused}
+	if issue.Messaging == nil || *issue.Messaging != want {
+		t.Errorf("messaging %+v, want %+v", issue.Messaging, want)
 	}
 	if seen.Counts.SystemIssues != len(seen.System.Issues) {
 		t.Errorf("count %d, list %d: they must agree", seen.Counts.SystemIssues, len(seen.System.Issues))

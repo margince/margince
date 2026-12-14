@@ -121,3 +121,24 @@ describe("a chat thread's title", () => {
     expect(head).not.toContain("Via WhatsApp");
   });
 });
+
+describe("a reply the team sent with a file", () => {
+  it("shows the file on the sent message", () => {
+    thread([
+      message({
+        id: "reply",
+        title: "Here is the list.",
+        body: "Here is the list.",
+        direction: "outbound",
+        provenance: { kind: "human", self: true },
+        atIso: "2026-12-12T04:23:00Z",
+        messageFiles: [
+          { id: "f1", filename: "price-list.txt", content_type: "text/plain" },
+        ],
+      }),
+      message({ id: "ask", title: "Prices?", body: "Prices?" }),
+    ]);
+    const reply = screen.getByText("Here is the list.").closest(".tl-msg-body");
+    expect(reply?.textContent).toContain("price-list.txt");
+  });
+});

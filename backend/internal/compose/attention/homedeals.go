@@ -48,14 +48,45 @@ type HomeDealSource interface {
 	HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error)
 }
 
-// GetHomeDeals answers what Home shows on first paint.
+// HomeVersionSource answers the version of everything the reader's Home reads,
+// in one statement. Two reads with the same version would build the same Home.
+type HomeVersionSource interface {
+	HomeVersion(ctx context.Context) (string, error)
+}
+
+// GetHomeDeals answers what Home shows on first paint. A request that holds the
+// current version gets 304 after that one statement, with no build. The browser
+// asks this way every minute while the tab is open.
 func (h Handlers) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
+	version, versioned := h.svc.homeVersion(r.Context())
+	if versioned && httperr.WriteVersionHit(w, r, version) {
+		return
+	}
 	out, err := h.svc.HomeDeals(r.Context())
 	if err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
+	if versioned {
+		httperr.WriteJSONVersioned(w, version, out)
+		return
+	}
 	httperr.WriteJSONTagged(w, r, out)
+}
+
+// homeVersion is the version of the reader's Home, quoted as an ETag. It
+// answers false when the source cannot say, and the read then builds as before.
+func (s *Service) homeVersion(ctx context.Context) (string, bool) {
+	source, ok := s.homeDeals.(HomeVersionSource)
+	if !ok || auth.RequireMember(ctx) != nil {
+		return "", false
+	}
+	version, err := source.HomeVersion(ctx)
+	if err != nil || version == "" {
+		slog.WarnContext(ctx, "the version of Home could not be read, so Home is built", "error", err)
+		return "", false
+	}
+	return `W/"home-` + version + `"`, true
 }
 
 // HomeDeals reads the first paint of Home.

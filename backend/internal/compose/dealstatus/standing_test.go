@@ -254,7 +254,7 @@ func TestASuggestedCallFallsInsideTheSellersWorkingHours(t *testing.T) {
 		"after the hours":                       {friday.Add(18 * time.Hour), time.Date(2026, 8, 31, 9, 0, 0, 0, time.UTC)},
 		"on a Sunday":                           {time.Date(2026, 8, 30, 11, 0, 0, 0, time.UTC), time.Date(2026, 8, 31, 9, 0, 0, 0, time.UTC)},
 	} {
-		if got := nextWorkingMoment(c.now, nineToFiveHours); !got.Equal(c.want) {
+		if got := nineToFiveHours.NextOpening(c.now, suggestionStep); !got.Equal(c.want) {
 			t.Errorf("%s: %v, want %v", name, got, c.want)
 		}
 	}

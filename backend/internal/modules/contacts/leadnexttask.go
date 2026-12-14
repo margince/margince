@@ -21,20 +21,31 @@ type leadNextTask struct {
 	DueIntent  *crmcontracts.IntentTime `json:"due_intent"`
 }
 
-// nameNextTask names the lead's next task for the reader: in their language
-// when Margince wrote it, as typed otherwise.
-func nameNextTask(l *crmcontracts.Lead, raw []byte, reader textlang.Lang) error {
+// decodeNextTask reads a next task's descriptor and names its subject for the
+// reader: in their language when Margince wrote it, as typed otherwise. It
+// answers nil without a task.
+func decodeNextTask(raw []byte, reader textlang.Lang) (*leadNextTask, *string, error) {
 	if len(raw) == 0 {
-		return nil
+		return nil, nil, nil
 	}
 	var task leadNextTask
 	if err := json.Unmarshal(raw, &task); err != nil {
-		return fmt.Errorf("decode the lead's next task: %w", err)
+		return nil, nil, fmt.Errorf("decode the next task: %w", err)
 	}
-	if task.Subject != nil {
-		l.NextTaskSubject = new(task.SystemText.SubjectIn(*task.Subject, reader))
-		l.NextTaskDueHasTime = new(task.DueHasTime && l.NextTaskDueAt != nil)
-		l.NextTaskDueIntent = task.DueIntent
+	if task.Subject == nil {
+		return nil, nil, nil
 	}
+	return &task, new(task.SystemText.SubjectIn(*task.Subject, reader)), nil
+}
+
+// nameNextTask names the lead's next task for the reader.
+func nameNextTask(l *crmcontracts.Lead, raw []byte, reader textlang.Lang) error {
+	task, subject, err := decodeNextTask(raw, reader)
+	if err != nil || task == nil {
+		return err
+	}
+	l.NextTaskSubject = subject
+	l.NextTaskDueHasTime = new(task.DueHasTime && l.NextTaskDueAt != nil)
+	l.NextTaskDueIntent = task.DueIntent
 	return nil
 }

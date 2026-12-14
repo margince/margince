@@ -391,11 +391,11 @@ it("opens the task drawer on Enter and completes nothing, there or on the row", 
   await user.keyboard("{Enter}");
   const drawer = await screen.findByRole("dialog");
   await waitFor(() =>
-    expect(calls.some((call) => call.path === "/activities/t1")).toBe(true),
-  );
-  await waitFor(() =>
     expect(drawer.textContent).toContain("Send the contract"),
   );
+  expect(
+    drawer.querySelector(".home-q[aria-current='true']")?.textContent,
+  ).toContain("Send the contract");
   await user.keyboard("{Enter}");
   const title = await screen.findAllByRole("button", {
     name: "Send the contract",

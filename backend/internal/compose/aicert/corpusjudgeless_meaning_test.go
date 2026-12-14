@@ -75,6 +75,18 @@ func semanticProofs(t *testing.T, scenarios map[string]aicert.Scenario) map[stri
 		wrong[0] = "asks_us"
 		out[name] = judgelessProof{correct: owedVerdicts(verdicts...), wrong: owedVerdicts(wrong...), wantWrong: aitasks.OutcomeWrongAnswer}
 	}
+	for _, name := range []string{
+		"german_and_mixed_auto_replies_and_withdrawals_ask_nothing_of_us",
+		"home_fixture_mails_en_get_the_verdicts_of_the_english_run",
+		"home_fixture_mails_de_get_the_verdicts_of_the_english_run",
+		"home_fixture_mails_mixed_en_de_get_the_verdicts_of_the_english_run",
+	} {
+		sc := proofScenario(t, scenarios, name)
+		verdicts := fixtureValue[[]string](t, sc.Expect.Answer)
+		wrong := append([]string(nil), verdicts...)
+		wrong[0] = map[string]string{"asks_us": "informs_us", "informs_us": "asks_us"}[verdicts[0]]
+		out[name] = judgelessProof{correct: owedVerdicts(verdicts...), wrong: owedVerdicts(wrong...), wantWrong: aitasks.OutcomeWrongAnswer}
+	}
 	addPartialDeliveryProof(t, out, scenarios, "vi")
 	for name, read := range map[string]tentativeReading{
 		"tentative_promise_with_a_day":  {line: 1, due: "2026-03-06", meaning: meaningAnswer{State: "optional", Precision: "day", Quote: "Friday"}},
@@ -211,6 +223,12 @@ func settlementProofs() map[string]judgelessProof {
 		"declining_settles_a_request_and_so_does_handing_it_to_a_named_colleague": {
 			correct:   settleVerdicts(settled, settled),
 			wrong:     settleVerdicts([2]string{"still_owed", "on the panel"}, settled),
+			wantWrong: aitasks.OutcomeWrongAnswer,
+		},
+		"a_request_the_buyer_withdraws_is_settled_in_german_and_in_a_mixed_thread": {
+			correct:   settleVerdicts(settled, settled, [2]string{"still_owed", "Angebot für 40 Arbeitsplätze"}),
+			wrong:     settleVerdicts([2]string{"still_owed", "Angebot für 40 Arbeitsplätze"}, settled, [2]string{"still_owed", "Angebot für 40 Arbeitsplätze"}),
+			alsoWrong: []func([]string) string{settleVerdicts(settled, settled, settled)},
 			wantWrong: aitasks.OutcomeWrongAnswer,
 		},
 		"a_reply_that_says_nothing_either_way_is_answered_unsure": {

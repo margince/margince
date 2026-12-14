@@ -15,10 +15,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 func (e *env) credentialRefs(t *testing.T, id ids.UUID) string {
@@ -87,5 +92,53 @@ func TestCheckedWhatsAppCredentialsReplaceTheNumbersAndKeepItsVerifyToken(t *tes
 	}
 	if _, verify, err := e.store.WhatsAppVerification(e.admin, live.conn.ID); err != nil || verify != live.verifyToken {
 		t.Errorf("verify token after the replacement = %q, %v; want it kept", verify, err)
+	}
+}
+
+func (e *env) seatClass(t *testing.T, id ids.UUID) *string {
+	t.Helper()
+	var class *string
+	if err := e.owner.QueryRow(context.Background(), `SELECT s.last_error_class FROM channel_connection c
+ LEFT JOIN capture_sync_state s ON s.connection_id = c.seat_id WHERE c.id = $1`, id).Scan(&class); err != nil {
+		t.Fatal(err)
+	}
+	return class
+}
+
+func (e *env) recordChatFailure(t *testing.T, id ids.UUID, failure error) {
+	t.Helper()
+	if err := database.WithTx(e.admin, e.pool, func(tx pgx.Tx) error {
+		return capture.RecordChatResultTx(e.admin, tx, id, failure)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if e.seatClass(t, id) == nil {
+		t.Fatalf("recording %v left the seat with no class", failure)
+	}
+}
+
+// A refusal ends when the admin's fix succeeds, not when a customer next writes.
+func TestAFixThatMetaAcceptsEndsTheRefusalBeforeAnyMessage(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withGraph(t, e)
+	live := e.connectUnder(t, "p1", "app-secret", "w1")
+
+	e.recordChatFailure(t, live.conn.ID, connector.ErrAuthRejected)
+	graph.Tokens["new"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Secret: "app-secret"}
+	if _, err := e.store.ReplaceWhatsAppCredentials(e.admin, live.conn.ID, "new", "app-secret", signupWebhook); err != nil {
+		t.Fatalf("replacing the refused token: %v", err)
+	}
+	if class := e.seatClass(t, live.conn.ID); class != nil {
+		t.Errorf("after a replacement the seat still reads %q", *class)
+	}
+
+	e.recordChatFailure(t, live.conn.ID, whatsapp.ErrPermission)
+	graph.CheckCallback = func(hook whatsapp.Webhook) bool { return e.challenge(hook.VerifyToken).Code == http.StatusOK }
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); err != nil {
+		t.Fatalf("checking the number: %v", err)
+	}
+	if class := e.seatClass(t, live.conn.ID); class != nil {
+		t.Errorf("after a passing check the seat still reads %q", *class)
 	}
 }

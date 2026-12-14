@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useIsFetching } from "@tanstack/react-query";
 import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { AppLink } from "../../design-system/applink";
@@ -50,6 +49,11 @@ type DealPipelineBoardProps = Omit<
     stages: readonly Stage[];
     /** Answers whether the move was saved. */
     onAdvance: (dealId: string, stageId: string) => Promise<boolean>;
+    /**
+     * Whether a read of the columns these cards come from still runs, taken
+     * from the same read result as the cards. Absent, none does.
+     */
+    reading?: boolean;
   }>;
 };
 
@@ -79,7 +83,7 @@ export function DealPipelineBoard({
     onAddTask:
       canFileTask && !deal.archived ? () => setTaskFor(deal.id) : undefined,
   });
-  const followMove = useFocusFollowsMove();
+  const followMove = useFocusFollowsMove(menu?.reading ?? false);
   const copyRefusal = useOwnToast();
   const records = new Map(menu?.deals.map((deal) => [deal.id, deal]));
   const cardActions = (deal: BoardDeal): DealCardActions => {
@@ -141,11 +145,11 @@ type SavedMove = Readonly<{ dealId: string; to: string }>;
 
 // A saved move redraws the card in its new column, which drops the focus its
 // old menu trigger held. Focus follows it there, unless the reader moved on.
-function useFocusFollowsMove() {
+function useFocusFollowsMove(reading: boolean) {
   const moving = useRef<SavedMove | null>(null);
-  // Waits while the board's deal reads run. A card they leave undrawn, by a
-  // filter or past a loaded page, is not followed later.
-  const reading = useIsFetching({ queryKey: ["deals"] }) > 0;
+  // Waits while the column reads run. A card they leave undrawn, by a filter or
+  // past a loaded page, is not followed later. `reading` comes with the cards:
+  // a separate fetch count can reach zero a render before the cards it read.
   useEffect(() => {
     const move = moving.current;
     if (move === null) {

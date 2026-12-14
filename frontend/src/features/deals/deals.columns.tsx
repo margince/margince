@@ -4,6 +4,7 @@ import { dealSignalFacts, toBoardDeal } from "../../components/boarddeal";
 import { DealStatusBadge } from "../../components/dealstatusbadge";
 import { EntityRef, type OwnerNaming } from "../../components/entityref";
 import { ownerColumn, tagsColumn } from "../../components/recordlist";
+import { CellStack } from "../../design-system/cellstack";
 import { DealSignalBadge } from "../../design-system/dealcard";
 import {
   AbsentCell,
@@ -123,17 +124,55 @@ function companyCell(
 // The amount's three readings, in one place because both the list and the
 // board draw them. Withheld is not empty: reading a refused amount as an
 // unpriced deal is the defect this cell exists to prevent.
-function amountCell(deal: Deal, locale: Locale): ReactNode {
+function amountCell(
+  deal: Deal,
+  locale: Locale,
+  zone: string,
+  t: ReturnType<typeof useT>,
+): ReactNode {
   if (dealAmountWithheld(deal)) {
     return <FieldGuard mode="masked" />;
   }
   if (deal.amount_minor == null || !deal.currency) {
     return <AbsentCell />;
   }
-  return (
+  const amount = (
     <span className="t-num">
       {listMoney(deal.amount_minor, deal.currency, locale)}
     </span>
+  );
+  // The figure the Value sort orders by. A row in the base currency has
+  // nothing to add.
+  if (
+    deal.amount_base_minor == null ||
+    !deal.amount_base_currency ||
+    deal.amount_base_currency === deal.currency
+  ) {
+    return amount;
+  }
+  const rateDay = deal.amount_base_rate_date;
+  return (
+    <CellStack>
+      {amount}
+      <span
+        className="t-caption t-num"
+        title={
+          rateDay
+            ? t("deals.amountBaseRate", {
+                day: listDay(rateDay, locale, zone),
+              })
+            : undefined
+        }
+      >
+        {t("deals.amountBase", {
+          amount: listMoney(
+            deal.amount_base_minor,
+            deal.amount_base_currency,
+            locale,
+          ),
+        })}
+      </span>
+    </CellStack>
   );
 }
 
@@ -250,7 +289,7 @@ export function dealColumns(
       header: t("deals.amount"),
       numeric: true,
       sort: "amount_minor",
-      cell: (deal) => amountCell(deal, locale),
+      cell: (deal) => amountCell(deal, locale, recordZone, t),
       phone: "end",
     },
     {

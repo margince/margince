@@ -25,7 +25,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-type commsBounceSink struct{ store *comms.Store }
+type commsBounceSink struct {
+	store *comms.Store
+	tasks *activities.Store
+	clock func() time.Time
+}
 
 // consentBounceObserver binds comms' BounceObserver seam to the consent
 // module's address stop. comms owns the send ledger and knows a message died;
@@ -75,8 +79,9 @@ func (b commsBounceSink) RecordBounce(ctx context.Context, report connector.Boun
 // The observer is wired here, not on every comms store. Only sinks built here
 // receive delivery reports, so only they ever reach RecordBounce.
 func newBounceSink(pool *pgxpool.Pool, blob blobstore.Store) commsBounceSink {
-	return commsBounceSink{store: comms.NewStore(
-		InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool)),
+	tasks := activities.NewStore(InstallationDB(pool))
+	return commsBounceSink{tasks: tasks, clock: time.Now, store: comms.NewStore(
+		InstallationDB(pool), time.Now, tasks,
 		comms.WithBounceObserver(consentBounceObserver{store: consent.NewStore(InstallationDB(pool)), blob: blob}),
 	)}
 }

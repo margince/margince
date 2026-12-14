@@ -20,7 +20,8 @@ import (
 )
 
 func TestEveryIntentPhraseIsWrittenInEveryShippedLanguage(t *testing.T) {
-	langcopytest.Census(t, intentWords)
+	langcopytest.Census(t, intentWords,
+		langcopytest.OwnVoice("an intent question is what the rep asks the buyer aloud, so it speaks to the buyer in Sie"))
 }
 
 const (
