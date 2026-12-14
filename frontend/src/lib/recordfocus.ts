@@ -13,10 +13,10 @@ export const SYSTEM_RECORD_PARAM = "record";
  */
 export function useRecordFocus(
   row: RefObject<HTMLElement | null>,
-  id: string,
+  id: string | undefined,
 ): boolean {
   const [params] = useUrlParams();
-  const named = params.get(SYSTEM_RECORD_PARAM) === id;
+  const named = id !== undefined && params.get(SYSTEM_RECORD_PARAM) === id;
   useEffect(() => {
     if (!named) return;
     row.current?.scrollIntoView({ block: "center" });

@@ -18,6 +18,7 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { accessRefused, problemMessageOf, unwrap } from "../../lib/problem";
+import { useRecordFocus } from "../../lib/recordfocus";
 import { useMe } from "../../lib/session";
 
 // The rows a channel card shows before it has an account. They are the
@@ -276,9 +277,15 @@ export type CaptureToggle = ReturnType<typeof useCaptureToggle>;
 
 /** Where focus goes once this row's own Pause or Resume lands. The write swaps
  *  the row's verbs, so focus follows the one that undoes it: Resume on the row,
- *  or Pause in the menu named `menuLabel`. Focus the reader moved on is left. */
-export function useCaptureFocus(capturing: boolean, menuLabel: string) {
+ *  or Pause in the menu named `menuLabel`. Focus the reader moved on is left.
+ *  `rowProps` also bring the row of account `record` into focus when a Fix names it. */
+export function useCaptureFocus(
+  capturing: boolean,
+  menuLabel: string,
+  record?: string,
+) {
   const row = useRef<HTMLDivElement>(null);
+  const named = useRecordFocus(row, record);
   const resume = useRef<HTMLButtonElement>(null);
   const pressed = useRef(false);
   const shown = useRef(capturing);
@@ -295,6 +302,7 @@ export function useCaptureFocus(capturing: boolean, menuLabel: string) {
   }, [capturing, menuLabel]);
   return {
     row,
+    rowProps: { ref: row, ...namedRowProps(named) },
     focus: {
       resume,
       pressed: () => {

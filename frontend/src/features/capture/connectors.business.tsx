@@ -22,7 +22,6 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
-import { useRecordFocus } from "../../lib/recordfocus";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   AddChannelDialog,
@@ -71,7 +70,6 @@ import {
   ChannelUnavailableRow,
   ChannelWithheldPanel,
   dropCachedConnection,
-  namedRowProps,
   useCaptureFocus,
   useCaptureToggle,
   useConnectionWriting,
@@ -398,11 +396,7 @@ function BusinessAccountRow({
   const credentialsFirst = onCredentials && needsCredentials(account);
   const capturing = account.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: account.name });
-  const { row: captureRow, focus: captureFocus } = useCaptureFocus(
-    capturing,
-    menuLabel,
-  );
-  const named = useRecordFocus(captureRow, account.id);
+  const row = useCaptureFocus(capturing, menuLabel, account.id);
   const [checking, setChecking] = useState(false);
   const handling = useHandlingLine(account.id, onPlan !== undefined);
   let action: ReactNode;
@@ -422,12 +416,12 @@ function BusinessAccountRow({
         toggle={capture}
         id={account.id}
         enabled
-        focus={captureFocus}
+        focus={row.focus}
       />
     );
   }
   return (
-    <div ref={captureRow} {...namedRowProps(named)}>
+    <div {...row.rowProps}>
       <ProviderRow
         mark={mark}
         name={account.name}
@@ -461,7 +455,7 @@ function BusinessAccountRow({
                   toggle={capture}
                   id={account.id}
                   enabled={!capturing}
-                  focus={captureFocus}
+                  focus={row.focus}
                 />
               )
             }
