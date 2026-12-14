@@ -114,8 +114,8 @@ function CheckLine({
 
 /**
  * What Meta said about the stored Meta app, one line per check. A line Meta
- * did not answer for waits with "Not run", and a note says why, unless a
- * refused secret is why the later lines were skipped.
+ * did not answer for waits with "Not run", and a note says why. A refused
+ * secret skips the later lines itself, so it needs no note.
  */
 export function MetaAppCheckLines({
   check,
