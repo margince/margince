@@ -112,18 +112,21 @@ func (s *Split) splitChange(path, wabaID string, raw json.RawMessage) {
 		s.itemError(path + ".value")
 		return
 	}
-	cut := itemCutter{wabaID: wabaID, field: change.Field, metadata: rawValue.Metadata, contacts: rawValue.Contacts, scope: value}
+	cut := itemCutter{
+		wabaID: wabaID, field: change.Field, metadata: rawValue.Metadata, contacts: rawValue.Contacts,
+		scope: messageScope{wabaID: wabaID, meta: value.Metadata, contacts: newContactIndex(value.Contacts)},
+	}
 	if change.Field == fieldEchoes {
 		for k, item := range value.MessageEchoes {
-			s.add(cut.cut(fmt.Sprintf("%s.value.message_echoes[%d]", path, k), itemValue{MessageEchoes: []json.RawMessage{item}}))
+			s.add(cut.message(fmt.Sprintf("%s.value.message_echoes[%d]", path, k), Outbound, item))
 		}
 		return
 	}
 	for k, item := range value.Messages {
-		s.add(cut.cut(fmt.Sprintf("%s.value.messages[%d]", path, k), itemValue{Messages: []json.RawMessage{item}}))
+		s.add(cut.message(fmt.Sprintf("%s.value.messages[%d]", path, k), Inbound, item))
 	}
 	for k, item := range value.Statuses {
-		s.add(cut.cut(fmt.Sprintf("%s.value.statuses[%d]", path, k), itemValue{Statuses: []json.RawMessage{item}}))
+		s.add(cut.status(fmt.Sprintf("%s.value.statuses[%d]", path, k), item))
 	}
 }
 
@@ -145,65 +148,55 @@ type itemCutter struct {
 	field    string
 	metadata json.RawMessage
 	contacts []json.RawMessage
-	scope    wireValue
+	scope    messageScope
 }
 
-// cut builds the single-item body for value and reads it back through Decode.
-// That tells it the item's number and key. Then it drops every contact but the
-// customer's.
-func (c itemCutter) cut(path string, value itemValue) (Item, *ItemError) {
-	value.Metadata = c.metadata
-	value.Contacts = c.contacts
-	body, err := c.body(value)
+// message reads one message or echo as Decode does, which gives its number and
+// key. The item's body keeps only the contacts entry that read used. Another
+// customer's name and number in the same batch are not stored with it.
+func (c itemCutter) message(path string, dir Direction, raw json.RawMessage) (Item, *ItemError) {
+	msg, contactAt, err := decodeMessage(c.scope, dir, raw)
 	if err != nil {
 		return Item{}, &ItemError{Path: path, Err: ErrMalformedItem}
 	}
-	res, err := Decode(body)
-	if err != nil || len(res.Errors) > 0 || len(res.Messages)+len(res.Statuses) != 1 {
-		return Item{}, &ItemError{Path: path, Err: ErrMalformedItem}
+	value := itemValue{Messages: []json.RawMessage{raw}}
+	if dir == Outbound {
+		value = itemValue{MessageEchoes: []json.RawMessage{raw}}
 	}
-	item := Item{}
-	switch {
-	case len(res.Messages) == 1:
-		msg := res.Messages[0]
-		item.PhoneNumberID = msg.PhoneNumberID
-		item.Key = string(msg.Direction) + ":" + msg.ID
-		item.Identities = CustomerIdentities(msg)
-		item.WABAID = msg.WABAID
-		item.OccurredAt = msg.At
-		value.Contacts = c.customerContacts(msg)
-	default:
-		st := res.Statuses[0]
-		item.PhoneNumberID = st.PhoneNumberID
-		item.WABAID = c.wabaID
-		item.Key = "status:" + st.MessageID + ":" + st.State
-		item.Identities = []Identity{{UserID: st.RecipientID}}
-		item.Status = true
-		value.Contacts = nil
+	if contactAt >= 0 {
+		value.Contacts = []json.RawMessage{c.contacts[contactAt]}
 	}
-	if item.Body, err = c.body(value); err != nil {
-		return Item{}, &ItemError{Path: path, Err: ErrMalformedItem}
+	item := Item{
+		PhoneNumberID: msg.PhoneNumberID, OccurredAt: msg.At, WABAID: msg.WABAID,
+		Key: string(msg.Direction) + ":" + msg.ID, Identities: CustomerIdentities(msg),
 	}
-	return item, nil
+	return c.seal(path, item, value)
 }
 
-func (c itemCutter) body(value itemValue) ([]byte, error) {
-	return json.Marshal(itemBody{Object: objectWABA, Entry: []itemEntry{
+// status reads one delivery status as Decode does.
+func (c itemCutter) status(path string, raw json.RawMessage) (Item, *ItemError) {
+	st, err := decodeStatus(c.scope.meta.PhoneNumberID, raw)
+	if err != nil {
+		return Item{}, &ItemError{Path: path, Err: ErrMalformedItem}
+	}
+	item := Item{
+		PhoneNumberID: st.PhoneNumberID, WABAID: c.wabaID, Status: true,
+		Key: "status:" + st.MessageID + ":" + st.State, Identities: []Identity{{UserID: st.RecipientID}},
+	}
+	return c.seal(path, item, itemValue{Statuses: []json.RawMessage{raw}})
+}
+
+// seal gives the item the single-item body that holds value.
+func (c itemCutter) seal(path string, item Item, value itemValue) (Item, *ItemError) {
+	value.Metadata = c.metadata
+	body, err := json.Marshal(itemBody{Object: objectWABA, Entry: []itemEntry{
 		{ID: c.wabaID, Changes: []itemChange{{Field: c.field, Value: value}}},
 	}})
-}
-
-// customerContacts keeps the contacts entry the message's decode used, so another
-// customer's name and number in the same batch are not stored with it.
-func (c itemCutter) customerContacts(msg Message) []json.RawMessage {
-	var kept []json.RawMessage
-	for i, contact := range c.scope.Contacts {
-		own := messageScope{contacts: []wireContact{contact}}
-		if _, ok := own.contact(msg.CounterpartyPhone, msg.CounterpartyUserID); ok {
-			kept = append(kept, c.contacts[i])
-		}
+	if err != nil {
+		return Item{}, &ItemError{Path: path, Err: ErrMalformedItem}
 	}
-	return kept
+	item.Body = body
+	return item, nil
 }
 
 // RawSourceID is the raw_capture key of one item. The raw store overwrites on a
