@@ -302,7 +302,8 @@ func TestHomeLeadsShowAReplySentTodayAsWaitingAndNotAsARow(t *testing.T) {
 	t.Parallel()
 	w := newLeadWorld(t)
 	id := w.repliedLead("Replied to")
-	sent := w.now.Add(-time.Hour)
+	// Sent now: an hour back lands on yesterday in the first hour after midnight.
+	sent := w.now
 	w.mailWith(id, "outbound", w.emailOf(id), &sent, nil)
 	out := w.home(w.seller(w.e.Rep1))
 	sameNames(t, leadNames(out.Leads.Rows))

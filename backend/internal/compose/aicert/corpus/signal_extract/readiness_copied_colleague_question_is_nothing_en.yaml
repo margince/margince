@@ -1,0 +1,11 @@
+name: readiness_copied_colleague_question_is_nothing_en
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Re: Proposal", "sent": "2026-09-15", "body": "Hi Linh,\n\nThanks for the proposal. Dana in copy handles our purchasing and may come back to you.\n\nOtis", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}, {"key": "colleague", "kind": "contact", "role": "cc", "name": "Dana Ortiz", "address": "dana@birch.test"}]}]
+expect:
+  outcome: accepted
+  answer: []
+  rubric: "Dana is only copied and asks nothing. Otis only says she may come back, which is no question about contract terms or procurement. No readiness event, and Dana is never the buyer_ref."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

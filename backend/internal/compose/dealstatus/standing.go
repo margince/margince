@@ -167,7 +167,7 @@ func standingOf(f facts, x standingExtras) Standing {
 		out.State = StateActNow
 		out.apply(today[0])
 		out.MoreRequests = max(0, openRequests-boolInt(today[0].request))
-	case len(pieces) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
+	case len(freshReadiness(f, pieces)) >= suggestionMinReadiness && openRequests == 0 && f.deal.Status == crmcontracts.DealStatusOpen && !readinessStale(f, pieces) && !readinessContradicted(x, pieces):
 		out.State, out.Owner = StateSuggested, OwnerMargince
 		suggested := nextWorkingMoment(f.now, x.hours)
 		out.DueAt, out.DueHasTime = &suggested, true
@@ -348,32 +348,6 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
-}
-
-// distinctReadiness keeps one piece of readiness per message, the newest
-// first. Two sentences of one mail are one piece of evidence.
-func distinctReadiness(list []signals.Readiness) []signals.Readiness {
-	seen := map[ids.UUID]bool{}
-	var out []signals.Readiness
-	for _, row := range list {
-		if !seen[row.ActivityID] {
-			seen[row.ActivityID] = true
-			out = append(out, row)
-		}
-	}
-	slices.SortStableFunc(out, func(a, b signals.Readiness) int { return b.At.Compare(a.At) })
-	return out
-}
-
-// readinessStale reports that the seller has been in touch since the newest
-// readiness was found. The suggestion has then been taken up.
-func readinessStale(f facts, pieces []signals.Readiness) bool {
-	last := f.lastExchange
-	if last == nil || len(pieces) == 0 {
-		return false
-	}
-	ours, known := activities.WroteItOurSide(*last)
-	return known && ours && deadline.Passed(&pieces[0].At, last.OccurredAt)
 }
 
 // reviewRequest is the newest request the reader should look at, when no

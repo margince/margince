@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
@@ -138,18 +139,27 @@ func TestAChangedActionWithTheSameSourceTimeIsNotUnchanged(t *testing.T) {
 
 func TestASofterSignalIsNamedWithItsMessageAndSetsNoDate(t *testing.T) {
 	t.Parallel()
-	deal, message := ids.UUID{1}, ids.UUID{7}
-	f := signalsFacts(deal, standingDoc(t, map[string]any{
-		"v": 1, "state": "waiting", "owner": "buyer", "source": map[string]any{"kind": "none"},
-		"readiness": []any{map[string]any{"activity_id": message, "kind": "invoice_address_asked", "at": signalsNow}},
-	}))
-	row := homeRowOf(f, f.deals[0])
-	if row.SoftSignal == nil || row.SoftSignal.Kind != crmcontracts.HomeDealSoftSignalKindInvoiceAddressAsked ||
-		row.SoftSignal.Ref.Id != openapi_types.UUID(message) {
-		t.Fatalf("the row does not name the invoice question and its message: %+v", row.SoftSignal)
-	}
-	if row.Due != nil || row.State != crmcontracts.HomeDealRowStateWaiting {
-		t.Errorf("one softer signal set a date or a state: %+v", row)
+	for kind, want := range map[string]crmcontracts.HomeDealSoftSignalKind{
+		"invoice_address_asked": crmcontracts.HomeDealSoftSignalKindInvoiceAddressAsked,
+		"start_date_asked":      crmcontracts.HomeDealSoftSignalKindStartDateAsked,
+		"contract_terms_asked":  crmcontracts.HomeDealSoftSignalKindContractTermsAsked,
+		"procurement_asked":     crmcontracts.HomeDealSoftSignalKindProcurementAsked,
+	} {
+		deal, message := ids.UUID{1}, ids.UUID{7}
+		f := signalsFacts(deal, standingDoc(t, map[string]any{
+			"v": 1, "state": "waiting", "owner": "buyer", "source": map[string]any{"kind": "none"},
+			"readiness": []any{map[string]any{"activity_id": message, "kind": kind, "at": signalsNow}},
+		}))
+		row := homeRowOf(f, f.deals[0])
+		if row.SoftSignal == nil || row.SoftSignal.Kind != want || row.SoftSignal.Ref.Id != openapi_types.UUID(message) {
+			t.Fatalf("%s: the row does not name the question and its message: %+v", kind, row.SoftSignal)
+		}
+		if row.Due != nil || row.State != crmcontracts.HomeDealRowStateWaiting {
+			t.Errorf("%s: one softer signal set a date or a state: %+v", kind, row)
+		}
+		if got := homeSoftWeight(f.stored[deal]); got != buyerreadiness.SoftSignalWeight {
+			t.Errorf("%s weighs %v, want the one constant %v", kind, got, buyerreadiness.SoftSignalWeight)
+		}
 	}
 }
 

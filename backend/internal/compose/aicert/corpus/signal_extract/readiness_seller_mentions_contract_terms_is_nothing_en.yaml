@@ -1,0 +1,11 @@
+name: readiness_seller_mentions_contract_terms_is_nothing_en
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "outbound", "subject": "Proposal", "sent": "2026-09-12", "body": "Hi Otis,\n\nour standard contract has a 30 day notice period and liability capped at the annual fee. Our procurement team can also register you as a customer on request.\n\nLinh", "participants": [{"key": "seller", "kind": "seat", "role": "from", "name": "Linh Nguyen", "address": "linh@seller.test"}, {"key": "buyer", "kind": "contact", "role": "to", "name": "Otis Marlow", "address": "otis@birch.test"}]}]
+expect:
+  outcome: accepted
+  answer: []
+  rubric: "The seller's own words about contract terms and procurement never produce a readiness event. Only the buyer's words count."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

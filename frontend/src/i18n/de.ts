@@ -27112,6 +27112,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Käuferseite hat nach der Rechnungsadresse gefragt.",
   "home.soft.start_date_asked":
     "Die Käuferseite hat gefragt, wann die Arbeit beginnen kann.",
+  "home.soft.contract_terms_asked":
+    "Die Käuferseite hat nach den Vertragsbedingungen gefragt.",
+  "home.soft.procurement_asked":
+    "Die Käuferseite hat nach dem Einkaufsprozess gefragt.",
   "home.workNext.title": "Als Nächstes bearbeiten",
   "home.deals.noneInState": "Kein Deal in diesem Status.",
   "home.detail.next": "Als Nächstes",
