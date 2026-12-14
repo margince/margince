@@ -49,10 +49,6 @@ func (s *Service) currentMoveFacts(ctx context.Context, tx pgx.Tx, dealIDs []ids
 }
 
 func (s *Service) moveDeals(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time) (map[ids.UUID]facts, error) {
-	loc, err := readerZone(ctx, tx)
-	if err != nil {
-		return nil, err
-	}
 	lang, say := string(identity.BaseLanguageForRecord(ctx, tx)), string(identity.ReaderLanguageForRecord(ctx, tx))
 	limit := 200
 	in := deals.ListDealsInput{IDs: dealIDs, Limit: &limit}
@@ -62,8 +58,16 @@ func (s *Service) moveDeals(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 		if err != nil {
 			return nil, err
 		}
+		owners := make([]*ids.UUID, 0, len(page))
 		for _, deal := range page {
-			out[ids.UUID(deal.Id)] = facts{deal: deal, now: now, loc: loc, lang: lang, say: say, contactChecked: true}
+			owners = append(owners, dealOwner(deal))
+		}
+		zones, err := LoadDealZones(ctx, tx, owners...)
+		if err != nil {
+			return nil, err
+		}
+		for _, deal := range page {
+			out[ids.UUID(deal.Id)] = facts{deal: deal, now: now, loc: zones.For(dealOwner(deal)), lang: lang, say: say, contactChecked: true}
 		}
 		if !next.HasMore {
 			return out, nil

@@ -119,7 +119,10 @@ func daysUntil(now time.Time, loc *time.Location, due *time.Time) int {
 // HomeEntry is one deal in the order Home lists them.
 type HomeEntry struct {
 	DealID ids.UUID
-	Shown  Shown
+	// Loc is the deal owner's zone, which ends the day an undated Act now
+	// falls on. Nil reads the zone OrderHome is given.
+	Loc   *time.Location
+	Shown Shown
 	// Soft is the summed weight of the deal's softer readiness signals. It
 	// breaks a tie inside a state and decides nothing else.
 	Soft float64
@@ -151,7 +154,12 @@ func stateRank(state State) int {
 // Waiting by next date with undated last. Ties fall to the softer readiness
 // signals, then to the deal id so one read is stable.
 func OrderHome(entries []HomeEntry, now time.Time, loc *time.Location) {
-	endOfToday := dayEnd(now, loc)
+	endOfToday := func(e HomeEntry) time.Time {
+		if e.Loc != nil {
+			return dayEnd(now, e.Loc)
+		}
+		return dayEnd(now, loc)
+	}
 	slices.SortStableFunc(entries, func(a, b HomeEntry) int {
 		if c := cmp.Compare(boolRank(a.Colleague), boolRank(b.Colleague)); c != 0 {
 			return c
@@ -163,7 +171,7 @@ func OrderHome(entries []HomeEntry, now time.Time, loc *time.Location) {
 		var c int
 		switch a.Shown.State {
 		case StateActNow:
-			c = compareTimes(orDefault(a.Shown.DueAt, endOfToday), orDefault(b.Shown.DueAt, endOfToday))
+			c = compareTimes(orDefault(a.Shown.DueAt, endOfToday(a)), orDefault(b.Shown.DueAt, endOfToday(b)))
 		case StateSuggested:
 			c = compareTimes(a.Shown.DueAt, b.Shown.DueAt)
 			if c == 0 {

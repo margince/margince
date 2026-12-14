@@ -22,12 +22,12 @@ import (
 // homeStanding is the standing a deal shows. A deal whose standing has not been
 // computed yet waits, with no source, until the writer reaches it. A held deal
 // waits too, whatever its standing says.
-func homeStanding(f homeFacts, id ids.UUID, held bool) (dealstatus.Shown, dealstatus.StoredRead, bool) {
-	read, ok := f.stored[id]
+func homeStanding(f homeFacts, d deals.HomeDeal, held bool) (dealstatus.Shown, dealstatus.StoredRead, bool) {
+	read, ok := f.stored[d.ID]
 	if !ok {
 		return dealstatus.Shown{State: dealstatus.StateWaiting, Owner: dealstatus.OwnerBuyer, Source: dealstatus.Source{Kind: dealstatus.SourceNone}}, read, false
 	}
-	shown := dealstatus.StateAt(f.now, f.loc, read.Stored)
+	shown := dealstatus.StateAt(f.now, f.zones.For(d.OwnerID), read.Stored)
 	if held {
 		shown.State, shown.Owner = dealstatus.StateWaiting, dealstatus.OwnerBuyer
 	}
@@ -38,7 +38,7 @@ func homeStanding(f homeFacts, id ids.UUID, held bool) (dealstatus.Shown, dealst
 func homeCited(f homeFacts) []ids.UUID {
 	var out []ids.UUID
 	for _, d := range f.deals {
-		if shown, _, ok := homeStanding(f, d.ID, false); ok && shown.Source.ActivityID != (ids.UUID{}) {
+		if shown, _, ok := homeStanding(f, d, false); ok && shown.Source.ActivityID != (ids.UUID{}) {
 			out = append(out, shown.Source.ActivityID)
 		}
 	}
@@ -75,7 +75,7 @@ func homeActionContact(f homeFacts, read dealstatus.StoredRead, source dealstatu
 func homeContactsNamed(f homeFacts) []ids.UUID {
 	var out []ids.UUID
 	for _, d := range f.deals {
-		shown, read, ok := homeStanding(f, d.ID, false)
+		shown, read, ok := homeStanding(f, d, false)
 		if !ok {
 			continue
 		}
@@ -108,7 +108,7 @@ func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, m
 	for _, d := range f.deals {
 		row, shown, read := homeRowFor(f, d)
 		entries = append(entries, dealstatus.HomeEntry{
-			DealID: d.ID, Shown: shown, Soft: homeSoftWeight(read),
+			DealID: d.ID, Loc: f.zones.For(d.OwnerID), Shown: shown, Soft: homeSoftWeight(read),
 			Colleague: d.OwnerID == nil || *d.OwnerID != f.reader,
 		})
 		byID[d.ID] = row
@@ -158,7 +158,7 @@ func homeRowFor(f homeFacts, d deals.HomeDeal) (crmcontracts.HomeDealRow, dealst
 }
 
 func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDealRow, dealstatus.Shown, dealstatus.StoredRead) {
-	shown, read, stored := homeStanding(f, d.ID, held)
+	shown, read, stored := homeStanding(f, d, held)
 	owner := d.OwnerID != nil && *d.OwnerID == f.reader
 	row := crmcontracts.HomeDealRow{
 		Id: openapi_types.UUID(d.ID), Name: d.Name, State: crmcontracts.HomeDealRowState(shown.State),
@@ -174,7 +174,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	_, hidden := f.withheld[d.ID]
 	withheld := read.WithheldSource != nil && (hidden || f.withheld == nil)
 	row.Sentence = crmcontracts.HomeDealSentence{
-		Text:   dealstatus.HomeSentence(f.language, f.now, f.loc, homeNewestExchange(f, d.ID, shown), len(read.Readiness), withheld),
+		Text:   dealstatus.HomeSentence(f.language, f.now, f.zones.For(d.OwnerID), homeNewestExchange(f, d.ID, shown), len(read.Readiness), withheld),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
 	}
 	if homeAdviceStands(f, shown, read) {
