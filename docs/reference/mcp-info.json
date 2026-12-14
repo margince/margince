@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 252406,
+    "tool_catalog_bytes": 252560,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64506,
-    "largest_tool_bytes": 16665,
+    "approx_wire_tokens_total": 64544,
+    "largest_tool_bytes": 16819,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
-      "description_bytes": 52622,
+      "description_bytes": 52776,
       "input_schema_bytes": 154552,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 207174
+      "description_plus_input_schema_bytes": 207328
     }
   },
   "tools": {
@@ -6316,7 +6316,7 @@
           "readOnlyHint": true,
           "title": "Read a record's panels and the day's lists"
         },
-        "description": "Read what the app shows beside a record or on the user's day: a company's dossier, growth fit, scan or brief, a contact's brief, profile fields, consent and proof, whether you may write to them and the privacy mail they would get, a deal's products, win evidence or legal reviews, a contract, a mail draft, scheduled sends and meeting proposals, the Worklist's handled and hidden rows, the team board, weekly plans and reviews, notices, deal and tag suggestions, introduction requests and record history, a disclosure duty, why a send was refused, what a filter, a draft automation, a voice sample, an AI setting or a repair would do, and what a mail backfill would bring in; and a product's translations, the jurisdiction's documents and a site read's logo. Each action reads one panel as the app draws it, for the records the user may open. Without the enrich scope, a brief, dossier or growth fit not written yet answers its plain form from the records, marked deterministic; run_research writes one. A message the engine refused and held is sent anyway only by the user, in the app: show them the review and its warning. Use read_context for the story so far on a record, read_attention for what needs the user now, and read_record for a record's own fields.",
+        "description": "Read what the app shows beside a record or on the user's day: a company's dossier, growth fit, scan or brief, a contact's brief, profile fields, consent and proof, whether you may write to them and the privacy mail they would get, a deal's products, win evidence or legal reviews, a contract, a mail draft, scheduled sends and meeting proposals, the Worklist's handled and hidden rows, the team board, weekly plans and reviews, notices, deal and tag suggestions, introduction requests and record history, a disclosure duty, why a send was refused, what a filter, a draft automation, a voice sample, an AI setting or a repair would do, and what a mail backfill would bring in; and a product's translations, the jurisdiction's documents and a site read's logo. Each action reads one panel as the app draws it, for the records the user may open. Without the enrich scope, a brief, dossier or growth fit not written yet answers its plain form from the records, marked deterministic; run_research writes one. A message the engine refused and held is sent anyway only by the user, in the app: show them the review and its warning. Use read_context for the story so far on a record, read_attention for what needs the user now, and read_record for a record's own fields. channel_link names a record's chat channel and carries none of its messages: run_research files one as a note from its number alone, and reads it itself.",
         "inputSchema": {
           "properties": {
             "action": {

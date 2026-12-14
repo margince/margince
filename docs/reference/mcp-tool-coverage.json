@@ -87,7 +87,7 @@
       "cases_with_a_committed_run": 88,
       "cases_that_reached_their_bar": 84,
       "cases_below_their_bar": 4,
-      "cases_measured_on_an_earlier_listing": 73,
+      "cases_measured_on_an_earlier_listing": 86,
       "runs": 183,
       "passed": 171,
       "reliability": 0.9344262295081968,
@@ -2682,7 +2682,10 @@
               "min": 1,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -3497,7 +3500,10 @@
               "min": 3,
               "max": 4
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -3610,7 +3616,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -4829,7 +4838,10 @@
               "min": 2,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -4945,7 +4957,10 @@
               "min": 1,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -5060,7 +5075,10 @@
               "min": 2,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -5175,7 +5193,10 @@
               "min": 2,
               "max": 4
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -5290,7 +5311,10 @@
               "min": 1,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -9347,7 +9371,10 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -9694,7 +9721,10 @@
               "min": 1,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -9924,7 +9954,10 @@
               "min": 1,
               "max": 2
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -10613,7 +10646,10 @@
               "min": 5,
               "max": 8
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -10726,7 +10762,10 @@
               "min": 6,
               "max": 7
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -12364,7 +12403,7 @@
     },
     {
       "name": "read_details",
-      "tokens": 4792,
+      "tokens": 4831,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],

@@ -15,10 +15,10 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 246.5 KB |
+| Tool catalog | 246.6 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64506 |
-| Largest tool | `read_details` (16.3 KB) |
+| Approx. wire tokens | 64544 |
+| Largest tool | `read_details` (16.4 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
 Those are the bytes on the wire: they carry each tool's output schema and the
@@ -33,10 +33,10 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
-| Descriptions (incl. governance clause) | 51.4 KB | 20% | Yes, every step |
+| Descriptions (incl. governance clause) | 51.5 KB | 20% | Yes, every step |
 | Input schemas | 150.9 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **202.3 KB** | **82%** | **the recurring cost** |
+| **Description + input schema** | **202.5 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -95,7 +95,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_approval`](#read_approval) | Read one staged action in full | yes | [`ui://margince/approval.html`](#approval_view) | 153 |
 | [`read_attention`](#read_attention) | See what needs attention | yes | [`ui://margince/attention.html`](#attention_view) | 368 |
 | [`read_context`](#read_context) | Get the story so far | yes | [`ui://margince/context.html`](#context_view) | 412 |
-| [`read_details`](#read_details) | Read a record's panels and the day's lists | yes |  | 4792 |
+| [`read_details`](#read_details) | Read a record's panels and the day's lists | yes |  | 4831 |
 | [`read_forecast`](#read_forecast) | Read the forecast and how it moved | yes | [`ui://margince/forecast.html`](#forecast_view) | 978 |
 | [`read_import`](#read_import) | Read an import run or the import format | yes |  | 235 |
 | [`read_lists`](#read_lists) | Find and read lists | yes |  | 796 |
@@ -7010,7 +7010,9 @@ the app draws it, for the records the user may open. Without the enrich scope, a
 growth fit not written yet answers its plain form from the records, marked deterministic;
 run_research writes one. A message the engine refused and held is sent anyway only by the user, in
 the app: show them the review and its warning. Use read_context for the story so far on a record,
-read_attention for what needs the user now, and read_record for a record's own fields.
+read_attention for what needs the user now, and read_record for a record's own fields. channel_link
+names a record's chat channel and carries none of its messages: run_research files one as a note
+from its number alone, and reads it itself.
 ```
 
 <details><summary>Input schema</summary>

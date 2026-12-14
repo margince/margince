@@ -107,7 +107,7 @@ func registryWithGate(db *database.DB, gate *auth.Gate, drafter activities.Email
 		agents.WithChangeWords(agentChangeWords(db)),
 		agents.WithContactCaseMerger(contactCaseMergerSeam(db)),
 		agents.WithDealTaskSettler(dealclosetasks.New(activities.NewStore(db), db)),
-		agents.WithRecordSidecars(recordSidecars(db)), agents.WithReadRecordFailure(features.readFailure))
+		agents.WithRecordSidecars(recordSidecars(db)), agents.WithProjectHealth(ProjectsStoreOver(db).CurrentHealth), agents.WithReadRecordFailure(features.readFailure))
 	// Approval decisions need the same registered effects as the HTTP path.
 	approvalsSvc := decidingApprovalsService(pool, send, log, features.queues)
 	registry := agents.NewRegistry(approvalsAdapter{svc: approvalsSvc}, gate, opts...)

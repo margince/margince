@@ -85,7 +85,7 @@ type DealTaskSettler interface {
 // declared verb with no tool is not a gap to describe here:
 // TestEveryDeclaredToolVerbIsRegistered fails the build for it.
 func RegisterCoreTools(r *Registry, p datasource.SystemOfRecordProvider, stages StageResolver, promoter LeadPromoter, consumerMail ConsumerMail, duplicates OpenDuplicatesFor, tagOffer TagOfferFor) {
-	r.Register(readRecord{p: p, name: r.seats, sidecars: r.recordSidecars, fail: r.readRecordFailure})
+	r.Register(readRecord{p: p, name: r.seats, sidecars: r.recordSidecars, health: r.projectHealth, fail: r.readRecordFailure})
 	r.Register(createRecord{p: p, duplicates: duplicates, tagOffer: tagOffer, language: r.language, words: r.changeWords})
 	r.Register(updateRecord{p: p, language: r.language, words: r.changeWords})
 	r.Register(logActivity{p: p})
@@ -167,6 +167,7 @@ type readRecord struct {
 	p        datasource.SystemOfRecordProvider
 	name     SeatNamer
 	sidecars RecordSidecarsFor
+	health   ProjectHealthFor
 	fail     func(context.Context, datasource.EntityRef) error
 }
 
@@ -201,6 +202,9 @@ func (t readRecord) Handle(ctx context.Context, in json.RawMessage) (json.RawMes
 	}
 	out, err := withSidecars(ctx, t.sidecars, withOwners(ctx, t.name, []wireRecord{newWireRecord(ctx, rec)})[0])
 	if err != nil {
+		return nil, err
+	}
+	if out, err = withProjectHealth(ctx, t.health, out); err != nil {
 		return nil, err
 	}
 	return json.Marshal(out)

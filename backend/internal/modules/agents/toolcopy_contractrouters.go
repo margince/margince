@@ -147,5 +147,7 @@ var readDetailsCopy = toolCopy{
 		"enrich scope, a brief, dossier or growth fit not written yet answers its plain form from the records, " +
 		"marked deterministic; run_research writes one. " + sendAnywayRule,
 	Instead: "Use read_context for the story so far on a record, read_attention for what needs the " +
-		"user now, and read_record for a record's own fields.",
+		"user now, and read_record for a record's own fields. channel_link names a record's chat channel " +
+		"and carries none of its messages: run_research files one as a note from its number alone, " +
+		"and reads it itself.",
 }

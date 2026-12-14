@@ -10,15 +10,17 @@ import (
 	"testing"
 	"time"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func readRecordWith(t *testing.T, page []datasource.Record, sidecars RecordSidecarsFor, recordType string, id ids.UUID) (readRecordAnswer, error) {
+func readRecordWith(t *testing.T, page []datasource.Record, read RegistryOption, recordType string, id ids.UUID) (readRecordAnswer, error) {
 	t.Helper()
-	r := NewRegistry(nil, nil, WithRecordSidecars(sidecars))
+	r := NewRegistry(nil, nil, read)
 	RegisterCoreTools(r, &pageProbeProvider{page: page}, nil, nil, nil, nil, nil)
 	raw, err := r.tools["read_record"].Handle(humanCtx(ids.NewV7()),
 		json.RawMessage(`{"record_type":"`+recordType+`","id":"`+id.String()+`"}`))
@@ -35,6 +37,7 @@ func readRecordWith(t *testing.T, page []datasource.Record, sidecars RecordSidec
 type readRecordAnswer struct {
 	ProfileFields []recordProfileField `json:"profile_fields"`
 	Facts         []recordFact         `json:"facts"`
+	Health        *Project360Health    `json:"health"`
 }
 
 func TestReadRecordAnswersTheProfileFieldsAndFactsACompanyPageShows(t *testing.T) {
@@ -59,7 +62,7 @@ func TestReadRecordAnswersTheProfileFieldsAndFactsACompanyPageShows(t *testing.T
 			}},
 		}, nil
 	}
-	got, err := readRecordWith(t, page, sidecars, "company", company)
+	got, err := readRecordWith(t, page, WithRecordSidecars(sidecars), "company", company)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +93,7 @@ func TestReadRecordAddsOnlyTheContactProfileFieldsNoContactFieldCarries(t *testi
 			{Field: crmcontracts.ContactProfileFieldFieldWebsite, Value: "ada.example", Source: "site_read", CapturedBy: "agent:enrich", Verdict: &suppressed},
 		}}, nil
 	}
-	got, err := readRecordWith(t, page, sidecars, "contact", contact)
+	got, err := readRecordWith(t, page, WithRecordSidecars(sidecars), "contact", contact)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +111,83 @@ func TestReadRecordAnswersTheSidecarReadsRefusal(t *testing.T) {
 	refuse := func(context.Context, datasource.EntityType, ids.UUID) (RecordSidecars, error) {
 		return RecordSidecars{}, apperrors.ErrNotFound
 	}
-	if _, err := readRecordWith(t, page, refuse, "company", company); !errors.Is(err, apperrors.ErrNotFound) {
+	if _, err := readRecordWith(t, page, WithRecordSidecars(refuse), "company", company); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("read_record answered %v, want the sidecar read's not-found", err)
+	}
+}
+
+func TestReadRecordAnswersAProjectsCurrentHealthAsTheProjectPageDoes(t *testing.T) {
+	project := ids.NewV7()
+	assessedAt := time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC)
+	note := "The crane supplier slipped six weeks."
+	source := "human"
+	reading := &crmcontracts.ProjectHealthAssessment{
+		Id: openapi_types.UUID(ids.NewV7()), State: crmcontracts.ProjectHealthStateAtRisk, Note: &note, Source: &source, AssessedAt: assessedAt,
+	}
+	page := []datasource.Record{{
+		Ref: datasource.EntityRef{Type: datasource.EntityProject, ID: project}, Fields: json.RawMessage(`{"name":"Hafenkran Retrofit"}`),
+	}}
+	health := func(_ context.Context, id ids.ProjectID) (*crmcontracts.ProjectHealthAssessment, error) {
+		if id.UUID != project {
+			t.Fatalf("read the health of project %s, want %s", id, project)
+		}
+		return reading, nil
+	}
+	got, err := readRecordWith(t, page, WithProjectHealth(health), "project", project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := project360Health(reading)
+	if got.Health == nil || got.Health.State != "at_risk" || got.Health.Note != note || !got.Health.Judged ||
+		*got.Health.AssessmentID != *want.AssessmentID || !got.Health.AssessedAt.Equal(assessedAt) {
+		t.Errorf("health = %+v, want %+v", got.Health, want)
+	}
+}
+
+func TestReadRecordSaysNobodyJudgedAProjectWithNoHealthReading(t *testing.T) {
+	project := ids.NewV7()
+	page := []datasource.Record{{
+		Ref: datasource.EntityRef{Type: datasource.EntityProject, ID: project}, Fields: json.RawMessage(`{}`),
+	}}
+	unjudged := func(context.Context, ids.ProjectID) (*crmcontracts.ProjectHealthAssessment, error) {
+		return nil, nil
+	}
+	got, err := readRecordWith(t, page, WithProjectHealth(unjudged), "project", project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Health == nil || got.Health.Judged || got.Health.State != "" {
+		t.Errorf("health = %+v, want judged false: a project nobody judged is not one found on track", got.Health)
+	}
+}
+
+func TestReadRecordReadsNoHealthForARecordThatIsNoProject(t *testing.T) {
+	company := ids.NewV7()
+	page := []datasource.Record{{
+		Ref: datasource.EntityRef{Type: datasource.EntityCompany, ID: company}, Fields: json.RawMessage(`{}`),
+	}}
+	health := func(context.Context, ids.ProjectID) (*crmcontracts.ProjectHealthAssessment, error) {
+		t.Fatal("read a project's health for a company")
+		return nil, nil
+	}
+	got, err := readRecordWith(t, page, WithProjectHealth(health), "company", company)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Health != nil {
+		t.Errorf("health = %+v on a company, want none", got.Health)
+	}
+}
+
+func TestReadRecordAnswersTheHealthReadsRefusal(t *testing.T) {
+	project := ids.NewV7()
+	page := []datasource.Record{{
+		Ref: datasource.EntityRef{Type: datasource.EntityProject, ID: project}, Fields: json.RawMessage(`{}`),
+	}}
+	refuse := func(context.Context, ids.ProjectID) (*crmcontracts.ProjectHealthAssessment, error) {
+		return nil, apperrors.ErrPermissionDenied
+	}
+	if _, err := readRecordWith(t, page, WithProjectHealth(refuse), "project", project); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Errorf("read_record answered %v, want the health read's refusal", err)
 	}
 }
