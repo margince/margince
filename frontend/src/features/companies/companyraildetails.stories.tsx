@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -124,14 +125,14 @@ export const NoWriteGrant: Story = {
   render: () => <Details company={company} canUpdate={false} />,
 };
 
-// The owner is the one change under People, so its Edit opens the owner.
+// The owner is the one change in the team section, so its Edit opens the owner.
 export const OwnerFlow: Story = {
   render: () => <Details company={company} />,
   play: async ({ canvasElement }) => {
-    // state: the dialog opens from the People Edit button, which no prop presses
+    // state: the dialog opens from the team section's Edit, which no prop presses
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Edit People",
+        name: `Edit ${en["record.details.team"]}`,
       }),
     );
     const dialog = await screen.findByRole("dialog", { name: "Owner" });
