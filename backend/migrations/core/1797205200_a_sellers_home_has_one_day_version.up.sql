@@ -1,7 +1,7 @@
 -- The day version of a seller's Home: one counter per seller, raised in the
 -- same transaction as every write that can change what that seller's Home
--- shows. GET /v1/home/deals answers it as its ETag, so a check reads one row
--- and answers 304 while the number is unchanged.
+-- shows. GET /v1/home/deals answers it as its ETag, so a check reads the
+-- counters and answers 304 while the number is unchanged.
 --
 -- One mechanism: triggers on the tables Home reads. Every trigger calls
 -- bump_home_day_version, so no module writes this table and no module has to
@@ -29,28 +29,47 @@
 -- reader's next grant expiry (see HomeVersion).
 SET LOCAL lock_timeout = '3s';
 
+-- One counter row per seller AND per database backend. A writer raises only
+-- the row of its own backend (pg_backend_pid()), and one backend runs one
+-- transaction at a time, so two transactions never write the same row. They
+-- cannot wait on each other or deadlock, whatever order they raise sellers in.
+-- The reader sums a seller's rows. Only committed rows are visible, so a held
+-- tag stops matching once the writer commits.
 CREATE TABLE IF NOT EXISTS home_day_version (
     seller_id uuid NOT NULL,
+    backend integer NOT NULL,
     version bigint DEFAULT 1 NOT NULL,
     bumped_at timestamptz DEFAULT now() NOT NULL,
-    CONSTRAINT home_day_version_pkey PRIMARY KEY (seller_id),
+    CONSTRAINT home_day_version_pkey PRIMARY KEY (seller_id, backend),
     CONSTRAINT home_day_version_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES app_user(id) ON DELETE CASCADE ON UPDATE RESTRICT,
     CONSTRAINT home_day_version_positive CHECK (version BETWEEN 1 AND 9007199254740991)
 );
 
-COMMENT ON TABLE home_day_version IS 'One counter per seller, raised by triggers in the transaction of every write that can change the seller''s Home. A seller with no row has version 0.';
+-- The same, for a change that reaches every seller: one row per backend, so
+-- such a write touches one row of its own and no seller's row.
+CREATE TABLE IF NOT EXISTS home_day_version_everyone (
+    backend integer NOT NULL,
+    version bigint DEFAULT 1 NOT NULL,
+    bumped_at timestamptz DEFAULT now() NOT NULL,
+    CONSTRAINT home_day_version_everyone_pkey PRIMARY KEY (backend),
+    CONSTRAINT home_day_version_everyone_positive CHECK (version BETWEEN 1 AND 9007199254740991)
+);
+
+COMMENT ON TABLE home_day_version IS 'Counters of a seller''s Home, one row per seller and database backend, raised by triggers in the transaction of every write that can change the seller''s Home. The version is the sum of the seller''s rows; a seller with no row has version 0.';
+COMMENT ON TABLE home_day_version_everyone IS 'Counters of a change that reaches every seller''s Home, one row per database backend. Every seller''s version adds the sum of these rows.';
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE home_day_version TO margince_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE home_day_version_everyone TO margince_app;
 
 CREATE OR REPLACE FUNCTION bump_home_day_version(sellers uuid[]) RETURNS void LANGUAGE sql AS $$
-    INSERT INTO home_day_version (seller_id)
-    SELECT DISTINCT s FROM unnest(sellers) AS s WHERE s IS NOT NULL
-    ON CONFLICT (seller_id) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now()
+    INSERT INTO home_day_version (seller_id, backend)
+    SELECT DISTINCT s, pg_backend_pid() FROM unnest(sellers) AS s WHERE s IS NOT NULL
+    ON CONFLICT (seller_id, backend) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now()
 $$;
 
 CREATE OR REPLACE FUNCTION bump_home_day_version_all() RETURNS void LANGUAGE sql AS $$
-    INSERT INTO home_day_version (seller_id) SELECT id FROM app_user
-    ON CONFLICT (seller_id) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now()
+    INSERT INTO home_day_version_everyone (backend) VALUES (pg_backend_pid())
+    ON CONFLICT (backend) DO UPDATE SET version = home_day_version_everyone.version + 1, bumped_at = now()
 $$;
 
 CREATE OR REPLACE FUNCTION home_day_version_owners_of_deal(deal uuid) RETURNS uuid[] LANGUAGE sql STABLE AS $$

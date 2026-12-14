@@ -156,6 +156,15 @@ func addHomeAdviceJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig
 	addDeclaredWorker[HomeAdviceCatchupArgs](reg, homeAdviceCatchupWorker{pool: pool, queue: queue, routing: routingVersionOf(cfg), log: log})
 }
 
+// addHomeAdviceCatchupJob places the nightly catch-up on its schedule. Its
+// worker exists only with a model lane, so the schedule does too.
+func addHomeAdviceCatchupJob(cfg JobRunnerConfig) []*river.PeriodicJob {
+	if cfg.StandingLineBrain == nil {
+		return nil
+	}
+	return periodicFor(cfg, HomeAdviceCatchupArgs{})
+}
+
 // routingVersionOf is the routing version the status line is keyed to. Without
 // one the key is empty.
 func routingVersionOf(cfg JobRunnerConfig) func() string {

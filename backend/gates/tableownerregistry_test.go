@@ -640,7 +640,8 @@ var tableOwners = map[string]string{
 	// event, and a rewrite from the deal replaces it.
 	"deal_advice": generatedSummaryStoreDir,
 	// One counter per seller, raised by triggers; no Go code writes it.
-	"home_day_version": "internal/compose",
+	"home_day_version":          "internal/compose",
+	"home_day_version_everyone": "internal/compose",
 }
 
 // sqlTarget is one write a literal performs: which table, by which verb, and

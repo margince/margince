@@ -70,3 +70,4 @@ DROP FUNCTION IF EXISTS home_day_version_owners_of_deal(uuid);
 DROP FUNCTION IF EXISTS bump_home_day_version_all();
 DROP FUNCTION IF EXISTS bump_home_day_version(uuid[]);
 DROP TABLE IF EXISTS home_day_version;
+DROP TABLE IF EXISTS home_day_version_everyone;

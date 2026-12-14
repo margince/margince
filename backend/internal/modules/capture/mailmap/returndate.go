@@ -42,9 +42,8 @@ var (
 
 // foundDate is one date read from the text.
 type foundDate struct {
-	at    int
-	day   time.Time
-	given bool
+	at  int
+	day time.Time
 }
 
 // ReturnDate is the first day the sender of an out-of-office text is back, or

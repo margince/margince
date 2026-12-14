@@ -19,9 +19,7 @@ import (
 )
 
 type replyWorld struct {
-	f       *invitationFixture
-	contact ids.UUID
-	address string
+	f *invitationFixture
 }
 
 func (w replyWorld) newContact(t *testing.T, address string) ids.UUID {

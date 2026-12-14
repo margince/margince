@@ -7,8 +7,8 @@ package compose
 //
 // An open Home asks every minute whether anything changed. The answer is the
 // ETag of GET /home/deals. It holds the reader's id, their day version and the
-// backstop bucket. The day version is one row per seller in home_day_version,
-// raised by triggers. The reader's id is in the tag, so two sellers never
+// backstop bucket. The day version is the sum of the seller's rows in
+// home_day_version and of home_day_version_everyone, raised by triggers. The reader's id is in the tag, so two sellers never
 // share one.
 
 import (
@@ -36,7 +36,8 @@ const homeVersionBackstop = 10 * time.Minute
 // seconds, $3 the instant of the read, $4 the reader's teams.
 const homeVersionSQL = `
 SELECT concat_ws('-', $1::uuid::text,
-	COALESCE((SELECT v.version FROM home_day_version v WHERE v.seller_id = $1::uuid), 0),
+	(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = $1::uuid)
+	  + (SELECT COALESCE(sum(e.version), 0) FROM home_day_version_everyone e),
 	COALESCE((SELECT floor(extract(epoch FROM min(g.expires_at)))::bigint
 	            FROM record_grant g
 	           WHERE g.expires_at > $3::timestamptz
