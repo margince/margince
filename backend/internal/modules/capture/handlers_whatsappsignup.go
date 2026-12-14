@@ -77,8 +77,12 @@ func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.R
 	if req.ReaderTeamId != nil {
 		readerTeam = ids.UUID(*req.ReaderTeamId)
 	}
+	var renews ids.UUID
+	if req.RenewsConnectionId != nil {
+		renews = ids.UUID(*req.RenewsConnectionId)
+	}
 	conn, verifyToken, setup, err := h.store.ConnectWhatsAppSignup(r.Context(), app, grant, WhatsAppSignupRequest{
-		WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId, ReaderTeam: readerTeam,
+		WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId, ReaderTeam: readerTeam, RenewsConnection: renews,
 	}, deref(h.webhookURL(whatsappWebhookPath)))
 	if err != nil {
 		writeChannelErr(w, r, err)

@@ -203,7 +203,7 @@ func TestConnectWithMetaAgainRenewsTheSameConnection(t *testing.T) {
 		t.Fatalf("the signup's numbers %+v do not name p1's live connection %s", numbers, first.ID)
 	}
 	renewed, renewedVerify, setup, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
-		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1"}, signupWebhook)
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", RenewsConnection: first.ID}, signupWebhook)
 	if err != nil {
 		t.Fatalf("Connect with Meta again got %v, want the number renewed", err)
 	}
@@ -243,7 +243,7 @@ func TestARefusedRenewalLeavesTheNumberOnItsOldToken(t *testing.T) {
 	graph.FailSubscribe = 1
 
 	_, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
-		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1"}, signupWebhook)
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", RenewsConnection: first.ID}, signupWebhook)
 	if setupCode(err) != capture.SetupUnreachable {
 		t.Fatalf("a renewal whose subscription failed got %v, want %q", err, capture.SetupUnreachable)
 	}

@@ -43,6 +43,8 @@ function mount(
     landing?: string;
     seatTeam?: string;
     expired?: boolean;
+    /** The list shows the number connected, but another admin disconnects it. */
+    disconnectedMeanwhile?: boolean;
   } = {},
 ) {
   globalThis.location.hash = options.landing
@@ -91,13 +93,28 @@ function mount(
           404,
         );
       if (path.endsWith("/signup/numbers"))
-        return json({ data: [{ wabaId: "w1", number }] });
+        return json({
+          data: [
+            options.disconnectedMeanwhile && writes.length === 0
+              ? { wabaId: "w1", number, connectionId: "c9" }
+              : { wabaId: "w1", number },
+          ],
+        });
       if (path.endsWith("/channel-connections/whatsapp"))
         return json({ data: writes.length > 0 ? [connected] : [] });
       if (request.method === "GET") return json({ data: [] });
       const body = (await request.json()) as { readerTeamId?: string };
       writes.push({ path, body });
       if (path.endsWith("/signup")) return json({ authorize_url: dialog });
+      if (options.disconnectedMeanwhile && writes.length === 1)
+        return json(
+          {
+            status: 409,
+            code: "whatsapp_selection_changed",
+            title: "Conflict",
+          },
+          409,
+        );
       if (options.seatTeam && body.readerTeamId !== options.seatTeam)
         return json(
           {
@@ -297,6 +314,44 @@ describe("connecting WhatsApp with Meta", () => {
       { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
       { wabaId: "w1", phoneNumberId: "p1", readerTeamId: support.id },
     ]);
+  });
+
+  it("lists the numbers again when another admin disconnected the picked one, and asks for its readers", async () => {
+    const writes = mount({
+      configId: "cfg",
+      landing: "ready",
+      disconnectedMeanwhile: true,
+    });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.signupConnect"],
+      }),
+    );
+    expect(
+      await screen.findByText(
+        en["connectors.business.refused.selectionChanged"],
+      ),
+    ).toBeVisible();
+    await pickOption(
+      user,
+      await screen.findByRole("combobox", {
+        name: en["sharedMailboxes.readerTeam"],
+      }),
+      "Sales desk",
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.signupConnect"],
+      }),
+    );
+    await waitFor(() =>
+      expect(writes.map((write) => write.body)).toEqual([
+        { wabaId: "w1", phoneNumberId: "p1", renewsConnectionId: "c9" },
+        { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
+      ]),
+    );
   });
 
   it("offers Connect with Meta again beside the expiry once the login it held is gone", async () => {

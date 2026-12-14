@@ -168,7 +168,7 @@ an app the installation's owner controls, or this credential flow cannot connect
 
 **Verify and connect** and **Check setup** subscribe the token's app to the account through
 [the account's subscribed-apps edge](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps).
-Configuring the callback URL and webhook fields in the app dashboard is a separate step. Meta sends replies typed in the WhatsApp Business app only to an app whose webhook takes `smb_message_echoes`, and sets the fields per app. So **Check setup** on a Coexistence number also reads the app's fields from `GET /{app-id}/subscriptions` with the app's token (app id and the number's sealed app secret). Without the field it answers `422` with `code: whatsapp_echoes_off` and changes nothing; a Cloud API number is not asked.
+Configuring the callback URL and webhook fields in the app dashboard is a separate step. Meta sends replies typed in the WhatsApp Business app only to an app whose webhook takes `smb_message_echoes`, and sets the fields per app. So **Check setup** on a Coexistence number also reads the app's fields from `GET /{app-id}/subscriptions` with the app's token (app id and the number's sealed app secret). Without the field it answers `422` with `code: whatsapp_echoes_off`. The subscription made before that check stays, and the token Meta accepted still counts for the number's status. A Cloud API number is not asked.
 
 Meta's [pricing page](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
 sets provider charges. Check current account restrictions and native-client coverage with the owner.

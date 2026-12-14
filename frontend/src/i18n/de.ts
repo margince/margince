@@ -14160,7 +14160,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistenceWarning":
     "Normales WhatsApp kann das nicht. Ziehe die Nummer zuerst zu WhatsApp Business um.",
   "connectors.whatsapp.signupCoexistenceFiled":
-    "Neue Chats dieser Nummer, auch private, werden in Margince abgelegt, solange sie verbunden ist. Ältere Chats werden nicht importiert.",
+    "Solange die Nummer verbunden ist, werden ihre neuen Nachrichten in Margince abgelegt, auch in bestehenden privaten Chats. Ältere Nachrichten werden nicht importiert.",
   "connectors.whatsapp.signupSafeNumber": "Welche Nummer sicher ist",
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
   "connectors.whatsapp.signupPickHelp":
@@ -14171,7 +14171,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
   "connectors.whatsapp.signupConnectedNumber": "Verbunden",
   "connectors.whatsapp.signupRenews":
-    "Diese Nummer ist schon verbunden. Verbindest du sie, erneuert das ihren Zugang zu Meta. Die Lesenden und die Nachrichten der Nummer bleiben, wie sie sind.",
+    "Diese Nummer ist schon verbunden, das erneuert ihren Zugang zu Meta. Lesende und Nachrichten bleiben.",
   "connectors.whatsapp.reconnect": "Erneut mit Meta verbinden",
   "connectors.whatsapp.accessEnding": "Meta-Zugang endet bald",
   "connectors.whatsapp.accessEnded": "Meta-Zugang beendet",
@@ -14181,11 +14181,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Meta hat den Zugang dieser Nummer am {date} beendet. Antworten und Einrichtungsprüfungen schlagen fehl, bis du dich erneut mit Meta verbindest und diese Nummer wählst.",
   "connectors.whatsapp.accessUntil": "Meta-Zugang bis {date}",
   "connectors.whatsapp.signupStateExpired":
-    "Die Anmeldung ist nach zehn Minuten abgelaufen, oder Margince konnte die Rückkehr von Meta nicht prüfen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto erstellen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
+    "Die Anmeldung ist nach zehn Minuten abgelaufen oder die Rückkehr von Meta ließ sich nicht prüfen, daher wurde nichts verbunden. Starte „Mit Meta verbinden“ erneut.",
   "connectors.whatsapp.signupOtherBrowser":
-    "Margince konnte die Rückkehr von Meta keiner Anmeldung zuordnen, die dieser Browser gestartet hat: Meta kam in einem anderen Browser zurück, hier wurde seitdem eine zweite Anmeldung gestartet, oder der Browser blockiert Cookies. Nichts wurde verbunden. Erlaube Cookies für Margince, starte „Mit Meta verbinden“ nur einmal und schließe es im selben Browser ab.",
+    "Die Rückkehr von Meta passt zu keiner Anmeldung dieses Browsers, daher wurde nichts verbunden. Erlaube Cookies für Margince und führe „Mit Meta verbinden“ einmal in diesem Browser durch.",
   "connectors.whatsapp.signupAppRefused":
-    "Meta hat die Anmeldung aus einem anderen Grund als einem abgelaufenen Code abgelehnt. Nichts wurde verbunden, und ein neuer Versuch scheitert sehr wahrscheinlich genauso. Häufige Ursachen sind ein falsches App-Geheimnis unter „Meta-App für WhatsApp“, eine Rückrufadresse, die unter „Gültige OAuth-Weiterleitungs-URIs“ der App fehlt, oder ein Token einer anderen Meta-App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
+    "Meta hat die Anmeldung abgelehnt, daher wurde nichts verbunden, und ein neuer Versuch scheitert wohl auch. Prüfe Geheimnis und Weiterleitungsadresse der Meta-App für WhatsApp und Metas Grund im Serverprotokoll.",
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen oder gestoppt, und nichts wurde verbunden. Sagt Meta, dass die App keine Kunden aufnehmen kann, muss sich das Unternehmen der App zuerst als Tech Provider registrieren.",
   "connectors.whatsapp.signupFailed":
@@ -14203,7 +14203,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupMetaUnreachable":
     "Meta war nicht erreichbar. Nichts wurde verbunden. Starte „Mit Meta verbinden“ in einer Minute erneut.",
   "connectors.whatsapp.signupNoAccount":
-    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wähle auf dem Bildschirm „previously linked“ von Meta „Edit Settings“ und dann das WhatsApp-Konto.",
+    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben, daher wurde nichts verbunden. Versuche es erneut und wähle auf Metas Bildschirm „previously linked“ „Edit Settings“.",
   "connectors.whatsapp.platformCloudApi":
     "Plattform: Cloud API. Meta führt diese Nummer für die Cloud API.",
   "connectors.whatsapp.platformCoexistence":
@@ -14271,9 +14271,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.twoStepPinSet":
     "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
   "connectors.business.refused.echoesOff":
-    "Diese Nummer bleibt in der WhatsApp Business App, aber der Webhook der Meta-App abonniert smb_message_echoes nicht, also fehlen Antworten aus der App. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und prüfe dann erneut.",
+    "Der Webhook der Meta-App abonniert smb_message_echoes nicht, also fehlen Antworten aus der WhatsApp-Business-App. Abonniere es im App Dashboard und prüfe dann erneut.",
   "connectors.business.refused.numberOnOwnApp":
-    "Diese Nummer wurde von Hand mit ihrer eigenen Meta-App verbunden, daher kann Mit Meta verbinden sie nicht erneuern. Nutze stattdessen Zugangsdaten ersetzen in ihrer Zeile. Es wurde nichts geändert.",
+    "Das App-Geheimnis dieser Nummer ist nicht das der Meta-App, daher kann Mit Meta verbinden sie nicht erneuern. Nutze Zugangsdaten ersetzen in ihrer Zeile.",
+  "connectors.business.refused.selectionChanged":
+    "Ein anderer Admin hat diese Nummer geändert, nachdem die Liste geladen war. Wähle sie in der neuen Liste erneut.",
   "connectors.business.refused.zaloOAMismatch":
     "Dieses Tokenpaar gehört nicht zu diesem Zalo OA, und es wurde nichts gespeichert. Zalo hat das Erneuerungstoken womöglich verbraucht: Erstelle in der Zalo-Entwicklerkonsole ein neues Tokenpaar.",
   "connectors.business.refused.zaloGrantRefused":
@@ -26859,12 +26861,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.meta.beforeBody":
     "Das Unternehmen, dem die App gehört, muss verifiziert, als Tech Provider aufgenommen und in der App-Prüfung für whatsapp_business_management und whatsapp_business_messaging freigegeben sein. Die Aufnahme als Tech Provider lässt sich nicht rückgängig machen. Bis Meta zustimmt, können nur Konten mit einer Rolle in der App „Mit Meta verbinden“ testen.",
   "oauthApp.drawer.meta.beforeLink": "Tech-Provider-Anleitung von Meta öffnen",
-  "oauthApp.drawer.meta.loginTitle": "Login-Einstellungen einschalten",
+  "oauthApp.drawer.meta.loginTitle": "Login-Einstellungen aktivieren",
   "oauthApp.drawer.meta.webhookTitle": "Webhook-Felder abonnieren",
   "oauthApp.drawer.meta.webhookBody":
-    "Abonniere unter „Use cases“ → „Customize“ → „Configuration“ die Felder messages und smb_message_echoes. Jede Anmeldung schickt die Ereignisse eines Unternehmens an diese Installation, doch Meta schickt nur die Felder, die die App abonniert. Nummern in der WhatsApp-Business-App brauchen smb_message_echoes für Antworten, die in der App getippt werden.",
-  "oauthApp.drawer.meta.pasteTitle":
-    "App-ID, App-Secret und Konfigurations-ID einfügen",
+    "Abonniere unter „Use cases“ → „Customize“ → „Configuration“ die Felder messages und smb_message_echoes. Jede Anmeldung sendet die Ereignisse eines Unternehmens an diese Installation, doch Meta sendet nur die Felder, die die App abonniert. Nummern in der WhatsApp-Business-App brauchen smb_message_echoes für Antworten, die in der App getippt werden.",
+  "oauthApp.drawer.meta.pasteTitle": "App-IDs und Secret einfügen",
   "oauthApp.drawer.meta.checkTitle": "App bei Meta prüfen",
   "oauthApp.drawer.meta.checkBody":
     "Läuft, sobald die App gespeichert ist: Meta bestätigt App-ID, App-Secret und Webhook-Felder.",
@@ -26896,7 +26897,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.metaCheck.signupHelp":
     "Meta lässt diese Werte nicht abfragen. Meta prüft sie bei der ersten Anmeldung.",
   "oauthApp.metaCheck.notRunHelp":
-    "Meta hat nicht geantwortet. Die App ist gespeichert; prüfe in einer Minute erneut.",
+    "Meta hat nicht geantwortet. Prüfe die gespeicherte App in einer Minute erneut.",
   "oauthApp.metaCheck.failed": "Fehlgeschlagen",
   "oauthApp.metaCheck.warning": "Warnung",
   "oauthApp.metaCheck.notRun": "Nicht gelaufen",

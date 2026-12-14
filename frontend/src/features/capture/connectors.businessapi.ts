@@ -418,11 +418,9 @@ export async function listWhatsAppSignupNumbers(): Promise<
 /** Connects the number picked after Meta's login, answered as any connect
  *  is, so the steps go on with the new account. A number connected already is
  *  renewed in place and keeps its readers, so it sends no team. */
-export async function completeWhatsAppSignup(picked: {
-  wabaId: string;
-  phoneNumberId: string;
-  readerTeamId?: string;
-}): Promise<CreatedBusinessAccount> {
+export async function completeWhatsAppSignup(
+  picked: components["schemas"]["CompleteWhatsAppSignupRequest"],
+): Promise<CreatedBusinessAccount> {
   return createdWhatsApp(
     unwrap(
       await api.POST("/channel-connections/whatsapp/signup/connect", {

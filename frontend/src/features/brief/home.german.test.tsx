@@ -214,7 +214,10 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   renderGerman(<BriefScreen />);
   await user.click(await screen.findByRole("button", { name: "Deal w" }));
   const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByText(de["home.detail.madeBy"])).toBeTruthy();
+  // The drawer opens before the deal's detail has loaded into it.
+  expect(
+    await within(dialog).findByText(de["home.detail.madeBy"]),
+  ).toBeTruthy();
   expect(within(dialog).getByText(/^Nach einer festen Regel, /)).toBeTruthy();
   expect(within(dialog).queryByText(/By a fixed rule/)).toBeNull();
 });

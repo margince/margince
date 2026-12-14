@@ -47,6 +47,9 @@ type WhatsAppSignupNumber struct {
 type WhatsAppSignupRequest struct {
 	WABAID, PhoneNumberID string
 	ReaderTeam            ids.UUID
+	// RenewsConnection is the connection the picker listed for the number, or
+	// zero for a number it listed as not connected.
+	RenewsConnection ids.UUID
 }
 
 // registrationPINRange makes a PIN of six digits, as Meta's two-step
@@ -143,7 +146,11 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	if id, connected := live[req.PhoneNumberID]; connected {
+	id, connected := live[req.PhoneNumberID]
+	if id != req.RenewsConnection {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupSelectionChanged}
+	}
+	if connected {
 		return s.renewWhatsAppSignup(ctx, app, id, connect, numbers[at], webhookURL)
 	}
 	if err := s.refuseBeforeMeta(ctx, connect); err != nil {
@@ -192,8 +199,14 @@ func (s *ChannelStore) renewWhatsAppSignup(ctx context.Context, app whatsapp.Sig
 	}
 	// A number entered by hand under its own app still gets that app's
 	// deliveries, signed with its secret; the shared secret would refuse them.
-	if subtle.ConstantTimeCompare([]byte(events.AppSecret), []byte(app.Secret)) != 1 {
-		return WhatsAppConnection{}, "", WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberOnOwnApp}
+	onSharedApp := func(stored whatsappSecrets) error {
+		if subtle.ConstantTimeCompare([]byte(stored.AppSecret), []byte(app.Secret)) != 1 {
+			return &WhatsAppSetupError{Code: SetupNumberOnOwnApp}
+		}
+		return nil
+	}
+	if err := onSharedApp(events); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	caller := whatsapp.Caller{Token: req.AccessToken, AppSecret: app.Secret}
 	if err := s.refuseAccountReceivedElsewhere(ctx, caller, app, req.WABAID, webhookURL); err != nil {
@@ -202,7 +215,8 @@ func (s *ChannelStore) renewWhatsAppSignup(ctx context.Context, app whatsapp.Sig
 	if err := s.finishWhatsAppSignup(ctx, caller, app.ID, req, *hook, ""); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	conn, err := s.rotateWhatsAppCredentials(ctx, id, req.AccessToken, app.Secret, req.TokenExpiresAt)
+	// Replace credentials may have moved the number to its own app since.
+	conn, err := s.rotateWhatsAppCredentials(ctx, id, req.AccessToken, app.Secret, req.TokenExpiresAt, onSharedApp)
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}

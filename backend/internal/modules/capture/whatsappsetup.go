@@ -88,9 +88,12 @@ const (
 	// SetupEchoesOff: a Coexistence number whose app does not take the replies
 	// typed in the WhatsApp Business app.
 	SetupEchoesOff = "whatsapp_echoes_off"
-	// SetupNumberOnOwnApp: Connect with Meta again picked a number entered by
-	// hand under another Meta app, which only Replace credentials renews.
+	// SetupNumberOnOwnApp: Connect with Meta again picked a number whose stored
+	// app secret is not the Meta app's, which only Replace credentials renews.
 	SetupNumberOnOwnApp = "whatsapp_number_on_own_app"
+	// SetupSelectionChanged: the number's connection is not the one the signup
+	// picker listed, because another admin connected or disconnected it since.
+	SetupSelectionChanged = "whatsapp_selection_changed"
 )
 
 // WhatsAppSetupError is a setup step Meta refused. Code is one of the Setup

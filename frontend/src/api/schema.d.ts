@@ -12347,10 +12347,13 @@ export interface paths {
          *     renewed in place and answered `200`: the same connection gets the signup's token, the Meta
          *     app's secret and the token's `tokenExpiresAt`, and its seat, readers and filed messages stay.
          *     Meta is asked first, so a refused renewal leaves the number on its old token. A renewal
-         *     never registers the number and needs no `readerTeamId`, but needs update on
-         *     `channel_connection`. A number connected by hand under another Meta app is not renewed:
-         *     the answer is `409` with `code: whatsapp_number_on_own_app`, and Replace credentials
-         *     renews it.
+         *     never registers the number and needs no `readerTeamId`. It names the connection in
+         *     `renewsConnectionId`, and needs both create and update on `channel_connection`. When the
+         *     number's connection is no longer the one the request names, as when another admin
+         *     connected or disconnected it after the list loaded, the answer is `409` with
+         *     `code: whatsapp_selection_changed` and nothing changes; list the numbers again. A number
+         *     whose stored app secret is not the Meta app's is not renewed: the answer is `409` with
+         *     `code: whatsapp_number_on_own_app`, and Replace credentials renews it.
          */
         post: operations["completeWhatsAppSignup"];
         delete?: never;
@@ -36800,6 +36803,11 @@ export interface components {
              * @description The team that reads the number's messages. Required for a number not yet connected; a renewal keeps the readers it has.
              */
             readerTeamId?: string;
+            /**
+             * Format: uuid
+             * @description The `connectionId` the number list gave this number, sent to renew that connection. Left out for a number the list showed as not connected.
+             */
+            renewsConnectionId?: string;
         };
         /** @description What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`. */
         WhatsAppSetupResult: {
@@ -92125,7 +92133,7 @@ export interface operations {
             };
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
-            /** @description Meta could not be reached or did not confirm a step. Nothing stays connected; retry. */
+            /** @description Meta could not be reached or did not confirm a step. A new number does not stay connected, and a renewed one keeps its old token. Retry. */
             502: {
                 headers: {
                     [name: string]: unknown;

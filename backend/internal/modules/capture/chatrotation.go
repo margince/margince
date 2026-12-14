@@ -96,6 +96,13 @@ func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider strin
 				return err
 			}
 		}
+		if _, err := rearmClarificationQuestionsTx(ctx, tx, id); err != nil {
+			return err
+		}
+		if err := forgetCredentialFailureTx(ctx, tx, id, classAuth, classForbidden); err != nil {
+			return err
+		}
+		// Read after the failures are cleared, so the rotation answers the row as it now is.
 		detail, err := read(tx)
 		if err != nil {
 			return err
@@ -104,13 +111,7 @@ func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider strin
 		after := map[string]any{detailProvider: provider, columnStatus: channelStatusConnected, "credentials_replaced": true}
 		maps.Copy(before, detail.before)
 		maps.Copy(after, detail.after)
-		if err := auditLifecycle(ctx, tx, "update", channelConnectionObject, id, before, after); err != nil {
-			return err
-		}
-		if _, err := rearmClarificationQuestionsTx(ctx, tx, id); err != nil {
-			return err
-		}
-		return forgetCredentialFailureTx(ctx, tx, id, classAuth, classForbidden)
+		return auditLifecycle(ctx, tx, "update", channelConnectionObject, id, before, after)
 	})
 }
 

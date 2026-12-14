@@ -184,12 +184,17 @@ export function SignupNumberPicker({
   const [readerTeamId, setReaderTeamId] = useState("");
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const connect = useMutation({
-    mutationFn: (choice: { picked: string; readerTeamId?: string }) => {
+    mutationFn: (choice: {
+      picked: string;
+      readerTeamId?: string;
+      renewsConnectionId?: string;
+    }) => {
       const [wabaId = "", phoneNumberId = ""] = choice.picked.split("/");
       return completeWhatsAppSignup({
         wabaId,
         phoneNumberId,
         readerTeamId: choice.readerTeamId,
+        renewsConnectionId: choice.renewsConnectionId,
       });
     },
     // The list learns of the number even when the steps moved on meanwhile;
@@ -200,6 +205,9 @@ export function SignupNumberPicker({
     onError: (error) => {
       const seated = seatTeamOf(error);
       if (seated) setReaderTeamId(seated);
+      // Another admin changed the number meanwhile; the fresh list says
+      // whether it renews or needs readers.
+      if (problemCodeOf(error) === SELECTION_CHANGED) void numbers.refetch();
     },
   });
   const choices = (numbers.data ?? []).map(
@@ -216,10 +224,10 @@ export function SignupNumberPicker({
     }),
   );
   // A number connected already is renewed in place and keeps its readers.
-  const renewing = (numbers.data ?? []).some(
-    ({ wabaId, number, connectionId }) =>
-      connectionId && `${wabaId}/${number.id}` === picked,
-  );
+  const renews = (numbers.data ?? []).find(
+    ({ wabaId, number }) => `${wabaId}/${number.id}` === picked,
+  )?.connectionId;
+  const renewing = renews !== undefined;
   // An expired login leaves nothing to pick: the form gives way to the restart.
   if ([numbers.error, connect.error].some(isSignupExpired)) {
     return <SignupExpired onRestart={onCancel} />;
@@ -290,6 +298,7 @@ export function SignupNumberPicker({
                   {
                     picked,
                     readerTeamId: renewing ? undefined : readerTeamId,
+                    renewsConnectionId: renews,
                   },
                   { onSuccess: onConnected },
                 );
@@ -308,6 +317,8 @@ export function SignupNumberPicker({
 
 /** The backend's answer once the login it held has expired or was used. */
 const SIGNUP_EXPIRED = "whatsapp_signup_expired";
+/** The backend's answer when the picked number's connection changed. */
+const SELECTION_CHANGED = "whatsapp_selection_changed";
 
 function isSignupExpired(error: unknown): boolean {
   return problemCodeOf(error) === SIGNUP_EXPIRED;

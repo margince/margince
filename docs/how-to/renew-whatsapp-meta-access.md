@@ -24,7 +24,8 @@ reason.
 business's Meta login can renew the token, and two weeks leave time to reach whoever holds that login.
 
 - From `tokenWarnsAt`, the number's row reads **Meta access ends soon** with the day. System health counts the number
-  under `messaging_token_expiring`, and Home lists it.
+  under `messaging_token_expiring`, and Home lists it, unless a concern that ranks higher in `messagingConcernOf` holds,
+  such as failed filing or refused deliveries.
 - From `tokenExpiresAt`, the row reads **Meta access ended**. System health counts the number under
   `messaging_token_refused`, even before a call to Meta has met the refusal.
 - A Zalo row also has a `token_expires_at`, but Margince renews that token on its own, so it counts under neither.

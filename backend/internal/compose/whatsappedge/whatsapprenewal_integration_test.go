@@ -31,9 +31,9 @@ func (e *env) secondGrant(t *testing.T, graph *whatsapptest.Graph) capture.Whats
 	return e.signupGrant(t, "code-a2")
 }
 
-func (e *env) renew(ctx context.Context, grant capture.WhatsAppGrant) error {
+func (e *env) renew(ctx context.Context, id ids.UUID, grant capture.WhatsAppGrant) error {
 	_, _, _, err := e.store.ConnectWhatsAppSignup(ctx, signupApp, grant,
-		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1"}, signupWebhook)
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", RenewsConnection: id}, signupWebhook)
 	return err
 }
 
@@ -52,7 +52,7 @@ func TestConnectWithMetaAgainLeavesANumberOnItsOwnAppAlone(t *testing.T) {
 	}
 	before := e.connectionState(t, own.ID)
 
-	err = e.renew(e.admin, e.secondGrant(t, graph))
+	err = e.renew(e.admin, own.ID, e.secondGrant(t, graph))
 	if got := setupCode(err); got != capture.SetupNumberOnOwnApp {
 		t.Fatalf("renewing a number on its own app got %v (code %q), want %q", err, got, capture.SetupNumberOnOwnApp)
 	}
@@ -79,7 +79,7 @@ func TestAnAdminWhoMayOnlyCreateConnectionsCannotRenewOne(t *testing.T) {
 	}
 	createOnly := human(context.Background(), e.ws, admin.UserID, principal.ObjectGrant{Read: true, Create: true})
 
-	if err := e.renew(createOnly, grant); !errors.Is(err, apperrors.ErrPermissionDenied) {
+	if err := e.renew(createOnly, first.ID, grant); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a create-only role renewing got %v, want a permission denial", err)
 	}
 	if after := e.connectionState(t, first.ID); after != before {
@@ -98,7 +98,7 @@ func TestARenewalForAnotherAccountIsRefused(t *testing.T) {
 	}
 	before := e.connectionState(t, first.ID)
 
-	if got := setupCode(e.renew(e.admin, e.secondGrant(t, graph))); got != capture.SetupNumberNotInAccount {
+	if got := setupCode(e.renew(e.admin, first.ID, e.secondGrant(t, graph))); got != capture.SetupNumberNotInAccount {
 		t.Fatalf("renewing a number stored under another account got code %q, want %q", got, capture.SetupNumberNotInAccount)
 	}
 	if after := e.connectionState(t, first.ID); after != before {
@@ -131,7 +131,7 @@ func TestARenewalAndAReplacementAuditTheTokensEnd(t *testing.T) {
 	e := setup(t)
 	graph := withExpiringSignup(t, e)
 	first, _ := e.connectBySignup(t)
-	if err := e.renew(e.admin, e.secondGrant(t, graph)); err != nil {
+	if err := e.renew(e.admin, first.ID, e.secondGrant(t, graph)); err != nil {
 		t.Fatal(err)
 	}
 	secondEnd := firstTokenEnd(t).AddDate(0, 0, 60)
@@ -166,5 +166,34 @@ func TestACoexistenceCheckWhoseAppSecretMetaRefusesNamesTheSecret(t *testing.T) 
 	_, _, err = e.store.CheckWhatsAppSetup(e.admin, conn.ID, signupWebhook)
 	if got := setupCode(err); got != capture.SetupAppSecretMismatch {
 		t.Errorf("checking with an app secret Meta refuses got %v (code %q), want %q", err, got, capture.SetupAppSecretMismatch)
+	}
+}
+
+// The picker listed the number before another admin changed it. A renewal of a
+// gone connection and a new-number pick of a connected one are both refused.
+func TestASignupPickedBeforeAnotherAdminChangedTheNumberIsRefused(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withExpiringSignup(t, e)
+	first, _ := e.connectBySignup(t)
+	before := e.connectionState(t, first.ID)
+	_, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, e.secondGrant(t, graph),
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook)
+	if got := setupCode(err); got != capture.SetupSelectionChanged {
+		t.Fatalf("a new-number pick of a number connected meanwhile got %v (code %q), want %q", err, got, capture.SetupSelectionChanged)
+	}
+	if after := e.connectionState(t, first.ID); after != before {
+		t.Errorf("the refused pick changed the connection: %s before, %s after", before, after)
+	}
+
+	if err := e.store.DisconnectWhatsApp(e.admin, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	graph.Codes["code-a3"] = "biz-a2"
+	if got := setupCode(e.renew(e.admin, first.ID, e.signupGrant(t, "code-a3"))); got != capture.SetupSelectionChanged {
+		t.Fatalf("a renewal of a number disconnected meanwhile got code %q, want %q", got, capture.SetupSelectionChanged)
+	}
+	if live := e.liveWhatsApp(t); live != 0 {
+		t.Errorf("the refused renewal left %d live numbers, want 0", live)
 	}
 }

@@ -47498,7 +47498,10 @@ type CompleteWhatsAppSignupRequest struct {
 
 	// ReaderTeamId The team that reads the number's messages. Required for a number not yet connected; a renewal keeps the readers it has.
 	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
-	WabaId       string              `json:"wabaId"`
+
+	// RenewsConnectionId The `connectionId` the number list gave this number, sent to renew that connection. Left out for a number the list showed as not connected.
+	RenewsConnectionId *openapi_types.UUID `json:"renewsConnectionId,omitempty"`
+	WabaId             string              `json:"wabaId"`
 }
 
 // ComposedExtension One enabled extension unit and what it contributes to this binary.

@@ -4,7 +4,7 @@ import { composeStories } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -18,7 +18,8 @@ const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
 const DAY = 24 * 60 * 60 * 1000;
 const dialog = "https://meta.example/dialog/oauth?state=signed";
 
-// Instants around the test's own clock, so the row reads the same on any day.
+// Instants around a fixed clock, so the row reads the same on any day.
+const NOW = new Date("2026-09-15T12:00:00Z");
 function at(days: number) {
   return new Date(Date.now() + days * DAY).toISOString();
 }
@@ -121,8 +122,14 @@ function wordsBefore(key: keyof typeof en) {
   return en[key].split("{date}")[0] ?? "";
 }
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+});
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -242,7 +249,7 @@ describe("a WhatsApp number's Meta access", () => {
       expect(writes).toEqual([
         {
           path: "/v1/channel-connections/whatsapp/signup/connect",
-          body: { wabaId: "w1", phoneNumberId: "p1" },
+          body: { wabaId: "w1", phoneNumberId: "p1", renewsConnectionId: "c1" },
         },
       ]),
     );

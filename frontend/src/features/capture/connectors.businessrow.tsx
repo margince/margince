@@ -182,9 +182,9 @@ export function BusinessAccountRow({
             onPlan={onPlan}
             onCredentials={credentialsFirst ? undefined : onCredentials}
             capture={
-              // Resume is the row's action unless credentials hold that place.
+              // Resume is the row's action unless credentials or Meta's renewal hold that place.
               capture &&
-              (capturing || credentialsFirst) && (
+              (capturing || credentialsFirst || renewWithMeta) && (
                 <CaptureButton
                   toggle={capture}
                   id={account.id}

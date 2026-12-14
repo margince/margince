@@ -19188,10 +19188,13 @@ paths:
         renewed in place and answered `200`: the same connection gets the signup's token, the Meta
         app's secret and the token's `tokenExpiresAt`, and its seat, readers and filed messages stay.
         Meta is asked first, so a refused renewal leaves the number on its old token. A renewal
-        never registers the number and needs no `readerTeamId`, but needs update on
-        `channel_connection`. A number connected by hand under another Meta app is not renewed:
-        the answer is `409` with `code: whatsapp_number_on_own_app`, and Replace credentials
-        renews it.
+        never registers the number and needs no `readerTeamId`. It names the connection in
+        `renewsConnectionId`, and needs both create and update on `channel_connection`. When the
+        number's connection is no longer the one the request names, as when another admin
+        connected or disconnected it after the list loaded, the answer is `409` with
+        `code: whatsapp_selection_changed` and nothing changes; list the numbers again. A number
+        whose stored app secret is not the Meta app's is not renewed: the answer is `409` with
+        `code: whatsapp_number_on_own_app`, and Replace credentials renews it.
       requestBody:
         required: true
         content:
@@ -19218,7 +19221,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '502':
-          description: 'Meta could not be reached or did not confirm a step. Nothing stays connected; retry.'
+          description: 'Meta could not be reached or did not confirm a step. A new number does not stay connected, and a renewed one keeps its old token. Retry.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -52976,6 +52979,7 @@ components:
         wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
         phoneNumberId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
         readerTeamId: { type: string, format: uuid, description: 'The team that reads the number''s messages. Required for a number not yet connected; a renewal keeps the readers it has.', x-names-record: false }
+        renewsConnectionId: { type: string, format: uuid, description: 'The `connectionId` the number list gave this number, sent to renew that connection. Left out for a number the list showed as not connected.', x-names-record: false }
     WhatsAppSetupResult:
       type: object
       required: [subscribedNow, number, platform]
