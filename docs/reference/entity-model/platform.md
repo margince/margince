@@ -53,6 +53,7 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `home_day_version_fence_scrub`: `AFTER INSERT FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase', 'anonymize', 'restrict']))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_scrub`: `AFTER INSERT FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase', 'anonymize', 'restrict']))) EXECUTE FUNCTION advance_home_read_fence()`
 - `trg_audit_no_mutate`: `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION audit_log_immutable()`
 

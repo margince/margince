@@ -278,6 +278,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 **Triggers**
 
+- `home_day_version_fence_audience_member`: `AFTER DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_audience_member`: `AFTER DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"created_by": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"created_by": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')`
@@ -351,6 +352,8 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 **Triggers**
 
+- `home_day_version_fence_commitment_admission`: `AFTER INSERT FOR EACH ROW WHEN (((new.outcome = 'source_unavailable') OR (new.renewed_by IS NOT NULL))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_commitment_admission_change`: `AFTER UPDATE FOR EACH ROW WHEN ((((new.outcome = 'source_unavailable') AND (old.outcome IS DISTINCT FROM new.outcome)) OR ((new.renewed_by IS NOT NULL) AND (old.renewed_by IS DISTINCT FROM new.renewed_by)) OR ((old.summary <> '') AND (new.summary = '')) OR ((old.source_quote <> '') AND (new.source_quote = '')) OR ((old.meaning IS NOT NULL) AND (new.meaning IS NULL)) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id) OR (old.locator IS DISTINCT FROM new.locator))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_commitment_admission`: `AFTER INSERT FOR EACH ROW WHEN (((new.outcome = 'source_unavailable') OR (new.renewed_by IS NOT NULL))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_commitment_admission_change`: `AFTER UPDATE FOR EACH ROW WHEN ((((new.outcome = 'source_unavailable') AND (old.outcome IS DISTINCT FROM new.outcome)) OR ((new.renewed_by IS NOT NULL) AND (old.renewed_by IS DISTINCT FROM new.renewed_by)) OR ((old.summary <> '') AND (new.summary = '')) OR ((old.source_quote <> '') AND (new.source_quote = '')) OR ((old.meaning IS NOT NULL) AND (new.meaning IS NULL)) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id) OR (old.locator IS DISTINCT FROM new.locator))) EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"locator": 20000, "outcome": 20000, "summary": 500, "captured_by": 20000, "rule_version": 20000, "source_quote": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"locator":20000,"outcome":20000,"rule_version":20000,"source_quote":20000,"summary":500}')`
@@ -654,6 +657,8 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `activity_participant_strength_dates_removed`: `AFTER DELETE REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_participant_strength_dates_removed()`
 - `address_is_stored_lowercase`: `BEFORE UPDATE FOR EACH ROW WHEN (((new.address <> lower(btrim(new.address))) OR (NOT is_identifier_text(new.address)))) EXECUTE FUNCTION store_participant_address_lowercase()`
 - `deleted_participant_clears_reply_settled`: `AFTER DELETE REFERENCING OLD TABLE AS written_participant FOR EACH STATEMENT EXECUTE FUNCTION written_participant_clears_reply_settled()`
+- `home_day_version_fence_participant`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_participant_removed`: `AFTER DELETE FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_participant`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_participant_removed`: `AFTER DELETE FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION advance_home_read_fence()`
 - `inserted_participant_clears_reply_settled`: `AFTER INSERT REFERENCING NEW TABLE AS written_participant FOR EACH STATEMENT EXECUTE FUNCTION written_participant_clears_reply_settled()`

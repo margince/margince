@@ -49,17 +49,25 @@ var homeReadThroughStores = []string{
 	"setting", "team", "team_membership",
 }
 
+// homeFenceBookkeeping are the retired cache fence's own tables, not inputs of
+// the Home read.
+var homeFenceBookkeeping = map[string]bool{"home_read_fence": true, "home_read_fence_pending": true, "report_projection_fence": true}
+
 var (
 	homeFromTable      = regexp.MustCompile(`(?i)\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)`)
 	homeCatalogTrigger = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*)\.home_day_version_[a-z_]+ CREATE TRIGGER`)
 	homeCatalogTable   = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*) acl=`)
+	homeCatalogFence   = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*)\.home_read_fence[a-z_]* CREATE TRIGGER .*advance_home_read_fence\(\)`)
 )
 
 func TestEveryTableHomeReadsRaisesTheDayVersion(t *testing.T) {
 	t.Parallel()
 	catalog := headCatalogLines(t)
-	tables, triggered := map[string]bool{}, map[string]bool{}
+	tables, triggered, fenced := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, line := range catalog {
+		if m := homeCatalogFence.FindStringSubmatch(line); m != nil {
+			fenced[m[1]] = true
+		}
 		if m := homeCatalogTable.FindStringSubmatch(line); m != nil {
 			tables[m[1]] = true
 		}
@@ -100,6 +108,17 @@ func TestEveryTableHomeReadsRaisesTheDayVersion(t *testing.T) {
 	for table, files := range read {
 		if !triggered[table] {
 			t.Errorf("Home reads %s (%s) and no home_day_version trigger raises the day version when it changes. Add one in a migration, so a held tag cannot outlive the change", table, strings.Join(files, ", "))
+		}
+	}
+	// The retired Home cache fence names every table whose change alters who
+	// may read what (mailbox sharing, imports, participants, scrubs, domains).
+	// Each must also raise the day version, or a held tag outlives that change.
+	for table := range fenced {
+		if homeFenceBookkeeping[table] {
+			continue
+		}
+		if !triggered[table] {
+			t.Errorf("%s advances the retired Home cache fence and no home_day_version trigger raises the day version when it changes. Mirror the fence trigger in a migration", table)
 		}
 	}
 }

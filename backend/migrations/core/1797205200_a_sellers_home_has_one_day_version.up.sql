@@ -269,3 +269,38 @@ CREATE TRIGGER home_day_version_contact_phone AFTER INSERT OR UPDATE OR DELETE O
 DROP TRIGGER IF EXISTS home_day_version_dismissal ON deal_move_dismissal;
 CREATE TRIGGER home_day_version_dismissal AFTER INSERT OR UPDATE OR DELETE ON deal_move_dismissal
     FOR EACH ROW EXECUTE FUNCTION home_day_version_dismissal();
+
+-- Who may read an activity also follows mailbox sharing, import ownership,
+-- participants, audiences, scrubs and own domains. Each trigger below mirrors
+-- the matching home_read_fence trigger of the retired Home cache and raises
+-- every seller, so a held tag cannot outlive a change of who may read what.
+DROP TRIGGER IF EXISTS home_day_version_fence_audience_member ON activity_audience_member;
+CREATE TRIGGER home_day_version_fence_audience_member AFTER DELETE OR UPDATE ON activity_audience_member FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_commitment_admission ON activity_commitment_admission;
+CREATE TRIGGER home_day_version_fence_commitment_admission AFTER INSERT ON activity_commitment_admission FOR EACH ROW WHEN (((new.outcome = 'source_unavailable'::text) OR (new.renewed_by IS NOT NULL))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_commitment_admission_change ON activity_commitment_admission;
+CREATE TRIGGER home_day_version_fence_commitment_admission_change AFTER UPDATE ON activity_commitment_admission FOR EACH ROW WHEN ((((new.outcome = 'source_unavailable'::text) AND (old.outcome IS DISTINCT FROM new.outcome)) OR ((new.renewed_by IS NOT NULL) AND (old.renewed_by IS DISTINCT FROM new.renewed_by)) OR ((old.summary <> ''::text) AND (new.summary = ''::text)) OR ((old.source_quote <> ''::text) AND (new.source_quote = ''::text)) OR ((old.meaning IS NOT NULL) AND (new.meaning IS NULL)) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id) OR (old.locator IS DISTINCT FROM new.locator))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_participant ON activity_participant;
+CREATE TRIGGER home_day_version_fence_participant AFTER UPDATE ON activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_participant_removed ON activity_participant;
+CREATE TRIGGER home_day_version_fence_participant_removed AFTER DELETE ON activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_scrub ON audit_log;
+CREATE TRIGGER home_day_version_fence_scrub AFTER INSERT ON audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_shared_mailbox_readers ON capture_connection;
+CREATE TRIGGER home_day_version_fence_shared_mailbox_readers AFTER UPDATE OF reader_team_id, mail_posture ON capture_connection FOR EACH ROW WHEN (((old.reader_team_id IS DISTINCT FROM new.reader_team_id) OR (old.mail_posture IS DISTINCT FROM new.mail_posture))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_capture_import ON capture_import;
+CREATE TRIGGER home_day_version_fence_capture_import AFTER UPDATE ON capture_import FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_capture_import_removed ON capture_import;
+CREATE TRIGGER home_day_version_fence_capture_import_removed AFTER DELETE ON capture_import FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_business_connection ON channel_connection;
+CREATE TRIGGER home_day_version_fence_business_connection AFTER UPDATE ON channel_connection FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_company_domain ON company_domain;
+CREATE TRIGGER home_day_version_fence_company_domain AFTER UPDATE ON company_domain FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_company_domain_removed ON company_domain;
+CREATE TRIGGER home_day_version_fence_company_domain_removed AFTER DELETE ON company_domain FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_project_owner ON project;
+CREATE TRIGGER home_day_version_fence_project_owner AFTER UPDATE ON project FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_workspace_domain ON workspace_email_domain;
+CREATE TRIGGER home_day_version_fence_workspace_domain AFTER UPDATE ON workspace_email_domain FOR EACH ROW WHEN (((old.domain IS DISTINCT FROM new.domain) OR (old.verified AND (NOT new.verified)))) EXECUTE FUNCTION home_day_version_everyone();
+DROP TRIGGER IF EXISTS home_day_version_fence_workspace_domain_removed ON workspace_email_domain;
+CREATE TRIGGER home_day_version_fence_workspace_domain_removed AFTER DELETE ON workspace_email_domain FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone();
