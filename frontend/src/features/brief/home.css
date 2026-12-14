@@ -507,7 +507,8 @@ div.home-main,
     grid-row: 1;
   }
 
-  .home-row-due {
+  .home-row-due,
+  .home-row-quiet .home-row-due {
     grid-column: 2 / -1;
     grid-row: 2;
     padding-top: 0;

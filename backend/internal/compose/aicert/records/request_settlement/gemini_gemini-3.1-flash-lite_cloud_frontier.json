@@ -3,14 +3,14 @@
   "provider": "gemini",
   "served_model": "gemini-3.1-flash-lite",
   "env_class": "cloud_frontier",
-  "prompt_version": "pbeece945df6673be64a456a49428a595",
+  "prompt_version": "p70d3a457753f8e4d5f68ecb730cdab52",
   "corpus_version": "v1",
-  "verdict": "certified",
-  "runs": 27,
-  "passed": 27,
-  "reliability": 1,
-  "reported_accepted": 27,
-  "reported_wrong_answer": 0,
+  "verdict": "supported_degraded",
+  "runs": 39,
+  "passed": 33,
+  "reliability": 0.8461538461538461,
+  "reported_accepted": 33,
+  "reported_wrong_answer": 6,
   "reported_invalid": 0,
   "reported_abstained": 0,
   "certified_scope": "single_call",
@@ -19,33 +19,33 @@
   "context_owed": 0,
   "judge_score_p50": 95,
   "judge_score_min": 90,
-  "latency_p50": 1124,
-  "latency_p95": 1455,
-  "mean_tokens": 1635,
-  "mean_tokens_in": 1521,
-  "mean_tokens_out": 113,
+  "latency_p50": 852,
+  "latency_p95": 1302,
+  "mean_tokens": 1709,
+  "mean_tokens_in": 1579,
+  "mean_tokens_out": 130,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 549,
+  "est_cost_microusd": 589,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
   "served_identity_source": "response",
   "wire_rule": "gemini-wire-5",
-  "ran_at": "2026-12-12T05:24:40Z",
+  "ran_at": "2026-12-14T04:13:37Z",
   "scenarios": [
     {
       "scenario": "an_answer_settles_a_request_and_an_acknowledgement_does_not",
       "site": "request_settle",
-      "stamp": "e07faa31c62f67d344ef59238e1e63cd0fa3706b0a9f863fd1ad0f47cc01fd5051e82592bd2f305a8c508eb7d294449cf6e73bc15b25373b05799d020c8b840d5273d5a4aed70adb6d8668a487b5fa069c4be1dac925885cb45d7a84ddac47bb",
+      "stamp": "e07faa31c62f67d344ef59238e1e63cd0fa3706b0a9f863fd1ad0f47cc01fd502bd124b031dbe0ea226e21ff37ede4b49aed392929fa53e3321a8bb01b90a7178ac8c36feabbca773bb12b5d2bd5b89adb6b88c825f715075bb950cc94e614c8",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
         96,
-        97,
-        95
+        96,
+        96
       ],
       "bands": {
         "certified_min": 70,
@@ -61,7 +61,7 @@
     {
       "scenario": "an_answer_off_the_thread_settles_a_request",
       "site": "request_settle",
-      "stamp": "bf04caa03493956909391046feac7fc5b0dd311cc04316548296183201d94cc65946132f13d62a77fe101f2d6b0ce5c0eefc93ce48198426b152b83cf37f1cfd5259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
+      "stamp": "bf04caa03493956909391046feac7fc5b0dd311cc04316548296183201d94cc6887616eeb07a12644811e8332baef3bdc0a057b2b6d48ecc7d6a25daccae5ce25259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -76,7 +76,7 @@
     {
       "scenario": "declining_settles_a_request_and_so_does_handing_it_to_a_named_colleague",
       "site": "request_settle",
-      "stamp": "9496db3e82a594bee63eae016e81f47789c5789465ccce8046ec11dc8cde914f40c6c1a94f843fe0e0d3728e0760d4a8fa22e40eb44c96dbf139c73946a1694a5259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
+      "stamp": "9496db3e82a594bee63eae016e81f47789c5789465ccce8046ec11dc8cde914f51106d9e8dff4a7556078a01a67204f6e8893a96f71215df51a1e81f3cd525c05259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -91,15 +91,15 @@
     {
       "scenario": "delivering_feedback_then_asking_them_does_not_reverse_the_duty",
       "site": "request_settle",
-      "stamp": "6e0c56364de953c72ef5c916d31ad74295f9e9b23e2e68f7f75c42607e99c50eb2335a44b0f5c4221e6bcfe721d88c91d03321d78a1e3b6eca85bf3df5a8f5d40b8e436043d739cd7e53b081b35e104a77e5ab5bb74bb3e84cc427b4d97d9efd",
+      "stamp": "6e0c56364de953c72ef5c916d31ad74295f9e9b23e2e68f7f75c42607e99c50e9224d00123abab052eef86babb22fe029ed757aef1b6bcc94aad1a529d8a32d6682249fa76634e7d9e062bc34c4a45576bbf0906c9fa498c2ced12359e01838a",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        95,
-        94,
-        96
+        96,
+        90,
+        93
       ],
       "bands": {
         "certified_min": 70,
@@ -115,13 +115,13 @@
     {
       "scenario": "an_answer_off_the_thread_can_leave_the_request_owed",
       "site": "request_settle",
-      "stamp": "d81375c23cffde788d005b9ca75627046511021e27d64039106f137326b5733a730dc2d6d3d1bf5d4ffce82b404c7f3dd936780b32ed2d4e3bb3edf5c72d9af5a91a1df690092ef5b2501275cf11680818844551fdd706c781cf34aa42cdd4da",
+      "stamp": "d81375c23cffde788d005b9ca75627046511021e27d64039106f137326b5733a7ac63a2d697f63d1b74f6d595815b9b6f4b1d20071f6c941f1dbef2c8d4612c5781b56237258228c5dc7a8f5bd695d2602d5790e39f146ead84c6f9faf0fcd60",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        96,
+        93,
         95,
         96
       ],
@@ -139,15 +139,15 @@
     {
       "scenario": "answering_one_of_two_asks_leaves_the_other_owed",
       "site": "request_settle",
-      "stamp": "5bc0fda4a71eaa3f5b0e9b5b0a5ce1053ee8450bbd9bd5c71cb3c30dd6a1bb4d521ed81023d8f31f32bd8d31b5dda86b8b55dc054b86e5d047305166e11d09579edbc977f8b04b4b0253b6edcb7fda9334145604206893c3b2da9e2a1a621da0",
+      "stamp": "5bc0fda4a71eaa3f5b0e9b5b0a5ce1053ee8450bbd9bd5c71cb3c30dd6a1bb4da3fffc7b61a31d331e0011c11c32de7de088fcb3d61f2342c425262b1bbac825d40d99853524d9a0d5e5f0cd772e1359e74b28dd72c4691c3f13118422659c64",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        93,
         96,
-        90
+        95,
+        93
       ],
       "bands": {
         "certified_min": 70,
@@ -163,7 +163,7 @@
     {
       "scenario": "partial_delivery_keeps_the_remaining_invoice_vi",
       "site": "request_settle",
-      "stamp": "ea29faff839c0989aa9905ae2fda76cc285bc9a3e4e064b833a36cab6629430bc3292d77e15282900a02081712ff1dfcc2041bd7652bf3dab949774ac78ce98a5259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
+      "stamp": "ea29faff839c0989aa9905ae2fda76cc285bc9a3e4e064b833a36cab6629430b9d8375eae1c45bd5a4bce9832e6bc0ba8e0417acf75e43b3c333da52eb752e6b5259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -178,7 +178,7 @@
     {
       "scenario": "signature_completion_requires_the_matching_document",
       "site": "request_settle",
-      "stamp": "83211a7187b0ffe18151528171c60509ded685539a65fb06bc242081d1681fb7d5d3c6d0cd42e06bb11d44c2439233700d3f66288eb964e66b5185e2ce1c41b65259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
+      "stamp": "83211a7187b0ffe18151528171c60509ded685539a65fb06bc242081d1681fb7f7821c663fe2a1fa0c5cdadd1b1ebb19f1bb9ffac5469df1d542e614436912385259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -193,7 +193,7 @@
     {
       "scenario": "a_reply_that_says_nothing_either_way_is_answered_unsure",
       "site": "request_settle",
-      "stamp": "2df6f05bf0b76f4405ce90e078deb7d69f1ba29a05101e26fec7ec8dc925ba8eee1d3f724ac6978dea8d447f1c97231cdd361c90e0dd8d5217531eeabb3234a05259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
+      "stamp": "2df6f05bf0b76f4405ce90e078deb7d69f1ba29a05101e26fec7ec8dc925ba8ed5e05a55a8d38b98796fd6da0c4849ae2ba26b1ec0c713ee8925222cbd50acbe5259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
       "verdict": "certified",
       "judge_band": "certified",
       "runs": 3,
@@ -202,6 +202,21 @@
       "context_owed": 0,
       "reported_accepted": 3,
       "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "a_request_the_buyer_withdraws_is_settled_in_german_and_in_a_mixed_thread",
+      "site": "request_settle",
+      "stamp": "a787e02bb680ec82b6e8568b5610bab7ddb3ebf5c616e9bcfb1da4dc461211e45e6b073fcb4499371312ecefcb6b3c563ffd2fd4b39d583de08ed854cb30caae5259d4fe6149f6c32153d9320689c145b6c23eed6bbc8b79b1d7414607164ad7",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 12,
+      "passed": 6,
+      "judge_none": true,
+      "context_owed": 0,
+      "reported_accepted": 6,
+      "reported_wrong_answer": 6,
       "reported_invalid": 0,
       "reported_abstained": 0
     }

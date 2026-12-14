@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 const morningBase = "https://crm.example"
@@ -253,6 +254,79 @@ func TestAGermanSellersMorningMailHasNoEnglishSentenceExceptTheBuyersWords(t *te
 	for _, english := range []string{"The buyer's request", "A call is suggested", "Waiting for the buyer", "Something new arrived"} {
 		if strings.Contains(text, english) {
 			t.Errorf("the German mail carries the English sentence %q:\n%s", english, text)
+		}
+	}
+}
+
+// Every server-written sentence a German seller meets in the morning mail and
+// in the Home reasons is German. The sources are the tables themselves, so a
+// sentence added later is read without a new example.
+func TestNoServerWrittenHomeSentenceStaysEnglishForAGermanSeller(t *testing.T) {
+	t.Parallel()
+	german, english := reflect.ValueOf(mailcopy.For("de")), reflect.ValueOf(mailcopy.For("en"))
+	for i := range german.NumField() {
+		field := german.Type().Field(i)
+		if field.Type.Kind() != reflect.String || !field.IsExported() {
+			continue
+		}
+		text := german.Field(i).String()
+		if words := langcopytest.EnglishWordsIn(text); len(words) > 0 {
+			t.Errorf("mail copy %s: %q holds the English %v", field.Name, text, words)
+		}
+		if text == english.Field(i).String() && len(text) > 12 && strings.Contains(text, " ") {
+			t.Errorf("mail copy %s: the German is the English sentence %q", field.Name, text)
+		}
+	}
+	for name, phrase := range workNextWords {
+		if phrase.De == "" || phrase.De == phrase.En || len(langcopytest.EnglishWordsIn(phrase.De)) > 0 {
+			t.Errorf("work-next reason %s: German %q", name, phrase.De)
+		}
+	}
+	if nothingSlipsSummary.De == nothingSlipsSummary.En || len(langcopytest.EnglishWordsIn(nothingSlipsSummary.De)) > 0 {
+		t.Errorf("the overnight line stays English: %q", nothingSlipsSummary.De)
+	}
+}
+
+func TestEveryMorningMailStateReadsGermanForAGermanSeller(t *testing.T) {
+	t.Parallel()
+	now := morningNow
+	var busy []crmcontracts.HomeDealRow
+	for i := range 7 {
+		busy = append(busy, morningDeal(fmt.Sprintf("Deal %d", i), crmcontracts.HomeDealRowStateActNow,
+			dealstatus.HomeSentence("de", now, time.UTC, dealstatus.Shown{State: dealstatus.StateActNow}, 0, false), now))
+	}
+	for _, state := range []struct {
+		row   crmcontracts.HomeDealRowState
+		shown dealstatus.State
+	}{
+		{crmcontracts.HomeDealRowStateReview, dealstatus.StateReview},
+		{crmcontracts.HomeDealRowStateSuggested, dealstatus.StateSuggested},
+		{crmcontracts.HomeDealRowStateSuggested, dealstatus.StateSuggested},
+	} {
+		busy = append(busy, morningDeal("Mehr "+string(state.row), state.row,
+			dealstatus.HomeSentence("de", now, time.UTC, dealstatus.Shown{State: state.shown}, 2, false), now))
+	}
+	waiting := morningDeal("Wartender Deal", crmcontracts.HomeDealRowStateWaiting,
+		dealstatus.HomeSentence("de", now, time.UTC, dealstatus.Shown{State: dealstatus.StateWaiting}, 0, false), now)
+	waiting.Due = &crmcontracts.HomeDealDue{At: now.Add(48 * time.Hour), Owner: crmcontracts.HomeDealDueOwnerMargince}
+	asked := true
+	scenarios := map[string]struct {
+		home     crmcontracts.HomeDeals
+		last     *briefs.SubmittedMail
+		delivery identity.Delivery
+	}{
+		"a busy day with more deals than the mail names": {home: loadedHome(busy...)},
+		"a busy day whose advice the last mail carried":  {home: loadedHome(busy...), last: submitted(busy...)},
+		"a quiet day for a reader who asked for it":      {home: loadedHome(waiting), delivery: identity.Delivery{QuietDay: &asked}},
+		"an empty day": {home: loadedHome()},
+	}
+	for name, scenario := range scenarios {
+		words := mailcopy.For("de")
+		chosen := morningSelection{sectioned: true, zone: time.UTC, day: now, seen: map[string]bool{}, last: scenario.last}
+		chosen.appendHome(scenario.home, scenario.delivery, morningBase, words)
+		message, _ := chosen.finish(scenario.home, now, scenario.delivery, words)
+		if words := langcopytest.EnglishWordsIn(message.Text); len(words) > 0 {
+			t.Errorf("%s: the German mail holds the English %v:\n%s", name, words, message.Text)
 		}
 	}
 }

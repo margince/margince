@@ -106,7 +106,7 @@ var homeTexts = map[string]homeWords{
 	"de": {
 		smallAsk:      "Bitte rufen Sie mich vor 11 Uhr an, wir wollen diese Woche unterschreiben.",
 		smallNextWeek: "Bitte rufen Sie mich nächste Woche an, wir wollen bald unterschreiben.",
-		large:         "Bitte melden Sie sich nach dem Beschaffungstermin nächste Woche bei uns.",
+		large:         "Wir möchten nach dem Beschaffungstermin nächste Woche Kontakt.",
 		deadline:      "Bitte senden Sie mir das Angebot bis 12:30 Uhr.",
 		twoQuote:      "Könnten Sie mir bitte das Angebot schicken? Danke.",
 		twoContract:   "Bitte senden Sie auch den Vertrag bis 16:00 Uhr.",
@@ -125,7 +125,7 @@ var homeTexts = map[string]homeWords{
 	"mixed": {
 		smallAsk:      "Bitte call me before 11:00, wir wollen this week unterschreiben.",
 		smallNextWeek: "Bitte call me next week, wir wollen bald unterschreiben.",
-		large:         "Please melden Sie sich after dem Beschaffungstermin next week.",
+		large:         "Wir möchten contact nach dem procurement meeting next week.",
 		deadline:      "Please schicken Sie das Angebot by 12:30.",
 		twoQuote:      "Könnten Sie mir the quote schicken? Thanks.",
 		twoContract:   "Please send auch den Vertrag by 16:00.",

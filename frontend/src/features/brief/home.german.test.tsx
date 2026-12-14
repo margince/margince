@@ -41,18 +41,20 @@ afterEach(() => {
 
 // A German seller reads Home in German. The harness of the other Home suites
 // renders English only, so this one wraps the same screen in a German locale.
-function renderGerman(ui: ReactNode) {
+function renderIn(locale: "de" | "en", ui: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return rtlRender(ui, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>
-        <LocaleProvider initial="de">{children}</LocaleProvider>
+        <LocaleProvider initial={locale}>{children}</LocaleProvider>
       </QueryClientProvider>
     ),
   });
 }
+
+const renderGerman = (ui: ReactNode) => renderIn("de", ui);
 
 const inMinutes = (minutes: number) =>
   new Date(Date.now() + minutes * 60_000).toISOString();
@@ -289,4 +291,115 @@ it("keeps the whole of a long German company and deal name, so two rows stay apa
     .join("\n");
   expect(quietLine).toMatch(/flex-wrap:\s*wrap/);
   expect(quietLine).not.toMatch(/overflow:\s*hidden/);
+});
+
+/** The text of every leaf element on the page, the words a reader reads. */
+function leafTexts(): Set<string> {
+  const out = new Set<string>();
+  for (const el of document.body.querySelectorAll("*")) {
+    if (el.children.length > 0) continue;
+    const text = el.textContent?.replace(/\s+/g, " ").trim();
+    if (text) out.add(text);
+  }
+  return out;
+}
+
+// What the fixture itself supplies: names, titles and figures. They read the
+// same in both languages, and are the only text allowed to match.
+const FROM_THE_DATA =
+  /^(The sentence for |Deals$|Leads$|Worklist$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
+
+const everyState: HomeDealRow[] = [
+  callRow("act_now", {
+    name: "Deal act",
+    due: { at: inMinutes(30), has_time: true, owner: "buyer" },
+    source: {
+      kind: "request",
+      at: inMinutes(-90),
+      party: { name: "Mira Kessler" },
+    },
+    colleague: {
+      last_contact: {
+        kind: "call",
+        at: inMinutes(-300),
+        by: { name: "Felix Roth" },
+      },
+      holder: { by: { name: "Anna Weber" }, at: inMinutes(-200) },
+    },
+    mail_coverage_partial: true,
+  } as Partial<HomeDealRow>),
+  callRow(
+    "suggested",
+    {
+      name: "Deal suggested",
+      source: { kind: "readiness", at: inMinutes(-600) },
+      soft_signal: {
+        kind: "start_date_asked",
+        ref: { type: "activity", id: "x" },
+      },
+    } as Partial<HomeDealRow>,
+    "s",
+  ),
+  dealRow("review", "review", {
+    name: "Deal review",
+    source: {
+      kind: "exchange",
+      at: inMinutes(-1500),
+      party: { name: "Jonas Keller" },
+    },
+  }),
+  dealRow("scheduled", "scheduled", {
+    name: "Deal scheduled",
+    due: { at: inMinutes(60 * 30), has_time: false, owner: "margince" },
+    source: { kind: "meeting", at: inMinutes(60 * 30) },
+  }),
+  dealRow("waiting", "waiting", {
+    name: "Deal waiting",
+    due: { at: inMinutes(60 * 50), has_time: false, owner: "seller" },
+    source: { kind: "follow_up", at: inMinutes(-60 * 5) },
+  }),
+  dealRow("held", "act_now", {
+    name: "Deal held",
+    contact: {
+      id: "c2",
+      name: "Anna Weber",
+      has_phone: false,
+      has_email: false,
+      call: { allowed: false, consent_recorded: false },
+      email: { allowed: false, consent_recorded: false },
+      missing: [],
+    },
+    action: undefined,
+    amount_masked: true,
+    source: { kind: "task", at: inMinutes(-30) },
+  } as Partial<HomeDealRow>),
+];
+
+it("renders no rendered Home sentence in German that is the English one, for every state", async () => {
+  const answerBody = () =>
+    stubApi({
+      "GET /me": () => jsonResponse(meFixture({ allow: { deal: ["read"] } })),
+      "GET /home/deals": () =>
+        jsonResponse(
+          homeDeals(everyState, [taskRow("t1", "Vertrag schicken")]),
+        ),
+    });
+  const read = async (locale: "de" | "en") => {
+    cleanup();
+    window.location.hash = "";
+    answerBody();
+    renderIn(locale, <BriefScreen />);
+    await screen.findByText("Deal act");
+    const home = leafTexts();
+    window.location.hash = "#/home?queue=1";
+    await screen.findByText(/\d (noch offen|left)/);
+    return new Set([...home, ...leafTexts()]);
+  };
+  const english = await read("en");
+  const german = await read("de");
+  expect(english.size).toBeGreaterThan(25);
+  const stayed = [...german].filter(
+    (text) => english.has(text) && !FROM_THE_DATA.test(text),
+  );
+  expect(stayed).toEqual([]);
 });

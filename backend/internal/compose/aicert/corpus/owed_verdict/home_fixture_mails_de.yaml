@@ -5,7 +5,7 @@ source: hand_authored
 sanitized_by: hand_authored/claude
 fixture:
 - subject: Rollout
-  body: Bitte melden Sie sich nach dem Beschaffungstermin nächste Woche bei uns.
+  body: Wir möchten nach dem Beschaffungstermin nächste Woche Kontakt.
   to:
   - rep@seller.test
 - subject: Rollout

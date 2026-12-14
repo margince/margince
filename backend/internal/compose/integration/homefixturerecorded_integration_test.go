@@ -22,6 +22,7 @@ import (
 func TestHomeFixtureStoresTheCertifiedAnswersForItsMails(t *testing.T) {
 	t.Parallel()
 	cases := map[string]string{
+		"en":    "../aicert/corpus/owed_verdict/home_fixture_mails_en.yaml",
 		"de":    "../aicert/corpus/owed_verdict/home_fixture_mails_de.yaml",
 		"mixed": "../aicert/corpus/owed_verdict/home_fixture_mails_mixed_en_de.yaml",
 	}
