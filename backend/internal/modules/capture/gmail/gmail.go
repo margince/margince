@@ -41,6 +41,14 @@ const (
 	backfillWindow = 50
 )
 
+// bounceAuthority is what Gmail's own Authentication-Results can prove about a
+// delivery report: Gmail wrote the header, and its mail system reports from
+// these domains.
+var bounceAuthority = mailmap.BounceAuthority{
+	Server:           connector.GmailAuthServer,
+	ReportingDomains: []string{"googlemail.com", "google.com"},
+}
+
 // Connector authorizes and syncs Gmail mailboxes. It holds NO per-mailbox or
 // per-run state: one instance is registered and shared, and every Sync derives
 // the owner + counters as locals so concurrent syncs of different connections
@@ -312,7 +320,7 @@ func captureOne(ctx context.Context, fetched Message, sink connector.Sink, bounc
 		return false, nil
 	}
 	if _, drop := msg.SkipReason(); drop {
-		return false, mailmap.RecordIfBounce(ctx, fetched.RFC822, bounces)
+		return false, mailmap.RecordIfBounce(ctx, fetched.RFC822, bounces, bounceAuthority)
 	}
 	msg = msg.AttestSentByOwner(fetched.FiledAsSent)
 	rec := msg.ToRecord(connectorName, fetched.RFC822)

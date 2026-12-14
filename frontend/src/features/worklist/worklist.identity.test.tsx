@@ -94,11 +94,13 @@ beforeEach(() => {
 
 describe("the worklist's routed identity", () => {
   it("re-reads for the named queue when the address names one", async () => {
-    window.location.hash = "#/worklist";
+    // The reader's own day is Home's drawer and reads no Worklist, so the
+    // routed Worklist starts on a colleague's queue.
+    window.location.hash = "#/worklist/3e9f1b2c-5a6d-4e7f-8a9b-0c1d2e3f4a5b";
     renderApp();
     await queueIsOpen();
     await waitFor(() => expect(READS.length).toBeGreaterThan(0));
-    expect(READS[0]).toContain("scope=mine");
+    expect(READS[0]).toContain("owner=3e9f1b2c-5a6d-4e7f-8a9b-0c1d2e3f4a5b");
     const before = READS.length;
 
     // What the Brief team board's "unassigned" arm does.
@@ -114,7 +116,7 @@ describe("the worklist's routed identity", () => {
   });
 
   it("re-reads for a colleague's queue when the address names a contact", async () => {
-    window.location.hash = "#/worklist";
+    window.location.hash = "#/worklist/unassigned";
     renderApp();
     await queueIsOpen();
     await waitFor(() => expect(READS.length).toBeGreaterThan(0));

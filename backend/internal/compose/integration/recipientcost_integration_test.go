@@ -64,8 +64,10 @@ func TestRecipientDecisionsAddOnlyABoundedIsolatedScan(t *testing.T) {
 		}
 		statements, exchanges, roundTrips := all.Statements-base.Statements, all.Exchanges-base.Exchanges, allTrips-baseTrips
 		t.Logf("home=%v: recipient decisions add %d statements, %d exchanges, %d round trips", home, statements, exchanges, roundTrips)
-		if statements != 3 || exchanges != 2 || roundTrips != 2 {
-			t.Errorf("home=%v: the isolated empty-mail scan must add 3 statements and 2 round trips", home)
+		// The reads above warmed pgx's statement cache, so the scan's SAVEPOINT
+		// rides in the exchange of its cached query (deferredcache.go).
+		if statements != 3 || exchanges != 1 || roundTrips != 1 {
+			t.Errorf("home=%v: the isolated empty-mail scan must add 3 statements in 1 exchange and 1 round trip", home)
 		}
 	}
 }

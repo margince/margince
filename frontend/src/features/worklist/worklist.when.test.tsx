@@ -121,7 +121,9 @@ afterEach(() => {
 // the element the row actually renders is the difference between testing this
 // change and testing the header.
 function momentLine(): HTMLElement | null {
-  return document.querySelector(".task-meta > .badge");
+  return document.querySelector(
+    ".task-meta > :is(.badge, .chip):has(.lucide-calendar-days)",
+  );
 }
 
 function meetingAt(dueAt: string): WorklistItem {

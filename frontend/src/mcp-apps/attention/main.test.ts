@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectReadable } from "../readable.testkit";
 import { compactMoney } from "../values";
+import { speak } from "../words.testkit";
 import { atRiskFixture, commitmentsFixture, slippingFixture } from "./fixture";
 
 const asked: string[] = [];
@@ -28,6 +29,10 @@ const lead = (root: HTMLElement) =>
   root.querySelector(".view-hero-figure")?.textContent;
 const legend = (root: HTMLElement) =>
   [...root.querySelectorAll(".view-legend-item")].map((i) => i.textContent);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(() => {
   asked.length = 0;
@@ -212,5 +217,27 @@ describe("an answer the card does not know", () => {
   it("says there is nothing to show", () => {
     const root = mount({ something: "else" });
     expect(root.querySelector("h1")?.textContent).toBe("Nothing to show");
+  });
+});
+
+describe("the attention card in the host's language", () => {
+  it("draws its own fixed labels in German and keeps the question in English", () => {
+    speak("de-DE");
+    const root = mount(slippingFixture.data);
+    expect(root.querySelector("h1")?.textContent).toBe("Diese Woche in Verzug");
+    expect(
+      mount(commitmentsFixture.data).querySelector("h1")?.textContent,
+    ).toBe("Offene Zusagen");
+    mount(slippingFixture.data)
+      .querySelector<HTMLButtonElement>(".attention-row button")
+      ?.click();
+    expect(asked[0]).toMatch(/^Catch me up on the deal /);
+  });
+
+  it("draws Vietnamese for the at-risk card", () => {
+    speak("vi");
+    expect(mount(atRiskFixture.data).querySelector("h1")?.textContent).toBe(
+      "Mối quan hệ có rủi ro",
+    );
   });
 });

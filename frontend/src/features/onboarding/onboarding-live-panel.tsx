@@ -41,10 +41,29 @@ export function DossierCard({
   title: string;
   count?: string;
   done?: boolean;
-  children: ReactNode;
+  /** Absent when there is nothing to expand: the head then stands alone. */
+  children?: ReactNode;
 }>) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const label = (
+    <>
+      <CardGlyph done={done === true} />
+      <span className="ob-live-card-title">{title}</span>
+      {count !== undefined && (
+        <span className="ob-live-card-count t-caption">{count}</span>
+      )}
+    </>
+  );
+  if (children === undefined) {
+    return (
+      <section className="ob-live-card" data-done={done === true}>
+        <div className="ob-live-card-head" data-static="true">
+          {label}
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="ob-live-card" data-done={done === true}>
       <button
@@ -53,11 +72,7 @@ export function DossierCard({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <CardGlyph done={done === true} />
-        <span className="ob-live-card-title">{title}</span>
-        {count !== undefined && (
-          <span className="ob-live-card-count t-caption">{count}</span>
-        )}
+        {label}
         <span className="ob-live-card-toggle">
           {t(open ? "ob.live.hide" : "ob.live.review")}
         </span>
@@ -204,9 +219,7 @@ export function CoverageCard({
       })}
       done={rows.length === 0}
     >
-      {rows.length === 0 ? (
-        <p className="ob-live-empty">{t("ob.live.coverageClean")}</p>
-      ) : (
+      {rows.length > 0 ? (
         <ul className="ob-live-rows">
           {rows.map((row) => (
             // data-kind carries the row's role to the stylesheet. The label
@@ -226,7 +239,7 @@ export function CoverageCard({
             </li>
           ))}
         </ul>
-      )}
+      ) : undefined}
     </DossierCard>
   );
 }

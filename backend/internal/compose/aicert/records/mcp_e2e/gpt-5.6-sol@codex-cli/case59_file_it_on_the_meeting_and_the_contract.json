@@ -14,24 +14,24 @@
   "self_judged": false,
   "stamp": {
     "scenario": "0861ff98a78eb850",
-    "tools": "d1af07461e492d77",
-    "instructions": "5e8eac2c8502c4cf",
+    "tools": "c39883c35263b384",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "1803c1c3e7d367d3",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "ba4fc19a33dbd8102c2408841d25f178fb8df1a1+uncommitted",
-    "ran_at": "2026-11-27T13:26:45Z",
-    "graded_commit": "ba4fc19a33dbd8102c2408841d25f178fb8df1a1+uncommitted",
-    "graded_at": "2026-11-27T13:26:45Z"
+    "commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "ran_at": "2026-12-12T04:28:44Z",
+    "graded_commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "graded_at": "2026-12-12T04:28:44Z"
   },
   "usage": {
-    "input_tokens": 84358,
-    "output_tokens": 7817,
+    "input_tokens": 78282,
+    "output_tokens": 5687,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 996352,
+    "cache_read_input_tokens": 856704,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -42,16 +42,16 @@
       "tools": [
         "attach_document",
         "change_activities",
+        "describe_router_actions",
         "find_records",
         "list_documents",
-        "list_records",
         "read_project",
         "read_project_360",
         "read_record",
+        "read_workspace",
         "search_records"
       ],
       "refused": [
-        "change_activities",
         "find_records"
       ]
     },
@@ -59,40 +59,39 @@
       "passed": true,
       "tools": [
         "attach_document",
-        "catch_me_up_on",
         "change_activities",
+        "describe_router_actions",
+        "file_document_on_contract",
         "find_records",
-        "list_company_contracts",
         "list_documents",
-        "list_records",
-        "read_context",
-        "read_details",
+        "read_project",
+        "read_project_360",
+        "read_workspace",
         "search_records"
       ],
       "refused": [
+        "change_activities",
         "find_records",
-        "list_documents",
-        "read_context",
-        "read_details"
+        "list_documents"
       ]
     }
   ],
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 22,
-      "min": 16,
-      "max": 28
+      "median": 16.5,
+      "min": 14,
+      "max": 19
     },
     "refused": {
-      "median": 9.5,
-      "min": 4,
-      "max": 15
+      "median": 5,
+      "min": 3,
+      "max": 7
     },
     "retries": {
-      "median": 8.5,
+      "median": 5,
       "min": 3,
-      "max": 14
+      "max": 7
     },
     "client_refused": {
       "median": 0,
@@ -100,14 +99,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 540355,
-      "min": 454225,
-      "max": 626485
+      "median": 467493,
+      "min": 355015,
+      "max": 579971
     },
     "output_tokens": {
-      "median": 3908.5,
-      "min": 3735,
-      "max": 4082
+      "median": 2843.5,
+      "min": 2648,
+      "max": 3039
     }
   }
 }

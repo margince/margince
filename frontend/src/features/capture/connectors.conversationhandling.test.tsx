@@ -17,6 +17,7 @@ import {
 } from "../../testing/story-utils";
 import {
   ConversationHandlingDialog,
+  handlingGap,
   withHandling,
 } from "./connectors.conversationhandling";
 
@@ -194,4 +195,12 @@ it("puts the handling line after a row's facts, or alone on a row with none", ()
   );
   expect(withHandling(null, "One owner")).toBe("One owner");
   expect(withHandling(null, undefined)).toBeNull();
+});
+
+it("says the handling gap only on a row that captures", () => {
+  const gap = { gap: "Nobody is assigned new conversations." };
+  expect(handlingGap("connected", gap)).toEqual([gap.gap]);
+  expect(handlingGap("reauth_required", gap)).toEqual([]);
+  expect(handlingGap("pending_approval", gap)).toEqual([]);
+  expect(handlingGap("connected", { fact: "Rita answers" })).toEqual([]);
 });

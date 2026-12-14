@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -128,6 +129,9 @@ func BaseLanguageForRecord(ctx context.Context, tx pgx.Tx) textlang.Lang {
 	if !may {
 		return textlang.English
 	}
+	if admitted, ok := admittedBaseLanguage(ctx); ok {
+		return textlang.Lang(admitted)
+	}
 	lang, err := baseLanguageInSavepoint(ctx, tx)
 	if err != nil {
 		slog.WarnContext(ctx, "the installation's base language could not be read; English is used instead",
@@ -137,19 +141,41 @@ func BaseLanguageForRecord(ctx context.Context, tx pgx.Tx) textlang.Lang {
 	return textlang.Lang(lang)
 }
 
+// WithBaseLanguageResolved reads the base language once and binds it to the
+// returned context, so every BaseLanguageForRecord below it in this
+// transaction costs no query. A request that went through admission already
+// holds it. A read that fails binds nothing, and each caller then falls back as before.
+func WithBaseLanguageResolved(ctx context.Context, tx pgx.Tx) context.Context {
+	if _, bound := admittedBaseLanguage(ctx); bound {
+		return ctx
+	}
+	readCtx, may := baseLanguageReader(ctx)
+	if !may {
+		return ctx
+	}
+	lang, err := baseLanguageInSavepoint(readCtx, tx)
+	if err != nil {
+		slog.WarnContext(ctx, "the installation's base language could not be read; English is used instead",
+			"reason", err)
+		return ctx
+	}
+	return withAdmittedBaseLanguage(ctx, lang)
+}
+
 // baseLanguageInSavepoint reads under a savepoint. A failed read aborts only
 // the savepoint, so the caller's transaction runs on after the English answer.
 func baseLanguageInSavepoint(ctx context.Context, tx pgx.Tx) (string, error) {
-	savepoint, err := tx.Begin(ctx)
-	if err != nil {
-		return "", err
-	}
-	lang, err := BaseLanguageOf(ctx, savepoint)
-	if err != nil {
-		return "", errors.Join(err, savepoint.Rollback(ctx))
-	}
-	return lang, savepoint.Commit(ctx)
+	var lang string
+	err := database.WithDegradableSavepoint(ctx, tx, baseLanguageBudget, func(inner pgx.Tx) error {
+		var err error
+		lang, err = BaseLanguageOf(ctx, inner)
+		return err
+	})
+	return lang, err
 }
+
+// baseLanguageBudget is how long the savepoint of one base language read may run.
+const baseLanguageBudget = 4 * time.Second
 
 // baseLanguageReader asks the settings read gate unrecorded. A caller it
 // refuses gets English from both readers above, so the call never needs the

@@ -261,13 +261,13 @@ func TestOnlyTheBriefsOwnReadRecordsTheOpen(t *testing.T) {
 	if status := e.Call(t, "POST", "/v1/brief/items/"+generated.Items[0].ID+"/act", nil, nil, nil); status != http.StatusOK {
 		t.Fatalf("acting on an item = %d, want 200", status)
 	}
-	for _, path := range []string{"/v1/worklist", "/v1/attention"} {
+	for _, path := range []string{"/v1/worklist"} {
 		if status := e.Call(t, "GET", path, nil, nil, nil); status != http.StatusOK {
 			t.Fatalf("GET %s = %d, want 200", path, status)
 		}
 	}
 	if staged := openEvents(t, e); len(staged) != 0 {
-		t.Fatalf("the Worklist and attention reads staged %d open(s), want none", len(staged))
+		t.Fatalf("the Worklist read staged %d open(s), want none", len(staged))
 	}
 
 	var read briefResponse

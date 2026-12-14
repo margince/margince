@@ -10,6 +10,7 @@ import { ConfirmModal } from "../../design-system/confirmmodal";
 import { WriteRefused } from "../../design-system/querystates";
 import { type Translator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 import {
   faultSentenceFor,
   problemFieldErrorsOf,
@@ -61,6 +62,7 @@ function useSaveAlias() {
       unwrap(await api.PUT("/scheduling/profile/alias", { body: { alias } })),
     onSuccess: (profile) => {
       client.setQueryData(["scheduling-profile"], profile);
+      void invalidateHealthAffecting(client);
     },
   });
 }

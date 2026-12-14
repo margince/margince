@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 251917,
+    "tool_catalog_bytes": 252344,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64383,
-    "largest_tool_bytes": 16231,
+    "approx_wire_tokens_total": 64490,
+    "largest_tool_bytes": 16603,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
-      "description_bytes": 52567,
-      "input_schema_bytes": 154118,
+      "description_bytes": 52776,
+      "input_schema_bytes": 154336,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 206685
+      "description_plus_input_schema_bytes": 207112
     }
   },
   "tools": {
@@ -6316,7 +6316,7 @@
           "readOnlyHint": true,
           "title": "Read a record's panels and the day's lists"
         },
-        "description": "Read what the app shows beside a record or on the user's day: a company's dossier, growth fit, scan or brief, a contact's brief, profile fields, consent and proof, whether you may write to them and the privacy mail they would get, a deal's products, win evidence or legal reviews, a contract, a mail draft, scheduled sends and meeting proposals, the Worklist's handled and hidden rows, the team board, weekly plans and reviews, notices, deal and tag suggestions, introduction requests and record history, a disclosure duty, why a send was refused, what a filter, a draft automation, a voice sample, an AI setting or a repair would do, and what a mail backfill would bring in; and a product's translations, the jurisdiction's documents and a site read's logo. Each action reads one panel as the app draws it, for the records the user may open. Without the enrich scope, a brief, dossier or growth fit not written yet answers its plain form from the records, marked deterministic; run_research writes one. A message the engine refused and held is sent anyway only by the user, in the app: show them the review and its warning. Use read_context for the story so far on a record, read_attention for what needs the user now, and read_record for a record's own fields.",
+        "description": "Read what the app shows beside a record or on the user's day: a company's dossier, growth fit, scan or brief, a contact's brief, profile fields, consent and proof, whether you may write to them and the privacy mail they would get, a deal's products, win evidence or legal reviews, a contract, a mail draft, scheduled sends and meeting proposals, the Worklist's handled and hidden rows, the team board, weekly plans and reviews, notices, deal and tag suggestions, introduction requests and record history, a disclosure duty, why a send was refused, what a filter, a draft automation, a voice sample, an AI setting or a repair would do, and what a mail backfill would bring in; and a product's translations, the jurisdiction's documents and a site read's logo. Each action reads one panel as the app draws it, for the records the user may open. Without the enrich scope, a brief, dossier or growth fit not written yet answers its plain form from the records, marked deterministic; run_research writes one. A message the engine refused and held is sent anyway only by the user, in the app: show them the review and its warning. Use read_context for the story so far on a record, read_attention for what needs the user now, and read_record for a record's own fields. channel_link names a record's chat channel and carries none of its messages: run_research files one as a note from its number alone, and reads it itself.",
         "inputSchema": {
           "properties": {
             "action": {
@@ -6440,23 +6440,12 @@
               ],
               "type": "string"
             },
-            "anchor_id": {
-              "description": "mail_draft only",
-              "format": "uuid",
-              "type": "string"
-            },
-            "anchor_type": {
-              "description": "mail_draft only",
-              "enum": [
-                "activity",
-                "forward",
-                "contact",
-                "company",
-                "deal",
-                "lead",
-                "project"
-              ],
-              "type": "string"
+            "change_kind": {
+              "description": "deal_margince_changes only",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "contact_id": {
               "description": "meeting_proposals only",
@@ -6512,6 +6501,14 @@
               "description": "company_contracts, contact_overrides, deal_suggestions, field_history, lead_score, legal_reviews, magic, magic_line_records, my_linkedin_reach, notices only",
               "type": "integer"
             },
+            "note_activity_id": {
+              "description": "deal_margince_changes only",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "type": "array"
+            },
             "project_id": {
               "description": "company_brief only",
               "format": "uuid",
@@ -6524,6 +6521,16 @@
             "request_body": {
               "description": "ai_budget_preview, ai_routing_preview, ai_task_overrides_preview, automation_preview, backfill_preview, filter_preview, mail_deal_repair_preview, notice_source_preview, voice_source_preview, website_inquiry_preview only: The chosen action's request body; read_workspace topic actions lists its shape",
               "type": "object"
+            },
+            "since": {
+              "description": "magic, magic_line_records, team_margince_changes only",
+              "format": "date-time",
+              "type": "string"
+            },
+            "stage_history_id": {
+              "description": "deal_margince_changes only",
+              "format": "uuid",
+              "type": "string"
             },
             "state": {
               "description": "job_health_history only",
@@ -9228,7 +9235,7 @@
           "readOnlyHint": false,
           "title": "Run AI work for your user"
         },
-        "description": "Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth fit or scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge corpus, write the sales review's assessment, propose a report or filter from a description, draft an introduction, regenerate an offer, propose a deal's roles, talk through a site read, read a photo of business cards into proposals, build the user's voice, preview the Home repair, buy a contact's details from the data provider, rebuild the search index, or bring in old mail. Each call spends AI budget, and research asks an outside provider, so the passport needs the enrich scope. Read the panel first through read_details; run this only when it is out of date. Ask the user first before buying a contact's details, and before rebuilding the search index for the whole company. Buying needs a daily limit and a healthy connection, skips a contact already looked up, and buys a priced detail only when you name its category. Use read_details to read a panel, and enrich to fill a company's fields from its website. (Ask the user first for the actions enrich_contact_from_provider, start_backfill, start_search_reindex; requires passport scope \"enrich\".)",
+        "description": "Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth fit or scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge corpus, write the sales review's assessment, propose a report or filter from a description, draft an introduction, file a message from a record's chat channel as a note, regenerate an offer, propose a deal's roles, talk through a site read, read a photo of business cards into proposals, build the user's voice, preview the Home repair, buy a contact's details from the data provider, rebuild the search index, or bring in old mail. Each call spends AI budget, and research asks an outside provider, so the passport needs the enrich scope. Read the panel first through read_details; run this only when it is out of date. Ask the user first before buying a contact's details, and before rebuilding the search index for the whole company. Buying needs a daily limit and a healthy connection, skips a contact already looked up, and buys a priced detail only when you name its category. Use read_details to read a panel, and enrich to fill a company's fields from its website. (Ask the user first for the actions enrich_contact_from_provider, start_backfill, start_search_reindex; requires passport scope \"enrich\".)",
         "inputSchema": {
           "properties": {
             "action": {
@@ -12958,6 +12965,16 @@
             "properties": {
               "fingerprint": {
                 "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "reason": {
+                "description": "Why the advice was not right, from the Home row's \"Not right\" link. Absent for the card's \"Not now\". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.",
+                "enum": [
+                  "wrong_contact",
+                  "already_done",
+                  "too_early",
+                  "not_a_request"
+                ],
                 "type": "string"
               }
             },

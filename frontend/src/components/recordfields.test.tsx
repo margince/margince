@@ -16,10 +16,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
-import { PageAsideProvider, PageAsideToggle, usePageAside } from "./pageaside";
 import { RecordFields } from "./recordfields";
 import type { RecordFieldSave } from "./recordfieldtypes";
-import { UnsavedGuard, useUnsavedGuard } from "./unsaved";
 
 afterEach(cleanup);
 function wrapper({ children }: { children: ReactNode }) {
@@ -231,47 +229,6 @@ describe("record fields", () => {
   });
 });
 
-function ProtectedRecord({ elsewhere = false }: { elsewhere?: boolean }) {
-  const { open } = usePageAside();
-  useUnsavedGuard(elsewhere);
-  return (
-    <>
-      <PageAsideToggle />
-      {open && editor(async () => undefined)}
-    </>
-  );
-}
-it("protects changed Details drafts without blocking an unchanged editor or another draft", async () => {
-  const user = userEvent.setup();
-  render(
-    <UnsavedGuard address="record" onKeep={() => undefined}>
-      {() => (
-        <PageAsideProvider open>
-          <ProtectedRecord elsewhere />
-        </PageAsideProvider>
-      )}
-    </UnsavedGuard>,
-    { wrapper },
-  );
-  const toggle = await screen.findByRole("button", {
-    name: en["record.panel.hideDetails"],
-  });
-  await user.click(screen.getByRole("button", { name: /^Change Name/ }));
-  expect(toggle).toBeEnabled();
-  await user.type(screen.getByRole("textbox", { name: "Name" }), " changed");
-  expect(
-    screen.getByRole("button", { name: en["record.panel.hideDetails"] }),
-  ).toBeDisabled();
-  await user.keyboard("{Escape}");
-  await user.click(
-    await screen.findByRole("button", { name: en["unsaved.discard"] }),
-  );
-  await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: en["record.panel.hideDetails"] }),
-    ).toBeEnabled(),
-  );
-});
 it("refuses an address it cannot read and keeps the dialog open", async () => {
   const user = userEvent.setup();
   const save = vi.fn<RecordFieldSave>(async () => undefined);

@@ -11,18 +11,12 @@ import { useTooltip } from "../../design-system/tooltip";
 import type { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { valueFor } from "../../lib/labelfor";
-import type { SnoozeEvent, SnoozeSpan } from "./worklist.dispositions";
+import {
+  knownDispositions,
+  type PutDownAnswer,
+  SWIPE_SIDES,
+} from "../../lib/worklistputdown";
 import type { WorklistDisposition } from "./worklist.queries";
-
-// Which answer a press sent, as opposed to the fact that one is out.
-//
-// The judgements on a row are alternatives, so the band tells the control that
-// started a write from the ones standing down. The disposition alone cannot:
-// three snooze answers send it with different moments behind it.
-export type PutDownAnswer = Readonly<{
-  disposition: WorklistDisposition;
-  until?: SnoozeSpan | SnoozeEvent;
-}>;
 
 // The two states one in-flight write puts the band into, never both on one
 // control.
@@ -147,21 +141,6 @@ export function DispositionButton({
 // walk as it leads the verbs. The two that say "this is not my work" share the
 // other direction, in the order a reader meets them.
 //
-// EXHAUSTIVE rather than partial: `Record` so a fourth disposition added to the
-// contract fails the build here, instead of shipping a verb no phone can reach.
-export const SWIPE_SIDES = {
-  handled: "end",
-  snooze: "end",
-  not_mine: "start",
-  not_sales: "start",
-} as const satisfies Record<WorklistDisposition, "start" | "end">;
 
-// The dispositions this build can draw. A newer server may send a verb this
-// tab has no label or swipe side for, and drawing it would show a raw key.
-export function knownDispositions(
-  sent: readonly string[] | undefined,
-): WorklistDisposition[] {
-  return (sent ?? []).filter((one): one is WorklistDisposition =>
-    Object.hasOwn(SWIPE_SIDES, one),
-  );
-}
+export type { PutDownAnswer };
+export { knownDispositions, SWIPE_SIDES };

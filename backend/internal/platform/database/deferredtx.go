@@ -161,9 +161,15 @@ func (d *deferredTx) holdsSavepoint() bool {
 	return false
 }
 
-// rides is whether the next statement may carry what is pending.
-func (d *deferredTx) rides(args []any) bool {
-	return len(d.pending) > 0 && carries(args) && !d.holdsSavepoint()
+// rides is whether the next statement may carry what is pending. A pending
+// savepoint must run before the statement is prepared, so a statement the
+// server cannot parse fails inside the lane. Only a statement held in pgx's
+// cache is not prepared again (deferredcache.go), so only it rides.
+func (d *deferredTx) rides(args []any, sqls ...string) bool {
+	if len(d.pending) == 0 || !carries(args) {
+		return false
+	}
+	return !d.holdsSavepoint() || allCached(d.Conn(), sqls)
 }
 
 // flush sends what is pending on its own, before an exchange that cannot
@@ -194,7 +200,7 @@ func carries(args []any) bool {
 
 func (d *deferredTx) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
 	d.forgetTimeout(sql)
-	if !d.rides(args) {
+	if !d.rides(args, sql) {
 		if err := d.flush(ctx); err != nil {
 			return pgconn.CommandTag{}, err
 		}
@@ -214,7 +220,7 @@ func (d *deferredTx) Exec(ctx context.Context, sql string, args ...any) (pgconn.
 //nolint:ireturn // pgx.Rows is the driver's interface.
 func (d *deferredTx) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
 	d.forgetTimeout(sql)
-	if !d.rides(args) {
+	if !d.rides(args, sql) {
 		if err := d.flush(ctx); err != nil {
 			return nil, err
 		}
@@ -245,7 +251,11 @@ func (d *deferredTx) SendBatch(ctx context.Context, b *pgx.Batch) pgx.BatchResul
 	for _, queued := range b.QueuedQueries {
 		d.forgetTimeout(queued.SQL)
 	}
-	if !d.rides(nil) {
+	queued := make([]string, 0, len(b.QueuedQueries))
+	for _, q := range b.QueuedQueries {
+		queued = append(queued, q.SQL)
+	}
+	if !d.rides(nil, queued...) {
 		if err := d.flush(ctx); err != nil {
 			return pgx.FailedBatchResults(b, err)
 		}

@@ -196,6 +196,21 @@ func TestDecodeUnknownEventNameIsKindOther(t *testing.T) {
 	}
 }
 
+func TestDecodeAGroupMessageIsNotFiledAsAOneToOneChat(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"user_send_group_text", "oa_send_group_text"} {
+		body := []byte(`{"app_id":"1","event_name":"` + name + `","timestamp":"1764000000000",` +
+			`"sender":{"id":"u1"},"recipient":{"id":"g1"},"message":{"msg_id":"m1","text":"hi all"}}`)
+		ev, err := Decode(body)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if ev.Kind != KindOther || ev.Message != nil {
+			t.Errorf("%s decoded as %+v, want an event that files nothing", name, ev)
+		}
+	}
+}
+
 func TestDecodeOAIDFieldWinsOverPosition(t *testing.T) {
 	t.Parallel()
 	body := `{"app_id":"a","oa_id":"explicit","event_name":"user_send_text","timestamp":"1764070000000","sender":{"id":"u"},"recipient":{"id":"positional"},"message":{"msg_id":"m","text":"x"}}`

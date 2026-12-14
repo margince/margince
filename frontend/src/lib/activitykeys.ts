@@ -54,7 +54,11 @@ export function isTimelineRead(key: QueryKey): boolean {
   );
 }
 
-export function entityTimelineKeys(
+/**
+ * The reads that draw a record's timeline rows. That is its own read, and the
+ * composite read that seeds its first page when the record kind has one.
+ */
+export function timelineReadKeys(
   entityType: EntityKind,
   entityId: string,
 ): QueryKey[] {
@@ -63,6 +67,14 @@ export function entityTimelineKeys(
   if (seed) {
     keys.push(seed);
   }
+  return keys;
+}
+
+export function entityTimelineKeys(
+  entityType: EntityKind,
+  entityId: string,
+): QueryKey[] {
+  const keys = timelineReadKeys(entityType, entityId);
   const derived = DERIVED_FROM_TIMELINE[entityType]?.(entityId);
   if (derived) {
     keys.push(derived);

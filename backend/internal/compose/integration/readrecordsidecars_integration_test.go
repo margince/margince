@@ -5,8 +5,8 @@
 
 package integration
 
-// read_record answers what a company or contact page shows beside the record's
-// own row. It reads through the page's own readers, so it shows what the reader may see.
+// read_record answers what a company, contact or project page shows beside the
+// record's own row. It reads through the page's own readers, so it shows what the reader may see.
 
 import (
 	"context"
@@ -15,9 +15,11 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -32,6 +34,7 @@ type sidecarRead struct {
 		Field string `json:"field"`
 		Value string `json:"value"`
 	} `json:"facts"`
+	Health *agents.Project360Health `json:"health"`
 }
 
 func readRecordAs(ctx context.Context, t *testing.T, registry *agents.Registry, recordType string, id ids.UUID) (sidecarRead, error) {
@@ -118,5 +121,52 @@ func TestReadRecordAnswersAContactsProfileFieldsAsItsPageShowsThem(t *testing.T)
 	e.WsExec(t, `UPDATE contact SET visibility = 'owner' WHERE id = $1`, contact)
 	if _, err := readRecordAs(colleague, t, registry, "contact", contact); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("a colleague who cannot see the contact got %v from read_record, want not found", err)
+	}
+}
+
+func TestReadRecordAnswersAProjectsHealthAsReadProjectDoes(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	company := e.SeedCompany(t, "Hafen Logistik GmbH", &e.Rep1)
+	crane := seedProject(e.Admin(), t, e, "Hafenkran Retrofit", company, &e.Rep1)
+	quiet := seedProject(e.Admin(), t, e, "Lager Umbau", company, &e.Rep1)
+	note := "The crane supplier slipped six weeks."
+	if _, err := e.Projects.RecordHealth(e.Admin(), projects.RecordHealthInput{
+		ProjectID: crane.ID, State: crmcontracts.ProjectHealthStateAtRisk, Note: &note,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	registry := compose.NewRegistry(e.Pool, compose.SendPath{})
+	reader := e.As(e.Rep2, []ids.UUID{e.Team1}, project360RepPerms)
+
+	read, err := readRecordAs(reader, t, registry, "project", crane.ID.UUID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.Health == nil || !read.Health.Judged || read.Health.State != "at_risk" || read.Health.Note != note {
+		t.Fatalf("read_record answered health %+v, want at_risk with the supplier's delay as its note", read.Health)
+	}
+	page, err := registry.Invoke(reader, "read_project", json.RawMessage(`{"view":"overview","project_id":"`+crane.ID.String()+`"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var project struct {
+		Data struct {
+			Health *agents.Project360Health `json:"health"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(page, &project); err != nil {
+		t.Fatal(err)
+	}
+	if project.Data.Health == nil || *project.Data.Health.AssessmentID != *read.Health.AssessmentID {
+		t.Errorf("read_project answered health %+v, read_record %+v: two reads of one project disagree", project.Data.Health, read.Health)
+	}
+
+	unjudged, err := readRecordAs(reader, t, registry, "project", quiet.ID.UUID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unjudged.Health == nil || unjudged.Health.Judged {
+		t.Errorf("read_record answered health %+v for a project nobody judged, want judged false", unjudged.Health)
 	}
 }

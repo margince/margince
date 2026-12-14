@@ -53,7 +53,7 @@ Open the role, then choose **Archive role** or **Restore role**.
 The Admin role keeps its rights to manage users, roles and teams. Margince refuses a change that would remove them, so an Admin can always run your company.
 
 ### How do I put a built-in role back as it shipped?
-Open a built-in role and choose **Restore shipped grants**, then confirm. Every switch goes back to what Margince ships, and your changes to that role's rights are lost. A custom role has no shipped rights, so it has no such button.
+Open a built-in role and choose **Restore default permissions**, then confirm. Every switch goes back to what Margince ships, and your changes to that role's rights are lost. A custom role has no shipped rights, so it has no such button.
 
 Also called: permissions, access rights, create a role, custom role, who can edit what.
 

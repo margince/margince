@@ -15,7 +15,7 @@ import {
 } from "../../../design-system/atoms";
 import { ErrorLine } from "../../../design-system/errorline";
 import { Heading } from "../../../design-system/heading";
-import { Panel, PanelBody, PanelIntro } from "../../../design-system/panel";
+import { Panel, PanelBody } from "../../../design-system/panel";
 import { SettingList, SettingRow } from "../../../design-system/settingrow";
 import { Row } from "../../../design-system/stack";
 import { useT } from "../../../i18n";
@@ -56,7 +56,6 @@ export function AlsoWorthDoing(
   return (
     <Panel title={t("ob.conv.connect.alsoTitle")}>
       <PanelBody>
-        <PanelIntro>{t("ob.conv.connect.alsoSub")}</PanelIntro>
         <SettingList>
           {/* Asked on the step rather than in the ask, because a real OAuth
               allow leaves the page entirely: a switch flipped inside the ask
@@ -115,7 +114,6 @@ function AiToolRow() {
           {t("aiAccess.connect.title")}
         </Heading>
         <div className="form-stack">
-          <p className="t-sub">{t("aiAccess.connect.sub")}</p>
           <ConnectAiTool />
         </div>
       </Modal>

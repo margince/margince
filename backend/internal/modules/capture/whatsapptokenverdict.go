@@ -45,11 +45,14 @@ func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UU
 			written = channelStatusReauthRequired
 			return markChatCredentialRejectedTx(ctx, tx, id)
 		}
+		if err := forgetCredentialFailureTx(ctx, tx, id, acceptedClasses(failure)...); err != nil {
+			return err
+		}
 		if status != channelStatusReauthRequired {
 			return nil
 		}
 		written = channelStatusConnected
-		return restoreAcceptedChatTokenTx(ctx, tx, id, version)
+		return restoreAcceptedTokenTx(ctx, tx, id, whatsapp.Provider, version)
 	})
 	if err != nil {
 		return "", err
@@ -57,10 +60,19 @@ func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UU
 	return written, nil
 }
 
-// restoreAcceptedChatTokenTx returns a parked number to service once Meta
-// accepts its token again, with the same audit and re-armed colleague
-// questions as a credential replacement.
-func restoreAcceptedChatTokenTx(ctx context.Context, tx pgx.Tx, id ids.UUID, version int64) error {
+// acceptedClasses are the seat's failures a token Meta took ends: a check that
+// failed later may still lack a permission.
+func acceptedClasses(failure error) []errorClass {
+	if failure == nil {
+		return []errorClass{classAuth, classForbidden}
+	}
+	return []errorClass{classAuth}
+}
+
+// restoreAcceptedTokenTx returns a parked account to service once its provider
+// accepts the token again. It writes the audit and re-arms the colleague
+// questions as a credential replacement does.
+func restoreAcceptedTokenTx(ctx context.Context, tx pgx.Tx, id ids.UUID, provider string, version int64) error {
 	tag, err := tx.Exec(ctx, `UPDATE channel_connection SET status=@status
  WHERE id=@id AND version=@version AND archived_at IS NULL`,
 		pgx.NamedArgs{"id": id, "version": version, columnStatus: channelStatusConnected})
@@ -71,8 +83,8 @@ func restoreAcceptedChatTokenTx(ctx context.Context, tx pgx.Tx, id ids.UUID, ver
 		return apperrors.ErrConflict
 	}
 	if err := auditLifecycle(ctx, tx, "update", channelConnectionObject, id,
-		map[string]any{detailProvider: whatsapp.Provider, columnStatus: channelStatusReauthRequired},
-		map[string]any{detailProvider: whatsapp.Provider, columnStatus: channelStatusConnected, "token_accepted": true}); err != nil {
+		map[string]any{detailProvider: provider, columnStatus: channelStatusReauthRequired},
+		map[string]any{detailProvider: provider, columnStatus: channelStatusConnected, "token_accepted": true}); err != nil {
 		return err
 	}
 	_, err = rearmClarificationQuestionsTx(ctx, tx, id)

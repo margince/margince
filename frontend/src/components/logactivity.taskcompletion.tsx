@@ -4,8 +4,8 @@ import { ErrorLine } from "../design-system/errorline";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { problemMessageOf, problemStatus, unwrap } from "../lib/problem";
+import { completeFailureKey } from "../lib/taskwritefollowup";
 import type { useTaskUpdate } from "./taskwrite";
-import { completeFailureKey } from "./taskwritefollowup";
 
 export function TaskCompletionChoice({
   enabled,

@@ -106,11 +106,10 @@ it("says outright that no drill was ever recorded", async () => {
 
   render(<RecoveryHealthCard />);
 
-  const never = await screen.findByText(/No restore drill has been recorded/);
-  // One line in the intro's own band, not a drill row holding an empty plate.
+  // One line in the opening band, not a drill row holding an empty plate.
   expect(
-    screen.getByText(/When the restore from backup/).parentElement,
-  ).toContainElement(never);
+    await screen.findByText(englishCopy["recoveryHealth.never"]),
+  ).toBeInTheDocument();
   expect(
     screen.queryByText(englishCopy["recoveryHealth.lastDrill"]),
   ).not.toBeInTheDocument();

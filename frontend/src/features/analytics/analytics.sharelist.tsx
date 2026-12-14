@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Button, EmptyState } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
@@ -161,33 +161,31 @@ function OpenShareList({
         pendingLabel={t("analytics.share.listTitle")}
         pendingLines={3}
       >
-        {rows.length === 0 ? (
-          <EmptyState>{t("analytics.share.listEmpty")}</EmptyState>
-        ) : (
-          rows.map((share, index) => (
-            <OpenShareRow
-              key={share.id}
-              share={share}
-              population={sharePopulation(
-                share.scope_kind,
-                scopes.find(
-                  (scope) =>
-                    scope.kind === share.scope_kind &&
-                    scope.id === share.scope_id,
-                )?.label,
-                t,
-              )}
-              onClose={
-                canClose
-                  ? (button) => {
-                      opener.current = { button, index };
-                      setClosing(share);
-                    }
-                  : undefined
-              }
-            />
-          ))
-        )}
+        {rows.length === 0
+          ? null
+          : rows.map((share, index) => (
+              <OpenShareRow
+                key={share.id}
+                share={share}
+                population={sharePopulation(
+                  share.scope_kind,
+                  scopes.find(
+                    (scope) =>
+                      scope.kind === share.scope_kind &&
+                      scope.id === share.scope_id,
+                  )?.label,
+                  t,
+                )}
+                onClose={
+                  canClose
+                    ? (button) => {
+                        opener.current = { button, index };
+                        setClosing(share);
+                      }
+                    : undefined
+                }
+              />
+            ))}
       </QueryStates>
       <ConfirmModal
         open={closing !== null}

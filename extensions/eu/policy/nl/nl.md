@@ -2,13 +2,14 @@
 jurisdiction: nl
 version: 1
 created: 2026-11-19
-source-checked: 2026-12-09
+source-checked: 2026-12-10
 instruments:
   - name: "Telecommunicatiewet"
     provision: "art. 11.7"
     source-url: https://wetten.overheid.nl/BWBR0009950/
-    text-digest: ea590318cd8b94c5ca229583246f5137e8507a853154c5b8b7c8cdc60bb04c2c
-    text-fetched: 2026-12-09
+    text-url: https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0009950/2026-08-15_0/xml/BWBR0009950_2026-08-15_0.xml
+    text-digest: 0d1e2eca8a2076e8ff6939a31f56fb137f667239aa860eb98c74d964b25805df
+    text-fetched: 2026-12-10
 fixtures:
   - finding: objection_route
     triggers: nl/fixtures/advertising-without-objection-route.md

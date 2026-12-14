@@ -266,6 +266,10 @@ func recordedSubjectQualifyingEvent(ctx context.Context, tx pgx.Tx, sub subject,
 	return event, true, nil
 }
 
+// liveInboundSQL admits an unarchived message that came in. The batch read of
+// the same question uses it too.
+const liveInboundSQL = `a.direction = 'inbound' AND a.archived_at IS NULL`
+
 // inboundQualifyingEvent derives the event from the captured timeline: they
 // WROTE to us, and the message itself is the proof.
 //
@@ -298,7 +302,7 @@ func inboundQualifyingEvent(ctx context.Context, tx pgx.Tx, subject subjectRef, 
 		FROM activity a
 		JOIN activity_link l ON l.activity_id = a.id AND l.contact_id = $2::uuid
 		JOIN activity_participant p ON p.activity_id = a.id
-		WHERE a.direction = 'inbound' AND a.archived_at IS NULL
+		WHERE `+liveInboundSQL+`
 		  AND `+authorIsTheSubject+`
 		  AND `+occurredday.FromSQL("a", "$6")+`
 		  AND `+visible+`

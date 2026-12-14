@@ -209,3 +209,19 @@ export const stoppedMailReport: Report = {
     return source;
   }),
 };
+export const messagingFinding: components["schemas"]["HealthFinding"] = {
+  id: "capture:messaging_token_refused",
+  source: "capture",
+  code: "messaging_token_refused",
+  condition: "waiting_human",
+  requires_action: true,
+  urgency: 1,
+  scope: "workspace",
+  impact: "possible",
+  responsible: "administrator",
+  recovery: "messaging",
+  count: 1,
+  unit: "items",
+  observed_at: HEALTH_AT,
+  action: { destination: "messaging_accounts", available: true },
+};

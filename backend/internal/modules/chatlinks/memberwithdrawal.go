@@ -33,6 +33,9 @@ func WithdrawMemberGrantsTx(ctx context.Context, tx pgx.Tx, user ids.UserID) err
 		if err := disconnectMemberGrantTx(ctx, tx, grant, "member_departed"); err != nil {
 			return err
 		}
+		if err := keyvault.Retire(ctx, tx, keyvault.Ref(grant.credential), memberDeparted); err != nil {
+			return err
+		}
 	}
 	return nil
 }

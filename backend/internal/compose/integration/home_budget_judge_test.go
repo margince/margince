@@ -39,7 +39,7 @@ func TestHomeSQLSizeBudgetRequiresAProductStatement(t *testing.T) {
 
 func homeRow(row string, p95, budget time.Duration, samples int) DailyResult {
 	flow := homeWarmFlow.Name
-	for _, pass := range []dailyFlow{homeColdFlow, homeMissFlow} {
+	for _, pass := range []dailyFlow{homeColdFlow} {
 		if strings.HasPrefix(row, pass.Name) {
 			flow = pass.Name
 		}
@@ -131,13 +131,11 @@ func TestEveryRequiredHomeReadIsJudgedInEveryPass(t *testing.T) {
 		return dailyRow{Measurement: BudgetMeasurement{Name: name}, Result: result}
 	}
 	// The cold brief is missing entirely, and the optional notes have nothing
-	// behind them. The miss pass times only what the cold pass found, so it has
-	// no notes row at all.
+	// behind them.
 	rows := []dailyRow{measured("home_cold_notes", 0), measured("home_warm_notes", 0)}
 	for _, call := range calls {
 		if !call.Optional {
-			rows = append(rows, measured(dailyRowName("home_warm", call), dailySamples),
-				measured(dailyRowName("home_miss", call), homeColdRounds))
+			rows = append(rows, measured(dailyRowName("home_warm", call), dailySamples))
 			if call.Name != "brief" {
 				rows = append(rows, measured(dailyRowName("home_cold", call), homeColdRounds))
 			}
@@ -148,7 +146,7 @@ func TestEveryRequiredHomeReadIsJudgedInEveryPass(t *testing.T) {
 	for _, r := range required {
 		perPass[r.Flow]++
 	}
-	for _, pass := range []dailyFlow{homeColdFlow, homeMissFlow, homeWarmFlow} {
+	for _, pass := range []dailyFlow{homeColdFlow, homeWarmFlow} {
 		if perPass[pass.Name] != len(calls)-1 {
 			t.Fatalf("judged %d %s rows, want %d: every required read in every pass", perPass[pass.Name], pass.Name, len(calls)-1)
 		}
@@ -194,7 +192,7 @@ func TestAnEmptyHomeReadsListFails(t *testing.T) {
 	if gaps := homeReadsGaps([]byte(`export const HOME_READS = ["brief", "magic"] as const;`), timed); len(gaps) != 0 {
 		t.Errorf("reads homeCalls times reported gaps: %v", gaps)
 	}
-	if gaps := homeReadsGaps([]byte(`export const HOME_READS = ["brief", "deals"] as const;`), timed); len(gaps) != 1 {
+	if gaps := homeReadsGaps([]byte(`export const HOME_READS = ["brief", "lead"] as const;`), timed); len(gaps) != 1 {
 		t.Errorf("a read homeCalls does not time must be named, got %v", gaps)
 	}
 }

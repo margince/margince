@@ -79,7 +79,7 @@ export function CompanyFocus({
     return (
       <Panel>
         <PanelBody>
-          <EmptyState>{t("co.section.unavailable")}</EmptyState>
+          <EmptyState>{t("state.unavailable")}</EmptyState>
         </PanelBody>
       </Panel>
     );

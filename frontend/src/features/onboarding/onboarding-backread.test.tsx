@@ -608,7 +608,7 @@ describe("outcomes", () => {
     await user.click(screen.getByRole("button", { name: "Stop import" }));
     expect(
       await screen.findByText(
-        "The import could not be stopped: There is no read to stop. It keeps running meanwhile. Retry.",
+        "Import still running. Could not stop it. There is no read to stop.",
       ),
     ).toBeInTheDocument();
   });

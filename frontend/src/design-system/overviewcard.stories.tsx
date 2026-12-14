@@ -111,7 +111,7 @@ export const EmptyWithVerb: Story = {
     <OverviewCard
       title="Contracts"
       glyph={FileSignature}
-      empty="No contract is filed under this project. A contract names its project when it is recorded."
+      empty="Choose the project when adding a contract."
       emptyAction={link("Open documents")}
     />
   ),

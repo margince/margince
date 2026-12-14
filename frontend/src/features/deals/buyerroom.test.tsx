@@ -727,22 +727,84 @@ describe("the hero the buyer lands on", () => {
 });
 
 describe("a preview never gets a working composer", () => {
-  it("refuses the write even when the seat itself says comment", async () => {
+  const EMPTY_BOARD = {
+    "GET /public/rooms/documents": () => jsonResponse({ data: [] }),
+    "GET /public/rooms/threads": () => jsonResponse({ data: [] }),
+  };
+  const ACCESS_CASES: ReadonlyArray<
+    readonly [string, Record<string, unknown>]
+  > = [
+    ["a live room and a comment seat", {}],
+    [
+      "a live room and a view-only seat",
+      { participant: { ...LIVE.participant, capability: "view" } },
+    ],
+    [
+      "a closed room",
+      {
+        access: "closed",
+        room: { ...LIVE.room, closed_at: "2026-08-22T10:00:00Z" },
+      },
+    ],
+    ["a paused room", { access: "paused" }],
+    ["an expired room", { access: "expired" }],
+    ["an access state this build does not know", { access: "quarantined" }],
+  ];
+
+  it.each(ACCESS_CASES)(
+    "shows one banner, no composer and sends no write for %s",
+    async (_name, patch) => {
+      const sent = stubRoom({
+        "GET /public/rooms/me": () =>
+          jsonResponse({ ...LIVE, preview: true, ...patch }),
+        ...EMPTY_BOARD,
+      });
+      render(<BuyerRoomScreen />);
+
+      await screen.findAllByText(englishCopy["room.previewBannerTitle"]);
+      expect(
+        screen.getAllByText(englishCopy["room.previewBannerTitle"]),
+      ).toHaveLength(1);
+      expect(document.querySelectorAll("textarea")).toHaveLength(0);
+      expect(screen.queryByRole("button", { name: "New thread" })).toBeNull();
+      expect(screen.queryByLabelText("New thread")).toBeNull();
+      expect(
+        sent.filter(
+          (call) =>
+            !call.key.startsWith("GET ") &&
+            call.key !== "POST /public/rooms/exchange",
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("does not tell a preview reader why they cannot write", async () => {
     stubRoom({
       "GET /public/rooms/me": () => jsonResponse({ ...LIVE, preview: true }),
-      "GET /public/rooms/documents": () => jsonResponse({ data: [] }),
-      "GET /public/rooms/threads": () => jsonResponse({ data: [] }),
+      ...EMPTY_BOARD,
     });
     render(<BuyerRoomScreen />);
 
-    // LIVE's participant carries `capability: "comment"`, so a write gate that
-    // reads only the capability admits this reader.
-    expect(LIVE.participant.capability).toBe("comment");
+    await screen.findAllByText(englishCopy["room.previewBannerTitle"]);
+    expect(screen.queryByText(englishCopy["buyer.readOnly"])).toBeNull();
+    expect(screen.queryByText(englishCopy["buyer.closed"])).toBeNull();
+  });
 
-    const start = await screen.findByRole("button", { name: "New thread" });
-    expect(start).toBeDisabled();
-    // No open composer anywhere: a disabled button beside a live textarea
-    // would still let the reader type and press Post.
+  it("still tells an ordinary view-only reader why they cannot write", async () => {
+    stubRoom({
+      "GET /public/rooms/me": () =>
+        jsonResponse({
+          ...LIVE,
+          participant: { ...LIVE.participant, capability: "view" },
+        }),
+      ...EMPTY_BOARD,
+    });
+    render(<BuyerRoomScreen />);
+
+    expect(await screen.findByText(englishCopy["buyer.readOnly"])).toBeTruthy();
+    expect(
+      screen.queryByText(englishCopy["room.previewBannerTitle"]),
+    ).toBeNull();
     expect(document.querySelectorAll("textarea")).toHaveLength(0);
   });
 

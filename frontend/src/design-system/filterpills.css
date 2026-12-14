@@ -78,3 +78,11 @@
 .filterpills-list > .filterpill[aria-pressed="true"] {
   border-color: transparent;
 }
+
+/* The cut's colour key: the caller paints it by data-mark. */
+.filterpill-mark {
+  flex: none;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-radius: var(--r-xs);
+}

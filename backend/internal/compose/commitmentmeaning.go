@@ -107,6 +107,9 @@ func quotedFrom(source, quote string) bool {
 	return false
 }
 
+// commitmentRequestOutcome is what a reading that finds an ask, not a promise, is withheld as.
+const commitmentRequestOutcome CommitmentOutcome = "semantic_request"
+
 // withheldFor is the meaning's verdict, except that a tentative reading may
 // be optional: a member decides on it, and no task is written without them.
 func withheldFor(meaning *commitmentMeaning, tentative bool) CommitmentOutcome {

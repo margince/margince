@@ -121,7 +121,8 @@ var runResearchCopy = toolCopy{
 	Purpose: "Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth " +
 		"fit or scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge " +
 		"corpus, write the sales review's assessment, propose a report or filter from a description, " +
-		"draft an introduction, regenerate an offer, propose a deal's roles, talk through a site read, " +
+		"draft an introduction, file a message from a record's chat channel as a note, regenerate an offer, " +
+		"propose a deal's roles, talk through a site read, " +
 		"read a photo of business cards into proposals, build the user's voice, preview the Home repair, " +
 		"buy a contact's details from the data provider, rebuild the search index, or bring in old mail.",
 	Limits: "Each call spends AI budget, and research asks an outside provider, so the passport needs " +
@@ -146,5 +147,7 @@ var readDetailsCopy = toolCopy{
 		"enrich scope, a brief, dossier or growth fit not written yet answers its plain form from the records, " +
 		"marked deterministic; run_research writes one. " + sendAnywayRule,
 	Instead: "Use read_context for the story so far on a record, read_attention for what needs the " +
-		"user now, and read_record for a record's own fields.",
+		"user now, and read_record for a record's own fields. channel_link names a record's chat channel " +
+		"and carries none of its messages: run_research files one as a note from its number alone, " +
+		"and reads it itself.",
 }

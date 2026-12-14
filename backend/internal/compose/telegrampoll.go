@@ -155,10 +155,11 @@ type telegramPollWorker struct {
 	inserter telegramEnqueuer
 	log      *slog.Logger
 	links    *telegramlinks.Recoverer
+	now      func() time.Time
 }
 
 func newTelegramPollWorker(pool *pgxpool.Pool, vault keyvault.Vault, api telegram.API, inserter telegramEnqueuer, log *slog.Logger) *telegramPollWorker {
-	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log, links: telegramlinks.New(pool, api, log)}
+	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log, links: telegramlinks.New(pool, api, log), now: time.Now}
 }
 
 // Work resolves the connection, long-polls it, and persists what came back.
@@ -217,7 +218,7 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 		batch, err = w.ask(ctx, wsCtx, target, string(token), telegramPollTimeoutSeconds)
 	}
 	if err != nil {
-		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
+		return jobs.FaultContext(ctx, w.pollFailed(wsCtx, job, target, string(token), err))
 	}
 	if len(batch) == 0 {
 		// The long poll timed out with nothing to report — the ordinary outcome.
@@ -230,7 +231,7 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	// unacknowledgeable and invisible.
 	recovered, batch, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
 	if err != nil {
-		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
+		return jobs.FaultContext(ctx, w.pollFailed(wsCtx, job, target, string(token), err))
 	}
 	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, telegram.HighestUpdateID(batch), recovered))
 }
@@ -339,8 +340,8 @@ func (w *telegramPollWorker) answerPollFailure(wsCtx context.Context, target cap
 			"connection", target.ID.String(), "retry_after", limited.RetryAfter)
 		return river.JobSnooze(limited.RetryAfter)
 	default:
-		// An outage or a transport fault: River's ladder owns the retry, and the
-		// cursor has not moved, so nothing is lost by waiting for it.
+		// An outage past the snooze window (pollFailed), or a transport fault:
+		// River's ladder owns the retry, and the cursor has not moved.
 		return fmt.Errorf("telegram_poll: polling connection %s: %w", target.ID, err)
 	}
 }

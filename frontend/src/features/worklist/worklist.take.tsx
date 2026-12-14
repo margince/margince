@@ -4,9 +4,9 @@
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
+import { useTakeTask } from "../../lib/worklistwrites";
 import { InquiryTakeButton } from "./worklist.inquiryassignment";
 import type { WorklistItem } from "./worklist.queries";
-import { useTakeTask } from "./worklist.writes";
 
 /**
  * Takes a task nobody holds, through the endpoint that admits a reader who may

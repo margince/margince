@@ -12,8 +12,9 @@ import {
 import { useT } from "../../i18n";
 import { entityTimelineKeys } from "../../lib/activitykeys";
 import { fileListKeys } from "../../lib/attachmentkeys";
+import type { RelinkProps } from "../../lib/channelreply";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
-import { type RelinkKind, useRecordTargets } from "../../lib/recordtargets";
+import { useRecordTargets } from "../../lib/recordtargets";
 import { useDealStakeholderOffer } from "./dealstakeholderoffer";
 
 // Moving a filed message to the record it actually belongs to, extracted from
@@ -63,19 +64,7 @@ export function RelinkModal({
   entityId,
   open,
   onClose,
-}: Readonly<{
-  activityId: string;
-  // The version the reader's copy of the activity was read at, sent as
-  // If-Match so a relink cannot overwrite a change nobody saw. Absent only
-  // where the caller genuinely has none; the thread door takes no version at
-  // all, since one cannot condition a move across many activities.
-  activityVersion?: number | null;
-  threadKey?: string | null;
-  entityType: RelinkKind;
-  entityId: string;
-  open: boolean;
-  onClose: () => void;
-}>) {
+}: RelinkProps) {
   const t = useT();
   const queryClient = useQueryClient();
   const { search, kindOf } = useRecordTargets();

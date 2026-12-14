@@ -123,6 +123,15 @@ func WorkItemFragment(source, id string) string {
 	return BriefMorningFragment + "?" + HomeFocusParam + "=" + url.QueryEscape(source+"-"+id)
 }
 
+// HomeDealParam selects one deal row on Home, spelled as the frontend's
+// DEAL_PARAM. A deal that Home no longer lists opens its record instead.
+const HomeDealParam = "deal"
+
+// HomeDealFragment opens Home with the deal's row selected, as Home lists it.
+func HomeDealFragment(id string) string {
+	return BriefMorningFragment + "?" + HomeDealParam + "=" + url.QueryEscape(id)
+}
+
 // TeamFragment retains the selected team and reporting week when opening the app.
 func TeamFragment(team, week string) string {
 	params := url.Values{"scope": {"team"}, "team": {team}}

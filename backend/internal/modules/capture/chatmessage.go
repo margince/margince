@@ -157,6 +157,7 @@ func chatRecord(binding connector.ChatBinding, msg connector.ChatMessage) (conne
 			businessChatCustomerKeys: businessCustomerKeys,
 			through:                  throughConnectionOf(binding),
 			downloads:                msg.Downloads,
+			sentAutomatically:        msg.SentAutomatically,
 			sourceRevision:           msg.Revision,
 			sourceRevisionSeq:        msg.RevisionSeq,
 		},

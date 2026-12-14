@@ -42,7 +42,7 @@ func TestContactMomentLanguageDoesNotReopenDismissedWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ language, headline, why string }{
-		{"de", "Sie schulden ihnen: Original promise", "Fällig in 2 Tagen."},
+		{"de", "Du schuldest ihnen: Original promise", "Fällig in 2 Tagen."},
 		{"vi", "Bạn cần thực hiện cho họ: Original promise", "Đến hạn sau 2 ngày."},
 	} {
 		SetBaseLanguage(ctx, t, e.Pool, tc.language)

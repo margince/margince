@@ -211,14 +211,15 @@ func inboundSenderAuthenticated(rec connector.NormalizedRecord, fields ActivityF
 }
 
 // senderIsMachine is the activity's sender_is_machine stamp: an inbound mail
-// whose sender is a sending system. On inbound mail the counterparty is the
-// From address; an outbound mail's sender is the mailbox owner.
+// whose sender is a sending system, or a chat message the provider sent on its
+// own. On inbound mail the counterparty is the From address; an outbound mail's
+// sender is the mailbox owner.
 func senderIsMachine(rec connector.NormalizedRecord, fields ActivityFields) bool {
-	return mailidentity.InboundFromSendingSystem(fields.Kind, fields.Direction, rec.Counterparty.Email)
+	return fields.sentAutomatically || mailidentity.InboundFromSendingSystem(fields.Kind, fields.Direction, rec.Counterparty.Email)
 }
 
 // gmailAuthServer is the authserv-id Gmail names in its Authentication-Results.
-const gmailAuthServer = "mx.google.com"
+const gmailAuthServer = connector.GmailAuthServer
 
 // insertCounterpartyParticipant stamps the other end of a message. On mail the
 // owner's provider attested as sent, the owner typed that address. So the

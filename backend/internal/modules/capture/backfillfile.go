@@ -109,6 +109,10 @@ func (r *Registry) startFile(ctx context.Context, owner ids.UserID, shared bool,
 		if err := lockConnectionTx(ctx, tx, connID); err != nil {
 			return err
 		}
+		// After the connection lock, the order the final page commit takes.
+		if err := adoptHistoryFileTx(ctx, tx, source); err != nil {
+			return err
+		}
 		if err := cancelLiveRecoveryTx(ctx, tx, connID); err != nil {
 			return err
 		}

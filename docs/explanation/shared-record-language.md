@@ -72,7 +72,7 @@ not public API input and their arguments are not returned in display responses.
 For a signed-in human, the validated `X-Margince-Display-Locale` header carries the effective UI
 choice. A missing or invalid choice falls back through the saved reader language and installation
 base language. An agent does not acquire a human display choice from this header. The browser
-invalidates presentation reads when its locale changes; the Home cache separates locales.
+invalidates presentation reads when its locale changes.
 
 Notices render again for their email or digest recipient, preserving the same notice and dedupe
 identity. Public booking and record pages choose an explicit supported locale before browser

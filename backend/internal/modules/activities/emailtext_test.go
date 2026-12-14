@@ -199,6 +199,13 @@ func TestASignOffIsTrimmedAndNamedAsOne(t *testing.T) {
 			tail:    TailSignature,
 		},
 		{
+			name:    "a confidentiality notice folds away from the dated fact above it",
+			body:    "Wir unterschreiben am 15. Dezember.\n\nThis email and any attachments are confidential and may be privileged.",
+			main:    "Wir unterschreiben am 15. Dezember.",
+			trimmed: "This email and any attachments are confidential and may be privileged.",
+			tail:    TailSignature,
+		},
+		{
 			name:    "and folds when it is the whole line",
 			body:    "Passt.\n\nSent from my iPhone",
 			main:    "Passt.",

@@ -91,6 +91,8 @@ var contactListFields = map[string]storekit.SortField{
 	contactEmployerField: {Kind: fieldcatalog.TypeText, Expr: orderByCurrentEmployer},
 	// The Email header, by the one address the row prints.
 	contactPrimaryEmailField: {Kind: fieldcatalog.TypeText, Expr: orderByReachableEmail},
+	// The Next step header, by the deadline of the task the row prints.
+	leadNextTaskField: {Kind: storekit.KindTimestamp, Expr: orderByContactNextTaskDue, With: withReadableTasks},
 }
 
 // contactPrimaryEmailField is what the Email header sorts by, named for the wire
@@ -184,12 +186,17 @@ func contactCommonFilters(in ListContactsInput) listFilters {
 // custom-field filters, keyset pagination under the validated sort.
 func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]crmcontracts.Contact, storekit.Page, error) {
 	shared := contactCommonFilters(in)
+	var prepare func(context.Context, pgx.Tx) (context.Context, error)
+	if auth.ReadGranted(ctx, activityEntity) {
+		prepare = withLeadTaskIdentities
+	}
 	return listPage(ctx, s, in.Sort, in.Limit, listPageSpec[crmcontracts.Contact]{
 		entity:  contactEntity,
 		cursor:  in.Cursor,
 		offset:  in.Offset,
-		columns: contactColumns,
+		columns: contactListColumns,
 		fields:  contactListFields,
+		prepare: prepare,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
 			where, err := shared.clauses(active, arg)
 			if err != nil {
@@ -230,6 +237,12 @@ func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]crmco
 		scan: scanContactPage,
 		attach: func(ctx context.Context, tx pgx.Tx, contacts []crmcontracts.Contact) error {
 			if err := attachContactChildren(ctx, tx, contacts); err != nil {
+				return err
+			}
+			if err := attachContactNextTasks(ctx, tx, contacts); err != nil {
+				return err
+			}
+			if err := attachContactCreatedFrom(ctx, tx, contacts); err != nil {
 				return err
 			}
 			return attachContactCreators(ctx, tx, contacts)

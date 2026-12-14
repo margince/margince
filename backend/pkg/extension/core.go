@@ -64,6 +64,8 @@ type Core interface {
 	Members() MemberRepo
 	// LinkSuggestions returns the door for proposing where a message belongs; see linksuggestion.go.
 	LinkSuggestions() LinkSuggestionRepo
+	// ChatThreads returns the read door for the threads of a connected chat channel; see chatthreads.go.
+	ChatThreads() ChatThreadRepo
 }
 
 // ActivityRepo reads and writes the shared timeline, the record every other

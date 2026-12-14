@@ -108,7 +108,6 @@ export function InboundList({ canRead }: Readonly<{ canRead: boolean }>) {
   return (
     <>
       <SectionHeader title={t("extOpenchannel.inbound.title")} />
-      <p>{t("extOpenchannel.inbound.sub")}</p>
       {canRead ? (
         <QueryStates
           query={inbound}
@@ -196,7 +195,6 @@ export function OutboundList({ canRead }: Readonly<{ canRead: boolean }>) {
   return (
     <>
       <SectionHeader title={t("extOpenchannel.outboundList.title")} />
-      <p>{t("extOpenchannel.outboundList.sub")}</p>
       {canRead ? (
         <QueryStates
           query={outbound}

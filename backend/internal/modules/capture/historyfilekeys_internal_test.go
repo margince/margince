@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+func TestHistorySourceKeysNameTheFileAndItsIndex(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		source  string
+		want    []string
+		wantErr bool
+	}{
+		"a stored file": {source: `{"file":"ws/u/r.pst","name":"a.pst"}`, want: []string{"ws/u/r.pst", "ws/u/r.json"}},
+		"no file":       {source: `{}`},
+		"not a pst":     {source: `{"file":"ws/u/r.txt"}`},
+		"unreadable":    {source: `[`, wantErr: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got, err := historySourceKeys([]byte(tc.source))
+			if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {
+				t.Fatalf("historySourceKeys(%s) = %v, %v; want %v, err=%v", tc.source, got, err, tc.want, tc.wantErr)
+			}
+		})
+	}
+}
+
+var errLedgerDown = errors.New("ledger down")
+
+// downTx is a transaction whose every statement fails, the database boundary.
+type downTx struct{ pgx.Tx }
+
+func (downTx) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, errLedgerDown
+}
+
+func (downTx) QueryRow(context.Context, string, ...any) pgx.Row { return downRow{} }
+
+type downRow struct{}
+
+func (downRow) Scan(...any) error { return errLedgerDown }
+
+func TestHistoryFileLedgerFailuresReachTheCaller(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	if err := queueFinishedHistoryFileTx(ctx, downTx{}, ids.NewV7()); !errors.Is(err, errLedgerDown) {
+		t.Errorf("a failed source read = %v, want the database error", err)
+	}
+	if err := adoptHistoryFileTx(ctx, downTx{}, []byte(`{"file":"ws/u/r.pst"}`)); !errors.Is(err, errLedgerDown) {
+		t.Errorf("a failed adoption = %v, want the database error", err)
+	}
+	if err := adoptHistoryFileTx(ctx, downTx{}, []byte(`[`)); err == nil {
+		t.Error("an unreadable source must fail the adoption")
+	}
+}
+
+// fileTx reads a run's source fine and then fails on the ledger write.
+type fileTx struct{ downTx }
+
+func (fileTx) QueryRow(context.Context, string, ...any) pgx.Row { return fileRow{} }
+
+type fileRow struct{}
+
+func (fileRow) Scan(dest ...any) error {
+	file := "ws/u/r.pst"
+	if out, ok := dest[0].(**string); ok {
+		*out = &file
+	}
+	return nil
+}
+
+func TestAFailedLedgerWriteFailsTheFinishingCommit(t *testing.T) {
+	t.Parallel()
+	if err := queueFinishedHistoryFileTx(context.Background(), fileTx{}, ids.NewV7()); !errors.Is(err, errLedgerDown) {
+		t.Errorf("a failed ledger write = %v, want the database error", err)
+	}
+}

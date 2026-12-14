@@ -45,9 +45,13 @@ function waiting(over: Partial<EmailSummary>) {
   });
 }
 
-const lineOf = (over: Partial<EmailSummary>) => {
+const lineOf = (over: Partial<EmailSummary>, chipDated = false) => {
   renderWithQueryClient(
-    <WaitingEmailLine item={waiting(over)} onOpen={() => undefined} />,
+    <WaitingEmailLine
+      item={waiting(over)}
+      onOpen={() => undefined}
+      chipDated={chipDated}
+    />,
   );
   return screen.getByRole("button", { name: /the renewal quote/ });
 };
@@ -62,4 +66,11 @@ it("names no clock time for an email whose day alone is known", () => {
     occurred_precision: "day",
   });
   expect(line.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+});
+
+it("names no date where the card's chips already date the message", () => {
+  const line = lineOf({}, true);
+  expect(line.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  expect(line.querySelector(".emailentry__when")).toBeNull();
+  expect(line.textContent).toContain("Dana Buyer");
 });

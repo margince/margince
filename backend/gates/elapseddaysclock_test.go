@@ -28,6 +28,8 @@ var notAnActivityTime = gatekit.Waive(map[string]string{
 	"internal/compose/accountcoverage.go:silentDays":                "a won deal's closed_at; the exchange arm counts through contactDays with its precision",
 	"internal/compose/contact360/momentpromise.go:overdueClaimCard": "a promise's due instant, counted to today",
 	"internal/compose/meetingbrief/ranking.go:urgency":              "a claim's due instant, counted from today",
+	"internal/compose/dealstatus/review.go:reviewMove":              "a review task's due instant, counted to today",
+	"internal/compose/dealstatus/verdictdriver.go:nothingAgreed":    "a review task's due instant, counted to today",
 	"internal/compose/dealstatus/meetingday.go:daysToMeeting":       "a meeting start, which meetingDay moves to its date's start for a day entry",
 	"internal/shared/kernel/owedwork/owedwork.go:LateWords":         "a task's due instant",
 	"internal/shared/kernel/owedwork/duecopy.go:UpcomingWords":      "a task's due instant",
@@ -43,7 +45,7 @@ var notAnActivityTime = gatekit.Waive(map[string]string{
 var storedClockStillCounted = gatekit.Waive(map[string]string{})
 
 // elapsedDaysCallerCount is how many functions call elapsed.Days today.
-const elapsedDaysCallerCount = 13
+const elapsedDaysCallerCount = 15
 
 func TestEveryDayCountFromATimeSaysWhetherItIsAnActivitysTime(t *testing.T) {
 	t.Parallel()

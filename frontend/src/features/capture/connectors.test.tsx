@@ -675,7 +675,7 @@ describe("the OAuth return outcome", () => {
     expect(
       await screen.findByText(/Access was declined, so nothing/i),
     ).toBeTruthy();
-    expect(screen.queryByText(/connection could not be completed/i)).toBeNull();
+    expect(screen.queryByText(en["connectors.oauthError"])).toBeNull();
   });
 
   it("renders an honest failure note when the connection could not complete", async () => {
@@ -684,9 +684,7 @@ describe("the OAuth return outcome", () => {
       "GET /connectors": () => jsonResponse({ data: [] }),
     });
     render(<ConnectorsCard />);
-    expect(
-      await screen.findByText(/connection could not be completed/i),
-    ).toBeTruthy();
+    expect(await screen.findByText(en["connectors.oauthError"])).toBeTruthy();
     expect(screen.queryByText(/Access was declined, so nothing/i)).toBeNull();
   });
 
@@ -702,7 +700,7 @@ describe("the OAuth return outcome", () => {
     expect(
       await screen.findByText(/administrator must enable it/i),
     ).toBeTruthy();
-    expect(screen.queryByText(/connection could not be completed/i)).toBeNull();
+    expect(screen.queryByText(en["connectors.oauthError"])).toBeNull();
   });
 
   it("tells the reader to accept every permission when the provider declined", async () => {
@@ -715,7 +713,7 @@ describe("the OAuth return outcome", () => {
       await screen.findByText(/Accept every requested permission/i),
     ).toBeTruthy();
     // The generic "couldn't be completed — please try again" must not also show.
-    expect(screen.queryByText(/connection could not be completed/i)).toBeNull();
+    expect(screen.queryByText(en["connectors.oauthError"])).toBeNull();
   });
 
   it("renders a brief success note on ok — never an error", async () => {
@@ -725,7 +723,7 @@ describe("the OAuth return outcome", () => {
     });
     render(<ConnectorsCard />);
     expect(await screen.findByText(/mailbox is capturing/i)).toBeTruthy();
-    expect(screen.queryByText(/connection could not be completed/i)).toBeNull();
+    expect(screen.queryByText(en["connectors.oauthError"])).toBeNull();
     expect(screen.queryByText(/Access was declined, so nothing/i)).toBeNull();
   });
 

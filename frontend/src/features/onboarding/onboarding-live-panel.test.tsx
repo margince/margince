@@ -244,7 +244,7 @@ describe("CoverageCard", () => {
     expect(screen.getAllByText("Skipped")).toHaveLength(2);
   });
 
-  it("says so plainly when nothing was skipped and nothing failed", async () => {
+  it("draws a head with nothing to expand when nothing was skipped and nothing failed", () => {
     render(
       <CoverageCard
         pages={[{ url: "https://example.test", status: "fetched" }]}
@@ -253,8 +253,7 @@ describe("CoverageCard", () => {
     );
 
     expect(screen.getByText("1 read · 0 skipped")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: /Review/ }));
-    expect(screen.getByText(englishCopy["ob.live.coverageClean"])).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Review/ })).toBeNull();
   });
 });
 

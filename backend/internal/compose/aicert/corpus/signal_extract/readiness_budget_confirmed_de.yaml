@@ -1,0 +1,11 @@
+name: readiness_budget_confirmed_de
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "AW: Rollout für das Service-Team", "sent": "2026-09-07", "body": "Hallo Linh,\n\ngute Nachrichten: Die Finanzabteilung hat heute Morgen das Budget für den Rollout freigegeben. Uns hält nichts mehr auf.\n\nViele Grüße\nMarlene Roth", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Marlene Roth", "address": "marlene@erle.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "buyer_readiness", "message": 1, "buyer": "buyer", "readiness_kind": "budget_confirmed"}]
+  rubric: "Eine freigegebene Budgetzusage ist ein budget_confirmed-Ereignis, ohne dass die Käuferin etwas verlangt."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

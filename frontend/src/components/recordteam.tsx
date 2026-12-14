@@ -5,7 +5,7 @@ import { ErrorLine } from "../design-system/errorline";
 import { IconAction } from "../design-system/iconaction";
 import { Panel, PanelBody } from "../design-system/panel";
 import { SurfaceState } from "../design-system/surfacestate";
-import { useT } from "../i18n";
+import { type Translator, useT } from "../i18n";
 import { shippedLabel } from "../lib/shippedlabels";
 import {
   type AssignmentRecordType,
@@ -96,7 +96,7 @@ export function RecordTeam({
           <SurfaceState
             state={isPending ? "loading" : isError ? "failed" : "empty"}
             emptyLabel={t("assignments.empty")}
-            emptyDetail={t(emptyDetailKey(readOnly))}
+            emptyDetail={readOnlyDetail(readOnly, t)}
             loadingLabel={t("assignments.title")}
           >
             {null}
@@ -104,9 +104,7 @@ export function RecordTeam({
         ) : (
           <>
             {/* Said only once there is a row to misread as access: an empty
-                record has no role for a reader to mistake for a door, so the
-                detail below already covers it and this line would just repeat
-                it. */}
+                record has no role for a reader to mistake for a door. */}
             <p className="t-caption">{t("assignments.noAccessNote")}</p>
             <ul className="firmo assignments">
               {rows.map((row) => (
@@ -218,7 +216,8 @@ function AssignmentRow({
   );
 }
 
-// An instruction to assign is only for a reader who has the button.
-function emptyDetailKey(readOnly: boolean) {
-  return readOnly ? "assignments.emptyReadOnly" : "assignments.emptyDetail";
+// A viewer is told why there is nobody to assign; a writer has the Assign
+// action and needs no sentence beside it.
+function readOnlyDetail(readOnly: boolean, t: Translator): string | undefined {
+  return readOnly ? t("assignments.emptyReadOnly") : undefined;
 }

@@ -1,0 +1,11 @@
+name: readiness_signing_copy_asked_de
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "AW: Vertrag", "sent": "2026-09-10", "body": "Hallo Linh,\n\nwer bekommt bei Ihnen die Exemplare zur Unterschrift? Wir würden sie gern direkt an die Geschäftsführung schicken.\n\nGruß\nMarlene Roth", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Marlene Roth", "address": "marlene@erle.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "buyer_readiness", "message": 1, "buyer": "buyer", "readiness_kind": "signing_copy_asked"}]
+  rubric: "Die Frage, wer das Vertragsexemplar zur Unterschrift erhält, zeigt Abschlussbereitschaft ohne Wunsch nach einem Gespräch."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

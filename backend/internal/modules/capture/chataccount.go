@@ -78,17 +78,15 @@ func (s *ChannelStore) connectChatAccount(ctx context.Context, a chatAccount, lo
 	if err == nil {
 		return nil
 	}
-	// A lost race for the unique index proves no row persisted, so the refs are
-	// safe to destroy. Any other error leaves the commit outcome open.
+	// No row names the refs. Discard keeps them when the commit's outcome is
+	// unknown.
+	s.discardUnnamed(ctx, err, ws, a.Provider+"-connect-refused", refs.token, refs.events)
 	if _, unique := storekit.UniqueViolation(err); unique {
-		s.destroyDetached(ctx, ws, a.Provider+"-connect-lost-race", refs.token, refs.events)
 		return fmt.Errorf("this %s is already connected; disconnect it first: %w", a.Noun, apperrors.ErrConflict)
 	}
 	var teamErr *ReaderTeamError
 	var readersErr *ChatReadersDifferError
 	if errors.As(err, &teamErr) || errors.As(err, &readersErr) {
-		// The transaction rolled back, so no row names the refs.
-		s.destroyDetached(ctx, ws, a.Provider+"-connect-refused", refs.token, refs.events)
 		return err
 	}
 	return fmt.Errorf("capture: connecting a %s: %w", a.Provider, err)
@@ -348,9 +346,12 @@ const liveChatEndpointRow = "archived_at IS NULL AND status IN ($2, $3) AND even
 // with. S is the network's own sealed value.
 type liveChatEndpoint[S any] struct {
 	ConnectionID ids.UUID
-	Account      string
-	Channel      string
-	Secrets      S
+	// SeatID is the seat the account's messages file and its replies send
+	// through; nil until the account is approved.
+	SeatID  *ids.UUID
+	Account string
+	Channel string
+	Secrets S
 }
 
 // liveChatEndpoints returns every account of provider that still receives, with
@@ -367,11 +368,12 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 	ws := company.UUID
 	type row struct {
 		id                  ids.UUID
+		seat                *ids.UUID
 		account, channel, s string
 	}
 	var rows []row
 	err = db.Tx(ctx, func(tx pgx.Tx) error {
-		res, err := tx.Query(ctx, `SELECT id, account_id, channel_id, events_credential_ref FROM channel_connection
+		res, err := tx.Query(ctx, `SELECT id, seat_id, account_id, channel_id, events_credential_ref FROM channel_connection
 			 WHERE `+liveChatEndpointRow+` ORDER BY created_at, id`, provider, channelStatusConnected, channelStatusReauthRequired)
 		if err != nil {
 			return err
@@ -379,7 +381,7 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 		defer res.Close()
 		for res.Next() {
 			var r row
-			if err := res.Scan(&r.id, &r.account, &r.channel, &r.s); err != nil {
+			if err := res.Scan(&r.id, &r.seat, &r.account, &r.channel, &r.s); err != nil {
 				return err
 			}
 			rows = append(rows, r)
@@ -400,7 +402,7 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 			log.WarnContext(ctx, provider+": the sealed webhook secrets of a connection cannot be read", "connection", r.id.String(), "err", err)
 			continue
 		}
-		out = append(out, liveChatEndpoint[S]{ConnectionID: r.id, Account: r.account, Channel: r.channel, Secrets: secrets})
+		out = append(out, liveChatEndpoint[S]{ConnectionID: r.id, SeatID: r.seat, Account: r.account, Channel: r.channel, Secrets: secrets})
 	}
 	return out, nil
 }

@@ -98,7 +98,7 @@ describe("captureValueMessage", () => {
     );
   });
 
-  it("names the typed value when the shipped list already holds it", () => {
+  it("names the typed value when the default list already holds it", () => {
     const err = refusal(
       "domain",
       "already_on_shipped_list",
@@ -111,7 +111,7 @@ describe("captureValueMessage", () => {
         (key, params) => en[key].replace("{value}", params?.value ?? ""),
         "gmail.com",
       ),
-    ).toBe("gmail.com is already on the shipped list.");
+    ).toBe("gmail.com is already on the default list.");
   });
 
   // A company's domain list reads this through problemMessageOf, with no value.

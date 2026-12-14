@@ -272,6 +272,7 @@ function LinkFirstMessage({
       <ArrivalSteps
         arrival={arrival}
         send={t("addChannel.account.send", { owner: link?.ownerLabel ?? "" })}
+        late={t("addChannel.account.late")}
         failure={
           link &&
           businessAccountProgress(

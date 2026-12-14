@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -24,10 +25,25 @@ import (
 type Sealer struct {
 	Seal    func(ctx context.Context, company ids.WorkspaceID, plaintext string) (ref string, err error)
 	Resolve func(ctx context.Context, company ids.WorkspaceID, ref string) (plaintext string, err error)
+	// Queue records ref as waiting for deletion in tx, the transaction that
+	// stops naming it. Nil queues nothing.
+	Queue func(ctx context.Context, tx pgx.Tx, ref string) error
 	// Retire deletes a sealed value no row names any more. It runs after the
 	// write commits, so it reports to a log and never to the caller.
 	Retire func(ctx context.Context, company ids.WorkspaceID, ref string)
 }
+
+// queue is Queue for a ref that may be empty or a sealer without a queue.
+func (s *Sealer) queue(ctx context.Context, tx pgx.Tx, ref string) error {
+	if s.Queue == nil || ref == "" {
+		return nil
+	}
+	return s.Queue(ctx, tx, ref)
+}
+
+// unsealedQueueTimeout bounds queueing a blob whose write failed. It runs on a
+// context detached from the caller, which may be the reason the write failed.
+const unsealedQueueTimeout = 5 * time.Second
 
 // WithSealer returns a copy that seals and opens SecretReference settings
 // through s.
@@ -176,11 +192,26 @@ func swapSealed(ctx context.Context, db *settings.Store, sealer *Sealer, row *se
 	txErr := db.WriteTx(ctx, func(tx pgx.Tx) error {
 		entered = true
 		previous, bodyErr = swapSealedTx(ctx, db, tx, row, next)
+		if bodyErr == nil && previous != next {
+			bodyErr = sealer.queue(ctx, tx, previous)
+		}
 		return bodyErr
 	})
-	return settleSwap(ctx, company, sealer, row.Key(), swapOutcome{
+	outcome := swapOutcome{
 		previous: previous, next: next, committed: txErr == nil, bodyDone: entered && bodyErr == nil, err: txErr,
-	})
+	}
+	if !outcome.committed && !outcome.bodyDone && next != "" {
+		outcome.err = errors.Join(outcome.err, queueUnsealed(ctx, db, sealer, next))
+	}
+	return settleSwap(ctx, company, sealer, row.Key(), outcome)
+}
+
+// queueUnsealed queues the blob sealed for a write that did not commit. It uses
+// a transaction of its own, so a failed delete leaves the blob to the sweep.
+func queueUnsealed(ctx context.Context, db *settings.Store, sealer *Sealer, next string) error {
+	queueCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), unsealedQueueTimeout)
+	defer cancel()
+	return db.WriteTx(queueCtx, func(tx pgx.Tx) error { return sealer.queue(queueCtx, tx, next) })
 }
 
 // swapOutcome is how a swap's transaction ended: bodyDone with a failed

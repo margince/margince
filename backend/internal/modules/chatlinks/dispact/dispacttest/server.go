@@ -118,6 +118,11 @@ func (s *Server) AddPublicChannel(slug string) {
 	s.put(channel{Slug: slug, Name: slug, BotIsMember: true})
 }
 
+// AddPublicChannelWithoutBot adds a public channel the bot has not joined.
+func (s *Server) AddPublicChannelWithoutBot(slug string) {
+	s.put(channel{Slug: slug, Name: slug})
+}
+
 // Archive closes a channel, as a member who owns it does in the chat. Dispact
 // sends no notice from here: it still serves the history and takes posts.
 func (s *Server) Archive(slug string) {
@@ -267,12 +272,12 @@ func (s *Server) route(method string, u *url.URL, body map[string]any) map[strin
 	return s.routeChannel(method, strings.TrimPrefix(path, "channels/"), u.Query(), body)
 }
 
-// list answers the channels the bot can see, by slug, as Dispact does. That is
-// every public channel and each private one it is in, with archived ones left out.
+// list answers the channels the bot is in, public and private, by slug, as
+// Dispact does. Archived ones are left out.
 func (s *Server) list() map[string]any {
 	out := []map[string]any{}
 	for slug, ch := range s.channels {
-		if ch.IsArchived || (ch.IsPrivate && !ch.BotIsMember) {
+		if ch.IsArchived || !ch.BotIsMember {
 			continue
 		}
 		out = append(out, map[string]any{"id": s.channelID(slug), fieldName: slug, "is_private": ch.IsPrivate, "is_archived": false})

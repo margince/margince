@@ -8,9 +8,9 @@
 // sentence and `worklist.header.tsx` owns the lane vocabulary. This is the
 // join — the rule that says a narrowing is not always one category.
 
-import { outstandingCounts } from "../../lib/worklistcounts";
 import type { WorklistView } from "../../lib/worklistviews";
 import type { Worklist, WorklistFilter } from "./worklist.queries";
+import { outstandingCounts } from "./worklistcounts";
 
 /**
  * The per-category figures a narrowing is measured over, or null where they

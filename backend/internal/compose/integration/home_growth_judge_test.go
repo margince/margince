@@ -17,7 +17,7 @@ var growthTestAssume = growthAssumptions{RoundTrip: 3 * time.Millisecond, Stretc
 
 var growthTestLimits = growthLimits{
 	Line: 10 * time.Second, Horizon: 4, WarmServer: 2 * time.Second, ConnectionMemory: 300 << 20,
-	ConnectionPrivate: 400 << 20, CacheHits: 0.75,
+	ConnectionPrivate: 400 << 20,
 }
 
 // growthTestSeries is a read whose cold time is at + per·years seconds, all
@@ -38,23 +38,19 @@ var growthTestMemory = growthMemory{Contexts: 10 << 20, Private: 20 << 20}
 // growthTestOther passes every step the test series measure, years 1 to 4.
 var growthTestOther = growthOther{
 	ConnectionMemory: map[int]growthMemory{1: growthTestMemory, 2: growthTestMemory, 3: growthTestMemory, 4: growthTestMemory},
-	Cache:            map[int]growthCache{1: {4, 5}, 2: {4, 5}, 3: {4, 5}, 4: {4, 5}},
 }
 
 // laterStep is the step the budget cases break, between full ones.
 const laterStep = 2
 
 // withLaterStep is growthTestOther with laterStep's readings replaced.
-func withLaterStep(memory *growthMemory, cache *growthCache) growthOther {
+func withLaterStep(memory *growthMemory) growthOther {
 	years := laterStep
-	other := growthOther{ConnectionMemory: maps.Clone(growthTestOther.ConnectionMemory), Cache: maps.Clone(growthTestOther.Cache)}
+	other := growthOther{ConnectionMemory: maps.Clone(growthTestOther.ConnectionMemory)}
 	if memory == nil {
 		delete(other.ConnectionMemory, years)
 	} else {
 		other.ConnectionMemory[years] = *memory
-	}
-	if cache != nil {
-		other.Cache[years] = *cache
 	}
 	return other
 }
@@ -138,18 +134,14 @@ func TestAStepWithNoSamplesFailsRatherThanPasses(t *testing.T) {
 	}
 }
 
-func TestTheServerMemoryAndCacheBudgetsEachFail(t *testing.T) {
+func TestTheServerMemoryBudgetsEachFail(t *testing.T) {
 	t.Parallel()
 	slow := growthTestSeries(1, 0, 1, 2)
 	slow.Steps[0].Warm[0].Server = 3 * time.Second
-	ok := growthTestMemory
-	heavy := withLaterStep(&growthMemory{Contexts: 400 << 20, Private: 20 << 20}, nil)
-	heavyPrivate := withLaterStep(&growthMemory{Contexts: 10 << 20, Private: 500 << 20}, nil)
-	privateUnread := withLaterStep(&growthMemory{Contexts: 10 << 20}, nil)
-	// Full steps around it cannot carry a step that served nothing.
-	cold := withLaterStep(&ok, &growthCache{Hits: 0, Opens: 5})
-	unmeasured := withLaterStep(&ok, &growthCache{})
-	noMemory := withLaterStep(nil, nil)
+	heavy := withLaterStep(&growthMemory{Contexts: 400 << 20, Private: 20 << 20})
+	heavyPrivate := withLaterStep(&growthMemory{Contexts: 10 << 20, Private: 500 << 20})
+	privateUnread := withLaterStep(&growthMemory{Contexts: 10 << 20})
+	noMemory := withLaterStep(nil)
 	for name, tc := range map[string]struct {
 		series growthSeries
 		other  growthOther
@@ -159,8 +151,6 @@ func TestTheServerMemoryAndCacheBudgetsEachFail(t *testing.T) {
 		"connection memory":  {growthTestSeries(1, 0, 1, 2), heavy, "400 MB"},
 		"private memory":     {growthTestSeries(1, 0, 1, 2), heavyPrivate, "500 MB of private memory"},
 		"no private reading": {growthTestSeries(1, 0, 1, 2), privateUnread, "no backend's private memory"},
-		"cache hit rate":     {growthTestSeries(1, 0, 1, 2), cold, "0 of 5"},
-		"no repeat open":     {growthTestSeries(1, 0, 1, 2), unmeasured, "hit rate is unknown"},
 		"no memory reading":  {growthTestSeries(1, 0, 1, 2), noMemory, "no connection's memory"},
 	} {
 		t.Run(name, func(t *testing.T) {

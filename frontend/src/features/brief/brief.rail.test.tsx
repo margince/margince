@@ -2,7 +2,6 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
-import { readingsDay } from "../../testing/brief.fixtures";
 import {
   fleetDeal,
   jsonResponse,
@@ -15,6 +14,13 @@ import { BriefScreen } from "./brief";
 
 // Context panels keep their own loading and failure states so a failed source
 // cannot erase an independently available answer.
+
+// The idle preload imports several chunks after the last case ends. A worker
+// that closes mid-import fails the shard, and no case here depends on it.
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
 
 afterEach(() => {
   cleanup();
@@ -37,19 +43,6 @@ describe("BriefScreen — the context rail", () => {
       expect(document.querySelector("[aria-busy='true']")).toBeNull(),
     );
     expect(document.querySelector("#brief-watch")).toBeNull();
-  });
-
-  // The panel keeps its box wherever it has something to SAY. Past the end of
-  // Brief's one page an empty list is "nothing on the page we read" rather than
-  // "nothing has gone quiet", and that caveat is content.
-  it("does not duplicate risks in a second panel on a partial page", async () => {
-    stubApi({
-      "GET /worklist": () =>
-        jsonResponse({ ...readingsDay({}, []), next_cursor: "next" }),
-    });
-    const { container } = render(<BriefScreen />);
-    await screen.findByText(en["brief.first.title"]);
-    expect(container.querySelector("#brief-watch")).toBeNull();
   });
 });
 

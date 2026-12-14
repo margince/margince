@@ -23,7 +23,6 @@ import type {
   ConversationEvent,
   ConversationState,
 } from "./conversation-machine";
-import { diffCorpus, useNarrationQueue } from "./narration";
 import {
   VOICE_PROBE_KEY,
   type VoiceRestoreProbe,
@@ -108,8 +107,6 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
       failure,
     ]);
   }, []);
-  // The meter the growth narration last spoke from.
-  const summaryRef = useRef<CorpusSummary | null>(summary);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -117,16 +114,6 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
       mounted.current = false;
     };
   }, []);
-
-  // Corpus growth narrates as a run-agnostic monotonic counter: the queue's
-  // pacing keeps a multi-file burst readable, and the machine replaces the
-  // words bubble in place per its stable id.
-  const queue = useNarrationQueue({
-    onEmit: (event) => {
-      const { kind: _kind, ...entry } = event;
-      dispatch({ type: "NARRATION", entry: { kind: "narration", ...entry } });
-    },
-  });
 
   const say = useCallback(
     (id: string, i18nKey: MessageKey, params?: Record<string, string>) => {
@@ -166,7 +153,7 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
   );
 
   // Each write is stamped when issued; only the newest summary drives the
-  // meter and the word-growth narration, so a late one never rolls it back.
+  // meter, so a late one never rolls it back.
   // The order is the corpus owner's, so a step that opens again ranks its
   // writes against those the closed one left in flight.
   const [{ order, patch: patchProbe }] = useState(() =>
@@ -174,7 +161,7 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
   );
 
   const recordIngest = useCallback(
-    (seq: number, outcome: Ingested, reactionKey: MessageKey) => {
+    (seq: number, outcome: Ingested) => {
       const { ref, source, stats, summary: next } = outcome;
       const newest = order.take(seq);
       // The probe outlives this step, so Back finds the sample even if the
@@ -202,28 +189,18 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
           lines: outcome.transcript ? [] : excerptLines(outcome.content),
         }),
       );
-      say(`react:${ref}`, reactionKey, {
-        kept: formatNumber(stats.kept_words, locale),
-        total: formatNumber(stats.input_words, locale),
-        words: formatNumber(stats.kept_words, locale),
-      });
-      if (!newest) {
-        return;
-      }
-      queue.push(diffCorpus(summaryRef.current, next, locale));
-      summaryRef.current = next;
     },
-    [locale, queue, say, patchProbe, order],
+    [patchProbe, order],
   );
 
   // One place the conversation learns what an intake attempt ended as: the
   // core decides, this translates the verdict into what the thread says.
   const applyOutcome = useCallback(
-    (seq: number, outcome: IntakeOutcome, reactionKey: MessageKey): void => {
+    (seq: number, outcome: IntakeOutcome): void => {
       // An added sample reaches the restore probe even after the step closed;
       // recordIngest keeps the step's own state behind its mounted check.
       if (outcome.kind === "ingested") {
-        recordIngest(seq, outcome, reactionKey);
+        recordIngest(seq, outcome);
         return;
       }
       if (!mounted.current) {
@@ -271,7 +248,6 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
   const runIntake = useCallback(
     (
       start: (stamp: () => number) => Promise<IntakeOutcome>,
-      reactionKey: MessageKey,
       failureId: string,
     ): void => {
       setProbesInFlight((count) => count + 1);
@@ -280,7 +256,7 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
         seq = order.issue();
         return seq;
       })
-        .then((outcome) => applyOutcome(seq, outcome, reactionKey))
+        .then((outcome) => applyOutcome(seq, outcome))
         .catch((err: unknown) => {
           if (mounted.current) {
             sayUnexpectedFailure(failureId, err);
@@ -321,7 +297,6 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
         // definition has no older rows to collide with.
         runIntake(
           (stamp) => intakeFile(file, undefined, stamp),
-          "ob.conv.voice.reactionDocument",
           `refuse:onboarding:upload:${file.name}`,
         );
       }
@@ -339,7 +314,6 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
       dispatch({ type: "UPLOAD_ADDED", id: ref, name: label });
       runIntake(
         (stamp) => intakePaste(ref, label, text, stamp),
-        "ob.conv.voice.reactionDocument",
         `refuse:${ref}`,
       );
     },
@@ -399,7 +373,6 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
       runIntake(
         (stamp) =>
           intakeTranscript(ask.ref, ask.label, ask.content, value, stamp),
-        "ob.conv.voice.reactionTranscript",
         `refuse:${ask.ref}`,
       );
     },
@@ -414,7 +387,6 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
         return;
       }
       patchProbe(() => ({ summary: next, meterStale: false }));
-      summaryRef.current = next;
     },
     [patchProbe, order],
   );

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { de } from "../src/i18n/de";
 import { mockApi } from "./seed";
 
 /**
@@ -192,9 +193,7 @@ test("AC-voice-4: a candidate can be read before it is chosen", async ({
   await expect(
     page.getByText("Erst die Bitte, dann der Grund, dann die Frist."),
   ).toBeVisible();
-  await expect(
-    page.getByText(/erst genutzt, wenn du sie auswählst/),
-  ).toBeVisible();
+  await expect(page.getByText(de["voice.candidate.whatItIs"])).toBeVisible();
 
   // The evidence a reader judges the voice BY, not only the summary of it: a
   // fixture whose keys the parser does not read renders an empty section and
@@ -235,6 +234,7 @@ test("AC-voice-2: a running build says so in a line the reader can see", async (
     .first()
     .click();
 
-  await expect(page.getByText(/wird aufgebaut/)).toBeVisible();
-  await expect(page.getByText(/Seite verlässt/)).toBeVisible();
+  await expect(
+    page.getByText(de["settings.voice.buildStatus.pending"]),
+  ).toBeVisible();
 });

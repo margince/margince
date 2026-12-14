@@ -1080,8 +1080,12 @@
      "outcome",
     "overrides_carried":
      "Overrides carried",
+    "owed_ask":
+     "Request asked",
     "owed_verdict":
      "Request result",
+    "owed_verdict_at":
+     "Request judged at",
     "owed_verdict_ruleset":
      "Request rules version",
     "owner_id":
@@ -1283,7 +1287,7 @@
     "read_value_proposed":
      "Website reading",
     "read_value_retained":
-     "Human value retained",
+     "Kept the manual entry",
     "readiness":
      "Ready for the meeting",
     "ready":
@@ -11840,8 +11844,12 @@
      "Origin note",
     "merge_profile_field/text/overrides_carried":
      "Overrides carried",
+    "merge_profile_field/text/owed_ask":
+     "Request asked",
     "merge_profile_field/text/owed_verdict":
      "Request result",
+    "merge_profile_field/text/owed_verdict_at":
+     "Request judged at",
     "merge_profile_field/text/owed_verdict_ruleset":
      "Request rules version",
     "merge_profile_field/text/owner_id":
@@ -12526,8 +12534,12 @@
      "Origin note",
     "merge_profile_field/lifecycle/overrides_carried":
      "Overrides carried",
+    "merge_profile_field/lifecycle/owed_ask":
+     "Request asked",
     "merge_profile_field/lifecycle/owed_verdict":
      "Request result",
+    "merge_profile_field/lifecycle/owed_verdict_at":
+     "Request judged at",
     "merge_profile_field/lifecycle/owed_verdict_ruleset":
      "Request rules version",
     "merge_profile_field/lifecycle/owner_id":
@@ -14164,6 +14176,26 @@
      "Unknown",
     "overrides_carried/boolean/true":
      "Yes",
+    "owed_ask/lifecycle/customer":
+     "Customer",
+    "owed_ask/lifecycle/disqualified":
+     "Disqualified",
+    "owed_ask/lifecycle/former_customer":
+     "Former customer",
+    "owed_ask/lifecycle/live":
+     "Live",
+    "owed_ask/lifecycle/onboarding":
+     "Onboarding",
+    "owed_ask/lifecycle/opportunity":
+     "Opportunity",
+    "owed_ask/lifecycle/prospect":
+     "Prospect",
+    "owed_ask/lifecycle/target":
+     "Target",
+    "owed_ask/lifecycle/unknown":
+     "Unknown",
+    "owed_ask/boolean/true":
+     "Yes",
     "owed_verdict/lifecycle/customer":
      "Customer",
     "owed_verdict/lifecycle/disqualified":
@@ -14183,6 +14215,26 @@
     "owed_verdict/lifecycle/unknown":
      "Unknown",
     "owed_verdict/boolean/true":
+     "Yes",
+    "owed_verdict_at/lifecycle/customer":
+     "Customer",
+    "owed_verdict_at/lifecycle/disqualified":
+     "Disqualified",
+    "owed_verdict_at/lifecycle/former_customer":
+     "Former customer",
+    "owed_verdict_at/lifecycle/live":
+     "Live",
+    "owed_verdict_at/lifecycle/onboarding":
+     "Onboarding",
+    "owed_verdict_at/lifecycle/opportunity":
+     "Opportunity",
+    "owed_verdict_at/lifecycle/prospect":
+     "Prospect",
+    "owed_verdict_at/lifecycle/target":
+     "Target",
+    "owed_verdict_at/lifecycle/unknown":
+     "Unknown",
+    "owed_verdict_at/boolean/true":
      "Yes",
     "owed_verdict_ruleset/lifecycle/customer":
      "Customer",
@@ -23696,11 +23748,23 @@
      "Not set",
     "overrides_carried/execution":
      "Set when applied",
+    "owed_ask/boolean":
+     "No",
+    "owed_ask/empty":
+     "Not set",
+    "owed_ask/execution":
+     "Set when applied",
     "owed_verdict/boolean":
      "No",
     "owed_verdict/empty":
      "Not set",
     "owed_verdict/execution":
+     "Set when applied",
+    "owed_verdict_at/boolean":
+     "No",
+    "owed_verdict_at/empty":
+     "Not set",
+    "owed_verdict_at/execution":
      "Set when applied",
     "owed_verdict_ruleset/boolean":
      "No",
@@ -26526,8 +26590,12 @@
      "outcome",
     "overrides_carried":
      "Übernommene Freigaben",
+    "owed_ask":
+     "Angefragte Leistung",
     "owed_verdict":
      "Anfrageergebnis",
+    "owed_verdict_at":
+     "Anfrage beurteilt am",
     "owed_verdict_ruleset":
      "Version der Anfrageregeln",
     "owner_id":
@@ -26729,7 +26797,7 @@
     "read_value_proposed":
      "Angabe auf der Website",
     "read_value_retained":
-     "Menschliche Angabe bleibt erhalten",
+     "Manuelle Angabe beibehalten",
     "readiness":
      "Bereit für den Termin",
     "ready":
@@ -37290,8 +37358,12 @@
      "Notiz zur Herkunft",
     "merge_profile_field/text/overrides_carried":
      "Übernommene Freigaben",
+    "merge_profile_field/text/owed_ask":
+     "Angefragte Leistung",
     "merge_profile_field/text/owed_verdict":
      "Anfrageergebnis",
+    "merge_profile_field/text/owed_verdict_at":
+     "Anfrage beurteilt am",
     "merge_profile_field/text/owed_verdict_ruleset":
      "Version der Anfrageregeln",
     "merge_profile_field/text/owner_id":
@@ -37980,8 +38052,12 @@
      "Notiz zur Herkunft",
     "merge_profile_field/lifecycle/overrides_carried":
      "Übernommene Freigaben",
+    "merge_profile_field/lifecycle/owed_ask":
+     "Angefragte Leistung",
     "merge_profile_field/lifecycle/owed_verdict":
      "Anfrageergebnis",
+    "merge_profile_field/lifecycle/owed_verdict_at":
+     "Anfrage beurteilt am",
     "merge_profile_field/lifecycle/owed_verdict_ruleset":
      "Version der Anfrageregeln",
     "merge_profile_field/lifecycle/owner_id":
@@ -39618,6 +39694,26 @@
      "Unbekannt",
     "overrides_carried/boolean/true":
      "Ja",
+    "owed_ask/lifecycle/customer":
+     "Kunde",
+    "owed_ask/lifecycle/disqualified":
+     "Disqualifiziert",
+    "owed_ask/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "owed_ask/lifecycle/live":
+     "Live",
+    "owed_ask/lifecycle/onboarding":
+     "Onboarding",
+    "owed_ask/lifecycle/opportunity":
+     "Chance",
+    "owed_ask/lifecycle/prospect":
+     "Interessent",
+    "owed_ask/lifecycle/target":
+     "Zielunternehmen",
+    "owed_ask/lifecycle/unknown":
+     "Unbekannt",
+    "owed_ask/boolean/true":
+     "Ja",
     "owed_verdict/lifecycle/customer":
      "Kunde",
     "owed_verdict/lifecycle/disqualified":
@@ -39637,6 +39733,26 @@
     "owed_verdict/lifecycle/unknown":
      "Unbekannt",
     "owed_verdict/boolean/true":
+     "Ja",
+    "owed_verdict_at/lifecycle/customer":
+     "Kunde",
+    "owed_verdict_at/lifecycle/disqualified":
+     "Disqualifiziert",
+    "owed_verdict_at/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "owed_verdict_at/lifecycle/live":
+     "Live",
+    "owed_verdict_at/lifecycle/onboarding":
+     "Onboarding",
+    "owed_verdict_at/lifecycle/opportunity":
+     "Chance",
+    "owed_verdict_at/lifecycle/prospect":
+     "Interessent",
+    "owed_verdict_at/lifecycle/target":
+     "Zielunternehmen",
+    "owed_verdict_at/lifecycle/unknown":
+     "Unbekannt",
+    "owed_verdict_at/boolean/true":
      "Ja",
     "owed_verdict_ruleset/lifecycle/customer":
      "Kunde",
@@ -49150,11 +49266,23 @@
      "Nicht gesetzt",
     "overrides_carried/execution":
      "Wird beim Anwenden festgelegt",
+    "owed_ask/boolean":
+     "Nein",
+    "owed_ask/empty":
+     "Nicht gesetzt",
+    "owed_ask/execution":
+     "Wird beim Anwenden festgelegt",
     "owed_verdict/boolean":
      "Nein",
     "owed_verdict/empty":
      "Nicht gesetzt",
     "owed_verdict/execution":
+     "Wird beim Anwenden festgelegt",
+    "owed_verdict_at/boolean":
+     "Nein",
+    "owed_verdict_at/empty":
+     "Nicht gesetzt",
+    "owed_verdict_at/execution":
      "Wird beim Anwenden festgelegt",
     "owed_verdict_ruleset/boolean":
      "Nein",
@@ -51281,7 +51409,7 @@
     "day":
      "day",
     "deal_id":
-     "Cơ hội được viện dẫn",
+     "Deal được viện dẫn",
     "decided_by":
      "Nguồn quyết định",
     "decided_by_level":
@@ -51461,7 +51589,7 @@
     "import_link_contact":
      "Liên kết với liên hệ",
     "import_link_deal":
-     "Liên kết với cơ hội",
+     "Liên kết với deal",
     "import_link_lead":
      "Liên kết với lead",
     "import_link_row_company":
@@ -51469,7 +51597,7 @@
     "import_link_row_contact":
      "Liên kết với liên hệ từ dòng nhập",
     "import_link_row_deal":
-     "Liên kết với cơ hội từ dòng nhập",
+     "Liên kết với deal từ dòng nhập",
     "import_link_row_lead":
      "Liên kết với lead từ dòng nhập",
     "import_scope_unavailable":
@@ -51683,7 +51811,7 @@
     "merge_company_customer_link":
      "Khách hàng kế toán được chuyển",
     "merge_company_deal":
-     "Cơ hội kinh doanh được chuyển",
+     "Deal được chuyển",
     "merge_company_fact_category":
      "Nhóm dữ kiện",
     "merge_company_fact_discarded":
@@ -51980,8 +52108,12 @@
      "outcome",
     "overrides_carried":
      "Ghi đè đã chuyển",
+    "owed_ask":
+     "Nội dung yêu cầu",
     "owed_verdict":
      "Kết quả yêu cầu",
+    "owed_verdict_at":
+     "Thời điểm đánh giá yêu cầu",
     "owed_verdict_ruleset":
      "Phiên bản quy tắc yêu cầu",
     "owner_id":
@@ -52099,9 +52231,9 @@
     "promotion_deal_amount":
      "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
     "promotion_deal_name":
-     "Tên cơ hội mới",
+     "Tên deal mới",
     "promotion_deal_owner":
-     "Người phụ trách cơ hội mới",
+     "Người chịu trách nhiệm deal mới",
     "promotion_duplicate_candidate":
      "Liên hệ có thể trùng cần xem xét",
     "promotion_evidence":
@@ -52109,7 +52241,7 @@
     "promotion_existing_contact":
      "Liên hệ hiện có sẽ cập nhật",
     "promotion_existing_deal":
-     "Cơ hội hiện có",
+     "Deal hiện có",
     "promotion_link_expires":
      "Ngày hết hạn liên kết",
     "promotion_link_issued":
@@ -52147,7 +52279,7 @@
     "purge_reason":
      "Lý do xóa",
     "qualified_deal_id":
-     "Cơ hội tạo từ lead",
+     "Deal tạo từ lead",
     "qualifying_event":
      "Trao đổi đã ghi nhận",
     "qualifying_event_retracted":
@@ -52183,7 +52315,7 @@
     "read_value_proposed":
      "Thông tin đọc từ trang web",
     "read_value_retained":
-     "Giữ giá trị do người dùng nhập",
+     "Đã giữ thông tin nhập tay",
     "readiness":
      "Sẵn sàng cho cuộc họp",
     "ready":
@@ -62499,9 +62631,9 @@
     "merge_profile_field/text/customer_pains":
      "Vấn đề của khách hàng",
     "merge_profile_field/text/deals.maintenance_writes_enabled":
-     "Bật bảo trì cơ hội",
+     "Bật bảo trì deal",
     "merge_profile_field/text/deals.silent_close_days":
-     "Số ngày trước khi đánh dấu cơ hội ít hoạt động",
+     "Số ngày trước khi đánh dấu deal ít hoạt động",
     "merge_profile_field/text/decided_by":
      "Nguồn quyết định",
     "merge_profile_field/text/decided_by_level":
@@ -62742,8 +62874,12 @@
      "Ghi chú nguồn gốc",
     "merge_profile_field/text/overrides_carried":
      "Ghi đè đã chuyển",
+    "merge_profile_field/text/owed_ask":
+     "Nội dung yêu cầu",
     "merge_profile_field/text/owed_verdict":
      "Kết quả yêu cầu",
+    "merge_profile_field/text/owed_verdict_at":
+     "Thời điểm đánh giá yêu cầu",
     "merge_profile_field/text/owed_verdict_ruleset":
      "Phiên bản quy tắc yêu cầu",
     "merge_profile_field/text/owner_id":
@@ -62799,7 +62935,7 @@
     "merge_profile_field/text/purge_reason":
      "Lý do xóa",
     "merge_profile_field/text/qualified_deal_id":
-     "Cơ hội tạo từ lead",
+     "Deal tạo từ lead",
     "merge_profile_field/text/qualifying_event":
      "Trao đổi đã ghi nhận",
     "merge_profile_field/text/qualifying_event_retracted":
@@ -63187,9 +63323,9 @@
     "merge_profile_field/lifecycle/customer_pains":
      "Vấn đề của khách hàng",
     "merge_profile_field/lifecycle/deals.maintenance_writes_enabled":
-     "Bật bảo trì cơ hội",
+     "Bật bảo trì deal",
     "merge_profile_field/lifecycle/deals.silent_close_days":
-     "Số ngày trước khi đánh dấu cơ hội ít hoạt động",
+     "Số ngày trước khi đánh dấu deal ít hoạt động",
     "merge_profile_field/lifecycle/decided_by":
      "Nguồn quyết định",
     "merge_profile_field/lifecycle/decided_by_level":
@@ -63430,8 +63566,12 @@
      "Ghi chú nguồn gốc",
     "merge_profile_field/lifecycle/overrides_carried":
      "Ghi đè đã chuyển",
+    "merge_profile_field/lifecycle/owed_ask":
+     "Nội dung yêu cầu",
     "merge_profile_field/lifecycle/owed_verdict":
      "Kết quả yêu cầu",
+    "merge_profile_field/lifecycle/owed_verdict_at":
+     "Thời điểm đánh giá yêu cầu",
     "merge_profile_field/lifecycle/owed_verdict_ruleset":
      "Phiên bản quy tắc yêu cầu",
     "merge_profile_field/lifecycle/owner_id":
@@ -63487,7 +63627,7 @@
     "merge_profile_field/lifecycle/purge_reason":
      "Lý do xóa",
     "merge_profile_field/lifecycle/qualified_deal_id":
-     "Cơ hội tạo từ lead",
+     "Deal tạo từ lead",
     "merge_profile_field/lifecycle/qualifying_event":
      "Trao đổi đã ghi nhận",
     "merge_profile_field/lifecycle/qualifying_event_retracted":
@@ -65068,6 +65208,26 @@
      "Chưa rõ",
     "overrides_carried/boolean/true":
      "Có",
+    "owed_ask/lifecycle/customer":
+     "Khách hàng",
+    "owed_ask/lifecycle/disqualified":
+     "Đã loại",
+    "owed_ask/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "owed_ask/lifecycle/live":
+     "Đang vận hành",
+    "owed_ask/lifecycle/onboarding":
+     "Đang triển khai",
+    "owed_ask/lifecycle/opportunity":
+     "Cơ hội",
+    "owed_ask/lifecycle/prospect":
+     "Tiềm năng",
+    "owed_ask/lifecycle/target":
+     "Mục tiêu",
+    "owed_ask/lifecycle/unknown":
+     "Chưa rõ",
+    "owed_ask/boolean/true":
+     "Có",
     "owed_verdict/lifecycle/customer":
      "Khách hàng",
     "owed_verdict/lifecycle/disqualified":
@@ -65087,6 +65247,26 @@
     "owed_verdict/lifecycle/unknown":
      "Chưa rõ",
     "owed_verdict/boolean/true":
+     "Có",
+    "owed_verdict_at/lifecycle/customer":
+     "Khách hàng",
+    "owed_verdict_at/lifecycle/disqualified":
+     "Đã loại",
+    "owed_verdict_at/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "owed_verdict_at/lifecycle/live":
+     "Đang vận hành",
+    "owed_verdict_at/lifecycle/onboarding":
+     "Đang triển khai",
+    "owed_verdict_at/lifecycle/opportunity":
+     "Cơ hội",
+    "owed_verdict_at/lifecycle/prospect":
+     "Tiềm năng",
+    "owed_verdict_at/lifecycle/target":
+     "Mục tiêu",
+    "owed_verdict_at/lifecycle/unknown":
+     "Chưa rõ",
+    "owed_verdict_at/boolean/true":
      "Có",
     "owed_verdict_ruleset/lifecycle/customer":
      "Khách hàng",
@@ -74600,11 +74780,23 @@
      "Chưa đặt",
     "overrides_carried/execution":
      "Được xác định khi áp dụng",
+    "owed_ask/boolean":
+     "Không",
+    "owed_ask/empty":
+     "Chưa đặt",
+    "owed_ask/execution":
+     "Được xác định khi áp dụng",
     "owed_verdict/boolean":
      "Không",
     "owed_verdict/empty":
      "Chưa đặt",
     "owed_verdict/execution":
+     "Được xác định khi áp dụng",
+    "owed_verdict_at/boolean":
+     "Không",
+    "owed_verdict_at/empty":
+     "Chưa đặt",
+    "owed_verdict_at/execution":
      "Được xác định khi áp dụng",
     "owed_verdict_ruleset/boolean":
      "Không",

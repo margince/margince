@@ -30,6 +30,7 @@ import {
   notPolledReason,
   polledRecently,
 } from "./connectors.businesshealth";
+import { PROVIDER_LINKS, StepLinks } from "./connectors.businesssetup";
 import { useChannelConnections } from "./connectors.telegram";
 import {
   TelegramSetupChecklist,
@@ -140,6 +141,14 @@ export function BotFlow({
           ) : (
             <>
               <p>{t("addChannel.bot.tokenHelp")}</p>
+              <StepLinks
+                links={[
+                  {
+                    href: PROVIDER_LINKS.telegramBotFather,
+                    label: "addChannel.bot.botFatherLink",
+                  },
+                ]}
+              />
               <div>
                 <Button aria-haspopup="dialog" onClick={() => botForm.open()}>
                   {t("addChannel.bot.paste")}
@@ -260,6 +269,7 @@ function BotFirstMessage({
         <ArrivalSteps
           arrival={arrival}
           send={t("addChannel.bot.send", { username: bot.channelLabel })}
+          late={t("addChannel.bot.late")}
           filedNote={outcomeLine}
           failure={outcomeLine}
         />

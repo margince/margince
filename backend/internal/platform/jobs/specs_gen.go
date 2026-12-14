@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "4e23872ed10d83251c30c8443d793b7d9760e2c0cb9cb29c830731df10d035e1"
+const JobContractHash = "de8e8be6883a8f66d6791b4cdeb38637aabceac003db4a913b54c0c3c291fba5"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -326,7 +326,7 @@ var specs = map[string]Spec{
 		Role:         Worker,
 		Fleet:        true,
 		Queue:        "default",
-		Timeout:      TimeoutPolicy{Fixed: 10 * time.Minute},
+		Timeout:      TimeoutPolicy{Fixed: 15 * time.Minute},
 		OptsOwner:    OptsCaller,
 		Cadence:      Cadence{Fixed: 1 * time.Hour},
 		Registration: Registration{When: []string{"ChannelVault"}},
@@ -484,6 +484,43 @@ var specs = map[string]Spec{
 		Timeout:   TimeoutPolicy{Fixed: 5 * time.Minute},
 		OptsOwner: OptsCaller,
 		Cadence:   Cadence{Fixed: 1 * time.Hour},
+	},
+	"deal_standing_backfill": {
+		Kind:      "deal_standing_backfill",
+		GoType:    "DealStandingBackfillArgs",
+		Role:      Worker,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 10 * time.Minute},
+		OptsOwner: OptsCaller,
+	},
+	"deal_standing_due_sweep": {
+		Kind:        "deal_standing_due_sweep",
+		GoType:      "DealStandingDueSweepArgs",
+		Role:        Worker,
+		Queue:       "default",
+		Timeout:     TimeoutPolicy{Fixed: 5 * time.Minute},
+		MaxAttempts: 3,
+		OptsOwner:   OptsArgs,
+		Cadence:     Cadence{Fixed: 5 * time.Minute},
+	},
+	"deal_standing_recompute": {
+		Kind:      "deal_standing_recompute",
+		GoType:    "DealStandingRecomputeArgs",
+		Role:      Worker,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
+		OptsOwner: OptsCaller,
+		Args:      []ArgField{{Name: "DealID"}},
+	},
+	"deal_standing_sweep": {
+		Kind:        "deal_standing_sweep",
+		GoType:      "DealStandingSweepArgs",
+		Role:        Worker,
+		Queue:       "default",
+		Timeout:     TimeoutPolicy{Fixed: 10 * time.Minute},
+		MaxAttempts: 3,
+		OptsOwner:   OptsArgs,
+		Cadence:     Cadence{Fixed: 24 * time.Hour},
 	},
 	"dedupe_recheck": {
 		Kind:      "dedupe_recheck",
@@ -692,6 +729,36 @@ var specs = map[string]Spec{
 		OptsOwner:      OptsFanOut,
 		Registration:   Registration{When: []string{"GmailRegistry.OffersGraph", "GraphWatch.NotificationURL"}},
 		Args:           []ArgField{{Name: "ConnectionID"}},
+	},
+	"home_advice_catchup": {
+		Kind:         "home_advice_catchup",
+		GoType:       "HomeAdviceCatchupArgs",
+		Role:         Worker,
+		Queue:        "default",
+		Timeout:      TimeoutPolicy{Fixed: 5 * time.Minute},
+		MaxAttempts:  3,
+		OptsOwner:    OptsArgs,
+		Cadence:      Cadence{Fixed: 24 * time.Hour},
+		Registration: Registration{When: []string{"StandingLineBrain"}},
+	},
+	"home_advice_rewrite": {
+		Kind:         "home_advice_rewrite",
+		GoType:       "HomeAdviceRewriteArgs",
+		Role:         Worker,
+		Queue:        "ai_capture",
+		Timeout:      TimeoutPolicy{Fixed: 4 * time.Minute},
+		OptsOwner:    OptsCaller,
+		Registration: Registration{When: []string{"StandingLineBrain"}},
+		Args:         []ArgField{{Name: "DealID"}},
+	},
+	"home_day_version_compact": {
+		Kind:      "home_day_version_compact",
+		GoType:    "HomeDayVersionCompactArgs",
+		Role:      Worker,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
+		OptsOwner: OptsCaller,
+		Cadence:   Cadence{Fixed: 1 * time.Hour},
 	},
 	"idempotency_retention": {
 		Kind:      "idempotency_retention",

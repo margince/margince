@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package dealstatus
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+func TestHomeOrderPutsStatesInTheOrderTheyWinAndSortsEachByItsRule(t *testing.T) {
+	t.Parallel()
+	loc := time.UTC
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, loc)
+	at := func(h int) *time.Time { v := now.Add(time.Duration(h) * time.Hour); return &v }
+	id := func(n byte) ids.UUID { return ids.UUID{n} }
+	entries := []HomeEntry{
+		{DealID: id(1), Shown: Shown{State: StateWaiting, DueAt: at(48)}},
+		{DealID: id(2), Shown: Shown{State: StateActNow, DueAt: at(5)}},
+		{DealID: id(3), Shown: Shown{State: StateReview, EventAt: at(-5)}},
+		{DealID: id(4), Shown: Shown{State: StateActNow, DueAt: at(1)}},
+		{DealID: id(5), Shown: Shown{State: StateReview, EventAt: at(-1)}},
+		{DealID: id(6), Shown: Shown{State: StateSuggested, DueAt: at(2)}},
+		{DealID: id(7), Shown: Shown{State: StateScheduled, DueAt: at(30)}},
+		{DealID: id(8), Shown: Shown{State: StateWaiting}},
+		{DealID: id(9), Shown: Shown{State: StateWaiting, DueAt: at(24)}},
+	}
+	OrderHome(entries, now, loc)
+	var got []byte
+	for _, e := range entries {
+		got = append(got, e.DealID[0])
+	}
+	// Act now by due time, Suggested, Review newest event first, Scheduled, then
+	// Waiting by next date with the undated one last.
+	want := []byte{4, 2, 6, 5, 3, 7, 9, 1, 8}
+	if string(got) != string(want) {
+		t.Errorf("order = %v, want %v", got, want)
+	}
+}
+
+func TestHomeSentenceSaysWhoseDateAndWhenFromTheFixedRules(t *testing.T) {
+	t.Parallel()
+	loc := time.UTC
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, loc)
+	due := now.AddDate(0, 0, 1)
+	late := now.AddDate(0, 0, -2)
+	cases := []struct {
+		name     string
+		language string
+		shown    Shown
+		withheld bool
+		want     string
+	}{
+		{"request due tomorrow", "en", Shown{State: StateActNow, DueAt: &due, Source: Source{Kind: SourceRequest}}, false, "due tomorrow"},
+		{"request overdue", "en", Shown{State: StateActNow, DueAt: &late, Source: Source{Kind: SourceRequest}}, false, "overdue"},
+		{"german follow-up", "de", Shown{State: StateActNow, DueAt: &due, Source: Source{Kind: SourceFollowUp}}, false, "morgen"},
+		{"waiting", "en", Shown{State: StateWaiting}, false, "Waiting for the buyer"},
+		{"withheld exchange", "en", Shown{State: StateWaiting}, true, "colleague holds a newer exchange"},
+	}
+	for _, c := range cases {
+		got := HomeSentence(c.language, now, loc, c.shown, 0, c.withheld)
+		if !strings.Contains(got, c.want) {
+			t.Errorf("%s: %q does not contain %q", c.name, got, c.want)
+		}
+	}
+	if got := HomeSentence("en", now, loc, Shown{State: StateSuggested}, 3, false); !strings.Contains(got, "3 separate messages") {
+		t.Errorf("suggested sentence = %q, want the count of messages", got)
+	}
+}
+
+func TestAPassedBuyerWindowChangesTheRowWithoutAnyWrite(t *testing.T) {
+	t.Parallel()
+	loc := time.UTC
+	at := time.Date(2026, 12, 14, 11, 0, 0, 0, loc)
+	shown := Shown{State: StateActNow, Owner: OwnerBuyer, DueAt: &at, DueHasTime: true, Source: Source{Kind: SourceRequest}}
+	before := HomeSentence("en", at.Add(-time.Minute), loc, shown, 0, false)
+	after := HomeSentence("en", at.Add(time.Minute), loc, shown, 0, false)
+	if WindowPassed(shown, at.Add(-time.Minute)) || WindowPassed(shown, at) {
+		t.Error("the window counts as passed before 11:01")
+	}
+	if !WindowPassed(shown, at.Add(time.Minute)) || before == after || !strings.Contains(after, "Offer a new time") {
+		t.Errorf("at 11:01 the row reads %q, at 10:59 %q", after, before)
+	}
+	seller := shown
+	seller.Owner = OwnerSeller
+	if WindowPassed(seller, at.Add(time.Hour)) {
+		t.Error("a seller's own timed task is not a buyer's window")
+	}
+}

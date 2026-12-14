@@ -321,9 +321,12 @@ export function PanelRow({
   interactive,
   record,
   onOpen,
+  label,
   children,
   className,
 }: Readonly<{
+  // Names the row as a group, for a row that holds several controls of its own.
+  label?: string;
   // The fill shows that a press anywhere in the row hits the same target.
   interactive?: boolean;
   // A list of things reads as a table, so its rows hover like one.
@@ -337,6 +340,7 @@ export function PanelRow({
     // biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the row's own chevron is the control.
     // biome-ignore lint/a11y/useKeyWithClickEvents: the keyboard reaches the same verb through the row's chevron.
     <div
+      {...(label ? { role: "group", "aria-label": label } : {})}
       className={[
         "panel-row",
         interactive ? "panel-row-interactive" : "",

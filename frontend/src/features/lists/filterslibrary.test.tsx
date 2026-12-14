@@ -201,15 +201,13 @@ describe("with lists on", () => {
     expect(within(shared).getByText(countedOne)).toBeInTheDocument();
   });
 
-  it("says each group is empty in its own words when the reader owns every list", async () => {
+  it("draws no shared block when the reader owns every list", async () => {
     const { wrapper } = mountFilters({ listsOn: true, lists: [liveList] });
     render(<FiltersScreen />, { wrapper });
     await screen.findByText(liveList.name);
-    const shared = region(en["filters.library.shared"]);
     expect(
-      within(shared).getByText(en["filters.library.sharedEmpty"]),
-    ).toBeInTheDocument();
-    expect(within(shared).getByText(counted(0))).toBeInTheDocument();
+      screen.queryByRole("region", { name: en["filters.library.shared"] }),
+    ).toBeNull();
     expect(
       within(region(en["filters.library.mine"])).queryByText(
         en["filters.library.mineEmpty"],
@@ -223,7 +221,6 @@ describe("with lists on", () => {
     expect(
       await screen.findByText(en["filters.library.firstRunTitle"]),
     ).toBeInTheDocument();
-    expect(screen.getByText(en["filters.library.firstRunBody"])).toBeVisible();
     const kinds = within(screen.getByRole("list")).getAllByRole("listitem");
     expect(kinds.map((kind) => kind.textContent)).toEqual([
       `${en["filters.library.kindView"]} ${en["filters.library.explainView"]}`,
@@ -285,9 +282,6 @@ describe("with lists off", () => {
     expect(
       await screen.findByText(en["filters.library.viewsEmptyTitle"]),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(en["filters.library.viewsEmptyBody"]),
-    ).toBeVisible();
     expect(
       within(screen.getByRole("list")).getAllByRole("listitem"),
     ).toHaveLength(1);
@@ -771,7 +765,7 @@ describe("archived lists", () => {
 });
 
 describe("a group while the archived toggle's read is out", () => {
-  it("says it holds nothing only once the fresh read answers with nothing", async () => {
+  it("drops the shared block only once the fresh read answers with nothing", async () => {
     let answer = () => {};
     const { wrapper } = mountFilters({
       listsOn: true,
@@ -784,15 +778,19 @@ describe("a group while the archived toggle's read is out", () => {
     render(<FiltersScreen />, { wrapper });
     await screen.findByText(liveList.name);
     expect(
-      screen.getByText(en["filters.library.sharedEmpty"]),
-    ).toBeInTheDocument();
+      screen.queryByRole("region", { name: en["filters.library.shared"] }),
+    ).toBeNull();
     await user.click(screen.getByRole("button", SHOW_ARCHIVED));
     expect(screen.getByText(liveList.name)).toBeInTheDocument();
-    expect(screen.queryByText(en["filters.library.sharedEmpty"])).toBeNull();
-    answer();
     expect(
-      await screen.findByText(en["filters.library.sharedEmpty"]),
+      screen.getByRole("region", { name: en["filters.library.shared"] }),
     ).toBeInTheDocument();
+    answer();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: en["filters.library.shared"] }),
+      ).toBeNull(),
+    );
   });
 });
 

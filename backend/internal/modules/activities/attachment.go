@@ -42,7 +42,7 @@ const filedCompany = `CASE at.entity_type
 		WHEN 'deal' THEN (SELECT filed.company_id FROM deal filed WHERE filed.id = at.entity_id) END`
 
 // attachmentSource marks how the row was captured; a direct upload is "upload".
-const attachmentSource = "upload"
+const attachmentSource = storekit.UploadSource
 
 // Audit payload keys for the attachment write shape.
 const (
@@ -335,11 +335,11 @@ func listAttachments(ctx context.Context, tx pgx.Tx, entityType string, entityID
 	if entityType == holderContact || entityType == holderProject {
 		// A contact's or project's Documents also holds the files of the
 		// activities linked to it, each gated on its own activity.
-		visible, err := visibleParentClause(ctx, arg)
+		listed, err := listedDocumentsClause(ctx, entityType, entityID, arg)
 		if err != nil {
 			return nil, storekit.Page{}, err
 		}
-		where = documentMembership(entityType, arg(entityID)) + " AND " + visible
+		where = listed
 	} else {
 		where = sprintf(`at.entity_type = $%d AND at.entity_id = $%d AND at.archived_at IS NULL`,
 			arg(entityType), arg(entityID))

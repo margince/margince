@@ -8,11 +8,11 @@ package dealstatus
 // The contact and company cards follow the same rule. It is per reader: a
 // rep's own day must not change a colleague's card. It lifts by itself when
 // the card names a different move. It is view state, so like the other two
-// stores it writes no audit row and emits no event.
+// stores it writes no audit row and emits no event. It does queue a recompute
+// of the deal's stored standing, in the same transaction.
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -23,7 +23,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/httperr"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -35,7 +34,11 @@ func (h Handlers) DismissDealMove(w http.ResponseWriter, r *http.Request, id crm
 	if !httperr.Decode(w, r, &body) {
 		return
 	}
-	if err := h.svc.DismissMove(r.Context(), ids.From[ids.DealKind](ids.UUID(id)), body.Fingerprint); err != nil {
+	reason := ""
+	if body.Reason != nil {
+		reason = string(*body.Reason)
+	}
+	if err := h.svc.DismissMove(r.Context(), ids.From[ids.DealKind](ids.UUID(id)), body.Fingerprint, reason); err != nil {
 		httperr.Write(w, r, err)
 		return
 	}
@@ -57,12 +60,42 @@ func (h Handlers) RestoreDealMove(w http.ResponseWriter, r *http.Request, id crm
 // that would mean assembling the card, model call included, for a click. The
 // table stays bounded anyway, at one row per reader and deal, and a digest
 // that matches no move hides nothing.
-func (s *Service) DismissMove(ctx context.Context, dealID ids.DealID, fingerprint string) error {
+func (s *Service) DismissMove(ctx context.Context, dealID ids.DealID, fingerprint, reason string) error {
+	if reason != "" {
+		if !ValidNotRightReason(reason) {
+			return httperr.Validation("reason", "unknown",
+				"the reason is one of wrong_contact, already_done, too_early or not_a_request")
+		}
+		if err := s.requireCurrentAdvice(ctx, dealID, fingerprint); err != nil {
+			return err
+		}
+	}
 	return s.setAside(ctx, dealID, fingerprint, `
-		INSERT INTO deal_move_dismissal (user_id, deal_id, fingerprint)
-		VALUES ($1, $2, $3)
+		INSERT INTO deal_move_dismissal (user_id, deal_id, fingerprint, reason, reason_fingerprint)
+		VALUES ($1, $2, $3, NULLIF($4, ''), CASE WHEN $4 = '' THEN NULL ELSE $3 END)
 		ON CONFLICT (user_id, deal_id)
-		DO UPDATE SET fingerprint = EXCLUDED.fingerprint`)
+		DO UPDATE SET fingerprint = EXCLUDED.fingerprint, reason = EXCLUDED.reason,
+		              reason_fingerprint = EXCLUDED.reason_fingerprint`, reason)
+}
+
+// requireCurrentAdvice refuses a reason given for advice the deal no longer
+// gives. The screen the reader clicked on may be stale, and a reason stored for
+// advice nobody sees would be counted and would hold nothing.
+func (s *Service) requireCurrentAdvice(ctx context.Context, dealID ids.DealID, fingerprint string) error {
+	if s.homeRow == nil {
+		return httperr.Validation("reason", "unavailable", "the advice cannot be checked here, so no reason is taken")
+	}
+	row, err := s.homeRow(ctx, dealID.UUID)
+	if err != nil {
+		return err
+	}
+	if row == nil || row.RecommendationId == nil || *row.RecommendationId != fingerprint {
+		return &httperr.DetailedError{
+			Status: http.StatusConflict, Code: "advice_changed",
+			Detail: "The advice for this deal has changed since the screen loaded. Reload it and choose again.",
+		}
+	}
+	return nil
 }
 
 // RestoreMove clears this reader's set-aside of the move with this digest:
@@ -75,7 +108,7 @@ func (s *Service) RestoreMove(ctx context.Context, dealID ids.DealID, fingerprin
 
 // setAside runs one write of the set-aside behind the gates both verbs share.
 // So the readers who may set a move aside are the ones who may undo it.
-func (s *Service) setAside(ctx context.Context, dealID ids.DealID, fingerprint, statement string) error {
+func (s *Service) setAside(ctx context.Context, dealID ids.DealID, fingerprint, statement string, more ...any) error {
 	// The user, or their agent at their word, sets the move aside; automatic
 	// work with no passport would hide a move nobody saw.
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
@@ -98,8 +131,13 @@ func (s *Service) setAside(ctx context.Context, dealID ids.DealID, fingerprint, 
 			return httperr.Validation("fingerprint", "malformed",
 				"name the move by the fingerprint the card served it with, unchanged")
 		}
-		if _, err := tx.Exec(ctx, statement, userID, dealID, fingerprint); err != nil {
+		if _, err := tx.Exec(ctx, statement, append([]any{userID, dealID, fingerprint}, more...)...); err != nil {
 			return fmt.Errorf("write the deal move set-aside: %w", err)
+		}
+		// The stored standing drops a move its owner set aside, so the change
+		// owes the deal a recompute. The set-aside writes no event to carry it.
+		if s.queueStanding != nil {
+			return s.queueStanding(ctx, tx, dealID.UUID)
 		}
 		return nil
 	})
@@ -153,38 +191,16 @@ func MovesSetAside(
 	if len(moves) == 0 {
 		return out, nil
 	}
-	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			return out, nil
-		}
-		return nil, err
-	}
-	userID, err := actingUser(ctx)
-	if err != nil {
-		return nil, err
-	}
 	dealIDs := make([]ids.UUID, 0, len(moves))
 	for dealID := range moves {
 		dealIDs = append(dealIDs, dealID)
 	}
-	rows, err := tx.Query(ctx, `
-		SELECT deal_id, fingerprint FROM deal_move_dismissal
-		WHERE user_id = $1 AND deal_id = ANY($2)`,
-		userID, dealIDs)
+	marks, err := SetAsideMarksTx(ctx, tx, dealIDs)
 	if err != nil {
-		return nil, fmt.Errorf("read the deal move set-asides: %w", err)
+		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var dealID ids.UUID
-		var stored string
-		if err := rows.Scan(&dealID, &stored); err != nil {
-			return nil, fmt.Errorf("read the deal move set-asides: %w", err)
-		}
-		out[dealID] = stored == fingerprintOf(moves[dealID])
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("read the deal move set-asides: %w", err)
+	for dealID, mark := range marks {
+		out[dealID] = mark.Fingerprint == fingerprintOf(moves[dealID])
 	}
 	return out, nil
 }

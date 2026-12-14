@@ -23,7 +23,7 @@ import {
   optionLabel,
   paramLabel,
 } from "./automations.paramwords";
-import { recipeSentence } from "./automations.recipe";
+import { isListTrigger, recipeSentence } from "./automations.recipe";
 import { StageParamSelect } from "./automations.stageparams";
 
 type CatalogEntry = components["schemas"]["AutomationCatalogEntry"];
@@ -229,6 +229,9 @@ export function AutomationDialog({
             <p>{templateDescription(entry, t)}</p>
           )}
           <p className="t-caption">{recipeSentence(entry, t)}</p>
+          {isListTrigger(entry.trigger) && (
+            <p className="t-caption">{t("auto.listTriggerNote")}</p>
+          )}
           <Field
             label={t("auto.name")}
             required

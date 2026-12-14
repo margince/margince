@@ -308,7 +308,7 @@ export const Phone: Story = {
     }
     // The chip's initials lead the name while it prints them (WCAG 2.5.3).
     await within(bar).findByRole("link", {
-      name: /^(GG )?Gradion GmbH home, powered by Margince$/,
+      name: /^(G )?Gradion GmbH home, powered by Margince$/,
     });
     // Each glyph is one control square inside the bar, a --space-1 from the next.
     const edge = bar.getBoundingClientRect();

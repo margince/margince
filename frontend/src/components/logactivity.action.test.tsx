@@ -33,7 +33,7 @@ describe("closing the drawer over a typed note", () => {
   it("asks first, and keeps the drawer open", async () => {
     const user = userEvent.setup();
     openDrawer();
-    await user.type(screen.getByLabelText("Subject *"), "Recap");
+    await user.type(await screen.findByLabelText("Subject *"), "Recap");
     await user.keyboard("{Escape}");
     expect(
       screen.getByRole("dialog", { name: englishCopy["unsaved.title"] }),
@@ -46,7 +46,7 @@ describe("closing the drawer over a typed note", () => {
   it("closes without asking once the note is saved", async () => {
     const user = userEvent.setup();
     openDrawer();
-    await user.type(screen.getByLabelText("Subject *"), "Recap");
+    await user.type(await screen.findByLabelText("Subject *"), "Recap");
     await user.click(screen.getByRole("button", { name: "Log" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

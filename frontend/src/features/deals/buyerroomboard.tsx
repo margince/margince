@@ -135,13 +135,15 @@ export function BuyerBoard({
   participantId,
   onSessionLost,
   mayWrite,
-  refusal,
+  refusalMessage,
 }: Readonly<{
   session: number;
   participantId: string;
   onSessionLost: () => void;
   mayWrite: boolean;
-  refusal: string | undefined;
+  // What to tell a reader who may not write. A refused reader may have none:
+  // a preview says so in its banner.
+  refusalMessage?: string;
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -273,7 +275,7 @@ export function BuyerBoard({
               empty={t("buyer.docs.empty")}
               verbs={{
                 mayRequireChange: true,
-                refusal,
+                refusal: refusalMessage,
                 open: mayWrite ? (input) => open.mutateAsync(input) : undefined,
                 reply: mayWrite
                   ? (threadId, body) => reply.mutateAsync({ threadId, body })

@@ -27,7 +27,6 @@ export type Vendor = "google" | "microsoft" | "slack" | "meta";
 export const vendorCopy = {
   slack: {
     title: "oauthApp.slack.title",
-    sub: "oauthApp.slack.sub",
     absent: "oauthApp.slack.absent",
     redirectSub: "oauthApp.slack.redirectSub",
     clientIdPlaceholder: "oauthApp.slack.clientIdPlaceholder",
@@ -36,7 +35,6 @@ export const vendorCopy = {
   },
   google: {
     title: "oauthApp.google.title",
-    sub: "oauthApp.google.sub",
     absent: "oauthApp.google.absent",
     redirectSub: "oauthApp.google.redirectSub",
     clientIdPlaceholder: "oauthApp.google.clientIdPlaceholder",
@@ -45,7 +43,6 @@ export const vendorCopy = {
   },
   microsoft: {
     title: "oauthApp.microsoft.title",
-    sub: "oauthApp.microsoft.sub",
     absent: "oauthApp.microsoft.absent",
     redirectSub: "oauthApp.microsoft.redirectSub",
     clientIdPlaceholder: "oauthApp.microsoft.clientIdPlaceholder",

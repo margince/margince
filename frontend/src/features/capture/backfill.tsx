@@ -358,7 +358,6 @@ function BackfillSetup({
   return (
     <Panel actions={<Button onClick={onSkip}>{t("backfill.skip")}</Button>}>
       <PanelBody className="form-stack">
-        <p>{t("backfill.intro")}</p>
         <ImportWindowPicker
           value={window}
           onChange={onWindowChange}

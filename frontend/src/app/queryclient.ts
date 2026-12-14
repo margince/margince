@@ -28,6 +28,7 @@ import { INSTALLATION_SETTINGS_KEY } from "../lib/uploadlimit";
 import { SEND_PERMISSION_KEY } from "../lib/usesendpermission";
 import {
   HOME_DAY_FRESH_MS,
+  isHandledRead,
   isHomeDayRead,
   isLiveWorkRead,
 } from "../lib/workkeys";
@@ -50,6 +51,9 @@ const LIVE_RECORD_MS = 60_000;
 // Deal status refreshes facts without asking a model.
 export function liveInterval(query: { queryKey: QueryKey }): number | false {
   if (isHomeDayRead(query.queryKey)) return HOME_DAY_FRESH_MS;
+  // "Done for you" changes when the reader or Margince acts, and each of those
+  // invalidates it. Nobody watches it change, so it is not polled.
+  if (isHandledRead(query.queryKey)) return false;
   return isLiveRead(query.queryKey) && LIVE_RECORD_MS;
 }
 

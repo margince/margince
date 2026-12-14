@@ -171,7 +171,7 @@ func (s *Store) CreateForm(ctx context.Context, in CreateInput) (Form, string, e
 		return err
 	})
 	if err != nil {
-		s.dropSecret(ctx, ref, "web form create rolled back")
+		s.discardSecret(ctx, err, ref, "web form create rolled back")
 		return Form{}, "", err
 	}
 	return out, secretForCaller(ctx, minted), nil

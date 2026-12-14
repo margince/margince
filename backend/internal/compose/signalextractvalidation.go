@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/dealscout"
+	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
 
@@ -70,7 +71,7 @@ func extractSchema(thread settledThread) json.RawMessage {
 			"events": schema.Array(schema.Object(
 				map[string]schema.Node{
 					commitmentMeaningField:  commitmentMeaningSchema(),
-					paramKind:               schema.Enum("contract_ended", extractKindOpportunity, "commitment_made"),
+					paramKind:               schema.Enum("contract_ended", extractKindOpportunity, "commitment_made", extractKindReadiness),
 					"message_id":            requestedIDNode(sent),
 					"summary":               schema.String(),
 					claimQuoteKey:           schema.String(),
@@ -92,13 +93,15 @@ func extractSchema(thread settledThread) json.RawMessage {
 						Describe("For new_opportunity: explicit_request when the buyer asks us outright for a quotation, proposal, offer, RFI, RFQ or vendor brief; need for any other need. Empty for other kinds."),
 					dealscout.BudgetQuoteKey: schema.String().
 						Describe("For new_opportunity: the cited message's own words that state their budget, copied exactly, or empty."),
+					"readiness_kind": schema.Enum(append([]string{""}, buyerreadiness.Kinds...)...).
+						Describe("For buyer_readiness: what the buyer showed. Empty for every other kind."),
 					dealscout.DecisionDateKey: schema.String().
 						Describe("For new_opportunity: the day they say they decide or need it by, as YYYY-MM-DD resolved against the message date, or empty."),
 				},
 				paramKind, "message_id", "summary", claimQuoteKey, "due_date", "promiser_ref", extractionConfidenceKey,
 				commitmentMeaningField, "restated_message_id", "restated_quote", commitmentRecipientsKey,
 				"buyer_ref", "commercial_role", "lifecycle_scope", "workstream",
-				dealscout.RequestKindKey, dealscout.BudgetQuoteKey, dealscout.DecisionDateKey,
+				dealscout.RequestKindKey, dealscout.BudgetQuoteKey, dealscout.DecisionDateKey, "readiness_kind",
 			)),
 		},
 		"events",

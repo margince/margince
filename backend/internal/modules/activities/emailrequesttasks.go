@@ -40,8 +40,8 @@ func emailRequestAssigneeSQL(identities string) string {
 }
 
 // CaptureEmailRequests reconciles recent confirmed requests into tasks for
-// their one directly addressed importing seat. A task is due on the day the
-// request states (statedRequestDue) and is otherwise undated. The pass retires
+// their one directly addressed importing seat. A task is due when the request
+// states it, a day or a time of day (statedRequestDue), and is otherwise undated. The pass retires
 // the ones it filed whose request has aged past the waiting horizon untouched. Historical and ambiguously
 // addressed requests remain in review; this pass neither assigns them silently
 // nor recreates reminders a human archived or completed.
@@ -152,12 +152,13 @@ func (s *Store) captureEmailRequest(ctx context.Context, tx pgx.Tx, messageID id
 	if err := quoteTheAsk(ctx, tx, &request, messageID, ask); err != nil {
 		return err
 	}
-	due, stated, err := s.statedRequestDue(ctx, tx, source, asOf)
+	due, stated, err := s.statedRequestDue(ctx, tx, source, ids.From[ids.UserKind](seat.UserID))
 	if err != nil {
 		return err
 	}
 	if stated {
-		request.DueAt = &due
+		request.DueAt = &due.at
+		request.DueHasTime = due.timed
 	}
 	_, _, err = s.LogActivityTx(ctx, tx, request)
 	return err

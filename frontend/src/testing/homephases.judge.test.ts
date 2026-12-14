@@ -10,7 +10,7 @@ import {
 } from "./homephases.judge";
 
 const request: RequestMeasurement = {
-  read: "worklist",
+  read: "deals",
   journey: "reload",
   status: 200,
   failed: false,

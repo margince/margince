@@ -89,6 +89,19 @@ Every field is always present. A text field that does not apply to the kind is "
 commercial_role is unknown, and commitment is always the object.
 A conversation, or a single message, can state several events. Report each one. An event in a later
 message does not replace an unrelated event in an earlier one.
+"buyer_readiness" is the buyer showing readiness to buy without asking for anything. Report it only
+for words the buyer wrote in an inbound message, one event per distinct statement, and set readiness_kind
+to what they showed: budget_confirmed (they confirm the budget is approved or available),
+legal_cleared (legal, procurement or compliance has no further comments), signing_copy_asked (they ask who
+receives or signs the contract copy), invoice_address_asked (they ask where to send, or give, the invoice
+address), start_date_asked (they ask when the work can start), contract_terms_asked (they ask about contract terms:
+notice period, liability, payment terms or term length) or procurement_asked (they ask about the purchase
+process: a purchase order, supplier registration, vendor onboarding or their procurement department). Put the verified outside contact in the
+From line of that message in buyer_ref and quote their words. Words in a forwarded or quoted part, and words of
+someone who is only copied, are not readiness. A friendly reply, a question about price, a promise
+of their own, a request for a call and a room download are not readiness. A request for a call or a
+quotation is a request, never readiness. Our own seller's words never make readiness, even when they
+mention contract terms or procurement, and neither does a buyer who has no budget or a newsletter. For every other kind readiness_kind is "".
 Reporting nothing is the correct answer for most conversations.`
 
 // extractSystemFor names this call's data boundary; see promptfence.Fence.Rule.
@@ -144,7 +157,7 @@ func extractRequest(thread settledThread, lang string) model.Request {
 			strings.Join(recorded, ", "))
 	}
 	fmt.Fprintf(&prompt,
-		`Return JSON: { "events": [ { "kind", "message_id", "summary", "quote", "restated_message_id", "restated_quote", "due_date", "promiser_ref", "recipient_refs", "buyer_ref", "commercial_role", "lifecycle_scope", "workstream", "commitment", "confidence", "request_kind", "budget_quote", "decision_date" } ] } — `+
+		`Return JSON: { "events": [ { "kind", "message_id", "summary", "quote", "restated_message_id", "restated_quote", "due_date", "promiser_ref", "recipient_refs", "buyer_ref", "commercial_role", "lifecycle_scope", "workstream", "commitment", "confidence", "request_kind", "budget_quote", "decision_date", "readiness_kind" } ] } — `+
 			`at most %d, and an empty list when the conversation states none. `+
 			`"summary" is one plain sentence a colleague could act on. `+
 			`Only "summary" follows the output language: quote, restated_quote, workstream, condition and deadline_quote `+

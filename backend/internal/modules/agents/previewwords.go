@@ -69,9 +69,9 @@ var effectSentences = map[string]cardWords{
 		vi: "Khi gửi, hệ thống thêm liên kết hủy đăng ký riêng nếu người nhận có bản ghi tùy chọn phù hợp. Liên kết riêng được tạo khi thực hiện, không phải khi xem xét.",
 	},
 	"apply_company_read": {
-		en: "Applies the displayed company fields and evidence. Human-owned evidence remains unchanged; existing column values are retained where shown.",
-		de: "Übernimmt die angezeigten Unternehmensfelder und Belege. Menschlich bestätigte Belege bleiben unverändert; vorhandene Feldwerte bleiben wie angezeigt erhalten.",
-		vi: "Áp dụng các trường và bằng chứng công ty được hiển thị. Giữ nguyên bằng chứng do người dùng xác nhận và các giá trị hiện có như đã hiển thị.",
+		en: "Applies the fields and evidence shown. Manually added evidence and values marked as kept stay unchanged.",
+		de: "Übernimmt die angezeigten Felder und Belege. Manuell hinterlegte Belege und als beibehalten markierte Werte bleiben unverändert.",
+		vi: "Áp dụng các trường và bằng chứng đang hiển thị. Bằng chứng nhập thủ công và giá trị được đánh dấu giữ nguyên sẽ không thay đổi.",
 	},
 	"archive_activity_preserve_content": {
 		en: "Archive this activity and remove it from active work. Its content remains stored; previously sent messages are not recalled.",
@@ -81,7 +81,7 @@ var effectSentences = map[string]cardWords{
 	"archive_company_detach_scope": {
 		en: "Archive this company and its listed domains, classifications, partner program and relationships. Remove its list memberships and tags. Contacts, deals and conversation history remain.",
 		de: "Dieses Unternehmen mit den aufgeführten Domains, Klassifizierungen, dem Partnerprogramm und den Beziehungen archivieren. Listenzugehörigkeiten und Tags entfernen. Kontakte, Deals und Gesprächsverlauf bleiben erhalten.",
-		vi: "Chuyển công ty này vào kho lưu trữ cùng các tên miền, phân loại, chương trình đối tác và mối quan hệ được liệt kê. Xóa tư cách thành viên danh sách và thẻ. Giữ lại liên hệ, cơ hội bán hàng và lịch sử hội thoại.",
+		vi: "Chuyển công ty này vào kho lưu trữ cùng các tên miền, phân loại, chương trình đối tác và mối quan hệ được liệt kê. Xóa tư cách thành viên danh sách và thẻ. Giữ lại liên hệ, deal và lịch sử hội thoại.",
 	},
 	"archive_contact_detach_scope": {
 		en: "Archive this contact and retire the listed email addresses, phone numbers, channel bindings and relationships. Remove the listed memberships and tags. Conversation history remains.",
@@ -241,7 +241,7 @@ var effectSentences = map[string]cardWords{
 	"import_close_deal": {
 		en: "Close the deal using the imported history",
 		de: "Deal anhand des importierten Verlaufs abschließen",
-		vi: "Đóng cơ hội theo lịch sử đã nhập",
+		vi: "Đóng deal theo lịch sử đã nhập",
 	},
 	"marketing_confirmation_unavailable": {
 		en: "The current contact or consent details prevent a marketing confirmation request. Booking can continue without sending it or granting marketing consent.",
@@ -324,9 +324,9 @@ var effectSentences = map[string]cardWords{
 		vi: "Thay nhãn nguồn trên các bản ghi được hiển thị bằng nhãn giữ lại. Nếu đã có cả hai nhãn, chỉ xóa gán nhãn nguồn trùng lặp. Chuyển nhãn nguồn vào kho lưu trữ và cho phép dùng lại tên; tên không được giữ làm bí danh.",
 	},
 	"partner_margin_tier_unset": {
-		en: "Margin tier: not set. A human sets it on the company’s Partner tab.",
-		de: "Margenstufe: nicht gesetzt. Ein Mensch legt sie im Partner-Tab des Unternehmens fest.",
-		vi: "Mức hoa hồng đối tác: chưa đặt. Một thành viên đặt mức này ở tab Đối tác của công ty.",
+		en: "Margin tier not set. Set it on the company’s Partner tab.",
+		de: "Margenstufe nicht festgelegt. Im Unternehmen auf dem Tab „Partner“ festlegen.",
+		vi: "Chưa đặt mức biên lợi nhuận. Đặt ở thẻ Đối tác trong hồ sơ công ty.",
 	},
 	"preserve_existing_consent": {
 		en: "The existing consent decision stays unchanged; no new consent proof is recorded.",
@@ -361,12 +361,12 @@ var effectSentences = map[string]cardWords{
 	"promote_seat_contact_on_existing_deal": {
 		en: "Adds the contact as a stakeholder on the displayed existing deal. The lead links to this deal.",
 		de: "Fügt den Kontakt als Beteiligten zum angezeigten bestehenden Deal hinzu. Der Lead wird mit diesem Deal verknüpft.",
-		vi: "Thêm liên hệ làm bên liên quan vào cơ hội hiện có đã hiển thị. Lead được liên kết với cơ hội này.",
+		vi: "Thêm liên hệ làm bên liên quan vào deal hiện có đã hiển thị. Lead được liên kết với deal này.",
 	},
 	"promote_open_deal_seat_contact": {
 		en: "Opens the displayed deal and adds the contact as a stakeholder. The lead links to this deal.",
 		de: "Eröffnet den angezeigten Deal und fügt den Kontakt als Beteiligten hinzu. Der Lead wird mit diesem Deal verknüpft.",
-		vi: "Mở cơ hội đã hiển thị và thêm liên hệ làm bên liên quan. Lead được liên kết với cơ hội này.",
+		vi: "Mở deal đã hiển thị và thêm liên hệ làm bên liên quan. Lead được liên kết với deal này.",
 	},
 	"promote_propose_company": {
 		en: "Creates no company from the typed name. The contact shows the name as a company to link or create.",

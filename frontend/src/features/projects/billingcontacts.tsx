@@ -23,8 +23,7 @@ export type BillingContactRole = components["schemas"]["BillingContactRole"];
 // differently. Undefined is the server saying the reader lacks the grant, so
 // the panel does not appear at all — a "nobody is named" message would be a
 // claim about the account that this reader has no standing to make. Empty is a
-// real fact and says so, because a paying customer with no recipient on file is
-// a gap somebody should close.
+// real fact, and the panel shows only its head and the verb that closes the gap.
 export function BillingContactsPanel({
   contacts,
   hidden,
@@ -57,6 +56,10 @@ export function BillingContactsPanel({
   if (contacts === undefined) {
     return null;
   }
+  const showBody =
+    contacts.length > 0 ||
+    actions.remove.error !== null ||
+    (hidden?.count ?? 0) > 0;
   return (
     <Panel
       title={t("billing.title")}
@@ -68,31 +71,31 @@ export function BillingContactsPanel({
         )
       }
     >
-      <PanelBody>
-        {/* A refused removal is the one failure here a reader must not have
-            to infer: the row stays and the button re-enables, which reads
-            exactly like a contact who is still on the account. */}
-        <ErrorLine error={actions.remove.error} />
-        {contacts.length === 0 ? (
-          <p className="t-caption">{t("billing.none")}</p>
-        ) : (
-          <ul className="billing-list">
-            {contacts.map((c) => (
-              <BillingContactRow
-                key={c.relationship_id}
-                contact={c}
-                companyId={companyId}
-                canWrite={mayWrite}
-                canRemove={mayRemove}
-                busy={actions.remove.isPending}
-                onChange={() => setEditing(c)}
-                onRemove={() => actions.remove.mutate(c)}
-              />
-            ))}
-          </ul>
-        )}
-        <HiddenRecordsFoot hidden={hidden} />
-      </PanelBody>
+      {showBody && (
+        <PanelBody>
+          {/* A refused removal is the one failure here a reader must not have
+              to infer: the row stays and the button re-enables, which reads
+              exactly like a contact who is still on the account. */}
+          <ErrorLine error={actions.remove.error} />
+          {contacts.length > 0 && (
+            <ul className="billing-list">
+              {contacts.map((c) => (
+                <BillingContactRow
+                  key={c.relationship_id}
+                  contact={c}
+                  companyId={companyId}
+                  canWrite={mayWrite}
+                  canRemove={mayRemove}
+                  busy={actions.remove.isPending}
+                  onChange={() => setEditing(c)}
+                  onRemove={() => actions.remove.mutate(c)}
+                />
+              ))}
+            </ul>
+          )}
+          <HiddenRecordsFoot hidden={hidden} />
+        </PanelBody>
+      )}
       <BillingContactModal
         open={editing !== null}
         onClose={() => setEditing(null)}

@@ -4,7 +4,6 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { useOpenEmail } from "../../lib/openemail";
 import { problemCodeOf } from "../../lib/problem";
-import { listIsComplete } from "../../lib/worklistcounts";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { useWorklistAddress } from "./worklist.address";
 import { WORKLIST_FILTER_PARAM } from "./worklist.header";
@@ -14,6 +13,7 @@ import {
   useWorklist,
   worklistKey,
 } from "./worklist.queries";
+import { listIsComplete } from "./worklistcounts";
 import "./worklist.css";
 import "./worklist.embedded.css";
 import { FoldsEqualVerbs } from "./worklist.rowverbs";
@@ -38,7 +38,6 @@ export { WORKLIST_FILTER_PARAM };
 import { useViewerZone } from "../../lib/viewerzone";
 import { WorklistBody } from "./worklist.body";
 import { accumulatedDay } from "./worklist.reads";
-import { useWarmMeetingBriefs } from "./worklist.warmbriefs";
 
 // Home's drawer restyles the queue as Home's cards (worklist.embedded.css).
 function shellClass(embedded: boolean): string {
@@ -113,7 +112,6 @@ function WorklistShell({ opensOn, embedded = false }: ScreenProps) {
   // The rows, which DO grow. Deduped in the query, because a re-rank between
   // reads can serve one row on two pages.
   const queue = day.data ? loadedQueue(day.data.pages) : [];
-  useWarmMeetingBriefs(queue, scope, owner);
   return (
     <div className={shellClass(embedded)}>
       {/* No label: the shell already heads this page, and a second "Worklist"

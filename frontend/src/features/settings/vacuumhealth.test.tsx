@@ -90,7 +90,7 @@ it("says no table needs it rather than showing an empty table", async () => {
   render(<VacuumHealthCard />);
 
   expect(
-    await screen.findByText(/There is nothing to run/),
+    await screen.findByText(englishCopy["vacuumHealth.empty"]),
   ).toBeInTheDocument();
   expect(
     screen.queryByText(englishCopy["vacuumHealth.howTitle"]),
@@ -119,7 +119,9 @@ it("reports a malformed payload rather than claiming no table needs it", async (
   render(<VacuumHealthCard />);
 
   expect(await screen.findByRole("alert")).toBeInTheDocument();
-  expect(screen.queryByText(/There is nothing to run/)).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(englishCopy["vacuumHealth.empty"]),
+  ).not.toBeInTheDocument();
 });
 
 it("withholds the card from a seat without the grant, and asks the server nothing", async () => {

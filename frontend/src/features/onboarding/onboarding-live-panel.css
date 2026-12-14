@@ -42,8 +42,12 @@
   transition: background var(--dur-state) ease;
 }
 
-.ob-live-card-head:hover:where(:not(:disabled, [aria-disabled="true"])) {
+button.ob-live-card-head:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
+}
+
+.ob-live-card-head[data-static="true"] {
+  cursor: default;
 }
 
 .ob-live-card-glyph {
@@ -105,10 +109,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.ob-live-empty {
-  margin: 0;
 }
 
 .ob-live-coverage {

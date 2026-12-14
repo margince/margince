@@ -275,9 +275,6 @@ export function ProviderRecentCalls({
           />
         </span>
       </div>
-      <p className="t-caption">
-        {broker ? t("aiFigures.intro.broker") : t("aiFigures.intro")}
-      </p>
       <FiguresTable
         rows={stats.data?.rows}
         failed={stats.isError}

@@ -125,8 +125,7 @@ type ladderInCapture struct {
 // fileUnderProjectInCaptureTx runs the ladder for a new activity inside the
 // capture transaction. Mail from a deferred or suppressed sender is filed under
 // nobody by the sender ensure, so its project link is its first. Written here,
-// no other transaction sees the mail unlinked, and the link does not move the
-// Home fence (home_read_fence_first_link).
+// no other transaction sees the mail unlinked.
 //
 // A savepoint holds the ladder, so a fault costs the filing and not the mail.
 // A lock cycle is returned, so the whole capture runs again.

@@ -104,6 +104,12 @@ func TestBriefTimingBuckets(t *testing.T) {
 	}{
 		{"no close date", nil, 0.3},
 		{"overdue", closeIn(-1), 0.9},
+		{"14 days late", closeIn(-14), 0.9},
+		{"15 days late", closeIn(-15), 0.4},
+		{"60 days late", closeIn(-60), 0.4},
+		{"61 days late", closeIn(-61), 0.1},
+		{"120 days late", closeIn(-120), 0.1},
+		{"20 days out", closeIn(20), 0.7},
 		{"today", closeIn(0), 1.0},
 		{"this week", closeIn(7), 1.0},
 		{"this month", closeIn(30), 0.7},
@@ -374,5 +380,32 @@ func TestBriefEvidenceIsTheDealThenItsActivityRows(t *testing.T) {
 		if item.EvidenceIDs[i] != id {
 			t.Errorf("evidence[%d] = %v, want %v", i, item.EvidenceIDs[i], id)
 		}
+	}
+}
+
+func TestScoreBars(t *testing.T) {
+	cases := []struct {
+		composite float64
+		want      int
+	}{{0.0, 0}, {0.29, 0}, {0.3, 1}, {0.49, 1}, {0.5, 2}, {0.69, 2}, {0.7, 3}, {1.0, 3}}
+	for _, tc := range cases {
+		if got := ScoreBars(tc.composite); got != tc.want {
+			t.Errorf("ScoreBars(%v) = %d, want %d", tc.composite, got, tc.want)
+		}
+	}
+}
+
+// A deal 120 days late ranks below one closing in 20 days, and the stale one
+// does not reach three bars on timing alone.
+func TestStaleDealRanksBelowUpcoming(t *testing.T) {
+	stale := briefDealFacts{dealID: uuidAt(1), winProbability: 50, expectedClose: closeIn(-120)}
+	soon := briefDealFacts{dealID: uuidAt(2), winProbability: 50, expectedClose: closeIn(20)}
+	a := briefScore(stale, briefRevenueNormFallbackMinor, briefTestClock)
+	b := briefScore(soon, briefRevenueNormFallbackMinor, briefTestClock)
+	if a.Composite >= b.Composite {
+		t.Fatalf("stale %v should rank below upcoming %v", a.Composite, b.Composite)
+	}
+	if ScoreBars(a.Composite) == 3 {
+		t.Fatalf("stale deal shows three bars (composite %v)", a.Composite)
 	}
 }

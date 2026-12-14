@@ -20,6 +20,11 @@ import (
 type attentionSnapshots struct{ pool *pgxpool.Pool }
 
 func (a attentionSnapshots) InSnapshot(ctx context.Context, read string, fn func(context.Context) error) error {
+	// Home's first paint takes no read slot. It is one short snapshot.
+	// Three heavy reads in the slots would keep a seller from their deals.
+	if read == attention.ReadHomeDeals {
+		return a.readSnapshot(dayrule.WithZonesOncePerRead(ctx), read, fn)
+	}
 	return database.WithReadAdmission(dayrule.WithZonesOncePerRead(ctx), a.pool, func(ctx context.Context) error {
 		return a.readSnapshot(ctx, read, fn)
 	})
@@ -27,7 +32,7 @@ func (a attentionSnapshots) InSnapshot(ctx context.Context, read string, fn func
 
 func (a attentionSnapshots) readSnapshot(ctx context.Context, read string, fn func(context.Context) error) error {
 	return database.WithSnapshot(ctx, a.pool, func(ctx context.Context) error {
-		if read == attention.ReadWorklist || read == attention.ReadWorklistDone {
+		if read == attention.ReadWorklist || read == attention.ReadWorklistDone || read == attention.ReadHomeDeals {
 			return database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
 				return database.WithTx(ctx, a.pool, func(tx pgx.Tx) error {
 					prepared, err := storekit.WithMailSeatIdentitySnapshot(ctx, tx)

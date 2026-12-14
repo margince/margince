@@ -1,15 +1,20 @@
 import { useIsMutating } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { RecordPicker } from "../design-system/recordpicker";
 import { useT } from "../i18n";
+import { lazy } from "../i18n/lazy";
 import { ENTITY_KINDS, isEntityKind } from "../lib/entity";
 import { unwrap } from "../lib/problem";
 import { EntityRef } from "./entityref";
-import { LogActivityForm } from "./logactivity";
 import { mostSpecificFirst } from "./recordlinks";
+
+// The full log form loads when the reader files the outcome, not with the row.
+const LogActivityForm = lazy(async () => ({
+  default: (await import("./logactivity")).LogActivityForm,
+}));
 
 type Activity = components["schemas"]["Activity"];
 type Link = NonNullable<Activity["links"]>[number];
@@ -100,21 +105,23 @@ export function TaskOutcomeForm({
         </>
       )}
       {filing !== null && !selecting && (
-        <LogActivityForm
-          key={task.id}
-          askedKind="note"
-          entityType={record?.entity_type}
-          entityId={record?.entity_id}
-          sourceActivityId={task.id}
-          taskToComplete={{ id: task.id, version: task.version }}
-          inheritSourceLinks={task.links?.some(
-            (link) =>
-              link.entity_type === record?.entity_type &&
-              link.entity_id === record?.entity_id,
-          )}
-          onLogged={onLogged}
-          onLoggedOnly={() => setLoggedOnly(true)}
-        />
+        <Suspense fallback={null}>
+          <LogActivityForm
+            key={task.id}
+            askedKind="note"
+            entityType={record?.entity_type}
+            entityId={record?.entity_id}
+            sourceActivityId={task.id}
+            taskToComplete={{ id: task.id, version: task.version }}
+            inheritSourceLinks={task.links?.some(
+              (link) =>
+                link.entity_type === record?.entity_type &&
+                link.entity_id === record?.entity_id,
+            )}
+            onLogged={onLogged}
+            onLoggedOnly={() => setLoggedOnly(true)}
+          />
+        </Suspense>
       )}
     </div>
   );

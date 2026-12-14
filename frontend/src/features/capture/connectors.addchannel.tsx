@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  Briefcase,
-  type LucideIcon,
-  MessageCircle,
-  MessagesSquare,
-  Plus,
-  Send,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button, Modal } from "../../design-system/atoms";
@@ -17,6 +10,7 @@ import { type Choice, ChoiceList } from "../../design-system/choicelist";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { usePanelFocusAfterWrite } from "../../design-system/panel";
+import { ProviderMark } from "../../design-system/provider-mark";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -55,7 +49,7 @@ const CHANNEL_COPY: Readonly<
       name: MessageKey;
       choice: MessageKey;
       off: MessageKey;
-      mark: LucideIcon;
+      mark: string;
     }>
   >
 > = {
@@ -63,25 +57,25 @@ const CHANNEL_COPY: Readonly<
     name: "connectors.telegramTitle",
     choice: "addChannel.bot.choice",
     off: "addChannel.telegramOff",
-    mark: Send,
+    mark: "telegram",
   },
   account: {
     name: "addChannel.account.name",
     choice: "addChannel.account.choice",
     off: "addChannel.telegramOff",
-    mark: Briefcase,
+    mark: "telegram",
   },
   whatsapp: {
     name: "connectors.business.whatsapp",
     choice: "addChannel.whatsapp.choice",
     off: "addChannel.whatsappOff",
-    mark: MessageCircle,
+    mark: "whatsapp",
   },
   zalo: {
     name: "connectors.business.zalo",
     choice: "addChannel.zalo.choice",
     off: "addChannel.zaloOff",
-    mark: MessagesSquare,
+    mark: "zalo",
   },
 };
 
@@ -353,7 +347,7 @@ function ChannelChoice({
     bots.data.some((bot) => bot.provider === "telegram");
   const choices: Choice<CustomerChannel>[] = CUSTOMER_CHANNELS.map(
     (channel) => {
-      const { name, choice, off, mark: Mark } = CHANNEL_COPY[channel];
+      const { name, choice, off, mark } = CHANNEL_COPY[channel];
       const refused = available[channel].available === false;
       const taken = channel === "bot" && hasBot;
       let description = t(choice);
@@ -364,7 +358,7 @@ function ChannelChoice({
         label: t(name),
         description,
         disabled: refused || taken,
-        mark: <Mark />,
+        mark: <ProviderMark providerKey={mark} />,
       };
     },
   );

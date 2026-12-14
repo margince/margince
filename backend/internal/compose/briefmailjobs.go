@@ -33,6 +33,8 @@ type morningMailCandidate struct {
 	body     emailview.Message
 	digest   morningDigest
 	basis    sendBasis
+	// decisions fingerprints the advice of each deal the body names.
+	decisions map[string]string
 }
 
 func (w *briefGenerateWorker) mailMorning(ctx context.Context, observed briefs.BriefRun, now time.Time) {
@@ -100,6 +102,10 @@ func (w *briefGenerateWorker) sendMorning(ctx context.Context, candidate morning
 		} else {
 			fail(err.Error())
 		}
+		return
+	}
+	if err := w.engine.MailSubmitted(ctx, candidate.run.ID, w.mailClock(), candidate.decisions); err != nil {
+		w.log.WarnContext(ctx, "the submitted morning mail could not be recorded", "run", candidate.run.ID, "cause", err)
 	}
 }
 
@@ -139,7 +145,7 @@ func (w *briefGenerateWorker) prepareMorningMail(ctx context.Context, now time.T
 			body = (emailview.Content{}).Message(briefs.MailSubject(briefs.BriefRun{LocalDay: now.In(window.Day.Location())}, words), string(words.Language), words.DigestPreview)
 		}
 		wanted := morningEditionWanted(settings, body.Text, useful, part.lines.total)
-		return morningMailCandidate{run: run, settings: settings, words: words, body: body, digest: part}, morningRefs(items, part.lines), wanted, nil
+		return morningMailCandidate{run: run, settings: settings, words: words, body: body, digest: part, decisions: morningDecisions(items)}, morningRefs(items, part.lines), wanted, nil
 	}
 	candidate, basis, ready, err := readSendPayload(ctx, w.pool, sendReading[morningMailCandidate]{
 		seat: run.UserID, team: settings.TeamID, clock: w.mailClock, render: render, same: sameMorning,

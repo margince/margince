@@ -184,15 +184,19 @@ func RecomputeAudienceTx(ctx context.Context, tx pgx.Tx, activityID ids.Activity
 	return writeDerivedAudienceTx(ctx, tx, activityID, stored, storedReason, derived, reason)
 }
 
-// deriveAudienceTx reads every contribution and returns the strictest, with
-// the reason of whichever contributor set it. ok is false when the row has no
-// import rows at all, which means it is not a captured row and not this
-// function's to decide.
-func deriveAudienceTx(
-	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID,
-) (audience string, reason string, ok bool, err error) {
+// importContribution is what one importing mailbox asks of a message's
+// audience. User is nil for a shared mailbox, which no seat owns.
+type importContribution struct {
+	User     *ids.UUID
+	Audience string
+	Reason   string
+}
+
+// importContributionsTx reads what every importing mailbox asks of the
+// message's audience, in seat order. A row under a retention hold has none.
+func importContributionsTx(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID) ([]importContribution, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT i.posture_at_import,
+		SELECT i.user_id, i.posture_at_import,
  CASE WHEN `+threadverdict.HoldsSQL("v.status")+` THEN v.status ELSE i.verdict_status END,
  CASE WHEN `+threadverdict.HoldsSQL("v.status")+` THEN
   NULLIF(`+threadverdict.ReasonSQL("v.kind")+`,'')
@@ -201,24 +205,41 @@ func deriveAudienceTx(
  LEFT JOIN capture_thread_verdict v ON v.user_id=i.user_id AND v.thread_key=`+threadverdict.LedgerKeySQL("i", "a")+`
  WHERE i.activity_id = $1 AND a.restricted_at IS NULL ORDER BY i.user_id`, activityID)
 	if err != nil {
-		return "", "", false, fmt.Errorf("activities: reading the import rows of %s: %w", activityID, err)
+		return nil, fmt.Errorf("activities: reading the import rows of %s: %w", activityID, err)
 	}
 	defer rows.Close()
-
-	audience, reason = audienceWorkspace, ""
+	var out []importContribution
 	for rows.Next() {
+		var user *ids.UUID
 		var posture, status, why *string
-		if err := rows.Scan(&posture, &status, &why); err != nil {
-			return "", "", false, fmt.Errorf("activities: reading an import row of %s: %w", activityID, err)
+		if err := rows.Scan(&user, &posture, &status, &why); err != nil {
+			return nil, fmt.Errorf("activities: reading an import row of %s: %w", activityID, err)
 		}
-		ok = true
-		want, whyDerived := contributionOf(posture, status, why)
-		if audienceRank[want] > audienceRank[audience] {
-			audience, reason = want, whyDerived
-		}
+		audience, reason := contributionOf(posture, status, why)
+		out = append(out, importContribution{User: user, Audience: audience, Reason: reason})
 	}
 	if err := rows.Err(); err != nil {
-		return "", "", false, fmt.Errorf("activities: reading the import rows of %s: %w", activityID, err)
+		return nil, fmt.Errorf("activities: reading the import rows of %s: %w", activityID, err)
+	}
+	return out, nil
+}
+
+// deriveAudienceTx reads every contribution and returns the strictest, with
+// the reason of whichever contributor set it. ok is false when the row has no
+// import rows. Then it is not a captured row and not this function's to decide.
+func deriveAudienceTx(
+	ctx context.Context, tx pgx.Tx, activityID ids.ActivityID,
+) (audience string, reason string, ok bool, err error) {
+	contributions, err := importContributionsTx(ctx, tx, activityID)
+	if err != nil {
+		return "", "", false, err
+	}
+	audience, reason = audienceWorkspace, ""
+	for _, c := range contributions {
+		ok = true
+		if audienceRank[c.Audience] > audienceRank[audience] {
+			audience, reason = c.Audience, c.Reason
+		}
 	}
 	return audience, reason, ok, nil
 }

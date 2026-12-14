@@ -339,3 +339,39 @@ it("keeps source corrections read-only without update authority", async () => {
   ).toBeNull();
   expect(writes).toEqual([]);
 });
+
+it("explains an adopted task when no verdict change identifies the outcome, and only then", async () => {
+  const [verdictTask] = classificationRepairReview.tasks;
+  for (const [tasks, explained] of [
+    [[{ ...verdictTask, reason: "human_adoption_not_excluded" }], false],
+    [
+      [
+        {
+          ...verdictTask,
+          reason: "human_adoption_not_excluded",
+          before_verdict: undefined,
+          after_verdict: undefined,
+        },
+      ],
+      true,
+    ],
+  ] as const) {
+    serve(204, { ...classificationRepairReview, tasks: [...tasks] });
+    const view = render(<HomeRepairControls version={7} canActivate />);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: englishCopy["homeRepair.classifications"],
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: englishCopy["homeRepair.preview"] }),
+    );
+    await screen.findByText("Prepare account review");
+    const reason = screen.queryByText(englishCopy["homeRepair.reason.adopted"]);
+    expect(reason !== null).toBe(explained);
+    expect(
+      screen.queryByText(englishCopy["homeRepair.reason.unverified"]),
+    ).toBeNull();
+    view.unmount();
+  }
+});

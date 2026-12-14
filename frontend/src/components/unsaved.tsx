@@ -372,7 +372,7 @@ function LeaveQuestion({
         void save();
       }}
     >
-      <p>{t("unsaved.saveBody")}</p>
+      {null}
     </ConfirmModal>
   );
 }

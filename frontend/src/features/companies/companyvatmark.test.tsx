@@ -222,9 +222,7 @@ describe("the VAT mark beside the number", () => {
     );
 
     await waitFor(() => {
-      expect(
-        screen.queryByText(/The result appears here when it replies/),
-      ).toBeNull();
+      expect(screen.queryByText(englishCopy["co.vat.asking"])).toBeNull();
     });
   });
 
@@ -382,7 +380,7 @@ describe("the VAT mark beside the number", () => {
       await screen.findByRole("button", { name: "VAT ID: Not valid" }),
     );
     fireEvent.click(await screen.findByRole("button", { name: "Check again" }));
-    await screen.findByText(/The result appears here when it replies/);
+    await screen.findByText(englishCopy["co.vat.asking"]);
 
     // The timers have to be fake BEFORE the poll schedules itself, or the
     // setTimeout it registers belongs to the real clock and advancing a fake
@@ -430,7 +428,7 @@ describe("the VAT mark beside the number", () => {
     );
     const ask = await screen.findByRole("button", { name: "Check again" });
     fireEvent.click(ask);
-    await screen.findByText(/The result appears here when it replies/);
+    await screen.findByText(englishCopy["co.vat.asking"]);
 
     // Pressed four more times while the answer is outstanding.
     fireEvent.click(ask);
@@ -577,7 +575,7 @@ describe("the VAT mark beside the number", () => {
     // No await between them: this is the double-click a reader actually makes.
     fireEvent.click(ask);
     fireEvent.click(ask);
-    await screen.findByText(/The result appears here when it replies/);
+    await screen.findByText(englishCopy["co.vat.asking"]);
 
     expect(posts).toHaveLength(1);
   });

@@ -94,8 +94,10 @@ To attach a file to an email in Margince, press **Attach** beside the text forma
 3. The file shows under the text; take it out with its **Remove** button.
 
 **Attach from this record** shows the 25 newest files filed on the record. **Upload file** first
-files the upload on the record, then attaches it, so the history keeps every file you sent. A file
-the record already holds is not filed a second time: the upload attaches the one that is there.
+files the upload on the record, then attaches it. Once you send, it is the message's own attachment:
+**History** shows it there, and **Documents** (a lead has none) lists you as the sender. Your own
+earlier upload moves the same way, unless it was sorted, pinned, titled or given a newer version.
+Any other file stays on the record, such as a calendar file or a colleague's upload.
 
 One message carries at most 10 files. With 10 attached, **Upload file** is off, and the composer
 asks you to send the rest in a second message. A reply does not offer back the files that came in
@@ -212,14 +214,14 @@ connected only to read mail, without permission to send. Reconnect it and allow
 sending. A mailbox you connected before Margince could send cannot be changed in
 place. The **Reconnect your mailbox** link opens Settings → Connections.
 
-**No mailbox connected.** The composer says "No mailbox is connected" above the fields. **Connect a mailbox** opens Settings → Connections. Until you connect one, Send is refused with the same line.
+**No mailbox connected.** The composer says "Connect a mailbox to send email." above the fields. **Connect a mailbox** opens Settings → Connections. Until you connect one, Send is refused with the same line.
 
 **Company footer.** Business mail carries the company name, address and privacy contact. When one is missing, the bar says so. An admin fills them in once under **Settings → Company**, and every later email carries the footer.
 
 Mail to several contacts keeps To, Cc and Bcc as written and leaves out private links. Read and confirm this with your reason. A contact's private link is never shared.
 
-**Chat channel limits.** A channel such as Telegram may carry no files at all.
-Or it may limit how many files, how large each one is, and how large they are in total. It may also limit how long the text under them is. When a message goes past one of these, the
+**Chat channel limits.** WhatsApp and Zalo carry no files, so a reply there has no way to attach one.
+A channel such as Telegram may limit how many files, how large each one is, and how large they are in total. It may also limit how long the text under them is. When a message goes past one of these, the
 composer names the limit and the number before you send.
 
 ### How do I set my email signature?

@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package attention
+
+import (
+	"testing"
+	"time"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+var leadNow = time.Date(2026, 8, 31, 9, 0, 0, 0, time.UTC)
+
+func leadDay() homeLeadDay { return homeLeadDay{asOf: leadNow, loc: time.UTC} }
+
+func waitingLead(name string, minutesLeft int, score int) contacts.HomeLead {
+	deadline := leadNow.Add(time.Duration(minutesLeft) * time.Minute)
+	state := crmcontracts.LeadSlaStateLeadSlaStateWithinTarget
+	return contacts.HomeLead{
+		ID: ids.NewV7(), Name: name, Score: score, OwesReply: true, HasEmail: true,
+		CreatedAt: leadNow.Add(-time.Hour), Deadline: &deadline, SLAState: &state,
+	}
+}
+
+func dueAttempt(name string, minutesFromNow int, score int) contacts.HomeLead {
+	due := leadNow.Add(time.Duration(minutesFromNow) * time.Minute)
+	return contacts.HomeLead{ID: ids.NewV7(), Name: name, Score: score, CreatedAt: leadNow.Add(-48 * time.Hour), NextTaskDueAt: &due}
+}
+
+func names(rows []crmcontracts.HomeLeadRow) []string {
+	out := make([]string, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, row.Name)
+	}
+	return out
+}
+
+func TestHomeLeadsOrderWaitingRepliesFirstByTimeLeftThenAttemptsThenScore(t *testing.T) {
+	t.Parallel()
+	got := homeLeadSection([]contacts.HomeLead{
+		dueAttempt("attempt low score", 30, 10),
+		waitingLead("hot, 30 left", 30, 95),
+		dueAttempt("attempt high score", 30, 90),
+		waitingLead("cold, 5 left", 5, 5),
+		waitingLead("overdue", -61, 5),
+	}, leadDay())
+	want := []string{"overdue", "cold, 5 left", "hot, 30 left", "attempt high score", "attempt low score"}
+	if have := names(got.Rows); len(have) != len(want) {
+		t.Fatalf("rows = %v, want %v", have, want)
+	}
+	for i, name := range names(got.Rows) {
+		if name != want[i] {
+			t.Fatalf("rows = %v, want %v", names(got.Rows), want)
+		}
+		if got.Rows[i].Rank != i {
+			t.Errorf("row %d has rank %d", i, got.Rows[i].Rank)
+		}
+	}
+}
+
+func TestHomeLeadsFoldWhatOwesNothingToday(t *testing.T) {
+	t.Parallel()
+	tomorrow := dueAttempt("tomorrow", 24*60, 50)
+	quiet := contacts.HomeLead{ID: ids.NewV7(), Name: "answered, nothing planned"}
+	got := homeLeadSection([]contacts.HomeLead{tomorrow, quiet, dueAttempt("today", 60, 50)}, leadDay())
+	if len(got.Rows) != 1 || got.Rows[0].Name != "today" {
+		t.Fatalf("rows = %v, want only today's", names(got.Rows))
+	}
+	if got.Folded == nil || got.Folded.Count != 2 || got.Folded.NextDueAt == nil || !got.Folded.NextDueAt.Equal(*tomorrow.NextTaskDueAt) {
+		t.Fatalf("folded = %+v, want two leads and tomorrow's date", got.Folded)
+	}
+}
+
+func TestHomeLeadsNeverCapTwelveDueToday(t *testing.T) {
+	t.Parallel()
+	var leads []contacts.HomeLead
+	for range 12 {
+		leads = append(leads, waitingLead("w", 10, 50))
+	}
+	if got := homeLeadSection(leads, leadDay()); len(got.Rows) != 12 || got.Folded != nil {
+		t.Fatalf("%d rows, folded %+v, want 12 rows and no fold", len(got.Rows), got.Folded)
+	}
+}
+
+func TestAnAnsweredLeadComesBackWhenItWritesAgain(t *testing.T) {
+	t.Parallel()
+	sent, back := leadNow.Add(-2*time.Hour), leadNow.Add(-time.Hour)
+	lead := contacts.HomeLead{ID: ids.NewV7(), Name: "wrote back", LastOutboundAt: &sent, LastInboundAt: &back}
+	got := homeLeadSection([]contacts.HomeLead{lead}, leadDay())
+	if len(got.Rows) != 1 || got.Rows[0].State != crmcontracts.HomeLeadRowStateAnswered {
+		t.Fatalf("rows = %+v, want one answered row", got.Rows)
+	}
+	lead.LastInboundAt, lead.LastOutboundAt = &sent, &back
+	if got := homeLeadSection([]contacts.HomeLead{lead}, leadDay()); len(got.Rows) != 0 {
+		t.Fatalf("a lead we answered last is a row: %+v", got.Rows)
+	}
+}
+
+func TestAnUnownedLeadIsMarkedUnassignedAndAskedAboutItsAction(t *testing.T) {
+	t.Parallel()
+	phone := waitingLead("phone only", 1, 50)
+	phone.HasEmail, phone.HasPhone = false, true
+	row := homeLeadSection([]contacts.HomeLead{phone}, leadDay()).Rows[0]
+	if !row.Unassigned || row.Action.Kind != crmcontracts.HomeLeadActionKindCall {
+		t.Fatalf("row = %+v, want unassigned with a call", row)
+	}
+	brief := leadNow.Add(-2 * time.Hour)
+	day := leadDay()
+	day.brief = &brief
+	if row := homeLeadSection([]contacts.HomeLead{waitingLead("new", 1, 50)}, day).Rows[0]; !row.NewSinceBrief {
+		t.Errorf("a lead made after the brief is not new")
+	}
+}
+
+func TestOnlyTheContactADealRowShowsTakesALeadOffTheLeadList(t *testing.T) {
+	t.Parallel()
+	shown, other := ids.NewV7(), ids.NewV7()
+	leads := []contacts.HomeLead{
+		{Name: "On the row", ContactIDs: []ids.UUID{shown}},
+		{Name: "Seated elsewhere", ContactIDs: []ids.UUID{other}},
+		{Name: "Plain"},
+	}
+	got := withoutShownContacts(leads, []ids.UUID{shown})
+	if len(got) != 2 || got[0].Name != "Seated elsewhere" || got[1].Name != "Plain" {
+		t.Errorf("leads = %+v, want the two the rows do not show", got)
+	}
+}
+
+func TestAReplySentTodayLeavesTheRowsAndShowsAsWaitingUntilTheLeadAnswersOrAnAttemptIsDue(t *testing.T) {
+	t.Parallel()
+	wrote, replied := leadNow.Add(-3*time.Hour), leadNow.Add(-2*time.Hour)
+	sent := contacts.HomeLead{ID: ids.NewV7(), Name: "replied", LastInboundAt: &wrote, LastOutboundAt: &replied}
+	yesterday := leadNow.Add(-26 * time.Hour)
+	older := contacts.HomeLead{ID: ids.NewV7(), Name: "replied yesterday", LastInboundAt: &yesterday, LastOutboundAt: &yesterday}
+	wroteBack := leadNow.Add(-time.Hour)
+	answered := sent
+	answered.ID, answered.Name, answered.LastInboundAt = ids.NewV7(), "wrote back", &wroteBack
+	attempt := sent
+	attempt.ID, attempt.Name = ids.NewV7(), "attempt due"
+	due := leadNow.Add(-time.Minute)
+	attempt.NextTaskDueAt = &due
+	got := homeLeadSection([]contacts.HomeLead{sent, older, answered, attempt}, leadDay())
+	if have := names(got.Rows); len(have) != 2 || have[0] == "replied" || have[1] == "replied" {
+		t.Fatalf("rows = %v, want the answered lead and the due attempt only", have)
+	}
+	if got.Waiting == nil || len(*got.Waiting) != 1 || (*got.Waiting)[0].Name != "replied" {
+		t.Fatalf("waiting = %+v, want the lead replied to today", got.Waiting)
+	}
+	if got.Folded == nil || got.Folded.Count != 1 {
+		t.Fatalf("folded = %+v, want the lead replied to yesterday", got.Folded)
+	}
+}
