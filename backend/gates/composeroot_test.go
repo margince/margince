@@ -331,8 +331,8 @@ const (
 	// Raised by 3 for the buyer's main number on the Home deal row.
 	// Raised by 50 for whose deal a Home row is and the newest exchange its waiting sentence reads.
 	// Raised by 21 for the day-version and zone reads of the Home deal rows (homedealsseam.go).
-	// Raised by 45 for the Check Meta app seam and its wiring.
 	// Raised by 34 for the reply context pin and the sight check of a subject-less activity.
+	// Raised by 45 for the Check Meta app seam and its wiring.
 	composeRootProductionLines = 238_037
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -453,9 +453,9 @@ const (
 	// Raised by 66 for the first-write case of a readiness message already filed on two open deals.
 	// Raised by 45 for the withheld deal owner and the waiting sentence's newest exchange.
 	// Raised by 5 for the Home messaging issue that names its channel and opens the account row.
+	// Raised by 141 for the REST door cases of the reply tier and the reply approval preview, which drive the unexported gate and preview reader.
 	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
 	// Raised by 5 for the warm Home read before an expiring grant starts its clock.
-	// Raised by 141 for the REST door cases of the reply tier and the reply approval preview, which drive the unexported gate and preview reader.
 	composeRootTestLines = 373_752
 )
 
