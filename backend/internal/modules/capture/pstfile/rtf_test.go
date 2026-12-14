@@ -72,6 +72,18 @@ func TestRTFText(t *testing.T) {
 	}
 }
 
+func TestRTFTextHonoursOwnCodePage(t *testing.T) {
+	// 0xE9 is e-acute in code page 1252 and Cyrillic i-kratkoe in 1251.
+	got, _ := rtfText([]byte(`{\rtf1\ansi\ansicpg1251 \'e9}`), 1252)
+	if got != "й" {
+		t.Fatalf("ansicpg must win over the message code page, got %q", got)
+	}
+	got, _ = rtfText([]byte(`{\rtf1\ansi{\fonttbl{\f0\fcharset0 Arial;}{\f1\fcharset204 Arial;}}\f0 \'e9 \f1 \'e9 {\f0 \'e9}}`), 1252)
+	if got != "é й é" {
+		t.Fatalf("font charset must pick the code page per run, got %q", got)
+	}
+}
+
 func TestCompressedRTFOnlyBodiesImport(t *testing.T) {
 	rtf := `{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}}\pard Quarterly numbers attached.\par}`
 	html := `{\rtf1\ansi\fromhtml1 {\*\htmltag64 <p>}\htmlrtf {\htmlrtf0 Rich body{\*\htmltag72 </p>}}}`
