@@ -48,7 +48,7 @@ const employed: Contact360 = {
   },
 };
 
-function Details() {
+function About() {
   const about = useContactAboutSections(employed);
   return (
     <>
@@ -72,7 +72,7 @@ const meta: Meta = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 320 }}>
-          <Details />
+          <About />
         </div>
       </StoryProviders>
     );
@@ -82,19 +82,20 @@ export default meta;
 
 type Story = StoryObj;
 
+const MORE = en["record.details.more"];
+
 export const FromMoreDetailsDialog: Story = {
   play: async ({ canvasElement }) => {
     // state: the Employer dialog opens from the More details dialog, which no prop does
     const user = userEvent.setup();
-    const more = en["record.details.more"];
     await user.click(
       await within(canvasElement).findByRole("button", {
-        name: `Edit ${more}`,
+        name: `Edit ${MORE}`,
       }),
     );
-    const details = await screen.findByRole("dialog", { name: more });
+    const more = await screen.findByRole("dialog", { name: MORE });
     await user.click(
-      within(details).getByRole("button", { name: "Change Employer" }),
+      within(more).getByRole("button", { name: "Change Employer" }),
     );
     const change = await screen.findByRole("dialog", {
       name: en["contact.employer.changeTitle"],

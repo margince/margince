@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import {
   ContactCommitmentsCard,
   ContactRelatedDealsCard,
@@ -18,13 +22,24 @@ const meta: Meta = {
   title: "Records/Contact 360/Overview cards",
   parameters: { layout: "padded" },
   decorators: [
-    (Story) => (
-      <StoryProviders>
-        <div style={{ maxWidth: 420, display: "grid", gap: "var(--gapCards)" }}>
-          <Story />
-        </div>
-      </StoryProviders>
-    ),
+    (Story) => {
+      // A reader who may settle a claim and hold the tasks it promised.
+      installFetchStub({
+        "GET /me": meRoute({
+          contact: ["read", "update"],
+          activity: ["read", "create", "update"],
+        }),
+      });
+      return (
+        <StoryProviders>
+          <div
+            style={{ maxWidth: 420, display: "grid", gap: "var(--gapCards)" }}
+          >
+            <Story />
+          </div>
+        </StoryProviders>
+      );
+    },
   ],
 };
 export default meta;

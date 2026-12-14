@@ -14,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
@@ -96,7 +97,7 @@ func readinessContact(event extractedEvent, thread settledThread) *ids.UUID {
 func recordReadinessSignal(
 	ctx context.Context, tx pgx.Tx, thread settledThread, event extractedEvent, cited ids.UUID, now time.Time,
 ) (bool, error) {
-	open, err := openDealsFiledOn(ctx, tx, cited)
+	open, err := activities.OpenDealsFiledOnTx(ctx, tx, cited)
 	if err != nil {
 		return false, err
 	}
@@ -143,16 +144,4 @@ func readinessDeals(open []ids.UUID) ([]ids.UUID, bool) {
 		return open, true
 	}
 	return nil, false
-}
-
-// openDealsFiledOn lists the open deals a message is filed against.
-func openDealsFiledOn(ctx context.Context, tx pgx.Tx, activity ids.UUID) ([]ids.UUID, error) {
-	rows, err := tx.Query(ctx, `
-		SELECT d.id FROM activity_link l JOIN deal d ON d.id = l.deal_id
-		 WHERE l.activity_id = $1 AND d.status = 'open' AND d.archived_at IS NULL
-		 ORDER BY d.id`, activity)
-	if err != nil {
-		return nil, fmt.Errorf("signal extract: reading the deals a message is filed on: %w", err)
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }

@@ -182,11 +182,16 @@ export const WithheldReferences: Story = {
   },
 };
 
-// WON and writable, which is the only reading that offers all four rows: Reopen
-// answers a closed deal and nothing else, and the other stories' deal carries no
-// `writable`, which fails closed — a menu of four refusals would document the
-// state this frame is not about.
-const wonDeal = { ...deal, status: "won", stage_id: "s3", writable: true };
+// Won, writable and archivable: the only reading that offers all four rows.
+// Reopen answers only a closed deal. A deal without `writable` or `archivable`
+// fails closed, and the menu leaves those rows out.
+const wonDeal = {
+  ...deal,
+  status: "won",
+  stage_id: "s3",
+  writable: true,
+  archivable: true,
+};
 
 // The seat and the grant those verbs read alongside the row's own `writable`.
 // lib/capability.ts asks all three, so a row flag on its own still refuses.

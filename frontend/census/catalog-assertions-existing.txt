@@ -129,7 +129,6 @@ src/features/companies/companydeepread.test.tsx	974ad9a047405f6112ac bdfb3ca0932
 src/features/companies/companydocuments.test.tsx	00a3e170c158c88abc78
 src/features/companies/companydossier.test.tsx	5aa89bd83e9c44a63b10
 src/features/companies/companygrowthfit.test.tsx	1e2644ee1ecbe35dc6c3 1e2644ee1ecbe35dc6c3 2b826d1d8aa7ace8317e 5da888314ffe3cbeb462 75d04283a9d69a99b57d
-src/features/companies/companymarks.stories.tsx	3e573b5cfa8d96b203a2
 src/features/companies/companymeetings.test.tsx	7aa5551376ed03457458
 src/features/companies/companyprojects.test.tsx	0cdc7790b7375cf4f31c 6b575cadfb419ed15145 f950bb1186df63a96b8e
 src/features/companies/companyreject.test.tsx	478b629cbce6d25142f1 47e26de8d65726ff5ca4 ba55bd3e002a854268fd

@@ -47,7 +47,7 @@ func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontra
 		return out, auth.RequireMember(ctx)
 	}
 	err := database.WithWriteTx(ctx, o.pool, func(ctx context.Context) error {
-		ctx = o.withBaseLanguage(ctx)
+		ctx = o.withOncePerWrite(ctx)
 		call, err := o.activities.GetActivity(ctx, ids.From[ids.ActivityKind](ids.UUID(callID)), storekit.IncludeArchived)
 		if err != nil {
 			return err

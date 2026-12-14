@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
   installFetchStub,
@@ -14,7 +15,7 @@ import {
 import { CompanyProfileDetails } from "./companyprofiledetails";
 import { CompanyRail } from "./companyrail";
 
-// The company edit form, opened by About, Address and the Profile tab's rows.
+// The company edit form, opened by About, More details and the Profile tab's rows.
 
 const meta: Meta = {
   title: "Records/Company 360/Edit form",
@@ -95,9 +96,12 @@ export const AboutDialog: Story = {
     );
     const dialog = await screen.findByRole("dialog", { name: "About" });
     await waitFor(() =>
-      expect(within(dialog).getByDisplayValue("brandt.example")).toBeVisible(),
+      expect(within(dialog).getByLabelText(/^Lifecycle/)).toBeVisible(),
     );
     await expect(within(dialog).queryByLabelText("City")).toBeNull();
+    await expect(
+      within(dialog).queryByDisplayValue("brandt.example"),
+    ).toBeNull();
   },
 };
 
@@ -107,18 +111,20 @@ export const AboutDialogPhone: Story = {
   tags: ["uat-phone"],
 };
 
-// The six address parts are their own section, with their own small form.
+// The six address parts are edited under More details, in its small form.
 export const AddressDialog: Story = {
   render: () => <Details />,
   play: async ({ canvasElement }) => {
-    // state: the dialog opens from the Address Edit button, which no prop presses
+    // state: the dialog opens from More details' Edit button, which no prop presses
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
-        name: "Edit Address",
+        name: `Edit ${en["record.details.more"]}`,
       }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "Address" });
+    const dialog = await screen.findByRole("dialog", {
+      name: en["record.details.more"],
+    });
     await waitFor(() =>
       expect(within(dialog).getByDisplayValue("Werkstraße 12")).toBeVisible(),
     );

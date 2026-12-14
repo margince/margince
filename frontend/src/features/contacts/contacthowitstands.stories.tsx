@@ -5,7 +5,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { ContactFocusCard } from "./contactfocus";
 import { meetingPrepMoment, populated } from "./contactpage.fixtures";
 import "./contact360.css";
@@ -28,15 +32,20 @@ type Story = StoryObj<typeof meta>;
 type Contact360 = components["schemas"]["Contact360"];
 
 function render(view: Contact360) {
-  return () => (
-    <StoryProviders>
-      <ContactFocusCard
-        view={view}
-        onAction={() => undefined}
-        onOpenTab={() => undefined}
-      />
-    </StoryProviders>
-  );
+  return () => {
+    installFetchStub({
+      "GET /me": meRoute({ activity: ["read", "create"] }),
+    });
+    return (
+      <StoryProviders>
+        <ContactFocusCard
+          view={view}
+          onAction={() => undefined}
+          onOpenTab={() => undefined}
+        />
+      </StoryProviders>
+    );
+  };
 }
 
 export const Standing: Story = { render: render(populated) };

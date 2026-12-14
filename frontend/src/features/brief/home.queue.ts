@@ -82,7 +82,21 @@ export function buildQueue(
       item,
       at: item.due_at ?? undefined,
     }));
-  const all = [...deals, ...leads, ...others];
+  const colleagues = (entry: QueueEntry) =>
+    entry.kind === "deal" && !readersOwn(entry.deal);
+  const mine = [...deals, ...leads, ...others];
+  // The reader's own items come first, then a colleague's deals, each group
+  // by deadline with the undated in Home's order.
+  return [
+    ...byDeadline(mine.filter((entry) => !colleagues(entry))),
+    ...byDeadline(mine.filter(colleagues)),
+  ];
+}
+
+const readersOwn = (deal: HomeDealRow): boolean =>
+  deal.reader_role === "deal_owner" || deal.reader_role === "both";
+
+function byDeadline(all: readonly QueueEntry[]): QueueEntry[] {
   const dated = all
     .filter((entry) => entry.at)
     .sort((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
