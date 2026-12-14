@@ -14,7 +14,7 @@ import "fmt"
 // parts, so size is the proxy: a contract scan is never this small.
 const InlineMailImageCeiling = 65536
 
-// UploadSource is the source of a file a person uploaded. Capture records the
+// UploadSource is the source of an uploaded file. Capture records the
 // mail system instead, so an uploaded image was chosen and is never inline.
 const UploadSource = "upload"
 
