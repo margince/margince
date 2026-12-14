@@ -138,7 +138,7 @@ func TestAReadingAfterAMemberFiledTheTaskUnderTheProjectKeepsItAndStaysQuiet(t *
 	e := setupTranscript(t)
 	filed := e.fileUnderDealAndProject(t)
 	brain := cannedBrain{reply: attributedReply(t, "Priya Raman", "seat:"+e.Rep2.String(), 0.9)}
-	if first := e.readAsRep2(t, brain, nil); first.Status != activities.TranscriptReadDone {
+	if first := e.readAsRep2(t, brain); first.Status != activities.TranscriptReadDone {
 		t.Fatalf("the first reading is %s, want done", first.Status)
 	}
 	var task ids.ActivityID
@@ -236,7 +236,6 @@ func TestAProjectFilingRefusalEndsTheReadingAtOnceAndIsNotRetried(t *testing.T) 
 	e.fileUnderDealAndProject(t)
 
 	read, err := e.workAsRep2(t, failingClose{e.Activities, &activities.UnattendedProjectFilingError{}})
-
 	if err != nil {
 		t.Fatalf("Work returned %v, want nil so River does not retry", err)
 	}
