@@ -35,6 +35,7 @@ const PROVIDER_WORD: Record<Messaging["provider"], MessageKey> = {
 /** The cause System health counts the account under, with its fix on the row. */
 const CONCERN_SENTENCE: Record<Messaging["concern"], MessageKey> = {
   token_refused: "home.system.messaging.token_refused",
+  token_expiring: "home.system.messaging.token_expiring",
   stopped: "home.system.messaging.stopped",
   permission_missing: "home.system.messaging.permission_missing",
   deliveries_refused: "home.system.messaging.deliveries_refused",

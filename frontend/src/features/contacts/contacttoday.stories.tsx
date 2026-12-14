@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import {
@@ -166,19 +166,21 @@ export const DraftRefusedOnReadShareContact: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    // browser: layout, the refusal sentence wraps at a readable width and keeps clear of Snooze
+    // browser: layout, the refusal sentence wraps at a readable width and keeps clear of the set-aside
     const canvas = within(canvasElement);
     const verb = await canvas.findByRole("button", {
       name: "Draft a follow-up",
     });
-    await waitFor(() => expect(verb).toHaveProperty("disabled", true));
-    const reason = canvas
-      .getByText(en["contact.attachRefused"])
-      .getBoundingClientRect();
+    // The verb is shut while the grant read is out, before the refusal lands.
+    const reason = (
+      await canvas.findByText(en["contact.attachRefused"])
+    ).getBoundingClientRect();
+    await expect(verb).toHaveProperty("disabled", true);
+    // A contact the reader may only read sets the moment aside for them alone.
     const snooze = canvas
-      .getByRole("button", { name: en["worklist.disposition.verb.notNow"] })
+      .getByRole("button", { name: en["record.setAside.forMe"] })
       .getBoundingClientRect();
-    // The sentence wraps at a readable width and keeps clear of Snooze.
+    // The sentence wraps at a readable width and keeps clear of the set-aside.
     await expect(reason.width).toBeGreaterThan(120);
     const overlaps =
       reason.left < snooze.right &&

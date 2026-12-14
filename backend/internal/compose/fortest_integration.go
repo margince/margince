@@ -85,13 +85,17 @@ func TeamServiceForTest(pool *pgxpool.Pool) *identity.Service {
 	return IdentityService(pool).WithMailCapture(mailCaptureSeam{})
 }
 
-// WithChatProviderAPIsForTest checks WhatsApp numbers and Zalo Official Accounts
-// through these clients in place of Meta's and Zalo's own hosts. A nil client
-// keeps the real one. It must follow WithChannelSurface.
+// WithChatProviderAPIsForTest checks WhatsApp numbers, the Meta app and Zalo
+// Official Accounts through these clients in place of Meta's and Zalo's own
+// hosts. A nil client keeps the real one. It must follow WithChannelSurface and
+// the key vault.
 func WithChatProviderAPIsForTest(graph *whatsapp.Client, zaloAPI *zalo.Client) Option {
 	return func(s *Server, _ *pgxpool.Pool) {
 		if graph != nil {
 			s.channelHandlers = s.WithWhatsAppGraph(graph)
+		}
+		if graph != nil && s.connectorAppHandlers.store != nil {
+			s.connectorAppHandlers.store = s.connectorAppHandlers.store.WithMetaGraph(graph)
 		}
 		if zaloAPI != nil {
 			s.channelHandlers = s.WithZaloClient(zaloAPI)

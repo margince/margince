@@ -14,6 +14,11 @@ proxy in `scripts/dev-tunnel.mjs` listens on `127.0.0.1` and passes on two kinds
 - the webhook routes under `/v1/channel-events/`;
 - Zalo's domain file, `/zalo_verifier<code>.html`, which the API serves itself.
 
+One more path never reaches the API: Meta's return from **Connect with Meta**,
+`/v1/channel-connections/whatsapp/signup/callback`. The proxy answers a `GET` of it with a redirect to the same path
+and query on `http://localhost:<app port>`. The signup's nonce cookie is set on that host, so the signup finishes in
+the browser that started it.
+
 Every other path answers `404` and never reaches the API. The proxy reads the API port from the record `make dev`
 writes for this worktree on each request, so it follows the stack when `make dev` runs again.
 
@@ -46,8 +51,9 @@ this stack fails while the tunnel is up.
 
 Two more limits follow from the proxy:
 
-- **Connect with Meta** does not work. Its callback is under `/v1/channel-connections/`, which the proxy does not
-  pass on. Use **Enter details** for WhatsApp.
+- **Connect with Meta** works only from this machine's browser. Add the `Connect with Meta` address the tunnel prints to
+  **Valid OAuth Redirect URIs** in Facebook Login for Business, open the app at `http://localhost:<app port>`, and
+  start the signup there. Meta returns to the tunnel, and the proxy sends the browser back to that host.
 - The API sees every tunneled request as coming from the proxy, so all senders share one per-IP rate limit. That is
   fine for a short test. To split it, set `MARGINCE_TRUSTED_PROXIES=127.0.0.1/32` in `.env.local`, because the proxy
   connects from `127.0.0.1`. The value is a comma-separated list of CIDR prefixes, as the

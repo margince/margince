@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { de } from "../src/i18n/de";
 import { mockApi } from "./seed";
 
 /**
@@ -15,6 +16,11 @@ test("AC-leads-list: a row names its owner and opens the lead's own page", async
   page,
 }) => {
   await page.goto("/#/leads");
+  // The list opens on Mine, which holds only the reader's own leads and so
+  // names no owner.
+  await page
+    .getByRole("button", { name: de["list.viewAll"], exact: true })
+    .click();
   const row = page.getByRole("row", { name: /Jonas Petersen/ });
   await expect(row).toBeVisible();
   // The owner column answers "whose lead is this" — the same column the

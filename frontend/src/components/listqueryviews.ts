@@ -1,6 +1,7 @@
 import { createContext, createElement, type ReactNode, useState } from "react";
 import type { ListChip, ListView } from "../design-system/listtable";
 import type { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import { withoutStrandedTagMode } from "../lib/tagfilter";
 import type { FilterSpec, RailView, ViewSpec } from "./listquery";
 import {
@@ -54,11 +55,44 @@ export function pickedFilters(
   return withoutStrandedTagMode(filters);
 }
 
+/** A heading of the Filters step and the chips it lists, most used first. */
+export type FilterGroup = Readonly<{
+  label: MessageKey;
+  keys: readonly string[];
+}>;
+
+/**
+ * The chips in their groups' order, each carrying its group's heading. A chip
+ * no group names, a custom field's, follows under Other.
+ */
+export function groupedChips(
+  chips: readonly ListChip[],
+  groups: readonly FilterGroup[],
+  t: Translate,
+): readonly ListChip[] {
+  if (groups.length === 0) {
+    return chips;
+  }
+  const grouped = groups.flatMap((group) =>
+    group.keys.flatMap((key) =>
+      chips
+        .filter((chip) => chip.key === key)
+        .map((chip) => ({ ...chip, group: t(group.label) })),
+    ),
+  );
+  const named = new Set(groups.flatMap((group) => group.keys));
+  const rest = chips
+    .filter((chip) => !named.has(chip.key))
+    .map((chip) => ({ ...chip, group: t("list.filterGroupOther") }));
+  return [...grouped, ...rest];
+}
+
 export function translateChip(chip: FilterSpec, t: Translate): ListChip {
   return {
     key: chip.key,
     label: t(chip.label),
     allLabel: t(chip.allLabel),
+    flag: chip.flag,
     options: chip.options.map((option) => ({
       value: option.value,
       label: "text" in option ? option.text : t(option.label),
@@ -104,17 +138,12 @@ export function useActiveView(
   const matched = views.findIndex(
     (spec) =>
       !spec.link &&
-      matchesView(
-        { ...spec, sort: spec.sort ?? opening.initialSort ?? "" },
-        query,
-      ),
+      litBy({ ...spec, sort: spec.sort ?? opening.initialSort ?? "" }, query),
   );
   const pinned = views.findIndex((spec) => spec.id === pickedId);
   const pinnedView = views[pinned];
   const view =
-    pinnedView !== undefined && matchesView(pinnedView, query)
-      ? pinned
-      : matched;
+    pinnedView !== undefined && litBy(pinnedView, query) ? pinned : matched;
   // The opened view is the tab last lit or pressed, at the version it lit
   // with. With no tab lit the reader is changing that view. A refetch that
   // brings a newer version then leaves it alone, until the list is back to how
@@ -139,6 +168,12 @@ export function useActiveView(
     setOpened(picked === undefined ? null : openedOf(picked));
   };
   return [view, pick, opened];
+}
+
+// A tab claims a search only when it was saved with one. A word typed into the
+// box narrows the rows in view without taking the reader off their tab.
+function litBy(spec: Parameters<typeof matchesView>[0], query: ListQuery) {
+  return matchesView(spec, spec.q ? query : { ...query, q: "" });
 }
 
 /** The view the reader opened, and the version they opened it at. */

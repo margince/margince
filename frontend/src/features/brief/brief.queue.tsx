@@ -35,6 +35,7 @@ import { drawerScope } from "../worklist/worklist.address";
 import { worklistFilterFrom } from "../worklist/worklist.header";
 import { WorklistReturnScope } from "../worklist/worklist.return";
 import { Pending, Quiet } from "./brief.deferred";
+import { useLeaveCall } from "./home.pinned";
 import "./brief.css";
 
 /** The Worklist screen the drawer holds for team and owner views. */
@@ -184,10 +185,14 @@ export function BriefQueue({
     writeStored(STORAGE_KEYS.worklistDrawerWide, next === "window" ? "1" : "0");
   };
   const { ownDay, view } = drawerKind(params);
+  const leaveCall = useLeaveCall();
   return (
     <Modal
       open={drawerOpen(params)}
-      onClose={closeQueue}
+      onClose={() => {
+        leaveCall();
+        closeQueue();
+      }}
       labelledBy={titleId}
       intent="drawer-reading"
       span={span}

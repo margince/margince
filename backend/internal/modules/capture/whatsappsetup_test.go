@@ -60,6 +60,37 @@ func TestASetupRefusalLogsMetasCause(t *testing.T) {
 	}
 }
 
+// The admin learns which webhook field to turn on, as no other sign shows that
+// replies typed in the Business app are missed.
+func TestACoexistenceNumberWithoutAppRepliesNamesTheFieldToTurnOn(t *testing.T) {
+	rec := httptest.NewRecorder()
+	writeChannelErr(rec, httptest.NewRequest(http.MethodPost, "/", nil), &tokenAcceptedError{&WhatsAppSetupError{Code: SetupEchoesOff}})
+	body := rec.Body.String()
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, `"code":"`+SetupEchoesOff+`"`) || !strings.Contains(body, "smb_message_echoes") {
+		t.Errorf("answered %d %s, want 422 with code %s naming smb_message_echoes", rec.Code, body, SetupEchoesOff)
+	}
+}
+
+// A number on its own app is told the fix that works for it, and that
+// nothing changed.
+func TestARenewalOfANumberOnItsOwnAppNamesReplaceCredentials(t *testing.T) {
+	rec := httptest.NewRecorder()
+	writeChannelErr(rec, httptest.NewRequest(http.MethodPost, "/", nil), &WhatsAppSetupError{Code: SetupNumberOnOwnApp})
+	body := rec.Body.String()
+	if rec.Code != http.StatusConflict || !strings.Contains(body, `"code":"`+SetupNumberOnOwnApp+`"`) || !strings.Contains(body, "Replace credentials") {
+		t.Errorf("answered %d %s, want 409 with code %s naming Replace credentials", rec.Code, body, SetupNumberOnOwnApp)
+	}
+}
+
+func TestASignupAnswersARenewalWith200AndANewNumberWith201(t *testing.T) {
+	if got := signupStatus(WhatsAppSetup{Renewed: true}); got != http.StatusOK {
+		t.Errorf("a renewal answers %d, want 200", got)
+	}
+	if got := signupStatus(WhatsAppSetup{}); got != http.StatusCreated {
+		t.Errorf("a new number answers %d, want 201", got)
+	}
+}
+
 func TestTheSetupNamesTheNumbersPlatformFromPlatformTypeAndIsOnBizApp(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {

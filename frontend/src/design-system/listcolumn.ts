@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ColumnKind } from "./listtable.sizes";
 
 /** A phone-only column needs a phone place, or it would never be drawn. */
 type PhonePlacement =
@@ -27,6 +28,8 @@ export type ListColumn<Row> = PhonePlacement & {
    * offering a control that would silently do nothing.
    */
   sort?: string;
+  /** What the sort orders by, where the header alone does not say it. */
+  sortLabel?: string;
   /** Right-aligns, and makes the first sort click descending. */
   numeric?: boolean;
   /**
@@ -44,10 +47,17 @@ export type ListColumn<Row> = PhonePlacement & {
   /**
    * What the column holds, where that sets its width. Width past a date's or
    * a name's length is wasted, and an email tells rows apart, so it grows first.
+   * `longName` is an identity whose names run long, such as a deal's title.
    */
-  holds?: "date" | "flaggedDate" | "colleague" | "score" | "email";
+  holds?: ColumnKind;
   /** Starts unticked in the Display menu: offered rather than drawn. */
   initiallyHidden?: boolean;
+  /**
+   * Starts unticked while the table is too narrow for the columns it shows, so
+   * it does not scroll sideways. The lowest number gives way first, and the
+   * later column within one number. A column the reader ticked never does.
+   */
+  narrowHidden?: number;
   /**
    * What the cell says in a phone row, the identity's included: `null` says
    * nothing, so the fact and its separator go; `undefined` keeps the cell.

@@ -39,6 +39,7 @@ type Lookups interface {
 	OpenDealsOfCompanyTx(ctx context.Context, tx pgx.Tx, company ids.UUID) ([]ids.UUID, error)
 	OpenDealsOfOwnerTx(ctx context.Context, tx pgx.Tx, owner ids.UUID) ([]ids.UUID, error)
 	OpenDealsOfContactTx(ctx context.Context, tx pgx.Tx, contact ids.UUID) ([]ids.UUID, error)
+	OpenDealsSharingActivityTx(ctx context.Context, tx pgx.Tx, deals []ids.UUID) ([]ids.UUID, error)
 	OpenDealsRelinkedAwayTx(ctx context.Context, tx pgx.Tx, audit ids.UUID) ([]ids.UUID, error)
 }
 
@@ -115,7 +116,7 @@ func (t *Trigger) dealsOf(ctx context.Context, tx pgx.Tx, env events.Envelope) (
 		}
 		return t.lookups.OpenDealsOfCompanyTx(ctx, tx, env.Entity.ID)
 	case "deal":
-		return t.dealEvent(ctx, env), nil
+		return t.dealsOfDeal(ctx, tx, env)
 	}
 	return t.namedDeal(ctx, env), nil
 }
@@ -165,6 +166,14 @@ func (t *Trigger) dealsOfMember(ctx context.Context, tx pgx.Tx, env events.Envel
 		return nil, nil
 	}
 	return t.lookups.OpenDealsOfOwnerTx(ctx, tx, changed.User)
+}
+
+// dealsOfDeal is the deal itself and the open deals that share an activity with
+// it. A deal that opens, closes or merges changes what a shared message counts for.
+func (t *Trigger) dealsOfDeal(ctx context.Context, tx pgx.Tx, env events.Envelope) ([]ids.UUID, error) {
+	own := t.dealEvent(ctx, env)
+	sharing, err := t.lookups.OpenDealsSharingActivityTx(ctx, tx, own)
+	return append(own, sharing...), err
 }
 
 // dealEvent is the deal itself, and for a merge the survivor too.

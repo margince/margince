@@ -85,7 +85,8 @@ type Worker[T IngestJob] struct {
 // delivered the item once. A file that stays unreachable through the last
 // attempt is dropped, so the message files without it.
 func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) {
-	bound := ctx
+	// The job's health writes are one operation; each filing mints its own id.
+	bound := principal.WithCorrelationID(ctx, ids.NewV7())
 	defer func() {
 		if result == nil {
 			return

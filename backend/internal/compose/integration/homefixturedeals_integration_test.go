@@ -30,9 +30,9 @@ import (
 // standing writer has stored every deal's standing as the product's job does.
 func (h *homeFixture) homeDeals() crmcontracts.HomeDeals {
 	h.t.Helper()
-	x := newStoredEnv(h.t, h.e, homeNow)
+	x := newStoredEnv(h.t, h.e, h.now())
 	x.recompute(h.t, slices.Collect(maps.Values(h.deal)))
-	svc := compose.NewAttentionService(h.e.Pool, approvals.NewService(h.e.DB()), func() time.Time { return homeNow })
+	svc := compose.NewAttentionService(h.e.Pool, approvals.NewService(h.e.DB()), func() time.Time { return h.now() })
 	out, err := svc.HomeDeals(h.maskedReader())
 	if err != nil {
 		h.t.Fatalf("reading Home's deals: %v", err)
@@ -46,7 +46,12 @@ func (h *homeFixture) maskedReader() context.Context {
 	perms.Objects = maps.Clone(integration.AccountRepPerms.Objects)
 	perms.Objects["signal"] = principal.ObjectGrant{Read: true}
 	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
-	return h.e.As(h.e.Rep1, []ids.UUID{h.e.Team1}, perms)
+	reader := h.e.As(h.e.Rep1, []ids.UUID{h.e.Team1}, perms)
+	if actor, ok := principal.Actor(reader); ok && h.locale != "" {
+		actor.Locale = h.locale
+		reader = principal.WithActor(reader, actor)
+	}
+	return reader
 }
 
 // rowOrder is the shapes of the rows in the order the read gives them.

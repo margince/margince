@@ -269,7 +269,7 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await expectNoAaViolations(page, "brief — the command palette open");
   });
 
-  // The View panel is a popover on a desktop and a full-screen sheet at 390px.
+  // The View panel is a popover on a desktop and a bottom sheet at 390px.
   // The closed toolbar sweeps only its button, never what it opens.
   const VIEW_SIZES = [
     { name: "desktop", width: 1280, height: 800 },

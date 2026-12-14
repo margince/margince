@@ -31,7 +31,7 @@ func (h *homeFixture) droppedAutomatic(shape, subject string) {
 		from = "mailer-daemon@" + strings.SplitN(buyer.address, "@", 2)[1]
 		extra = []string{"Content-Type: text/plain; charset=utf-8"}
 	}
-	raw, _ := h.raw(from, h.mailAddress(), subject, "", "I am away until the 21st.", homeNow.Add(-20*time.Hour), extra...)
+	raw, _ := h.raw(from, h.mailAddress(), subject, "", "I am away until the 21st.", h.now().Add(-20*time.Hour), extra...)
 	parsed, err := mailmap.Parse(raw, h.mailAddress())
 	if err != nil {
 		h.t.Fatalf("parsing the automatic reply: %v", err)

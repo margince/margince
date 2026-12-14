@@ -24,6 +24,7 @@ import {
   whenText,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { useMailsOut } from "../../lib/mailsending";
 import { routeHash } from "../../lib/router";
 import { hashWithParams, NO_URL_PARAMS } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -88,6 +89,7 @@ function DealRow({
   const now = useNow(60_000);
   const words = { t, locale, zone, now };
   const amount = amountOf(row, locale);
+  const mails = useMailsOut();
   const common = {
     mark: row.state,
     title: row.name,
@@ -111,6 +113,7 @@ function DealRow({
   // by its main action. One the queue leaves out (no permitted channel) keeps
   // its own action and its link.
   const inQueue = row.counts_for_today;
+  const checking = mails.get(row.id) === "checking";
   const task = row.action?.kind === "open_task" ? row.action.task_id : null;
   const show = () => openQueue(task ? `task:${task}` : `deal:${row.id}`);
   const action = (
@@ -138,8 +141,8 @@ function DealRow({
       notes={[...colleagueNotes(row, words), ...softNotes(row, t)]}
       due={dueText(row, words)}
       urgent={isUrgent(row, now)}
-      action={action}
-      held={heldText(row, words)}
+      action={checking ? undefined : action}
+      held={checking ? t("compose.checkingSent") : heldText(row, words)}
       fresh={fresh}
       flag={row.unchanged_since_brief ? t("home.row.unchanged") : undefined}
     />

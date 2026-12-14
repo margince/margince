@@ -120,6 +120,17 @@ const messagingIssues: HomeDeals["system"]["issues"] = [
     },
   },
   {
+    id: "m3",
+    kind: "messaging",
+    title: "Orders line",
+    occurrences: 1,
+    messaging: { provider: "whatsapp", concern: "token_expiring" },
+    fix: {
+      screen: "messaging_accounts",
+      record_id: "00000000-0000-4000-8000-000000000053",
+    },
+  },
+  {
     id: "m2",
     kind: "messaging",
     title: "Sales bot",

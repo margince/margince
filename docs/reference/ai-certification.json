@@ -12236,11 +12236,11 @@
           "sites_partial": 0,
           "sites_stale": 2,
           "runs": 1113,
-          "passed": 1086,
-          "reliability": 0.9757412398921833,
+          "passed": 1087,
+          "reliability": 0.9766397124887691,
           "reliability_interval": {
-            "lower": 0.969093,
-            "upper": 0.980988
+            "lower": 0.970097,
+            "upper": 0.981778
           },
           "slowest_p95_ms": 4679,
           "bands": {
@@ -15371,11 +15371,11 @@
       "sites_partial": 0,
       "sites_stale": 24,
       "runs": 1707,
-      "passed": 1632,
-      "reliability": 0.9560632688927944,
+      "passed": 1633,
+      "reliability": 0.9566490919742238,
       "reliability_interval": {
-        "lower": 0.949255,
-        "upper": 0.961995
+        "lower": 0.949881,
+        "upper": 0.962539
       },
       "slowest_p95_ms": 8671,
       "bands": {
@@ -29250,8 +29250,8 @@
             "lower": 0.942655,
             "upper": 1
           },
-          "latency_p50_ms": 1255,
-          "latency_p95_ms": 1553,
+          "latency_p50_ms": 1183,
+          "latency_p95_ms": 2472,
           "reported": {
             "accepted": 27,
             "wrong_answer": 0,
@@ -29442,8 +29442,8 @@
             "lower": 0.942655,
             "upper": 1
           },
-          "latency_p50_ms": 2795,
-          "latency_p95_ms": 6244,
+          "latency_p50_ms": 3891,
+          "latency_p95_ms": 11464,
           "reported": {
             "accepted": 27,
             "wrong_answer": 0,
@@ -29887,17 +29887,17 @@
           "scenarios_measured": 0,
           "scenarios_total": 7,
           "runs": 39,
-          "passed": 29,
-          "reliability": 0.7435897435897436,
+          "passed": 30,
+          "reliability": 0.7692307692307693,
           "reliability_interval": {
-            "lower": 0.645415,
-            "upper": 0.822076
+            "lower": 0.672955,
+            "upper": 0.843746
           },
-          "latency_p50_ms": 1255,
-          "latency_p95_ms": 1553,
+          "latency_p50_ms": 1183,
+          "latency_p95_ms": 2472,
           "reported": {
-            "accepted": 29,
-            "wrong_answer": 10,
+            "accepted": 30,
+            "wrong_answer": 9,
             "invalid": 0,
             "abstained": 0
           },
@@ -29942,8 +29942,8 @@
             "lower": 0.927459,
             "upper": 1
           },
-          "latency_p50_ms": 2795,
-          "latency_p95_ms": 6244,
+          "latency_p50_ms": 3891,
+          "latency_p95_ms": 11464,
           "reported": {
             "accepted": 21,
             "wrong_answer": 0,

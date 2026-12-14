@@ -1040,6 +1040,7 @@
     "changePublicMeetingInvitation": "booking_pages",
     "changeUserRole": "members",
     "checkLicenseNow": "system_facts",
+    "checkMetaApp": "installation",
     "checkTelegramBotSetup": "connectors",
     "checkWhatsAppConnectionSetup": "connectors",
     "checkZaloOAConnectionSetup": "connectors",

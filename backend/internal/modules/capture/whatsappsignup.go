@@ -13,6 +13,7 @@ package capture
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"fmt"
 	"math/big"
 	"slices"
@@ -23,26 +24,32 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// WhatsAppGrant is what a finished Embedded Signup gave: the business's token
-// and the WhatsApp Business Accounts it may manage.
+// WhatsAppGrant is what a finished Embedded Signup gave: the business's token,
+// the WhatsApp Business Accounts it may manage, and when Meta ends the token.
 type WhatsAppGrant struct {
-	Token    string   `json:"token"`
-	Accounts []string `json:"accounts"`
+	Token     string     `json:"token"`
+	Accounts  []string   `json:"accounts"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 	// Coexistence says the number stays in use in the WhatsApp Business app,
 	// so it is not registered again.
 	Coexistence bool `json:"coexistence,omitempty"`
 }
 
-// WhatsAppSignupNumber is one number the grant reaches, with its account.
+// WhatsAppSignupNumber is one number the grant reaches, with its account and,
+// when the number is connected already, the connection a connect renews.
 type WhatsAppSignupNumber struct {
-	WABAID string
-	Number whatsapp.PhoneNumber
+	WABAID     string
+	Number     whatsapp.PhoneNumber
+	Connection *ids.UUID
 }
 
 // WhatsAppSignupRequest is the number the admin picked and who reads it.
 type WhatsAppSignupRequest struct {
 	WABAID, PhoneNumberID string
 	ReaderTeam            ids.UUID
+	// RenewsConnection is the connection the picker listed for the number, or
+	// zero for a number it listed as not connected.
+	RenewsConnection ids.UUID
 }
 
 // registrationPINRange makes a PIN of six digits, as Meta's two-step
@@ -67,14 +74,14 @@ func (s *ChannelStore) ExchangeWhatsAppSignup(ctx context.Context, app whatsapp.
 	if err != nil {
 		return WhatsAppGrant{}, setupFailure(err)
 	}
-	accounts, err := s.whatsappGraph.GrantedAccounts(ctx, app, token)
+	granted, err := s.whatsappGraph.GrantedAccounts(ctx, app, token)
 	if err != nil {
 		return WhatsAppGrant{}, setupFailure(err)
 	}
-	if len(accounts) == 0 {
+	if len(granted.Accounts) == 0 {
 		return WhatsAppGrant{}, &WhatsAppSetupError{Code: SetupPermissionMissing}
 	}
-	return WhatsAppGrant{Token: token, Accounts: accounts, Coexistence: coexistence}, nil
+	return WhatsAppGrant{Token: token, Accounts: granted.Accounts, ExpiresAt: granted.ExpiresAt, Coexistence: coexistence}, nil
 }
 
 // WhatsAppSignupNumbers lists the numbers of every account the grant reaches.
@@ -83,6 +90,7 @@ func (s *ChannelStore) WhatsAppSignupNumbers(ctx context.Context, app whatsapp.S
 		return nil, err
 	}
 	var out []WhatsAppSignupNumber
+	var phoneIDs []string
 	for _, account := range grant.Accounts {
 		numbers, err := s.whatsappGraph.PhoneNumbers(ctx, whatsapp.Caller{Token: grant.Token, AppSecret: app.Secret}, account)
 		if err != nil {
@@ -90,6 +98,16 @@ func (s *ChannelStore) WhatsAppSignupNumbers(ctx context.Context, app whatsapp.S
 		}
 		for _, n := range numbers {
 			out = append(out, WhatsAppSignupNumber{WABAID: account, Number: n})
+			phoneIDs = append(phoneIDs, n.ID)
+		}
+	}
+	live, err := s.liveChatAccounts(ctx, whatsapp.Provider, phoneIDs...)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		if id, ok := live[out[i].Number.ID]; ok {
+			out[i].Connection = &id
 		}
 	}
 	return out, nil
@@ -122,7 +140,18 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	}
 	connect := ConnectWhatsAppRequest{
 		WABAID: req.WABAID, PhoneNumberID: req.PhoneNumberID, DisplayPhone: numbers[at].DisplayPhoneNumber,
-		AccessToken: grant.Token, AppSecret: app.Secret, ReaderTeam: req.ReaderTeam,
+		AccessToken: grant.Token, AppSecret: app.Secret, TokenExpiresAt: grant.ExpiresAt, ReaderTeam: req.ReaderTeam,
+	}
+	live, err := s.liveChatAccounts(ctx, whatsapp.Provider, req.PhoneNumberID)
+	if err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	id, connected := live[req.PhoneNumberID]
+	if id != req.RenewsConnection {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupSelectionChanged}
+	}
+	if connected {
+		return s.renewWhatsAppSignup(ctx, app, id, connect, numbers[at], webhookURL)
 	}
 	if err := s.refuseBeforeMeta(ctx, connect); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
@@ -148,6 +177,50 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 		setup.Platform = PlatformCloudAPI
 	}
 	return conn, verifyToken, setup, nil
+}
+
+// renewWhatsAppSignup gives a connected number the signup's token in place of
+// its own, so the connection, its seat, its readers and what it filed stay.
+// Meta is asked first, so a refusal leaves the number on its old token. A
+// renewal never registers the number: it is on the Cloud API already.
+func (s *ChannelStore) renewWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, id ids.UUID, req ConnectWhatsAppRequest,
+	number whatsapp.PhoneNumber, webhookURL string,
+) (WhatsAppConnection, string, WhatsAppSetup, error) {
+	// A renewal changes the connection, so it needs Update before Meta is asked.
+	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	current, events, hook, err := s.whatsappHook(ctx, id, webhookURL)
+	if err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	if current.WABAID != req.WABAID {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberNotInAccount}
+	}
+	// A number entered by hand under its own app still gets that app's
+	// deliveries, signed with its secret; the shared secret would refuse them.
+	onSharedApp := func(stored whatsappSecrets) error {
+		if subtle.ConstantTimeCompare([]byte(stored.AppSecret), []byte(app.Secret)) != 1 {
+			return &WhatsAppSetupError{Code: SetupNumberOnOwnApp}
+		}
+		return nil
+	}
+	if err := onSharedApp(events); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	caller := whatsapp.Caller{Token: req.AccessToken, AppSecret: app.Secret}
+	if err := s.refuseAccountReceivedElsewhere(ctx, caller, app, req.WABAID, webhookURL); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	if err := s.finishWhatsAppSignup(ctx, caller, app.ID, req, *hook, ""); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	// Replace credentials may have moved the number to its own app since.
+	conn, err := s.rotateWhatsAppCredentials(ctx, id, req.AccessToken, app.Secret, req.TokenExpiresAt, onSharedApp)
+	if err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	return conn, events.VerifyToken, WhatsAppSetup{Number: number, SubscribedNow: true, Platform: numberPlatform(number), Renewed: true}, nil
 }
 
 // refuseAccountReceivedElsewhere refuses a signup for an account whose events

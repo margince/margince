@@ -135,14 +135,40 @@ describe("a refused head action", () => {
 });
 
 describe("a folded header's verbs are live", () => {
-  function stubNarrowViewport() {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: /max-width:\s*1100px/.test(query),
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
+  // A window `width` wide: every `max-width` query at or above it matches.
+  function stubViewport(width: number) {
+    vi.stubGlobal("matchMedia", (query: string) => {
+      const bound = /max-width:\s*(\d+)px/.exec(query)?.[1];
+      return {
+        matches: bound !== undefined && width <= Number(bound),
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      };
+    });
   }
+  const stubNarrowViewport = () => stubViewport(390);
+
+  it("keeps the primary verb in the row on a tablet, the rest behind ⋯", async () => {
+    stubViewport(800);
+    render(
+      <ListTable
+        title="Deals"
+        rows={[]}
+        columns={columns}
+        rowKey={(row) => row.id}
+        unit="rows"
+        action={<button type="button">New deal</button>}
+        more={<button type="button">Legal reviews</button>}
+      />,
+    );
+    const menu = await screen.findByRole("button", {
+      name: englishCopy["list.headActions"],
+    });
+    expect(menu).toBeVisible();
+    expect(screen.getByRole("button", { name: "New deal" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Legal reviews" })).toBeNull();
+  });
 
   it("mounts the action without the menu being opened", async () => {
     stubNarrowViewport();
@@ -414,7 +440,7 @@ describe("pagination", () => {
 });
 
 describe("count line", () => {
-  it("reads as a range and names the sorted column", () => {
+  it("counts the set and names the sorted column; the range is the pager's", () => {
     render(
       <ListTable
         rows={testRows(60)}
@@ -424,7 +450,7 @@ describe("count line", () => {
         sort={{ value: "name", onChange: () => {} }}
       />,
     );
-    expect(screen.getByText("1-25 of 60, sorted by Name")).toBeTruthy();
+    expect(screen.getByText("60 rows · sorted by Name")).toBeTruthy();
   });
 });
 
@@ -713,7 +739,7 @@ describe("the count line", () => {
   it("holds its line for a narrowed list with no rows, and only then", () => {
     const { container, rerender } = render(table("", 3));
     const line = () => container.querySelector(".lt-count");
-    expect(line()).toHaveTextContent("1-3 of 3");
+    expect(line()).toHaveTextContent("3 rows");
 
     rerender(<LocaleProvider initial="en">{table("zzqx", 0)}</LocaleProvider>);
     expect(line()).toBeEmptyDOMElement();

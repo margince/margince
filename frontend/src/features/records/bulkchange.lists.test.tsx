@@ -61,6 +61,11 @@ function render(
   );
 }
 
+/** Opens the bar's More menu, which holds every verb past the owner's. */
+async function openMore(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: en["bulk.moreVerbs"] }));
+}
+
 /** Serves one list page at `listPath`, the roster, and an empty preview. */
 function stubList(listPath: string, rows: readonly unknown[]) {
   const previews: unknown[] = [];
@@ -137,7 +142,10 @@ describe.each(cases)("the $screen list's bulk bar", (entry) => {
     expect(
       screen.getByRole("combobox", { name: en["bulk.owner"] }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: en["bulk.archive"] }));
+    await openMore(user);
+    await user.click(
+      await screen.findByRole("button", { name: en["bulk.archive"] }),
+    );
 
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -168,6 +176,7 @@ describe.each(cases)("the $screen list's bulk bar", (entry) => {
         name: en["bulk.selectRow"].replace("{name}", entry.name),
       }),
     );
+    await openMore(user);
     const sentences = new Set<string | null>();
     for (const verb of [
       en["bulk.assign"],
@@ -176,7 +185,7 @@ describe.each(cases)("the $screen list's bulk bar", (entry) => {
       en["bulk.removeTag"],
       en["bulk.archive"],
     ]) {
-      const button = screen.getByRole("button", { name: verb });
+      const button = await screen.findByRole("button", { name: verb });
       expect(button).toBeDisabled();
       expect(button).toHaveAccessibleDescription(en["record.roleReadsOnly"]);
       sentences.add(button.getAttribute("aria-describedby"));
@@ -184,32 +193,28 @@ describe.each(cases)("the $screen list's bulk bar", (entry) => {
     expect(sentences.size).toBe(1);
   });
 
-  // A read seat is clamped before any role is asked, so every bulk write is
-  // refused with the seat's own sentence, the owner picker included.
-  it("refuses a read seat every bulk write with the seat's sentence", async () => {
+  // A read seat is clamped before any role is asked. The list offers it no
+  // row to tick, so no bulk write can start, and the head says why once.
+  it("gives a read seat no row to tick and no bulk verb, and names the seat", async () => {
     stubList(entry.listPath, [entry.row]);
-    const user = userEvent.setup();
     render(entry.ui, WRITER, "read");
 
-    await user.click(
-      await screen.findByRole("checkbox", {
+    expect(await screen.findByText(en["settings.seatRefused"])).toBeVisible();
+    expect((await screen.findAllByText(entry.name)).length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("checkbox", {
         name: en["bulk.selectRow"].replace("{name}", entry.name),
       }),
-    );
+    ).toBeNull();
     for (const verb of [
       en["bulk.assign"],
-      en["bulk.createTask"],
+      en["bulk.moreVerbs"],
       en["bulk.archive"],
     ]) {
-      expect(
-        screen.getByRole("button", { name: verb }),
-      ).toHaveAccessibleDescription(en["settings.seatRefused"]);
+      expect(screen.queryByRole("button", { name: verb })).toBeNull();
     }
-    const owner = screen.getByRole("combobox", { name: en["bulk.owner"] });
-    expect(owner.getAttribute("aria-describedby")).toContain(
-      screen
-        .getByRole("button", { name: en["bulk.assign"] })
-        .getAttribute("aria-describedby"),
-    );
+    expect(
+      screen.queryByRole("combobox", { name: en["bulk.owner"] }),
+    ).toBeNull();
   });
 });

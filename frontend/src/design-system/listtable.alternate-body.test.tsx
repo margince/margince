@@ -58,9 +58,7 @@ describe("ListTable alternate body paging ownership", () => {
       </LocaleProvider>,
     );
 
-    expect(document.querySelector(".lt-count")).toHaveTextContent(
-      /^1-1 of 1 loaded$/,
-    );
+    expect(document.querySelector(".lt-count")).toHaveTextContent(/^1 loaded$/);
     expect(screen.getByRole("navigation", { name: "Pages" })).toBeTruthy();
   });
 

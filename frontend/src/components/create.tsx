@@ -376,7 +376,8 @@ export function NewRecordButton({
       pending={pending}
       reason={reason}
       reasonId={reasonId}
-      variant={link ? "link" : undefined}
+      // A list's own create is its head's one filled verb.
+      variant={link ? "link" : opensOnCreateKey ? "primary" : undefined}
       aria-keyshortcuts={keyShortcut}
       title={
         keyShortcut === undefined
