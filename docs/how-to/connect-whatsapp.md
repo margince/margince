@@ -75,8 +75,9 @@ list, check, change the visibility of or disconnect a number.
 
 **Check setup** in the account menu (`POST /v1/channel-connections/whatsapp/{id}/setup`) runs the same checks for a
 connected number with its sealed token, and subscribes the app when the subscription is missing. It works for a number
-connected by hand before this check existed. It never changes the connection: a failed check leaves a working number
-receiving, and the admin runs it again after fixing the cause. The result is not stored; each check reads Meta again.
+connected by hand before this check existed. Only Meta's verdict on the token changes the connection: a refused token
+moves it to `reauth_required`, and an accepted one moves it back, even when a later step fails. A failed check leaves a working
+number receiving, and the admin runs it again after fixing the cause. The result is not stored; each check reads Meta again.
 
 The check also names the number's platform from its `platform_type` and `is_on_biz_app`. A `CLOUD_API` number
 with `is_on_biz_app` set is `coexistence`, any other `CLOUD_API` number is `cloud_api`, and every other number is
