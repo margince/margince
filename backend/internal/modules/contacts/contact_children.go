@@ -155,7 +155,8 @@ func parseContactContacts(emails []ContactEmailInput, phones []ContactPhoneInput
 // lowercase the dedupe index compares, phones to E.164. It refuses two primary
 // rows of a kind before any write, where uq_contact_{email,phone}_primary would
 // raise a bare conflict. An address in held is one the contact already holds:
-// restating it writes nothing new, so it passes as stored.
+// restating it writes nothing new, so it passes as stored. A refused row is
+// named by its index in the list as sent, so a form can mark that one row.
 func parseContactHandles(emails []ContactEmailInput, phones []ContactPhoneInput, held map[string]bool) error {
 	for i, e := range emails {
 		if stored := correspondence.Fold(e.Email); held[stored] {
@@ -163,11 +164,11 @@ func parseContactHandles(emails []ContactEmailInput, phones []ContactPhoneInput,
 			continue
 		}
 		parsed, err := values.ParseEmail(e.Email)
-		if err != nil {
-			return err
+		if err == nil {
+			err = refuseMachineAddress(parsed.String())
 		}
-		if err := refuseMachineAddress(parsed.String()); err != nil {
-			return err
+		if err != nil {
+			return refusedRow(err, emailRowField(i))
 		}
 		emails[i].Email = parsed.String()
 	}
@@ -177,7 +178,7 @@ func parseContactHandles(emails []ContactEmailInput, phones []ContactPhoneInput,
 	for i, p := range phones {
 		parsed, err := values.ParsePhone(p.Phone)
 		if err != nil {
-			return err
+			return refusedRow(err, phoneRowField(i))
 		}
 		phones[i].Phone = parsed.String()
 	}
@@ -194,13 +195,29 @@ func refuseRepeatedAddress(emails []ContactEmailInput) error {
 	for i, e := range emails {
 		if at, repeated := first[e.Email]; repeated {
 			return &values.ParseError{
-				Field: fmt.Sprintf("emails[%d].email", i), Code: "duplicate",
+				Field: emailRowField(i), Code: "duplicate",
 				Message: fmt.Sprintf("the same address is at emails[%d] and emails[%d]; send it once", at, i),
 			}
 		}
 		first[e.Email] = i
 	}
 	return nil
+}
+
+func emailRowField(row int) string { return fmt.Sprintf("emails[%d].email", row) }
+
+func phoneRowField(row int) string { return fmt.Sprintf("phones[%d].phone", row) }
+
+// refusedRow names a value refusal by the request row that carried it. Any
+// other error is not about the row's value and passes as it came.
+func refusedRow(err error, field string) error {
+	refused, ok := errors.AsType[*values.ParseError](err)
+	if !ok {
+		return err
+	}
+	named := *refused
+	named.Field = field
+	return &named
 }
 
 //nolint:unparam // the same shape as its siblings; see writeContactSocial.

@@ -189,8 +189,8 @@ function boxOf(
   const inBox = stated(sent[box]);
   if (index !== undefined) return index === "0" && inBox ? box : `${box}s`;
   if (!rowsHold(rows, `${box}s`, box)) return inBox ? box : `${box}s`;
-  // The refusal names no place, so neither the box nor a row can claim it.
-  // It therefore names no field on the form and stands at the foot.
+  // An erased address or a list past its cap is refused for the whole list.
+  // Neither the box nor a row can claim it, so it stands at the foot.
   return inBox ? footFieldOf(box) : `${box}s`;
 }
 

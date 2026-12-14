@@ -24,11 +24,13 @@ import (
 
 const sendingSystemAddress = "signing-noreply@machine.test"
 
-func requireMachineAddressFault(t *testing.T, err error) {
+// requireMachineAddressFault holds the refusal and the field it names: the row
+// of a form's list, or the whole list where a door carries no rows.
+func requireMachineAddressFault(t *testing.T, err error, field string) {
 	t.Helper()
 	var fault *values.ParseError
-	if !errors.As(err, &fault) || fault.Field != "emails" || fault.Code != MachineAddressCode {
-		t.Fatalf("err = %v, want an emails fault %q", err, MachineAddressCode)
+	if !errors.As(err, &fault) || fault.Field != field || fault.Code != MachineAddressCode {
+		t.Fatalf("err = %v, want a %s fault %q", err, field, MachineAddressCode)
 	}
 }
 
@@ -88,7 +90,7 @@ func TestACreateWithASendingSystemsAddressIsRefusedAndWritesNothing(t *testing.T
 		FullName: "Signing-Noreply", Source: "manual",
 		Emails: []ContactEmailInput{{Email: sendingSystemAddress, EmailType: emailTypeWork, IsPrimary: true}},
 	})
-	requireMachineAddressFault(t, err)
+	requireMachineAddressFault(t, err, "emails[0].email")
 	if after := writeShapeRows(ctx, t, e); after != before {
 		t.Errorf("contact, audit_log, event_outbox rows went from %v to %v on a refused create", before, after)
 	}
@@ -108,7 +110,7 @@ func TestAnUpdateCannotReplaceAnAddressWithASendingSystemsAddress(t *testing.T) 
 	_, err = e.store.UpdateContact(ctx, ids.From[ids.ContactKind](ids.UUID(made.Id)), UpdateContactInput{
 		Emails: []ContactEmailInput{{Email: "receipts@machine.test", EmailType: emailTypeWork, IsPrimary: true}},
 	})
-	requireMachineAddressFault(t, err)
+	requireMachineAddressFault(t, err, "emails[0].email")
 	if held := liveAddressesOf(ctx, t, e, ids.UUID(made.Id)); !slices.Equal(held, []string{"anna@machine.test"}) {
 		t.Errorf("addresses after the refused update = %v, want the old one kept", held)
 	}
@@ -124,7 +126,7 @@ func TestEnsureContactByEmailRefusesASendingSystemsAddressEvenWhenAContactHoldsI
 	legacyMachineContact(ctx, t, e, sendingSystemAddress)
 
 	_, err := e.store.EnsureContactByEmail(ctx, "Signing", sendingSystemAddress, "public_booking", storekit.RefuseErased)
-	requireMachineAddressFault(t, err)
+	requireMachineAddressFault(t, err, "emails")
 	if _, err := e.store.EnsureContactByEmail(ctx, "Notifications", "notifications@machine.test", "public_booking", storekit.RefuseErased); err == nil {
 		t.Error("a booking from notifications@ minted a contact")
 	}
@@ -300,7 +302,7 @@ func TestManualCreateRefusesHubSpotBCC(t *testing.T) {
 		FullName: "HubSpot Logger", Source: "manual",
 		Emails: []ContactEmailInput{{Email: "4711@bcc.eu1.hubspot.com", EmailType: emailTypeWork, IsPrimary: true}},
 	})
-	requireMachineAddressFault(t, err)
+	requireMachineAddressFault(t, err, "emails[0].email")
 	if after := writeShapeRows(ctx, t, e); after != before {
 		t.Errorf("a refused create wrote rows: %v -> %v", before, after)
 	}

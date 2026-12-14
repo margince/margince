@@ -185,10 +185,10 @@ describe("New contact refusals", () => {
     expect(paths).toEqual(["/contacts/quick-capture"]);
   });
 
-  it("says the full create's refused address beside the Email box", async () => {
+  it("says the full create's refused first row beside the Email box", async () => {
     const paths = stubApi(() =>
       refusal(
-        "emails",
+        "emails[0].email",
         "email_names_no_one",
         "this address belongs to a sending system, not a human; add the contact's own address",
       ),
@@ -230,10 +230,10 @@ describe("New contact refusals", () => {
     );
   });
 
-  it("says a number refused without its place at the foot when the box and a row both hold one", async () => {
+  it("marks the refused number's row, not the Phone box or the foot, when both hold one", async () => {
     stubApi(() =>
       refusal(
-        "phone",
+        "phones[1].phone",
         "phone_needs_country_code",
         "the number needs its country prefix (+49…, 0049…)",
       ),
@@ -247,15 +247,42 @@ describe("New contact refusals", () => {
 
     const sentence = englishCopy["common.phone.needsCountryCode"];
     expect(await screen.findByText(sentence)).toBeVisible();
-    expect(blockOf(sentence)).toBeNull();
-    expect(box("tel")).not.toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByLabelText("Phone *")).not.toHaveAttribute(
+    expect(blockOf(sentence)).toHaveClass("field-repeatable");
+    expect(screen.getByLabelText("Phone *")).toHaveAttribute(
       "aria-invalid",
       "true",
     );
+    expect(box("tel")).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.getAllByText(sentence)).toHaveLength(1);
   });
 
-  it("says an address refused without its place at the foot when the box and a row both hold one", async () => {
+  it("marks the refused address's row, not the Email box or the foot, when both hold one", async () => {
+    stubApi(() =>
+      refusal(
+        "emails[1].email",
+        "email_names_no_one",
+        "this address belongs to a sending system, not a human; add the contact's own address",
+      ),
+    );
+    const user = await open();
+    await user.type(box("email"), "dana@brandt.example");
+    await moreDetails(user);
+    await user.click(screen.getByRole("button", { name: "Add email" }));
+    await user.type(screen.getByLabelText("Email *"), "noreply@brandt.example");
+    await submit(user);
+
+    const sentence = englishCopy["create.emailNamesNoOne"];
+    expect(await screen.findByText(sentence)).toBeVisible();
+    expect(blockOf(sentence)).toHaveClass("field-repeatable");
+    expect(screen.getByLabelText("Email *")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(box("email")).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.getAllByText(sentence)).toHaveLength(1);
+  });
+
+  it("says an erased address at the foot when the box and a row both hold one, since the refusal names no row", async () => {
     stubApi(() =>
       refusal(
         "emails",
@@ -280,10 +307,10 @@ describe("New contact refusals", () => {
     );
   });
 
-  it("says a number refused without its place under More phones when only a row holds one", async () => {
+  it("says a first row's number under More phones when the Phone box is empty", async () => {
     stubApi(() =>
       refusal(
-        "phone",
+        "phones[0].phone",
         "phone_needs_country_code",
         "the number needs its country prefix (+49…, 0049…)",
       ),

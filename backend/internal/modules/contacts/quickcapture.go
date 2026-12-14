@@ -36,9 +36,12 @@ import (
 // question into two answers for no gain a reader could name.
 const quickCaptureSource = "manual"
 
-// quickCaptureEmailField is this request's one address, where a contact create
-// carries a list.
-const quickCaptureEmailField = "email"
+// quickCaptureEmailField and quickCapturePhoneField are this request's one
+// address and one number, where a contact create carries lists.
+const (
+	quickCaptureEmailField = "email"
+	quickCapturePhoneField = "phone"
+)
 
 // profileURLField is where a stated profile address lives on a contact. The
 // wire's `social` map is open, and `linkedin` is the key the rail reads and
@@ -121,7 +124,7 @@ func (s *Store) quickCaptureInTx(
 	contactInput.EmployerResult = &attached
 	contact, err := s.CreateContactTx(ctx, tx, contactInput, CustomColumns{})
 	if err != nil {
-		return out, nameProfileURLField(err)
+		return out, nameQuickCaptureField(err)
 	}
 	out.Contact = contact
 	if !attached.CompanyID.IsZero() {
@@ -131,14 +134,24 @@ func (s *Store) quickCaptureInTx(
 	return out, nil
 }
 
-// nameProfileURLField reports a refused LinkedIn value under the field this
-// request carries, so a client can bind the refusal to its profile_url input.
-// A lead-held refusal names this request's email or profile_url the same way.
-func nameProfileURLField(err error) error {
-	if parseErr, ok := errors.AsType[*values.ParseError](err); ok && parseErr.Field == linkedinURLField {
-		renamed := *parseErr
-		renamed.Field = profileURLRequestField
-		return &renamed
+// quickCaptureRequestFields maps the create's field names onto this request's,
+// which carries one address and one number where a create carries lists.
+var quickCaptureRequestFields = map[string]string{
+	linkedinURLField: profileURLRequestField,
+	emailRowField(0): quickCaptureEmailField,
+	phoneRowField(0): quickCapturePhoneField,
+}
+
+// nameQuickCaptureField reports a refused value under the field this request
+// carries, so a client can bind the refusal to its own input. A lead-held
+// refusal names this request's email or profile_url the same way.
+func nameQuickCaptureField(err error) error {
+	if parseErr, ok := errors.AsType[*values.ParseError](err); ok {
+		if field, own := quickCaptureRequestFields[parseErr.Field]; own {
+			renamed := *parseErr
+			renamed.Field = field
+			return &renamed
+		}
 	}
 	if held, ok := errors.AsType[*LeadHoldsIdentityError](err); ok {
 		renamed := *held

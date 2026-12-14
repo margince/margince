@@ -4,6 +4,7 @@ import {
   type FieldLabel,
   ProblemError,
   problemCodeOf,
+  problemFieldErrorsOf,
   problemStatus,
   refusalSentences,
 } from "../lib/problem";
@@ -44,7 +45,8 @@ export function wireKeys(field: CreateField): string[] {
 
 // A 422 names the wire field. A form field whose key differs (an amount typed
 // in major units, sent as amount_minor) declares it as wireField. An offered
-// box sends its pick under `pickedKey`.
+// box sends its pick under `pickedKey`. A refused row of a row list is named by
+// its place in the list, and stands beside that list.
 export function fieldRefusals(
   error: unknown,
   fields: readonly CreateField[],
@@ -53,19 +55,7 @@ export function fieldRefusals(
   // The values the refused submit carried, for a limit that reads them.
   sent: Readonly<Record<string, string>> = {},
 ): FieldRefusals {
-  const labels: Record<string, FieldLabel> = {};
-  const fieldKeys = new Map<string, string>();
-  for (const field of fields) {
-    for (const wire of wireKeys(field)) {
-      if (fieldKeys.has(wire)) continue;
-      const label = fieldLabel(field, t);
-      const { limit } = field;
-      labels[wire] = limit
-        ? { label, limit: (bound) => limit(bound, sent) }
-        : label;
-      fieldKeys.set(wire, field.key);
-    }
-  }
+  const { labels, fieldKeys } = wireLabels(error, fields, t, sent);
   const placed = placedConflict(error, t, conflict);
   const refused = refusalSentences(
     error,
@@ -83,6 +73,49 @@ export function fieldRefusals(
     rest: refused.rest,
     conflictAt: placed?.field,
   };
+}
+
+// Each wire name the refusal may use, with its field's label and key.
+function wireLabels(
+  error: unknown,
+  fields: readonly CreateField[],
+  t: (key: MessageKey) => string,
+  sent: Readonly<Record<string, string>>,
+) {
+  const labels: Record<string, FieldLabel> = {};
+  const fieldKeys = new Map<string, string>();
+  for (const field of fields) {
+    for (const wire of wireKeys(field)) {
+      if (fieldKeys.has(wire)) continue;
+      const label = fieldLabel(field, t);
+      const { limit } = field;
+      labels[wire] = limit
+        ? { label, limit: (bound) => limit(bound, sent) }
+        : label;
+      fieldKeys.set(wire, field.key);
+    }
+  }
+  for (const { field: wire } of problemFieldErrorsOf(error)) {
+    const list = rowListOf(wire, fields);
+    if (list === undefined || fieldKeys.has(wire)) continue;
+    labels[wire] = fieldLabel(list, t);
+    fieldKeys.set(wire, list.key);
+  }
+  return { labels, fieldKeys };
+}
+
+// The row list a refusal names by one of its rows, as `phones[1].phone`.
+function rowListOf(
+  wire: string,
+  fields: readonly CreateField[],
+): CreateField | undefined {
+  const row = /^([^[\]]+)\[\d+\]\.([^.[\]]+)$/.exec(wire);
+  if (!row) return undefined;
+  const [, list, key] = row;
+  return fields.find(
+    (field) =>
+      field.key === list && field.rowFields?.some((sub) => sub.key === key),
+  );
 }
 
 // The conflict this refusal answers, its sentence read. Asked of
