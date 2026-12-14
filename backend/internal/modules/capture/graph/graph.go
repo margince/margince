@@ -387,7 +387,7 @@ func captureOne(
 		return false, nil //nolint:nilerr // a single unparseable message is a skip, not a fatal pull error (mirrors the Gmail connector)
 	}
 	if _, drop := msg.SkipReason(); drop {
-		return false, mailmap.RecordIfBounce(ctx, raw, bounces)
+		return false, mailmap.RecordIfBounce(ctx, raw, bounces, mailmap.BounceAuthority{})
 	}
 	msg = msg.AttestSentByOwner(sentByOwner)
 	rec := msg.ToRecord(connectorName, raw)

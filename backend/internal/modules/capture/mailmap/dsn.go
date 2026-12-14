@@ -19,6 +19,7 @@ import (
 	"errors"
 	"io"
 	"net/textproto"
+	"slices"
 	"strings"
 
 	"github.com/emersion/go-message/mail"
@@ -31,12 +32,37 @@ import (
 // hostile message cannot buy an unbounded read.
 const dsnPartCap = 64 * 1024
 
+// BounceAuthority is what a transport lets the reader believe about who wrote a
+// delivery report. The zero value believes nothing.
+type BounceAuthority struct {
+	// Server is the authserv-id whose topmost Authentication-Results the
+	// transport guarantees its own receiving server wrote. Empty for a transport
+	// that cannot, because a sender can put any header on a message that no
+	// server stamped.
+	Server string
+	// ReportingDomains are the From domains the mailbox provider's own mail
+	// system sends delivery reports from.
+	ReportingDomains []string
+}
+
+// authorProven reports whether the receiving server authenticated the report's
+// From as the provider's own mail system. A domain shared with the failed
+// address proves nothing, since a colleague there passes the same check.
+func (a BounceAuthority) authorProven(header mail.Header) bool {
+	verdict := TopSenderAuthentication(header)
+	author := strings.ToLower(verdict.DMARCPassDomain)
+	if a.Server == "" || verdict.Server != a.Server || author == "" {
+		return false
+	}
+	return slices.Contains(a.ReportingDomains, author)
+}
+
 // ParseBounce reads raw as a delivery-status notification and reports what
 // bounced. ok is false for anything that is not a parseable DSN naming an
 // original message — including the "delivery has been delayed, no action
 // required" notices that are a courtesy, not an outcome. The caller decides
 // what to do with a report; this only reads one.
-func ParseBounce(raw []byte) (connector.BounceReport, bool) {
+func ParseBounce(raw []byte, authority BounceAuthority) (connector.BounceReport, bool) {
 	reader, err := mail.CreateReader(bytes.NewReader(raw))
 	if !usablePart(err) {
 		return connector.BounceReport{}, false
@@ -77,11 +103,13 @@ func ParseBounce(raw []byte) (connector.BounceReport, bool) {
 	// Every field crossed the wire in a message an attacker shaped, and a
 	// byte sequence that is not UTF-8 would fail the database write — which
 	// the pull retries forever, one poison report wedging the whole mailbox.
+	recipient := strings.ToValidUTF8(status.recipient, "\uFFFD")
 	return connector.BounceReport{
-		MessageID: strings.ToValidUTF8(originalID, "\uFFFD"),
-		Recipient: strings.ToValidUTF8(status.recipient, "\uFFFD"),
-		Kind:      kind,
-		Reason:    strings.ToValidUTF8(status.reason, "\uFFFD"),
+		MessageID:    strings.ToValidUTF8(originalID, "\uFFFD"),
+		Recipient:    recipient,
+		Kind:         kind,
+		Reason:       strings.ToValidUTF8(status.reason, "\uFFFD"),
+		AuthorProven: authority.authorProven(reader.Header),
 	}, true
 }
 
@@ -205,11 +233,11 @@ func originalMessageID(body io.Reader) string {
 // dropped. A sink error propagates, because losing a bounce silently is the
 // exact invisibility this path exists to end; the pull retries the message
 // later.
-func RecordIfBounce(ctx context.Context, raw []byte, sink connector.BounceSink) error {
+func RecordIfBounce(ctx context.Context, raw []byte, sink connector.BounceSink, authority BounceAuthority) error {
 	if sink == nil {
 		return nil
 	}
-	report, ok := ParseBounce(raw)
+	report, ok := ParseBounce(raw, authority)
 	if !ok {
 		return recordIfAutoReply(ctx, raw, sink)
 	}
@@ -239,10 +267,11 @@ func recordIfAutoReply(ctx context.Context, raw []byte, sink connector.BounceSin
 // localparts reads a convention as a rule and misses every reporter that does
 // not follow it, which is a bounce the workspace never learns about.
 //
-// It is not a proof of origin either, and does not need to be: the From is
-// attacker-writable whatever it says, and what makes a forged report inert is
-// the recipient and mailbox-owner match the store applies afterwards. The shape
-// is what decides whether this is a report at all.
+// It is not a proof of origin either. The From is attacker-writable whatever it
+// says. The store bounds a forged report afterwards with the recipient and
+// mailbox-owner match. Only a report whose author BounceAuthority proves may stop
+// an address that another recipient shares. The shape decides whether this is a
+// report at all.
 func isDeliveryReport(header mail.Header) bool {
 	contentType, params, err := header.ContentType()
 	if err != nil {

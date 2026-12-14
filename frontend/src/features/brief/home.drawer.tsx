@@ -291,8 +291,9 @@ function HomeQueue({
     return () => cancelAnimationFrame(frame);
   }, []);
   // The arrows act only while the drawer is the top dialog. A key pressed in a
-  // dialog opened above it (a task, a decision) belongs to that dialog.
-  useEffect(() => {
+  // dialog opened above it (a task, a decision) belongs to that dialog. The
+  // listener is swapped before paint, so a key acts on the queue as drawn.
+  useLayoutEffect(() => {
     const move = (event: KeyboardEvent) => {
       const step = arrowStep(event, root.current);
       if (step === 0) return;

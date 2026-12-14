@@ -239,7 +239,7 @@ func (c *Connector) capture(ctx context.Context, raw []byte, sink connector.Sink
 		return nil
 	}
 	if _, drop := parsed.SkipReason(); drop {
-		if err := mailmap.RecordIfBounce(ctx, raw, c.bounces); err != nil {
+		if err := mailmap.RecordIfBounce(ctx, raw, c.bounces, mailmap.BounceAuthority{}); err != nil {
 			return err
 		}
 		st.stats.Skipped++

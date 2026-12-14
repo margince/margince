@@ -219,7 +219,7 @@ func senderIsMachine(rec connector.NormalizedRecord, fields ActivityFields) bool
 }
 
 // gmailAuthServer is the authserv-id Gmail names in its Authentication-Results.
-const gmailAuthServer = "mx.google.com"
+const gmailAuthServer = connector.GmailAuthServer
 
 // insertCounterpartyParticipant stamps the other end of a message. On mail the
 // owner's provider attested as sent, the owner typed that address. So the
