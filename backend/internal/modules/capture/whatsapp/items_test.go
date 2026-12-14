@@ -120,6 +120,29 @@ func TestSplitItemNamesThePhoneOfABSUIDOnlyMessageFromItsContact(t *testing.T) {
 	}
 }
 
+// A repeated metadata or contacts key leaves the typed read holding fields the
+// stored bytes lack. An item must be accepted only as its stored body reads.
+func TestSplitItemsReadsAnItemAsItsStoredBodyDoes(t *testing.T) {
+	const head = `{"object":"whatsapp_business_account","entry":[{"id":"W","changes":[{"field":"messages","value":{`
+	const tail = `"messages":[{"from":"222","id":"wamid.A","timestamp":"1764000300","type":"text","text":{"body":"hi"}}]}}]}]}`
+	t.Run("a repeated metadata key", func(t *testing.T) {
+		out, err := SplitItems([]byte(head + `"metadata":{"phone_number_id":"P"},"metadata":{"display_phone_number":"1"},` + tail))
+		if err != nil || len(out.Items) != 0 || len(out.Errors) != 1 {
+			t.Fatalf("items = %d, errors = %d, err = %v, want the item refused", len(out.Items), len(out.Errors), err)
+		}
+	})
+	t.Run("a repeated contacts key", func(t *testing.T) {
+		out, err := SplitItems([]byte(head + `"metadata":{"phone_number_id":"P"},` +
+			`"contacts":[{"wa_id":"111","user_id":"A"}],"contacts":[{"wa_id":"222"}],` + tail))
+		if err != nil || len(out.Items) != 1 {
+			t.Fatalf("SplitItems = %+v, %v", out, err)
+		}
+		if got, want := out.Items[0].Identities, []Identity{{UserID: "222"}}; !reflect.DeepEqual(got, want) {
+			t.Errorf("identities = %v, want %v", got, want)
+		}
+	})
+}
+
 // A batch of n messages from n contacts must cost a fixed amount of work per
 // message. Reading the whole contacts array again for every message would cost n
 // times n, which the allocation count shows long before the time does.

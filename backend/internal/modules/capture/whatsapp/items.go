@@ -112,10 +112,12 @@ func (s *Split) splitChange(path, wabaID string, raw json.RawMessage) {
 		s.itemError(path + ".value")
 		return
 	}
-	cut := itemCutter{
-		wabaID: wabaID, field: change.Field, metadata: rawValue.Metadata, contacts: rawValue.Contacts,
-		scope: messageScope{wabaID: wabaID, meta: value.Metadata, contacts: newContactIndex(value.Contacts)},
+	scope, err := scopeOf(wabaID, rawValue.Metadata, rawValue.Contacts)
+	if err != nil {
+		s.itemError(path + ".value")
+		return
 	}
+	cut := itemCutter{wabaID: wabaID, field: change.Field, metadata: rawValue.Metadata, contacts: rawValue.Contacts, scope: scope}
 	if change.Field == fieldEchoes {
 		for k, item := range value.MessageEchoes {
 			s.add(cut.message(fmt.Sprintf("%s.value.message_echoes[%d]", path, k), Outbound, item))
@@ -128,6 +130,26 @@ func (s *Split) splitChange(path, wabaID string, raw json.RawMessage) {
 	for k, item := range value.Statuses {
 		s.add(cut.status(fmt.Sprintf("%s.value.statuses[%d]", path, k), item))
 	}
+}
+
+// scopeOf reads the metadata and contacts that seal stores. A repeated key
+// makes the typed read differ from the stored bytes, so each item is decoded
+// under what its stored body says.
+func scopeOf(wabaID string, metadata json.RawMessage, contacts []json.RawMessage) (messageScope, error) {
+	scope := messageScope{wabaID: wabaID}
+	if len(metadata) > 0 {
+		if err := json.Unmarshal(metadata, &scope.meta); err != nil {
+			return messageScope{}, err
+		}
+	}
+	entries := make([]wireContact, len(contacts))
+	for i, raw := range contacts {
+		if err := json.Unmarshal(raw, &entries[i]); err != nil {
+			return messageScope{}, err
+		}
+	}
+	scope.contacts = newContactIndex(entries)
+	return scope, nil
 }
 
 func (s *Split) itemError(path string) {
