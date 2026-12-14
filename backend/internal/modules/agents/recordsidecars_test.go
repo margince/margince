@@ -150,7 +150,7 @@ func TestReadRecordSaysNobodyJudgedAProjectWithNoHealthReading(t *testing.T) {
 		Ref: datasource.EntityRef{Type: datasource.EntityProject, ID: project}, Fields: json.RawMessage(`{}`),
 	}}
 	unjudged := func(context.Context, ids.ProjectID) (*crmcontracts.ProjectHealthAssessment, error) {
-		return nil, nil
+		return nil, nil //nolint:nilnil // CurrentHealth's answer for a project nobody judged
 	}
 	got, err := readRecordWith(t, page, WithProjectHealth(unjudged), "project", project)
 	if err != nil {
@@ -168,7 +168,7 @@ func TestReadRecordReadsNoHealthForARecordThatIsNoProject(t *testing.T) {
 	}}
 	health := func(context.Context, ids.ProjectID) (*crmcontracts.ProjectHealthAssessment, error) {
 		t.Fatal("read a project's health for a company")
-		return nil, nil
+		return nil, apperrors.ErrNotFound
 	}
 	got, err := readRecordWith(t, page, WithProjectHealth(health), "company", company)
 	if err != nil {

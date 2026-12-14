@@ -105,8 +105,8 @@ func withSidecars(ctx context.Context, read RecordSidecarsFor, rec recordWithOwn
 	return out, nil
 }
 
-// withProjectHealth adds a project's current health reading to its read.
-func withProjectHealth(ctx context.Context, read ProjectHealthFor, out readRecordResult) (readRecordResult, error) {
+// addProjectHealth adds a project's current health reading to its read.
+func addProjectHealth(ctx context.Context, read ProjectHealthFor, out readRecordResult) (readRecordResult, error) {
 	if read == nil || out.RecordType != string(datasource.EntityProject) {
 		return out, nil
 	}

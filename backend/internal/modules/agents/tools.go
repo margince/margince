@@ -204,7 +204,7 @@ func (t readRecord) Handle(ctx context.Context, in json.RawMessage) (json.RawMes
 	if err != nil {
 		return nil, err
 	}
-	if out, err = withProjectHealth(ctx, t.health, out); err != nil {
+	if out, err = addProjectHealth(ctx, t.health, out); err != nil {
 		return nil, err
 	}
 	return json.Marshal(out)
