@@ -71,6 +71,8 @@ func TestReadinessNeedsTheVerifiedOutsideSenderAsBuyer(t *testing.T) {
 	ccBuyer := readinessSender{role: "cc", address: "ccd@birch.test", contact: true}
 	unverified := readinessSender{role: "from", address: "x@birch.test"}
 	machine := readinessSender{role: "from", address: "noreply@birch.test", contact: true}
+	forwarded := "FYI\n\n---------- Forwarded message ---------\nFrom: Dana <dana@other.test>\n\nHi, what is the notice period?\n"
+	quotedHistory := "Thanks.\n\nOn Mon, 7 Sep 2026, Linh wrote:\n> Hi, what is the notice period?\n"
 	for name, c := range map[string]struct {
 		senders []readinessSender
 		pick    int
@@ -86,10 +88,8 @@ func TestReadinessNeedsTheVerifiedOutsideSenderAsBuyer(t *testing.T) {
 		"an unverified sender is refused":          {[]readinessSender{unverified}, 0, false, false, body, refused},
 		"a sending-system address is refused":      {[]readinessSender{machine}, 0, false, false, body, refused},
 		"a message stamped machine is refused":     {[]readinessSender{buyerFrom}, 0, false, true, body, "sending system"},
-		"a question inside a forward is refused": {[]readinessSender{buyerFrom}, 0, false, false,
-			"FYI\n\n---------- Forwarded message ---------\nFrom: Dana <dana@other.test>\n\nHi, what is the notice period?\n", "did not write"},
-		"a question in quoted history is refused": {[]readinessSender{buyerFrom}, 0, false, false,
-			"Thanks.\n\nOn Mon, 7 Sep 2026, Linh wrote:\n> Hi, what is the notice period?\n", "did not write"},
+		"a question inside a forward is refused":   {[]readinessSender{buyerFrom}, 0, false, false, forwarded, "did not write"},
+		"a question in quoted history is refused":  {[]readinessSender{buyerFrom}, 0, false, false, quotedHistory, "did not write"},
 	} {
 		thread, id, refs := readinessThread("inbound", c.body, c.senders...)
 		thread.Messages[0].Machine = c.machine

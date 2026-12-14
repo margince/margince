@@ -332,7 +332,7 @@ func TestEverySofterKindAloneIsWaitingWithNoDateAndTwoSeparateOnesSuggest(t *tes
 			if got.State != StateWaiting || got.DueAt != nil {
 				t.Fatalf("%s alone = %s due %v, want Waiting with no date", kind, got.State, got.DueAt)
 			}
-			two := append(one, readinessFrom(ids.NewV7(), kind, standingNow.Add(-2*time.Hour)))
+			two := append(slices.Clone(one), readinessFrom(ids.NewV7(), kind, standingNow.Add(-2*time.Hour)))
 			if got := standingOfFacts(standingFacts(), standingExtras{readiness: two}); got.State != StateSuggested {
 				t.Fatalf("two separate %s = %s, want Suggested", kind, got.State)
 			}

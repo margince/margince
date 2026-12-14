@@ -48,6 +48,7 @@ func signalRecord(key, subjectType, subjectID string) extension.Record {
 	}}
 }
 
+//testdb:serial empties the process-wide signal type registry
 func TestASignalLandsOnTheMembersAuthorityWithItsAuditRowAndEvent(t *testing.T) {
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
@@ -70,6 +71,7 @@ func TestASignalLandsOnTheMembersAuthorityWithItsAuditRowAndEvent(t *testing.T) 
 	}
 }
 
+//testdb:serial empties the process-wide signal type registry
 func TestARepeatedSignalIsAlreadyRaisedAndLandsNoSecondRow(t *testing.T) {
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
@@ -84,6 +86,7 @@ func TestARepeatedSignalIsAlreadyRaisedAndLandsNoSecondRow(t *testing.T) {
 	}
 }
 
+//testdb:serial empties the process-wide signal type registry
 func TestADemotedMemberLandsNoSignalFromTheNextCallOn(t *testing.T) {
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
@@ -98,6 +101,7 @@ func TestADemotedMemberLandsNoSignalFromTheNextCallOn(t *testing.T) {
 	}
 }
 
+//testdb:serial empties the process-wide signal type registry
 func TestASignalAboutARecordTheMemberCannotSeeOrTheUnitDoesNotLandIsRefused(t *testing.T) {
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
@@ -126,6 +130,7 @@ func TestASignalAboutARecordTheMemberCannotSeeOrTheUnitDoesNotLandIsRefused(t *t
 	}
 }
 
+//testdb:serial empties the process-wide signal type registry
 func TestAnAttendedCallCannotLandASignal(t *testing.T) {
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
