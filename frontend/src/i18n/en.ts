@@ -14028,6 +14028,17 @@ export const en = {
     "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
+  "connectors.whatsapp.signupConnectedNumber": "Connected",
+  "connectors.whatsapp.signupRenews":
+    "This number is connected already. Connecting it renews its access to Meta. Its readers and its messages stay as they are.",
+  "connectors.whatsapp.reconnect": "Connect with Meta again",
+  "connectors.whatsapp.accessEnding": "Meta access ends soon",
+  "connectors.whatsapp.accessEnded": "Meta access ended",
+  "connectors.whatsapp.accessEndingReason":
+    "Meta ends this number’s access on {date}. Connect with Meta again before then and pick this number, so it keeps working.",
+  "connectors.whatsapp.accessEndedReason":
+    "Meta ended this number’s access on {date}. Replies and setup checks fail until you connect with Meta again and pick this number.",
+  "connectors.whatsapp.accessUntil": "Meta access until {date}",
   "connectors.whatsapp.signupStateExpired":
     "The signup ran out after ten minutes, or Margince could not verify Meta’s return. Nothing was connected. Start Connect with Meta again. If Meta asks you to create a business account or verify a number, have that ready first.",
   "connectors.whatsapp.signupOtherBrowser":
@@ -14283,9 +14294,13 @@ export const en = {
     "Messaging accounts waiting for an admin’s approval",
   "health.code.messaging_polling_stopped":
     "Telegram bots that stopped checking for messages",
+  "health.code.messaging_token_expiring":
+    "WhatsApp numbers whose Meta access ends soon",
   "health.recovery.messaging":
     "Open Messaging accounts under Settings → Integrations. The account’s row names the cause and its fix.",
   "health.openMessagingAccounts": "Open Messaging accounts",
+  "health.effect.messagingExpiring":
+    "These numbers still work. Once Meta ends their access, replies fail until an admin connects with Meta again.",
   "health.effect.messaging":
     "Customer messages on these accounts may be missing from the CRM until an admin fixes the account.",
   "health.messagingNext":

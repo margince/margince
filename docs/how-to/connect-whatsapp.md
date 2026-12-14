@@ -149,7 +149,7 @@ level otherwise. When Meta refuses the code exchange, the line adds the setup co
 | `no_account` | The token manages no WhatsApp Business Account. **Continue** on Meta's screen that says the app was linked before reuses an earlier grant that holds none; the message tells the admin to choose **Edit Settings** there and pick the WhatsApp account. |
 | `failed` | This installation could not finish, for example with no credential store; the log line holds the cause. |
 
-`whatsappsignup.Outcomes()` lists them, and `backend/gates/frontendvocabularymirrors_test.go` holds the browser's list to it. An outcome a browser does not know shows the `failed` message.
+`whatsappsignup.Outcomes()` lists them, and `backend/gates/frontendvocabularymirrors_test.go` holds the browser's list to it. An outcome a browser does not know shows the `failed` message. Meta ends a signup token after 60 days; [renew-whatsapp-meta-access.md](renew-whatsapp-meta-access.md) covers the warning and the renewal.
 
 Every webhook is signed with the shared app's secret, so the webhook edge checks each item against the number and
 account it was connected under.
@@ -281,7 +281,7 @@ changed at Meta, then send a test message. Follow [qualification](qualify-busine
 It first runs the checks of a verified connect: the token reads the number's account, the app secret belongs to
 the token's app, and the app is subscribed to the account. A missing subscription is made. A refusal keeps the
 number on the credentials it had, though Meta keeps a subscription it accepted before the refusal.
-It keeps the verification token and seat. Update a changed signing secret in Meta too. Retry retained failed
+It keeps the verification token and seat, and clears the number's token expiry. Update a changed signing secret in Meta too. Retry retained failed
 events after fixing the cause. Margince imports no chat history that Meta shares at Coexistence onboarding: the `history` and `smb_app_state_sync` fields are acknowledged and dropped.
 
 ## Disconnect

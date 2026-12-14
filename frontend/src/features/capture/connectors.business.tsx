@@ -50,6 +50,9 @@ import {
   credentialRefusal,
   deliveriesRefused,
   mediaFailureReason,
+  metaAccess,
+  metaAccessReason,
+  metaAccessTimes,
   refusalReason,
   retainsFailedWork,
   tokenRenewalTimes,
@@ -84,6 +87,8 @@ import {
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { MessagingRowMenu } from "./connectors.rowmenu";
+import { WhatsAppReconnectButton } from "./connectors.whatsappreconnect";
+import { useWhatsAppSignupReady } from "./connectors.whatsappsignup";
 
 /** One provider's customer channel as a card: its accounts as rows, or the row
  *  that sets the first one up. `children` are rows after them, for the company app
@@ -130,6 +135,9 @@ function BusinessAccountsBody({
   const canConnect = useCanWrite("channel_connection", "create");
   const canChange = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
+  // Connect with Meta again renews a number through the signup a connect runs.
+  const reconnects =
+    useWhatsAppSignupReady() && provider === "whatsapp" && canConnect;
   const now = useNow(60_000);
   const queryKey = businessAccountsKey(provider);
   const query = useBusinessAccounts(provider, { refetchInterval: 15000 });
@@ -214,8 +222,13 @@ function BusinessAccountsBody({
                   account={account}
                   fixPrimary={
                     account ===
-                    accounts.find((a) => manages(a) && needsCredentials(a))
+                    accounts.find(
+                      (a) =>
+                        manages(a) &&
+                        (needsCredentials(a) || metaAccess(a, now) === "ended"),
+                    )
                   }
+                  reconnect={canManage && reconnects}
                   mark={mark}
                   now={now}
                   capture={canManage ? capture : undefined}
@@ -344,6 +357,7 @@ function BusinessAccountRow({
   retryOutcome,
   onCredentials,
   fixPrimary,
+  reconnect,
 }: Readonly<{
   account: BusinessAccount;
   mark: ReactNode;
@@ -370,6 +384,8 @@ function BusinessAccountRow({
   onCredentials?: () => void;
   /** The panel's first broken row draws its fix as the primary. */
   fixPrimary: boolean;
+  /** This reader may run Connect with Meta again for the number. */
+  reconnect: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -377,23 +393,21 @@ function BusinessAccountRow({
   const plural = usePlural();
   const date = (instant: string) => formatDateTime(instant, locale, zone);
   const count = (value: number) => formatNumber(value, locale);
-  const health = {
-    now,
-    refusal: refusalReason(account, refusalCopy, plural, count, date),
-    renewal: credentialRefusal(account, t, reauthCopy),
-    after: colleagueBatchReasons(account, plural, count),
-    times: tokenRenewalTimes(
-      account,
-      t,
-      date,
-      (instant) => formatRelativeTime(instant, locale, new Date(now)),
-      now,
-    ),
-  };
+  const health = rowHealth(account, now, refusalCopy, reauthCopy, {
+    t,
+    plural,
+    date,
+    count,
+    relative: (instant) => formatRelativeTime(instant, locale, new Date(now)),
+  });
+  const access = health.metaAccess;
   const mediaFailure = mediaFailureReason(account, plural, count, date);
   const status = businessAccountState(account, health);
   const writing = useConnectionWriting(account.id);
-  const credentialsFirst = onCredentials && needsCredentials(account);
+  // Once Meta's access ends, only a new Connect with Meta renews it.
+  const renewWithMeta = reconnect && access !== "lasting";
+  const credentialsFirst =
+    !renewWithMeta && onCredentials && needsCredentials(account);
   const capturing = account.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: account.name });
   const { row: captureRow, focus: captureFocus } = useCaptureFocus(
@@ -403,7 +417,9 @@ function BusinessAccountRow({
   const [checking, setChecking] = useState(false);
   const handling = useHandlingLine(account.id, onPlan !== undefined);
   let action: ReactNode;
-  if (credentialsFirst) {
+  if (renewWithMeta) {
+    action = <WhatsAppReconnectButton primary={fixPrimary} />;
+  } else if (credentialsFirst) {
     action = (
       <Button
         aria-haspopup="dialog"
@@ -487,6 +503,37 @@ function BusinessAccountRow({
       </ProviderRow>
     </div>
   );
+}
+
+/** What the row's state and reason are read with, beyond the account. A
+ *  number's end of Meta access names its own fix, so it leads the renewal. */
+function rowHealth(
+  account: BusinessAccount,
+  now: number,
+  refusalCopy: (typeof businessRefusalCopy)[BusinessProvider],
+  reauthCopy: MessageKey | undefined,
+  words: Readonly<{
+    t: ReturnType<typeof useT>;
+    plural: ReturnType<typeof usePlural>;
+    date: (instant: string) => string;
+    count: (value: number) => string;
+    relative: (instant: string) => string;
+  }>,
+) {
+  const { t, plural, date, count } = words;
+  return {
+    now,
+    metaAccess: metaAccess(account, now),
+    refusal: refusalReason(account, refusalCopy, plural, count, date),
+    renewal:
+      metaAccessReason(account, t, date, now) ??
+      credentialRefusal(account, t, reauthCopy),
+    after: colleagueBatchReasons(account, plural, count),
+    times: [
+      ...tokenRenewalTimes(account, t, date, words.relative, now),
+      ...metaAccessTimes(account, t, date, now),
+    ],
+  };
 }
 
 /** The row's reason, with its times on a line of their own under it. */

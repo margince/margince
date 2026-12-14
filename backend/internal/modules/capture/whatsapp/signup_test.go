@@ -4,11 +4,15 @@
 package whatsapp_test
 
 import (
+	"context"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 )
 
 func TestTheSignupDialogCarriesTheConfigurationAndTheSignedState(t *testing.T) {
@@ -28,6 +32,37 @@ func TestTheSignupDialogCarriesTheConfigurationAndTheSignedState(t *testing.T) {
 		}
 		if got := strings.Contains(q.Get("extras"), "whatsapp_business_app_onboarding"); got != coexistence {
 			t.Errorf("coexistence %v: extras %s", coexistence, q.Get("extras"))
+		}
+	}
+}
+
+// debug_token's two ends both stop the number, so the grant keeps the earlier
+// one. Meta's 0 is never, and a token with neither end keeps no expiry.
+func TestAGrantKeepsTheEarlierOfTheTokensTwoEnds(t *testing.T) {
+	app := whatsapp.SignupApp{ID: "meta-app", Secret: "meta-secret"}
+	tokenEnd := time.Date(2027, 2, 12, 9, 0, 0, 0, time.UTC)
+	dataEnd := tokenEnd.Add(-24 * time.Hour)
+	for _, tc := range []struct {
+		name           string
+		token, dataAcc time.Time
+		want           *time.Time
+	}{
+		{"both ends", tokenEnd, dataEnd, &dataEnd},
+		{"the token's end only", tokenEnd, time.Time{}, &tokenEnd},
+		{"never", time.Time{}, time.Time{}, nil},
+	} {
+		graph, client := whatsapptest.New(t)
+		graph.Apps[app.ID] = app.Secret
+		graph.Tokens["biz"] = whatsapptest.Token{App: app.ID, Accounts: []string{"w2", "w1"}, Secret: app.Secret, ExpiresAt: tc.token, DataAccessExpiresAt: tc.dataAcc}
+		grant, err := client.GrantedAccounts(context.Background(), app, "biz")
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if !slices.Equal(grant.Accounts, []string{"w1", "w2"}) {
+			t.Errorf("%s: accounts %v, want w1 and w2", tc.name, grant.Accounts)
+		}
+		if (grant.ExpiresAt == nil) != (tc.want == nil) || (tc.want != nil && !grant.ExpiresAt.Equal(*tc.want)) {
+			t.Errorf("%s: expires %v, want %v", tc.name, grant.ExpiresAt, tc.want)
 		}
 	}
 }

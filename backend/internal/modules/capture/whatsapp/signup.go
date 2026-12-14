@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
+	"time"
 )
 
 // DialogBase is the origin of Meta's login dialog. The dialog is a page the
@@ -68,29 +69,40 @@ func (c *Client) ExchangeCode(ctx context.Context, app SignupApp, code, redirect
 	return out.AccessToken, nil
 }
 
+// TokenGrant is what debug_token says of a business's token: the WhatsApp
+// Business Accounts it may manage, and when Meta stops honouring it.
+type TokenGrant struct {
+	Accounts []string
+	// ExpiresAt is nil for a token that never expires.
+	ExpiresAt *time.Time
+}
+
 // GrantedAccounts reads which WhatsApp Business Accounts the token may manage.
 // It refuses a token issued for another app, or one Meta no longer holds valid.
-func (c *Client) GrantedAccounts(ctx context.Context, app SignupApp, token string) ([]string, error) {
+func (c *Client) GrantedAccounts(ctx context.Context, app SignupApp, token string) (TokenGrant, error) {
 	query := url.Values{"input_token": {token}}
 	raw, err := c.get(ctx, c.graphURL("debug_token")+"?"+query.Encode(), app.ID+"|"+app.Secret)
 	if err != nil {
-		return nil, err
+		return TokenGrant{}, err
 	}
 	var out struct {
 		Data struct {
 			AppID   string `json:"app_id"`
 			IsValid bool   `json:"is_valid"`
-			Scopes  []struct {
+			// Unix seconds; 0 means never.
+			ExpiresAt           int64 `json:"expires_at"`
+			DataAccessExpiresAt int64 `json:"data_access_expires_at"`
+			Scopes              []struct {
 				Scope   string   `json:"scope"`
 				Targets []string `json:"target_ids"`
 			} `json:"granular_scopes"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, fmt.Errorf("whatsapp: the token's grant is unreadable: %w", ErrUnreachable)
+		return TokenGrant{}, fmt.Errorf("whatsapp: the token's grant is unreadable: %w", ErrUnreachable)
 	}
 	if !out.Data.IsValid || out.Data.AppID != app.ID {
-		return nil, fmt.Errorf("whatsapp: the token is not a valid grant of this app: %w", ErrAuth)
+		return TokenGrant{}, fmt.Errorf("whatsapp: the token is not a valid grant of this app: %w", ErrAuth)
 	}
 	var accounts []string
 	for _, granted := range out.Data.Scopes {
@@ -99,7 +111,25 @@ func (c *Client) GrantedAccounts(ctx context.Context, app SignupApp, token strin
 		}
 	}
 	slices.Sort(accounts)
-	return slices.Compact(accounts), nil
+	return TokenGrant{
+		Accounts: slices.Compact(accounts), ExpiresAt: earliestExpiry(out.Data.ExpiresAt, out.Data.DataAccessExpiresAt),
+	}, nil
+}
+
+// earliestExpiry is the first of Meta's expiry times that is set. Once the
+// token's data access ends, Meta refuses the number's calls as it does once
+// the token itself ends.
+func earliestExpiry(unixSeconds ...int64) *time.Time {
+	var first *time.Time
+	for _, at := range unixSeconds {
+		if at <= 0 {
+			continue
+		}
+		if t := time.Unix(at, 0).UTC(); first == nil || t.Before(*first) {
+			first = &t
+		}
+	}
+	return first
 }
 
 // RegisterNumber registers the number for the Cloud API and sets pin as its

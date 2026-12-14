@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/httperr"
@@ -36,6 +37,9 @@ type Token struct {
 	// Secret is the secret of the token's app, which an appsecret_proof must
 	// be made with.
 	Secret string
+	// ExpiresAt and DataAccessExpiresAt are what debug_token answers; zero
+	// answers 0, Meta's word for never.
+	ExpiresAt, DataAccessExpiresAt time.Time
 }
 
 // Graph is a fake Graph API. Fields may be changed between calls; the fake
@@ -310,17 +314,29 @@ func (g *Graph) debugToken(w http.ResponseWriter, r *http.Request) {
 		Targets []string `json:"target_ids"`
 	}
 	type data struct {
-		AppID   string  `json:"app_id"`
-		IsValid bool    `json:"is_valid"`
-		Scopes  []scope `json:"granular_scopes"`
+		AppID               string  `json:"app_id"`
+		IsValid             bool    `json:"is_valid"`
+		ExpiresAt           int64   `json:"expires_at"`
+		DataAccessExpiresAt int64   `json:"data_access_expires_at"`
+		Scopes              []scope `json:"granular_scopes"`
 	}
-	answer := data{AppID: token.App, IsValid: ok && !token.Expired}
+	answer := data{
+		AppID: token.App, IsValid: ok && !token.Expired,
+		ExpiresAt: unixOrZero(token.ExpiresAt), DataAccessExpiresAt: unixOrZero(token.DataAccessExpiresAt),
+	}
 	if !token.NoManagement {
 		answer.Scopes = append(answer.Scopes, scope{Scope: "whatsapp_business_management", Targets: token.Accounts})
 	}
 	writeJSON(w, struct {
 		Data data `json:"data"`
 	}{answer})
+}
+
+func unixOrZero(at time.Time) int64 {
+	if at.IsZero() {
+		return 0
+	}
+	return at.Unix()
 }
 
 // register sets the PIN of a number in an account the token may manage and

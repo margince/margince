@@ -1,0 +1,265 @@
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+import { composeStories } from "@storybook/react-vite";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
+import { meFixture } from "../../testing/mefixture";
+import { BusinessAccountsPanel } from "./connectors.business";
+import { metaAccess } from "./connectors.businesshealth";
+import * as stories from "./connectors.whatsappreconnect.stories";
+
+const { EndingAndEnded } = composeStories(stories);
+
+const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
+const DAY = 24 * 60 * 60 * 1000;
+const dialog = "https://meta.example/dialog/oauth?state=signed";
+
+// Instants around the test's own clock, so the row reads the same on any day.
+function at(days: number) {
+  return new Date(Date.now() + days * DAY).toISOString();
+}
+function signupNumber(warnsInDays: number, endsInDays: number) {
+  return {
+    id: "c1",
+    displayPhoneNumber: "+49 30 1",
+    status: "connected",
+    readerTeamId: team.id,
+    mailVisibility: "held",
+    lastReceivedAt: at(-1),
+    tokenWarnsAt: at(warnsInDays),
+    tokenExpiresAt: at(endsInDays),
+  };
+}
+
+function mount(
+  options: { accounts?: unknown[]; landing?: string; configId?: string } = {},
+) {
+  globalThis.location.hash = options.landing
+    ? `#/settings/integrations/telegram?whatsapp_signup=${options.landing}`
+    : "#/settings/integrations/telegram";
+  const writes: { path: string; body: unknown }[] = [];
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      const json = (body: unknown, status = 200) =>
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { "Content-Type": "application/json" },
+        });
+      if (path.endsWith("/me"))
+        return json(
+          meFixture({
+            allow: {
+              channel_connection: ["read", "create", "update", "delete"],
+            },
+          }),
+        );
+      if (path.endsWith("/teams")) return json({ data: [team], page: {} });
+      if (path.endsWith("/oauth-apps/meta"))
+        return json({
+          provider: "meta",
+          configured: true,
+          client_id: "meta-app",
+          source: "stored",
+          redirect_uris: [],
+          config_id: options.configId ?? "cfg",
+        });
+      if (path.endsWith("/signup/numbers"))
+        return json({
+          data: [
+            {
+              wabaId: "w1",
+              number: { id: "p1", displayPhoneNumber: "+49 30 1" },
+              connectionId: "c1",
+            },
+          ],
+        });
+      if (path.endsWith("/channel-connections/whatsapp"))
+        return json({ data: options.accounts ?? [] });
+      if (request.method === "GET") return json({ data: [] });
+      const body = await request.json();
+      writes.push({ path, body });
+      if (path.endsWith("/signup")) return json({ authorize_url: dialog });
+      return json({
+        connection: { id: "c1" },
+        verifyToken: "v",
+        setup: {
+          subscribedNow: true,
+          number: { id: "p1", displayPhoneNumber: "+49 30 1" },
+          platform: "cloud_api",
+        },
+      });
+    }),
+  );
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <BusinessAccountsPanel provider="whatsapp" />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  return writes;
+}
+
+async function row() {
+  const name = await screen.findByRole("heading", { name: "+49 30 1" });
+  const found = name.closest(".provider-row");
+  if (!(found instanceof HTMLElement)) throw new Error("no row");
+  return found;
+}
+
+// A sentence's words before its {date}, as the row prints them.
+function wordsBefore(key: keyof typeof en) {
+  return en[key].split("{date}")[0] ?? "";
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("a WhatsApp number's Meta access", () => {
+  it("reads lasting, ending and ended from the server's two instants", () => {
+    const now = Date.now();
+    expect(metaAccess({}, now)).toBe("lasting");
+    expect(metaAccess(signupNumber(1, 15), now)).toBe("lasting");
+    expect(metaAccess(signupNumber(-1, 13), now)).toBe("ending");
+    expect(metaAccess(signupNumber(-15, -1), now)).toBe("ended");
+  });
+
+  it("shows until when Meta accepts the token, and asks nothing yet", async () => {
+    mount({ accounts: [signupNumber(1, 15)] });
+    const found = await row();
+    await waitFor(() =>
+      expect(found).toHaveTextContent(
+        wordsBefore("connectors.whatsapp.accessUntil"),
+      ),
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: en["connectors.whatsapp.reconnect"],
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("warns two weeks ahead and offers Connect with Meta again", async () => {
+    const assign = vi
+      .spyOn(globalThis.location, "assign")
+      .mockImplementation(() => undefined);
+    const writes = mount({ accounts: [signupNumber(-1, 13)] });
+    const found = await row();
+    expect(found).toHaveTextContent(en["connectors.whatsapp.accessEnding"]);
+    expect(found).toHaveTextContent(
+      wordsBefore("connectors.whatsapp.accessEndingReason"),
+    );
+    const user = userEvent.setup({ delay: null });
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["connectors.whatsapp.reconnect"],
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.signupContinue"],
+      }),
+    );
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(dialog));
+    expect(writes).toEqual([
+      {
+        path: "/v1/channel-connections/whatsapp/signup",
+        body: { coexistence: false },
+      },
+    ]);
+  });
+
+  it("reads as ended once Meta's end has passed, with the same one fix", async () => {
+    mount({
+      accounts: [{ ...signupNumber(-15, -1), status: "reauth_required" }],
+    });
+    const found = await row();
+    expect(found).toHaveTextContent(en["connectors.whatsapp.accessEnded"]);
+    expect(found).toHaveTextContent(
+      wordsBefore("connectors.whatsapp.accessEndedReason"),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: en["connectors.whatsapp.reconnect"],
+      }),
+    ).toBeVisible();
+    // Meta's refusal names Connect with Meta again, not Replace credentials.
+    expect(
+      screen.queryByRole("button", {
+        name: en["connectors.business.replaceCredentials"],
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("never warns for a number whose token was pasted by hand", async () => {
+    const { tokenWarnsAt, tokenExpiresAt, ...pasted } = signupNumber(-1, 13);
+    mount({ accounts: [pasted] });
+    const found = await row();
+    expect(found).not.toHaveTextContent(en["connectors.whatsapp.accessEnding"]);
+    expect(found).not.toHaveTextContent(
+      wordsBefore("connectors.whatsapp.accessUntil"),
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: en["connectors.whatsapp.reconnect"],
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renews a connected number picked after Meta's login without asking for its readers", async () => {
+    const writes = mount({
+      landing: "ready",
+      accounts: [signupNumber(-1, 13)],
+    });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+    expect(
+      screen.getByText(en["connectors.whatsapp.signupRenews"]),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("combobox", {
+        name: en["sharedMailboxes.readerTeam"],
+      }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.signupConnect"],
+      }),
+    );
+    await waitFor(() =>
+      expect(writes).toEqual([
+        {
+          path: "/v1/channel-connections/whatsapp/signup/connect",
+          body: { wabaId: "w1", phoneNumberId: "p1" },
+        },
+      ]),
+    );
+  });
+
+  it("draws the story's three numbers: lasting, ending and ended", async () => {
+    render(<EndingAndEnded />);
+    expect(
+      await screen.findByText(en["connectors.whatsapp.accessEnding"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(en["connectors.whatsapp.accessEnded"]),
+    ).toBeVisible();
+    expect(
+      screen.getAllByRole("button", {
+        name: en["connectors.whatsapp.reconnect"],
+      }),
+    ).toHaveLength(2);
+  });
+});

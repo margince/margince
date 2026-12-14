@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessmedia.tsx frontend/src/features/capture/connectors.channelrows.tsx frontend/src/features/settings/whatsappsignupapp.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.firstmessage.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.address.ts backend/internal/modules/capture/setupmarks.go frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/compose/whatsappsignup/outcome.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go frontend/src/features/capture/connectors.botentity.tsx frontend/src/features/mail/scheduledsends.row.tsx backend/internal/modules/activities/channelheld.go frontend/src/features/capture/connectors.conversationhandling.tsx backend/internal/compose/inquiries/chatrouting.go backend/internal/modules/activities/businessreply.go backend/internal/shared/ports/connector/captureonly.go frontend/src/features/mail/compose.reply.tsx frontend/src/features/capture/connectors.zalodomain.tsx backend/internal/modules/capture/zalodomain.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessmedia.tsx frontend/src/features/capture/connectors.channelrows.tsx frontend/src/features/settings/whatsappsignupapp.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.firstmessage.tsx frontend/src/features/capture/connectors.addchannel.whatsapp.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.address.ts backend/internal/modules/capture/setupmarks.go frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/compose/whatsappsignup/outcome.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go frontend/src/features/capture/connectors.botentity.tsx frontend/src/features/mail/scheduledsends.row.tsx backend/internal/modules/activities/channelheld.go frontend/src/features/capture/connectors.conversationhandling.tsx backend/internal/compose/inquiries/chatrouting.go backend/internal/modules/activities/businessreply.go backend/internal/shared/ports/connector/captureonly.go frontend/src/features/mail/compose.reply.tsx frontend/src/features/capture/connectors.zalodomain.tsx backend/internal/modules/capture/zalodomain.go frontend/src/components/oauth-app-steps.tsx frontend/src/components/meta-app-check.tsx frontend/src/features/capture/connectors.whatsappreconnect.tsx backend/internal/modules/capture/whatsapptokenexpiry.go -->
 # Connecting WhatsApp and Zalo
 
 WhatsApp Business and Zalo OA accounts capture customer conversations in **History**. Staff answer from Margince or in the provider's app. An administrator connects each company account and chooses its reader team. Several accounts can be connected, with separate threads for each account.
@@ -40,10 +40,27 @@ Also called: add customer channel, set up a customer chat, connect a messaging a
 <!-- opens: settings/integrations -->
 The **Meta app for WhatsApp** is the one Meta app that **Connect with Meta** logs a business in with. It is a row on the **WhatsApp Business** card, under the numbers, and it is optional. A number you enter by hand with **Enter details** uses its own access token and app secret. So it captures without this app, and **Not set up** on the row is no problem.
 
-Set it up when businesses should connect a number by logging in to Meta, with no ID, token or webhook to copy. Whoever runs Margince registers the app in Meta and enters its app ID, app secret and **Configuration ID**. **Set up Meta app** lists each step. Once all three are saved, **Connect with Meta** shows in **Add customer channel**.
+Set it up when businesses should connect a number by logging in to Meta, with no ID, token or webhook to copy. Whoever runs Margince registers the app in Meta and enters its **App ID**, **App secret** and **Configuration ID**, the words the Meta App Dashboard uses. **Set up Meta app** opens a panel that lists each step in the order Meta asks for it:
+
+1. **Before you start**: Meta must approve the app's business as a Tech Provider and in App Review. Until Meta approves, only users with a role on the app can test **Connect with Meta**.
+2. **Create the app**: the app type **Business** and the use case **Connect with customers through WhatsApp**.
+3. **Turn on the login settings**: **Client OAuth login**, **Web OAuth login** and **Use Strict Mode for redirect URIs**. Add the address marked **Connect with Meta return** to **Valid OAuth Redirect URIs**.
+4. **Create the configuration from a template**: the template **WhatsApp Embedded Signup Configuration With 60 Expiration Token**. A **General** configuration does not work, and its type cannot be changed later. The token it gives a business lasts 60 days.
+5. **Subscribe the webhook fields**: `messages`, and `smb_message_echoes` for numbers that stay in the WhatsApp Business app.
+6. **Paste App ID, App secret and Configuration ID**, then choose **Save Meta app**.
+7. **Check the app with Meta**: runs once the app is saved. The panel stays open to show it.
+
+The check asks Meta and shows one line for each answer:
+
+- **App ID and App secret belong together**, with the app's name as Meta shows it. If the line says the App secret does not belong to this App ID, copy both values from one app and save again.
+- **Webhook field: messages**. When it is missing, no customer message reaches Margince.
+- **Webhook field: smb_message_echoes**. When it is missing, the line is a warning: only numbers in the WhatsApp Business app need it, for replies typed in the app.
+- **Configuration ID and return address**: Meta does not let these be read, so they are checked when the first business connects.
+
+If Meta does not answer, the app is still saved and the lines say **Not run**: check again in a minute. To check a saved app later, choose **Check Meta app** in the row's **…** menu. Once all three values are saved, **Connect with Meta** shows in **Add customer channel**.
 
 Removing the app does not disconnect a number. Numbers already connected keep their own copy of the secret and keep receiving; only new connections through Meta stop.
-Also called: Meta app, WhatsApp login app, what is the Meta app row.
+Also called: Meta app, WhatsApp login app, what is the Meta app row, Check Meta app.
 
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
@@ -89,6 +106,18 @@ Never choose **A number for the Cloud API** for a number still in use in WhatsAp
 
 While a Business app number is connected, every new chat on it is filed in Margince, private chats too. Connect a number used only for work. Meta may offer to share older chats when you scan its code. Margince does not import them, so **History** starts with the first message after you connect.
 Also called: which WhatsApp number to use, Coexistence or Cloud API, keep WhatsApp Business app.
+
+### What if Meta ends a number's access?
+<!-- opens: settings/integrations -->
+Meta ends the access of a number connected with **Connect with Meta** after 60 days. The number's row shows **Meta access until** and that day. Two weeks before the day, the row shows **Meta access ends soon** and gets the button **Connect with Meta again**. **System health** and **Home** list the number as well.
+
+To keep the number working, choose **Connect with Meta again** before the day. Choose the same kind of number as the first time and log in to Meta. Pick the same business and number there. Back in Margince, the number is marked **Connected** in the list. Choose **Connect number**: Margince renews the number you have, and no second row appears. Its reader team, its messages and its settings stay, so you pick no team.
+
+If the day passes, the row shows **Meta access ended**. New messages still arrive, but replies, files in messages and **Check setup** fail until you connect with Meta again.
+
+A number entered by hand with **Enter details** has no such day and never shows this. After **Replace credentials**, the row shows no day either, because a token you paste does not run out.
+
+Also called: 60-day token, WhatsApp access expires, reconnect WhatsApp, renew Meta access.
 
 ### How do I connect WhatsApp Business by hand?
 <!-- opens: settings/integrations -->

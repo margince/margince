@@ -37,6 +37,13 @@ import {
 type SignupKind = "standard" | "coexistence";
 type Team = components["schemas"]["Team"];
 
+/** Whether Connect with Meta can run: the Meta app names its Embedded Signup
+ *  configuration. */
+export function useWhatsAppSignupReady(): boolean {
+  const metaApp = useOAuthApp("meta");
+  return Boolean(metaApp.data?.configured && metaApp.data.config_id);
+}
+
 /** Connect with Meta, shown for WhatsApp once the Meta app names its
  *  Embedded Signup configuration. */
 export function WhatsAppSignupButton({
@@ -48,9 +55,8 @@ export function WhatsAppSignupButton({
   onLeave?: () => void;
 }>) {
   const t = useT();
-  const metaApp = useOAuthApp("meta");
+  const ready = useWhatsAppSignupReady();
   const [open, setOpen] = useState(false);
-  const ready = metaApp.data?.configured && metaApp.data.config_id;
   if (provider !== "whatsapp" || !ready) return null;
   return (
     <>
@@ -178,7 +184,7 @@ export function SignupNumberPicker({
   const [readerTeamId, setReaderTeamId] = useState("");
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const connect = useMutation({
-    mutationFn: (choice: { picked: string; readerTeamId: string }) => {
+    mutationFn: (choice: { picked: string; readerTeamId?: string }) => {
       const [wabaId = "", phoneNumberId = ""] = choice.picked.split("/");
       return completeWhatsAppSignup({
         wabaId,
@@ -196,13 +202,24 @@ export function SignupNumberPicker({
       if (seated) setReaderTeamId(seated);
     },
   });
-  const choices = (numbers.data ?? []).map(({ wabaId, number }) => ({
-    value: `${wabaId}/${number.id}`,
-    label: number.displayPhoneNumber,
-    description: [number.verifiedName, number.status]
-      .filter(Boolean)
-      .join(" · "),
-  }));
+  const choices = (numbers.data ?? []).map(
+    ({ wabaId, number, connectionId }) => ({
+      value: `${wabaId}/${number.id}`,
+      label: number.displayPhoneNumber,
+      description: [
+        number.verifiedName,
+        number.status,
+        connectionId ? t("connectors.whatsapp.signupConnectedNumber") : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    }),
+  );
+  // A number connected already is renewed in place and keeps its readers.
+  const renewing = (numbers.data ?? []).some(
+    ({ wabaId, number, connectionId }) =>
+      connectionId && `${wabaId}/${number.id}` === picked,
+  );
   // An expired login leaves nothing to pick: the form gives way to the restart.
   if ([numbers.error, connect.error].some(isSignupExpired)) {
     return <SignupExpired onRestart={onCancel} />;
@@ -233,15 +250,19 @@ export function SignupNumberPicker({
       {faults.of("picked") && (
         <ErrorLine inline>{faults.of("picked")}</ErrorLine>
       )}
-      <TeamPicker
-        teams={teams}
-        value={readerTeamId}
-        error={faults.of("readerTeamId")}
-        onChange={(id) => {
-          setReaderTeamId(id);
-          faults.edited("readerTeamId");
-        }}
-      />
+      {renewing ? (
+        <p>{t("connectors.whatsapp.signupRenews")}</p>
+      ) : (
+        <TeamPicker
+          teams={teams}
+          value={readerTeamId}
+          error={faults.of("readerTeamId")}
+          onChange={(id) => {
+            setReaderTeamId(id);
+            faults.edited("readerTeamId");
+          }}
+        />
+      )}
       {connect.isError && (
         <ErrorLine inline>
           {readersDifferMessage(connect.error, teams, t) ??
@@ -255,11 +276,21 @@ export function SignupNumberPicker({
             onClick={() => {
               const blank = blankRequired(locale, {
                 picked: [t("connectors.whatsapp.pickNumber"), picked],
-                readerTeamId: [t("sharedMailboxes.readerTeam"), readerTeamId],
+                ...(renewing
+                  ? {}
+                  : {
+                      readerTeamId: [
+                        t("sharedMailboxes.readerTeam"),
+                        readerTeamId,
+                      ],
+                    }),
               });
               if (!faults.show(blank)) {
                 connect.mutate(
-                  { picked, readerTeamId },
+                  {
+                    picked,
+                    readerTeamId: renewing ? undefined : readerTeamId,
+                  },
                   { onSuccess: onConnected },
                 );
               }

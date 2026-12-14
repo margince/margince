@@ -14162,6 +14162,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Anmeldung bei Meta für diese Nummern ist abgelaufen. Verbinde dich erneut mit Meta, um eine Nummer zu wählen.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
+  "connectors.whatsapp.signupConnectedNumber": "Verbunden",
+  "connectors.whatsapp.signupRenews":
+    "Diese Nummer ist schon verbunden. Verbindest du sie, erneuert das ihren Zugang zu Meta. Die Lesenden und die Nachrichten der Nummer bleiben, wie sie sind.",
+  "connectors.whatsapp.reconnect": "Erneut mit Meta verbinden",
+  "connectors.whatsapp.accessEnding": "Meta-Zugang endet bald",
+  "connectors.whatsapp.accessEnded": "Meta-Zugang beendet",
+  "connectors.whatsapp.accessEndingReason":
+    "Meta beendet den Zugang dieser Nummer am {date}. Verbinde dich vorher erneut mit Meta und wähle diese Nummer, damit sie weiter funktioniert.",
+  "connectors.whatsapp.accessEndedReason":
+    "Meta hat den Zugang dieser Nummer am {date} beendet. Antworten und Einrichtungsprüfungen schlagen fehl, bis du dich erneut mit Meta verbindest und diese Nummer wählst.",
+  "connectors.whatsapp.accessUntil": "Meta-Zugang bis {date}",
   "connectors.whatsapp.signupStateExpired":
     "Die Anmeldung ist nach zehn Minuten abgelaufen, oder Margince konnte die Rückkehr von Meta nicht prüfen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto erstellen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
   "connectors.whatsapp.signupOtherBrowser":
@@ -14418,9 +14429,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nachrichtenkonten, die auf die Freigabe durch einen Admin warten",
   "health.code.messaging_polling_stopped":
     "Telegram-Bots, die nicht mehr nach Nachrichten sehen",
+  "health.code.messaging_token_expiring":
+    "WhatsApp-Nummern, deren Meta-Zugang bald endet",
   "health.recovery.messaging":
     "Öffne Nachrichtenkonten unter Einstellungen → Anbindungen. Die Zeile des Kontos nennt die Ursache und die Lösung.",
   "health.openMessagingAccounts": "Nachrichtenkonten öffnen",
+  "health.effect.messagingExpiring":
+    "Diese Nummern funktionieren noch. Sobald Meta ihren Zugang beendet, schlagen Antworten fehl, bis sich ein Admin erneut mit Meta verbindet.",
   "health.effect.messaging":
     "Kundennachrichten dieser Konten fehlen im CRM womöglich, bis ein Admin das Konto in Ordnung bringt.",
   "health.messagingNext":

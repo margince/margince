@@ -75,7 +75,8 @@ const (
 	// Raised by 1 for the Home leads seam, which binds the contacts store and the deal contact read.
 	// Raised by 1 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
 	// Raised by 3 for Home's work-next list, its not-right gauge and their seam, which bind private composition readers.
-	composeRootProductionFiles = 1_424
+	// Raised by 1 for the Check Meta app seam, which binds the stored app's sealed secret to the Graph check.
+	composeRootProductionFiles = 1_425
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -309,7 +310,8 @@ const (
 	// Raised by 22 for the board rows read, which builds Home rows for the deals a board shows.
 	// Raised by 78 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
 	// Raised by 392 for Home's work-next list and the not-right gauge.
-	composeRootProductionLines = 237_284
+	// Raised by 45 for the Check Meta app seam and its wiring.
+	composeRootProductionLines = 237_329
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -416,7 +418,8 @@ const (
 	// Raised by 68 for the Home System issues case of a messaging account.
 	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
 	// Raised by 310 for the Home signal row cases and the advice identity cases.
-	composeRootTestLines = 372_238
+	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
+	composeRootTestLines = 372_240
 )
 
 // A read under these floors stopped early or read the wrong place, and would

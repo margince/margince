@@ -15,8 +15,8 @@ Follow these steps in the order of the **Set up Meta app** drawer:
    undone. Until then Meta's window stops a business outside the app with "can't onboard customers right now", and
    only users with a role on the app can test.
 2. A Meta app of type **Business** with the use case **Connect with customers through WhatsApp**.
-3. In **Facebook Login for Business → Settings**, turn on **Client OAuth login**, **Web OAuth login** and **Use
-   Strict Mode for redirect URIs**. Add the address that Margince lists for the app as **Connect with Meta return**
+3. In **Facebook Login for Business → Settings**, turn on **Client OAuth login**, **Web OAuth login** and
+   **Use Strict Mode for redirect URIs**. Add the address that Margince lists for the app as **Connect with Meta return**
    (`<api base>/v1/channel-connections/whatsapp/signup/callback`) to **Valid OAuth Redirect URIs**.
 4. In **Facebook Login for Business → Configurations**, **Create from template** with **WhatsApp Embedded Signup
    Configuration With 60 Expiration Token**. A **General** configuration does not work and cannot be changed to

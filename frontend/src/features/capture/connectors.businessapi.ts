@@ -29,7 +29,7 @@ export type BusinessAccount = Pick<
 > &
   Pick<
     Partial<components["schemas"]["WhatsAppConnection"]>,
-    "webhookVerifiedAt"
+    "webhookVerifiedAt" | "tokenWarnsAt"
   > &
   Partial<ZaloHealth> & { name: string };
 /** What only a Zalo OA reports: its token renewal and its colleague batches. */
@@ -416,11 +416,12 @@ export async function listWhatsAppSignupNumbers(): Promise<
 }
 
 /** Connects the number picked after Meta's login, answered as any connect
- *  is, so the steps go on with the new account. */
+ *  is, so the steps go on with the new account. A number connected already is
+ *  renewed in place and keeps its readers, so it sends no team. */
 export async function completeWhatsAppSignup(picked: {
   wabaId: string;
   phoneNumberId: string;
-  readerTeamId: string;
+  readerTeamId?: string;
 }): Promise<CreatedBusinessAccount> {
   return createdWhatsApp(
     unwrap(

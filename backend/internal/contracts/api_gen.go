@@ -47442,9 +47442,9 @@ type CompanyVatCheckStatus string
 type CompleteWhatsAppSignupRequest struct {
 	PhoneNumberId string `json:"phoneNumberId"`
 
-	// ReaderTeamId The team that reads the number's messages.
-	ReaderTeamId openapi_types.UUID `json:"readerTeamId"`
-	WabaId       string             `json:"wabaId"`
+	// ReaderTeamId The team that reads the number's messages. Required for a number not yet connected; a renewal keeps the readers it has.
+	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
+	WabaId       string              `json:"wabaId"`
 }
 
 // ComposedExtension One enabled extension unit and what it contributes to this binary.
@@ -79691,6 +79691,12 @@ type WhatsAppConnection struct {
 	// Status `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 	Status WhatsAppConnectionStatus `json:"status"`
 
+	// TokenExpiresAt When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
+
+	// TokenWarnsAt When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.
+	TokenWarnsAt *time.Time `json:"tokenWarnsAt,omitempty"`
+
 	// WabaId The WhatsApp Business Account id.
 	WabaId string `json:"wabaId"`
 
@@ -79768,6 +79774,9 @@ type WhatsAppSetupResultPlatform string
 
 // WhatsAppSignupNumber defines model for WhatsAppSignupNumber.
 type WhatsAppSignupNumber struct {
+	// ConnectionId The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+	ConnectionId *openapi_types.UUID `json:"connectionId,omitempty"`
+
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
 

@@ -13774,6 +13774,17 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Phiên đăng nhập Meta cho các số này đã hết hạn. Hãy kết nối lại với Meta để chọn một số.",
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
+  "connectors.whatsapp.signupConnectedNumber": "Đã kết nối",
+  "connectors.whatsapp.signupRenews":
+    "Số này đã được kết nối. Kết nối lại sẽ gia hạn quyền truy cập Meta của số. Nhóm đọc tin nhắn và các tin nhắn của số vẫn giữ nguyên.",
+  "connectors.whatsapp.reconnect": "Kết nối lại với Meta",
+  "connectors.whatsapp.accessEnding": "Quyền truy cập Meta sắp hết",
+  "connectors.whatsapp.accessEnded": "Quyền truy cập Meta đã hết",
+  "connectors.whatsapp.accessEndingReason":
+    "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy kết nối lại với Meta trước ngày đó và chọn số này để số tiếp tục hoạt động.",
+  "connectors.whatsapp.accessEndedReason":
+    "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi bạn kết nối lại với Meta và chọn số này.",
+  "connectors.whatsapp.accessUntil": "Quyền truy cập Meta đến {date}",
   "connectors.whatsapp.signupStateExpired":
     "Quá trình đăng ký đã hết hạn sau mười phút, hoặc Margince không thể xác minh lần quay lại từ Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu Meta yêu cầu tạo tài khoản doanh nghiệp hoặc xác minh số, hãy chuẩn bị sẵn trước.",
   "connectors.whatsapp.signupOtherBrowser":
@@ -14028,9 +14039,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản nhắn tin đang chờ quản trị viên phê duyệt",
   "health.code.messaging_polling_stopped":
     "Bot Telegram đã ngừng kiểm tra tin nhắn",
+  "health.code.messaging_token_expiring":
+    "Số WhatsApp có quyền truy cập Meta sắp hết hạn",
   "health.recovery.messaging":
     "Mở Tài khoản nhắn tin trong Cài đặt → Tích hợp. Dòng của tài khoản nêu nguyên nhân và cách khắc phục.",
   "health.openMessagingAccounts": "Mở Tài khoản nhắn tin",
+  "health.effect.messagingExpiring":
+    "Các số này vẫn hoạt động. Khi Meta chấm dứt quyền truy cập, trả lời sẽ thất bại cho đến khi quản trị viên kết nối lại với Meta.",
   "health.effect.messaging":
     "Tin nhắn của khách hàng trên các tài khoản này có thể chưa vào CRM cho đến khi quản trị viên khắc phục tài khoản.",
   "health.messagingNext":

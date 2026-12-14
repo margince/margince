@@ -46,6 +46,8 @@ export type BusinessHealthContext = Readonly<{
   after?: readonly string[];
   /** Times after the receipt times, such as a Zalo OA's token renewal. */
   times?: readonly string[];
+  /** Where a WhatsApp number's Meta access stands (`metaAccess`). */
+  metaAccess?: MetaAccess;
 }>;
 
 // The worker files a message within seconds. Two minutes leaves room for a
@@ -212,6 +214,8 @@ export function businessAccountState(
     return { tone: "warning", label: "connectors.tgbiz.statusPending" };
   if (account.status === "disconnected")
     return { tone: "default", label: "connectors.business.disconnected" };
+  if (context.metaAccess === "ended")
+    return { tone: "warning", label: "connectors.whatsapp.accessEnded" };
   if (
     account.status !== "connected" ||
     (account.lastErrorClass && !stillRetrying(account)) ||
@@ -220,6 +224,8 @@ export function businessAccountState(
     return { tone: "warning", label: "connectors.business.attention" };
   if (deliveriesRefused(account))
     return { tone: "warning", label: "connectors.business.refused" };
+  if (context.metaAccess === "ending")
+    return { tone: "warning", label: "connectors.whatsapp.accessEnding" };
   if (account.captureEnabled === false)
     return { tone: "default", label: "connectors.business.captureOff" };
   if (context.botStopped)
@@ -449,4 +455,53 @@ export function tokenRenewalTimes(
     );
   }
   return times;
+}
+
+/** Where a WhatsApp number's Meta access stands. Only a number connected with
+ *  Meta has `tokenWarnsAt`; the server sets it, so the window lives there. */
+export type MetaAccess = "lasting" | "ending" | "ended";
+
+type MetaToken = Readonly<{
+  tokenExpiresAt?: string | null;
+  tokenWarnsAt?: string | null;
+}>;
+
+export function metaAccess(account: MetaToken, now: number): MetaAccess {
+  if (!account.tokenWarnsAt || !account.tokenExpiresAt) return "lasting";
+  if (now >= Date.parse(account.tokenExpiresAt)) return "ended";
+  return now >= Date.parse(account.tokenWarnsAt) ? "ending" : "lasting";
+}
+
+/** The sentence that names the day Meta ends a number's access, once the
+ *  number warns of it, with Connect with Meta again as the fix. */
+export function metaAccessReason(
+  account: MetaToken,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+  now: number,
+): string | null {
+  const access = metaAccess(account, now);
+  if (access === "lasting" || !account.tokenExpiresAt) return null;
+  return t(
+    access === "ended"
+      ? "connectors.whatsapp.accessEndedReason"
+      : "connectors.whatsapp.accessEndingReason",
+    { date: date(account.tokenExpiresAt) },
+  );
+}
+
+/** Until when Meta accepts a number's token, while no warning names it. */
+export function metaAccessTimes(
+  account: MetaToken,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+  now: number,
+): string[] {
+  if (!account.tokenWarnsAt || !account.tokenExpiresAt) return [];
+  if (metaAccess(account, now) !== "lasting") return [];
+  return [
+    t("connectors.whatsapp.accessUntil", {
+      date: date(account.tokenExpiresAt),
+    }),
+  ];
 }

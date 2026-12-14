@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -24,7 +25,8 @@ import (
 
 // ReplaceWhatsAppCredentials checks the token and app secret with Meta, then
 // seals them in place of the number's own. The verify token is kept. A missing
-// subscription is made to webhookURL, as CheckWhatsAppSetup makes it.
+// subscription is made to webhookURL, as CheckWhatsAppSetup makes it. A pasted
+// token is a permanent system-user token, so the number keeps no expiry.
 func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UUID, accessToken, appSecret, webhookURL string) (WhatsAppConnection, error) {
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, err
@@ -39,8 +41,14 @@ func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UU
 	if _, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: accessToken, AppSecret: appSecret}, conn.WABAID, conn.PhoneNumberID, hook); err != nil {
 		return WhatsAppConnection{}, err
 	}
+	return s.rotateWhatsAppCredentials(ctx, id, accessToken, appSecret, nil)
+}
+
+// rotateWhatsAppCredentials seals the token and app secret Meta accepted in
+// place of the number's own, with when the token ends. The verify token is kept.
+func (s *ChannelStore) rotateWhatsAppCredentials(ctx context.Context, id ids.UUID, accessToken, appSecret string, expiresAt *time.Time) (WhatsAppConnection, error) {
 	var out WhatsAppConnection
-	err = s.rotateChatCredentials(ctx, whatsapp.Provider, id, func(_ connectionRefs, original []byte) (string, string, error) {
+	err := s.rotateChatCredentials(ctx, whatsapp.Provider, id, func(_ connectionRefs, original []byte) (string, string, error) {
 		var secrets whatsappSecrets
 		if err := json.Unmarshal(original, &secrets); err != nil {
 			return "", "", err
@@ -49,6 +57,9 @@ func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UU
 		encoded, err := json.Marshal(secrets)
 		return accessToken, string(encoded), err
 	}, func(tx pgx.Tx) error {
+		if err := recordWhatsAppTokenExpiryTx(ctx, tx, id, expiresAt); err != nil {
+			return err
+		}
 		var err error
 		out, err = readWhatsApp(ctx, tx, id)
 		return err

@@ -57,12 +57,13 @@ func (h ChannelHandlers) ListWhatsAppSignupNumbers(w http.ResponseWriter, r *htt
 	}
 	data := make([]crmcontracts.WhatsAppSignupNumber, 0, len(numbers))
 	for _, n := range numbers {
-		data = append(data, crmcontracts.WhatsAppSignupNumber{WabaId: n.WABAID, Number: wirePhoneNumber(n.Number)})
+		data = append(data, crmcontracts.WhatsAppSignupNumber{WabaId: n.WABAID, Number: wirePhoneNumber(n.Number), ConnectionId: optionalUUID(n.Connection)})
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppSignupNumberList{Data: data})
 }
 
-// CompleteWhatsAppSignup connects the picked number and ends the pending signup.
+// CompleteWhatsAppSignup connects the picked number, or renews it when it is
+// connected already, and ends the pending signup.
 func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
 	app, grant, ok := h.pendingSignup(w, r)
 	if !ok {
@@ -72,8 +73,12 @@ func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.R
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
+	var readerTeam ids.UUID
+	if req.ReaderTeamId != nil {
+		readerTeam = ids.UUID(*req.ReaderTeamId)
+	}
 	conn, verifyToken, setup, err := h.store.ConnectWhatsAppSignup(r.Context(), app, grant, WhatsAppSignupRequest{
-		WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId, ReaderTeam: ids.UUID(req.ReaderTeamId),
+		WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId, ReaderTeam: readerTeam,
 	}, deref(h.webhookURL(whatsappWebhookPath)))
 	if err != nil {
 		writeChannelErr(w, r, err)
@@ -81,7 +86,11 @@ func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.R
 	}
 	h.signup.Clear(w)
 	wired := wireWhatsAppSetup(setup)
-	httperr.WriteJSON(w, http.StatusCreated, crmcontracts.WhatsAppConnectionCreated{
+	status := http.StatusCreated
+	if setup.Renewed {
+		status = http.StatusOK
+	}
+	httperr.WriteJSON(w, status, crmcontracts.WhatsAppConnectionCreated{
 		Connection: h.wireWhatsAppConnection(r.Context(), conn), VerifyToken: verifyToken, Setup: &wired,
 	})
 }
