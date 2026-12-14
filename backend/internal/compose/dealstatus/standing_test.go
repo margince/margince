@@ -340,6 +340,21 @@ func TestEverySofterKindAloneIsWaitingWithNoDateAndTwoSeparateOnesSuggest(t *tes
 	}
 }
 
+func TestOneMessageKeepsItsSofterKindWhateverTheReadOrder(t *testing.T) {
+	message, at := ids.NewV7(), standingNow.Add(-time.Hour)
+	budget := readinessFrom(message, buyerreadiness.BudgetConfirmed, at)
+	terms := readinessFrom(message, buyerreadiness.ContractTermsAsked, at)
+	for label, list := range map[string][]signals.Readiness{
+		"budget read first": {budget, terms},
+		"terms read first":  {terms, budget},
+	} {
+		got := distinctReadiness(list)
+		if len(got) != 1 || got[0].Kind != buyerreadiness.ContractTermsAsked {
+			t.Errorf("%s: kept %+v, want the one contract terms piece", label, got)
+		}
+	}
+}
+
 func TestTwoPiecesOfReadinessOlderThanTheLimitDoNotSuggest(t *testing.T) {
 	old := standingNow.Add(-readinessMaxAge - time.Hour)
 	x := standingExtras{readiness: []signals.Readiness{
