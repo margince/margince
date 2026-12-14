@@ -6671,6 +6671,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhập tổng doanh thu và tiền tệ trước khi chọn thanh toán.",
   "deals.amount": "Tổng doanh thu của chúng ta từ toàn bộ hợp đồng",
   "deals.lastSignal": "Tín hiệu gần nhất",
+  "deals.amountBase": "Khoảng {amount}",
+  "deals.amountBaseRate": "Quy đổi theo tỷ giá ngày {day}",
   "deals.lastSignalNone": "chưa có tín hiệu",
   "deals.lastMailNone": "chưa có email",
   "deals.stage": "Giai đoạn",
