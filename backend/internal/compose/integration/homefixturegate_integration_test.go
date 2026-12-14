@@ -14,8 +14,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -209,5 +213,58 @@ func TestACallMeNextWeekIsDueOnTheSellersMondayMorning(t *testing.T) {
 				t.Errorf("the small deal is %s due %+v, want scheduled for %v", row.State, row.Due, want)
 			}
 		})
+	}
+}
+
+// A deal's standing is the deal owner's day for every reader. The owner sits in
+// Auckland, where it is already the 15th, while the installation (UTC) and the
+// colleague who owns the company (Los Angeles) are still on the 14th. A task
+// due on the 15th with no time of day is due today for the owner, and the
+// colleague reads the same state and the same end-of-day instant.
+func TestADealsDueDayIsTheOwnersDayForEveryReader(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	w := newRequestWorld(t, e)
+	w.hours(e.Rep1, "Pacific/Auckland", 9*60)
+	w.hours(e.Rep3, "America/Los_Angeles", 9*60)
+	auckland, err := time.LoadLocation("Pacific/Auckland")
+	if err != nil {
+		t.Fatal(err)
+	}
+	company := e.SeedCompany(t, "Zone Buyer", &e.Rep3)
+	deal := w.deal("Due on the owner's day", e.Rep1)
+	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, deal, company)
+	owner := ids.From[ids.UserKind](e.Rep1)
+	chosen := crmcontracts.IntentTime{WallClock: "2026-09-15T23:59:59", Timezone: "Pacific/Auckland"}
+	if _, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
+		Kind: "task", Subject: new("Send the reference list"), DueIntent: &chosen, Source: "manual", AssigneeID: &owner,
+		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: deal}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 9, 14, 15, 0, 0, 0, time.UTC)
+	newStoredEnv(t, e, now).recompute(t, []ids.UUID{deal})
+	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
+	read := func(seat ids.UUID) crmcontracts.HomeDealRow {
+		t.Helper()
+		out, err := svc.HomeDeals(w.reader(seat))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range out.Deals {
+			if ids.UUID(row.Id) == deal {
+				return row
+			}
+		}
+		t.Fatalf("seat %s does not list the deal", seat)
+		return crmcontracts.HomeDealRow{}
+	}
+	want := time.Date(2026, 9, 15, 23, 59, 59, 0, auckland)
+	seller, colleague := read(e.Rep1), read(e.Rep3)
+	if seller.State != crmcontracts.HomeDealRowStateActNow || seller.Due == nil || !seller.Due.At.Equal(want) {
+		t.Errorf("the owner reads %s due %+v, want act now due %v", seller.State, seller.Due, want)
+	}
+	if colleague.State != seller.State || colleague.Due == nil || seller.Due == nil || !colleague.Due.At.Equal(seller.Due.At) {
+		t.Errorf("the colleague reads %s due %+v, want what the owner reads: %s due %+v", colleague.State, colleague.Due, seller.State, seller.Due)
 	}
 }
