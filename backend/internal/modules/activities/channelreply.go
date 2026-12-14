@@ -104,11 +104,16 @@ func (s *Store) stageChannelReplyTx(
 	if err := auth.EnsureActivityContentVisible(ctx, tx, message.anchorID.UUID); err != nil {
 		return crmcontracts.Activity{}, err
 	}
+	if err := FromActivity(message.anchorID).holdReplyAnchor(ctx, tx); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	business := message.conversation.business
 	if err := business.lockLinkTx(ctx, tx); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	sent, _, err := logActivityInTx(ctx, tx, message.activity())
+	record := message.activity()
+	record.answers = &message.anchorID.UUID
+	sent, _, err := logActivityInTx(ctx, tx, record)
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}

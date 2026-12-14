@@ -58,8 +58,6 @@ import (
 // say why the rule does not reach.
 var pinExemptWrites = gatekit.Waive(map[string]string{
 	"createRecord":         "a create has no prior row, so there is no version to condition on. approvals.resolveTargetVersion answers unpinned for it on exactly the same ground — the target id is zero — so nothing is staged that this write fails to apply",
-	"sendMessageTool":      "the effect is a NEW activity filed against the target, not a write to it. A pin on the conversation would condition the reply on the thread not having moved, which is not what the human judged: they judged the words being sent",
-	"sendEmailTool":        "the effect is a NEW activity, on the ground sendMessageTool states. The target is what the message is ABOUT, and the version of a record nobody is editing binds nothing the approval rests on",
 	"sendCompanyEmailTool": "the effect is a NEW activity and the call anchors on no row at all — its links carry the target. There is no operand row whose version could condition the send",
 	"setUpPartner":         "the write is conditioned on the partner program NOT existing, checked under the company's row lock inside the write's own transaction (contacts.UpsertPartner with MustCreate), and a program is the only thing it creates. The company's own version does not move when a program is set up, so a pin on it would condition the write on a column the write never changes",
 	"mergeRecords":         "the merge conditions itself on both endpoints INSIDE its own transaction, under the locks it takes on the pair (contacts/merge.go). A pin here would be a third answer to a question the write already asks race-free, and only about the survivor — the source is the half a caller-supplied pin could never cover",

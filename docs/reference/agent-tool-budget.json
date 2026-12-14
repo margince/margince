@@ -31,7 +31,7 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54690,
+    "tokens": 54659,
     "median_tool_tokens": 808,
     "mean_tool_tokens": 1138
   },
@@ -124,7 +124,7 @@
     },
     {
       "name": "send_outbound",
-      "tokens": 1679
+      "tokens": 1648
     },
     {
       "name": "run_research",

@@ -87,6 +87,15 @@ func FromAccount(links []ActivityLinkInput) SendOrigin {
 // isReply reports whether this origin continues an existing conversation.
 func (o SendOrigin) isReply() bool { return o.reply }
 
+// answeredActivity is the conversation a reply answers, nil for an
+// account-started send.
+func (o SendOrigin) answeredActivity() *ids.UUID {
+	if !o.isReply() {
+		return nil
+	}
+	return &o.anchor.UUID
+}
+
 // NoSendOriginError refuses a send whose origin was never named. It is a
 // composition defect on any first-party transport — both handlers construct
 // an origin — so it carries no FieldFault: there is no request field a
@@ -198,6 +207,16 @@ func (o SendOrigin) lockAnchorLive(ctx context.Context, tx pgx.Tx) error {
 		return fmt.Errorf("lock the anchor of a reply: %w", err)
 	}
 	return nil
+}
+
+// holdReplyAnchor locks the anchor of a reply and then refuses an assistant's
+// reply onto a project the release does not cover. Both reply writers call it
+// first, so one lock decides both.
+func (o SendOrigin) holdReplyAnchor(ctx context.Context, tx pgx.Tx) error {
+	if err := o.lockAnchorLive(ctx, tx); err != nil {
+		return err
+	}
+	return refuseUncoveredReplyProjects(ctx, tx, o.answeredActivity())
 }
 
 // probeLinkTargets refuses an account-started send whose named records the

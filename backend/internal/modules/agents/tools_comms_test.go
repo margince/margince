@@ -42,7 +42,8 @@ func (c *recordingComms) DraftCompanyEmail(_ context.Context, links []RecordLink
 	return FirstDraft{Subject: "Following up", Body: "As discussed.", Grounding: c.grounding}, nil
 }
 
-func (c *recordingComms) SendEmail(context.Context, ids.UUID, SendEmailArgs) (SendEmailResult, error) {
+func (c *recordingComms) SendEmail(_ context.Context, anchor ids.UUID, _ SendEmailArgs) (SendEmailResult, error) {
+	c.anchor = anchor
 	return SendEmailResult{}, nil
 }
 

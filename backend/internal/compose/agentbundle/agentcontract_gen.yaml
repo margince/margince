@@ -8153,12 +8153,10 @@ paths:
         made the agent surface weaker than the contact behind it rather than safer. An
         installation that wants sends confirmed sets a tier floor on `send_email`, which
         stages the call for a human exactly as it always did.
-        A grant for a different purpose does not authorize the
-        send; `unknown` and `withdrawn` both block.
 
         Needs the passport permission Send messages.
 
-        Runs at once.
+        May wait for a human to approve, depending on the change.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/ApprovalToken'
@@ -8474,7 +8472,7 @@ paths:
 
         Needs the passport permission Send messages.
 
-        Runs at once.
+        May wait for a human to approve, depending on the change.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/ApprovalToken'

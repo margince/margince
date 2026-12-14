@@ -7865,6 +7865,10 @@ export interface paths {
          *     made the agent surface weaker than the contact behind it rather than safer. An
          *     installation that wants sends confirmed sets a tier floor on `send_email`, which
          *     stages the call for a human exactly as it always did.
+         *
+         *     A reply on a project conversation waits for a member, whose approval files it under that
+         *     project. A moved conversation refuses it, and so does `scheduled_at`.
+         *
          *     Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4): the send is
          *     suppressed (409, `code: consent_not_granted`) unless an active, proven `granted`
          *     `contact_consent` row exists for the *purpose* this send falls under (passed as
@@ -8178,6 +8182,9 @@ export interface paths {
          *     (ADR-0055), on the passport holder's own seat, grants and row scope: a reply it can
          *     send is one that contact could send unaided in the app. An installation that wants
          *     replies confirmed sets a tier floor on `send_message`.
+         *
+         *     A reply on a project conversation waits for a member, whose approval files it under that
+         *     project. A moved conversation refuses it.
          *
          *     The `{id}` activity is the conversation being answered, and its `channel_provider` names
          *     the transport the reply transmits through, NOT its `kind`, which since ADR-0107 says
