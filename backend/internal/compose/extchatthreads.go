@@ -49,7 +49,16 @@ func (d extensionChatThreads) List(ctx context.Context, q extension.ChatThreadQu
 	if limit != nil {
 		want = *limit
 	}
-	reads := extchatthreads.Reads{Tx: d.core.tx, Open: d.core.deps.chats, Spend: func() bool { return extensionReads.Allow(d.core.unit) }}
+	// beginRead already spent the read that admits this call; it pays for the first page.
+	paid := false
+	spend := func() bool {
+		if !paid {
+			paid = true
+			return true
+		}
+		return extensionReads.Allow(d.core.unit)
+	}
+	reads := extchatthreads.Reads{Tx: d.core.tx, Open: d.core.deps.chats, Spend: spend}
 	page, err := extchatthreads.List(ctx, reads, q, want)
 	if err != nil {
 		return none, chatThreadRefusal(err)

@@ -20,7 +20,7 @@ Signal and activity filters cover the columns above. A filter on the details ins
 
 ## List the threads of a Teams channel
 
-`tx.Core().ChatThreads().List` finds the threads of a Teams channel that no record follows yet, so a unit can bind each with the `linkChannel` route. It reads and stores nothing.
+`tx.Core().ChatThreads().List` lists the threads of a Teams channel. Set `Unlinked: true` to get only those no record follows yet, so a unit can bind each with the `linkChannel` route; without it, linked threads are listed too. It reads the channel's messages and returns their text, and stores nothing.
 
 | Field | Meaning |
 |---|---|
@@ -31,7 +31,7 @@ Signal and activity filters cover the columns above. A filter on the details ins
 | `Text` | The first `extension.ChatThreadTextCharacters` characters of the first message. |
 | `Replies`, `MoreReplies`, `UpdatedAt` | The reply count and the latest post, edit or deletion. When `MoreReplies` is set, the Teams page held only some replies: both are lower bounds, and `Since` cannot drop the thread. |
 
-A thread whose first message was deleted is left out. Paging, the tick refusal and the export entry are the rules below, and the caller needs the read grant on `activity`, the grant to file chat history, since the door shows the text of a chat. Each Teams page it reads spends one of the unit's reads, and a call reads at most ten. A page may hold fewer than `Limit` threads and still carry a `NextCursor`, because one call reads a bounded number of Teams pages.
+A thread whose first message was deleted is left out. Paging, the tick refusal and the export entry are the rules below, and the caller needs the read grant on `activity`, the grant to file chat history, since the door shows the text of a chat. The call's own read pays for its first Teams page, each further page spends one more, and a call reads at most ten. A page may hold fewer than `Limit` threads and still carry a `NextCursor`, because one call reads a bounded number of Teams pages. Teams orders threads by their latest reply, so a reply that lands between two calls can move a thread across the cursor: page again from the start to catch one that was missed.
 
 ## What the core does with a read
 
