@@ -400,7 +400,15 @@ func (t sendEmailTool) Handle(ctx context.Context, in json.RawMessage) (json.Raw
 	if err := requireParsableEvidence(args.Evidence); err != nil {
 		return nil, err
 	}
-	if err := (&anchoredRecord{records: t.p, entityType: datasource.EntityActivity}).refuse(ctx, args.ActivityID); err != nil {
+	anchor := &anchoredRecord{records: t.p, entityType: datasource.EntityActivity}
+	if err := anchor.refuse(ctx, args.ActivityID); err != nil {
+		return nil, err
+	}
+	pin, err := pinForWrite(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAnchorAt(ctx, anchor, args.ActivityID, pin); err != nil {
 		return nil, err
 	}
 	noteEvidence(ctx, datasource.EntityActivity, args.ActivityID)
@@ -465,7 +473,15 @@ func (t sendMessageTool) Handle(ctx context.Context, in json.RawMessage) (json.R
 	}
 	// Same reason as its mail twin above: the anchor's authority is checked on
 	// the door that sends, not only on the one that staged.
-	if err := (&anchoredRecord{records: t.p, entityType: datasource.EntityActivity}).refuse(ctx, args.ActivityID); err != nil {
+	anchor := &anchoredRecord{records: t.p, entityType: datasource.EntityActivity}
+	if err := anchor.refuse(ctx, args.ActivityID); err != nil {
+		return nil, err
+	}
+	pin, err := pinForWrite(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAnchorAt(ctx, anchor, args.ActivityID, pin); err != nil {
 		return nil, err
 	}
 	if err := requireParsableEvidence(args.Evidence); err != nil {

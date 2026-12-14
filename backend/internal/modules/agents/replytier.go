@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -129,4 +130,23 @@ func (t sendMessageTool) ResolverInput(ctx context.Context, in json.RawMessage) 
 		return mcp.TierResolverInput{}, err
 	}
 	return replyTierInput(ctx, &anchoredRecord{records: t.p, entityType: datasource.EntityActivity}, args.ActivityID)
+}
+
+// requireAnchorAt is the first fence on a reply: it refuses when the
+// conversation moved since the tier was read. The check under the conversation's
+// row lock, in activities.refuseUncoveredReplyProjects, is the one that decides,
+// because this read commits before the write opens.
+func requireAnchorAt(ctx context.Context, anchor *anchoredRecord, id ids.UUID, pin *int64) error {
+	if pin == nil {
+		return nil
+	}
+	rec, err := anchor.row(ctx, id)
+	if err != nil {
+		return err
+	}
+	if rec.Version != *pin {
+		return &apperrors.VersionSkewError{Message: "The conversation changed after this reply was approved or " +
+			"admitted, so nothing was sent. Send the reply again."}
+	}
+	return nil
 }

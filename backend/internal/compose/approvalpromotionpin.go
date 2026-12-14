@@ -39,8 +39,9 @@ func promotionContextPin(db *database.DB) approvals.ContextPin {
 }
 
 // replyContextPin binds an approved reply to the projects its conversation was
-// filed under when the approver read it. The filing itself is refused when the
-// digest has changed since.
+// filed under when the approver read it. A relink bumps the conversation's
+// version, which the version pin sees. A project link written without touching
+// the activity row bumps nothing, and only this digest sees it.
 func replyContextPin() approvals.ContextPin {
 	return func(ctx context.Context, tx pgx.Tx, anchorID ids.UUID, _ json.RawMessage) (string, error) {
 		return activities.ReplyProjectFilingDigestTx(ctx, tx, anchorID)
