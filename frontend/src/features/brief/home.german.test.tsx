@@ -71,8 +71,8 @@ const callRow = (
       name: "Mira Kessler",
       has_phone: true,
       has_email: true,
-      call: { allowed: true, consent_recorded: true },
-      email: { allowed: true, consent_recorded: true },
+      call: { permitted: true, verdict: "allowed", consent_recorded: true },
+      email: { permitted: true, verdict: "allowed", consent_recorded: true },
       missing: [],
     },
     ...over,
@@ -108,7 +108,7 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
               source: {
                 kind: "request",
                 at: inMinutes(-90),
-                party: { name: "Mira Kessler" },
+                party: { id: "p-mira", name: "Mira Kessler" },
               },
               sentence: {
                 text: "Die Anfrage der Käuferseite ist heute fällig.",
@@ -316,7 +316,7 @@ const everyState: HomeDealRow[] = [
     source: {
       kind: "request",
       at: inMinutes(-90),
-      party: { name: "Mira Kessler" },
+      party: { id: "p-mira", name: "Mira Kessler" },
     },
     colleague: {
       last_contact: {
@@ -345,7 +345,7 @@ const everyState: HomeDealRow[] = [
     source: {
       kind: "exchange",
       at: inMinutes(-1500),
-      party: { name: "Jonas Keller" },
+      party: { id: "p-jonas", name: "Jonas Keller" },
     },
   }),
   dealRow("scheduled", "scheduled", {
@@ -365,8 +365,8 @@ const everyState: HomeDealRow[] = [
       name: "Anna Weber",
       has_phone: false,
       has_email: false,
-      call: { allowed: false, consent_recorded: false },
-      email: { allowed: false, consent_recorded: false },
+      call: { permitted: false, verdict: "blocked", consent_recorded: false },
+      email: { permitted: false, verdict: "blocked", consent_recorded: false },
       missing: [],
     },
     action: undefined,

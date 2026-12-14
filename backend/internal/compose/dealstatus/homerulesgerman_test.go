@@ -14,7 +14,7 @@ import (
 )
 
 // A seller who reads German or Vietnamese sees no English in a row sentence
-// the fixed rules write, and the German speaks to the seller as du.
+// the fixed rules write. The German speaks to the seller as du.
 func TestEveryHomeRuleSentenceIsWrittenInEveryShippedLanguage(t *testing.T) {
 	t.Parallel()
 	formal := regexp.MustCompile(`\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihnen)\b`)
@@ -38,9 +38,9 @@ func TestEveryHomeRuleSentenceIsWrittenInEveryShippedLanguage(t *testing.T) {
 }
 
 // The advice a seller reads on a deal (statusWords, managerWords) speaks to the
-// seller as du. A capital Sie or an Ihr form anywhere in these tables is the
-// formal address; no sentence in them uses Sie to mean "they", so none is
-// allowed. A sentence that does must name itself in theySentences.
+// seller as du. A capital Sie or an Ihr form in these tables is the formal
+// address. No sentence in them uses Sie to mean "they", so none is allowed.
+// A sentence that does must name itself in theySentences.
 func TestDealAdviceGermanSpeaksToTheSellerAsDu(t *testing.T) {
 	t.Parallel()
 	formal := regexp.MustCompile(`\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)\b`)
@@ -65,7 +65,7 @@ func TestDealAdviceGermanSpeaksToTheSellerAsDu(t *testing.T) {
 
 // Every sentence Home can write from the fixed rules is German for a German
 // seller. The matrix is every state, every source kind, a due day that is
-// ahead, past and absent, and the withheld form, so a new kind that falls back
+// ahead, past and absent, and the withheld form. A new kind that falls back
 // to English fails here.
 func TestEveryHomeRuleSentenceReadsGermanForEveryStateAndSource(t *testing.T) {
 	t.Parallel()

@@ -6,9 +6,9 @@
 package integration_test
 
 // The German and the mixed Home fixture store the model's owed verdicts for
-// their mails without a model call, so the merge gate needs no paid lane. This
-// test ties those stored answers to the certification corpus: the corpus cases
-// in aicert/corpus/owed_verdict hold the same mail and the same verdict, and a
+// their mails without a model call. So the merge gate needs no paid lane.
+// This test ties those stored answers to the certification corpus. The cases
+// in aicert/corpus/owed_verdict hold the same mail and the same verdict. A
 // paid certification run scores a model against them. A fixture answer that
 // drifts from its corpus case fails here.
 

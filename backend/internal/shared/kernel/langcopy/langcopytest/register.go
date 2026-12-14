@@ -32,8 +32,8 @@ func Agent(reason string) Register {
 	return Register{name: "agent voice", reason: reason, drops: []string{ruleEnI, ruleViToi, ruleViOutsiderAddress}}
 }
 
-// Outsider is the product writing to a contact, a buyer or a booking guest,
-// who is quý khách in Vietnamese and never bạn, and Sie in German.
+// Outsider is the product writing to a contact, a buyer or a booking guest.
+// That reader is quý khách in Vietnamese, never bạn, and Sie in German.
 func Outsider(reason string) Register {
 	return Register{name: "outsider copy", reason: reason, drops: []string{ruleViMemberAddress, ruleDeFormal}}
 }
