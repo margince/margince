@@ -27,6 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/platform/settings"
@@ -48,6 +49,8 @@ type ConnectorAppStore struct {
 	// unitApp answers the composed unit that declares provider's OAuth app,
 	// false for a provider no unit declares. Nil serves the core vendors alone.
 	unitApp func(provider string) (UnitApp, bool)
+	// metaGraph checks the stored Meta app with Meta. Nil checks nothing.
+	metaGraph *whatsapp.Client
 }
 
 // WithUnitApps returns the store serving the composed units' OAuth apps beside

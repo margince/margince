@@ -25,11 +25,24 @@ func (c *Client) AppCallback(ctx context.Context, app SignupApp) (string, error)
 // carries replies typed in the WhatsApp Business app. Meta sets the fields per
 // app, so every account the app is subscribed to gets the same ones.
 func (c *Client) AppSendsEchoes(ctx context.Context, app SignupApp) (bool, error) {
+	fields, err := c.AppMessageFields(ctx, app)
+	return fields.Echoes, err
+}
+
+// AppMessageFields says which of the two fields that carry messages the app's
+// webhook takes for account events.
+type AppMessageFields struct {
+	Messages, Echoes bool
+}
+
+// AppMessageFields reads the fields from the app's subscription to account
+// events, with the app's token.
+func (c *Client) AppMessageFields(ctx context.Context, app SignupApp) (AppMessageFields, error) {
 	events, err := c.appAccountEvents(ctx, app)
 	if err != nil {
-		return false, err
+		return AppMessageFields{}, err
 	}
-	return slices.ContainsFunc(events.Fields, func(f appField) bool { return f.Name == fieldEchoes }), nil
+	return AppMessageFields{Messages: events.takes(fieldMessages), Echoes: events.takes(fieldEchoes)}, nil
 }
 
 // appEvents is the app's own webhook subscription to account events: its
@@ -38,6 +51,10 @@ type appEvents struct {
 	Object      string     `json:"object"`
 	CallbackURL string     `json:"callback_url"`
 	Fields      []appField `json:"fields"`
+}
+
+func (e appEvents) takes(field string) bool {
+	return slices.ContainsFunc(e.Fields, func(f appField) bool { return f.Name == field })
 }
 
 type appField struct {

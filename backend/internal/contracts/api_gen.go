@@ -20146,6 +20146,57 @@ func (e MessengerTeamMemberState) Valid() bool {
 	}
 }
 
+// Defines values for MetaAppCheckLineCheck.
+const (
+	MetaAppCheckLineCheckAppSecret               MetaAppCheckLineCheck = "app_secret"
+	MetaAppCheckLineCheckSignupConfiguration     MetaAppCheckLineCheck = "signup_configuration"
+	MetaAppCheckLineCheckWebhookMessages         MetaAppCheckLineCheck = "webhook_messages"
+	MetaAppCheckLineCheckWebhookSmbMessageEchoes MetaAppCheckLineCheck = "webhook_smb_message_echoes"
+)
+
+// Valid indicates whether the value is a known member of the MetaAppCheckLineCheck enum.
+func (e MetaAppCheckLineCheck) Valid() bool {
+	switch e {
+	case MetaAppCheckLineCheckAppSecret:
+		return true
+	case MetaAppCheckLineCheckSignupConfiguration:
+		return true
+	case MetaAppCheckLineCheckWebhookMessages:
+		return true
+	case MetaAppCheckLineCheckWebhookSmbMessageEchoes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetaAppCheckLineResult.
+const (
+	MetaAppCheckLineResultAtFirstSignup MetaAppCheckLineResult = "at_first_signup"
+	MetaAppCheckLineResultFailed        MetaAppCheckLineResult = "failed"
+	MetaAppCheckLineResultNotRun        MetaAppCheckLineResult = "not_run"
+	MetaAppCheckLineResultPassed        MetaAppCheckLineResult = "passed"
+	MetaAppCheckLineResultWarning       MetaAppCheckLineResult = "warning"
+)
+
+// Valid indicates whether the value is a known member of the MetaAppCheckLineResult enum.
+func (e MetaAppCheckLineResult) Valid() bool {
+	switch e {
+	case MetaAppCheckLineResultAtFirstSignup:
+		return true
+	case MetaAppCheckLineResultFailed:
+		return true
+	case MetaAppCheckLineResultNotRun:
+		return true
+	case MetaAppCheckLineResultPassed:
+		return true
+	case MetaAppCheckLineResultWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MonthlyRevenueDealReason.
 const (
 	MonthlyRevenueDealReasonBillingWithheld MonthlyRevenueDealReason = "billing_withheld"
@@ -64014,6 +64065,28 @@ type MessengerTeamMemberKind string
 
 // MessengerTeamMemberState defines model for MessengerTeamMember.State.
 type MessengerTeamMemberState string
+
+// MetaAppCheckLine defines model for MetaAppCheckLine.
+type MetaAppCheckLine struct {
+	// Check Which check the line is about.
+	Check MetaAppCheckLineCheck `json:"check"`
+
+	// Result `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed. `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an earlier line failed. `at_first_signup`: no Graph read returns the value.
+	Result MetaAppCheckLineResult `json:"result"`
+}
+
+// MetaAppCheckLineCheck Which check the line is about.
+type MetaAppCheckLineCheck string
+
+// MetaAppCheckLineResult `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed. `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an earlier line failed. `at_first_signup`: no Graph read returns the value.
+type MetaAppCheckLineResult string
+
+// MetaAppCheckResult What Meta said about the stored Meta app, one line per check in the order an admin reads them. Each check reads Meta again; nothing is remembered between checks.
+type MetaAppCheckResult struct {
+	// AppName The app's name as Meta returns it. Absent when the `app_secret` line did not pass or Meta did not answer the read.
+	AppName *string            `json:"appName,omitempty"`
+	Lines   []MetaAppCheckLine `json:"lines"`
+}
 
 // MfaChallenge Handed back by a 202 login when a second factor is required. The token is opaque, short-lived, and stands in for "this member passed the password step"; present it to POST /auth/mfa with a code.
 type MfaChallenge struct {
@@ -110006,6 +110079,9 @@ type ServerInterface interface {
 	// Every vendor whose OAuth app this installation can hold, and whether it holds one.
 	// (GET /installation/oauth-apps)
 	ListOauthApps(w http.ResponseWriter, r *http.Request)
+	// Check the stored Meta app with Meta before the first signup (admin/ops).
+	// (POST /installation/oauth-apps/meta/check)
+	CheckMetaApp(w http.ResponseWriter, r *http.Request)
 	// Remove one vendor's OAuth app (admin/ops).
 	// (DELETE /installation/oauth-apps/{provider})
 	DeleteOauthApp(w http.ResponseWriter, r *http.Request, provider string)
@@ -115901,6 +115977,12 @@ func (_ Unimplemented) CheckLicenseNow(w http.ResponseWriter, r *http.Request) {
 // Every vendor whose OAuth app this installation can hold, and whether it holds one.
 // (GET /installation/oauth-apps)
 func (_ Unimplemented) ListOauthApps(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check the stored Meta app with Meta before the first signup (admin/ops).
+// (POST /installation/oauth-apps/meta/check)
+func (_ Unimplemented) CheckMetaApp(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -151081,6 +151163,26 @@ func (siw *ServerInterfaceWrapper) ListOauthApps(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// CheckMetaApp operation middleware
+func (siw *ServerInterfaceWrapper) CheckMetaApp(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckMetaApp(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteOauthApp operation middleware
 func (siw *ServerInterfaceWrapper) DeleteOauthApp(w http.ResponseWriter, r *http.Request) {
 
@@ -175941,6 +176043,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/installation/oauth-apps", wrapper.ListOauthApps)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/installation/oauth-apps/meta/check", wrapper.CheckMetaApp)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/installation/oauth-apps/{provider}", wrapper.DeleteOauthApp)
