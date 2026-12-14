@@ -47,6 +47,8 @@ func TestHomeSentenceSaysWhoseDateAndWhenFromTheFixedRules(t *testing.T) {
 	now := time.Date(2026, 12, 14, 9, 0, 0, 0, loc)
 	due := now.AddDate(0, 0, 1)
 	late := now.AddDate(0, 0, -2)
+	last := now.AddDate(0, 0, -11)
+	yesterday := now.AddDate(0, 0, -1)
 	cases := []struct {
 		name     string
 		language string
@@ -58,6 +60,10 @@ func TestHomeSentenceSaysWhoseDateAndWhenFromTheFixedRules(t *testing.T) {
 		{"request overdue", "en", Shown{State: StateActNow, DueAt: &late, Source: Source{Kind: SourceRequest}}, false, "overdue"},
 		{"german follow-up", "de", Shown{State: StateActNow, DueAt: &due, Source: Source{Kind: SourceFollowUp}}, false, "morgen"},
 		{"waiting", "en", Shown{State: StateWaiting}, false, "Waiting for the buyer"},
+		{"waiting since the last exchange", "en", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}, false, "Waiting for the buyer. The last exchange was 11 days ago."},
+		{"waiting since yesterday", "en", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &yesterday}, false, "The last exchange was yesterday."},
+		{"german waiting since", "de", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}, false, "Der letzte Austausch war vor 11 Tagen."},
+		{"vietnamese waiting since", "vi", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}, false, "Trao đổi gần nhất là 11 ngày trước."},
 		{"withheld exchange", "en", Shown{State: StateWaiting}, true, "colleague holds a newer exchange"},
 	}
 	for _, c := range cases {
