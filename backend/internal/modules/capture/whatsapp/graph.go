@@ -405,34 +405,6 @@ func (c *Client) AccountCallback(ctx context.Context, caller Caller, wabaID, app
 	return "", false, nil
 }
 
-// accountObject is the webhook object of WhatsApp Business Accounts in an
-// app's own subscriptions.
-const accountObject = "whatsapp_business_account"
-
-// AppCallback returns the app's own callback address for account events, or ""
-// when the app sets none. It reads with the app's token, its id and secret.
-func (c *Client) AppCallback(ctx context.Context, app SignupApp) (string, error) {
-	raw, err := c.get(ctx, c.graphURL(app.ID, "subscriptions"), app.ID+"|"+app.Secret)
-	if err != nil {
-		return "", err
-	}
-	var list struct {
-		Data []struct {
-			Object      string `json:"object"`
-			CallbackURL string `json:"callback_url"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(raw, &list); err != nil {
-		return "", fmt.Errorf("whatsapp: the app's subscriptions are unreadable: %w", ErrUnreachable)
-	}
-	for _, entry := range list.Data {
-		if entry.Object == accountObject {
-			return entry.CallbackURL, nil
-		}
-	}
-	return "", nil
-}
-
 type subscription struct {
 	AppID, CallbackURL string
 }

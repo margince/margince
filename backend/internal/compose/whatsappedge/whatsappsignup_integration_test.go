@@ -341,6 +341,40 @@ func TestACoexistenceSignupNeverRegistersTheNumber(t *testing.T) {
 	}
 }
 
+// Meta sends the replies typed in the WhatsApp Business app only to an app
+// whose webhook takes smb_message_echoes. Without it a Coexistence number
+// captures the customer's side alone, so its check fails and names the field.
+// A Cloud API number has no app to type in, and passes.
+func TestTheSetupCheckOfACoexistenceNumberFailsUntilTheAppTakesAppReplies(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withSignup(t, e)
+	graph.AppFields[signupApp.ID] = []string{"messages"}
+	conn, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, e.signupGrant(t, "code-a"),
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, setup, err := e.store.CheckWhatsAppSetup(e.admin, conn.ID, signupWebhook); err != nil || setup.Platform != capture.PlatformCloudAPI {
+		t.Fatalf("checking a Cloud API number whose app takes messages only got %+v, %v; want it confirmed", setup, err)
+	}
+
+	graph.Numbers["w1"][0].IsOnBizApp = true
+	before := e.connectionState(t, conn.ID)
+	_, _, err = e.store.CheckWhatsAppSetup(e.admin, conn.ID, signupWebhook)
+	if got := setupCode(err); got != capture.SetupEchoesOff {
+		t.Fatalf("checking a Coexistence number whose app takes no app replies got %v (code %q), want %q", err, got, capture.SetupEchoesOff)
+	}
+	if after := e.connectionState(t, conn.ID); after != before {
+		t.Errorf("the failed check changed the connection: %s before, %s after", before, after)
+	}
+
+	graph.AppFields[signupApp.ID] = []string{"messages", "smb_message_echoes"}
+	if _, setup, err := e.store.CheckWhatsAppSetup(e.admin, conn.ID, signupWebhook); err != nil || setup.Platform != capture.PlatformCoexistence {
+		t.Errorf("checking a Coexistence number whose app takes app replies got %+v, %v; want it confirmed as Coexistence", setup, err)
+	}
+}
+
 func TestARepCannotRunASignup(t *testing.T) {
 	t.Parallel()
 	e := setup(t)

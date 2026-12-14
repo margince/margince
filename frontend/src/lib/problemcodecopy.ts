@@ -25,6 +25,7 @@ const CHAT_CREDENTIAL_REFUSALS: Readonly<
   whatsapp_two_step_pin_set: "twoStepPinSet",
   whatsapp_account_received_elsewhere: "accountReceivedElsewhere",
   whatsapp_account_taken_over: "accountTakenOver",
+  whatsapp_echoes_off: "echoesOff",
   zalo_oa_mismatch: "zaloOAMismatch",
   zalo_grant_refused: "zaloGrantRefused",
   zalo_token_spent: "zaloTokenSpent",

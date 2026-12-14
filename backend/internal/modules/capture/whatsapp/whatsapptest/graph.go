@@ -65,6 +65,8 @@ type Graph struct {
 	Apps map[string]string
 	// AppCallbacks holds each app's own callback address for account events.
 	AppCallbacks map[string]string
+	// AppFields holds the webhook fields each app takes for account events.
+	AppFields map[string][]string
 	// Codes maps a login dialog's code to the token it is traded for. A code
 	// works once.
 	Codes map[string]string
@@ -83,7 +85,7 @@ func New(t *testing.T) (*Graph, *whatsapp.Client) {
 	g := &Graph{
 		Numbers: map[string][]whatsapp.PhoneNumber{}, Subscribed: map[string][]string{},
 		Tokens: map[string]Token{}, PageSize: 2, SubscribeCalls: map[string]int{},
-		Overrides: map[string]whatsapp.Webhook{}, Apps: map[string]string{}, AppCallbacks: map[string]string{}, Codes: map[string]string{}, Registered: map[string]string{},
+		Overrides: map[string]whatsapp.Webhook{}, Apps: map[string]string{}, AppCallbacks: map[string]string{}, AppFields: map[string][]string{}, Codes: map[string]string{}, Registered: map[string]string{},
 	}
 	srv := httptest.NewServer(http.HandlerFunc(g.serve))
 	t.Cleanup(srv.Close)
@@ -232,15 +234,25 @@ func (g *Graph) appSubscriptions(w http.ResponseWriter, r *http.Request, app str
 		graphError(w, http.StatusBadRequest, 190, "Invalid OAuth access token")
 		return
 	}
+	type field struct {
+		Name string `json:"name"`
+	}
 	type entry struct {
-		Object      string `json:"object"`
-		CallbackURL string `json:"callback_url"`
+		Object      string  `json:"object"`
+		CallbackURL string  `json:"callback_url"`
+		Fields      []field `json:"fields"`
 	}
 	list := struct {
 		Data []entry `json:"data"`
 	}{Data: []entry{}}
-	if callback, ok := g.AppCallbacks[app]; ok {
-		list.Data = append(list.Data, entry{Object: "whatsapp_business_account", CallbackURL: callback})
+	callback, hasCallback := g.AppCallbacks[app]
+	names, hasFields := g.AppFields[app]
+	if hasCallback || hasFields {
+		fields := make([]field, 0, len(names))
+		for _, name := range names {
+			fields = append(fields, field{Name: name})
+		}
+		list.Data = append(list.Data, entry{Object: "whatsapp_business_account", CallbackURL: callback, Fields: fields})
 	}
 	writeJSON(w, list)
 }

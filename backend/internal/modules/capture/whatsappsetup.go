@@ -82,6 +82,9 @@ const (
 	SetupAccountReceivedElsewhere = "whatsapp_account_received_elsewhere"
 	// SetupAccountTakenOver: a live account's events now go to another installation.
 	SetupAccountTakenOver = "whatsapp_account_taken_over"
+	// SetupEchoesOff: a Coexistence number whose app does not take the replies
+	// typed in the WhatsApp Business app.
+	SetupEchoesOff = "whatsapp_echoes_off"
 )
 
 // WhatsAppSetupError is a setup step Meta refused. Code is one of the Setup
@@ -229,7 +232,26 @@ func (s *ChannelStore) checkWhatsAppWith(ctx context.Context, id ids.UUID, conn 
 			err = &tokenAcceptedError{takenOver}
 		}
 	}
+	if err == nil && setup.Platform == PlatformCoexistence {
+		if echoesOff := s.refuseEchoesOff(ctx, whatsapp.SignupApp{ID: setup.app, Secret: events.AppSecret}); echoesOff != nil {
+			err = &tokenAcceptedError{echoesOff}
+		}
+	}
 	return setup, err
+}
+
+// refuseEchoesOff refuses a Coexistence number whose app does not take the
+// replies staff type in the WhatsApp Business app. They would never reach
+// History, and nothing else tells the admin so.
+func (s *ChannelStore) refuseEchoesOff(ctx context.Context, app whatsapp.SignupApp) error {
+	echoes, err := s.whatsappGraph.AppSendsEchoes(ctx, app)
+	if err != nil {
+		return setupFailure(err)
+	}
+	if !echoes {
+		return &WhatsAppSetupError{Code: SetupEchoesOff}
+	}
+	return nil
 }
 
 // refuseAccountTakenOver refuses a live account whose events Meta sends to
