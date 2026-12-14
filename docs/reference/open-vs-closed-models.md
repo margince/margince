@@ -9,7 +9,7 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 
 | Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Google Gemini | closed | 32 | 5 | 1 | 0 | 3 | $0.0661 | 1.0× |
+| Google Gemini | closed | 32 | 5 | 1 | 0 | 2 | $0.0662 | 1.0× |
 | Anthropic Claude | closed | 31 | 4 | 3 | 0 | 18 | $0.2566 | 3.9× |
 | OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 18 | $0.0470 | 0.7× |
 | Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 0 | 8 | $0.0295 | 0.4× |
@@ -43,7 +43,7 @@ The standard is Google Gemini.
 | Reply drafting | Usable with care (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0035 | $0.0016 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0008 |
 | Company fit assessment | Ready (`gemini-3.8-flash`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0036 | $0.0009 |
-| Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`google/gemma-4-31b-it`) | $0.0063 | $0.0016 |
+| Natural-language search | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`google/gemma-4-31b-it`) | $0.0065 | $0.0016 |
 | Offer drafting | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0004 | $0.0007 |
 | Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-26b-a4b-it`) | $0.0007 | $0.0004 |
 | Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0004 | $0.0004 |
@@ -109,7 +109,7 @@ The standard is Google Gemini.
 | Reply drafting | Usable with care (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0035 | $0.0012 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0020 |
 | Company fit assessment | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0036 | $0.0011 |
-| Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0063 | $0.0011 |
+| Natural-language search | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0065 | $0.0011 |
 | Offer drafting | Ready (`gemini-3.1-flash-lite`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0004 | $0.0004 |
 | Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0004 |
 | Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0004 | $0.0004 |
@@ -166,7 +166,7 @@ The standard is Google Gemini.
 | Reply drafting | Usable with care (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0035 | $0.0007 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0007 | $0.0003 |
 | Company fit assessment | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0036 | $0.0007 |
-| Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0063 | $0.0014 |
+| Natural-language search | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0065 | $0.0014 |
 | Offer drafting | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0004 | $0.0002 |
 | Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Usable with care · re-check pending (`mistralai/mistral-small-2603`) | $0.0007 | $0.0003 |
 | Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Usable with care (`mistralai/mistral-small-2603`) | $0.0004 | $0.0002 |
