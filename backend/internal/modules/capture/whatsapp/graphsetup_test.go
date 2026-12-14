@@ -82,3 +82,31 @@ func TestAnAppSecretOfAnotherAppIsRefusedByItsProof(t *testing.T) {
 		t.Errorf("another app's secret got %v, want Meta's appsecret_proof refusal", err)
 	}
 }
+
+func TestAppSendsEchoesReadsTheAppsWebhookFields(t *testing.T) {
+	graph, client := whatsapptest.New(t)
+	app := whatsapp.SignupApp{ID: "app1", Secret: "the-apps-secret"}
+	graph.Apps[app.ID] = app.Secret
+	ctx := context.Background()
+
+	for _, tc := range []struct {
+		name   string
+		fields []string
+		want   bool
+	}{
+		{name: "no webhook for account events", want: false},
+		{name: "messages only", fields: []string{"messages"}, want: false},
+		{name: "messages and the Business app's replies", fields: []string{"messages", "smb_message_echoes"}, want: true},
+	} {
+		delete(graph.AppFields, app.ID)
+		if tc.fields != nil {
+			graph.AppFields[app.ID] = tc.fields
+		}
+		if got, err := client.AppSendsEchoes(ctx, app); err != nil || got != tc.want {
+			t.Errorf("%s: AppSendsEchoes = %v, %v; want %v", tc.name, got, err, tc.want)
+		}
+	}
+	if _, err := client.AppSendsEchoes(ctx, whatsapp.SignupApp{ID: app.ID, Secret: "another-secret"}); err == nil {
+		t.Error("an app token with the wrong secret read the app's fields, want Meta's refusal")
+	}
+}

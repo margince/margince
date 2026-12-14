@@ -105,6 +105,9 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 	case SetupAccountTakenOver:
 		writeSetupProblem(w, r, http.StatusConflict, SetupAccountTakenOver,
 			"Another installation now receives this WhatsApp Business Account's events, so its numbers get no messages here. Decide which installation keeps it, and disconnect its numbers in the other.")
+	case SetupEchoesOff:
+		writeSetupProblem(w, r, unprocessable, SetupEchoesOff,
+			"This number stays in the WhatsApp Business app, but the Meta app's webhook does not take the field smb_message_echoes, so replies typed in the app never reach Margince. Turn the field on in the Meta app's WhatsApp webhook settings, then check again.")
 	case SetupTwoStepPINSet:
 		writeSetupProblem(w, r, unprocessable, SetupTwoStepPINSet,
 			"This number already has a two-step verification PIN. Turn off two-step verification for the number in WhatsApp Manager, then connect it again. Nothing stays connected.")

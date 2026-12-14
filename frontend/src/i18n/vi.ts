@@ -13865,6 +13865,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Meta từ chối yêu cầu. Kiểm tra ID tài khoản và quyền của mã, rồi thử lại.",
   "connectors.business.refused.twoStepPinSet":
     "Số này đã có mã PIN xác minh hai bước. Tắt mã trong WhatsApp Manager rồi kết nối lại số.",
+  "connectors.business.refused.echoesOff":
+    "Số này vẫn dùng trong ứng dụng WhatsApp Business, nhưng webhook của ứng dụng Meta không đăng ký smb_message_echoes, nên câu trả lời gõ trong ứng dụng bị bỏ sót. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi kiểm tra lại.",
   "connectors.business.refused.zaloOAMismatch":
     "Cặp mã này không thuộc Official Account này, nên không lưu gì. Zalo có thể đã dùng mất mã làm mới: tạo cặp mã mới trong trang nhà phát triển Zalo.",
   "connectors.business.refused.zaloGrantRefused":

@@ -60,6 +60,17 @@ func TestASetupRefusalLogsMetasCause(t *testing.T) {
 	}
 }
 
+// The admin learns which webhook field to turn on, as no other sign shows that
+// replies typed in the Business app are missed.
+func TestACoexistenceNumberWithoutAppRepliesNamesTheFieldToTurnOn(t *testing.T) {
+	rec := httptest.NewRecorder()
+	writeChannelErr(rec, httptest.NewRequest(http.MethodPost, "/", nil), &tokenAcceptedError{&WhatsAppSetupError{Code: SetupEchoesOff}})
+	body := rec.Body.String()
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, `"code":"`+SetupEchoesOff+`"`) || !strings.Contains(body, "smb_message_echoes") {
+		t.Errorf("answered %d %s, want 422 with code %s naming smb_message_echoes", rec.Code, body, SetupEchoesOff)
+	}
+}
+
 func TestTheSetupNamesTheNumbersPlatformFromPlatformTypeAndIsOnBizApp(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
