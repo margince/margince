@@ -91393,7 +91393,7 @@ components:
         it under. Null for every other kind.
       required: [provider, concern]
       properties:
-        provider: { type: string, enum: [telegram, telegram_business, whatsapp, zalo_oa], x-extensible-enum: true }
+        provider: { $ref: '#/components/schemas/ProviderRef' }
         concern:
           type: string
           enum: [token_refused, stopped, permission_missing, deliveries_refused, filing_failed, awaiting_approval, polling_stopped]

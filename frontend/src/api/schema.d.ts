@@ -67322,8 +67322,7 @@ export interface components {
         };
         /** @description The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts it under. Null for every other kind. */
         HomeSystemMessaging: {
-            /** @enum {string} */
-            provider: "telegram" | "telegram_business" | "whatsapp" | "zalo_oa";
+            provider: components["schemas"]["ProviderRef"];
             /** @enum {string} */
             concern: "token_refused" | "stopped" | "permission_missing" | "deliveries_refused" | "filing_failed" | "awaiting_approval" | "polling_stopped";
         } | null;

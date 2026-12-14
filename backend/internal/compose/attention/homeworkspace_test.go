@@ -91,7 +91,7 @@ func TestAMessagingAccountIsNamedAndFixedOnItsRow(t *testing.T) {
 	if issue.Fix.RecordId == nil || ids.UUID(*issue.Fix.RecordId) != account {
 		t.Errorf("record %v, want the account %s", issue.Fix.RecordId, account)
 	}
-	if issue.Messaging == nil || issue.Messaging.Provider != crmcontracts.HomeSystemMessagingProviderZaloOa ||
+	if issue.Messaging == nil || issue.Messaging.Provider != "zalo_oa" ||
 		issue.Messaging.Concern != crmcontracts.HomeSystemMessagingConcernPermissionMissing {
 		t.Errorf("messaging %+v, want Zalo OA with a missing permission", issue.Messaging)
 	}

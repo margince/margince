@@ -16384,30 +16384,6 @@ func (e HomeSystemMessagingConcern) Valid() bool {
 	}
 }
 
-// Defines values for HomeSystemMessagingProvider.
-const (
-	HomeSystemMessagingProviderTelegram         HomeSystemMessagingProvider = "telegram"
-	HomeSystemMessagingProviderTelegramBusiness HomeSystemMessagingProvider = "telegram_business"
-	HomeSystemMessagingProviderWhatsapp         HomeSystemMessagingProvider = "whatsapp"
-	HomeSystemMessagingProviderZaloOa           HomeSystemMessagingProvider = "zalo_oa"
-)
-
-// Valid indicates whether the value is a known member of the HomeSystemMessagingProvider enum.
-func (e HomeSystemMessagingProvider) Valid() bool {
-	switch e {
-	case HomeSystemMessagingProviderTelegram:
-		return true
-	case HomeSystemMessagingProviderTelegramBusiness:
-		return true
-	case HomeSystemMessagingProviderWhatsapp:
-		return true
-	case HomeSystemMessagingProviderZaloOa:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for ImapSmtpSettingsSecurity.
 const (
 	ImapSmtpSettingsSecurityStarttls ImapSmtpSettingsSecurity = "starttls"
@@ -58246,15 +58222,19 @@ type HomeSystemIssues struct {
 
 // HomeSystemMessaging The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts it under. Null for every other kind.
 type HomeSystemMessaging struct {
-	Concern  HomeSystemMessagingConcern  `json:"concern"`
-	Provider HomeSystemMessagingProvider `json:"provider"`
+	Concern HomeSystemMessagingConcern `json:"concern"`
+
+	// Provider A reference to a messaging transport registered in THIS installation
+	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// which providers exist is a deployment fact (what this binary composed, including
+	// any extension unit present under `extensions/`), so an enum here would assert that
+	// the legal set is identical in every installation, which is false. The contract
+	// states the invariant; `GET /v1/channel-providers` resolves the live set.
+	Provider ProviderRef `json:"provider"`
 }
 
 // HomeSystemMessagingConcern defines model for HomeSystemMessaging.Concern.
 type HomeSystemMessagingConcern string
-
-// HomeSystemMessagingProvider defines model for HomeSystemMessaging.Provider.
-type HomeSystemMessagingProvider string
 
 // HomeWorkNext defines model for HomeWorkNext.
 type HomeWorkNext struct {

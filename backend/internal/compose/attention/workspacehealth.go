@@ -70,11 +70,10 @@ func (w WorkspaceHealthStores) OthersCapture(ctx context.Context) ([]WorkspaceCa
 // messagingOf names the channel and cause of an account on the Messaging
 // accounts page; any other channel stays a capture issue, fixed in Diagnostics.
 func messagingOf(c capture.MessagingConcern) *crmcontracts.HomeSystemMessaging {
-	provider := crmcontracts.HomeSystemMessagingProvider(c.Provider)
-	if !provider.Valid() {
+	if !capture.IsChatSeatProvider(c.Provider) {
 		return nil
 	}
-	return &crmcontracts.HomeSystemMessaging{Provider: provider, Concern: crmcontracts.HomeSystemMessagingConcern(c.Concern)}
+	return &crmcontracts.HomeSystemMessaging{Provider: c.Provider, Concern: crmcontracts.HomeSystemMessagingConcern(c.Concern)}
 }
 
 // OthersBooking lists the paused booking pages of other hosts.

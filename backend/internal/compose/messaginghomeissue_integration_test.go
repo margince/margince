@@ -58,7 +58,7 @@ func TestARefusedWhatsAppNumberIsAHomeSystemIssueForAJobHealthReader(t *testing.
 		issue.Title == nil || *issue.Title != "+49 30 7300" {
 		t.Errorf("issue %+v, want a messaging issue titled with the number and fixed on its row", issue)
 	}
-	want := crmcontracts.HomeSystemMessaging{Provider: crmcontracts.HomeSystemMessagingProviderWhatsapp, Concern: crmcontracts.HomeSystemMessagingConcernTokenRefused}
+	want := crmcontracts.HomeSystemMessaging{Provider: "whatsapp", Concern: crmcontracts.HomeSystemMessagingConcernTokenRefused}
 	if issue.Messaging == nil || *issue.Messaging != want {
 		t.Errorf("messaging %+v, want %+v", issue.Messaging, want)
 	}
