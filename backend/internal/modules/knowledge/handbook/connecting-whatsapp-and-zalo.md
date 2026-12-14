@@ -115,7 +115,7 @@ To keep the number working, choose **Connect with Meta again** before the day. C
 
 If the day passes, the row shows **Meta access ended**. New messages still arrive, but replies, files in messages and **Check setup** fail until you connect with Meta again.
 
-A number entered by hand with **Enter details** has no such day and never shows this. After **Replace credentials**, the row shows no day either: Margince does not track when a pasted token ends, so paste a system-user token that does not end.
+A number entered by hand with **Enter details** has no such day and never shows this. After **Replace credentials**, the row shows no day either. Margince does not track when a pasted token ends, so paste a system-user token that does not end.
 
 Also called: 60-day token, WhatsApp access expires, reconnect WhatsApp, renew Meta access.
 
