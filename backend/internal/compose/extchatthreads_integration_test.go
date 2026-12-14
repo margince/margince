@@ -42,9 +42,9 @@ func TestAUnitListsOnlyTheThreadsNoActiveLinkFollows(t *testing.T) {
 		t.Helper()
 		var ids []string
 		err := rt.Tx(w.invocation(), func(ctx context.Context, tx extension.Tx) error {
-			page, err := tx.Core().ChatThreads().List(ctx, extension.ChatThreadQuery{
-				ReadPage: extension.ReadPage{Limit: extension.MaxReadPage}, Provider: "teams", Channel: "TEAM/CHANNEL", Unlinked: unlinked,
-			})
+			q := extension.ChatThreadQuery{Provider: "teams", Channel: "TEAM/CHANNEL", Unlinked: unlinked}
+			q.Limit = extension.MaxReadPage
+			page, err := tx.Core().ChatThreads().List(ctx, q)
 			for _, thread := range page.Items {
 				ids = append(ids, thread.RootID)
 			}

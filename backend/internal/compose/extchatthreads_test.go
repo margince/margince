@@ -24,7 +24,6 @@ type fakeThreads struct {
 	chatlinks.Chat
 	channel string
 	roots   []chatwire.RootRef
-	whole   map[string]chatwire.ThreadPage
 }
 
 const fakePageSize = 3
@@ -48,8 +47,9 @@ func (f fakeThreads) Roots(_ context.Context, channel string, since time.Time, c
 	return page, nil
 }
 
-func (f fakeThreads) Thread(_ context.Context, _, root, _ string) (chatwire.ThreadPage, error) {
-	return f.whole[root], nil
+// Thread is never read: the door lists from the root page alone.
+func (f fakeThreads) Thread(context.Context, string, string, string) (chatwire.ThreadPage, error) {
+	return chatwire.ThreadPage{}, errors.New("the door read a whole thread")
 }
 
 func (f fakeThreads) Audience(context.Context, string) (messaging.Conversation, error) {
@@ -74,7 +74,7 @@ func humanReader(ctx context.Context) context.Context {
 }
 
 func sevenRoots(base time.Time) fakeThreads {
-	f := fakeThreads{channel: "TEAM/CHANNEL", whole: map[string]chatwire.ThreadPage{}}
+	f := fakeThreads{channel: "TEAM/CHANNEL"}
 	for i := range 7 {
 		f.roots = append(f.roots, chatwire.RootRef{ID: "R" + strconv.Itoa(i), UpdatedAt: base.Add(-time.Duration(i) * time.Hour), Replies: i})
 	}
@@ -86,9 +86,9 @@ func TestChatThreadsPageThroughAChannelWithoutLosingOrRepeatingOne(t *testing.T)
 	var seen []string
 	cursor := ""
 	for range 10 {
-		page, err := core.ChatThreads().List(context.Background(), extension.ChatThreadQuery{
-			ReadPage: extension.ReadPage{Limit: 2, Cursor: cursor}, Provider: "teams", Channel: "TEAM/CHANNEL",
-		})
+		q := extension.ChatThreadQuery{Provider: "teams", Channel: "TEAM/CHANNEL"}
+		q.Limit, q.Cursor = 2, cursor
+		page, err := core.ChatThreads().List(context.Background(), q)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -124,16 +124,17 @@ func TestChatThreadsLeaveOutDeletedRootsAndThoseBeforeSince(t *testing.T) {
 	}
 }
 
-func TestChatThreadsReadAThreadWholeWhenThePageCarriedOnlySomeReplies(t *testing.T) {
+func TestChatThreadsFlagAThreadWhosePageCarriedOnlySomeReplies(t *testing.T) {
 	base := time.Now()
 	chat := sevenRoots(base)
-	chat.roots = chat.roots[:1]
+	chat.roots = chat.roots[:2]
 	chat.roots[0].MoreReplies = true
-	late := base.Add(time.Hour)
-	chat.whole["R0"] = chatwire.ThreadPage{Messages: []chatwire.Message{{PostedAt: base}, {PostedAt: base}, {PostedAt: base, EditedAt: late}}}
-	page, err := chatThreadCore(chat).ChatThreads().List(context.Background(), extension.ChatThreadQuery{Provider: "teams", Channel: "TEAM/CHANNEL"})
-	if err != nil || len(page.Items) != 1 || page.Items[0].Replies != 2 || !page.Items[0].UpdatedAt.Equal(late) {
-		t.Fatalf("page = %+v, %v; want two replies and the edit as the last activity", page, err)
+	chat.roots[0].UpdatedAt = base.Add(-10 * time.Hour)
+	page, err := chatThreadCore(chat).ChatThreads().List(context.Background(), extension.ChatThreadQuery{
+		Provider: "teams", Channel: "TEAM/CHANNEL", Since: base.Add(-time.Hour),
+	})
+	if err != nil || len(page.Items) != 1 || !page.Items[0].MoreReplies || page.Items[0].RootID != "R0" {
+		t.Fatalf("page = %+v, %v; want only R0, flagged, since it cannot be proved older than since", page, err)
 	}
 }
 
@@ -173,7 +174,9 @@ func TestChatThreadsRefuseWhatTheyShould(t *testing.T) {
 		t.Errorf("a foreign cursor: %v, want ErrInvalid", err)
 	}
 	unbound := core
-	unbound.deps.chats = func(context.Context, string) (chatlinks.Session, error) { return chatlinks.Session{}, chatlinks.ErrBotNotConnected }
+	unbound.deps.chats = func(context.Context, string) (chatlinks.Session, error) {
+		return chatlinks.Session{}, chatlinks.ErrBotNotConnected
+	}
 	if err := list(unbound, good); !errors.Is(err, extension.ErrNotFound) {
 		t.Errorf("no bot connected: %v, want ErrNotFound", err)
 	}

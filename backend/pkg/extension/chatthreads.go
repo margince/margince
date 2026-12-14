@@ -35,7 +35,8 @@ type ChatThreadQuery struct {
 	// Channel is a channel the installation's bot is already in, as the
 	// connect flow names it.
 	Channel string
-	// Since keeps only threads with activity after it. Zero keeps all.
+	// Since keeps only threads with activity after it. Zero keeps all. A thread
+	// with MoreReplies cannot be proved older, so it is kept.
 	Since time.Time
 	// Unlinked keeps only threads that no active channel link bound to that
 	// thread follows.
@@ -50,8 +51,11 @@ type ChatThread struct {
 	Subject string
 	// Text is the first ChatThreadTextCharacters characters of the first message.
 	Text string
-	// Replies is how many replies the thread has.
-	Replies int
-	// UpdatedAt is the latest post, edit or deletion in the thread.
+	// Replies is how many replies the thread has, or at least that many when
+	// MoreReplies is set.
+	Replies     int
+	MoreReplies bool
+	// UpdatedAt is the latest post, edit or deletion in the thread. It is a
+	// lower bound when MoreReplies is set.
 	UpdatedAt time.Time
 }

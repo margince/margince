@@ -161,6 +161,10 @@ func chatReadRefusal(err error) error {
 func (d extensionChatThreads) collect(ctx context.Context, session chatlinks.Session, reader chatwire.RootReader, q extension.ChatThreadQuery, at chatThreadCursor, want int) ([]extension.ChatThread, string, error) {
 	items := []extension.ChatThread{}
 	for range maxChatRootPages {
+		// Every provider read spends the unit's allowance, not only the call.
+		if !extensionReads.Allow(d.core.unit) {
+			return nil, "", extension.ErrRateLimited
+		}
 		page, err := reader.Roots(ctx, q.Channel, q.Since, at.Provider)
 		if err != nil {
 			return nil, "", chatReadRefusal(err)
@@ -179,10 +183,7 @@ func (d extensionChatThreads) collect(ctx context.Context, session chatlinks.Ses
 			if len(items) == want {
 				return items, chatThreadCursor{Provider: at.Provider, Skip: at.Skip + i}.encode(), nil
 			}
-			thread, keep, err := d.thread(ctx, reader, q, root, followed[root.ID])
-			if err != nil {
-				return nil, "", err
-			}
+			thread, keep := chatThreadOf(q, root, followed[root.ID])
 			if keep {
 				items = append(items, thread)
 			}
@@ -210,39 +211,19 @@ func (d extensionChatThreads) followed(ctx context.Context, session chatlinks.Se
 	return followed, nil
 }
 
-// thread turns one root into the published shape. A root with more replies than
-// the page carried is read whole, so its count and last activity are exact.
-func (d extensionChatThreads) thread(ctx context.Context, reader chatwire.RootReader, q extension.ChatThreadQuery, root chatwire.RootRef, followed bool) (extension.ChatThread, bool, error) {
+// chatThreadOf turns one root into the published shape. A root whose page held
+// only some of its replies keeps a lower bound and says so, because reading each
+// whole thread would be one provider call per root. Its last activity cannot be
+// proved older than Since either, so it stays in the list.
+func chatThreadOf(q extension.ChatThreadQuery, root chatwire.RootRef, followed bool) (extension.ChatThread, bool) {
 	if root.Deleted || followed {
-		return extension.ChatThread{}, false, nil
+		return extension.ChatThread{}, false
 	}
 	out := extension.ChatThread{
 		RootID: root.ID, Subject: root.Subject, Text: cutChatText(root.Text),
-		Replies: root.Replies, UpdatedAt: root.UpdatedAt,
+		Replies: root.Replies, MoreReplies: root.MoreReplies, UpdatedAt: root.UpdatedAt,
 	}
-	if root.MoreReplies {
-		whole, err := reader.Thread(ctx, q.Channel, root.ID, "")
-		if errors.Is(err, chatwire.ErrChannelGone) || whole.Deleted {
-			return extension.ChatThread{}, false, nil
-		}
-		if err != nil {
-			return extension.ChatThread{}, false, chatReadRefusal(err)
-		}
-		out.Replies = max(len(whole.Messages)-1, 0)
-		for _, message := range whole.Messages {
-			out.UpdatedAt = latest(out.UpdatedAt, message.PostedAt, message.EditedAt)
-		}
-	}
-	return out, q.Since.IsZero() || out.UpdatedAt.After(q.Since), nil
-}
-
-func latest(first time.Time, others ...time.Time) time.Time {
-	for _, t := range others {
-		if t.After(first) {
-			first = t
-		}
-	}
-	return first
+	return out, q.Since.IsZero() || root.MoreReplies || out.UpdatedAt.After(q.Since)
 }
 
 func cutChatText(text string) string {
