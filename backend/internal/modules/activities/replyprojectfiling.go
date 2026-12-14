@@ -89,9 +89,10 @@ func releasedReplyProjects(ctx context.Context, tx pgx.Tx, anchor *ids.UUID) (ma
 // conversation it answers is filed under a project that no release covers. It
 // runs under the anchor's row lock, so a relink either committed before it, and
 // is seen here, or waits for the reply. A project the caller may not see is
-// passed over, so the answer never hints at it.
+// passed over, so the answer never hints at it. A caller without project read
+// sees none: the reply tier read the links through that grant too.
 func refuseUncoveredReplyProjects(ctx context.Context, tx pgx.Tx, anchor *ids.UUID) error {
-	if anchor == nil || !actsUnattended(ctx) {
+	if anchor == nil || !actsUnattended(ctx) || !auth.ReadGranted(ctx, linkEntityProject) {
 		return nil
 	}
 	projects, err := replyProjectsTx(ctx, tx, *anchor)

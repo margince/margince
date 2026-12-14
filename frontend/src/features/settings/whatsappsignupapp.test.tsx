@@ -1,6 +1,12 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { ProviderList } from "../../design-system/providerrow";
@@ -23,7 +29,7 @@ function GrantsAnswered() {
   return useMe().isSuccess ? <p>Grants answered</p> : null;
 }
 
-function show(allow: GrantSpec) {
+function show(allow: GrantSpec, stored = false) {
   const calls: string[] = [];
   installFetchStub({
     "GET /me": meRoute(allow, { seat: "full" }),
@@ -31,11 +37,23 @@ function show(allow: GrantSpec) {
       calls.push("GET /installation/oauth-apps/meta");
       return jsonResponse({
         provider: "meta",
-        configured: false,
-        client_id: "",
-        source: "none",
+        configured: stored,
+        client_id: stored ? "4444333322221111" : "",
+        source: stored ? "stored" : "none",
         locks: [],
         redirect_uris: [],
+      });
+    },
+    "POST /installation/oauth-apps/meta/check": () => {
+      calls.push("POST /installation/oauth-apps/meta/check");
+      return jsonResponse({
+        appName: "Front desk messaging",
+        lines: [
+          { check: "app_secret", result: "passed" },
+          { check: "webhook_messages", result: "passed" },
+          { check: "webhook_smb_message_echoes", result: "passed" },
+          { check: "signup_configuration", result: "at_first_signup" },
+        ],
       });
     },
   });
@@ -93,4 +111,25 @@ it("withholds the Meta app from a reader without the settings read, and never as
   expect(screen.getByText(en["state.withheld"])).toBeVisible();
   expect(screen.queryByRole("button")).toBeNull();
   expect(calls).toEqual([]);
+});
+
+it("names a stored Meta app by its App ID and checks it from the row's menu", async () => {
+  const calls = show({ capture_settings: ["read", "update"] }, true);
+  expect(await screen.findByText("App ID 4444333322221111")).toBeVisible();
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", {
+      name: en["oauthApp.menu"].replace("{app}", en["oauthApp.meta.title"]),
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["oauthApp.metaCheck.run"] }),
+  );
+  const lines = await screen.findByRole("list", {
+    name: en["oauthApp.metaCheck.label"],
+  });
+  expect(
+    within(lines).getByText(en["oauthApp.metaCheck.pairPassed"]),
+  ).toBeVisible();
+  expect(calls).toContain("POST /installation/oauth-apps/meta/check");
 });

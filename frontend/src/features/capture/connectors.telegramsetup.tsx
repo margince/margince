@@ -4,6 +4,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { SetupCheckDialog } from "../../components/setupcheck";
 import { Button } from "../../design-system/atoms";
 import {
   Checklist,
@@ -16,7 +17,6 @@ import { type PluralBase, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { CHANNEL_CONNECTIONS_KEY } from "./channelconfiguration";
-import { SetupCheckDialog } from "./connectors.setupcheck";
 
 type TelegramBotSetup = components["schemas"]["TelegramBotSetup"];
 

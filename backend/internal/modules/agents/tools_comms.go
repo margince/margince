@@ -379,7 +379,7 @@ func (t sendEmailTool) StageInfo(ctx context.Context, in json.RawMessage) (Stage
 		To:          args.To,
 		Cc:          args.Cc,
 		Subject:     args.Subject,
-		ScheduledAt: args.ScheduledAt,
+		ScheduledAt: args.ScheduledAt, ScheduledIntent: args.ScheduledIntent,
 	}))
 }
 

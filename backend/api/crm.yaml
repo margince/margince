@@ -11678,15 +11678,14 @@ paths:
       operationId: sendEmail
       summary: 'Send a (possibly edited) email draft: runs directly, consent-gated.'
       description: |
-        The `send_email` MCP verb. It RUNS DIRECTLY (ADR-0055): a passport carries the
-        granting human's own seat, grants and row scope, so a send it can make is one its
-        holder could make unaided in the app, and asking that same contact to confirm again
-        made the agent surface weaker than the contact behind it rather than safer. An
-        installation that wants sends confirmed sets a tier floor on `send_email`, which
-        stages the call for a human exactly as it always did.
-
-        A reply on a project conversation waits for a member, whose approval files it under that
-        project. A moved conversation refuses it, and so does `scheduled_at`.
+        The `send_email` MCP verb. It runs directly (ADR-0055), except a reply on a conversation
+        filed under a project the caller can see: that reply waits for a member, whose approval
+        files it under that project. Such a reply is refused when the conversation changed after
+        the approval, and when it sets `scheduled_at` or `scheduled_intent`. A passport carries the granting human's own
+        seat, grants and row scope, so a send it can make is one its holder could make unaided in
+        the app, and asking that same contact to confirm again made the agent surface weaker than
+        the contact behind it rather than safer. An installation that wants sends confirmed sets a
+        tier floor on `send_email`, which stages the call for a human exactly as it always did.
 
         Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4): the send is
         suppressed (409, `code: consent_not_granted`) unless an active, proven `granted`
@@ -12142,13 +12141,13 @@ paths:
       operationId: sendMessage
       summary: 'Reply on a captured messaging-channel conversation: runs directly, consent-gated.'
       description: |
-        The `send_message` MCP verb: the channel twin of `send_email`. It RUNS DIRECTLY
-        (ADR-0055), on the passport holder's own seat, grants and row scope: a reply it can
-        send is one that contact could send unaided in the app. An installation that wants
-        replies confirmed sets a tier floor on `send_message`.
-
-        A reply on a project conversation waits for a member, whose approval files it under that
-        project. A moved conversation refuses it.
+        The `send_message` MCP verb: the channel twin of `send_email`. It runs directly
+        (ADR-0055), except a reply on a conversation filed under a project the caller can see:
+        that reply waits for a member, whose approval files it under that project, and it is
+        refused when the conversation changed after the approval. It runs on the passport
+        holder's own seat, grants and row scope: a reply it can send is one that contact could
+        send unaided in the app. An installation that wants replies confirmed sets a tier floor
+        on `send_message`.
 
         The `{id}` activity is the conversation being answered, and its `channel_provider` names
         the transport the reply transmits through, NOT its `kind`, which since ADR-0107 says
@@ -19110,8 +19109,9 @@ paths:
         short-lived cookie that only this admin's session can use. Every return, the ones that
         connect nothing included, goes back to the Messaging accounts page with `whatsapp_signup`
         naming what happened: `ready`; `expired` (the state ran out or does not verify);
-        `other_browser` (this browser did not start the signup); `denied` (the admin canceled
-        Meta's login); `no_code`; `no_access` (the admin may no longer connect channels);
+        `other_browser` (this browser did not start the signup); `denied` (Meta's login returned an
+        `error`, as when the admin cancels it or Meta stops it; the log line holds Meta's `error`,
+        `error_reason` and `error_description`); `no_code`; `no_access` (the admin may no longer connect channels);
         `read_only_seat`; `no_app` (no Meta app with an Embedded Signup configuration id);
         `code_refused` (the code ran out or was used); `app_refused` (Meta refused the Meta app's
         secret, redirect address or token); `meta_unreachable`; `no_account` (the login granted no
@@ -19120,6 +19120,8 @@ paths:
         - { name: state, in: query, required: true, schema: { type: string, maxLength: 8192 } }
         - { name: code, in: query, schema: { type: string, maxLength: 8192 } }
         - { name: error, in: query, schema: { type: string, maxLength: 256 } }
+        - { name: error_reason, in: query, schema: { type: string, maxLength: 256 } }
+        - { name: error_description, in: query, schema: { type: string, maxLength: 2048 } }
       responses:
         '302': { description: Return to the Messaging accounts page with the signup result. }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -19187,12 +19189,29 @@ paths:
         removed again and the error names the step, so a failed signup never looks like a working
         number; start the signup again. A connected number clears the pending signup. Admin only,
         in a signed-in session.
+
+        A number that is connected already (its `connectionId` in the signup's number list) is
+        renewed in place and answered `200`: the same connection gets the signup's token, the Meta
+        app's secret and the token's `tokenExpiresAt`, and its seat, readers and filed messages stay.
+        Meta is asked first, so a refused renewal leaves the number on its old token. A renewal
+        never registers the number and needs no `readerTeamId`. It names the connection in
+        `renewsConnectionId`, and needs both create and update on `channel_connection`. When the
+        number's connection is no longer the one the request names, as when another admin
+        connected or disconnected it after the list loaded, the answer is `409` with
+        `code: whatsapp_selection_changed` and nothing changes; list the numbers again. A number
+        whose stored app secret is not the Meta app's is not renewed: the answer is `409` with
+        `code: whatsapp_number_on_own_app`, and Replace credentials renews it.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/CompleteWhatsAppSignupRequest' }
       responses:
+        '200':
+          description: A connected number renewed with the signup's token, and what Meta confirmed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhatsAppConnectionCreated' }
         '201':
           description: The connection and what Meta confirmed.
           content:
@@ -19208,7 +19227,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '502':
-          description: 'Meta could not be reached or did not confirm a step. Nothing stays connected; retry.'
+          description: 'Meta could not be reached or did not confirm a step. A new number does not stay connected, and a renewed one keeps its old token. Retry.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -19241,7 +19260,11 @@ paths:
         A refusal answers `422` or `502` with a `code`: those of the number lookup,
         `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
         `override_callback_uri` names another address, another installation's later signup took the
-        account over, and the check answers `409` with `code: whatsapp_account_taken_over`.
+        account over, and the check answers `409` with `code: whatsapp_account_taken_over`. A
+        Coexistence number whose Meta app does not take the webhook field `smb_message_echoes`
+        answers `422` with `code: whatsapp_echoes_off`, because replies typed in the WhatsApp
+        Business app would never reach Margince. The app's fields are read from
+        `GET /{app-id}/subscriptions` with the app's own token.
       responses:
         '200':
           description: What Meta confirmed.
@@ -27651,6 +27674,50 @@ paths:
           description: >-
             This installation has no key vault, so there is no sealed secret to remove. The
             remedy is the operator's (the vault root key), not anything the caller sent.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /installation/oauth-apps/meta/check:
+    post:
+      tags: [Identity]
+      operationId: checkMetaApp
+      security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Check the stored Meta app with Meta before the first signup (admin/ops).
+      description: |
+        Reads the stored Meta app back from Meta, one line per check. `app_secret`: Meta grants
+        an app token for the app id and app secret (`GET /oauth/access_token` with
+        `grant_type=client_credentials`), so the two belong to one app; the token then reads the
+        app's `name` (`GET /{app-id}`). `webhook_messages` and `webhook_smb_message_echoes`: the
+        app's own subscription for WhatsApp Business Accounts (`GET /{app-id}/subscriptions`)
+        holds the field. A missing `messages` fails; a missing `smb_message_echoes` is a warning,
+        because only a Coexistence number needs it. `signup_configuration`: no Graph read returns
+        an Embedded Signup configuration or the return address, so Meta's login dialog judges
+        them at the first signup, and the line always answers `at_first_signup`.
+
+        A line Meta did not answer for is `not_run`, as are the lines a failed `app_secret`
+        leaves without a token: the check still answers `200`, so a save followed by a check
+        reads as saved. Nothing is written; the secret is never part of the answer.
+
+        Gated on `capture_settings` update, like the write. Human session only.
+      responses:
+        '200':
+          description: What Meta said about the stored app.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetaAppCheckResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409':
+          description: No Meta app is stored; set one up first.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: >-
+            This installation has no key vault to open the secret from, or this process has no
+            Graph client. The remedy is the operator's, not anything the caller sent.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -47967,6 +48034,34 @@ components:
           format: uri
           description: The absolute URL to register, exactly as it must be pasted.
 
+    MetaAppCheckResult:
+      type: object
+      required: [lines]
+      description: 'What Meta said about the stored Meta app, one line per check in the order an admin reads them. Each check reads Meta again; nothing is remembered between checks.'
+      properties:
+        appName:
+          type: [string, 'null']
+          description: The app's name as Meta returns it. Absent when the `app_secret` line did not pass or Meta did not answer the read.
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/MetaAppCheckLine' }
+    MetaAppCheckLine:
+      type: object
+      required: [check, result]
+      properties:
+        check:
+          type: string
+          enum: [app_secret, webhook_messages, webhook_smb_message_echoes, signup_configuration]
+          x-extensible-enum: true
+          description: Which check the line is about.
+        result:
+          type: string
+          enum: [passed, failed, warning, not_run, at_first_signup]
+          x-extensible-enum: true
+          description: >-
+            `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed.
+            `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an
+            earlier line failed. `at_first_signup`: no Graph read returns the value.
     ConnectorAppInput:
       type: object
       additionalProperties: false
@@ -52799,6 +52894,8 @@ components:
           enum: [held, shared, null]
           x-extensible-enum: true
           description: What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
+        tokenExpiresAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Meta stops accepting the number''s access token, as Meta''s `debug_token` answered at the Embedded Signup that gave it: the earlier of the token''s own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.' }
+        tokenWarnsAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.' }
     WhatsAppConnectionListResponse:
       type: object
       required: [data]
@@ -52874,6 +52971,7 @@ components:
       properties:
         wabaId: { type: string, description: The WhatsApp Business Account the number belongs to. }
         number: { $ref: '#/components/schemas/WhatsAppPhoneNumber' }
+        connectionId: { type: string, format: uuid, description: 'The live connection of this number, when it is connected already. Connecting it renews that connection in place.' }
     WhatsAppSignupNumberList:
       type: object
       required: [data]
@@ -52882,11 +52980,12 @@ components:
     CompleteWhatsAppSignupRequest:
       type: object
       additionalProperties: false
-      required: [wabaId, phoneNumberId, readerTeamId]
+      required: [wabaId, phoneNumberId]
       properties:
         wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
         phoneNumberId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
-        readerTeamId: { type: string, format: uuid, description: The team that reads the number's messages., x-names-record: false }
+        readerTeamId: { type: string, format: uuid, description: 'The team that reads the number''s messages. Required for a number not yet connected; a renewal keeps the readers it has.', x-names-record: false }
+        renewsConnectionId: { type: string, format: uuid, description: 'The `connectionId` the number list gave this number, sent to renew that connection. Left out for a number the list showed as not connected.', x-names-record: false }
     WhatsAppSetupResult:
       type: object
       required: [subscribedNow, number, platform]
@@ -91459,7 +91558,7 @@ components:
         provider: { $ref: '#/components/schemas/ProviderRef' }
         concern:
           type: string
-          enum: [token_refused, stopped, permission_missing, deliveries_refused, filing_failed, awaiting_approval, polling_stopped]
+          enum: [token_refused, token_expiring, stopped, permission_missing, deliveries_refused, filing_failed, awaiting_approval, polling_stopped]
           x-extensible-enum: true
     HomeSystemFix:
       type: object

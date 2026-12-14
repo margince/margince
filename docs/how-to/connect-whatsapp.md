@@ -75,8 +75,9 @@ list, check, change the visibility of or disconnect a number.
 
 **Check setup** in the account menu (`POST /v1/channel-connections/whatsapp/{id}/setup`) runs the same checks for a
 connected number with its sealed token, and subscribes the app when the subscription is missing. It works for a number
-connected by hand before this check existed. It never changes the connection: a failed check leaves a working number
-receiving, and the admin runs it again after fixing the cause. The result is not stored; each check reads Meta again.
+connected by hand before this check existed. Only Meta's verdict on the token changes the connection: a refused token
+moves it to `reauth_required`, and an accepted one moves it back, even when a later step fails. A failed check leaves a working
+number receiving, and the admin runs it again after fixing the cause. The result is not stored; each check reads Meta again.
 
 The check also names the number's platform from its `platform_type` and `is_on_biz_app`. A `CLOUD_API` number
 with `is_on_biz_app` set is `coexistence`, any other `CLOUD_API` number is `cloud_api`, and every other number is
@@ -99,18 +100,9 @@ which installation keeps the account. The check runs when an admin starts it; no
 One Meta app can serve every business, and several installations. The business logs in to that app and picks its
 number in Meta's window; nobody types an id, a token or a PIN.
 
-What whoever runs the installation sets up once:
-
-1. A Meta business app with the WhatsApp product and Facebook Login for Business. Its app review must grant
-   `whatsapp_business_management` and `whatsapp_business_messaging` before businesses outside the app's own can sign up.
-2. In Facebook Login for Business, a configuration for WhatsApp Embedded Signup with those two permissions. Keep its
-   configuration id.
-3. The callback address listed under the app's redirect URIs in Margince
-   (`<api base>/v1/channel-connections/whatsapp/signup/callback`) in **Valid OAuth Redirect URIs**.
-4. In Margince, the app id, app secret and configuration id in **Meta app for WhatsApp**, the row under the
-   numbers of the **WhatsApp Business** card
-   (`PUT /v1/installation/oauth-apps/meta` with `client_id`, `client_secret` and `config_id`). The secret is sealed.
-5. A connector state key (`--connector-state-key`) and `--public-base-url`, as every OAuth connect needs.
+Whoever runs the installation sets up the shared Meta app once, as
+[set-up-the-meta-app-for-whatsapp.md](set-up-the-meta-app-for-whatsapp.md) says, and checks it there. A connector
+state key (`--connector-state-key`) and `--public-base-url` are needed too, as every OAuth connect needs.
 
 The flow:
 
@@ -141,13 +133,13 @@ The flow:
 
 A callback that connects nothing logs one line that names its outcome, at error level for `failed` and at warning
 level otherwise. When Meta refuses the code exchange, the line adds the setup code, Meta's error code, subcode and
-`meta_message`; a `denied` return holds none. It returns the admin to `#/settings/integrations/telegram?whatsapp_signup=<outcome>`, where the connect step says what to do next:
+`meta_message`. A `denied` return adds what Meta put on the return address: `meta_error`, `meta_error_reason` and `meta_error_description`, never the code or the state. It returns the admin to `#/settings/integrations/telegram?whatsapp_signup=<outcome>`, where the connect step says what to do next:
 
 | Outcome | Cause |
 |---|---|
 | `expired` | The signed state ran out (after ten minutes), does not verify, or another connect flow signed it. |
 | `other_browser` | No nonce cookie in this browser matches the state: the signup started in another browser, a second signup here replaced the cookie, or the browser blocks it. |
-| `denied` | Meta returned an error, most often for a canceled login. |
+| `denied` | Meta returned an `error`: the admin canceled the login, or Meta stopped it. Meta stops every login with "can't onboard customers right now" until the Meta app's business onboards as a Tech Provider, and closing that screen returns here. No documented `error_reason` tells that stop from a cancel, so it has no outcome of its own: the message names the Tech Provider step, and the log line holds Meta's words. |
 | `no_code` | Meta returned with neither a code nor an error. |
 | `no_access` | The admin the state names may no longer connect channels. |
 | `read_only_seat` | The admin's seat cannot write. |
@@ -155,11 +147,10 @@ level otherwise. When Meta refuses the code exchange, the line adds the setup co
 | `code_refused` | Meta refused to trade the code because it ran out or was used (OAuth subcode 36007 or 36009). |
 | `app_refused` | Meta refused the code exchange for any other reason. Common causes are a wrong app secret, the callback address missing from **Valid OAuth Redirect URIs**, or a token another app issued; the log line holds Meta's reason. Retrying fails until the cause is fixed. |
 | `meta_unreachable` | Meta could not be reached. |
-| `no_account` | The token manages no WhatsApp Business Account. |
+| `no_account` | The token manages no WhatsApp Business Account. **Continue** on Meta's screen that says the app was linked before reuses an earlier grant that holds none; the message tells the admin to choose **Edit Settings** there and pick the WhatsApp account. |
 | `failed` | This installation could not finish, for example with no credential store; the log line holds the cause. |
 
-`whatsappsignup.Outcomes()` lists them, and `backend/gates/frontendvocabularymirrors_test.go` holds the browser's
-list to it. An outcome a browser does not know shows the `failed` message.
+`whatsappsignup.Outcomes()` lists them, and `backend/gates/frontendvocabularymirrors_test.go` holds the browser's list to it. An outcome a browser does not know shows the `failed` message. Meta ends a signup token after 60 days; [renew-whatsapp-meta-access.md](renew-whatsapp-meta-access.md) covers the warning and the renewal.
 
 Every webhook is signed with the shared app's secret, so the webhook edge checks each item against the number and
 account it was connected under.
@@ -178,7 +169,7 @@ an app the installation's owner controls, or this credential flow cannot connect
 
 **Verify and connect** and **Check setup** subscribe the token's app to the account through
 [the account's subscribed-apps edge](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps).
-Configuring the callback URL and webhook fields in the app dashboard is a separate step.
+Configuring the callback URL and webhook fields in the app dashboard is a separate step. Meta sends replies typed in the WhatsApp Business app only to an app whose webhook takes `smb_message_echoes`, and sets the fields per app. So **Check setup** on a Coexistence number also reads the app's fields from `GET /{app-id}/subscriptions` with the app's token (app id and the number's sealed app secret). Without the field it answers `422` with `code: whatsapp_echoes_off`. The subscription made before that check stays, and the token Meta accepted still counts for the number's status. A Cloud API number is not asked.
 
 Meta's [pricing page](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
 sets provider charges. Check current account restrictions and native-client coverage with the owner.
@@ -291,8 +282,8 @@ changed at Meta, then send a test message. Follow [qualification](qualify-busine
 It first runs the checks of a verified connect: the token reads the number's account, the app secret belongs to
 the token's app, and the app is subscribed to the account. A missing subscription is made. A refusal keeps the
 number on the credentials it had, though Meta keeps a subscription it accepted before the refusal.
-It keeps the verification token and seat. Update a changed signing secret in Meta too. Retry retained failed
-events after fixing the cause. No old-chat import consumes the ignored `history` field.
+It keeps the verification token and seat, and clears the number's token expiry. Update a changed signing secret in Meta too. Retry retained failed
+events after fixing the cause. Margince imports no chat history that Meta shares at Coexistence onboarding: the `history` and `smb_app_state_sync` fields are acknowledged and dropped.
 
 ## Disconnect
 
@@ -315,6 +306,7 @@ simulated, with the delivery shapes the Graph API documents. They cover these ca
   signup that registers nothing;
 - Embedded Signup: a failed subscription, address check or registration that leaves no live number and can be retried;
 - Embedded Signup: an account whose events another installation receives, refused before anything is written;
+- a `denied` return that logs Meta's `error`, `error_reason` and `error_description`, and a Coexistence **Check setup** that fails until the app takes `smb_message_echoes`;
 - two businesses whose numbers share one app secret, each item filing only under its own number and account;
 - the verify challenge, a bad signature, a secret that covers only its own numbers, and an unknown number;
 - one thread on one contact for a customer message and an echo, in either order;
@@ -330,13 +322,13 @@ These need a live number and a Meta app before you trust them:
 - That Meta posts `smb_message_echoes` for a Coexistence number, and what it sends for an edit made in the Business
   app.
 - The real fields of an edit and a revoke, and whether an edit arrives with the new text.
+- What Meta puts on the return address when it stops a login with "can't onboard customers right now".
 - Embedded Signup with a live Meta app: the dialog's extras, the token and accounts it gives, the registration of a
   new number, and Meta's check of the override callback address.
 - Business-scoped user ids, and what Meta sends when a customer hides a phone number.
 - The retry timing of Meta after a `503`, and the size limit of a batch.
 - Media download from Meta, and the real size and host of each file.
-- That Meta's `is_on_biz_app` is `true` for a number in the WhatsApp Business app that the Cloud API also reaches.
-  The platform **Check setup** names reads it so.
+- That Meta's `is_on_biz_app` is `true` for a number in the WhatsApp Business app that the Cloud API also reaches. The platform **Check setup** names reads it so.
 
 ## The question to a member
 

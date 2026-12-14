@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -196,15 +197,21 @@ func (o SendOrigin) lockAnchorLive(ctx context.Context, tx pgx.Tx) error {
 	// replying to the same thread and block ordinary edits to it (a relink, a
 	// subject fix) for the length of the write, which is a cost this check has
 	// no reason to impose.
-	var id ids.UUID
+	var version int64
 	err := tx.QueryRow(ctx,
-		`SELECT id FROM activity WHERE id = $1 AND archived_at IS NULL FOR SHARE`,
-		o.anchor.UUID).Scan(&id)
+		`SELECT version FROM activity WHERE id = $1 AND archived_at IS NULL FOR SHARE`,
+		o.anchor.UUID).Scan(&version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("the message this replies to is no longer available: %w", apperrors.ErrNotFound)
 	}
 	if err != nil {
 		return fmt.Errorf("lock the anchor of a reply: %w", err)
+	}
+	// An approval released the reply at one version of the conversation. A
+	// relink since then can change whom the reply reaches, so it is refused.
+	if approved, released := auth.ReleasedRecordVersion(ctx, replyAnchorType, o.anchor.UUID); released && version != approved {
+		return &apperrors.VersionSkewError{Message: "The conversation changed after this reply was approved, " +
+			"so nothing was sent. Send the reply again for a fresh approval."}
 	}
 	return nil
 }

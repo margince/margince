@@ -132,6 +132,19 @@ func TestAReplyOnAProjectConversationCannotBeScheduled(t *testing.T) {
 	}
 }
 
+// A wall-clock intent schedules the send as scheduled_at does, so the staged
+// call is refused the same way before anyone approves it.
+func TestAReplyOnAProjectConversationCannotBeScheduledByIntent(t *testing.T) {
+	tool := sendEmailTool{p: conversationProvider{linkTypes: []string{"project"}, version: 1}}
+	args := fmt.Sprintf(`{"activity_id":%q,"to":["a@example.test"],"subject":"s","body":"b",`+
+		`"scheduled_intent":{"wall_clock":"2030-01-01T10:00","timezone":"Europe/Berlin"}}`, ids.NewV7())
+	_, err := tool.StageInfo(context.Background(), json.RawMessage(args))
+	var refused *BadArgsError
+	if !errors.As(err, &refused) || refused.Field != "scheduled_intent" {
+		t.Fatalf("StageInfo = %v, want a refusal naming scheduled_intent", err)
+	}
+}
+
 // A reply admitted or approved at one version of the conversation is sent only
 // at that version.
 func TestAReplyIsSentOnlyAtTheConversationVersionItWasReleasedFor(t *testing.T) {

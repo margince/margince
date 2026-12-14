@@ -80,11 +80,17 @@ func filedUnderProject(rec datasource.Record) (bool, error) {
 // refuseScheduledProjectReply refuses scheduling a reply on a project
 // conversation. A scheduled send files its reply when it fires, and the approval
 // does not travel to that moment.
-func refuseScheduledProjectReply(ctx context.Context, anchor *anchoredRecord, id ids.UUID, scheduledAt string) error {
-	if scheduledAt == "" {
+func refuseScheduledProjectReply(ctx context.Context, anchor *anchoredRecord, cmd SendEmailCommand) error {
+	var field string
+	switch {
+	case cmd.ScheduledAt != "":
+		field = "scheduled_at"
+	case cmd.ScheduledIntent != nil:
+		field = "scheduled_intent"
+	default:
 		return nil
 	}
-	rec, err := anchor.row(ctx, id)
+	rec, err := anchor.row(ctx, cmd.ActivityID)
 	if err != nil {
 		return err
 	}
@@ -93,7 +99,7 @@ func refuseScheduledProjectReply(ctx context.Context, anchor *anchoredRecord, id
 		return err
 	}
 	return &BadArgsError{
-		Field: "scheduled_at",
+		Field: field,
 		Cause: errors.New("this conversation is filed under a project, and an approval cannot cover a message " +
 			"that files itself later"),
 		Guidance: "send the reply now so the member can approve it, or leave the scheduling to them in the app",
@@ -132,8 +138,8 @@ func (t sendMessageTool) ResolverInput(ctx context.Context, in json.RawMessage) 
 }
 
 // requireAnchorAt is the first fence on a reply: it refuses when the
-// conversation moved since the tier was read. The check under the conversation's
-// row lock, in activities.refuseUncoveredReplyProjects, is the one that decides,
+// conversation moved since the tier was read. The checks under the conversation's
+// row lock, in activities.SendOrigin.holdReplyAnchor, are the ones that decide,
 // because this read commits before the write opens.
 func requireAnchorAt(ctx context.Context, anchor *anchoredRecord, id ids.UUID, pin *int64) error {
 	if pin == nil {
