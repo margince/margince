@@ -15,7 +15,9 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/openfiling"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // DealOpenTasks keeps each deal's own truncation state.
@@ -122,17 +124,9 @@ func NextBookedMeetingsByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 	return out, rows.Err()
 }
 
-// openDealsFiledOnSQL selects the open deals one activity is filed against.
-// The alias is the outer activity row. It is the one definition of "open deal"
-// for a message's filing, for the write and the read of buyer evidence.
-func openDealsFiledOnSQL(activity string) string {
-	return `SELECT od.id FROM activity_link ol JOIN deal od ON od.id = ol.deal_id
-		WHERE ol.activity_id = ` + activity + ` AND od.status = 'open' AND od.archived_at IS NULL`
-}
-
 // OpenDealsFiledOnTx lists the open deals a message is filed against.
 func OpenDealsFiledOnTx(ctx context.Context, tx pgx.Tx, activity ids.UUID) ([]ids.UUID, error) {
-	rows, err := tx.Query(ctx, `SELECT id FROM (`+openDealsFiledOnSQL("$1")+`) filed ORDER BY id`, activity)
+	rows, err := tx.Query(ctx, `SELECT id FROM (`+openfiling.DealsOfActivitySQL("$1")+`) filed ORDER BY id`, activity)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the deals a message is filed on: %w", err)
 	}
@@ -141,8 +135,9 @@ func OpenDealsFiledOnTx(ctx context.Context, tx pgx.Tx, activity ids.UUID) ([]id
 
 // onSeveralOpenDealsSQL is true when the activity is filed on more than one
 // open deal. Its words cannot be tied to one deal, so no reader counts them.
+// The count covers every open deal, also ones the reader cannot see: the words may be about those.
 func onSeveralOpenDealsSQL(activity string) string {
-	return `(SELECT count(*) FROM (` + openDealsFiledOnSQL(activity) + `) filed) > 1`
+	return `(SELECT count(*) FROM (` + openfiling.DealsOfActivitySQL(activity) + `) filed) > 1`
 }
 
 // BuyerCite is an activity a finding cites and the words it cites in it.
@@ -203,7 +198,7 @@ func BuyerWordsOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, cit
 	// transcript line can be shown to be the buyer's.
 	attendeesWanted := fmt.Sprintf("$%d::boolean", arg(auth.ReadGranted(ctx, "contact")))
 	rows, err := tx.Query(ctx, `SELECT l.deal_id, a.id, a.occurred_at, a.kind IN ('call', 'meeting'),
-		CASE WHEN a.kind IN ('call', 'meeting') THEN coalesce(a.body, '') ELSE '' END,
+		coalesce(a.body, ''),
 		ARRAY(SELECT c.full_name FROM activity_participant ap JOIN contact c ON c.id = ap.contact_id
 		       WHERE `+attendeesWanted+` AND ap.activity_id = a.id AND ap.user_id IS NULL AND a.kind IN ('call', 'meeting')
 		         AND `+auth.ParticipantStandsSQL("ap", "a")+`)
@@ -231,12 +226,27 @@ func buyerWordsFrom(rows pgx.Rows, passages map[ids.UUID][]string) (map[ids.UUID
 		if spoken && !buyerSpoke(body, attendees, passages[activity]) {
 			continue
 		}
+		if !spoken && !mailHolds(body, passages[activity]) {
+			continue
+		}
 		if out[deal] == nil {
 			out[deal] = map[ids.UUID]time.Time{}
 		}
 		out[deal][activity] = at
 	}
 	return out, rows.Err()
+}
+
+// mailHolds says the buyer's own text of a mail holds a cited passage. Quoted
+// history and signatures do not count, as in the readiness writer's check.
+func mailHolds(body string, passages []string) bool {
+	text := foldWords(textlang.CurrentMessage(body))
+	for _, passage := range passages {
+		if p := foldWords(passage); p != "" && strings.Contains(text, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // buyerSpoke says a buyer attendee said a cited passage: some line of the

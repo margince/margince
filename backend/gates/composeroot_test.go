@@ -443,7 +443,8 @@ const (
 	// Raised by 183 for the out-of-office cases: a forged reply, a stale one, a shared mailbox and a refused move.
 	// Raised by 94 for the Home day-version tests: concurrent writers, a narrowed role and an expiring grant.
 	// Raised by 4 for the reply case's send time, met in the rebase.
-	composeRootTestLines = 373_488
+	// Raised by 66 for the first-write case of a readiness message already filed on two open deals.
+	composeRootTestLines = 373_554
 )
 
 // A read under these floors stopped early or read the wrong place, and would
