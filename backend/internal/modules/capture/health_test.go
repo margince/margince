@@ -47,11 +47,21 @@ func TestBusinessChatSeatsDoNotExpectAMailboxSync(t *testing.T) {
 		if syncStalled(view, now) || connectionConcern(view, now) != "" {
 			t.Fatalf("chat seat %s was reported as a stalled mailbox", provider)
 		}
-		failure := "internal"
-		view.LastErrorClass = &failure
-		if connectionConcern(view, now) != ConcernSyncFailing {
-			t.Fatalf("chat seat %s hid its processing failure", provider)
+		retried := string(classInternal)
+		view.LastErrorClass = &retried
+		if concern := connectionConcern(view, now); concern != "" {
+			t.Fatalf("chat seat %s reads %q for a failure its job still retries; its row reports failed work", provider, concern)
 		}
+		refused := string(classAuth)
+		view.LastErrorClass = &refused
+		if connectionConcern(view, now) != ConcernSyncFailing {
+			t.Fatalf("chat seat %s hid its refused credentials", provider)
+		}
+	}
+	retried := string(classInternal)
+	mailbox := ConnectionView{Provider: "gmail", Status: statusConnected, LastErrorClass: &retried}
+	if connectionConcern(mailbox, now) != ConcernSyncFailing {
+		t.Fatal("a mailbox hid its sync failure")
 	}
 }
 

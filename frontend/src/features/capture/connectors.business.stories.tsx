@@ -106,6 +106,65 @@ export const TokenRefusedAndFailedWork: Story = {
                 displayPhoneNumber: "+49 170 7654321",
                 status: "connected",
                 lastErrorClass: "retained_events",
+                failedEvents: true,
+              },
+            ],
+          }),
+      },
+      { channel_connection: ["read", "create", "update", "delete"] },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+      </StoryProviders>
+    );
+  },
+};
+
+// A message still retried leaves its number Receiving with no Retry. The
+// other number's tries ran out, so it asks for Retry.
+export const StillRetryingThenFailed: Story = {
+  render: () => {
+    const received = {
+      captureEnabled: true,
+      readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+      mailVisibility: "held",
+      lastReceivedAt: "2026-03-04T09:00:00Z",
+      lastProcessedAt: "2026-03-04T08:58:00Z",
+      status: "connected",
+    };
+    stubWithSession(
+      {
+        "GET /teams": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000e1",
+                name: "Sales desk",
+              },
+            ],
+            page: {},
+          }),
+        "GET /channel-connections/whatsapp": () =>
+          jsonResponse({
+            data: [
+              {
+                ...received,
+                id: "wa-retrying",
+                displayPhoneNumber: "+49 170 1234567",
+                lastReceivedAt: new Date(Date.now() - 60_000).toISOString(),
+                lastProcessedAt: new Date(
+                  Date.now() - 3 * 60_000,
+                ).toISOString(),
+                lastErrorClass: "internal",
+                failedEvents: false,
+              },
+              {
+                ...received,
+                id: "wa-gave-up",
+                displayPhoneNumber: "+49 170 7654321",
+                lastErrorClass: "retained_events",
+                failedEvents: true,
               },
             ],
           }),

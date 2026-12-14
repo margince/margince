@@ -277,10 +277,14 @@ describe("an account's verbs", () => {
     );
   });
 
-  // The server reports an error class whenever retained work waits, so only
-  // a capturing account with one has something to retry.
+  // Retry is offered for work that ran out of its retries, and only while
+  // the account captures.
   it("offers retry only on a capturing account that reports failed work", async () => {
-    const failed = { ...number, lastErrorClass: "retained_events" };
+    const failed = {
+      ...number,
+      lastErrorClass: "retained_events",
+      failedEvents: true,
+    };
     mount("whatsapp", {
       accounts: [
         failed,
@@ -309,7 +313,9 @@ describe("an account's verbs", () => {
 
   it("orders the menu with Disconnect last", async () => {
     mount("whatsapp", {
-      accounts: [{ ...number, lastErrorClass: "retained_events" }],
+      accounts: [
+        { ...number, lastErrorClass: "retained_events", failedEvents: true },
+      ],
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: actions }));
