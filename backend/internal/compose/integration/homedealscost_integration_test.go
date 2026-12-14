@@ -31,10 +31,10 @@ import (
 
 // The ceilings of the read are the measured count on the 30-deal fixture, so
 // any added statement or round trip fails. Lower them in the diff that removes
-// a statement or a round trip.
+// a statement or a round trip. One of each reads the deal owners' zones.
 const (
-	homeDealsStatementCeiling = 121
-	homeDealsRoundTripCeiling = 64
+	homeDealsStatementCeiling = 122
+	homeDealsRoundTripCeiling = 65
 )
 
 // homeDealsCost is what one read of GET /home/deals cost.

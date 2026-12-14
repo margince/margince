@@ -27,13 +27,16 @@ const (
 	MessagingFilingFailed      = "filing_failed"
 	MessagingAwaitingApproval  = "awaiting_approval"
 	MessagingPollingStopped    = "polling_stopped"
+	// MessagingTokenExpiring is a WhatsApp number whose Embedded Signup token
+	// ends within WhatsAppTokenWarnWithin; Connect with Meta again renews it.
+	MessagingTokenExpiring = "token_expiring" // #nosec G101 -- a concern name; it holds no token
 )
 
 // MessagingConcernKinds orders the concerns as System health lists them, most
 // urgent first.
 var MessagingConcernKinds = []string{
 	MessagingTokenRefused, MessagingStopped, MessagingPermissionMissing, MessagingDeliveriesRefused,
-	MessagingFilingFailed, MessagingAwaitingApproval, MessagingPollingStopped,
+	MessagingFilingFailed, MessagingAwaitingApproval, MessagingPollingStopped, MessagingTokenExpiring,
 }
 
 // MessagingConcern is one live messaging account that waits for an admin.
@@ -63,6 +66,7 @@ type messagingAccount struct {
 	RetainedWork      bool
 	RefusedDeliveries int
 	LastPolledAt      time.Time
+	Token             tokenStanding
 }
 
 // messagingConcernOf names the one concern an account counts under, or "" for
@@ -79,6 +83,10 @@ func messagingConcernOf(a messagingAccount, staleBefore time.Time) string {
 	if concern := messagingAdminActionConcern(a.Status, class); concern != "" {
 		return concern
 	}
+	// Meta refuses an ended token, whether or not a call has met the refusal yet.
+	if a.Token == tokenEnded {
+		return MessagingTokenRefused
+	}
 	switch {
 	case a.CaptureEnabled && a.Provider != ProviderTelegram && a.RetainedWork:
 		return MessagingFilingFailed
@@ -88,6 +96,9 @@ func messagingConcernOf(a messagingAccount, staleBefore time.Time) string {
 		return MessagingPollingStopped
 	case a.CaptureEnabled && a.RetainedWork:
 		return MessagingFilingFailed
+	// Last, as the account still works until the token ends.
+	case a.Token == tokenEnding:
+		return MessagingTokenExpiring
 	}
 	return ""
 }
@@ -121,7 +132,7 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 	rows, err := tx.Query(ctx, `SELECT channel_connection.id, channel_connection.provider, channel_connection.channel_label,
  channel_connection.status, channel_connection.capture_enabled, sync.last_error_class, `+retainedChatWorkSQL+`,
  coalesce(sync.refused_deliveries, 0), coalesce(channel_connection.last_polled_at, channel_connection.updated_at), sync.failing_since,
- channel_connection.seat_id, channel_connection.parent_connection_id
+ channel_connection.seat_id, channel_connection.parent_connection_id, `+whatsappTokenExpiresAtSQL+`
  FROM channel_connection
  LEFT JOIN capture_sync_state sync ON sync.connection_id = channel_connection.seat_id
  WHERE channel_connection.archived_at IS NULL AND channel_connection.status <> '`+channelStatusDisconnected+`'
@@ -135,10 +146,12 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 	for rows.Next() {
 		var c MessagingConcern
 		var a messagingAccount
+		var tokenExpiresAt *time.Time
 		if err := rows.Scan(&c.ConnectionID, &a.Provider, &c.AccountLabel, &a.Status, &a.CaptureEnabled, &a.ErrorClass,
-			&a.RetainedWork, &a.RefusedDeliveries, &a.LastPolledAt, &c.Since, &c.SeatID, &c.parent); err != nil {
+			&a.RetainedWork, &a.RefusedDeliveries, &a.LastPolledAt, &c.Since, &c.SeatID, &c.parent, &tokenExpiresAt); err != nil {
 			return nil, fmt.Errorf("capture: reading messaging account health: %w", err)
 		}
+		a.Token = whatsappTokenStanding(tokenExpiresAt, now)
 		if c.Concern = messagingConcernOf(a, staleBefore); c.Concern != "" {
 			c.Provider = a.Provider
 			out = append(out, c)

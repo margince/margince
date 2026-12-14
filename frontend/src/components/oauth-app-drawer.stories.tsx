@@ -5,7 +5,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { LocaleProvider } from "../i18n";
-import { installFetchStub, jsonResponse } from "../testing/story-utils";
+import {
+  installFetchStub,
+  jsonResponse,
+  meRoute,
+  StoryProviders,
+} from "../testing/story-utils";
 import {
   OAuthAppDrawer,
   RedirectAddressesDialog,
@@ -165,4 +170,109 @@ export const RedirectAddressesGoogle: Story = {
 export const RedirectAddressesGoogleDark: Story = {
   ...RedirectAddressesGoogle,
   globals: { theme: "dark" },
+};
+
+const META_RETURN = {
+  purpose: "channel_connect",
+  url: "https://api.brandt.example/v1/channel-connections/whatsapp/signup/callback",
+};
+
+const NO_META_APP = {
+  provider: "meta",
+  configured: false,
+  client_id: "",
+  source: "none",
+  locks: [],
+  redirect_uris: [META_RETURN],
+};
+
+const STORED_META_APP = {
+  ...NO_META_APP,
+  configured: true,
+  client_id: "4444333322221111",
+  config_id: "1234567890",
+  source: "stored",
+};
+
+const signupLine = { check: "signup_configuration", result: "at_first_signup" };
+
+/** The Meta drawer over an app and the answer its check gives. */
+function metaDrawer(app: unknown, check: unknown) {
+  return () => {
+    installFetchStub({
+      "GET /installation/oauth-apps/meta": () => jsonResponse(app),
+      "POST /installation/oauth-apps/meta/check": () => jsonResponse(check),
+      "GET /me": meRoute({ capture_settings: ["read", "update"] }),
+    });
+    return (
+      <StoryProviders>
+        <OAuthAppDrawer provider="meta" open onClose={noop} />
+      </StoryProviders>
+    );
+  };
+}
+
+/** No Meta app yet. It shows Before you start, the console steps in Meta's
+ * order, the fields in Meta's words, and the check that runs after a save. */
+export const MetaEmpty: Story = { render: metaDrawer(NO_META_APP, null) };
+
+export const MetaEmptyDark: Story = {
+  ...MetaEmpty,
+  globals: { theme: "dark" },
+};
+
+/** A saved app while Meta does not answer: the save stands and every line
+ * waits as not run. */
+export const MetaSaved: Story = {
+  render: metaDrawer(STORED_META_APP, {
+    lines: [
+      { check: "app_secret", result: "not_run" },
+      { check: "webhook_messages", result: "not_run" },
+      { check: "webhook_smb_message_echoes", result: "not_run" },
+      signupLine,
+    ],
+  }),
+};
+
+/** Meta confirmed the pair, named the app and found both webhook fields. */
+export const MetaCheckPassed: Story = {
+  render: metaDrawer(STORED_META_APP, {
+    appName: "Brandt front desk",
+    lines: [
+      { check: "app_secret", result: "passed" },
+      { check: "webhook_messages", result: "passed" },
+      { check: "webhook_smb_message_echoes", result: "passed" },
+      signupLine,
+    ],
+  }),
+};
+
+export const MetaCheckPassedDark: Story = {
+  ...MetaCheckPassed,
+  globals: { theme: "dark" },
+};
+
+/** A secret of another app: the pair fails and nothing after it can run. */
+export const MetaCheckFailed: Story = {
+  render: metaDrawer(STORED_META_APP, {
+    lines: [
+      { check: "app_secret", result: "failed" },
+      { check: "webhook_messages", result: "not_run" },
+      { check: "webhook_smb_message_echoes", result: "not_run" },
+      signupLine,
+    ],
+  }),
+};
+
+/** The pair holds, `messages` is missing and the echoes field only warns. */
+export const MetaCheckWebhookFields: Story = {
+  render: metaDrawer(STORED_META_APP, {
+    appName: "Brandt front desk",
+    lines: [
+      { check: "app_secret", result: "passed" },
+      { check: "webhook_messages", result: "failed" },
+      { check: "webhook_smb_message_echoes", result: "warning" },
+      signupLine,
+    ],
+  }),
 };

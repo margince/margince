@@ -62,7 +62,6 @@ var allowed = gatekit.Waive(map[string]string{
 	"internal/compose/contact360/":                            record,
 	"internal/compose/controllermailwiring.go":                "binds the installation zone for consent proof dates",
 	"internal/compose/datatask_requestproof.go":               "a data task over the installation's proofs",
-	"internal/compose/dealstatus/":                            record,
 	"internal/compose/draftenvelope.go":                       "the installation zone for a draft's send floor",
 	"internal/compose/dueday/":                                "turns a stated due day into its end; an empty zone means the installation's",
 	"internal/compose/forecastevaluation.go":                  combined,

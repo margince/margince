@@ -16365,6 +16365,7 @@ const (
 	HomeSystemMessagingConcernPermissionMissing HomeSystemMessagingConcern = "permission_missing"
 	HomeSystemMessagingConcernPollingStopped    HomeSystemMessagingConcern = "polling_stopped"
 	HomeSystemMessagingConcernStopped           HomeSystemMessagingConcern = "stopped"
+	HomeSystemMessagingConcernTokenExpiring     HomeSystemMessagingConcern = "token_expiring"
 	HomeSystemMessagingConcernTokenRefused      HomeSystemMessagingConcern = "token_refused"
 )
 
@@ -16382,6 +16383,8 @@ func (e HomeSystemMessagingConcern) Valid() bool {
 	case HomeSystemMessagingConcernPollingStopped:
 		return true
 	case HomeSystemMessagingConcernStopped:
+		return true
+	case HomeSystemMessagingConcernTokenExpiring:
 		return true
 	case HomeSystemMessagingConcernTokenRefused:
 		return true
@@ -20185,6 +20188,57 @@ func (e MessengerTeamMemberState) Valid() bool {
 	case MessengerTeamMemberStateSelf:
 		return true
 	case MessengerTeamMemberStateUnresolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetaAppCheckLineCheck.
+const (
+	MetaAppCheckLineCheckAppSecret               MetaAppCheckLineCheck = "app_secret"
+	MetaAppCheckLineCheckSignupConfiguration     MetaAppCheckLineCheck = "signup_configuration"
+	MetaAppCheckLineCheckWebhookMessages         MetaAppCheckLineCheck = "webhook_messages"
+	MetaAppCheckLineCheckWebhookSmbMessageEchoes MetaAppCheckLineCheck = "webhook_smb_message_echoes"
+)
+
+// Valid indicates whether the value is a known member of the MetaAppCheckLineCheck enum.
+func (e MetaAppCheckLineCheck) Valid() bool {
+	switch e {
+	case MetaAppCheckLineCheckAppSecret:
+		return true
+	case MetaAppCheckLineCheckSignupConfiguration:
+		return true
+	case MetaAppCheckLineCheckWebhookMessages:
+		return true
+	case MetaAppCheckLineCheckWebhookSmbMessageEchoes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetaAppCheckLineResult.
+const (
+	MetaAppCheckLineResultAtFirstSignup MetaAppCheckLineResult = "at_first_signup"
+	MetaAppCheckLineResultFailed        MetaAppCheckLineResult = "failed"
+	MetaAppCheckLineResultNotRun        MetaAppCheckLineResult = "not_run"
+	MetaAppCheckLineResultPassed        MetaAppCheckLineResult = "passed"
+	MetaAppCheckLineResultWarning       MetaAppCheckLineResult = "warning"
+)
+
+// Valid indicates whether the value is a known member of the MetaAppCheckLineResult enum.
+func (e MetaAppCheckLineResult) Valid() bool {
+	switch e {
+	case MetaAppCheckLineResultAtFirstSignup:
+		return true
+	case MetaAppCheckLineResultFailed:
+		return true
+	case MetaAppCheckLineResultNotRun:
+		return true
+	case MetaAppCheckLineResultPassed:
+		return true
+	case MetaAppCheckLineResultWarning:
 		return true
 	default:
 		return false
@@ -44661,6 +44715,13 @@ type Company struct {
 	DisplayName string           `json:"display_name"`
 	Domains     *[]CompanyDomain `json:"domains,omitempty"`
 
+	// Dormancy The account's rung on the dormancy ladder today, read from the stored `last_activity_at` by
+	// the window the `dormancy` filter of `listCompanies` uses, so a row and that filter always
+	// agree. Sent on the rows of a company list (`listCompanies`, and the tools that list
+	// companies), never on a single-company read. The company page reads
+	// `state_strip.dormancy`, which also counts a later message its reader may open.
+	Dormancy *DormancyRung `json:"dormancy,omitempty"`
+
 	// Email The company's general address, for example info@example.com. It never creates or matches a contact.
 	Email *openapi_types.Email `json:"email,omitempty"`
 
@@ -47442,9 +47503,12 @@ type CompanyVatCheckStatus string
 type CompleteWhatsAppSignupRequest struct {
 	PhoneNumberId string `json:"phoneNumberId"`
 
-	// ReaderTeamId The team that reads the number's messages.
-	ReaderTeamId openapi_types.UUID `json:"readerTeamId"`
-	WabaId       string             `json:"wabaId"`
+	// ReaderTeamId The team that reads the number's messages. Required for a number not yet connected; a renewal keeps the readers it has.
+	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
+
+	// RenewsConnectionId The `connectionId` the number list gave this number, sent to renew that connection. Left out for a number the list showed as not connected.
+	RenewsConnectionId *openapi_types.UUID `json:"renewsConnectionId,omitempty"`
+	WabaId             string              `json:"wabaId"`
 }
 
 // ComposedExtension One enabled extension unit and what it contributes to this binary.
@@ -64135,6 +64199,28 @@ type MessengerTeamMemberKind string
 // MessengerTeamMemberState defines model for MessengerTeamMember.State.
 type MessengerTeamMemberState string
 
+// MetaAppCheckLine defines model for MetaAppCheckLine.
+type MetaAppCheckLine struct {
+	// Check Which check the line is about.
+	Check MetaAppCheckLineCheck `json:"check"`
+
+	// Result `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed. `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an earlier line failed. `at_first_signup`: no Graph read returns the value.
+	Result MetaAppCheckLineResult `json:"result"`
+}
+
+// MetaAppCheckLineCheck Which check the line is about.
+type MetaAppCheckLineCheck string
+
+// MetaAppCheckLineResult `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed. `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an earlier line failed. `at_first_signup`: no Graph read returns the value.
+type MetaAppCheckLineResult string
+
+// MetaAppCheckResult What Meta said about the stored Meta app, one line per check in the order an admin reads them. Each check reads Meta again; nothing is remembered between checks.
+type MetaAppCheckResult struct {
+	// AppName The app's name as Meta returns it. Absent when the `app_secret` line did not pass or Meta did not answer the read.
+	AppName *string            `json:"appName,omitempty"`
+	Lines   []MetaAppCheckLine `json:"lines"`
+}
+
 // MfaChallenge Handed back by a 202 login when a second factor is required. The token is opaque, short-lived, and stands in for "this member passed the password step"; present it to POST /auth/mfa with a code.
 type MfaChallenge struct {
 	// MfaChallenge The opaque challenge to return with the authenticator code.
@@ -79738,6 +79824,12 @@ type WhatsAppConnection struct {
 	// Status `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 	Status WhatsAppConnectionStatus `json:"status"`
 
+	// TokenExpiresAt When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
+
+	// TokenWarnsAt When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.
+	TokenWarnsAt *time.Time `json:"tokenWarnsAt,omitempty"`
+
 	// WabaId The WhatsApp Business Account id.
 	WabaId string `json:"wabaId"`
 
@@ -79815,6 +79907,9 @@ type WhatsAppSetupResultPlatform string
 
 // WhatsAppSignupNumber defines model for WhatsAppSignupNumber.
 type WhatsAppSignupNumber struct {
+	// ConnectionId The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+	ConnectionId *openapi_types.UUID `json:"connectionId,omitempty"`
+
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
 
@@ -84086,9 +84181,11 @@ type CatchUpOnRecordParamsRecordType string
 
 // WhatsAppSignupCallbackParams defines parameters for WhatsAppSignupCallback.
 type WhatsAppSignupCallbackParams struct {
-	State string  `form:"state" json:"state"`
-	Code  *string `form:"code,omitempty" json:"code,omitempty"`
-	Error *string `form:"error,omitempty" json:"error,omitempty"`
+	State            string  `form:"state" json:"state"`
+	Code             *string `form:"code,omitempty" json:"code,omitempty"`
+	Error            *string `form:"error,omitempty" json:"error,omitempty"`
+	ErrorReason      *string `form:"error_reason,omitempty" json:"error_reason,omitempty"`
+	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
 }
 
 // ReceiveSlackChannelEventJSONBody defines parameters for ReceiveSlackChannelEvent.
@@ -95307,6 +95404,14 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 		delete(object, "domains")
 	}
 
+	if raw, found := object["dormancy"]; found {
+		err = json.Unmarshal(raw, &a.Dormancy)
+		if err != nil {
+			return fmt.Errorf("error reading 'dormancy': %w", err)
+		}
+		delete(object, "dormancy")
+	}
+
 	if raw, found := object["email"]; found {
 		err = json.Unmarshal(raw, &a.Email)
 		if err != nil {
@@ -95695,6 +95800,13 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["domains"], err = json.Marshal(a.Domains)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'domains': %w", err)
+		}
+	}
+
+	if a.Dormancy != nil {
+		object["dormancy"], err = json.Marshal(a.Dormancy)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'dormancy': %w", err)
 		}
 	}
 
@@ -110321,6 +110433,9 @@ type ServerInterface interface {
 	// Every vendor whose OAuth app this installation can hold, and whether it holds one.
 	// (GET /installation/oauth-apps)
 	ListOauthApps(w http.ResponseWriter, r *http.Request)
+	// Check the stored Meta app with Meta before the first signup (admin/ops).
+	// (POST /installation/oauth-apps/meta/check)
+	CheckMetaApp(w http.ResponseWriter, r *http.Request)
 	// Remove one vendor's OAuth app (admin/ops).
 	// (DELETE /installation/oauth-apps/{provider})
 	DeleteOauthApp(w http.ResponseWriter, r *http.Request, provider string)
@@ -116216,6 +116331,12 @@ func (_ Unimplemented) CheckLicenseNow(w http.ResponseWriter, r *http.Request) {
 // Every vendor whose OAuth app this installation can hold, and whether it holds one.
 // (GET /installation/oauth-apps)
 func (_ Unimplemented) ListOauthApps(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check the stored Meta app with Meta before the first signup (admin/ops).
+// (POST /installation/oauth-apps/meta/check)
+func (_ Unimplemented) CheckMetaApp(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -132430,6 +132551,32 @@ func (siw *ServerInterfaceWrapper) WhatsAppSignupCallback(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error_reason" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error_reason", r.URL.Query(), &params.ErrorReason, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error_reason"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error_reason", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error_description" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error_description", r.URL.Query(), &params.ErrorDescription, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error_description"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error_description", Err: err})
 		}
 		return
 	}
@@ -151387,6 +151534,26 @@ func (siw *ServerInterfaceWrapper) ListOauthApps(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListOauthApps(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckMetaApp operation middleware
+func (siw *ServerInterfaceWrapper) CheckMetaApp(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckMetaApp(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -176256,6 +176423,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/installation/oauth-apps", wrapper.ListOauthApps)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/installation/oauth-apps/meta/check", wrapper.CheckMetaApp)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/installation/oauth-apps/{provider}", wrapper.DeleteOauthApp)

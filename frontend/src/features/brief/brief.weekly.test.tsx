@@ -21,6 +21,12 @@ import {
   stubApi,
 } from "../../testing/brief.testkit";
 import { BriefScreen } from "./brief";
+import "../../testing/homepieces";
+
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
 
 // The week just gone, split from brief.test.tsx when that file crossed the
 // 1000-line ceiling frontend/AGENTS.md sets.

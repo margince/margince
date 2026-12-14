@@ -265,7 +265,7 @@ func TestTheStoredStandingEqualsCurrentStandingsForThirtyDeals(t *testing.T) {
 		for i, kind := range d.spec.pieces {
 			if i == 0 || !d.spec.together {
 				at := standingSent.Add(-time.Duration(seeded.serial) * time.Minute)
-				cited = append(cited, seeded.capture(d.id, readinessWords[kind][d.lang], activities.OwedVerdictInformsUs, at))
+				cited = append(cited, seeded.capture(d.id, citedBody(d, kind), activities.OwedVerdictInformsUs, at))
 			}
 			seedReadiness(t, e, d.id, seeded.company, cited[len(cited)-1], kind, readinessWords[kind][d.lang], standingSent.Add(time.Duration(i)*time.Minute))
 		}

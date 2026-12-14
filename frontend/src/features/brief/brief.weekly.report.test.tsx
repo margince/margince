@@ -12,6 +12,12 @@ import {
   stubApi,
 } from "../../testing/brief.testkit";
 import { BriefScreen } from "./brief";
+import "../../testing/homepieces";
+
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
 
 // The weekly report's own shape: its head, its sections, the stepper and the
 // last line. What the figures say is in brief.weekly.test.tsx.

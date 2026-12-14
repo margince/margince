@@ -104,7 +104,12 @@ func TestAHeldHomeTagStopsAnswering304WhenAGrantExpires(t *testing.T) {
 		} `json:"user"`
 	}
 	mustCall(t, seat, "GET", "/v1/me", nil, http.StatusOK, &member)
-	expires := time.Now().Add(3 * time.Second)
+	// A cold first Home read takes seconds on a busy runner. Warm it before the
+	// grant's real-clock life starts, and leave that life room for two more reads.
+	if status, _, _ := homeRead(t, seat, ""); status != http.StatusOK {
+		t.Fatalf("the warm-up read answered %d", status)
+	}
+	expires := time.Now().Add(10 * time.Second)
 	if _, err := admin.Owner.Exec(t.Context(), `INSERT INTO record_grant (record_type, record_id, subject_type, subject_id, access, granted_by, expires_at)
 		VALUES ('company', $1, 'user', $2, 'read', $2, $3)`, companyID, member.User.ID, expires); err != nil {
 		t.Fatalf("granting the account to the member: %v", err)

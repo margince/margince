@@ -16,12 +16,27 @@ import type { ColumnFloors, SizedColumn } from "./listtable.layout";
 export const CELL_STRIP_CLASS = "lt-strip";
 
 /**
+ * The class of `CellGloss`. A gloss wraps under the figure it explains, so its
+ * words set no floor and only the figure decides the column's width.
+ */
+export const CELL_GLOSS_CLASS = "lt-gloss";
+
+const outsideGloss: NodeFilter = (text) =>
+  text.parentElement?.closest(`.${CELL_GLOSS_CLASS}`)
+    ? NodeFilter.FILTER_REJECT
+    : NodeFilter.FILTER_ACCEPT;
+
+/**
  * The ink width of a cell's text plus its padding. Text, not boxes: a box that
  * gives way to its cell reports the cell's width back. The floor would then
  * hold the column where it already stands.
  */
 function inkWidth(cell: HTMLTableCellElement): number {
-  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(
+    cell,
+    NodeFilter.SHOW_TEXT,
+    outsideGloss,
+  );
   const range = document.createRange();
   let left = Number.POSITIVE_INFINITY;
   let right = Number.NEGATIVE_INFINITY;

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
+import { SetupCheckDialog } from "../../components/setupcheck";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { useT } from "../../i18n";
 import {
@@ -10,7 +11,6 @@ import {
   checkZaloSetup,
   type ZaloSetup,
 } from "./connectors.businessapi";
-import { SetupCheckDialog } from "./connectors.setupcheck";
 
 /** Checks an Official Account as the connect did. A check renews the pair,
  *  and a refused one parks the account, so the list is read again after it. */

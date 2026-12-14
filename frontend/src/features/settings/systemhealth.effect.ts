@@ -23,6 +23,7 @@ const effects: Readonly<Record<string, MessageKey>> = {
   messaging_filing_failed: "health.effect.messaging",
   messaging_awaiting_approval: "health.effect.messaging",
   messaging_polling_stopped: "health.effect.messaging",
+  messaging_token_expiring: "health.effect.messagingExpiring",
   intake_refused: "health.effect.intake",
   providers_blocked: "health.effect.providers",
   search_reindex: "health.effect.search",

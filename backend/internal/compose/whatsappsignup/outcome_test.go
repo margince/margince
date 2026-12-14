@@ -58,7 +58,6 @@ func metaRefusal(code string, graphCode, subcode int) error {
 
 func TestARequestThatIsNotAdmittedNeverReachesAStep(t *testing.T) {
 	t.Parallel()
-	code := "login-code"
 	steps := signupSteps()
 	steps.Admit.State = errors.New("connector state: signature mismatch")
 	steps.Authorize = func(ctx context.Context) (context.Context, error) {
@@ -69,7 +68,7 @@ func TestARequestThatIsNotAdmittedNeverReachesAStep(t *testing.T) {
 		t.Fatal("a request with a broken state consumed the nonce cookie")
 		return false
 	}
-	if got, cause := Finish(t.Context(), nil, &code, steps); got != Expired || cause == nil {
+	if got, cause := Finish(t.Context(), MetaReturn{Code: "login-code"}, steps); got != Expired || cause == nil {
 		t.Fatalf("outcome = %q (cause %v), want %q with its cause", got, cause, Expired)
 	}
 }
@@ -90,59 +89,87 @@ func TestARefusalFromMetaLogsMetasCodesAndReason(t *testing.T) {
 	}
 }
 
+// Meta stops a login, as for an app whose business may not onboard customers
+// yet, with only its error on the return address. The log line is the one
+// place an operator reads it; the code never reaches the log.
+func TestADeniedLoginLogsMetasErrorReasonAndDescription(t *testing.T) {
+	var logged bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	code, denied, reason, description := "login-code", "access_denied", "user_denied", "Permissions error"
+	back := ReturnOf(&code, &denied, &reason, &description)
+	outcome, cause := Finish(t.Context(), back, signupSteps())
+	if outcome != Denied {
+		t.Fatalf("a return with Meta's error landed on %q, want %q", outcome, Denied)
+	}
+	Land(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, Path+"/callback", nil), "https://app.example.test", outcome, cause)
+
+	line := logged.String()
+	for _, want := range []string{"meta_error=access_denied", "meta_error_reason=user_denied", `meta_error_description="Permissions error"`} {
+		if !strings.Contains(line, want) {
+			t.Errorf("logged %q, want it to hold %s", line, want)
+		}
+	}
+	if strings.Contains(line, code) {
+		t.Errorf("logged %q, which holds the code from the return address", line)
+	}
+}
+
 func TestEachWayASignupStopsLandsOnItsOwnOutcome(t *testing.T) {
 	t.Parallel()
-	code, denied := "login-code", "access_denied"
+	code := MetaReturn{Code: "login-code"}
 	for _, tc := range []struct {
-		name            string
-		metaError, code *string
-		change          func(Steps) Steps
-		want            Outcome
+		name   string
+		code   MetaReturn
+		change func(Steps) Steps
+		want   Outcome
 	}{
-		{name: "a finished login", code: &code, want: Ready},
-		{name: "a canceled login", metaError: &denied, code: &code, want: Denied},
+		{name: "a finished login", code: code, want: Ready},
+		{name: "a canceled login", code: MetaReturn{Code: "login-code", Error: "access_denied"}, want: Denied},
 		{name: "a return with no code", want: NoCode},
-		{name: "an admin who is gone", code: &code, want: NoAccess, change: func(s Steps) Steps {
+		{name: "an admin who is gone", code: code, want: NoAccess, change: func(s Steps) Steps {
 			s.Authorize = func(ctx context.Context) (context.Context, error) { return ctx, apperrors.ErrNotFound }
 			return s
 		}},
-		{name: "an admin whose authority cannot be read", code: &code, want: Failed, change: func(s Steps) Steps {
+		{name: "an admin whose authority cannot be read", code: code, want: Failed, change: func(s Steps) Steps {
 			s.Authorize = func(ctx context.Context) (context.Context, error) { return ctx, errors.New("connection reset") }
 			return s
 		}},
-		{name: "a read-only seat", code: &code, want: ReadOnlySeat, change: func(s Steps) Steps {
+		{name: "a read-only seat", code: code, want: ReadOnlySeat, change: func(s Steps) Steps {
 			s.Authorize = func(ctx context.Context) (context.Context, error) {
 				return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalHuman, SeatType: principal.SeatRead}), nil
 			}
 			return s
 		}},
-		{name: "a Meta app removed mid-login", code: &code, want: NoApp, change: func(s Steps) Steps {
+		{name: "a Meta app removed mid-login", code: code, want: NoApp, change: func(s Steps) Steps {
 			s.App = func(context.Context) (whatsapp.SignupApp, error) { return whatsapp.SignupApp{}, ErrNoApp }
 			return s
 		}},
-		{name: "a role that lost the channel grant", code: &code, want: NoAccess, change: refusedExchange(apperrors.ErrPermissionDenied)},
-		{name: "a signup state that ran out", code: &code, want: Expired, change: func(s Steps) Steps {
+		{name: "a role that lost the channel grant", code: code, want: NoAccess, change: refusedExchange(apperrors.ErrPermissionDenied)},
+		{name: "a signup state that ran out", code: code, want: Expired, change: func(s Steps) Steps {
 			s.Admit.State = errors.New("connector state: expired")
 			return s
 		}},
-		{name: "a state another connect flow signed", code: &code, want: Expired, change: func(s Steps) Steps {
+		{name: "a state another connect flow signed", code: code, want: Expired, change: func(s Steps) Steps {
 			s.Admit.OtherFlow = true
 			return s
 		}},
-		{name: "a return to another browser", code: &code, want: OtherBrowser, change: func(s Steps) Steps {
+		{name: "a return to another browser", code: code, want: OtherBrowser, change: func(s Steps) Steps {
 			s.Admit.Nonce = func() bool { return false }
 			return s
 		}},
-		{name: "a code that ran out", code: &code, want: CodeRefused, change: refusedExchange(metaRefusal(capture.SetupAccountNotReadable, 100, subcodeCodeExpired))},
-		{name: "a code already traded", code: &code, want: CodeRefused, change: refusedExchange(metaRefusal(capture.SetupAccountNotReadable, 100, subcodeCodeUsed))},
-		{name: "a wrong app secret", code: &code, want: AppRefused, change: refusedExchange(metaRefusal(capture.SetupRefused, 1, 0))},
-		{name: "a redirect address Meta does not know", code: &code, want: AppRefused, change: refusedExchange(metaRefusal(capture.SetupAccountNotReadable, 100, 36008))},
-		{name: "a token of another app", code: &code, want: AppRefused, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupTokenRejected})},
-		{name: "an app secret of another app", code: &code, want: AppRefused, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupAppSecretMismatch})},
-		{name: "Meta out of reach", code: &code, want: MetaUnreachable, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupUnreachable})},
-		{name: "a login that granted no account", code: &code, want: NoAccount, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupPermissionMissing})},
-		{name: "an installation with no credential store", code: &code, want: Failed, change: refusedExchange(capture.ErrChannelWiringIncomplete)},
-		{name: "a grant that cannot be held", code: &code, want: Failed, change: func(s Steps) Steps {
+		{name: "a code that ran out", code: code, want: CodeRefused, change: refusedExchange(metaRefusal(capture.SetupAccountNotReadable, 100, subcodeCodeExpired))},
+		{name: "a code already traded", code: code, want: CodeRefused, change: refusedExchange(metaRefusal(capture.SetupAccountNotReadable, 100, subcodeCodeUsed))},
+		{name: "a wrong app secret", code: code, want: AppRefused, change: refusedExchange(metaRefusal(capture.SetupRefused, 1, 0))},
+		{name: "a redirect address Meta does not know", code: code, want: AppRefused, change: refusedExchange(metaRefusal(capture.SetupAccountNotReadable, 100, 36008))},
+		{name: "a token of another app", code: code, want: AppRefused, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupTokenRejected})},
+		{name: "an app secret of another app", code: code, want: AppRefused, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupAppSecretMismatch})},
+		{name: "Meta out of reach", code: code, want: MetaUnreachable, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupUnreachable})},
+		{name: "a login that granted no account", code: code, want: NoAccount, change: refusedExchange(&capture.WhatsAppSetupError{Code: capture.SetupPermissionMissing})},
+		{name: "an installation with no credential store", code: code, want: Failed, change: refusedExchange(capture.ErrChannelWiringIncomplete)},
+		{name: "a grant that cannot be held", code: code, want: Failed, change: func(s Steps) Steps {
 			s.Hold = func(context.Context, whatsapp.SignupApp, capture.WhatsAppGrant) error {
 				return errors.New("sealing failed")
 			}
@@ -155,7 +182,7 @@ func TestEachWayASignupStopsLandsOnItsOwnOutcome(t *testing.T) {
 			if tc.change != nil {
 				steps = tc.change(steps)
 			}
-			got, cause := Finish(t.Context(), tc.metaError, tc.code, steps)
+			got, cause := Finish(t.Context(), tc.code, steps)
 			if got != tc.want {
 				t.Fatalf("outcome = %q (cause %v), want %q", got, cause, tc.want)
 			}

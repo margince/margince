@@ -94,8 +94,8 @@ export const RemoveWithheldContact: Story = {
   },
 };
 
-/** The row's menu open: Remove, which asks before it writes. */
-export const RemoveMenuOpen: Story = {
+/** The row's Remove pressed: it asks before it writes. */
+export const RemoveAsks: Story = {
   render: () => {
     stubContacts();
     return (
@@ -109,14 +109,14 @@ export const RemoveMenuOpen: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    // state: the menu opens only on a press of the row trigger.
+    // state: the confirm dialog opens only on a press of the row's Remove.
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "More actions for Mai Trần",
+        name: "Remove, Mai Trần",
       }),
     );
-    await within(canvasElement.ownerDocument.body).findByRole("button", {
-      name: "Remove",
+    await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+      name: englishCopy["project.stakeholders.removeTitle"],
     });
   },
 };

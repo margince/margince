@@ -18,20 +18,20 @@ import {
   openViewStep,
   viewButton,
 } from "../testing/listview.testkit";
+import { stubWindowWidth } from "../testing/phonerow.testkit";
 import { Button } from "./atoms";
 import { Heading } from "./heading";
-import {
-  CountLine,
-  type ListChip,
-  ListSurface,
-  type SortOption,
-} from "./listsurface";
+import { TallyLine } from "./listhead";
+import { type ListChip, ListSurface, type SortOption } from "./listsurface";
 import { Modal } from "./modal";
 
 // The toolbar as a reader meets it: the search, View and its panel's rows and
 // steps, and the applied filters under the search.
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function render(ui: ReactNode) {
   return rtlRender(<LocaleProvider initial="en">{ui}</LocaleProvider>);
@@ -388,10 +388,10 @@ it("keeps the count line, blank, while a count is pending", () => {
 });
 
 it("says nothing for a settled list with no rows and no order", () => {
-  render(<CountLine first={1} last={0} total={0} />);
+  render(<TallyLine total={0} unit="deals" />);
   expect(document.body).toHaveTextContent(/^$/);
   cleanup();
-  render(<CountLine first={1} last={0} total={0} sortedBy="Name" />);
+  render(<TallyLine total={0} unit="deals" sortedBy="Name" />);
   expect(document.body).toHaveTextContent("Sorted by Name");
 });
 
@@ -399,20 +399,14 @@ it("names what the counted rows belong to, before the order", () => {
   render(
     <ListSurface
       count={
-        <CountLine
-          first={1}
-          last={2}
-          total={2}
-          scope="Sales"
-          sortedBy="Value"
-        />
+        <TallyLine total={2} unit="deals" scope="Sales" sortedBy="Value" />
       }
     >
       <p>rows</p>
     </ListSurface>,
   );
   expect(
-    screen.getByText("1-2 of 2 in Sales, sorted by Value"),
+    screen.getByText("2 deals in Sales · sorted by Value"),
   ).toBeInTheDocument();
 });
 
@@ -682,6 +676,28 @@ it("stands a notice on its own line under the search, outside View", () => {
   expect(
     precedes(screen.getByRole("searchbox", { name: "Search" }), notice),
   ).toBe(true);
+});
+
+it("says the short placeholder on a phone and the full one wider", () => {
+  const search = {
+    value: "",
+    onChange: () => undefined,
+    placeholder: "Search name, job title or email",
+    shortPlaceholder: "Search contacts",
+  };
+  stubWindowWidth(390);
+  render(<ListSurface search={search}>{null}</ListSurface>);
+  expect(screen.getByRole("searchbox")).toHaveAttribute(
+    "placeholder",
+    "Search contacts",
+  );
+  cleanup();
+  stubWindowWidth(1440);
+  render(<ListSurface search={search}>{null}</ListSurface>);
+  expect(screen.getByRole("searchbox")).toHaveAttribute(
+    "placeholder",
+    "Search name, job title or email",
+  );
 });
 
 it("keeps a refused head verb in the head and the reason under it", () => {

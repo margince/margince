@@ -26,6 +26,9 @@ type CallActionProps = { record: CallRecord } & (
       className?: string;
       /** What a refused number wears instead of the link's class. */
       textClassName?: string;
+      /** `false` draws the number alone, for a list cell with no room for the
+       *  chat marks. The record page keeps them. */
+      chats?: boolean;
     }
   | {
       appearance: "button";
@@ -67,20 +70,7 @@ export function CallAction(props: Readonly<CallActionProps>) {
   // target leaves an empty tab behind in some browsers.
   const href = props.number === undefined ? null : telUri(props.number);
   if (props.appearance === "value") {
-    const body = props.children ?? props.number;
-    if (!href) {
-      return <span className={props.textClassName}>{body}</span>;
-    }
-    return withChats(
-      props.number,
-      <a
-        className={`${props.className ?? "link-button"} callaction-number`}
-        href={href}
-        onClick={onClick}
-      >
-        {body}
-      </a>,
-    );
+    return numberValue(props, href, onClick);
   }
   if (props.appearance === "button") {
     return (
@@ -115,6 +105,29 @@ export function CallAction(props: Readonly<CallActionProps>) {
       onClick={onClick}
     />
   );
+}
+
+type ValueProps = Extract<CallActionProps, { appearance: "value" }>;
+
+function numberValue(
+  props: Readonly<ValueProps>,
+  href: string | null,
+  onClick: ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined,
+) {
+  const body = props.children ?? props.number;
+  if (!href) {
+    return <span className={props.textClassName}>{body}</span>;
+  }
+  const dial = (
+    <a
+      className={`${props.className ?? "link-button"} callaction-number`}
+      href={href}
+      onClick={onClick}
+    >
+      {body}
+    </a>
+  );
+  return props.chats === false ? dial : withChats(props.number, dial);
 }
 
 function callVerb(

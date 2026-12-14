@@ -3,6 +3,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  ageParts,
+  formatAgeParts,
   formatAnalyticsPercent,
   formatAnalyticsPercentPoints,
   formatBytes,
@@ -653,5 +655,25 @@ describe("a percent in the reader's locale", () => {
   it("keeps the analytics marks for a rounded or tiny figure", () => {
     expect(formatAnalyticsPercentPoints(12.4, "de")).toBe("≈12\u00a0%");
     expect(formatAnalyticsPercentPoints(0.2, "en")).toBe("<1%");
+  });
+});
+
+describe("formatAgeParts", () => {
+  it("draws each unit in the reader's own short spelling", () => {
+    expect(formatAgeParts({ unit: "day", count: 3 }, "en")).toBe("3d");
+    expect(formatAgeParts({ unit: "hour", count: 5 }, "en")).toBe("5h");
+    expect(formatAgeParts({ unit: "minute", count: 20 }, "en")).toBe("20m");
+  });
+
+  it("counts an earlier date in days and today in hours", () => {
+    const now = Date.parse("2026-11-25T10:30:00Z");
+    expect(ageParts("2026-11-22T23:00:00Z", now, "UTC")).toEqual({
+      unit: "day",
+      count: 3,
+    });
+    expect(ageParts("2026-11-25T01:00:00Z", now, "UTC")).toEqual({
+      unit: "hour",
+      count: 9,
+    });
   });
 });

@@ -11,6 +11,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -24,7 +25,8 @@ import (
 
 // ReplaceWhatsAppCredentials checks the token and app secret with Meta, then
 // seals them in place of the number's own. The verify token is kept. A missing
-// subscription is made to webhookURL, as CheckWhatsAppSetup makes it.
+// subscription is made to webhookURL, as CheckWhatsAppSetup makes it. Margince
+// does not track when a pasted token ends, so the number keeps no expiry.
 func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UUID, accessToken, appSecret, webhookURL string) (WhatsAppConnection, error) {
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, err
@@ -39,19 +41,42 @@ func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UU
 	if _, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: accessToken, AppSecret: appSecret}, conn.WABAID, conn.PhoneNumberID, hook); err != nil {
 		return WhatsAppConnection{}, err
 	}
+	return s.rotateWhatsAppCredentials(ctx, id, accessToken, appSecret, nil, nil)
+}
+
+// rotateWhatsAppCredentials seals the token and app secret Meta accepted in
+// place of the number's own, with when the token ends. The verify token is kept.
+func (s *ChannelStore) rotateWhatsAppCredentials(ctx context.Context, id ids.UUID, accessToken, appSecret string, expiresAt *time.Time,
+	guard func(whatsappSecrets) error,
+) (WhatsAppConnection, error) {
 	var out WhatsAppConnection
-	err = s.rotateChatCredentials(ctx, whatsapp.Provider, id, func(_ connectionRefs, original []byte) (string, string, error) {
+	err := s.rotateChatCredentials(ctx, whatsapp.Provider, id, func(_ connectionRefs, original []byte) (string, string, error) {
 		var secrets whatsappSecrets
 		if err := json.Unmarshal(original, &secrets); err != nil {
 			return "", "", err
 		}
+		// The commit refuses refs other than the ones read here, so a guard holds at commit.
+		if guard != nil {
+			if err := guard(secrets); err != nil {
+				return "", "", err
+			}
+		}
 		secrets.AppSecret = appSecret
 		encoded, err := json.Marshal(secrets)
 		return accessToken, string(encoded), err
-	}, func(tx pgx.Tx) error {
-		var err error
+	}, func(tx pgx.Tx) (rotationDetail, error) {
+		prior, err := readWhatsApp(ctx, tx, id)
+		if err != nil {
+			return rotationDetail{}, err
+		}
+		if err := recordWhatsAppTokenExpiryTx(ctx, tx, id, expiresAt); err != nil {
+			return rotationDetail{}, err
+		}
 		out, err = readWhatsApp(ctx, tx, id)
-		return err
+		return rotationDetail{
+			before: map[string]any{columnTokenExpiresAt: prior.TokenExpiresAt},
+			after:  map[string]any{columnTokenExpiresAt: out.TokenExpiresAt},
+		}, err
 	})
 	return out, err
 }
@@ -107,13 +132,13 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 				}
 				events, err := json.Marshal(secrets)
 				return string(token), string(events), err
-			}, func(tx pgx.Tx) error {
+			}, func(tx pgx.Tx) (rotationDetail, error) {
 				if err := recordZaloPairTx(ctx, tx, id, renewed); err != nil {
-					return err
+					return rotationDetail{}, err
 				}
 				var err error
 				out, err = readZaloOA(ctx, tx, id)
-				return err
+				return rotationDetail{}, err
 			})
 		}
 		// The renewer may have rotated the token pair meanwhile; the renewed pair

@@ -3487,7 +3487,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "board.lostCount_other": "{count} Deals verloren",
   "deal.card.moreContacts_one": "1 weiterer Kontakt",
   "deal.card.moreContacts_other": "{count} weitere Kontakte",
-  "deals.viewAttention": "Braucht Aufmerksamkeit",
   "board.ratesOn": "Wechselkurse vom {date}",
   "coverage.noRate_one": "{count} Deal hat keinen Wechselkurs{currencies}",
   "coverage.noRate_other": "{count} Deals haben keinen Wechselkurs{currencies}",
@@ -4080,10 +4079,29 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "list.headActions": "Weitere Aktionen",
   "list.search": "Suchen",
+  "list.searchUnit": "{unit} suchen",
   "list.searchFor": "Nach „{query}“ suchen",
   "list.filterSuggestionsFailed":
     "Die Filtervorschläge konnten nicht geladen werden.",
   "list.showArchived": "Archivierte anzeigen",
+  "list.quickFilters": "Schnellfilter",
+  "list.moreViews": "Ansichten",
+  "list.filterGroupOther": "Weitere",
+  "table.count_one": "{count} Treffer",
+  "table.count_other": "{count} {unit}",
+  "table.countLoaded_one": "{count} geladen",
+  "table.countLoaded_other": "{count} geladen",
+  "bulk.moreVerbs": "Mehr",
+  "contacts.searchHint": "Name, Position oder E-Mail suchen",
+  "companies.searchHint": "Name, Branche oder Domain suchen",
+  "lead.searchHint": "Name, Unternehmen oder E-Mail suchen",
+  "deals.searchHint": "Name oder Beschreibung suchen",
+  "project.searchHint": "Name oder Projektkürzel suchen",
+  "deals.filterGroupPipeline": "Pipeline",
+  "deals.filterGroupOwnership": "Zuständigkeit",
+  "deals.filterGroupAccount": "Unternehmen",
+  "deals.filterGroupOrigin": "Herkunft",
+  "list.archivedShown": "Archivierte sichtbar",
   "list.viewToggleOn": "An",
   "list.viewToggleOff": "Aus",
   "list.viewMenu": "Ansicht",
@@ -4098,7 +4116,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scrollSentinel.stalled": "Weitere Ergebnisse konnten nicht geladen werden.",
   "scrollSentinel.more": "Weitere Einträge sind verfügbar.",
   "list.viewAll": "Alle",
-  "list.viewHot": "Heiß",
 
   "table.range": "{first}-{last} von {count}",
   "table.pagination": "Seiten",
@@ -4162,6 +4179,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "list.unowned": "Nicht zugewiesen",
   "list.created": "Erstellt",
   "list.lastActivity": "Letzte Aktivität",
+  "list.signal": "Signal",
+  "list.signal.neverTouched": "Nie kontaktiert",
+  "list.signal.quiet": "Still seit {age}",
+  "list.signal.touched": "Zuletzt vor {age}",
+  "list.signal.touchedJustNow": "Zuletzt gerade eben",
+  "list.signal.touchedToday": "Zuletzt heute",
+  "list.signal.replyDue": "Antwort fällig in {age}",
+  "list.signal.replyOverdue": "Antwort überfällig seit {age}",
   "list.filterOwnerMe": "Du",
   "list.filterOwnerAll": "Alle Verantwortlichen",
   "list.ownerDeactivated": "{name} (deaktiviert)",
@@ -4202,7 +4227,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "list.viewCustomers": "Kunden",
   "list.viewProspects": "Interessenten",
   "company.filterLifecycleAll": "Jeder Lebenszyklus",
-  "company.filterLifecycleDelivering": "Onboarding, Live oder Kunde",
+  "company.filterLifecycleDelivering": "Kunden (Onboarding, Live oder Kunde)",
   "company.filterIndustryAll": "Jede Branche",
   "company.industry": "Branche",
   "company.employees": "Beschäftigtenzahl",
@@ -4403,6 +4428,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "company.lifecycle.disqualified": "Disqualifiziert",
   "company.relType.customer": "Kunde",
   "company.relType.partner": "Partner",
+  "company.quickPartners": "Partner",
   "company.relType.supplier": "Lieferant",
   "company.relType.investor": "Investor",
   "company.relType.portfolio_company": "Portfoliounternehmen",
@@ -6451,6 +6477,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.score": "Score",
   "lead.status": "Status",
   "lead.nextTask": "Nächster Schritt",
+  "lead.signalSort": "Fälligkeit des nächsten Schritts",
   "lead.openTaskCount_one": "{count} offene Aufgabe",
   "lead.openTaskCount_other": "{count} offene Aufgaben",
   "lead.noNextTask": "Kein nächster Schritt",
@@ -6792,11 +6819,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "list.filterRefusedRemove": "{dial} entfernen",
   "lead.assignedAway":
     "{names} an {owner} zugewiesen. Nicht mehr unter „Meine“.",
-  "lead.viewNew": "Neu",
-  "lead.viewNewUnassigned": "Neu und nicht zugewiesen",
   "lead.viewUnassigned": "Nicht zugewiesen",
-  "lead.viewContacted": "Kontaktiert",
-  "lead.viewEngaged": "Im Gespräch",
+  "lead.quickHot": "Heiß",
   "lead.ladder": "Lead-Status",
   "lead.ladder.automatic": "{label} · automatisch",
   "lead.ladder.byHand": "{label} · manuell",
@@ -6853,7 +6877,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.billingTotalNeeded":
     "Zuerst den Gesamtumsatz und die Währung eintragen.",
   "deals.amount": "Unser Umsatz über die gesamte Vertragslaufzeit",
-  "deals.lastSignal": "Letztes Signal",
+  "deals.amountColumn": "Vertragssumme",
   "deals.amountBase": "Etwa {amount}",
   "deals.amountBaseRate": "Umgerechnet zum Kurs vom {day}",
   "deals.lastSignalNone": "noch kein Signal",
@@ -7406,7 +7430,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.pipeline": "Pipeline",
   "deals.countInPipeline_one": "Deal in {pipeline}: {count}",
   "deals.countInPipeline_other": "Deals in {pipeline}: {count}",
-  "deals.filterStalled": "Nur stockende",
+  "deals.filterStalled": "Stockt",
   "deals.totalsOwnerNotMeasurable":
     "Nur geladene Deals. Nur Admins können dir erlauben, die Summen dieser verantwortlichen Person auszuwerten.",
   "deals.totalsNoTagFilter":
@@ -7431,6 +7455,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.totalsNoRangeFilter":
     "Nur geladene Deals. Es wird keine Summe angezeigt, da sich die Phasensummen nicht nach Abschlussdatum, Wert, Währung, Land oder einer Abschlusschance außerhalb der festen Stufen eingrenzen lassen.",
   "deals.filterCloseDate": "Abschlussdatum",
+  "deals.closeBeforeToday": "Vor heute",
   "deals.filterCloseDateAll": "Jedes Abschlussdatum",
   "deals.filterValue": "Unser Umsatz über die gesamte Vertragslaufzeit",
   "deals.filterValueAll": "Jeder Wert",
@@ -7468,6 +7493,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.filterStageAll": "Alle Phasen",
   "deals.filterCompanyAll": "Alle Unternehmen",
   "deals.filterStalledAll": "Alle Deals",
+  "deals.quickOverdue": "Überfällig",
+  "deals.quickClosingThisMonth": "Abschluss diesen Monat",
   "deals.filterPartnerAll": "Alle Quellen",
   "deals.unit": "Deals",
   "deals.bulkStage": "In Phase verschieben",
@@ -7567,7 +7594,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "bulk.reason.no_change_untagged": "Hat diesen Tag nicht",
   "bulk.reason.no_change_undo": "War nicht Teil der Änderung",
   "bulk.tag": "Tag",
-  "bulk.tagPick": "Tag wählen",
   "bulk.addTag": "Tag hinzufügen",
   "bulk.removeTag": "Tag entfernen",
   "bulk.titleAddTag": "Ausgewählte {unit} mit {tag} taggen?",
@@ -14156,7 +14182,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistence":
     "Eine Nummer in der WhatsApp Business App",
   "connectors.whatsapp.signupCoexistenceHelp":
-    "Die Nummer bleibt in der App auf dem Telefon in Gebrauch. Margince registriert sie nicht erneut.",
+    "Empfohlen für eine Firmennummer. Die Nummer funktioniert in der App weiter, und du scannst dort einen QR-Code.",
+  "connectors.whatsapp.signupStandardWarning":
+    "Ist diese Nummer in WhatsApp auf einem Telefon, funktioniert WhatsApp dort nicht mehr.",
+  "connectors.whatsapp.signupCoexistenceWarning":
+    "Normales WhatsApp kann das nicht. Ziehe die Nummer zuerst zu WhatsApp Business um.",
+  "connectors.whatsapp.signupCoexistenceFiled":
+    "Solange die Nummer verbunden ist, werden ihre neuen Nachrichten in Margince abgelegt, auch in bestehenden privaten Chats. Ältere Nachrichten werden nicht importiert.",
+  "connectors.whatsapp.signupSafeNumber": "Welche Nummer sicher ist",
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
   "connectors.whatsapp.signupPickHelp":
     "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
@@ -14164,14 +14197,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Anmeldung bei Meta für diese Nummern ist abgelaufen. Verbinde dich erneut mit Meta, um eine Nummer zu wählen.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
+  "connectors.whatsapp.signupConnectedNumber": "Verbunden",
+  "connectors.whatsapp.signupRenews":
+    "Diese Nummer ist schon verbunden, das erneuert ihren Zugang zu Meta. Lesende und Nachrichten bleiben.",
+  "connectors.whatsapp.reconnect": "Erneut mit Meta verbinden",
+  "connectors.whatsapp.accessEnding": "Meta-Zugang endet bald",
+  "connectors.whatsapp.accessEnded": "Meta-Zugang beendet",
+  "connectors.whatsapp.accessEndingReason":
+    "Meta beendet den Zugang dieser Nummer am {date}. Verbinde dich vorher erneut mit Meta und wähle diese Nummer, damit sie weiter funktioniert.",
+  "connectors.whatsapp.accessEndedReason":
+    "Meta hat den Zugang dieser Nummer am {date} beendet. Antworten und Einrichtungsprüfungen schlagen fehl, bis du dich erneut mit Meta verbindest und diese Nummer wählst.",
+  "connectors.whatsapp.accessUntil": "Meta-Zugang bis {date}",
   "connectors.whatsapp.signupStateExpired":
-    "Die Anmeldung ist nach zehn Minuten abgelaufen, oder Margince konnte die Rückkehr von Meta nicht prüfen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wenn Meta ein Business-Konto erstellen oder eine Nummer bestätigen lässt, halte das vorher bereit.",
+    "Die Anmeldung ist nach zehn Minuten abgelaufen oder die Rückkehr von Meta ließ sich nicht prüfen, daher wurde nichts verbunden. Starte „Mit Meta verbinden“ erneut.",
   "connectors.whatsapp.signupOtherBrowser":
-    "Margince konnte die Rückkehr von Meta keiner Anmeldung zuordnen, die dieser Browser gestartet hat: Meta kam in einem anderen Browser zurück, hier wurde seitdem eine zweite Anmeldung gestartet, oder der Browser blockiert Cookies. Nichts wurde verbunden. Erlaube Cookies für Margince, starte „Mit Meta verbinden“ nur einmal und schließe es im selben Browser ab.",
+    "Die Rückkehr von Meta passt zu keiner Anmeldung dieses Browsers, daher wurde nichts verbunden. Erlaube Cookies für Margince und führe „Mit Meta verbinden“ einmal in diesem Browser durch.",
   "connectors.whatsapp.signupAppRefused":
-    "Meta hat die Anmeldung aus einem anderen Grund als einem abgelaufenen Code abgelehnt. Nichts wurde verbunden, und ein neuer Versuch scheitert sehr wahrscheinlich genauso. Häufige Ursachen sind ein falsches App-Geheimnis unter „Meta-App für WhatsApp“, eine Rückrufadresse, die unter „Gültige OAuth-Weiterleitungs-URIs“ der App fehlt, oder ein Token einer anderen Meta-App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
+    "Meta hat die Anmeldung abgelehnt, daher wurde nichts verbunden, und ein neuer Versuch scheitert wohl auch. Prüfe Geheimnis und Weiterleitungsadresse der Meta-App für WhatsApp und Metas Grund im Serverprotokoll.",
   "connectors.whatsapp.signupDenied":
-    "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
+    "Die Anmeldung bei Meta wurde abgebrochen oder gestoppt, und nichts wurde verbunden. Sagt Meta, dass die App keine Kunden aufnehmen kann, muss sich das Unternehmen der App zuerst als Tech Provider registrieren.",
   "connectors.whatsapp.signupFailed":
     "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, wende dich an die Systemadministration, damit sie die Ursache im Serverprotokoll sucht.",
   "connectors.whatsapp.signupNoCode":
@@ -14187,7 +14231,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupMetaUnreachable":
     "Meta war nicht erreichbar. Nichts wurde verbunden. Starte „Mit Meta verbinden“ in einer Minute erneut.",
   "connectors.whatsapp.signupNoAccount":
-    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut, wähle im Fenster von Meta das Business-Konto und erlaube den Zugriff darauf.",
+    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben, daher wurde nichts verbunden. Versuche es erneut und wähle auf Metas Bildschirm „previously linked“ „Edit Settings“.",
   "connectors.whatsapp.platformCloudApi":
     "Plattform: Cloud API. Meta führt diese Nummer für die Cloud API.",
   "connectors.whatsapp.platformCoexistence":
@@ -14254,6 +14298,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Meta hat die Anfrage abgelehnt. Prüfe die Konto-ID und die Berechtigungen des Tokens und versuche es dann erneut.",
   "connectors.business.refused.twoStepPinSet":
     "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
+  "connectors.business.refused.echoesOff":
+    "Der Webhook der Meta-App abonniert smb_message_echoes nicht, also fehlen Antworten aus der WhatsApp-Business-App. Abonniere es im App Dashboard und prüfe dann erneut.",
+  "connectors.business.refused.numberOnOwnApp":
+    "Das App-Geheimnis dieser Nummer ist nicht das der Meta-App, daher kann Mit Meta verbinden sie nicht erneuern. Nutze Zugangsdaten ersetzen in ihrer Zeile.",
+  "connectors.business.refused.selectionChanged":
+    "Ein anderer Admin hat diese Nummer geändert, nachdem die Liste geladen war. Wähle sie in der neuen Liste erneut.",
   "connectors.business.refused.zaloOAMismatch":
     "Dieses Tokenpaar gehört nicht zu diesem Zalo OA, und es wurde nichts gespeichert. Zalo hat das Erneuerungstoken womöglich verbraucht: Erstelle in der Zalo-Entwicklerkonsole ein neues Tokenpaar.",
   "connectors.business.refused.zaloGrantRefused":
@@ -14418,9 +14468,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nachrichtenkonten, die auf die Freigabe durch einen Admin warten",
   "health.code.messaging_polling_stopped":
     "Telegram-Bots, die nicht mehr nach Nachrichten sehen",
+  "health.code.messaging_token_expiring":
+    "WhatsApp-Nummern, deren Meta-Zugang bald endet",
   "health.recovery.messaging":
     "Öffne Nachrichtenkonten unter Einstellungen → Anbindungen. Die Zeile des Kontos nennt die Ursache und die Lösung.",
   "health.openMessagingAccounts": "Nachrichtenkonten öffnen",
+  "health.effect.messagingExpiring":
+    "Diese Nummern funktionieren noch. Sobald Meta ihren Zugang beendet, schlagen Antworten fehl, bis sich ein Admin erneut mit Meta verbindet.",
   "health.effect.messaging":
     "Kundennachrichten dieser Konten fehlen im CRM womöglich, bis ein Admin das Konto in Ordnung bringt.",
   "health.messagingNext":
@@ -26813,23 +26867,69 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.unlock.whatsapp": "Mit Meta verbinden",
   "oauthApp.drawer.meta.title": "Meta-App einrichten",
   "oauthApp.drawer.meta.intro":
-    "Registriere die App bei Meta und speichere hier App-ID, App-Secret und die ID der Embedded-Signup-Konfiguration.",
+    "Registriere die App bei Meta und speichere hier App-ID, App-Secret und Konfigurations-ID.",
   "oauthApp.drawer.meta.value":
     "Unternehmen verbinden ihre eigenen WhatsApp-Nummern mit {company}, indem sie sich über diese App bei Meta anmelden. Eine von Hand eingetragene Nummer braucht sie nicht.",
   "oauthApp.drawer.meta.redirects":
-    "Füge unter Facebook Login for Business jede Callback-Adresse unten zu „Valid OAuth Redirect URIs“ hinzu.",
-  "oauthApp.drawer.meta.step1Title": "Meta-Business-App erstellen",
+    "Schalte unter „Facebook Login for Business“ → „Settings“ die Optionen „Client OAuth login“, „Web OAuth login“ und „Use Strict Mode for redirect URIs“ ein. Füge dann die Adresse unten zu „Valid OAuth Redirect URIs“ hinzu.",
+  "oauthApp.drawer.meta.step1Title": "App erstellen",
   "oauthApp.drawer.meta.step1Body":
-    "Füge die Produkte WhatsApp und Facebook Login for Business hinzu. Notiere App-ID und App-Secret unter App-Einstellungen → Allgemeines.",
+    "Wähle den App-Typ „Business“ und den Anwendungsfall „Connect with customers through WhatsApp“. Notiere App-ID und App-Secret unter „App settings“ → „Basic“.",
   "oauthApp.drawer.meta.step1Link": "Meta App Dashboard öffnen",
-  "oauthApp.drawer.meta.signupTitle": "Embedded-Signup-Konfiguration erstellen",
+  "oauthApp.drawer.meta.signupTitle":
+    "Konfiguration aus einer Vorlage erstellen",
   "oauthApp.drawer.meta.signupBody":
-    "Erstelle unter Facebook Login for Business → Konfigurationen eine WhatsApp-Embedded-Signup-Konfiguration mit whatsapp_business_management und whatsapp_business_messaging. Notiere ihre Konfigurations-ID. Bevor sich andere Unternehmen anmelden können, muss die App-Prüfung von Meta beide Berechtigungen freigeben.",
+    "Wähle unter „Facebook Login for Business“ → „Configurations“ die Option „Create from template“ und nimm „WhatsApp Embedded Signup Configuration With 60 Expiration Token“. Eine Konfiguration vom Typ „General“ funktioniert nicht, und ihr Typ lässt sich später nicht ändern. Das Token, das sie ausstellt, gilt 60 Tage.",
   "oauthApp.drawer.meta.pasteBody":
-    "Füge App-ID, App-Secret und Konfigurations-ID ein. Das Secret wird nach dem Speichern versiegelt.",
+    "App-ID und App-Secret stehen unter „App settings“ → „Basic“, die Konfigurations-ID unter „Configurations“. Das App-Secret wird nach dem Speichern versiegelt.",
   "oauthApp.configId": "Konfigurations-ID",
   "oauthApp.configIdHint":
     "Die ID der Embedded-Signup-Konfiguration in Facebook Login for Business.",
+  "oauthApp.drawer.meta.beforeTitle": "Bevor du anfängst",
+  "oauthApp.drawer.meta.beforeBody":
+    "Das Unternehmen, dem die App gehört, muss verifiziert, als Tech Provider aufgenommen und in der App-Prüfung für whatsapp_business_management und whatsapp_business_messaging freigegeben sein. Die Aufnahme als Tech Provider lässt sich nicht rückgängig machen. Bis Meta zustimmt, können nur Konten mit einer Rolle in der App „Mit Meta verbinden“ testen.",
+  "oauthApp.drawer.meta.beforeLink": "Tech-Provider-Anleitung von Meta öffnen",
+  "oauthApp.drawer.meta.loginTitle": "Login-Einstellungen aktivieren",
+  "oauthApp.drawer.meta.webhookTitle": "Webhook-Felder abonnieren",
+  "oauthApp.drawer.meta.webhookBody":
+    "Abonniere unter „Use cases“ → „Customize“ → „Configuration“ die Felder messages und smb_message_echoes. Jede Anmeldung sendet die Ereignisse eines Unternehmens an diese Installation, doch Meta sendet nur die Felder, die die App abonniert. Nummern in der WhatsApp-Business-App brauchen smb_message_echoes für Antworten, die in der App getippt werden.",
+  "oauthApp.drawer.meta.pasteTitle": "App-IDs und Secret einfügen",
+  "oauthApp.drawer.meta.checkTitle": "App bei Meta prüfen",
+  "oauthApp.drawer.meta.checkBody":
+    "Läuft, sobald die App gespeichert ist: Meta bestätigt App-ID, App-Secret und Webhook-Felder.",
+  "oauthApp.appId": "App-ID",
+  "oauthApp.appSecret": "App-Secret",
+  "oauthApp.appIdLine": "App-ID {clientId}",
+  "oauthApp.meta.replace": "App-ID und App-Secret ersetzen",
+  "oauthApp.redirect.signup_return": "Rückkehr von „Mit Meta verbinden“",
+  "oauthApp.metaCheck.run": "Meta-App prüfen",
+  "oauthApp.metaCheck.checking": "Meta wird gefragt…",
+  "oauthApp.metaCheck.notAsked": "Margince konnte Meta nicht fragen",
+  "oauthApp.metaCheck.label": "Was Meta bestätigt hat",
+  "oauthApp.metaCheck.pairPassed": "App-ID und App-Secret gehören zusammen",
+  "oauthApp.metaCheck.pairFailed":
+    "Das App-Secret gehört nicht zu dieser App-ID",
+  "oauthApp.metaCheck.pairFailedHelp":
+    "Kopiere beide unter „App settings“ → „Basic“ derselben App und speichere erneut.",
+  "oauthApp.metaCheck.pairUnchecked": "App-ID und App-Secret",
+  "oauthApp.metaCheck.appName": "App-Name: „{name}“",
+  "oauthApp.metaCheck.messages": "Webhook-Feld: messages",
+  "oauthApp.metaCheck.messagesFailed": "Webhook-Feld fehlt: messages",
+  "oauthApp.metaCheck.messagesFailedHelp":
+    "Ohne dieses Feld erreicht keine Kundennachricht Margince. Abonniere es in der Webhook-Konfiguration der App.",
+  "oauthApp.metaCheck.echoes": "Webhook-Feld: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarning": "Webhook-Feld fehlt: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarningHelp":
+    "Nummern in der WhatsApp-Business-App brauchen es, sonst fehlen Antworten aus der App.",
+  "oauthApp.metaCheck.signup": "Konfigurations-ID und Rückkehradresse",
+  "oauthApp.metaCheck.signupHelp":
+    "Meta lässt diese Werte nicht abfragen. Meta prüft sie bei der ersten Anmeldung.",
+  "oauthApp.metaCheck.notRunHelp":
+    "Meta hat nicht geantwortet. Prüfe die gespeicherte App in einer Minute erneut.",
+  "oauthApp.metaCheck.failed": "Fehlgeschlagen",
+  "oauthApp.metaCheck.warning": "Warnung",
+  "oauthApp.metaCheck.notRun": "Nicht gelaufen",
+  "oauthApp.metaCheck.atSignup": "Bei erster Anmeldung",
   "oauthApp.redirect.messenger_connect": "Messenger-Konto",
   "messenger.disconnect": "Mein Konto trennen",
   "messenger.disconnectTitle": "Dieses Nachrichtenkonto trennen?",
@@ -27047,6 +27147,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.colleague.contacted": "Kontaktiert von {name} {when}",
   "home.colleague.holder": "{name} hat einen neueren Austausch, {when}",
   "home.colleague.answering": "{name} antwortet gerade",
+  "home.colleague.owner": "Deal von {name}",
+  "home.colleague.ownerUnnamed": "Deal eines Teammitglieds",
+  "home.colleague.unowned": "Noch ohne Verantwortliche",
   "home.note.mailPartial": "Mails werden nur teilweise erfasst",
   "home.held.noChannel": "Kein erlaubter Kanal für {name}",
   "home.held.noChannelAnon": "Kein erlaubter Kanal",
@@ -27176,6 +27279,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.system.provider.telegram_business": "Telegram Business",
   "home.system.messaging.token_refused":
     "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Ersetze sie in der Zeile des Kontos.",
+  "home.system.messaging.token_expiring":
+    "Meta beendet den Zugang dieser Nummer innerhalb von zwei Wochen. Wähle in ihrer Zeile Erneut mit Meta verbinden.",
   "home.system.messaging.stopped":
     "Das Konto empfängt keine Nachrichten mehr. Prüfe die Einrichtung in der Zeile des Kontos.",
   "home.system.messaging.permission_missing":

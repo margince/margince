@@ -2,10 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
+  type ActivityMoment,
   activityCalendarDays,
   type OccurredPrecision,
 } from "../format/activitywhen";
 import { calendarDaysUntil } from "../format/daysuntil";
+import { type RowSignal, touchSignal } from "./rowsignal";
 
 /** The facts a deal's signal is read from, in the board card's own names. */
 export type DealSignalFacts = Readonly<{
@@ -67,4 +69,21 @@ export function overdueSignal(
   }
   const until = calendarDaysUntil(deal.closeDate, zone, new Date(now));
   return until < 0 ? { kind: "overdue", days: -until } : null;
+}
+
+/**
+ * A deal row's signal: the stall, else how long ago anything happened on it,
+ * else that nothing has yet. A missed close day is the Expected close cell's.
+ */
+export function dealRowSignal(
+  deal: DealSignalFacts,
+  last: ActivityMoment | null,
+  now: number,
+  zone: string,
+): RowSignal {
+  const stall = stallSignal(deal, now, zone);
+  if (stall) {
+    return { kind: "stalled", days: stall.days };
+  }
+  return touchSignal(last, now, zone) ?? { kind: "untouched" };
 }

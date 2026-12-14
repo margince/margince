@@ -277,7 +277,8 @@ export const PhoneAppliedFilterStep: Story = {
   play: openAppliedOwner,
 };
 
-// On a phone the panel is a sheet over the page, headed View.
+// On a phone the panel is a sheet from the bottom, as tall as its rows, headed
+// View, with Save view and no Compact.
 export const PhoneSheet: Story = {
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },

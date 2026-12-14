@@ -236,6 +236,52 @@ function afterSend(
   };
 }
 
+/**
+ * A request made before the queue was read holds as a view until its row
+ * arrives. Once the row is listed it is the selected row, as if picked.
+ */
+function useArrivedRow(
+  shown: readonly QueueEntry[],
+  viewKey: string | null,
+  setPicked: (key: string) => void,
+  setViewKey: (key: string | null) => void,
+): boolean {
+  const arrived = viewKey !== null && shown.some((e) => e.key === viewKey);
+  if (arrived) {
+    setPicked(viewKey);
+    setViewKey(null);
+  }
+  return arrived;
+}
+
+/** What the drawer shows on its first draw: the asked row picked, or held as a view. */
+function firstState(asked: string | null, inQueue: boolean) {
+  return {
+    picked: inQueue ? asked : null,
+    viewKey: asked !== null && !inQueue ? asked : null,
+    step: asked !== null ? ("detail" as const) : ("queue" as const),
+    extraKey:
+      asked !== null && !inQueue && asked.startsWith(DEAL_KEY) ? asked : null,
+  };
+}
+
+const DEAL_KEY = "deal:";
+
+/** The queue with the opened deal first, when the queue does not list it. */
+function withOpenedDeal(
+  queue: readonly QueueEntry[],
+  data: HomeDeals | undefined,
+  today: boolean,
+  key: string | null,
+): readonly QueueEntry[] {
+  if (!today || key === null || queue.some((entry) => entry.key === key)) {
+    return queue;
+  }
+  const deal = data?.deals.find((row) => `${DEAL_KEY}${row.id}` === key);
+  if (!deal) return queue;
+  return [{ key, kind: "deal", deal, at: deal.due?.at }, ...queue];
+}
+
 function HomeQueue({
   view,
   onOpenItem,
@@ -247,23 +293,30 @@ function HomeQueue({
   const plural = usePlural();
   const { locale } = useLocale();
   const { data, queue, now } = useQueue();
-  const shown = view === "decisions" ? queue.filter(isDecision) : queue;
-  const { asked, live, inQueue } = useAskedEntry(shown);
-  const [picked, setPicked] = useState<string | null>(inQueue ? asked : null);
-  const [viewKey, setViewKey] = useState<string | null>(
-    asked !== null && !inQueue ? asked : null,
+  const listed = view === "decisions" ? queue.filter(isDecision) : queue;
+  const { asked, live, inQueue } = useAskedEntry(listed);
+  const first = firstState(asked, inQueue);
+  // A deal opened from Home that the queue does not list is shown as the
+  // first row. It is not queued, so no count or progress figure includes it.
+  const [extraKey, setExtraKey] = useState<string | null>(first.extraKey);
+  const shown = withOpenedDeal(listed, data, view === "today", extraKey);
+  const [picked, setPicked] = useState<string | null>(first.picked);
+  const [viewKey, setViewKey] = useState<string | null>(first.viewKey);
+  const [step, setStep] = useState<"queue" | "detail">(first.step);
+  const arrived = useArrivedRow(shown, viewKey, setPicked, setViewKey);
+  const { viewed, viewedTask } = unlistedView(
+    shown,
+    data,
+    arrived ? null : viewKey,
   );
-  const [step, setStep] = useState<"queue" | "detail">(
-    asked !== null ? "detail" : "queue",
-  );
-  const { viewed, viewedTask } = unlistedView(shown, data, viewKey);
   const panel = usePinnedPanel(asked, view);
   const { pinned, leave } = panel;
   // A deal's task is that task's view: a queue row where it is one, else view mode.
   const show = (key: string) => {
-    const listed = shown.some((entry) => entry.key === key);
-    setViewKey(listed ? null : key);
-    if (listed) setPicked(key);
+    const inList = listed.some((entry) => entry.key === key);
+    setExtraKey(!inList && key.startsWith(DEAL_KEY) ? key : null);
+    setViewKey(inList ? null : key);
+    if (inList) setPicked(key);
     setStep("detail");
   };
   const showTask = (id: string) => {
@@ -278,12 +331,17 @@ function HomeQueue({
   const viewing = viewed !== undefined || viewedTask !== undefined;
   const held = viewing ? null : pinned;
   if (held && picked !== held.key) setPicked(held.key);
-  const { selected, beside } = useSelection(
+  // The asked row is the selection in the render it arrives in. While an asked
+  // item cannot be shown yet, no row is selected. That stops a draft starting
+  // for the first row in its place.
+  const asking = viewKey !== null && !arrived && !viewing;
+  const { selected: chosen, beside } = useSelection(
     shown,
-    picked,
+    arrived ? viewKey : picked,
     held !== null,
     setPicked,
   );
+  const selected = asking ? undefined : chosen;
   if (!held && !viewing && selected) panel.startDraft(selected);
   // The drawer is drawn: the benchmark reads how long that took from the press.
   useLayoutEffect(() => {
