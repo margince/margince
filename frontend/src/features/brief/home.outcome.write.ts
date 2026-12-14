@@ -6,15 +6,44 @@
 
 import type { components } from "../../api/schema";
 import { dueInstant } from "../../format/calendarday";
+import type { HomeDealRow } from "../../lib/homedeals";
+import type { HomeLeadRow } from "./homeleadrow";
 
 type RecordRequest = components["schemas"]["RecordCallOutcomeRequest"];
 export type CallOutcome = RecordRequest["outcome"];
 export type CallOutcomeResult = components["schemas"]["CallOutcomeResult"];
 
-/** What the seller entered: the outcome and the part of the body it needs. */
-export type OutcomeEntry = Readonly<
-  Omit<RecordRequest, "item" | "task_id"> & { dealId: string }
->;
+export type OutcomeItem = RecordRequest["item"];
+
+/** What the seller entered: the deal or lead, the outcome and the part of the body it needs. */
+export type OutcomeEntry = Readonly<Omit<RecordRequest, "task_id">>;
+
+/** The deal or lead a call was about, with what the panel needs to ask for the rest. */
+export type OutcomeTarget = Readonly<{
+  item: OutcomeItem;
+  name: string;
+  /** The company whose other contacts a wrong contact may be moved to. */
+  companyId?: string;
+  contactId?: string;
+  /** When the window the buyer named ends, for a deal. */
+  windowEndsAt?: string;
+}>;
+
+/** The panel's target for a deal row. */
+export function dealTarget(deal: HomeDealRow): OutcomeTarget {
+  return {
+    item: { kind: "deal", id: deal.id },
+    name: deal.name,
+    companyId: deal.company?.id,
+    contactId: deal.contact?.id,
+    windowEndsAt: buyerWindowOf(deal.due),
+  };
+}
+
+/** The panel's target for a lead row. A lead has no company contacts to move to. */
+export function leadTarget(lead: HomeLeadRow): OutcomeTarget {
+  return { item: { kind: "lead", id: lead.id }, name: lead.name };
+}
 
 /** The outcomes a call can end with, in the order the panel offers them. */
 export const UNREACHED = ["no_answer", "voicemail"] as const;

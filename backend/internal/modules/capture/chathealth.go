@@ -30,8 +30,8 @@ type ChatHealth struct {
 	LastErrorClass  *string
 	// FailedEvents reports work that failed since capture last resumed: what
 	// Retry failed events replays. A class alone cannot say so, because a
-	// refused credential outranks the failed work and a provider still retried
-	// has none.
+	// refused credential outranks the failed work and an error its job still
+	// retries has none.
 	FailedEvents bool
 	// RefusedDeliveries counts deliveries naming the account that no saved secret
 	// signed, since RefusedSince. A stored delivery sets it back to zero.
@@ -59,7 +59,7 @@ var chatHealthColumns = `, capture_enabled,
  (SELECT last_delivery_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  (SELECT last_success_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
  CASE WHEN ` + chatErrorNeedsAdminSQL(seatErrorClassSQL) + ` THEN ` + seatErrorClassSQL + `
- WHEN ` + retainedChatWorkSQL + ` THEN 'retained_events' ELSE ` + seatErrorClassSQL + ` END,
+ WHEN ` + retainedChatWorkSQL + ` THEN 'retained_events' WHEN ` + pendingChatWorkSQL + ` THEN ` + seatErrorClassSQL + ` END,
  ` + retainedChatWorkSQL + `,
  coalesce((SELECT refused_deliveries FROM capture_sync_state WHERE connection_id = channel_connection.seat_id), 0),
  (SELECT refused_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
@@ -70,23 +70,29 @@ var chatHealthColumns = `, capture_enabled,
 
 const seatErrorClassSQL = `(SELECT last_error_class FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
 
-// transientChatClasses are the provider failures retried by themselves. Once
-// the retries end, the work waiting for Retry failed events is the fault to
-// report.
-var transientChatClasses = []errorClass{classRateLimited, classUnreachable}
+// credentialChatConcerns are the failures only an admin ends, a refused
+// credential or permission, each with the System health concern it counts
+// under. The work's own job retries every other failure, and once its tries
+// run out the failed work is the fault to report.
+var credentialChatConcerns = map[errorClass]string{
+	classAuth:      MessagingTokenRefused,
+	classForbidden: MessagingPermissionMissing,
+}
+
+// CredentialChatClasses lists the classes of credentialChatConcerns, sorted, for
+// the browser's mirror of them to be checked against.
+func CredentialChatClasses() []string {
+	out := make([]string, 0, len(credentialChatConcerns))
+	for c := range credentialChatConcerns {
+		out = append(out, string(c))
+	}
+	slices.Sort(out)
+	return out
+}
 
 // chatErrorNeedsAdminSQL holds when class names a fault an admin fixes.
 func chatErrorNeedsAdminSQL(class string) string {
-	quoted := make([]string, len(transientChatClasses))
-	for i, c := range transientChatClasses {
-		quoted[i] = `'` + string(c) + `'`
-	}
-	return class + ` IS NOT NULL AND ` + class + ` NOT IN (` + strings.Join(quoted, ", ") + `)`
-}
-
-// chatErrorNeedsAdmin is chatErrorNeedsAdminSQL for a class already read.
-func chatErrorNeedsAdmin(class string) bool {
-	return class != "" && !slices.Contains(transientChatClasses, errorClass(class))
+	return class + ` IN ('` + strings.Join(CredentialChatClasses(), `', '`) + `')`
 }
 
 // retainedChatWorkSQL reports work of a channel_connection row that failed
@@ -94,19 +100,31 @@ func chatErrorNeedsAdmin(class string) bool {
 // work leaves out its linked business accounts', which each count on their row.
 // A question counts once its own retries ran out; one sent in doubt keeps its
 // claim, and Retry never sends it again.
-var retainedChatWorkSQL = `(EXISTS (
+var retainedChatWorkSQL = chatWorkSQL(` = 'discarded'`, `>= `+strconv.Itoa(clarifyMaxAttempts))
+
+// pendingChatWorkSQL reports work of the same row that its own job or question
+// still retries. A failure recorded on the seat means something only while it
+// holds: once the job is gone or capture resumed, nothing retries it.
+var pendingChatWorkSQL = chatWorkSQL(` IN ('available', 'pending', 'retryable', 'running', 'scheduled')`,
+	`BETWEEN 1 AND `+strconv.Itoa(clarifyMaxAttempts-1))
+
+// chatWorkSQL matches the row's ingest jobs in jobState and its questions to
+// colleagues whose sends so far meet askAttempts, both since capture resumed.
+func chatWorkSQL(jobState, askAttempts string) string {
+	return `(EXISTS (
  SELECT 1 FROM river_job j JOIN raw_capture r ON r.id=(j.args->>'raw_capture_id')::uuid
- WHERE j.state='discarded' AND r.chat_capture_epoch IS NOT DISTINCT FROM channel_connection.capture_resumed_at
+ WHERE j.state` + jobState + ` AND r.chat_capture_epoch IS NOT DISTINCT FROM channel_connection.capture_resumed_at
  AND j.kind=CASE WHEN channel_connection.provider='telegram_business' THEN 'telegram_ingest' ELSE channel_connection.provider || '_ingest' END
  AND j.args->>'connection_id'=coalesce(channel_connection.parent_connection_id, channel_connection.id)::text
  AND (channel_connection.provider<>'telegram_business' OR j.args->>'business_link_id'=channel_connection.id::text)
  AND (channel_connection.provider<>'` + ProviderTelegram + `' OR coalesce(j.args->>'business_link_id', '')='')
  ) OR EXISTS (
  SELECT 1 FROM raw_capture r JOIN activity a ON a.raw_capture_id=r.id
- WHERE r.held_connection=channel_connection.id AND r.ask_attempts>=` + strconv.Itoa(clarifyMaxAttempts) + `
+ WHERE r.held_connection=channel_connection.id AND r.ask_attempts ` + askAttempts + `
  AND r.ask_sent_at IS NULL AND r.ask_claimed_at IS NULL
  AND ` + auth.ActivityAvailableClause("a") + ` AND ` + pendingforward.Predicate("a") + `
  ))`
+}
 
 // ChatEcho is the newest reply staff wrote in the provider's own app that the
 // provider sent back and the account filed. It proves the provider sends them.

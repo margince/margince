@@ -68,6 +68,7 @@ it("draws a WhatsApp Business retry result in the retried account's row", async 
     readerTeamId: team.id,
     mailVisibility: "held",
     lastErrorClass: "retained_events",
+    failedEvents: true,
   }));
   vi.stubGlobal(
     "fetch",
@@ -110,6 +111,7 @@ it("draws a Telegram Business retry result in the retried account's row", async 
   const base = {
     status: "connected",
     lastErrorClass: "retained_events",
+    failedEvents: true,
     captureEnabled: true,
     connectedAt: "2026-03-02T10:00:00Z",
     approvedAt: "2026-03-03T10:00:00Z",

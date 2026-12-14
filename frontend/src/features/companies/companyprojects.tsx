@@ -141,7 +141,6 @@ export function CompanyProjects({
     <ProjectLinks
       adapter={adapter}
       titleKey="companyProjects.title"
-      emptyBody="companyProjects.empty"
       bare={bare}
     />
   );

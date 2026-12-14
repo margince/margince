@@ -128,7 +128,6 @@ export function ProjectCompanies({
     <ProjectLinks
       adapter={adapter}
       titleKey="projectCompanies.title"
-      emptyBody="projectCompanies.empty"
       // The mirror links COMPANIES, so every word it shows says so — the verb
       // on screen and the dialog's accessible name alike.
       words={{

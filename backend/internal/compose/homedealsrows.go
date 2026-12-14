@@ -8,6 +8,7 @@ package compose
 import (
 	"slices"
 	"strings"
+	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -20,21 +21,26 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// shownOf is the standing a deal shows now. A deal whose standing has not been
-// computed yet waits, with no source, until the writer reaches it.
-func homeShown(f homeFacts, id ids.UUID) (dealstatus.Shown, dealstatus.StoredRead, bool) {
+// homeStanding is the standing a deal shows. A deal whose standing has not been
+// computed yet waits, with no source, until the writer reaches it. A held deal
+// waits too, whatever its standing says.
+func homeStanding(f homeFacts, id ids.UUID, held bool) (dealstatus.Shown, dealstatus.StoredRead, bool) {
 	read, ok := f.stored[id]
 	if !ok {
 		return dealstatus.Shown{State: dealstatus.StateWaiting, Owner: dealstatus.OwnerBuyer, Source: dealstatus.Source{Kind: dealstatus.SourceNone}}, read, false
 	}
-	return dealstatus.StateAt(f.now, f.loc, read.Stored), read, true
+	shown := dealstatus.StateAt(f.now, f.loc, read.Stored)
+	if held {
+		shown.State, shown.Owner = dealstatus.StateWaiting, dealstatus.OwnerBuyer
+	}
+	return shown, read, true
 }
 
 // citedActivities lists the activities the shown standings rest on.
 func homeCited(f homeFacts) []ids.UUID {
 	var out []ids.UUID
 	for _, d := range f.deals {
-		if shown, _, ok := homeShown(f, d.ID); ok && shown.Source.ActivityID != (ids.UUID{}) {
+		if shown, _, ok := homeStanding(f, d.ID, false); ok && shown.Source.ActivityID != (ids.UUID{}) {
 			out = append(out, shown.Source.ActivityID)
 		}
 	}
@@ -71,7 +77,7 @@ func homeActionContact(f homeFacts, read dealstatus.StoredRead, source dealstatu
 func homeContactsNamed(f homeFacts) []ids.UUID {
 	var out []ids.UUID
 	for _, d := range f.deals {
-		shown, read, ok := homeShown(f, d.ID)
+		shown, read, ok := homeStanding(f, d.ID, false)
 		if !ok {
 			continue
 		}
@@ -155,9 +161,9 @@ func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, m
 	entries := make([]dealstatus.HomeEntry, 0, len(f.deals))
 	byID := make(map[ids.UUID]crmcontracts.HomeDealRow, len(f.deals))
 	for _, d := range f.deals {
-		shown, _, _ := homeShown(f, d.ID)
-		entries = append(entries, dealstatus.HomeEntry{DealID: d.ID, Shown: shown})
-		byID[d.ID] = homeRowOf(f, d)
+		row, shown, read := homeRowFor(f, d)
+		entries = append(entries, dealstatus.HomeEntry{DealID: d.ID, Shown: shown, Soft: homeSoftWeight(read)})
+		byID[d.ID] = row
 		masked = masked || d.AmountMasked
 		switch {
 		case d.BaseMinor != nil:
@@ -179,7 +185,32 @@ func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, m
 }
 
 func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
-	shown, read, stored := homeShown(f, d.ID)
+	row, _, _ := homeRowFor(f, d)
+	return row
+}
+
+// homeRowFor builds the row, and the standing and the evidence it shows. A row
+// that gives advice the reader called not right is built again as a held row.
+// That happens once the advice has its name, because the name covers the action.
+func homeRowFor(f homeFacts, d deals.HomeDeal) (crmcontracts.HomeDealRow, dealstatus.Shown, dealstatus.StoredRead) {
+	row, shown, read := homeRowBuilt(f, d, false)
+	owner := d.OwnerID != nil && *d.OwnerID == f.reader
+	if owner && dealstatus.GivesAdvice(row.State) {
+		id := dealstatus.AdviceID(row, dealstatus.Evidence{SourceID: shown.Source.ActivityID, Readiness: read.ReadinessOf()})
+		if mark, held := f.marks[d.ID]; held && mark.Reason != "" && mark.Fingerprint == id {
+			row, shown, read = homeRowBuilt(f, d, true)
+			row.NotRight = &crmcontracts.HomeDealNotRight{
+				Reason: crmcontracts.HomeDealNotRightReason(mark.Reason), RecommendationId: id,
+			}
+		}
+		row.RecommendationId = &id
+	}
+	row.UnchangedSinceBrief = new(homeUnchanged(f, row))
+	return row, shown, read
+}
+
+func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDealRow, dealstatus.Shown, dealstatus.StoredRead) {
+	shown, read, stored := homeStanding(f, d.ID, held)
 	owner := d.OwnerID != nil && *d.OwnerID == f.reader
 	row := crmcontracts.HomeDealRow{
 		Id: openapi_types.UUID(d.ID), Name: d.Name, State: crmcontracts.HomeDealRowState(shown.State),
@@ -192,8 +223,8 @@ func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
 	if !stored {
 		madeAt = f.now
 	}
-	_, held := f.withheld[d.ID]
-	withheld := read.WithheldSource != nil && (held || f.withheld == nil)
+	_, hidden := f.withheld[d.ID]
+	withheld := read.WithheldSource != nil && (hidden || f.withheld == nil)
 	row.Sentence = crmcontracts.HomeDealSentence{
 		Text:   dealstatus.HomeSentence(f.language, f.now, f.loc, shown, len(read.Readiness), withheld),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
@@ -203,6 +234,7 @@ func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
 		row.Due = &crmcontracts.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: crmcontracts.HomeDealDueOwner(shown.Owner)}
 	}
 	row.NewSinceBrief = f.brief != nil && shown.EventAt != nil && shown.EventAt.After(*f.brief)
+	row.SoftSignal = homeSoftSignal(shown, read)
 	contact, action := homeActionOf(f, read, shown)
 	row.Contact = contact
 	if contact != nil && !contact.Call.Permitted && !contact.Email.Permitted {
@@ -215,7 +247,7 @@ func homeRowOf(f homeFacts, d deals.HomeDeal) crmcontracts.HomeDealRow {
 		row.Colleague = &crmcontracts.HomeDealColleague{Answering: homeParty(f, d.OwnerID)}
 	}
 	row.Colleague = homeColleagueOf(f, d, row.Colleague)
-	return row
+	return row, shown, read
 }
 
 func homeReaderRole(d deals.HomeDeal, reader ids.UUID) crmcontracts.HomeDealRowReaderRole {
@@ -307,7 +339,7 @@ func homeActionOf(f homeFacts, read dealstatus.StoredRead, shown dealstatus.Show
 	if id != nil {
 		if c, ok := f.contacts[*id]; ok {
 			guard, answered := f.guards[c.ID]
-			contact = homeContactOf(c, guard, f.guards != nil && answered)
+			contact = homeContactOf(c, guard, f.guards != nil && answered, f.now)
 		}
 	}
 	if shown.State == dealstatus.StateWaiting || shown.State == dealstatus.StateScheduled {
@@ -379,9 +411,10 @@ func homeActionAbout(contact *crmcontracts.HomeDealContact, kind crmcontracts.Ho
 // `unknown` leaves each channel as the means allow, with no consent recorded.
 // A guard that was not read, or has no answer for this contact, fails closed:
 // no channel is permitted.
-func homeContactOf(c contacts.HomeContact, guard consent.ChannelGuards, guarded bool) *crmcontracts.HomeDealContact {
+func homeContactOf(c contacts.HomeContact, guard consent.ChannelGuards, guarded bool, now time.Time) *crmcontracts.HomeDealContact {
 	out := &crmcontracts.HomeDealContact{
 		Id: openapi_types.UUID(c.ID), Name: c.Name, HasPhone: c.HasPhone, HasEmail: c.HasEmail, Missing: []string{},
+		TimeZone: homeContactZone(c.Country, now),
 	}
 	out.Email = channelPermission(guard.Email, c.HasEmail, "")
 	out.Call = channelPermission(guard.Phone, c.HasPhone, consent.ReasonNoCallPath)

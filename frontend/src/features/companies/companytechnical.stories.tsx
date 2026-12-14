@@ -145,30 +145,6 @@ export const Read: Story = {
 };
 
 /**
- * Not read yet — an account whose site nothing has crawled.
- *
- * The sentence carries the weight: an empty card with no sentence reads as
- * "this company runs nothing", which is a different and false claim. The
- * reading arrives with the site read and refreshes on a schedule, and the
- * card says so rather than offering a control it does not have.
- */
-export const NotReadYet: Story = {
-  render: () => {
-    installFetchStub({
-      "GET /me": A_READER,
-      [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
-      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
-        new Response(null, { status: 204 }),
-    });
-    return (
-      <StoryProviders locale="de">
-        <TechnicalProfilePanel companyId={COMPANY} />
-      </StoryProviders>
-    );
-  },
-};
-
-/**
  * The certificate log did not answer.
  *
  * The services it reads are absent rather than wrong — what it saw last week

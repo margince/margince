@@ -394,7 +394,7 @@ func TestNotInterestedOnALeadClosesItAtOnce(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
-	out := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget"})
+	out := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.noInterestReasonID()})
 	if out.Lead == nil || out.Lead.Status != crmcontracts.LeadStatusDisqualified {
 		t.Fatalf("the lead is %+v, want disqualified", out.Lead)
 	}
@@ -514,10 +514,45 @@ func TestUndoOfALeadCloseReopensTheLead(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
-	closed := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget"})
+	before := a.leadNow(lead)
+	closed := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.noInterestReasonID()})
+	if a.leadNow(lead).FirstResponseAt == nil {
+		t.Fatal("closing the lead did not stamp its first reply")
+	}
 	undone := a.undo(closed.Receipt)
 	if undone.Lead == nil || undone.Lead.Status == crmcontracts.LeadStatusDisqualified {
 		t.Fatalf("the lead is %+v after undo, want open again", undone.Lead)
+	}
+	after := a.leadNow(lead)
+	if after.FirstResponseAt != nil || after.SlaState != before.SlaState {
+		t.Errorf("after undo the first reply is %v and the SLA state %v, want %v and %v", after.FirstResponseAt, after.SlaState, before.FirstResponseAt, before.SlaState)
+	}
+}
+
+func TestUndoOfAReachedCallOnALeadTakesTheFirstReplyBackAndKeepsALaterOne(t *testing.T) {
+	t.Parallel()
+	a := newOutcomeApp(t)
+	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
+	before := a.leadNow(lead)
+	reached := a.mustOutcome(a.leadMeeting(lead, nil))
+	if a.leadNow(lead).FirstResponseAt == nil {
+		t.Fatal("a reached call did not meet the first reply deadline")
+	}
+	a.undo(reached.Receipt)
+	after := a.leadNow(lead)
+	if after.FirstResponseAt != nil || after.SlaState != before.SlaState {
+		t.Errorf("after undo the first reply is %v and the SLA state %v, want %v and %v", after.FirstResponseAt, after.SlaState, before.FirstResponseAt, before.SlaState)
+	}
+	// A reached call that only repeats an earlier reply must leave that reply in place.
+	a.mustOutcome(a.leadMeeting(lead, nil))
+	first := a.leadNow(lead).FirstResponseAt
+	if first == nil {
+		t.Fatal("the earlier reached call did not meet the first reply deadline")
+	}
+	again := a.mustOutcome(a.leadMeeting(lead, nil))
+	a.undo(again.Receipt)
+	if got := a.leadNow(lead).FirstResponseAt; got == nil || !got.Equal(*first) {
+		t.Errorf("after undo the first reply is %v, want the earlier call's %v", got, first)
 	}
 }
 

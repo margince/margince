@@ -1287,7 +1287,7 @@
     "read_value_proposed":
      "Website reading",
     "read_value_retained":
-     "Human value retained",
+     "Kept the manual entry",
     "readiness":
      "Ready for the meeting",
     "ready":
@@ -26797,7 +26797,7 @@
     "read_value_proposed":
      "Angabe auf der Website",
     "read_value_retained":
-     "Menschliche Angabe bleibt erhalten",
+     "Manuelle Angabe beibehalten",
     "readiness":
      "Bereit für den Termin",
     "ready":
@@ -52315,7 +52315,7 @@
     "read_value_proposed":
      "Thông tin đọc từ trang web",
     "read_value_retained":
-     "Giữ giá trị do người dùng nhập",
+     "Đã giữ thông tin nhập tay",
     "readiness":
      "Sẵn sàng cho cuộc họp",
     "ready":

@@ -379,6 +379,24 @@ div.home-main,
   margin-left: auto;
 }
 
+/* The leads answered today, which wait for the lead to write back. */
+.home-waiting {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--textSecondary);
+  list-style: none;
+}
+
+@media (pointer: coarse) {
+  .home-waiting a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 /* The detail of a waiting or scheduled deal. It has no action. */
 .home-detail {
   display: grid;

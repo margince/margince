@@ -21,7 +21,7 @@
       "cases_with_a_committed_run": 87,
       "cases_that_reached_their_bar": 87,
       "cases_below_their_bar": 0,
-      "cases_measured_on_an_earlier_listing": 71,
+      "cases_measured_on_an_earlier_listing": 74,
       "runs": 176,
       "passed": 175,
       "reliability": 0.9943181818181818,
@@ -63,7 +63,7 @@
       "cases_with_a_committed_run": 87,
       "cases_that_reached_their_bar": 86,
       "cases_below_their_bar": 1,
-      "cases_measured_on_an_earlier_listing": 71,
+      "cases_measured_on_an_earlier_listing": 74,
       "runs": 180,
       "passed": 173,
       "reliability": 0.9611111111111111,
@@ -1682,6 +1682,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -1717,6 +1718,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -1748,6 +1750,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         }
@@ -1794,7 +1797,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -1826,7 +1832,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -2589,7 +2598,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -2621,7 +2633,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -9224,7 +9239,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -9256,7 +9274,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -11273,6 +11294,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -11308,6 +11330,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -11339,6 +11362,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         }

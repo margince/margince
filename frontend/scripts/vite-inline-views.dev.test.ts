@@ -1,6 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { en } from "../src/i18n/en";
 import actions from "../src/mcp-apps/actions.json";
 import { fetchTheNetwork } from "../src/testing/no-network";
 import spaConfig from "../vite.config";
@@ -111,6 +112,8 @@ it.each(views)(
       const document = await res.text();
       expect(validateDocument(document, viewActions[view])).toEqual([]);
       expect(inspectDocument(document)).toEqual([]);
+      // The whole catalog would carry this app-only text into every view.
+      expect(document).not.toContain(en["tools.name.archive_record"]);
     } finally {
       vi.stubEnv("NODE_ENV", previous);
     }

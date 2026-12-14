@@ -10,7 +10,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { api } from "../../api/client";
-import { homeWithDeal, homeWithoutDeal, patchHome } from "../../lib/homerows";
+import {
+  homeWithDeal,
+  homeWithoutDeal,
+  homeWithoutLead,
+  patchHome,
+} from "../../lib/homerows";
 import { unwrap } from "../../lib/problem";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -18,8 +23,8 @@ import { worklistKey } from "../../lib/workkeys";
 import type { CallOutcomeResult, OutcomeEntry } from "./home.outcome.write";
 import { forgetOutcome, rememberOutcome } from "./home.outcomelog";
 
-/** An entry and the name of the deal it is for, which the day's list shows. */
-export type RecordInput = Readonly<{ entry: OutcomeEntry; dealName: string }>;
+/** An entry and the name of the deal or lead it is for, which the day's list shows. */
+export type RecordInput = Readonly<{ entry: OutcomeEntry; name: string }>;
 
 /**
  * One Idempotency-Key per entry. The same entry sent again, after a lost
@@ -36,9 +41,19 @@ function useEntryKey() {
   };
 }
 
+/** Whether the lead the answer holds has left Leads: closed, or turned into a deal. */
+function leadLeft(answer: CallOutcomeResult): boolean {
+  const status = answer.lead?.status;
+  return (
+    answer.status === "recorded" &&
+    (status === "disqualified" || status === "promoted")
+  );
+}
+
 /**
  * Puts an answer into Home. A changed deal replaces its row. A recorded
  * answer with no row means the deal left the day, so the row is removed.
+ * A lead that was closed or turned into a deal leaves Leads.
  */
 function useApplyAnswer() {
   const client = useQueryClient();
@@ -47,26 +62,26 @@ function useApplyAnswer() {
     const gone = !deal && item.kind === "deal" && status === "recorded";
     await patchHome(client, (home) => {
       if (deal) return homeWithDeal(home, deal);
-      return gone ? homeWithoutDeal(home, item.id) : home;
+      if (gone) return homeWithoutDeal(home, item.id);
+      return leadLeft(answer) ? homeWithoutLead(home, item.id) : home;
     });
     // Home sits under the Worklist's key, so this reads Home again too.
     void client.invalidateQueries({ queryKey: worklistKey });
   };
 }
 
-function receiptOf(
-  { entry, dealName }: RecordInput,
-  answer: CallOutcomeResult,
-) {
+function receiptOf({ entry, name }: RecordInput, answer: CallOutcomeResult) {
   if (!answer.receipt) return null;
   const unreached =
     entry.outcome === "no_answer" || entry.outcome === "voicemail";
   return {
     call_id: answer.receipt.call_id,
-    deal_id: entry.dealId,
-    deal_name: dealName,
+    item_kind: entry.item.kind,
+    item_id: entry.item.id,
+    item_name: name,
     outcome: entry.outcome,
     at: new Date().toISOString(),
+    ...(answer.opened ? { opened_deal_id: answer.opened.deal_id } : {}),
     ...(unreached
       ? {
           attempts: answer.attempts,
@@ -86,11 +101,10 @@ export function useRecordCallOutcome() {
   const zone = useViewerZone();
   return useMutation({
     mutationFn: async (input: RecordInput) => {
-      const { dealId, ...rest } = input.entry;
       return unwrap(
         await api.POST("/home/call-outcomes", {
           params: { header: { "Idempotency-Key": keyOf(input.entry) } },
-          body: { ...rest, item: { kind: "deal", id: dealId } },
+          body: input.entry,
         }),
       );
     },

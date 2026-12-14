@@ -12977,6 +12977,16 @@
               "fingerprint": {
                 "pattern": "^[0-9a-f]{64}$",
                 "type": "string"
+              },
+              "reason": {
+                "description": "Why the advice was not right, from the Home row's \"Not right\" link. Absent for the card's \"Not now\". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.",
+                "enum": [
+                  "wrong_contact",
+                  "already_done",
+                  "too_early",
+                  "not_a_request"
+                ],
+                "type": "string"
               }
             },
             "required": [

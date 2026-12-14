@@ -4,6 +4,7 @@
 package capture
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -13,7 +14,8 @@ import (
 )
 
 // Each error class an account's seat records counts under the concern whose
-// fix the account's row names.
+// fix the account's row names. An error its work still retries counts nowhere
+// until the retries leave failed work.
 func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 	staleBefore := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
@@ -25,8 +27,12 @@ func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 		{class: string(classAuth), provider: telegram.BusinessProvider, want: MessagingTokenRefused},
 		{class: string(classForbidden), provider: whatsapp.Provider, want: MessagingPermissionMissing},
 		{class: string(classForbidden), provider: whatsapp.Provider, retained: true, want: MessagingPermissionMissing},
-		{class: string(classInternal), provider: whatsapp.Provider, want: MessagingFilingFailed},
-		{class: string(classHistoryGone), provider: zalo.Provider, want: MessagingFilingFailed},
+		{class: string(classInternal), provider: whatsapp.Provider, want: ""},
+		{class: string(classInternal), provider: telegram.BusinessProvider, want: ""},
+		{class: string(classInternal), provider: ProviderTelegram, want: ""},
+		{class: string(classHistoryGone), provider: zalo.Provider, want: ""},
+		{class: string(classInternal), provider: whatsapp.Provider, retained: true, want: MessagingFilingFailed},
+		{class: string(classInternal), provider: ProviderTelegram, retained: true, want: MessagingFilingFailed},
 		{class: string(classRateLimited), provider: whatsapp.Provider, want: ""},
 		{class: string(classUnreachable), provider: zalo.Provider, want: ""},
 		{class: string(classRateLimited), provider: whatsapp.Provider, retained: true, want: MessagingFilingFailed},
@@ -48,6 +54,18 @@ func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 
 // A refused credential is still the account's concern while capture is
 // paused; its failed work is not, because Retry is closed to it.
+// The row's credential classes and System health's admin concerns are one list:
+// each credential class names a concern, and no other class does.
+func TestOnlyACredentialClassNamesAnAdminConcern(t *testing.T) {
+	credential := CredentialChatClasses()
+	for _, class := range []errorClass{classRateLimited, classUnreachable, classAuth, classHistoryGone, classInternal, classForbidden} {
+		concern := messagingAdminActionConcern(channelStatusConnected, string(class))
+		if slices.Contains(credential, string(class)) != (concern != "") {
+			t.Errorf("class %s names concern %q; a credential class names one and no other class does", class, concern)
+		}
+	}
+}
+
 func TestAPausedAccountCountsItsRefusedCredentialAndNotItsFailedWork(t *testing.T) {
 	staleBefore := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 	auth := string(classAuth)

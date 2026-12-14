@@ -37,7 +37,11 @@ describe("a contact nobody has bought data for", () => {
     // The plate names what is missing AND what a lookup costs. Without it the
     // panel is a blank body whose only verb sits in the header corner.
     const title = await screen.findByText(en["provider.profile.emptyTitle"]);
-    expect(await screen.findByText(/spends Surfe credits/)).toBeDefined();
+    expect(
+      await screen.findByText(
+        en["provider.profile.emptyBody"].replace("{provider}", "Surfe"),
+      ),
+    ).toBeDefined();
 
     // The verb lives INSIDE the plate, which is the whole point: a button that
     // stayed in the header corner would satisfy every text assertion above

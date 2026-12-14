@@ -156,7 +156,7 @@ describe("How MCP clients may connect", () => {
     expect(switchNamed(PUBLISHED).disabled).toBe(false);
     expect(
       screen.getByText(
-        /grows over time\. Whoever runs this installation turned this off in its configuration\./,
+        /grows over time\. Turned off in the server configuration\./,
       ),
     ).toBeTruthy();
   });

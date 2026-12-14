@@ -21,6 +21,7 @@ export function useSetAside<Item>({
   refresh,
   idOf,
   removed: removedWords,
+  restored: restoredWords,
 }: Readonly<{
   setAside: (item: Item) => Promise<void>;
   restore: (item: Item) => Promise<void>;
@@ -28,11 +29,13 @@ export function useSetAside<Item>({
   idOf: (item: Item) => string;
   // The toast for a verb that says more than "set aside".
   removed?: string;
+  // The toast after Undo, where "Back on the card" is not where it went.
+  restored?: string;
 }>) {
   const t = useT();
   const toasts = useUndoableRemoval<Item>({
     removed: removedWords ?? t("record.setAside.done"),
-    restored: t("record.setAside.restored"),
+    restored: restoredWords ?? t("record.setAside.restored"),
   });
   // The callbacks live on the hooks rather than on `mutate`. The Undo runs
   // after the row has left, and React Query drops a call's own callbacks once

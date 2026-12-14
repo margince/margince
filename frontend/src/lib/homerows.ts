@@ -210,6 +210,25 @@ export function homeWithoutDeal(home: HomeDeals, id: string): HomeDeals {
 }
 
 /**
+ * Home's read without a lead that left Leads, such as one closed as not
+ * interested or turned into a deal. The count of leads that need the seller
+ * follows the row. A lead the read does not hold leaves it as it was.
+ */
+export function homeWithoutLead(home: HomeDeals, id: string): HomeDeals {
+  const rows = home.leads.rows.filter((lead) => lead.id !== id);
+  if (rows.length === home.leads.rows.length) return home;
+  return {
+    ...home,
+    leads: { ...home.leads, rows },
+    counts: {
+      ...home.counts,
+      leads_need_you: Math.max(0, home.counts.leads_need_you - 1),
+      work_through: Math.max(0, home.counts.work_through - 1),
+    },
+  };
+}
+
+/**
  * Home's read with one deal row replaced by the row a write answered. The row
  * keeps its place in the order, because the answer carries none. The counts
  * move by what the row stood for before and what it stands for now. A deal the

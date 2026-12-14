@@ -102,6 +102,9 @@ func daysUntil(now time.Time, loc *time.Location, due *time.Time) int {
 type HomeEntry struct {
 	DealID ids.UUID
 	Shown  Shown
+	// Soft is the summed weight of the deal's softer readiness signals. It
+	// breaks a tie inside a state and decides nothing else.
+	Soft float64
 }
 
 // stateRank is the place of a state in the list: the order the states win in.
@@ -125,7 +128,8 @@ func stateRank(state State) int {
 // time falls on the end of today's day through now. Suggested goes by its
 // suggested time, then by the newer event. Review goes by the event, newest
 // first. Scheduled and Waiting go by next date, and an undated one goes last.
-// Ties fall back to the deal id so one read is stable.
+// Ties fall to the softer readiness signals, the heavier first, then to the deal
+// id so one read is stable.
 func OrderHome(entries []HomeEntry, now time.Time, loc *time.Location) {
 	endOfToday := dayEnd(now, loc)
 	slices.SortStableFunc(entries, func(a, b HomeEntry) int {
@@ -145,12 +149,20 @@ func OrderHome(entries []HomeEntry, now time.Time, loc *time.Location) {
 		case StateReview:
 			c = byEvent()
 		default:
+			// Scheduled and Waiting rest on no request, so a softer signal may lift
+			// a deal above one whose last exchange is newer.
 			c = compareTimes(a.Shown.DueAt, b.Shown.DueAt)
+			if c == 0 {
+				c = cmp.Compare(b.Soft, a.Soft)
+			}
 			if c == 0 {
 				c = byEvent()
 			}
 		}
 		if c != 0 {
+			return c
+		}
+		if c := cmp.Compare(b.Soft, a.Soft); c != 0 {
 			return c
 		}
 		return slices.Compare(a.DealID[:], b.DealID[:])

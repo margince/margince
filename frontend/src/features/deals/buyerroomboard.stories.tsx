@@ -101,7 +101,7 @@ function Board({
       participantId="p-1"
       onSessionLost={() => {}}
       mayWrite={mayWrite}
-      refusal={refusalKey ? t(refusalKey) : undefined}
+      refusalMessage={refusalKey ? t(refusalKey) : undefined}
     />
   );
 }

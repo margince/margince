@@ -60,11 +60,11 @@ type messagingAccount struct {
 }
 
 // messagingConcernOf names the one concern an account counts under, or "" for
-// a healthy one. It takes the cause the account's row shows. Approval, the
-// token and a stop come first, then a refused credential or permission, which
-// Retry never fixes. A business account's failed work comes before refused
-// deliveries, and a bot's silence before its failed work. A paused account's
-// failed work is not counted: Retry is closed to it.
+// a healthy one, from the cause its row shows. Approval, the token and a stop
+// come first, then a refused credential or permission. Any other error counts
+// once its retries ran out and left failed work: a business account's before
+// refused deliveries, a bot's after its silence. A paused account's failed work
+// is not counted: Retry is closed to it.
 func messagingConcernOf(a messagingAccount, staleBefore time.Time) string {
 	class := ""
 	if a.ErrorClass != nil {
@@ -74,7 +74,7 @@ func messagingConcernOf(a messagingAccount, staleBefore time.Time) string {
 		return concern
 	}
 	switch {
-	case a.CaptureEnabled && (chatErrorNeedsAdmin(class) || (a.Provider != ProviderTelegram && a.RetainedWork)):
+	case a.CaptureEnabled && a.Provider != ProviderTelegram && a.RetainedWork:
 		return MessagingFilingFailed
 	case a.RefusedDeliveries > 0:
 		return MessagingDeliveriesRefused
@@ -97,13 +97,7 @@ func messagingAdminActionConcern(status, class string) string {
 	case channelStatusError:
 		return MessagingStopped
 	}
-	switch errorClass(class) {
-	case classAuth:
-		return MessagingTokenRefused
-	case classForbidden:
-		return MessagingPermissionMissing
-	}
-	return ""
+	return credentialChatConcerns[errorClass(class)]
 }
 
 // MessagingAccountConcernsTx lists the live messaging accounts that wait for
