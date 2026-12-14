@@ -36,6 +36,14 @@ func TestAFailureNoSentenceNamesIsNotCompleted(t *testing.T) {
 	}
 }
 
+func TestAnUnconfirmedWriteReadsAsUnconfirmedNotAsFailed(t *testing.T) {
+	t.Parallel()
+	stored := unconfirmedWriteText
+	if got := runReasonCode("failed", &stored); got != RunReasonUnconfirmed {
+		t.Errorf("an unconfirmed write read back as %q, want %q", got, RunReasonUnconfirmed)
+	}
+}
+
 func TestABlockedRunIsBlockedWhateverItsSentence(t *testing.T) {
 	t.Parallel()
 	stored := sanitizedReason(apperrors.ErrNotFound)

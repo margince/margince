@@ -41709,7 +41709,8 @@ type AutomationRun struct {
 
 	// ReasonCode For failed/blocked: why the run stopped, as a code a client puts into the reader's language:
 	// target_missing, not_permitted, conflict, record_changed, no_consent, budget_exhausted,
-	// not_completed or blocked. A code a client does not know reads as not_completed.
+	// not_completed, unconfirmed or blocked. unconfirmed is a write the system of record did not
+	// confirm, so it may have landed. A code a client does not know reads as not_completed.
 	ReasonCode *string `json:"reason_code,omitempty"`
 
 	// Target The record the run acted on. Its label is absent when the reader may not see the record.

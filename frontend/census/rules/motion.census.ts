@@ -7,7 +7,15 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ledgerFindings, readLedger, type Site } from "../ledger";
+import {
+  baseFindings,
+  baseLedger,
+  baseWithRenames,
+  type LedgerWords,
+  ledgerFindings,
+  readLedger,
+  type Site,
+} from "../ledger";
 import {
   type CensusFile,
   type CensusRule,
@@ -22,11 +30,19 @@ export const LEDGER_FILE = "census/motion-ledger.txt";
 // ladder lowers its line and this number in the same change.
 export const MOTION_LITERALS = 60;
 
+const LEDGER_WORDS: LedgerWords = {
+  file: LEDGER_FILE,
+  pin: "MOTION_LITERALS in motion.census.ts",
+  noun: "motion literals",
+  cleared: "it reads the ladder",
+  fix: "read a rung",
+};
+
 const tokensFile = join(srcDir, "design-system", "tokens.css");
 
 const DECLARATION =
   /(^|[;{\s])((?:transition|animation)(?:-duration|-delay|-timing-function)?|--[\w-]+)\s*:\s*([^;{}]+)/;
-const TIME = /(?<![\w.-])(\d*\.?\d+)m?s\b/g;
+const TIME = /(?<![\w.-])(-?\d*\.?\d+)m?s\b/g;
 const KEYWORD_CURVE = /(?<![\w-])(ease(?:-in-out|-in|-out)?)(?![\w-])/g;
 
 /** A `var()` with its name and fallback blanked, so `var(--ease-out)` names no keyword. */
@@ -34,12 +50,10 @@ const withoutVarNames = (value: string) =>
   value.replace(/var\(\s*--[\w-]+/g, (call) => " ".repeat(call.length));
 
 /** The values in one declaration that step off the ladder, each once. */
-export function offLadder(property: string, value: string): string[] {
+export function offLadder(value: string): string[] {
   const named = withoutVarNames(value);
   const curves = value.match(/cubic-bezier\([^)]*\)/g) ?? [];
-  const keywords = property.startsWith("--")
-    ? []
-    : [...named.matchAll(KEYWORD_CURVE)].map((m) => m[1]);
+  const keywords = [...named.matchAll(KEYWORD_CURVE)].map((m) => m[1]);
   const times = [...named.matchAll(TIME)]
     .filter((m) => Number(m[1]) !== 0)
     .map((m) => m[0]);
@@ -52,7 +66,7 @@ export function sheetStrays(rel: string, text: string): Site[] {
   const out: Site[] = [];
   const declarations = new RegExp(DECLARATION.source, "g");
   for (let m = declarations.exec(active); m; m = declarations.exec(active)) {
-    const reasons = offLadder(m[2], m[3]);
+    const reasons = offLadder(m[3]);
     if (reasons.length > 0) {
       const at = m.index + m[1].length;
       out.push({
@@ -108,20 +122,18 @@ export const rule: CensusRule = {
       readFileSync(join(frontendRoot, LEDGER_FILE), "utf8"),
       LEDGER_FILE,
     );
+    const { base, renames } = baseWithRenames(
+      baseLedger("motion", LEDGER_FILE),
+    );
     return [
       ...ledger.problems,
+      ...baseFindings(ledger.counts, base, renames, LEDGER_WORDS),
       ...ledgerFindings(
         sites,
         ledger.counts,
         new Set(corpus.map((file) => file.rel)),
         MOTION_LITERALS,
-        {
-          file: LEDGER_FILE,
-          pin: "MOTION_LITERALS in motion.census.ts",
-          noun: "motion literals",
-          cleared: "it reads the ladder",
-          fix: "read a rung",
-        },
+        LEDGER_WORDS,
       ),
     ];
   },

@@ -44,6 +44,9 @@ describe("a stacking value", () => {
     { value: "9999", ok: false },
     { value: "var(--z-nowhere)", ok: false },
     { value: "calc(var(--z-overlay) + 10)", ok: false },
+    { value: "calc(var(--z-overlay) * 2)", ok: false },
+    { value: "calc(var(--z-overlay) + var(--z-chrome))", ok: false },
+    { value: "calc(var(--z-overlay) - 1)", ok: true },
   ];
   for (const c of cases) {
     it(`${c.value} is ${c.ok ? "on" : "off"} the ladder`, () => {

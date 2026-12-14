@@ -26,17 +26,13 @@ export function onTheLadder(
 ): boolean {
   const v = value.trim();
   if (v === "auto" || v === "inherit" || LOCAL.test(v)) return true;
-  const named = [...v.matchAll(/var\((--z-[a-z-]+)\)/g)].map((m) => m[1]);
-  if (named.length === 0 || !named.every((name) => ladder.has(name))) {
-    return false;
-  }
-  // A calc() may step past a rung by a local count, never bid its own number.
-  return (
-    v
-      .replace(/var\(--z-[a-z-]+\)/g, "")
-      .match(/\d+/g)
-      ?.every((n) => Number(n) <= 3) ?? true
-  );
+  // A calc() may step past one rung by a local count, never bid its own number.
+  const rung =
+    /^(?:var\((--z-[a-z-]+)\)|calc\(\s*var\((--z-[a-z-]+)\)\s*[+-]\s*[0-3]\s*\))$/.exec(
+      v,
+    );
+  const name = rung?.[1] ?? rung?.[2];
+  return name !== undefined && ladder.has(name);
 }
 
 /** Each stacking value in a file that is off the ladder, with its line. */

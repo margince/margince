@@ -15811,6 +15811,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auto.runs.reasonCode.no_consent": "liên hệ này chưa đồng ý cho việc này",
   "auto.runs.reasonCode.budget_exhausted": "ngân sách cho việc này đã hết",
   "auto.runs.reasonCode.not_completed": "không thể hoàn tất hành động",
+  "auto.runs.reasonCode.unconfirmed":
+    "thay đổi chưa được xác nhận, nên có thể đã được lưu; hãy kiểm tra bản ghi trước khi chạy lại",
   "auto.runs.reasonCode.blocked":
     "một bước kiểm tra quyền hoặc một phê duyệt bị từ chối đã dừng nó",
   "auto.runs.outcome": "Kết quả",

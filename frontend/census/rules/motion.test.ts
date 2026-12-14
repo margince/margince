@@ -55,6 +55,24 @@ describe("a motion value off the ladder", () => {
       off: ["720ms"],
     },
     {
+      name: "a negative delay, which offsets as far as a positive one",
+      property: "animation-delay",
+      value: "-0.2s",
+      off: ["-0.2s"],
+    },
+    {
+      name: "a signed zero, which offsets nothing",
+      property: "animation-delay",
+      value: "-0s",
+      off: [],
+    },
+    {
+      name: "a keyword curve a custom property holds for a later var()",
+      property: "--curve",
+      value: "ease-out",
+      off: ["ease-out"],
+    },
+    {
       name: "a custom property whose name holds a keyword",
       property: "--ease-local",
       value: "var(--ease-out)",
@@ -64,7 +82,7 @@ describe("a motion value off the ladder", () => {
 
   for (const c of cases) {
     it(c.name, () => {
-      expect(offLadder(c.property, c.value)).toEqual(c.off);
+      expect(offLadder(c.value)).toEqual(c.off);
     });
   }
 });
