@@ -14031,7 +14031,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.code.messaging_polling_stopped":
     "Bot Telegram đã ngừng kiểm tra tin nhắn",
   "health.code.messaging_token_expiring":
-    "Số WhatsApp có quyền truy cập Meta hết hạn trong vòng hai tuần",
+    "Số WhatsApp có quyền truy cập Meta sắp hết hạn",
   "health.recovery.messaging":
     "Mở Tài khoản nhắn tin trong Cài đặt → Tích hợp. Dòng của tài khoản nêu nguyên nhân và cách khắc phục.",
   "health.openMessagingAccounts": "Mở Tài khoản nhắn tin",

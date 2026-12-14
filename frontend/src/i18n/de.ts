@@ -14421,7 +14421,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "health.code.messaging_polling_stopped":
     "Telegram-Bots, die nicht mehr nach Nachrichten sehen",
   "health.code.messaging_token_expiring":
-    "WhatsApp-Nummern, deren Meta-Zugang in den nächsten zwei Wochen endet",
+    "WhatsApp-Nummern, deren Meta-Zugang bald endet",
   "health.recovery.messaging":
     "Öffne Nachrichtenkonten unter Einstellungen → Anbindungen. Die Zeile des Kontos nennt die Ursache und die Lösung.",
   "health.openMessagingAccounts": "Nachrichtenkonten öffnen",

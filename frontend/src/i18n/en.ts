@@ -14286,7 +14286,7 @@ export const en = {
   "health.code.messaging_polling_stopped":
     "Telegram bots that stopped checking for messages",
   "health.code.messaging_token_expiring":
-    "WhatsApp numbers whose Meta access ends within two weeks",
+    "WhatsApp numbers whose Meta access ends soon",
   "health.recovery.messaging":
     "Open Messaging accounts under Settings → Integrations. The account’s row names the cause and its fix.",
   "health.openMessagingAccounts": "Open Messaging accounts",
