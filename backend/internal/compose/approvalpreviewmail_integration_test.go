@@ -14,9 +14,11 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contracts"
+	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestMailApprovalPreservesCompleteMessageAndFilingContext(t *testing.T) {
@@ -142,5 +144,63 @@ func TestReplyApprovalInheritsTheOriginalConversationFiling(t *testing.T) {
 	}
 	if len(filed) != 2 || filed[company] != "Harbor account" || filed[contact] != "Dana Buyer" {
 		t.Fatalf("reply filing does not match its conversation: %+v", filed)
+	}
+}
+
+// The reply approval names the conversation's project to a viewer who may open
+// it, and shows a viewer who may not nothing that identifies it.
+func TestReplyApprovalNamesTheProjectOnlyToAViewerWhoMayOpenIt(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	company := e.SeedCompany(t, "Harbor account", &e.AdminUser)
+	project, err := e.Projects.CreateProject(e.Admin(), projects.CreateProjectInput{
+		Name: "Quay rollout", CompanyID: ids.From[ids.CompanyKind](company), Source: "manual",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	anchor, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
+		Kind: "email", Subject: new("Delivery question"), Body: new("When can you deliver?"),
+		Links: []activities.ActivityLinkInput{{EntityType: "company", EntityID: company}, {EntityType: "project", EntityID: ids.UUID(project.Id)}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	canonical, hash, err := diffhash.Canonical([]byte(`{"to":["buyer@example.test"],"subject":"Re: Delivery question","body":"We can deliver Friday."}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc := NewApprovalsService(e.DB())
+	id, err := svc.Stage(e.Admin(), approvals.StageInput{
+		Kind: "send_email", TargetType: "activity", TargetID: ids.UUID(anchor.Id), ProposedChange: canonical, DiffHash: hash,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	proposal, err := svc.GetWire(e.Admin(), id)
+	if err != nil || proposal.Preview == nil || proposal.Preview.State != previewReadyState || proposal.Preview.Details == nil {
+		t.Fatalf("preview for a viewer who may open the project: %+v, %v", proposal.Preview, err)
+	}
+	named := false
+	for _, detail := range *proposal.Preview.Details {
+		named = named || (detail.Field == "filed_under" && detail.Value.Text == "Quay rollout")
+	}
+	if !named {
+		t.Fatalf("the approval does not name the project to a viewer who may open it: %+v", *proposal.Preview.Details)
+	}
+
+	perms := principal.Permissions{RoleKeys: []string{"rep"}, RowScope: principal.RowScopeTeam,
+		Objects: map[string]principal.ObjectGrant{"activity": {Read: true}, "company": {Read: true}, "contact": {Read: true}}}
+	limited, err := newApprovalPreviewReader(e.DB()).read(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), proposal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown, err := json.Marshal(limited)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if limited == nil || limited.State == previewReadyState || strings.Contains(string(shown), "Quay rollout") {
+		t.Fatalf("a viewer who may not open the project is shown %s", shown)
 	}
 }

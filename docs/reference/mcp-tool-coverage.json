@@ -21,7 +21,7 @@
       "cases_with_a_committed_run": 87,
       "cases_that_reached_their_bar": 87,
       "cases_below_their_bar": 0,
-      "cases_measured_on_an_earlier_listing": 83,
+      "cases_measured_on_an_earlier_listing": 87,
       "runs": 176,
       "passed": 175,
       "reliability": 0.9943181818181818,
@@ -63,7 +63,7 @@
       "cases_with_a_committed_run": 87,
       "cases_that_reached_their_bar": 86,
       "cases_below_their_bar": 1,
-      "cases_measured_on_an_earlier_listing": 83,
+      "cases_measured_on_an_earlier_listing": 87,
       "runs": 180,
       "passed": 173,
       "reliability": 0.9611111111111111,
@@ -86,7 +86,7 @@
       "cases_with_a_committed_run": 88,
       "cases_that_reached_their_bar": 84,
       "cases_below_their_bar": 4,
-      "cases_measured_on_an_earlier_listing": 82,
+      "cases_measured_on_an_earlier_listing": 88,
       "runs": 184,
       "passed": 172,
       "reliability": 0.9347826086956522,
@@ -1799,7 +1799,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -1834,7 +1835,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -1865,7 +1867,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -2030,7 +2033,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -2065,7 +2069,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -2096,7 +2101,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -2208,7 +2214,10 @@
               "min": 2,
               "max": 5
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -2495,7 +2504,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -2530,7 +2540,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -2561,7 +2572,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -2609,7 +2621,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -2644,7 +2657,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -2675,7 +2689,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -3195,7 +3210,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3227,7 +3245,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -3255,7 +3276,10 @@
               "min": 2,
               "max": 4
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -3416,7 +3440,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -3451,7 +3476,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -3482,7 +3508,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -3530,7 +3557,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -3565,7 +3593,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -3596,7 +3625,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -3646,7 +3676,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -3678,7 +3711,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -3706,7 +3742,10 @@
               "min": 5,
               "max": 5
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -4806,7 +4845,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -4925,7 +4965,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -5043,7 +5084,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -5161,7 +5203,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -5211,7 +5254,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -5246,7 +5290,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -5277,7 +5322,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -6604,7 +6650,10 @@
               "min": 0,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -6636,7 +6685,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -6664,7 +6716,10 @@
               "min": 2,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -8978,7 +9033,10 @@
               "min": 1,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -9257,7 +9315,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -9292,7 +9351,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -9323,7 +9383,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -9605,7 +9666,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -9640,7 +9702,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -9671,7 +9734,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -9836,7 +9900,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -9871,7 +9936,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -9902,7 +9968,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -10407,7 +10474,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gemini-4-hydrogen-medium@agy-cli",
@@ -10439,7 +10509,10 @@
               "min": 0,
               "max": 0
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         },
         {
           "model": "gpt-5.6-sol@codex-cli",
@@ -10467,7 +10540,10 @@
               "min": 1,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "server instructions and resources"
+          ]
         }
       ]
     },
@@ -10514,7 +10590,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -10549,7 +10626,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -10580,7 +10658,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -10628,7 +10707,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -10663,7 +10743,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         },
         {
@@ -10694,7 +10775,8 @@
             }
           },
           "measured_on_an_earlier_listing": [
-            "tool copy"
+            "tool copy",
+            "server instructions and resources"
           ]
         }
       ]
@@ -13071,7 +13153,7 @@
     },
     {
       "name": "send_outbound",
-      "tokens": 1679,
+      "tokens": 1648,
       "agents": [],
       "required_by_cases": [
         "case132_link_the_deals_to_their_channels",

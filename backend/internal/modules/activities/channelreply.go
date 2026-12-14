@@ -108,7 +108,9 @@ func (s *Store) stageChannelReplyTx(
 	if err := business.lockLinkTx(ctx, tx); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	sent, _, err := logActivityInTx(ctx, tx, message.activity())
+	record := message.activity()
+	record.answers = &message.anchorID.UUID
+	sent, _, err := logActivityInTx(ctx, tx, record)
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}

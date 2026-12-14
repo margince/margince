@@ -69,6 +69,9 @@ type SendEmailCommand struct {
 	To         []string
 	Cc         []string
 	Subject    string
+	// ScheduledAt is read by Guards alone: a reply on a project conversation
+	// may not be scheduled.
+	ScheduledAt string
 }
 
 // NewSendEmailCall binds one mail reply to the resolver that answers for it,
@@ -76,10 +79,14 @@ type SendEmailCommand struct {
 //
 //nolint:ireturn // the call IS the product: a resolver named concretely here is exactly the thing that must not leave this package
 func NewSendEmailCall(records datasource.SystemOfRecordProvider, language baselanguage.Resolver, cmd SendEmailCommand) GovernedCall {
-	return bind[SendEmailCommand](&sendEmailResolver{
-		language: language,
-		anchor:   anchoredRecord{records: records, entityType: datasource.EntityActivity},
-	}, cmd)
+	return replyTieredCall{
+		GovernedCall: bind[SendEmailCommand](&sendEmailResolver{
+			language: language,
+			anchor:   anchoredRecord{records: records, entityType: datasource.EntityActivity},
+		}, cmd),
+		anchor:   &anchoredRecord{records: records, entityType: datasource.EntityActivity},
+		activity: cmd.ActivityID,
+	}
 }
 
 type sendEmailResolver struct {
@@ -130,7 +137,10 @@ func (r *sendEmailResolver) Guards(ctx context.Context, cmd SendEmailCommand) er
 	if err := requireAddressee(cmd.To); err != nil {
 		return err
 	}
-	return r.anchor.refuse(ctx, cmd.ActivityID)
+	if err := r.anchor.refuse(ctx, cmd.ActivityID); err != nil {
+		return err
+	}
+	return refuseScheduledProjectReply(ctx, &r.anchor, cmd.ActivityID, cmd.ScheduledAt)
 }
 
 // describeSend is the one line the inbox shows for a mail send: who it
@@ -157,11 +167,15 @@ type SendMessageCommand struct {
 //
 //nolint:ireturn // the call IS the product: a resolver named concretely here is exactly the thing that must not leave this package
 func NewSendMessageCall(records datasource.SystemOfRecordProvider, channels ChannelKinds, language baselanguage.Resolver, cmd SendMessageCommand) GovernedCall {
-	return bind[SendMessageCommand](&sendMessageResolver{
-		language: language,
-		anchor:   anchoredRecord{records: records, entityType: datasource.EntityActivity},
-		channels: channels,
-	}, cmd)
+	return replyTieredCall{
+		GovernedCall: bind[SendMessageCommand](&sendMessageResolver{
+			language: language,
+			anchor:   anchoredRecord{records: records, entityType: datasource.EntityActivity},
+			channels: channels,
+		}, cmd),
+		anchor:   &anchoredRecord{records: records, entityType: datasource.EntityActivity},
+		activity: cmd.ActivityID,
+	}
 }
 
 type sendMessageResolver struct {

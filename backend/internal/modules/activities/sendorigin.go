@@ -87,6 +87,15 @@ func FromAccount(links []ActivityLinkInput) SendOrigin {
 // isReply reports whether this origin continues an existing conversation.
 func (o SendOrigin) isReply() bool { return o.reply }
 
+// answeredActivity is the conversation a reply answers, nil for an
+// account-started send.
+func (o SendOrigin) answeredActivity() *ids.UUID {
+	if !o.isReply() {
+		return nil
+	}
+	return &o.anchor.UUID
+}
+
 // NoSendOriginError refuses a send whose origin was never named. It is a
 // composition defect on any first-party transport — both handlers construct
 // an origin — so it carries no FieldFault: there is no request field a

@@ -11,6 +11,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
@@ -34,5 +35,14 @@ func promotionContextPin(db *database.DB) approvals.ContextPin {
 			return "", err
 		}
 		return store.PromotionContextDigestTx(ctx, tx, ids.From[ids.LeadKind](leadID), in)
+	}
+}
+
+// replyContextPin binds an approved reply to the projects its conversation was
+// filed under when the approver read it. The filing itself is refused when the
+// digest has changed since.
+func replyContextPin() approvals.ContextPin {
+	return func(ctx context.Context, tx pgx.Tx, anchorID ids.UUID, _ json.RawMessage) (string, error) {
+		return activities.ReplyProjectFilingDigestTx(ctx, tx, anchorID)
 	}
 }

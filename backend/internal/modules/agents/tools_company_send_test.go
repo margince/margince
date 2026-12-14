@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
+	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 )
 
 var filedCount = regexp.MustCompile(`records it is filed under: (\d+)`)
@@ -60,9 +61,13 @@ func TestTheAccountStartedSendGovernsAsTheReplyDoes(t *testing.T) {
 	if spec.RequiredScope != principal.ScopeSend {
 		t.Errorf("RequiredScope = %q, want %q", spec.RequiredScope, principal.ScopeSend)
 	}
-	if spec.Tier != reply.Tier {
+	// The reply's tier turns on whether its conversation is filed under a
+	// project, which a first message cannot be. The twin is held to the
+	// reply's answer for a conversation with none.
+	replyWithoutProject := reply.TierResolver(mcp.TierResolverInput{Args: json.RawMessage(`{"filed_under_project":false}`)})
+	if spec.Tier != replyWithoutProject {
 		t.Errorf("Tier = %v, want the reply's %v — the twin must not be governed more loosely by accident",
-			spec.Tier, reply.Tier)
+			spec.Tier, replyWithoutProject)
 	}
 	if !spec.Egress {
 		t.Error("Egress = false; the message leaves the workspace")
