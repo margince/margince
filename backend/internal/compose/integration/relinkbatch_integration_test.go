@@ -173,3 +173,49 @@ func TestBatchRelinkRefusesAnEmptySelection(t *testing.T) {
 		t.Error("a context with no principal relinked a set")
 	}
 }
+
+// chatMessageOn is one Telegram message on the chat its thread key names, in
+// the direction and with the provenance its arguments give. A chat message
+// carries no counterparty address.
+const chatMessageOn = `INSERT INTO activity (id, kind, channel_provider, body, occurred_at, source, captured_by, thread_key, direction)
+	VALUES ($1, 'message', 'telegram', 'body', now(), $3, $4, $2, $5)`
+
+// A chat is one conversation. Moving one message with the rest of the thread
+// moves the customer's captured messages and the team's replies. A message of
+// another chat stays where it is.
+func TestRelinkingAChatThreadMovesTheCustomersMessagesWithTheTeams(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	owner := OwnerConn(t)
+	f := seedThreadFixture(t, e, owner)
+	contact := e.SeedContact(t, "Chat Customer", &e.Rep1)
+	chat, otherChat := "telegram:1:"+ids.NewV7().String(), "telegram:1:"+ids.NewV7().String()
+	thread := []ids.UUID{
+		SeedIDRow(t, owner, chatMessageOn, chat, "telegram", "connector:telegram", "inbound"),
+		SeedIDRow(t, owner, chatMessageOn, chat, "manual", "human:x", "outbound"),
+		SeedIDRow(t, owner, chatMessageOn, chat, "telegram", "connector:telegram", "inbound"),
+		SeedIDRow(t, owner, chatMessageOn, chat, "manual", "human:x", "outbound"),
+	}
+	elsewhere := SeedIDRow(t, owner, chatMessageOn, otherChat, "telegram", "connector:telegram", "inbound")
+	for _, id := range append(thread, elsewhere) {
+		LinkActivity(t, owner, id, "contact", contact)
+	}
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+
+	out, err := e.Activities.RelinkThread(rep, ids.From[ids.ActivityKind](thread[3]),
+		activities.RelinkActivityInput{EntityType: "project", EntityID: f.project})
+	if err != nil {
+		t.Fatalf("relinking the chat: %v", err)
+	}
+	if out.Relinked != len(thread) {
+		t.Errorf("relinked = %d, want all %d messages of the chat", out.Relinked, len(thread))
+	}
+	for _, id := range thread {
+		if projectLinks(t, e, id, f.project) != 1 {
+			t.Errorf("chat message %s is not filed under the project", id)
+		}
+	}
+	if projectLinks(t, e, elsewhere, f.project) != 0 {
+		t.Error("a message of another chat moved with this one")
+	}
+}

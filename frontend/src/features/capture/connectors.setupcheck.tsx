@@ -18,7 +18,6 @@ export function SetupCheckDialog<Result>({
   facts,
   intro,
   note,
-  onAgain,
   onClose,
 }: Readonly<{
   name: string;
@@ -31,8 +30,6 @@ export function SetupCheckDialog<Result>({
   /** What the check does, said before its answer. */
   intro?: ReactNode;
   note?: ReactNode;
-  /** Also runs on Check again, for what the answer may have changed. */
-  onAgain?: () => void;
   onClose: () => void;
 }>) {
   const t = useT();
@@ -63,10 +60,7 @@ export function SetupCheckDialog<Result>({
           <Button
             pending={check.isFetching}
             busyLabel={checking}
-            onClick={() => {
-              void check.refetch();
-              onAgain?.();
-            }}
+            onClick={() => void check.refetch()}
           >
             {t("connectors.check.again")}
           </Button>

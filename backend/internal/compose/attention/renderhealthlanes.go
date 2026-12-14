@@ -9,6 +9,7 @@ package attention
 import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/modules/capture"
 )
 
 // captureItem carries no subject and no verbs: fixing a connection lives on the
@@ -28,12 +29,15 @@ func captureItem(concern CaptureConcern) crmcontracts.AttentionItem {
 	}
 	// Two broken connections are two things to reconnect, so the identity names
 	// the connection itself where no account label tells them apart. One
-	// account's mailbox and calendar share a label and are still two.
+	// account's mailbox and calendar share a label and are still two. A chat
+	// seat always names itself, so Home can match it to its messaging account.
 	cause := "capture_health:" + kind + ":" + concern.ConnectionID.String()
 	if label := concern.AccountLabel; label != "" {
 		item.Detail = &label
-		cause = "capture_health:" + kind + ":" + string(medium) + ":" + label
 		item.CauseLabel = &label
+		if !capture.IsChatSeatProvider(concern.Provider) {
+			cause = "capture_health:" + kind + ":" + string(medium) + ":" + label
+		}
 	}
 	item.CauseRef = &cause
 	// WHEN the condition started, for the conditions that have a start. The

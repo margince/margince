@@ -9,4 +9,3 @@
 # its text as source-url, or have someone read it and set checked-by-hand and
 # checked-by.
 bg/bg.md | Закон за електронната търговия (Electronic Commerce Act) | no official Bulgarian database address for the current text was found; the copies found are commercial or translations; tracked in #14481
-ee/ee.md | Infoühiskonna teenuse seadus (Information Society Services Act) | the riigiteataja.ee address answers a plain request with a notice asking for JavaScript, not the act; tracked in #14481

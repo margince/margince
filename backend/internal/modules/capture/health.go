@@ -115,7 +115,7 @@ const (
 // work left after that shows on the messaging account's row.
 func syncFailureCounts(provider, class string) bool {
 	_, credential := credentialChatConcerns[errorClass(class)]
-	return !isChatSeatProvider(provider) || credential
+	return !IsChatSeatProvider(provider) || credential
 }
 
 func connectionConcern(view ConnectionView, now time.Time) string {
@@ -184,7 +184,7 @@ func classifyConnection(view *ConnectionView, now time.Time) {
 }
 
 func syncStalled(view ConnectionView, now time.Time) bool {
-	return !isChatSeatProvider(view.Provider) && view.Status == statusConnected && !view.ConnectedAt.IsZero() &&
+	return !IsChatSeatProvider(view.Provider) && view.Status == statusConnected && !view.ConnectedAt.IsZero() &&
 		now.Sub(view.ConnectedAt) > firstSyncGrace &&
 		(view.LastSuccessAt == nil || now.Sub(*view.LastSuccessAt) > stalledAfter)
 }

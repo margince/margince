@@ -48,6 +48,21 @@ describe("a chat message that carried files", () => {
     ).toBe("Ảnh sản phẩm");
   });
 
+  it("carries the file a reply the team sent from Margince", () => {
+    const sentFile = { id: "f1", filename: "price-list.txt" };
+    const entry = entryOf(
+      message({
+        body: "Here is the list.",
+        direction: "outbound",
+        source: "manual",
+        captured_by: "human:rep",
+        message_files: [sentFile],
+      }),
+    );
+    expect(entry?.direction).toBe("outbound");
+    expect(entry?.messageFiles).toEqual([sentFile]);
+  });
+
   it("keeps the placeholder when no file was kept", () => {
     expect(entryOf(message({ body: "[image]" }))?.title).toBe("[image]");
   });

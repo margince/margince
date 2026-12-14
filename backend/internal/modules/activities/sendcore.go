@@ -307,6 +307,10 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	if err := stager.StageTx(ctx, tx, p.message.delivery(ids.UUID(sent.Id), chain, origin)); err != nil {
 		return crmcontracts.Activity{}, err
 	}
+	sentID := ids.From[ids.ActivityKind](ids.UUID(sent.Id))
+	if err := fileSentUploadsTx(ctx, tx, sentID, p.message.files, categoryEmailAttachment); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	// in.Body, not message.body: the judgment is about the text the HUMAN
 	// approved, and the two differ once a footer is applied. The reason
 	// in.Body still holds that text is that deliverability() returns a NEW
@@ -320,7 +324,11 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	if err := discardComposedDraftTx(ctx, tx, p.in.MailDraftID, origin); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	return sent, nil
+	if len(p.message.files) == 0 {
+		return sent, nil
+	}
+	// The answer counts the attachments this send just filed on the message.
+	return readActivityAt(ctx, tx, sentID, storekit.LiveOnly, s.now())
 }
 
 // sendingEntity is the legal entity the acting sender sends for, by the

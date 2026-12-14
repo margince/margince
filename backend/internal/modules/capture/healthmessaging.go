@@ -6,6 +6,7 @@ package capture
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -47,6 +48,11 @@ type MessagingConcern struct {
 	// Since is when the account's last failure began; nil for a concern no
 	// failure started, such as a wait for approval.
 	Since *time.Time
+	// LinkSeats are the seats of the business links a refused bot stands for;
+	// each link's owner already sees the refusal as their own seat's issue.
+	LinkSeats []ids.UUID
+	// parent is the bot a Telegram Business link reads through.
+	parent *ids.UUID
 }
 
 // messagingAccount is what an account's concern is read from.
@@ -102,7 +108,8 @@ func messagingAdminActionConcern(status, class string) string {
 
 // MessagingAccountConcernsTx lists the live messaging accounts that wait for
 // an admin. System health counts them and Home lists them, so the two agree.
-// It reads account state only, never a message.
+// It reads account state only, never a message. A link of a refused bot is not
+// listed for the same refusal: one new token on the bot fixes them all.
 func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) ([]MessagingConcern, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.HumanOrItsAgent() {
@@ -114,7 +121,7 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 	rows, err := tx.Query(ctx, `SELECT channel_connection.id, channel_connection.provider, channel_connection.channel_label,
  channel_connection.status, channel_connection.capture_enabled, sync.last_error_class, `+retainedChatWorkSQL+`,
  coalesce(sync.refused_deliveries, 0), coalesce(channel_connection.last_polled_at, channel_connection.updated_at), sync.failing_since,
- channel_connection.seat_id
+ channel_connection.seat_id, channel_connection.parent_connection_id
  FROM channel_connection
  LEFT JOIN capture_sync_state sync ON sync.connection_id = channel_connection.seat_id
  WHERE channel_connection.archived_at IS NULL AND channel_connection.status <> '`+channelStatusDisconnected+`'
@@ -129,7 +136,7 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 		var c MessagingConcern
 		var a messagingAccount
 		if err := rows.Scan(&c.ConnectionID, &a.Provider, &c.AccountLabel, &a.Status, &a.CaptureEnabled, &a.ErrorClass,
-			&a.RetainedWork, &a.RefusedDeliveries, &a.LastPolledAt, &c.Since, &c.SeatID); err != nil {
+			&a.RetainedWork, &a.RefusedDeliveries, &a.LastPolledAt, &c.Since, &c.SeatID, &c.parent); err != nil {
 			return nil, fmt.Errorf("capture: reading messaging account health: %w", err)
 		}
 		if c.Concern = messagingConcernOf(a, staleBefore); c.Concern != "" {
@@ -137,7 +144,37 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 			out = append(out, c)
 		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("capture: reading messaging account health: %w", err)
+	}
+	return withoutRefusedBotsLinks(out), nil
+}
+
+// withoutRefusedBotsLinks drops the token refusal of a link whose bot is
+// listed as refused, and keeps the link's seat on the bot's concern.
+func withoutRefusedBotsLinks(concerns []MessagingConcern) []MessagingConcern {
+	bots := map[ids.UUID]int{}
+	for i, c := range concerns {
+		if c.Provider == ProviderTelegram && c.Concern == MessagingTokenRefused {
+			bots[c.ConnectionID] = i
+		}
+	}
+	refusedBot := func(c MessagingConcern) (int, bool) {
+		if c.Concern != MessagingTokenRefused || c.parent == nil {
+			return 0, false
+		}
+		bot, ok := bots[*c.parent]
+		return bot, ok
+	}
+	for _, c := range concerns {
+		if bot, ok := refusedBot(c); ok && c.SeatID != nil {
+			concerns[bot].LinkSeats = append(concerns[bot].LinkSeats, *c.SeatID)
+		}
+	}
+	return slices.DeleteFunc(concerns, func(c MessagingConcern) bool {
+		_, ok := refusedBot(c)
+		return ok
+	})
 }
 
 // MessagingConcernsTx counts the accounts MessagingAccountConcernsTx lists, by
