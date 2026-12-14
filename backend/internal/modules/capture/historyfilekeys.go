@@ -64,7 +64,7 @@ func queueFinishedHistoryFileTx(ctx context.Context, tx pgx.Tx, backfillID ids.U
 }
 
 // adoptHistoryFileTx runs in a run's start transaction. Recording the keys
-// locks their ledger rows against the reaper's claim, and refuses a file the
+// locks their ledger rows against the reaper's claim. It refuses a file the
 // reaper already condemned, so a started run never loses its source.
 func adoptHistoryFileTx(ctx context.Context, tx pgx.Tx, source json.RawMessage) error {
 	keys, err := historySourceKeys(source)
