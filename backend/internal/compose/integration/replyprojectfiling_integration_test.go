@@ -121,8 +121,7 @@ func TestAChatReplyOnAConversationWithNoProjectRunsAtOnceOverMCP(t *testing.T) {
 	invoke := c.sendMessageInvoker(t, c.mintPassport(t, []string{"read", "send"}))
 
 	if _, err := invoke(c.projectReplyArgs()); err != nil {
-		var staged *workflow.StagedApprovalError
-		if errors.As(err, &staged) {
+		if _, staged := errors.AsType[*workflow.StagedApprovalError](err); staged {
 			t.Fatal("a reply on a conversation with no project was held for approval")
 		}
 		t.Fatalf("the reply → %v, want it sent", err)

@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
@@ -53,9 +54,7 @@ func (p *preflightEnv) agentReply(t *testing.T, headers map[string]string, extra
 		"subject": "Re: Inbound question", "body": "Your order shipped.",
 		"to": []string{"buyer@preflight.test"}, "consent_purpose": "transactional",
 	}
-	for key, value := range extra {
-		body[key] = value
-	}
+	maps.Copy(body, extra)
 	var problem struct {
 		Code   string `json:"code"`
 		Detail string `json:"detail"`

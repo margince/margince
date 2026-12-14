@@ -90,8 +90,7 @@ func TestAReplyIsRefusedWhenTheConversationHoldsAnotherProjectThanTheOneApproved
 	agent := e.asAgent(principal.RowScopeAll)
 
 	err := e.replyUnder(t, approvedBy(agent, anchor, approved), anchor, moved)
-	var refusal *UnattendedProjectFilingError
-	if !errors.As(err, &refusal) {
+	if _, refused := errors.AsType[*UnattendedProjectFilingError](err); !refused {
 		t.Fatalf("a reply filed under a project the member never saw: %v, want UnattendedProjectFilingError", err)
 	}
 	if n := e.filedUnder(t, moved); n != 0 {
@@ -107,8 +106,7 @@ func TestAnApprovalDoesNotCoverAProjectTheCallerNamedBesideTheConversations(t *t
 	agent := e.asAgent(principal.RowScopeAll)
 
 	err := e.replyUnder(t, approvedBy(agent, anchor, project), anchor, project, other)
-	var refusal *UnattendedProjectFilingError
-	if !errors.As(err, &refusal) {
+	if _, refused := errors.AsType[*UnattendedProjectFilingError](err); !refused {
 		t.Fatalf("a reply that also names a project the approval did not cover: %v, want UnattendedProjectFilingError", err)
 	}
 	if n := e.filedUnder(t, project); n != 0 {
@@ -124,8 +122,7 @@ func TestAnApprovalOfAnotherConversationCoversNothingHere(t *testing.T) {
 	agent := e.asAgent(principal.RowScopeAll)
 
 	err := e.replyUnder(t, approvedBy(agent, elsewhere, project), anchor, project)
-	var refusal *UnattendedProjectFilingError
-	if !errors.As(err, &refusal) {
+	if _, refused := errors.AsType[*UnattendedProjectFilingError](err); !refused {
 		t.Fatalf("a reply released for another conversation: %v, want UnattendedProjectFilingError", err)
 	}
 }
