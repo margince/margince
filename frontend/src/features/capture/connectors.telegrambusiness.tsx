@@ -27,7 +27,6 @@ import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
 import { botStopped, linkedStopReason } from "./connectors.botstatus";
-import { progressReason } from "./connectors.business";
 import {
   businessAccountProgressLines,
   businessAccountState,
@@ -35,6 +34,7 @@ import {
   reapprovalReason,
   retainsFailedWork,
 } from "./connectors.businesshealth";
+import { progressReason } from "./connectors.businessrow";
 import { TelegramOwnerGuide } from "./connectors.businesssetup";
 import {
   CaptureButton,

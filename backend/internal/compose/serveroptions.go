@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
@@ -273,7 +274,8 @@ func WithKeyvault(vault keyvault.Vault) Option {
 		// reporting no app and no URLs to register — and it would do so only on
 		// the option orders where keyvault happens to run last, which nothing
 		// holds.
-		s.connectorAppHandlers.store = connectorApps.WithUnitApps(s.extensions.unitApp)
+		s.connectorAppHandlers.store = connectorApps.WithUnitApps(s.extensions.unitApp).
+			WithMetaGraph(whatsapp.NewClient(nil, "", ""))
 		s.apps = s.connectorAppHandlers.store
 		// And the connect transport resolves the STORED app per request, so an
 		// app set through Settings works without restarting the api. The worker

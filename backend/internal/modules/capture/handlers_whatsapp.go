@@ -202,7 +202,17 @@ func (h ChannelHandlers) wireWhatsAppNumber(c WhatsAppConnection, verifiedAt *ti
 		SeatId:             optionalUUID(c.SeatID),
 		ReaderTeamId:       optionalUUID(c.ReaderTeam),
 		MailVisibility:     optionalWhatsAppVisibility(c.Visibility),
+		TokenExpiresAt:     c.TokenExpiresAt,
+		TokenWarnsAt:       whatsappTokenWarnsAt(c.TokenExpiresAt),
 	}
+}
+
+func whatsappTokenWarnsAt(expiresAt *time.Time) *time.Time {
+	if expiresAt == nil {
+		return nil
+	}
+	warns := expiresAt.Add(-WhatsAppTokenWarnWithin)
+	return &warns
 }
 
 func optionalWhatsAppVisibility(v *string) *crmcontracts.WhatsAppConnectionMailVisibility {

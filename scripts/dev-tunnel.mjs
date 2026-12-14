@@ -19,7 +19,27 @@ const passedPaths = [
   /^\/zalo_verifier[A-Za-z0-9_-]+\.html$/,
 ];
 
+// Meta sends the admin's browser here after Connect with Meta. The signup's
+// nonce cookie is on the local app's host, so the browser goes back there with
+// the same path and query; the tunnel itself passes nothing to the stack.
+export const signupReturnPath = "/v1/channel-connections/whatsapp/signup/callback";
+
+export function isSignupReturn(method, target) {
+  return method === "GET" && target.split("?")[0] === signupReturnPath;
+}
+
+// Only Meta's query comes from the request; the address and path are fixed here,
+// so the tunnel can send a browser nowhere but the stack's own return page.
+export function signupReturnLocation(port, target) {
+  const query = new URLSearchParams(target.split("?")[1]?.split("#")[0] ?? "");
+  const location = new URL(signupReturnPath, `http://localhost:${Number(port)}`);
+  location.search = query.toString();
+  return location.href;
+}
+
 export const baseUrlSetting = "MARGINCE_API_BASE_URL";
+
+const noStack = "No dev stack is running. Start it with make dev.\n";
 
 // Only what a webhook or Zalo's file check reads goes back out: a Location or a
 // Set-Cookie from the stack stays behind the tunnel. The body passes as the API
@@ -43,13 +63,21 @@ export function answerHeaders(headers) {
 // `make dev-stop` removes the state file whenever it likes, so a read that
 // finds it gone counts as no stack.
 export function apiPort(stateFile) {
+  return statePort(stateFile, "API_PORT");
+}
+
+export function appPort(stateFile) {
+  return statePort(stateFile, "FE_PORT");
+}
+
+function statePort(stateFile, name) {
   let state;
   try {
     state = readFileSync(stateFile, "utf8");
   } catch {
     return null;
   }
-  const port = Number(envValue(state, "API_PORT"));
+  const port = Number(envValue(state, name));
   return Number.isInteger(port) && port > 0 && port < 65536 ? port : null;
 }
 
@@ -108,15 +136,24 @@ export function envValue(text, name) {
 // stack's ports again while the tunnel stays up.
 export function startProxy(stateFile) {
   const server = http.createServer((req, res) => {
+    if (isSignupReturn(req.method, req.url ?? "")) {
+      const port = appPort(stateFile);
+      if (port) {
+        res
+          .writeHead(302, { location: signupReturnLocation(port, req.url ?? "") })
+          .end();
+      } else {
+        res.writeHead(503, { "content-type": "text/plain" }).end(noStack);
+      }
+      return;
+    }
     if (!passes(req.url ?? "")) {
       res.writeHead(404).end();
       return;
     }
     const port = apiPort(stateFile);
     if (!port) {
-      res
-        .writeHead(503, { "content-type": "text/plain" })
-        .end("No dev stack is running. Start it with make dev.\n");
+      res.writeHead(503, { "content-type": "text/plain" }).end(noStack);
       return;
     }
     const upstream = http.request(
@@ -339,9 +376,10 @@ export async function openTunnel({
 
 function printAddress(address) {
   process.stdout.write(`
-dev-tunnel: ${address} reaches this stack's webhooks and Zalo's domain file, and nothing else.
+dev-tunnel: ${address} reaches this stack's webhooks and Zalo's domain file, and sends Meta's signup return to this machine's browser.
   Zalo webhook:      ${address}/v1/channel-events/zalo-oa
   WhatsApp webhook:  ${address}/v1/channel-events/whatsapp
+  Connect with Meta: ${address}${signupReturnPath} (Valid OAuth Redirect URIs; start it from http://localhost in this browser)
   Zalo domain file:  ${address}/zalo_verifier<code>.html, once Zalo's file is entered in the
                      Zalo setup's domain step, or set as MARGINCE_CAPTURE_ZALO_DOMAIN_VERIFIER in .env.local
 Ctrl-C closes the tunnel and puts back the ${baseUrlSetting} .env.local held before.\n`);

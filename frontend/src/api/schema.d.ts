@@ -12282,8 +12282,9 @@ export interface paths {
          *     short-lived cookie that only this admin's session can use. Every return, the ones that
          *     connect nothing included, goes back to the Messaging accounts page with `whatsapp_signup`
          *     naming what happened: `ready`; `expired` (the state ran out or does not verify);
-         *     `other_browser` (this browser did not start the signup); `denied` (the admin canceled
-         *     Meta's login); `no_code`; `no_access` (the admin may no longer connect channels);
+         *     `other_browser` (this browser did not start the signup); `denied` (Meta's login returned an
+         *     `error`, as when the admin cancels it or Meta stops it; the log line holds Meta's `error`,
+         *     `error_reason` and `error_description`); `no_code`; `no_access` (the admin may no longer connect channels);
          *     `read_only_seat`; `no_app` (no Meta app with an Embedded Signup configuration id);
          *     `code_refused` (the code ran out or was used); `app_refused` (Meta refused the Meta app's
          *     secret, redirect address or token); `meta_unreachable`; `no_account` (the login granted no
@@ -12348,6 +12349,18 @@ export interface paths {
          *     removed again and the error names the step, so a failed signup never looks like a working
          *     number; start the signup again. A connected number clears the pending signup. Admin only,
          *     in a signed-in session.
+         *
+         *     A number that is connected already (its `connectionId` in the signup's number list) is
+         *     renewed in place and answered `200`: the same connection gets the signup's token, the Meta
+         *     app's secret and the token's `tokenExpiresAt`, and its seat, readers and filed messages stay.
+         *     Meta is asked first, so a refused renewal leaves the number on its old token. A renewal
+         *     never registers the number and needs no `readerTeamId`. It names the connection in
+         *     `renewsConnectionId`, and needs both create and update on `channel_connection`. When the
+         *     number's connection is no longer the one the request names, as when another admin
+         *     connected or disconnected it after the list loaded, the answer is `409` with
+         *     `code: whatsapp_selection_changed` and nothing changes; list the numbers again. A number
+         *     whose stored app secret is not the Meta app's is not renewed: the answer is `409` with
+         *     `code: whatsapp_number_on_own_app`, and Replace credentials renews it.
          */
         post: operations["completeWhatsAppSignup"];
         delete?: never;
@@ -12382,7 +12395,11 @@ export interface paths {
          *     A refusal answers `422` or `502` with a `code`: those of the number lookup,
          *     `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
          *     `override_callback_uri` names another address, another installation's later signup took the
-         *     account over, and the check answers `409` with `code: whatsapp_account_taken_over`.
+         *     account over, and the check answers `409` with `code: whatsapp_account_taken_over`. A
+         *     Coexistence number whose Meta app does not take the webhook field `smb_message_echoes`
+         *     answers `422` with `code: whatsapp_echoes_off`, because replies typed in the WhatsApp
+         *     Business app would never reach Margince. The app's fields are read from
+         *     `GET /{app-id}/subscriptions` with the app's own token.
          */
         post: operations["checkWhatsAppConnectionSetup"];
         delete?: never;
@@ -18234,6 +18251,40 @@ export interface paths {
          *     Audit-only write (no event stream, EVT-NOEVT-3).
          */
         delete: operations["deleteOauthApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/installation/oauth-apps/meta/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the stored Meta app with Meta before the first signup (admin/ops).
+         * @description Reads the stored Meta app back from Meta, one line per check. `app_secret`: Meta grants
+         *     an app token for the app id and app secret (`GET /oauth/access_token` with
+         *     `grant_type=client_credentials`), so the two belong to one app; the token then reads the
+         *     app's `name` (`GET /{app-id}`). `webhook_messages` and `webhook_smb_message_echoes`: the
+         *     app's own subscription for WhatsApp Business Accounts (`GET /{app-id}/subscriptions`)
+         *     holds the field. A missing `messages` fails; a missing `smb_message_echoes` is a warning,
+         *     because only a Coexistence number needs it. `signup_configuration`: no Graph read returns
+         *     an Embedded Signup configuration or the return address, so Meta's login dialog judges
+         *     them at the first signup, and the line always answers `at_first_signup`.
+         *
+         *     A line Meta did not answer for is `not_run`, as are the lines a failed `app_secret`
+         *     leaves without a token: the check still answers `200`, so a save followed by a check
+         *     reads as saved. Nothing is written; the secret is never part of the answer.
+         *
+         *     Gated on `capture_settings` update, like the write. Human session only.
+         */
+        post: operations["checkMetaApp"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -32129,6 +32180,24 @@ export interface components {
              */
             url: string;
         };
+        /** @description What Meta said about the stored Meta app, one line per check in the order an admin reads them. Each check reads Meta again; nothing is remembered between checks. */
+        MetaAppCheckResult: {
+            /** @description The app's name as Meta returns it. Absent when the `app_secret` line did not pass or Meta did not answer the read. */
+            appName?: string | null;
+            lines: components["schemas"]["MetaAppCheckLine"][];
+        };
+        MetaAppCheckLine: {
+            /**
+             * @description Which check the line is about.
+             * @enum {string}
+             */
+            check: "app_secret" | "webhook_messages" | "webhook_smb_message_echoes" | "signup_configuration";
+            /**
+             * @description `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed. `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an earlier line failed. `at_first_signup`: no Graph read returns the value.
+             * @enum {string}
+             */
+            result: "passed" | "failed" | "warning" | "not_run" | "at_first_signup";
+        };
         ConnectorAppInput: {
             /** @description Slack only. The app signing secret used to verify channel notifications. Stored sealed with the client secret. */
             signing_secret?: string;
@@ -36656,6 +36725,16 @@ export interface components {
              * @enum {string|null}
              */
             mailVisibility?: "held" | "shared" | null;
+            /**
+             * Format: date-time
+             * @description When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+             */
+            readonly tokenExpiresAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.
+             */
+            readonly tokenWarnsAt?: string | null;
         };
         WhatsAppConnectionListResponse: {
             data: components["schemas"]["WhatsAppConnection"][];
@@ -36714,6 +36793,11 @@ export interface components {
             /** @description The WhatsApp Business Account the number belongs to. */
             wabaId: string;
             number: components["schemas"]["WhatsAppPhoneNumber"];
+            /**
+             * Format: uuid
+             * @description The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+             */
+            connectionId?: string;
         };
         WhatsAppSignupNumberList: {
             data: components["schemas"]["WhatsAppSignupNumber"][];
@@ -36723,9 +36807,14 @@ export interface components {
             phoneNumberId: string;
             /**
              * Format: uuid
-             * @description The team that reads the number's messages.
+             * @description The team that reads the number's messages. Required for a number not yet connected; a renewal keeps the readers it has.
              */
-            readerTeamId: string;
+            readerTeamId?: string;
+            /**
+             * Format: uuid
+             * @description The `connectionId` the number list gave this number, sent to renew that connection. Left out for a number the list showed as not connected.
+             */
+            renewsConnectionId?: string;
         };
         /** @description What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`. */
         WhatsAppSetupResult: {
@@ -67371,7 +67460,7 @@ export interface components {
         HomeSystemMessaging: {
             provider: components["schemas"]["ProviderRef"];
             /** @enum {string} */
-            concern: "token_refused" | "stopped" | "permission_missing" | "deliveries_refused" | "filing_failed" | "awaiting_approval" | "polling_stopped";
+            concern: "token_refused" | "token_expiring" | "stopped" | "permission_missing" | "deliveries_refused" | "filing_failed" | "awaiting_approval" | "polling_stopped";
         } | null;
         /** @description Where the issue is fixed. */
         HomeSystemFix: {
@@ -91946,6 +92035,8 @@ export interface operations {
                 state: string;
                 code?: string;
                 error?: string;
+                error_reason?: string;
+                error_description?: string;
             };
             header?: never;
             path?: never;
@@ -92026,6 +92117,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description A connected number renewed with the signup's token, and what Meta confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConnectionCreated"];
+                };
+            };
             /** @description The connection and what Meta confirmed. */
             201: {
                 headers: {
@@ -92048,7 +92148,7 @@ export interface operations {
             };
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
-            /** @description Meta could not be reached or did not confirm a step. Nothing stays connected; retry. */
+            /** @description Meta could not be reached or did not confirm a step. A new number does not stay connected, and a renewed one keeps its old token. Retry. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -100539,6 +100639,46 @@ export interface operations {
             };
             409: components["responses"]["SettingLocked"];
             /** @description This installation has no key vault, so there is no sealed secret to remove. The remedy is the operator's (the vault root key), not anything the caller sent. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkMetaApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Meta said about the stored app. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaAppCheckResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description No Meta app is stored; set one up first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This installation has no key vault to open the secret from, or this process has no Graph client. The remedy is the operator's, not anything the caller sent. */
             503: {
                 headers: {
                     [name: string]: unknown;

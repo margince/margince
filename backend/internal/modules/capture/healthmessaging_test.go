@@ -160,6 +160,48 @@ func TestABotsSilenceAndRefusedDeliveriesTakeTheirPlace(t *testing.T) {
 	}
 }
 
+// A signup token asks for Connect with Meta again from WhatsAppTokenWarnWithin
+// before its end, and counts as refused from its end. A token with no end, as
+// one pasted by hand, never asks.
+func TestAWhatsAppTokenWarnsAheadOfItsEndAndCountsAsRefusedFromIt(t *testing.T) {
+	expires := time.Date(2027, 2, 12, 9, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name      string
+		expiresAt *time.Time
+		now       time.Time
+		want      string
+	}{
+		{"no end", nil, expires.Add(time.Hour), ""},
+		{"before the window", &expires, expires.Add(-WhatsAppTokenWarnWithin - time.Second), ""},
+		{"at the window", &expires, expires.Add(-WhatsAppTokenWarnWithin), MessagingTokenExpiring},
+		{"a second before the end", &expires, expires.Add(-time.Second), MessagingTokenExpiring},
+		{"at the end", &expires, expires, MessagingTokenRefused},
+	} {
+		account := messagingAccount{
+			Provider: whatsapp.Provider, Status: channelStatusConnected, CaptureEnabled: true,
+			Token: whatsappTokenStanding(tc.expiresAt, tc.now),
+		}
+		if got := messagingConcernOf(account, tc.now.Add(-time.Hour)); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// An ending token leaves the account working, so a failure that stops it now
+// is told first. An ended token outranks failed work: no fix of that work
+// sends a reply while Meta refuses the token.
+func TestAnEndingTokenCountsAfterAFailureAndAnEndedOneBeforeIt(t *testing.T) {
+	failing := messagingAccount{Provider: whatsapp.Provider, Status: channelStatusConnected, CaptureEnabled: true, RetainedWork: true}
+	failing.Token = tokenEnding
+	if got := messagingConcernOf(failing, time.Time{}); got != MessagingFilingFailed {
+		t.Errorf("ending token with failed work: %q, want %q", got, MessagingFilingFailed)
+	}
+	failing.Token = tokenEnded
+	if got := messagingConcernOf(failing, time.Time{}); got != MessagingTokenRefused {
+		t.Errorf("ended token with failed work: %q, want %q", got, MessagingTokenRefused)
+	}
+}
+
 // A refused bot is the one concern for its links' refusals. It keeps the
 // links' seats, so a link owner who sees their own seat's issue is told once.
 func TestARefusedBotStandsForItsLinksRefusalsAndKeepsTheirSeats(t *testing.T) {

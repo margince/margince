@@ -123,7 +123,7 @@ func (s Server) WhatsAppSignupCallback(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 	state, err := h.signer().verify(params.State, h.now())
-	outcome, cause := whatsappsignup.Finish(grantorContext(r.Context(), state), params.Error, params.Code, whatsappsignup.Steps{
+	outcome, cause := whatsappsignup.Finish(grantorContext(r.Context(), state), whatsappsignup.ReturnOf(params.Code, params.Error, params.ErrorReason, params.ErrorDescription), whatsappsignup.Steps{
 		Admit: whatsappsignup.Admission{
 			State: err, OtherFlow: err == nil && state.Provider != whatsappSignupProvider,
 			Nonce: func() bool { return consumeNonceCookie(w, r, whatsappSignupCSRF, whatsappsignup.Path, state) },

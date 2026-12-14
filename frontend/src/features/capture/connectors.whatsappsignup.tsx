@@ -7,9 +7,11 @@ import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
+import { Callout } from "../../design-system/callout";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
+import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { QueryStates } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
@@ -35,6 +37,13 @@ import {
 type SignupKind = "standard" | "coexistence";
 type Team = components["schemas"]["Team"];
 
+/** Whether Connect with Meta can run: the Meta app names its Embedded Signup
+ *  configuration. */
+export function useWhatsAppSignupReady(): boolean {
+  const metaApp = useOAuthApp("meta");
+  return Boolean(metaApp.data?.configured && metaApp.data.config_id);
+}
+
 /** Connect with Meta, shown for WhatsApp once the Meta app names its
  *  Embedded Signup configuration. */
 export function WhatsAppSignupButton({
@@ -46,9 +55,8 @@ export function WhatsAppSignupButton({
   onLeave?: () => void;
 }>) {
   const t = useT();
-  const metaApp = useOAuthApp("meta");
+  const ready = useWhatsAppSignupReady();
   const [open, setOpen] = useState(false);
-  const ready = metaApp.data?.configured && metaApp.data.config_id;
   if (provider !== "whatsapp" || !ready) return null;
   return (
     <>
@@ -64,7 +72,7 @@ export function WhatsAppSignupButton({
 
 /** Asks whether the number stays in the WhatsApp Business app, then sends the
  *  browser to Meta's login, which returns to this page. */
-function WhatsAppSignupStart({
+export function WhatsAppSignupStart({
   onClose,
   onLeave,
 }: Readonly<{ onClose: () => void; onLeave?: () => void }>) {
@@ -108,8 +116,44 @@ function WhatsAppSignupStart({
             },
           ]}
         />
+        <SignupKindWarning kind={kind} />
+        <p>
+          <OffsiteLink href={SAFE_NUMBER_GUIDE}>
+            {t("connectors.whatsapp.signupSafeNumber")}
+            <NewTabMark size={14} />
+          </OffsiteLink>
+        </p>
       </div>
     </ConfirmModal>
+  );
+}
+
+/** The handbook's answer on which number keeps working where it is today. */
+export const SAFE_NUMBER_GUIDE =
+  "https://github.com/margince/margince/blob/main/docs/handbook/connecting-whatsapp-and-zalo.md#which-number-should-i-connect-with-meta";
+
+/** What the chosen kind costs the number, said before the admin leaves for
+ *  Meta: a Cloud API number leaves WhatsApp on its phone, and a Business app
+ *  number files its private chats too. */
+function SignupKindWarning({ kind }: Readonly<{ kind: SignupKind }>) {
+  const t = useT();
+  if (kind === "standard") {
+    return (
+      <Callout
+        tone="warning"
+        kind="standing"
+        title={t("connectors.whatsapp.signupStandardWarning")}
+      />
+    );
+  }
+  return (
+    <Callout
+      tone="warning"
+      kind="standing"
+      title={t("connectors.whatsapp.signupCoexistenceWarning")}
+    >
+      {t("connectors.whatsapp.signupCoexistenceFiled")}
+    </Callout>
   );
 }
 
@@ -140,12 +184,17 @@ export function SignupNumberPicker({
   const [readerTeamId, setReaderTeamId] = useState("");
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const connect = useMutation({
-    mutationFn: (choice: { picked: string; readerTeamId: string }) => {
+    mutationFn: (choice: {
+      picked: string;
+      readerTeamId?: string;
+      renewsConnectionId?: string;
+    }) => {
       const [wabaId = "", phoneNumberId = ""] = choice.picked.split("/");
       return completeWhatsAppSignup({
         wabaId,
         phoneNumberId,
         readerTeamId: choice.readerTeamId,
+        renewsConnectionId: choice.renewsConnectionId,
       });
     },
     // The list learns of the number even when the steps moved on meanwhile;
@@ -156,15 +205,29 @@ export function SignupNumberPicker({
     onError: (error) => {
       const seated = seatTeamOf(error);
       if (seated) setReaderTeamId(seated);
+      // Another admin changed the number meanwhile; the fresh list says
+      // whether it renews or needs readers.
+      if (problemCodeOf(error) === SELECTION_CHANGED) void numbers.refetch();
     },
   });
-  const choices = (numbers.data ?? []).map(({ wabaId, number }) => ({
-    value: `${wabaId}/${number.id}`,
-    label: number.displayPhoneNumber,
-    description: [number.verifiedName, number.status]
-      .filter(Boolean)
-      .join(" · "),
-  }));
+  const choices = (numbers.data ?? []).map(
+    ({ wabaId, number, connectionId }) => ({
+      value: `${wabaId}/${number.id}`,
+      label: number.displayPhoneNumber,
+      description: [
+        number.verifiedName,
+        number.status,
+        connectionId ? t("connectors.whatsapp.signupConnectedNumber") : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    }),
+  );
+  // A number connected already is renewed in place and keeps its readers.
+  const renews = (numbers.data ?? []).find(
+    ({ wabaId, number }) => `${wabaId}/${number.id}` === picked,
+  )?.connectionId;
+  const renewing = renews !== undefined;
   // An expired login leaves nothing to pick: the form gives way to the restart.
   if ([numbers.error, connect.error].some(isSignupExpired)) {
     return <SignupExpired onRestart={onCancel} />;
@@ -195,15 +258,19 @@ export function SignupNumberPicker({
       {faults.of("picked") && (
         <ErrorLine inline>{faults.of("picked")}</ErrorLine>
       )}
-      <TeamPicker
-        teams={teams}
-        value={readerTeamId}
-        error={faults.of("readerTeamId")}
-        onChange={(id) => {
-          setReaderTeamId(id);
-          faults.edited("readerTeamId");
-        }}
-      />
+      {renewing ? (
+        <p>{t("connectors.whatsapp.signupRenews")}</p>
+      ) : (
+        <TeamPicker
+          teams={teams}
+          value={readerTeamId}
+          error={faults.of("readerTeamId")}
+          onChange={(id) => {
+            setReaderTeamId(id);
+            faults.edited("readerTeamId");
+          }}
+        />
+      )}
       {connect.isError && (
         <ErrorLine inline>
           {readersDifferMessage(connect.error, teams, t) ??
@@ -217,11 +284,22 @@ export function SignupNumberPicker({
             onClick={() => {
               const blank = blankRequired(locale, {
                 picked: [t("connectors.whatsapp.pickNumber"), picked],
-                readerTeamId: [t("sharedMailboxes.readerTeam"), readerTeamId],
+                ...(renewing
+                  ? {}
+                  : {
+                      readerTeamId: [
+                        t("sharedMailboxes.readerTeam"),
+                        readerTeamId,
+                      ],
+                    }),
               });
               if (!faults.show(blank)) {
                 connect.mutate(
-                  { picked, readerTeamId },
+                  {
+                    picked,
+                    readerTeamId: renewing ? undefined : readerTeamId,
+                    renewsConnectionId: renews,
+                  },
                   { onSuccess: onConnected },
                 );
               }
@@ -239,6 +317,8 @@ export function SignupNumberPicker({
 
 /** The backend's answer once the login it held has expired or was used. */
 const SIGNUP_EXPIRED = "whatsapp_signup_expired";
+/** The backend's answer when the picked number's connection changed. */
+const SELECTION_CHANGED = "whatsapp_selection_changed";
 
 function isSignupExpired(error: unknown): boolean {
   return problemCodeOf(error) === SIGNUP_EXPIRED;
