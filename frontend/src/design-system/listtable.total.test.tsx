@@ -123,7 +123,7 @@ describe("the count line", () => {
       />,
     );
     expect(container.querySelector(".lt-count")).toHaveTextContent(
-      /^1-25 of 8,372$/,
+      /^8,372 rows$/,
     );
     // "Loaded" is the caveat for a number the client counted itself. An exact
     // total needs none, and carrying it would make the real figure read as a floor.
@@ -143,7 +143,7 @@ describe("the count line", () => {
       />,
     );
     expect(container.querySelector(".lt-count")).toHaveTextContent(
-      /^1-25 of 50 loaded$/,
+      /^50 loaded$/,
     );
   });
 

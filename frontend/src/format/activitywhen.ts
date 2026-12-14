@@ -11,7 +11,7 @@ import type { components } from "../api/schema";
 import type { Locale, Translator } from "../i18n";
 import { calendarDay } from "./calendarday";
 import { calendarDaysUntil } from "./daysuntil";
-import { formatAge, formatDaysShort } from "./format";
+import { type AgeParts, ageParts } from "./format";
 import {
   calendarDaysBetween,
   formatDate,
@@ -170,23 +170,22 @@ export function activityAgo(
 }
 
 /**
- * How long ago an activity happened, as a short age. A `day` entry counts whole
- * dates from its own date to today in `zone`; an instant keeps its hours today.
+ * How long ago an activity happened, as a count and unit. A `day` entry counts
+ * whole dates from its own date to today in `zone`; an instant keeps its hours.
  */
-export function activityAge(
+export function activityAgeParts(
   moment: ActivityMoment,
   now: number,
-  locale: Locale,
   zone: string,
-): string {
+): AgeParts {
   if (moment.precision !== "day") {
-    return formatAge(moment.at, now, locale, zone);
+    return ageParts(moment.at, now, zone);
   }
-  return formatDaysShort(activityCalendarDays(moment, now, zone), locale);
+  return { unit: "day", count: activityCalendarDays(moment, now, zone) };
 }
 
 /**
- * The days `activityAge` shows: dates crossed on `zone`'s calendar from the
+ * The days `activityAgeParts` counts: dates crossed on `zone`'s calendar from the
  * activity to `now`, the count the server's own ages use.
  */
 export function activityCalendarDays(

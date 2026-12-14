@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useEffect, useRef } from "react";
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
 import { isUrgent, stateWord, whenText } from "../../lib/homedealrow";
@@ -77,8 +78,16 @@ export function HomeQueueList({
   const whenOther = useWhen();
   const words = { t, locale, zone, now };
   const mails = useMailsOut();
+  const list = useRef<HTMLUListElement>(null);
+  // A row selected from outside the list is brought into view.
+  useEffect(() => {
+    if (selectedKey === undefined) return;
+    list.current
+      ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(selectedKey)}"]`)
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedKey]);
   return (
-    <ul className="home-queue" aria-label={t("brief.queue.title")}>
+    <ul ref={list} className="home-queue" aria-label={t("brief.queue.title")}>
       {entries.map((entry) => {
         const when = deadline(entry, words, whenOther);
         const urgent = isEntryUrgent(entry, now);

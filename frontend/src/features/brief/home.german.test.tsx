@@ -13,7 +13,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { de } from "../../i18n/de";
 import { en } from "../../i18n/en";
@@ -24,8 +24,10 @@ import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
 import { BriefScreen } from "./brief";
+// The drawer loads on demand. Loaded here so its first import does not race a
+// case's own waiters.
+import "./home.drawer";
 import { ChangeRow } from "./brief.doneforyou.change";
-import { loadHomeDrawer } from "./brief.queue";
 import { HomeRow } from "./home.row";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
@@ -96,11 +98,6 @@ function expectNoEnglish(root: HTMLElement) {
     expect(text, `English sentence ${sentence}`).not.toContain(sentence);
   }
 }
-
-// The drawer is its own chunk; a first load on a busy runner outlasts one waiter.
-beforeAll(async () => {
-  await loadHomeDrawer();
-});
 
 it("shows a German seller no English sentence on Home or in the drawer, except the buyer's own words", async () => {
   stubApi({
@@ -220,7 +217,6 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   renderGerman(<BriefScreen />);
   await user.click(await screen.findByRole("button", { name: "Deal w" }));
   const dialog = await screen.findByRole("dialog");
-  // The drawer opens before the deal's detail has loaded into it.
   expect(
     await within(dialog).findByText(de["home.detail.madeBy"]),
   ).toBeTruthy();

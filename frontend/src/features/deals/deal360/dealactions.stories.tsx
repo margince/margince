@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../../api/schema";
 import {
   installFetchStub,
@@ -15,9 +15,9 @@ import "../../../design-system/recordview.css";
 import { en as englishCopy } from "../../../i18n/en";
 
 // The verbs a deal's header offers: mail first, then what the reader RECORDS
-// about the deal, and everything rarer behind the overflow. Worth looking at
-// are the refusals, which point every verb at the page's one sentence instead
-// of printing it four times.
+// about the deal, and everything rarer behind the overflow. A verb this reader
+// may not use is left out. One an archived deal refuses stays, and points at
+// the page's one sentence instead of printing it four times.
 
 type Deal = components["schemas"]["Deal"];
 type Stage = components["schemas"]["Stage"];
@@ -109,33 +109,16 @@ export const CompanyWithheld: Story = {
 };
 
 /**
- * A seat that may read the deal but not log against it. The two recording verbs
- * keep their place and point at one sentence — withholding twelve buttons
- * individually is noise; withholding the explanation is the defect.
+ * A seat that may read the deal but not log against it. Permission withholds
+ * the recording verbs, so the row keeps only what this reader can use.
  */
 export const LoggingRefused: Story = {
   render: () => actions({}, { deal: ["read"] }),
-  play: async ({ canvasElement }) => {
-    // state: the tooltip opens on hover intent
-    const email = await within(canvasElement).findByRole("button", {
-      name: "Email",
-    });
-    const host = email.closest(".icon-action");
-    if (host) {
-      await userEvent.hover(host);
-    }
-    await waitFor(() =>
-      expect(screen.getByRole("tooltip")).toHaveTextContent(
-        englishCopy["record.roleReadsOnly"],
-      ),
-    );
-  },
 };
 
 /**
  * A closed deal this reader may not write: permission, not state, withholds
- * Reopen and the write verbs, so they are absent. Add task stays, shut, with
- * the reason.
+ * Reopen and the write verbs, so the overflow keeps only the link.
  */
 export const ReadOnlyDeal: Story = {
   render: () => actions({ status: "lost", writable: false }),
@@ -146,15 +129,11 @@ export const ReadOnlyDeal: Story = {
         name: englishCopy["record.moreActions"],
       }),
     );
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Add task" }),
-      ).toHaveAccessibleDescription(englishCopy["record.attachRefused"]),
-    );
+    await screen.findByRole("button", { name: englishCopy["record.copyLink"] });
   },
 };
 
-/** A deal this reader may change but not archive: Archive names who can. */
+/** A deal this reader may change but not archive: the overflow has no Archive. */
 export const ArchiveRefusedNotYours: Story = {
   render: () => actions({ archivable: false }),
   play: async ({ canvasElement }) => {
@@ -164,11 +143,9 @@ export const ArchiveRefusedNotYours: Story = {
         name: englishCopy["record.moreActions"],
       }),
     );
-    await waitFor(() =>
-      expect(screen.getByTestId("archive-record")).toHaveAccessibleDescription(
-        englishCopy["record.archiveRefused"],
-      ),
-    );
+    await screen.findByRole("button", {
+      name: englishCopy["deal.editDetails"],
+    });
   },
 };
 

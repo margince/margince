@@ -23,6 +23,8 @@ const elapsedSpans: Readonly<Record<string, string>> = {
     "Countdowns show remaining elapsed time, so midnight cannot consume a day of the deadline.",
   "format/now.ts:formatElapsed":
     "Duration callers count complete days; activityAgo supplies the record calendar count explicitly.",
+  "lib/rowsignal.ts:spanAge":
+    "A first-reply deadline is set in minutes, so midnight cannot consume a day of its countdown.",
 };
 
 const DAY_LITERAL = "86400000";

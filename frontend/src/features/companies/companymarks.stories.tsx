@@ -10,7 +10,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { CompanyMarks } from "./companymarks";
+import { CompanyMarks, CompanyPulse } from "./companymarks";
 
 // The pills under an account's name: archived, lifecycle, what it is to us,
 // and who may read it — one line of one height, nothing revealed on hover but
@@ -39,7 +39,10 @@ const company: Company = {
   version: 1,
 };
 
-function Marks({ record = company }: Readonly<{ record?: Company }>) {
+function Marks({
+  record = company,
+  pulse = false,
+}: Readonly<{ record?: Company; pulse?: boolean }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
     "GET /users/names": () =>
@@ -47,7 +50,11 @@ function Marks({ record = company }: Readonly<{ record?: Company }>) {
   });
   return (
     <StoryProviders>
-      <CompanyMarks company={record} />
+      {pulse ? (
+        <CompanyPulse company={record} reasonId="view-only-reason" />
+      ) : (
+        <CompanyMarks company={record} />
+      )}
     </StoryProviders>
   );
 }
@@ -61,18 +68,21 @@ export const Archived: Story = {
   ),
 };
 
-// A private account open to a colleague it was shared with: the chip says
-// "Private", and the answer behind it names whose it is.
+// A private account shared with a colleague who may not change it. The View
+// only pill stands in for the access chip, and its answer names the owner.
 export const PrivateToAColleague: Story = {
   render: () => (
-    <Marks record={{ ...company, visibility: "owner", writable: false }} />
+    <Marks
+      pulse
+      record={{ ...company, visibility: "owner", writable: false }}
+    />
   ),
   play: async () => {
-    // state: the popover opens from the mark, which no prop presses
+    // state: the popover opens from the pill, which no prop presses
 
     // The panel portals to the body, so it is reached through `screen`.
     await userEvent.click(
-      await screen.findByRole("button", { name: /Who can see this company/ }),
+      await screen.findByRole("button", { name: /Your access/ }),
     );
     await screen.findByText(/Private to Mira Voss/);
   },

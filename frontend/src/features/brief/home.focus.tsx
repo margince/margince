@@ -28,7 +28,7 @@ import { worklistKey } from "../../lib/workkeys";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { Quiet } from "./brief.deferred";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
-import { HomeDealDetail } from "./home.detail";
+import { HomeDealDetail, SentenceMadeBy } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeDraft } from "./home.draft";
 import { kindWord } from "./home.kind";
@@ -305,6 +305,9 @@ function DealFocus({
         </p>
       ))}
       <SoftSignalLine row={deal} />
+      <dl className="home-detail-facts">
+        <SentenceMadeBy row={deal} />
+      </dl>
       <div className="home-focus-go">
         <div className="home-focus-call">
           {!mailed && (

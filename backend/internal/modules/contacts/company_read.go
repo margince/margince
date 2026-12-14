@@ -113,7 +113,7 @@ func readCompanyRow(ctx context.Context, tx pgx.Tx, id ids.CompanyID, archived s
 	if archived == storekit.LiveOnly {
 		q += ` AND archived_at IS NULL`
 	}
-	o, err := scanCompany(tx.QueryRow(ctx, q, id), active)
+	o, err := scanCompany(tx.QueryRow(ctx, q, id), active, nil)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return crmcontracts.Company{}, apperrors.ErrNotFound
 	}
@@ -145,8 +145,9 @@ func LastActivityDaySQL(company string) string {
 
 // scanCompany scans core + active custom columns; extra receives
 // any trailing expressions the caller's SELECT appended (the sorted
-// list's cursor key).
-func scanCompany(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontracts.Company, error) {
+// list's cursor key). A non-nil rung receives the dormancy column only the
+// list selects, which sits between the core and the custom columns.
+func scanCompany(row pgx.Row, active []fieldcatalog.Column, rung **string, extra ...any) (crmcontracts.Company, error) {
 	var o crmcontracts.Company
 	var id ids.UUID
 	var ownerID, parentID, mergedInto *ids.UUID
@@ -170,6 +171,9 @@ func scanCompany(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmco
 		&o.SourceSystem, &authorID, &authorName, &authorSeatName,
 		&version, &o.CreatedAt, &o.UpdatedAt, &o.ArchivedAt, &o.IsAnchor,
 		&o.LastActivityAt, &o.LegalHold, &assessAgainst, &lastActivityDay,
+	}
+	if rung != nil {
+		dests = append(dests, rung)
 	}
 	cf := storekit.ScanDests(active)
 	if err := row.Scan(append(append(dests, cf...), extra...)...); err != nil {

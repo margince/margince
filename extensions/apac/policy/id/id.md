@@ -9,6 +9,8 @@ instruments:
     effective: 2022-10-17
     provision: "arts. 9 and 20"
     source-url: https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022
+    checked-by-hand: 2026-12-14
+    checked-by: dungbanguyen
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

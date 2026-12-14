@@ -31,6 +31,16 @@ export type ListChip = {
    * ways, and the server refuses both at once.
    */
   excludes?: readonly string[];
+  /**
+   * The filter is on or off, and its one option is its own name (Stalled). The
+   * applied row then names it once, with no condition or value.
+   */
+  flag?: boolean;
+  /**
+   * The heading the Filters step lists this chip under, for a list with more
+   * filters than a reader scans at once. The chips arrive in their groups.
+   */
+  group?: string;
 } & (
   | { search?: undefined; editor?: undefined; appliedName?: undefined }
   | {
@@ -85,6 +95,8 @@ export type ListView = {
   filters?: Readonly<Record<string, string>>;
   /** Opens `href` instead of narrowing this list; `name` says so aloud. */
   link?: Readonly<{ href: string; name: string }>;
+  /** A view the reader saved, rather than one the screen offers. */
+  saved?: boolean;
 };
 
 /**
@@ -166,4 +178,22 @@ export function openRowSegment(
   }
   const segment = openMenu.slice(prefix.length);
   return isFilterRowSegment(segment) ? segment : null;
+}
+
+/**
+ * Whether a chip's applied value only repeats what the head already states
+ * (`stated`: the lit tab's filters and each pressed quick filter's). A value
+ * that names its own parameter (`owner_id:<id>`) is read under that parameter.
+ */
+export function chipStated(
+  chip: ListChip,
+  value: string,
+  stated: Readonly<Record<string, string>>,
+): boolean {
+  const split = value.indexOf(":");
+  const composite =
+    split > 0 && chip.options.some((option) => option.value === value);
+  return composite
+    ? stated[value.slice(0, split)] === value.slice(split + 1)
+    : stated[chip.key] === value;
 }

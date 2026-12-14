@@ -2,11 +2,14 @@
 jurisdiction: tw
 version: 1
 created: 2026-11-19
+source-checked: 2026-12-14
 instruments:
   - name: Personal Data Protection Act
     effective: 2012-10-01
     provision: "arts. 19 and 20"
     source-url: https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021
+    checked-by-hand: 2026-12-14
+    checked-by: dungbanguyen
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

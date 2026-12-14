@@ -354,6 +354,22 @@ describe("CallAction offers the number's chat in each messenger", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("draws the number alone where the caller has no room for the marks", () => {
+    const fetchSpy = answerSettings(() => jsonResponse(ALL_ON));
+    render(
+      <CallAction
+        appearance="value"
+        record={DANA}
+        number={DIALS}
+        chats={false}
+      />,
+    );
+    expect(
+      screen.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ).toEqual([telUri(DIALS)]);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("opens a chat without starting the call's log", async () => {
     const start = vi.fn();
     render(

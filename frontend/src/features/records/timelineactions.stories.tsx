@@ -163,7 +163,7 @@ export const ChatThreadAudienceOpen: Story = {
     const dialog = await screen.findByRole("dialog", {
       name: en["compose.threadAudienceTitle"],
     });
-    await within(dialog).findByText(/whole conversation, not one message/);
+    await within(dialog).findByText(en["compose.threadAudienceNote"]);
   },
 };
 

@@ -146,12 +146,16 @@ func messagingRules() []messaging.Rules {
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
-			Name:      "Code de droit économique / Wetboek van economisch recht",
-			Provision: "art. XII.13",
-			SourceURL: "https://www.ejustice.just.fgov.be/eli/loi/2013/02/28/2013A11134/justel",
+			Name:            "Code de droit économique / Wetboek van economisch recht",
+			Provision:       "art. XII.13",
+			SourceURL:       "https://www.ejustice.just.fgov.be/eli/loi/2013/02/28/2013A11134/justel",
+			CheckedByHandAt: time.Date(2026, time.December, 14, 0, 0, 0, 0, time.UTC),
+			CheckedBy:       "dungbanguyen",
 		}, {
-			Name:      "Arrêté royal du 4 avril 2003 visant à réglementer l'envoi de publicités par courrier électronique",
-			SourceURL: "https://www.ejustice.just.fgov.be/eli/arrete/2003/04/04/2003011238/justel",
+			Name:            "Arrêté royal du 4 avril 2003 visant à réglementer l'envoi de publicités par courrier électronique",
+			SourceURL:       "https://www.ejustice.just.fgov.be/eli/arrete/2003/04/04/2003011238/justel",
+			CheckedByHandAt: time.Date(2026, time.December, 14, 0, 0, 0, 0, time.UTC),
+			CheckedBy:       "dungbanguyen",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -172,7 +176,8 @@ func messagingRules() []messaging.Rules {
 		}},
 		RecordConfirmationWithoutNews: true,
 		Provenance: messaging.Provenance{
-			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+			CreatedAt:       time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
+			SourceCheckedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		},
 		Citations: []messaging.Citation{{
 			Code:       "no_compatible_evidence",
@@ -239,7 +244,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Code de droit économique / Wetboek van economisch recht",
 			Provision:  "art. XII.13, § 2",
 		}},
-		Digest: "dfb7becddaa033557a842b21637a9743e6e8d56159fbfd3e932da07bf3abb590",
+		Digest: "f9b9d187030948229c69abaa551f8055fd16ff0e26c1c5945c53aa9703a2e792",
 	}, {
 		Jurisdiction: "bg",
 		Version:      1,
@@ -2535,9 +2540,11 @@ func messagingRules() []messaging.Rules {
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
-			Name:      "Lei n.º 41/2004, de 18 de agosto",
-			Provision: "art. 13.º-A",
-			SourceURL: "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2004-106523049",
+			Name:            "Lei n.º 41/2004, de 18 de agosto",
+			Provision:       "art. 13.º-A",
+			SourceURL:       "https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2004-106523049",
+			CheckedByHandAt: time.Date(2026, time.December, 14, 0, 0, 0, 0, time.UTC),
+			CheckedBy:       "dungbanguyen",
 		}, {
 			Name:      "Decreto-Lei n.º 7/2004, de 7 de janeiro",
 			Provision: "art. 22.º",
@@ -2629,7 +2636,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Lei n.º 41/2004, de 18 de agosto",
 			Provision:  "art. 13.º-A, n.º 4",
 		}},
-		Digest: "50397ffce170e180f574af423d14ecc5f12b37e878b6d9d27804bae7d4a6439e",
+		Digest: "32b22d53ecb38bbb34938a0dcbe09858c96446f2e605931bf563ec65b2e9d081",
 	}, {
 		Jurisdiction: "ro",
 		Version:      1,
@@ -2877,6 +2884,7 @@ func messagingRules() []messaging.Rules {
 			TextFetchedAt: time.Date(2026, time.December, 9, 0, 0, 0, 0, time.UTC),
 		}, {
 			Name:      "Zakon o elektronskih komunikacijah (ZEKom-2)",
+			Provision: "226. člen",
 			SourceURL: "https://pisrs.si/pregledPredpisa?id=ZAKO8611",
 		}},
 		ReplyWindow:        8760 * time.Hour,
@@ -2965,7 +2973,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Zakon o elektronskih komunikacijah (ZEKom-2)",
 			Provision:  "226. člen, (5) odstavek",
 		}},
-		Digest: "492cd9d9cc1922aa9f69e93e7c98e9aeaab573e75efea5b72d0bd51cbab60477",
+		Digest: "67ee02e53b6ee87570f987b1a5f3f7bfed80415e97f83ee21157f3e4504d71c3",
 	}, {
 		Jurisdiction: "sk",
 		Version:      1,

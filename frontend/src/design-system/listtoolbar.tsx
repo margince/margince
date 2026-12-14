@@ -1,10 +1,12 @@
 import { type ReactNode, useRef, useState } from "react";
 import { type Translator, useT } from "../i18n";
-import { useFoldedViewport } from "../lib/viewport";
+import { useFoldedViewport, useViewportUnder } from "../lib/viewport";
+import { type QuickFilter, QuickFilters } from "./filterpills";
 import { FilterRow, FilterStep } from "./listfilter";
-import { ListSearch } from "./listsearch";
+import { ListSearch, type ListSearchControl } from "./listsearch";
 import { SortStep, sortSummary } from "./listsort";
 import {
+  chipStated,
   type ListChip,
   openRowSegment,
   type SortControl,
@@ -18,6 +20,14 @@ import {
 } from "./listviewmenu";
 
 export const VIEW_MENU = "view";
+
+// Under a tablet's 768px the Table and Board switch sits in View.
+const LAYOUT_IN_PANEL_MAX_WIDTH = 767;
+
+const NOTHING_STATED: Readonly<Record<string, string>> = {};
+
+// The applied row for Show archived; no filter parameter carries this name.
+const ARCHIVED_ROW = "include_archived";
 
 export function Toolbar({
   search,
@@ -36,10 +46,13 @@ export function Toolbar({
   lead,
   saveView,
   notice,
+  quick = [],
+  stated = NOTHING_STATED,
+  bulk,
   openMenu,
   setOpenMenu,
 }: Readonly<{
-  search?: { value: string; onChange: (next: string) => void };
+  search?: ListSearchControl;
   sort?: SortControl;
   sortOptions: readonly SortOption[];
   chips: readonly ListChip[];
@@ -55,11 +68,21 @@ export function Toolbar({
   lead?: ReactNode;
   saveView?: ReactNode;
   notice?: ReactNode;
+  quick?: readonly QuickFilter[];
+  /** What the head already says; an applied row that only repeats it is not drawn. */
+  stated?: Readonly<Record<string, string>>;
+  /** The bulk bar, drawn in place of the search's row while rows are ticked. */
+  bulk?: ReactNode;
   openMenu: string | null;
   setOpenMenu: (next: string | null) => void;
 }>) {
   const t = useT();
+  // From 768px up the switch has room beside the search. There a reader sees
+  // which of the two they are on; under it, it waits in View.
+  const layoutInRow = !useViewportUnder(LAYOUT_IN_PANEL_MAX_WIDTH);
   const applied = chips.filter((chip) => chosen[chip.key]);
+  const drawn = drawnRows(applied, chosen, stated, archived, t);
+  const panelLayout = layoutInRow ? undefined : layout;
   // The label a searched value was picked under, kept only while that value is
   // still the one applied. A saved view, Clear filters, or the reader deleting
   // the row can also change the filter. A label held past that would name the
@@ -78,47 +101,32 @@ export function Toolbar({
   // A closing menu takes focus with it. So a chip's pick or delete hands focus
   // on: to the first of `rows` that is drawn, else to View.
   const focusApplied = (...rows: number[]) => {
-    const drawn = root.current?.querySelectorAll<HTMLElement>(
-      ".lt-applied .lt-frow-value",
+    const targets = root.current?.querySelectorAll<HTMLElement>(
+      ".lt-applied :is(.lt-frow-value, .lt-frow-flag .lt-frow-more)",
     );
-    const row = rows.map((index) => drawn?.[index]).find(Boolean);
+    const row = rows.map((index) => targets?.[index]).find(Boolean);
     (row ?? root.current?.querySelector<HTMLElement>(".lt-vtrigger"))?.focus();
   };
 
-  const rows: ViewRow[] = [...viewRows];
-  if (chips.length > 0) {
-    rows.push({
-      key: "filters",
-      label: t("table.filters"),
-      value:
-        applied.length > 0
-          ? applied.map((chip) => chip.label).join(", ")
-          : t("list.viewMenuNone"),
-      changed: applied.length > 0,
-      ownHead: true,
-      step: (back) => (
-        <FilterStep
-          chips={chips}
-          chosen={chosen}
-          labelFor={labelFor}
-          onPick={applyFilter}
-          onDelete={deleteFilter}
-          back={back}
-        />
-      ),
-    });
-  }
-  if (sort && sortOptions.length > 0) {
-    rows.push({
-      key: "sort",
-      label: t("table.sort"),
-      value: sortSummary(sort, sortOptions, t),
-      // "Default order" is the server's own, so it carries no dot.
-      changed: sort.value !== "" && sort.value !== (sort.initial ?? ""),
-      step: () => <SortStep sort={sort} options={sortOptions} />,
-    });
-  }
-  rows.push(...displayRows);
+  const rows: ViewRow[] = [
+    ...viewRows,
+    ...(chips.length > 0
+      ? [
+          filtersRow(applied, t, (back) => (
+            <FilterStep
+              chips={chips}
+              chosen={chosen}
+              labelFor={labelFor}
+              onPick={applyFilter}
+              onDelete={deleteFilter}
+              back={back}
+            />
+          )),
+        ]
+      : []),
+    ...sortRows(sort, sortOptions, t),
+    ...displayRows,
+  ];
   // Which rows exist before how they are drawn, as in the rows above.
   const toggles: ViewToggle[] = [
     ...(archived ? [archivedToggle(archived, t)] : []),
@@ -127,42 +135,54 @@ export function Toolbar({
   const hasPanel =
     rows.length > 0 ||
     toggles.length > 0 ||
-    layout !== undefined ||
+    panelLayout !== undefined ||
     saveView !== undefined;
 
   return (
     <div className="lt-tools" ref={root}>
-      {/* What the list is OF comes before what narrows it: a pipeline is
-          the board itself, not a filter on it. */}
-      {lead}
-      {search && (
-        <ListSearch
-          search={search}
-          chips={chips}
-          chosen={chosen}
-          onPick={onChipChange ? applyFilter : undefined}
-          onFocus={() => setOpenMenu(null)}
-          menuOpen={openMenu !== null}
-        />
+      {bulk || (
+        <>
+          {/* What the list is OF comes before what narrows it: a pipeline is
+              the board itself, not a filter on it. */}
+          {lead}
+          {search && (
+            <ListSearch
+              search={search}
+              chips={chips}
+              chosen={chosen}
+              onPick={onChipChange ? applyFilter : undefined}
+              onFocus={() => setOpenMenu(null)}
+              menuOpen={openMenu !== null}
+            />
+          )}
+          {panelLayout === undefined && layout && (
+            <div className="lt-layout">{layout}</div>
+          )}
+          {hasPanel && (
+            <ListViewMenu
+              open={openMenu === VIEW_MENU}
+              onOpenChange={(next) => setOpenMenu(next ? VIEW_MENU : null)}
+              filterCount={applied.length}
+              changed={changed}
+              layout={panelLayout}
+              rows={rows}
+              toggles={toggles}
+              footer={saveView}
+            />
+          )}
+          {tools}
+        </>
       )}
-      {hasPanel && (
-        <ListViewMenu
-          open={openMenu === VIEW_MENU}
-          onOpenChange={(next) => setOpenMenu(next ? VIEW_MENU : null)}
-          filterCount={applied.length}
-          changed={changed}
-          layout={layout}
-          rows={rows}
-          toggles={toggles}
-          footer={saveView}
-        />
-      )}
-      {tools}
       <div className="lt-notice">{notice}</div>
-      {applied.length > 0 && (
+      {quick.length > 0 && (
+        <div className="lt-quick">
+          <QuickFilters filters={quick} label={t("list.quickFilters")} />
+        </div>
+      )}
+      {drawn.length > 0 && (
         <AppliedFilters>
           {(menuHost) =>
-            applied.map((chip, index) => (
+            drawn.map((chip, index) => (
               <FilterRow
                 key={chip.key}
                 chip={chip}
@@ -180,7 +200,11 @@ export function Toolbar({
                   focusApplied(...(value ? [index] : [index + 1, index - 1]));
                 }}
                 onDelete={() => {
-                  deleteFilter(chip.key);
+                  if (chip.key === ARCHIVED_ROW) {
+                    archived?.onChange(false);
+                  } else {
+                    deleteFilter(chip.key);
+                  }
                   setOpenMenu(null);
                   focusApplied(index + 1, index - 1);
                 }}
@@ -192,6 +216,72 @@ export function Toolbar({
       )}
     </div>
   );
+}
+
+// The applied rows: each filter the head does not already state, and Show
+// archived while it is on. Archived records widen the list as a filter narrows
+// it, so the switch is said where the filters are, and taken off the same way.
+function drawnRows(
+  applied: readonly ListChip[],
+  chosen: Readonly<Record<string, string>>,
+  stated: Readonly<Record<string, string>>,
+  archived: Archived | undefined,
+  t: Translator,
+): ListChip[] {
+  const unstated = applied.filter(
+    (chip) => !chipStated(chip, chosen[chip.key] ?? "", stated),
+  );
+  if (!archived?.checked) {
+    return unstated;
+  }
+  return [
+    ...unstated,
+    {
+      key: ARCHIVED_ROW,
+      label: t("list.archivedShown"),
+      allLabel: "",
+      options: [],
+      flag: true,
+    },
+  ];
+}
+
+function filtersRow(
+  applied: readonly ListChip[],
+  t: Translator,
+  step: ViewRow["step"],
+): ViewRow {
+  return {
+    key: "filters",
+    label: t("table.filters"),
+    value:
+      applied.length > 0
+        ? applied.map((chip) => chip.label).join(", ")
+        : t("list.viewMenuNone"),
+    changed: applied.length > 0,
+    ownHead: true,
+    step,
+  };
+}
+
+function sortRows(
+  sort: SortControl | undefined,
+  options: readonly SortOption[],
+  t: Translator,
+): ViewRow[] {
+  if (!sort || options.length === 0) {
+    return [];
+  }
+  return [
+    {
+      key: "sort",
+      label: t("table.sort"),
+      value: sortSummary(sort, options, t),
+      // "Default order" is the server's own, so it carries no dot.
+      changed: sort.value !== "" && sort.value !== (sort.initial ?? ""),
+      step: () => <SortStep sort={sort} options={options} />,
+    },
+  ];
 }
 
 // Below the fold the line scrolls sideways and would clip a menu opened inside
