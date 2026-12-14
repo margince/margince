@@ -79,7 +79,8 @@ const (
 	// Raised by 2 for the Home sentence's rewrite job and the Home version read, which bind the unexported Home deals source.
 	// Raised by 1 for the Home sentence catch-up schedule.
 	// Raised by 1 for the hourly fold of the Home counter rows.
-	composeRootProductionFiles = 1_429
+	// Raised by 1 for the replay target types, kept apart from the replay scope table so each file stays under the 500-line cap.
+	composeRootProductionFiles = 1_430
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -326,8 +327,8 @@ const (
 	// Raised by 90 for the hourly fold of the Home counter rows.
 	// Raised by 76 for the Home day-version fence twins and the pool-exempt fold, met in the rebase.
 	// Raised by 3 for the buyer's main number on the Home deal row.
-	// Raised by 21 for the claim scope the two contact creates share, read where the key is claimed.
-	composeRootProductionLines = 237_908
+	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
+	composeRootProductionLines = 237_907
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
