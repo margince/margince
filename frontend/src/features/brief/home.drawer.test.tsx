@@ -562,3 +562,22 @@ it("draws the reader's own System view from Home's read, with or without queue_s
   ).toBeTruthy();
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
 });
+
+it("selects the row of the deal a link names, also when the queue is read after the link opens", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:b";
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => {
+    const current = queue.querySelector('[aria-current="true"]');
+    expect(current?.getAttribute("data-key")).toBe("deal:b");
+  });
+  expect(queue.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+});

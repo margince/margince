@@ -236,6 +236,33 @@ function afterSend(
   };
 }
 
+/**
+ * A request made before the queue was read holds as a view until its row
+ * arrives. Once the row is listed it is the selected row, as if picked.
+ */
+function useArrivedRow(
+  shown: readonly QueueEntry[],
+  viewKey: string | null,
+  setPicked: (key: string) => void,
+  setViewKey: (key: string | null) => void,
+): boolean {
+  const arrived = viewKey !== null && shown.some((e) => e.key === viewKey);
+  if (arrived) {
+    setPicked(viewKey);
+    setViewKey(null);
+  }
+  return arrived;
+}
+
+/** What the drawer shows on its first draw: the asked row picked, or held as a view. */
+function firstState(asked: string | null, inQueue: boolean) {
+  return {
+    picked: inQueue ? asked : null,
+    viewKey: asked !== null && !inQueue ? asked : null,
+    step: asked !== null ? ("detail" as const) : ("queue" as const),
+  };
+}
+
 function HomeQueue({
   view,
   onOpenItem,
@@ -249,14 +276,16 @@ function HomeQueue({
   const { data, queue, now } = useQueue();
   const shown = view === "decisions" ? queue.filter(isDecision) : queue;
   const { asked, live, inQueue } = useAskedEntry(shown);
-  const [picked, setPicked] = useState<string | null>(inQueue ? asked : null);
-  const [viewKey, setViewKey] = useState<string | null>(
-    asked !== null && !inQueue ? asked : null,
+  const first = firstState(asked, inQueue);
+  const [picked, setPicked] = useState<string | null>(first.picked);
+  const [viewKey, setViewKey] = useState<string | null>(first.viewKey);
+  const [step, setStep] = useState<"queue" | "detail">(first.step);
+  const arrived = useArrivedRow(shown, viewKey, setPicked, setViewKey);
+  const { viewed, viewedTask } = unlistedView(
+    shown,
+    data,
+    arrived ? null : viewKey,
   );
-  const [step, setStep] = useState<"queue" | "detail">(
-    asked !== null ? "detail" : "queue",
-  );
-  const { viewed, viewedTask } = unlistedView(shown, data, viewKey);
   const panel = usePinnedPanel(asked, view);
   const { pinned, leave } = panel;
   // A deal's task is that task's view: a queue row where it is one, else view mode.
