@@ -137,3 +137,28 @@ func TestTelegramSetupCheckIsOnlyForATelegramBot(t *testing.T) {
 		t.Errorf("a Dispact connection: status %d, want 400", code)
 	}
 }
+
+func TestATelegramCheckThatTheTokenPassesPutsAParkedBotBackInTheRotation(t *testing.T) {
+	t.Parallel()
+	f := newChannelFixture(t, nil)
+	conn, _ := f.connectSetupBot(t)
+	_, pool := setupCaptureDB(t)
+	if err := capture.StopPollingChannelToken(f.ctx, pool, conn.ID, f.credentialRefOf(t, conn.ID),
+		capture.ChannelPollStoppedByBadToken, "the chat refused the bot token"); err != nil {
+		t.Fatalf("parking the bot: %v", err)
+	}
+
+	if code, got := f.checkOverHTTP(t, conn.ID); code != http.StatusOK || !got.TokenAccepted {
+		t.Fatalf("status %d / accepted %v, want 200 and an accepted token", code, got.TokenAccepted)
+	}
+	bot, err := f.store.Get(f.ctx, conn.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if bot.Status != "connected" {
+		t.Errorf("status %q after Telegram accepted the token, want connected", bot.Status)
+	}
+	if after := f.lastAuditAfter(t, conn.ID); after["status"] != "connected" || after["token_accepted"] != true {
+		t.Errorf("newest audit after-image %v, want the restore to connected", after)
+	}
+}

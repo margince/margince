@@ -28,7 +28,9 @@ import (
 // seat has no mail connector, so the mailbox lists and sweeps leave it out.
 var chatSeatProviderNames = []string{"telegram_business", "zalo_oa", "whatsapp"}
 
-func isChatSeatProvider(provider string) bool {
+// IsChatSeatProvider reports whether a capture connection of provider is the
+// seat a messaging account files through.
+func IsChatSeatProvider(provider string) bool {
 	return slices.Contains(chatSeatProviderNames, provider)
 }
 

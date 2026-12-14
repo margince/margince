@@ -105,25 +105,31 @@ func TestBusinessHealthKeepsRetainedFailureVisibleAfterAnotherSuccess(t *testing
 	}
 }
 
+// A missing permission keeps the number connected with its credentials, and
+// the next filing that succeeds ends it.
 func TestWhatsAppPermissionFailureDoesNotRejectItsCredentials(t *testing.T) {
 	t.Parallel()
 	c := setupWhatsApp(t)
 	n := c.connectNumber(t, "7032")
-	if err := database.WithTx(c.adminCtx(t), c.Pool, func(tx pgx.Tx) error {
-		if err := capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(n.id), whatsapp.ErrPermission); err != nil {
-			return err
+	record := func(result error) crmcontracts.WhatsAppConnection {
+		t.Helper()
+		if err := database.WithTx(c.adminCtx(t), c.Pool, func(tx pgx.Tx) error {
+			return capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(n.id), result)
+		}); err != nil {
+			t.Fatal(err)
 		}
-		return capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(n.id), nil)
-	}); err != nil {
-		t.Fatal(err)
+		var list crmcontracts.WhatsAppConnectionListResponse
+		if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &list); status != http.StatusOK || len(list.Data) != 1 {
+			t.Fatalf("list = %d", status)
+		}
+		return list.Data[0]
 	}
-	var result crmcontracts.WhatsAppConnectionListResponse
-	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &result); status != http.StatusOK || len(result.Data) != 1 {
-		t.Fatalf("list = %d", status)
-	}
-	row := result.Data[0]
-	if row.Status != "connected" || row.LastErrorClass == nil || *row.LastErrorClass != "forbidden" {
+
+	if row := record(whatsapp.ErrPermission); row.Status != "connected" || row.LastErrorClass == nil || *row.LastErrorClass != "forbidden" {
 		t.Fatalf("permission refusal: %+v", row)
+	}
+	if row := record(nil); row.Status != "connected" || row.LastErrorClass != nil {
+		t.Fatalf("a filing after the refusal left status %s, class %v; want connected with none", row.Status, row.LastErrorClass)
 	}
 }
 

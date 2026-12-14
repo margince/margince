@@ -42,7 +42,7 @@ const filedCompany = `CASE at.entity_type
 		WHEN 'deal' THEN (SELECT filed.company_id FROM deal filed WHERE filed.id = at.entity_id) END`
 
 // attachmentSource marks how the row was captured; a direct upload is "upload".
-const attachmentSource = "upload"
+const attachmentSource = storekit.UploadSource
 
 // Audit payload keys for the attachment write shape.
 const (

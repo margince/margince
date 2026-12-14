@@ -17,6 +17,7 @@ import (
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -29,7 +30,76 @@ func TestAQuestionSentInDoubtLeavesTheAccountHealthy(t *testing.T) {
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
 	n := clarifyNetworks(t, e)[0]
 	c := newClarifyCase(t, n, e, sink)
-	// Health is recorded on the account's seat, which the bare test row lacks.
+	giveSeat(t, e, n)
+	n.provider2.fail = func(int) (int, string) { return http.StatusBadGateway, `` }
+	a := c.forward("f1", "price?")
+	c.settle(a)
+	c.sweep()
+	if got := wsScalar(t, e, `SELECT (ask_claimed_at IS NOT NULL)::text FROM raw_capture WHERE ask_batch_id IS NOT NULL`); got != "true" {
+		t.Fatalf("question claimed = %s, want the claim kept so it is never sent twice", got)
+	}
+	if got := seatClass(t, e, n); got != "" {
+		t.Fatalf("the account records %q for a send in doubt, want nothing an admin is asked to fix", got)
+	}
+	if failing := filingFailedAccounts(t, e); failing != 0 {
+		t.Fatalf("filing_failed = %d for a question sent in doubt, want none", failing)
+	}
+}
+
+// A refused permission ends with the next filing, unless a question to a
+// colleague still fails on it: filing proves nothing about messaging them.
+func TestARefusedPermissionEndsWithTheNextFilingUnlessAQuestionStillFails(t *testing.T) {
+	t.Parallel()
+	e := newCaptureEnv(t).e
+	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
+	n := clarifyNetworks(t, e)[0]
+	c := newClarifyCase(t, n, e, sink)
+	giveSeat(t, e, n)
+	record := func(failure error) string {
+		t.Helper()
+		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+			return capturemod.RecordChatResultTx(e.Admin(), tx, n.connection, failure)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return seatClass(t, e, n)
+	}
+
+	if got := record(apperrors.ErrPermissionDenied); got != "forbidden" {
+		t.Fatalf("a filing refused for a role records %q, want forbidden", got)
+	}
+	if got := record(nil); got != "" {
+		t.Fatalf("after the next filing the account records %q, want nothing to fix", got)
+	}
+
+	n.provider2.fail = func(int) (int, string) {
+		return http.StatusForbidden, `{"error":{"code":10,"message":"permission"}}`
+	}
+	a := c.forward("f1", "price?")
+	c.settle(a)
+	c.sweep()
+	if got := seatClass(t, e, n); got != "forbidden" {
+		t.Fatalf("a question Meta refused for a permission records %q, want forbidden", got)
+	}
+	if got := record(nil); got != "forbidden" {
+		t.Fatalf("a filing while the question still fails leaves %q, want forbidden kept", got)
+	}
+
+	n.provider2.fail = nil
+	b := c.forward("f2", "delivery date?")
+	c.settle(b)
+	c.sweep()
+	if sent := len(n.provider2.messages()); sent != 1 {
+		t.Fatalf("sent %d questions, want the second batch asked while the first waits to retry", sent)
+	}
+	if got := seatClass(t, e, n); got != "forbidden" {
+		t.Fatalf("a question sent while another still fails leaves %q, want forbidden kept", got)
+	}
+}
+
+// giveSeat files the account's health on a seat, which the bare test row lacks.
+func giveSeat(t *testing.T, e *integration.SearchEnv, n clarifyNetwork) {
+	t.Helper()
 	admin := principal.WithCorrelationID(e.Admin(), ids.NewV7())
 	if err := database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
 		seat, err := capturemod.EnsureChatSeatTx(admin, tx, capturemod.ChatSeat{Provider: n.provider, Account: "109", ReaderTeam: e.Team1, By: e.Rep1})
@@ -41,20 +111,12 @@ func TestAQuestionSentInDoubtLeavesTheAccountHealthy(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	n.provider2.fail = func(int) (int, string) { return http.StatusBadGateway, `` }
-	a := c.forward("f1", "price?")
-	c.settle(a)
-	c.sweep()
-	if got := wsScalar(t, e, `SELECT (ask_claimed_at IS NOT NULL)::text FROM raw_capture WHERE ask_batch_id IS NOT NULL`); got != "true" {
-		t.Fatalf("question claimed = %s, want the claim kept so it is never sent twice", got)
-	}
-	if got := wsScalar(t, e, `SELECT coalesce((SELECT last_error_class FROM capture_sync_state
- WHERE connection_id = (SELECT seat_id FROM channel_connection WHERE id = $1)), '')`, n.connection); got != "" {
-		t.Fatalf("the account records %q for a send in doubt, want nothing an admin is asked to fix", got)
-	}
-	if failing := filingFailedAccounts(t, e); failing != 0 {
-		t.Fatalf("filing_failed = %d for a question sent in doubt, want none", failing)
-	}
+}
+
+func seatClass(t *testing.T, e *integration.SearchEnv, n clarifyNetwork) string {
+	t.Helper()
+	return wsScalar(t, e, `SELECT coalesce((SELECT last_error_class FROM capture_sync_state
+ WHERE connection_id = (SELECT seat_id FROM channel_connection WHERE id = $1)), '')`, n.connection)
 }
 
 // filingFailedAccounts counts the accounts System health asks an admin to

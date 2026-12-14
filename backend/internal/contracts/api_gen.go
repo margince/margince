@@ -16299,11 +16299,12 @@ func (e HomeSectionStateState) Valid() bool {
 
 // Defines values for HomeSystemFixScreen.
 const (
-	HomeSystemFixScreenAiActivity      HomeSystemFixScreen = "ai_activity"
-	HomeSystemFixScreenAutomation      HomeSystemFixScreen = "automation"
-	HomeSystemFixScreenBookingSettings HomeSystemFixScreen = "booking_settings"
-	HomeSystemFixScreenCaptureSettings HomeSystemFixScreen = "capture_settings"
-	HomeSystemFixScreenSystemHealth    HomeSystemFixScreen = "system_health"
+	HomeSystemFixScreenAiActivity        HomeSystemFixScreen = "ai_activity"
+	HomeSystemFixScreenAutomation        HomeSystemFixScreen = "automation"
+	HomeSystemFixScreenBookingSettings   HomeSystemFixScreen = "booking_settings"
+	HomeSystemFixScreenCaptureSettings   HomeSystemFixScreen = "capture_settings"
+	HomeSystemFixScreenMessagingAccounts HomeSystemFixScreen = "messaging_accounts"
+	HomeSystemFixScreenSystemHealth      HomeSystemFixScreen = "system_health"
 )
 
 // Valid indicates whether the value is a known member of the HomeSystemFixScreen enum.
@@ -16316,6 +16317,8 @@ func (e HomeSystemFixScreen) Valid() bool {
 	case HomeSystemFixScreenBookingSettings:
 		return true
 	case HomeSystemFixScreenCaptureSettings:
+		return true
+	case HomeSystemFixScreenMessagingAccounts:
 		return true
 	case HomeSystemFixScreenSystemHealth:
 		return true
@@ -16330,6 +16333,7 @@ const (
 	HomeSystemIssueKindAutomation HomeSystemIssueKind = "automation"
 	HomeSystemIssueKindBooking    HomeSystemIssueKind = "booking"
 	HomeSystemIssueKindCapture    HomeSystemIssueKind = "capture"
+	HomeSystemIssueKindMessaging  HomeSystemIssueKind = "messaging"
 	HomeSystemIssueKindOther      HomeSystemIssueKind = "other"
 )
 
@@ -16344,7 +16348,42 @@ func (e HomeSystemIssueKind) Valid() bool {
 		return true
 	case HomeSystemIssueKindCapture:
 		return true
+	case HomeSystemIssueKindMessaging:
+		return true
 	case HomeSystemIssueKindOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSystemMessagingConcern.
+const (
+	HomeSystemMessagingConcernAwaitingApproval  HomeSystemMessagingConcern = "awaiting_approval"
+	HomeSystemMessagingConcernDeliveriesRefused HomeSystemMessagingConcern = "deliveries_refused"
+	HomeSystemMessagingConcernFilingFailed      HomeSystemMessagingConcern = "filing_failed"
+	HomeSystemMessagingConcernPermissionMissing HomeSystemMessagingConcern = "permission_missing"
+	HomeSystemMessagingConcernPollingStopped    HomeSystemMessagingConcern = "polling_stopped"
+	HomeSystemMessagingConcernStopped           HomeSystemMessagingConcern = "stopped"
+	HomeSystemMessagingConcernTokenRefused      HomeSystemMessagingConcern = "token_refused"
+)
+
+// Valid indicates whether the value is a known member of the HomeSystemMessagingConcern enum.
+func (e HomeSystemMessagingConcern) Valid() bool {
+	switch e {
+	case HomeSystemMessagingConcernAwaitingApproval:
+		return true
+	case HomeSystemMessagingConcernDeliveriesRefused:
+		return true
+	case HomeSystemMessagingConcernFilingFailed:
+		return true
+	case HomeSystemMessagingConcernPermissionMissing:
+		return true
+	case HomeSystemMessagingConcernPollingStopped:
+		return true
+	case HomeSystemMessagingConcernStopped:
+		return true
+	case HomeSystemMessagingConcernTokenRefused:
 		return true
 	default:
 		return false
@@ -58210,6 +58249,9 @@ type HomeSystemIssue struct {
 	// Kind What stopped. The client writes its sentence from this value.
 	Kind HomeSystemIssueKind `json:"kind"`
 
+	// Messaging The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts it under. Null for every other kind.
+	Messaging *HomeSystemMessaging `json:"messaging,omitempty"`
+
 	// OccurredAt When it started to fail or failed last. Null for a state with no start, such as a disconnected mailbox.
 	OccurredAt *time.Time `json:"occurred_at,omitempty"`
 
@@ -58239,6 +58281,22 @@ type HomeSystemIssues struct {
 	// Visible Always true. Every reader can have a capture or booking issue of their own.
 	Visible bool `json:"visible"`
 }
+
+// HomeSystemMessaging The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts it under. Null for every other kind.
+type HomeSystemMessaging struct {
+	Concern HomeSystemMessagingConcern `json:"concern"`
+
+	// Provider A reference to a messaging transport registered in THIS installation
+	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// which providers exist is a deployment fact (what this binary composed, including
+	// any extension unit present under `extensions/`), so an enum here would assert that
+	// the legal set is identical in every installation, which is false. The contract
+	// states the invariant; `GET /v1/channel-providers` resolves the live set.
+	Provider ProviderRef `json:"provider"`
+}
+
+// HomeSystemMessagingConcern defines model for HomeSystemMessaging.Concern.
+type HomeSystemMessagingConcern string
 
 // HomeWorkNext defines model for HomeWorkNext.
 type HomeWorkNext struct {

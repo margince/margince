@@ -108,6 +108,10 @@ var retainedChatWorkSQL = chatWorkSQL(` = 'discarded'`, `>= `+strconv.Itoa(clari
 var pendingChatWorkSQL = chatWorkSQL(` IN ('available', 'pending', 'retryable', 'running', 'scheduled')`,
 	`BETWEEN 1 AND `+strconv.Itoa(clarifyMaxAttempts-1))
 
+// failedQuestionSQL holds while a question of the same row to a colleague has
+// failed and is not sent yet, retried or retained.
+var failedQuestionSQL = chatQuestionSQL(`>= 1`)
+
 // chatWorkSQL matches the row's ingest jobs in jobState and its questions to
 // colleagues whose sends so far meet askAttempts, both since capture resumed.
 func chatWorkSQL(jobState, askAttempts string) string {
@@ -118,12 +122,16 @@ func chatWorkSQL(jobState, askAttempts string) string {
  AND j.args->>'connection_id'=coalesce(channel_connection.parent_connection_id, channel_connection.id)::text
  AND (channel_connection.provider<>'telegram_business' OR j.args->>'business_link_id'=channel_connection.id::text)
  AND (channel_connection.provider<>'` + ProviderTelegram + `' OR coalesce(j.args->>'business_link_id', '')='')
- ) OR EXISTS (
+ ) OR ` + chatQuestionSQL(askAttempts) + `)`
+}
+
+func chatQuestionSQL(askAttempts string) string {
+	return `EXISTS (
  SELECT 1 FROM raw_capture r JOIN activity a ON a.raw_capture_id=r.id
  WHERE r.held_connection=channel_connection.id AND r.ask_attempts ` + askAttempts + `
  AND r.ask_sent_at IS NULL AND r.ask_claimed_at IS NULL
  AND ` + auth.ActivityAvailableClause("a") + ` AND ` + pendingforward.Predicate("a") + `
- ))`
+ )`
 }
 
 // ChatEcho is the newest reply staff wrote in the provider's own app that the
@@ -265,6 +273,8 @@ func recordChatDownloadsTx(ctx context.Context, tx pgx.Tx, fields ActivityFields
 
 // RecordChatResultTx retains the last successful filing while failures remain
 // visible. A filing that waits for another writer is neither, so it records nothing.
+// A success ends a refused permission unless a question of the row still fails
+// on it, because filing proves nothing about messaging a colleague.
 func RecordChatResultTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, failure error) error {
 	if waitsForAnotherWriter(failure) {
 		return nil
@@ -280,18 +290,51 @@ func RecordChatResultTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, fai
 		value := string(classifySyncError(failure))
 		class = &value
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, last_success_at, last_synced_at, last_error_class, failing_since)
+	_, err := tx.Exec(ctx, `WITH link AS (
+ SELECT seat_id, `+failedQuestionSQL+` AS question_failing
+ FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL)
+INSERT INTO capture_sync_state (connection_id, last_success_at, last_synced_at, last_error_class, failing_since)
  SELECT seat_id, CASE WHEN @class::text IS NULL THEN now() END, now(), @class,
         CASE WHEN @class::text IS NOT NULL THEN now() END
- FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
+ FROM link
  ON CONFLICT (connection_id) DO UPDATE SET
  last_synced_at=EXCLUDED.last_synced_at,
  last_success_at=coalesce(EXCLUDED.last_success_at, capture_sync_state.last_success_at),
- last_error_class=CASE WHEN EXCLUDED.last_error_class IS NULL AND capture_sync_state.last_error_class='forbidden'
+ last_error_class=CASE WHEN EXCLUDED.last_error_class IS NULL AND capture_sync_state.last_error_class IS NOT DISTINCT FROM 'forbidden' AND (SELECT question_failing FROM link)
  THEN capture_sync_state.last_error_class ELSE EXCLUDED.last_error_class END,
- failing_since=CASE WHEN EXCLUDED.last_error_class IS NULL AND capture_sync_state.last_error_class IS DISTINCT FROM 'forbidden' THEN NULL ELSE coalesce(capture_sync_state.failing_since, EXCLUDED.failing_since) END`,
+ failing_since=CASE WHEN EXCLUDED.last_error_class IS NULL AND NOT (capture_sync_state.last_error_class IS NOT DISTINCT FROM 'forbidden' AND (SELECT question_failing FROM link))
+ THEN NULL ELSE coalesce(capture_sync_state.failing_since, EXCLUDED.failing_since) END`,
 		pgx.NamedArgs{"id": connection, "class": class})
 	return err
+}
+
+// forgetCredentialFailureTx clears classes from the seats that read through
+// connection, its own and its business links', once the provider took the
+// credential. A refused permission stays while a question of its row still
+// fails, as it does after a success in RecordChatResultTx.
+func forgetCredentialFailureTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, classes ...errorClass) error {
+	return forgetCredentialFailureAtTx(ctx, tx, connection, nil, classes...)
+}
+
+// forgetCredentialFailureAtTx is forgetCredentialFailureTx for a check that read
+// the credential at version: a credential replaced since then keeps its verdict.
+func forgetCredentialFailureAtTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, version *int64, classes ...errorClass) error {
+	names := make([]string, len(classes))
+	for i, class := range classes {
+		names[i] = string(class)
+	}
+	_, err := tx.Exec(ctx, `UPDATE capture_sync_state SET last_error_class=NULL, failing_since=NULL
+ FROM channel_connection
+ WHERE capture_sync_state.connection_id = channel_connection.seat_id
+ AND (channel_connection.id=@id OR channel_connection.parent_connection_id=@id) AND channel_connection.archived_at IS NULL
+ AND capture_sync_state.last_error_class = ANY(@classes)
+ AND (capture_sync_state.last_error_class <> '`+string(classForbidden)+`' OR NOT `+failedQuestionSQL+`)
+ AND (@version::bigint IS NULL OR EXISTS (SELECT 1 FROM channel_connection checked WHERE checked.id=@id AND checked.version=@version))`,
+		pgx.NamedArgs{"id": connection, "classes": names, sqlArgVersion: version})
+	if err != nil {
+		return fmt.Errorf("capture: clearing the refused credential of channel connection %s: %w", connection, err)
+	}
+	return nil
 }
 
 func markChatCredentialRejectedTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
