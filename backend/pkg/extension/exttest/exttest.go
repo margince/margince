@@ -137,6 +137,9 @@ func (Core) Members() extension.MemberRepo { return nil }
 // LinkSuggestions answers nil: this kit hands back no door.
 func (Core) LinkSuggestions() extension.LinkSuggestionRepo { return nil }
 
+// ChatThreads answers nil: this kit hands back no door.
+func (Core) ChatThreads() extension.ChatThreadRepo { return nil }
+
 // Secrets refuses every read and write: nothing is stored.
 type Secrets struct{}
 

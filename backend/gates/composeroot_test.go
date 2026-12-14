@@ -75,7 +75,8 @@ const (
 	// Raised by 1 for the Home leads seam, which binds the contacts store and the deal contact read.
 	// Raised by 1 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
 	// Raised by 3 for Home's work-next list, its not-right gauge and their seam, which bind private composition readers.
-	composeRootProductionFiles = 1_424
+	// Raised by 1 for the chat thread door, which binds the unit's own transaction and read allowance.
+	composeRootProductionFiles = 1_425
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -123,8 +124,10 @@ const (
 	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
 	// Raised by 1 for the Home System issues case of a messaging account, which
 	// drives the unexported workspace health wiring.
+	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
+	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
 	// Raised by 1 for the cases of a transcript read under a project, which drive the unexported worker.
-	composeRootTestFiles = 1_964
+	composeRootTestFiles = 1_966
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -310,10 +313,11 @@ const (
 	// Raised by 22 for the board rows read, which builds Home rows for the deals a board shows.
 	// Raised by 78 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
 	// Raised by 392 for Home's work-next list and the not-right gauge.
+	// Raised by 95 production lines for the chat thread door, its runtime binding and its first-page read accounting.
 	// Raised by 24 for the transcript reading that leaves a project link to a human, inside the reader itself.
 	// Raised by 41 for the softer-signal checks of readiness: buyer, machine sender and one deal.
 	// Raised by 1 for the contract import that names the closed lead statuses in the replay check.
-	composeRootProductionLines = 237_350
+	composeRootProductionLines = 237_445
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -418,11 +422,12 @@ const (
 	// Raised by 64 for the System health messaging cases.
 	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
 	// Raised by 310 for the Home signal row cases and the advice identity cases.
+	// Raised by 179 test lines for the chat thread door cases, which drive the unexported unit core.
 	// Raised by 68 for the Home System issues case of a messaging account.
 	// Raised by 283 for the same transcript reading under a project.
 	// Raised by 340 for the softer-signal cases: the contract-terms and procurement kinds and the buyer, forward, machine and two-deal checks of readiness.
 	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
-	composeRootTestLines = 372_861
+	composeRootTestLines = 373_040
 )
 
 // A read under these floors stopped early or read the wrong place, and would
