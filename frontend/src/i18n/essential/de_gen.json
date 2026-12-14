@@ -3267,7 +3267,7 @@
   "auto.runs.reasonCode.record_changed": "der Datensatz hat sich geändert, bevor die Regel handeln konnte",
   "auto.runs.reasonCode.no_consent": "der Kontakt hat dem nicht zugestimmt",
   "auto.runs.reasonCode.budget_exhausted": "das Budget dafür ist ausgeschöpft",
-  "auto.runs.reasonCode.not_completed": "beim Ausführen ist etwas schiefgegangen",
+  "auto.runs.reasonCode.not_completed": "die Aktion ließ sich nicht abschließen",
   "auto.runs.reasonCode.blocked": "eine Berechtigungsprüfung oder eine abgelehnte Freigabe hat sie gestoppt",
   "cf.labelTaken": "Dieser Datensatztyp hat schon ein eigenes Feld mit dieser Bezeichnung.",
   "settings.home": "Übersicht",

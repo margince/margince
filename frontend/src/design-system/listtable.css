@@ -543,7 +543,7 @@
   position: absolute;
   top: calc(100% + var(--space-1));
   left: 0;
-  z-index: 20;
+  z-index: var(--z-chrome);
   display: none;
   min-inline-size: var(--menuMinInlineSize, 250px);
   /* A workspace has more companies than fit on a screen, so the menu scrolls
@@ -569,7 +569,7 @@
 .lt-menu.anchored.right {
   position: fixed;
   right: auto;
-  z-index: 35;
+  z-index: var(--z-menu);
 }
 
 /* WHAT THIS MENU IS ASKING, above its options. The anatomy's own inset down the

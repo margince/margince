@@ -16227,7 +16227,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "auto.runs.reasonCode.no_consent": "der Kontakt hat dem nicht zugestimmt",
   "auto.runs.reasonCode.budget_exhausted": "das Budget dafür ist ausgeschöpft",
   "auto.runs.reasonCode.not_completed":
-    "beim Ausführen ist etwas schiefgegangen",
+    "die Aktion ließ sich nicht abschließen",
   "auto.runs.reasonCode.blocked":
     "eine Berechtigungsprüfung oder eine abgelehnte Freigabe hat sie gestoppt",
   "auto.runs.outcome": "Ergebnis",

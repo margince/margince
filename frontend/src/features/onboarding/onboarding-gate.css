@@ -70,8 +70,8 @@
      and a reader cannot tell it apart from theirs. */
   box-shadow: var(--shadow-well);
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color var(--dur-state) var(--ease-in-out),
+    box-shadow var(--dur-state) var(--ease-in-out);
 }
 .ob-gate-field:focus-within {
   outline: var(--focus-ring-forced);
@@ -123,8 +123,8 @@
   font-family: var(--fontFamilyBody);
   cursor: pointer;
   transition:
-    background 0.12s ease,
-    filter 0.12s ease;
+    background var(--dur-state) var(--ease-in-out),
+    filter var(--dur-state) var(--ease-in-out);
 }
 .ob-gate-submit:hover:not(:disabled, [aria-disabled="true"]) {
   filter: brightness(1.06);

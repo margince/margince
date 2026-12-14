@@ -11,6 +11,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { mayHoldLiteral } from "../../scripts/lib/literal-text";
+import {
+  ledgerFindings as countedFindings,
+  type Ledger,
+  type LedgerWords,
+  readLedger as readLedgerText,
+} from "../ledger";
 import { type CensusFile, type CensusRule, frontendRoot, git } from "../tree";
 import { badgeNames, isBadgeTag, uncast } from "./badge-spelling.census";
 import { type BaseText, baseText, gitSaid } from "./story-play-waivers";
@@ -133,84 +139,35 @@ export function badgeHandedOn(source: ts.SourceFile): number[] {
   return lines;
 }
 
-export type Ledger = Readonly<{
-  counts: ReadonlyMap<string, number>;
-  /** Each line that is not `<path> <count>`, as the finding to print. */
-  problems: readonly string[];
-}>;
-
-const LEDGER_LINE = /^(\S+) ([1-9]\d*)$/;
+const LEDGER_WORDS: LedgerWords = {
+  file: LEDGER_FILE,
+  pin: "JOBLESS_BADGES in badge-jobs.census.ts",
+  noun: "jobless badges",
+  cleared: "it names every job",
+  fix: "name the job",
+};
 
 /** The pinned count of each module, from lines of `<path from frontend/> <count>`. */
-export function readLedger(text: string): Ledger {
-  const counts = new Map<string, number>();
-  const problems: string[] = [];
-  text.split("\n").forEach((line, at) => {
-    const trimmed = line.trim();
-    if (trimmed === "" || trimmed.startsWith("#")) return;
-    const parsed = LEDGER_LINE.exec(trimmed);
-    const where = `${LEDGER_FILE}:${at + 1}`;
-    if (!parsed?.[1] || !parsed[2]) {
-      problems.push(
-        `${where} is not \`<path> <count above zero>\`: ${trimmed}`,
-      );
-    } else if (counts.has(parsed[1])) {
-      problems.push(`${where} lists ${parsed[1]} a second time`);
-    } else {
-      counts.set(parsed[1], Number(parsed[2]));
-    }
-  });
-  return { counts, problems };
-}
+export const readLedger = (text: string): Ledger =>
+  readLedgerText(text, LEDGER_FILE);
 
 // The sum of the ledger's counts. It may only fall: a module that names its
 // jobs lowers its line and this number in the same change.
 export const JOBLESS_BADGES = 488;
 
-// More sites than a module's pin fail, even when another module lost one.
-// Fewer ask for the pin to come down, so the slack cannot be spent again.
 export function ledgerFindings(
   jobless: ReadonlyMap<string, readonly number[]>,
   ledger: ReadonlyMap<string, number>,
   read: ReadonlySet<string>,
   pinned = JOBLESS_BADGES,
 ): string[] {
-  const out: string[] = [];
-  for (const [path, lines] of jobless) {
-    const kept = ledger.get(path) ?? 0;
-    if (lines.length > kept) {
-      out.push(
-        ...lines.map(
-          (line) =>
-            `${path}:${line}  <Badge> names no job; the ledger keeps ${kept} here`,
-        ),
-      );
-    } else if (lines.length < kept) {
-      out.push(`${path}: lower its count in ${LEDGER_FILE} to ${lines.length}`);
-    }
-  }
-  for (const path of ledger.keys()) {
-    if (!read.has(path)) {
-      out.push(
-        `${path}: delete its line in ${LEDGER_FILE}, no such module is read`,
-      );
-    } else if (!jobless.has(path)) {
-      out.push(
-        `${path}: delete its line in ${LEDGER_FILE}, it names every job`,
-      );
-    }
-  }
-  const total = [...ledger.values()].reduce((sum, count) => sum + count, 0);
-  if (total > pinned) {
-    out.push(
-      `${LEDGER_FILE} keeps ${total} jobless badges and the pin is ${pinned}; the ledger only falls, so name the job instead`,
-    );
-  } else if (total < pinned) {
-    out.push(
-      `${LEDGER_FILE} keeps ${total} jobless badges; lower JOBLESS_BADGES in badge-jobs.census.ts to ${total}`,
-    );
-  }
-  return out;
+  const sites = new Map(
+    [...jobless].map(([path, lines]) => [
+      path,
+      lines.map((line) => ({ line, what: "<Badge> names no job" })),
+    ]),
+  );
+  return countedFindings(sites, ledger, read, pinned, LEDGER_WORDS);
 }
 
 /** The ledger at the base; a skipped or absent base is said once, as a notice. */
