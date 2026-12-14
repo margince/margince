@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
+  type Dispatch,
+  type SetStateAction,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -206,6 +208,7 @@ function useSelection(
   shown: readonly QueueEntry[],
   picked: string | null,
   held: boolean,
+  setPicked: (key: string) => void,
 ) {
   const [place, setPlace] = useState(0);
   const found = shown.findIndex((entry) => entry.key === picked);
@@ -213,12 +216,36 @@ function useSelection(
   const gone = found < 0 && held;
   const at =
     found >= 0 ? found : Math.min(picked ? place : 0, shown.length - 1);
+  // The row that took a finished one's place keeps the panel, also when the
+  // finished one is listed again with another state.
+  const next = picked !== null && found < 0 && !held ? shown[at] : undefined;
+  if (next) setPicked(next.key);
   // The row in a held row's place is the next one down, not the one after it.
   const beside = useCallback(
     (step: number) => shown[gone && step > 0 ? at : at + step],
     [shown, at, gone],
   );
   return { selected: gone ? undefined : shown[at], beside };
+}
+
+/**
+ * What a sent mail does to the queue: the panel goes to the row below, or above
+ * on the last one. Home may list the finished deal again at once. A deal with
+ * another open request keeps the panel, and so does a row the seller moved to
+ * before the send was known.
+ */
+function afterSend(
+  panel: PinnedPanel,
+  beside: (step: number) => QueueEntry | undefined,
+  setPicked: Dispatch<SetStateAction<string | null>>,
+) {
+  return () => {
+    panel.sent();
+    const done = panel.mail && panel.pinned?.key;
+    const next = beside(1) ?? beside(-1);
+    if (!done || !next || (panel.mail?.more_requests ?? 0) > 0) return;
+    setPicked((now) => (now === done ? next.key : now));
+  };
 }
 
 function HomeQueue({
@@ -263,7 +290,12 @@ function HomeQueue({
   const viewing = viewed !== undefined || viewedTask !== undefined;
   const held = viewing ? null : pinned;
   if (held && picked !== held.key) setPicked(held.key);
-  const { selected, beside } = useSelection(shown, picked, held !== null);
+  const { selected, beside } = useSelection(
+    shown,
+    picked,
+    held !== null,
+    setPicked,
+  );
   if (!held && !viewing && selected) panel.startDraft(selected);
   // The drawer is drawn: the benchmark reads how long that took from the press.
   useLayoutEffect(() => {
@@ -333,6 +365,7 @@ function HomeQueue({
           selected={selected}
           panel={panel}
           held={held}
+          onSent={afterSend(panel, beside, setPicked)}
           data={data}
           queue={queue}
           now={now}
@@ -369,6 +402,7 @@ function FocusPane({
   selected,
   panel,
   held,
+  onSent,
   data,
   queue,
   now,
@@ -378,6 +412,7 @@ function FocusPane({
 }: Readonly<{
   panel: PinnedPanel;
   held: Pinned | null;
+  onSent: () => void;
   viewed: HomeDealRow | undefined;
   viewedTask: string | undefined;
   onOpenTask: (id: string) => void;
@@ -400,6 +435,7 @@ function FocusPane({
       panel={panel}
       held={held}
       mailReady={mailReady}
+      onSent={onSent}
       data={data}
       queue={queue}
       now={now}
@@ -412,6 +448,7 @@ function FocusPane({
 
 type WorkProps = Readonly<{
   panel: PinnedPanel;
+  onSent: () => void;
   held: Pinned | null;
   onOpenTask: (id: string) => void;
   selected: QueueEntry | undefined;
@@ -437,6 +474,7 @@ function WorkPane({
   panel,
   held,
   mailReady,
+  onSent,
   data,
   queue,
   now,
@@ -465,7 +503,7 @@ function WorkPane({
         if (entry && entry.kind !== "other") panel.startCall(entry);
       }}
       onDone={panel.leave}
-      onSent={panel.sent}
+      onSent={onSent}
       onBack={onBack}
       onOpenTask={onOpenTask}
       onOpenItem={onOpenItem}

@@ -337,3 +337,29 @@ it("leaves the next deal's draft open when an earlier mail is known to have left
   expect(await screen.findByText("Sent: Deal a")).not.toBeNull();
   expect(messageText("Body")).toBe("Hello b");
 });
+
+it("stays on the next row when Home lists the answered deal again for another reason", async () => {
+  const first = mailRow("a");
+  const second = dealRow("b", "act_now", { rank: 2 });
+  const home = stubHome([accepted], first, second, {
+    "GET /home/deals": () => {
+      const again = dealRow("a", "review");
+      return jsonResponse(
+        homeDeals([home.keys.length > 0 ? again : first, second]),
+      );
+    },
+  });
+  const { user, pane } = await openDraft();
+  await waitFor(() =>
+    expect(sendButton(pane).hasAttribute("disabled")).toBe(false),
+  );
+  await user.click(sendButton(pane));
+  expect(await screen.findByText("Sent: Deal a")).not.toBeNull();
+  const queue = screen.getByRole("list", { name: en["brief.queue.title"] });
+  await waitFor(() =>
+    expect(
+      within(queue).getByRole("button", { name: /Deal a.*Review/ }),
+    ).not.toBeNull(),
+  );
+  expect(screen.getByRole("heading", { name: "Deal b" })).not.toBeNull();
+});
