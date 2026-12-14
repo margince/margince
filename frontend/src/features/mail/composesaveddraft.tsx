@@ -224,6 +224,9 @@ export function useSavedDraft(input: {
   // so the "Draft saved" toast, if it is still up, has said its piece.
   const savedToast = useOwnToast();
   const sends = useRef(0);
+  // The words a send or a discard used up, so a composer that goes away right
+  // after does not keep them again.
+  const spent = useRef<SavedDraftFields | null>(null);
   const anchorText = (a: SavedDraftAnchor | null) =>
     a ? `${a.type}:${a.id}` : "";
   const standing = useRef({ anchor: anchorText(anchor), open });
@@ -245,6 +248,7 @@ export function useSavedDraft(input: {
   useEffect(() => {
     if (!open) {
       decided.current.clear();
+      spent.current = null;
       setRestoredKey(null);
       setConflict(null);
       return;
@@ -378,7 +382,7 @@ export function useSavedDraft(input: {
     save,
     fields,
     askOf: (quiet) =>
-      anchor
+      anchor && !(spent.current && sameFields(fields, spent.current))
         ? {
             anchor,
             fields,
@@ -467,6 +471,7 @@ export function useSavedDraft(input: {
      *  unless it was never on screen. */
     discard: () => {
       if (save.isPending || remove.isPending) return;
+      spent.current = fields;
       if (anchor && held && !changedElsewhere) {
         remove.mutate(
           {
@@ -492,6 +497,7 @@ export function useSavedDraft(input: {
     // The send discarded it server-side in the same transaction.
     sent: () => {
       sends.current += 1;
+      spent.current = fields;
       if (anchor) queryClient.setQueryData(draftKey(anchor), null);
     },
   };

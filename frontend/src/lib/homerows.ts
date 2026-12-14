@@ -229,6 +229,18 @@ export function homeWithoutLead(home: HomeDeals, id: string): HomeDeals {
 }
 
 /**
+ * Home's read once the seller answered a deal's request. The deal stays listed
+ * and leaves the day's work. With another open request it stays in the work, and
+ * the next read names that one.
+ */
+export function homeWithAnswered(home: HomeDeals, id: string): HomeDeals {
+  const deal = home.deals.find((row) => row.id === id);
+  return !deal || deal.more_requests > 0
+    ? home
+    : homeWithDeal(home, { ...deal, counts_for_today: false });
+}
+
+/**
  * Home's read with one deal row replaced by the row a write answered. The row
  * keeps its place in the order, because the answer carries none. The counts
  * move by what the row stood for before and what it stands for now. A deal the

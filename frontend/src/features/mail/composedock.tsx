@@ -37,6 +37,16 @@ const ComposeWindow = lazy(async () => ({
  */
 export function ComposeModal(props: ComposeProps) {
   const dock = useContext(ComposeDockContext);
+  if (props.pane) {
+    // Its words are kept on the server too, so leaving the page asks nothing.
+    return (
+      <BesidePage>
+        <Suspense fallback={null}>
+          <ComposeWindow {...props} />
+        </Suspense>
+      </BesidePage>
+    );
+  }
   if (!dock) {
     return (
       <Suspense fallback={null}>

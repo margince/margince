@@ -21,6 +21,7 @@ import { useComposeRecords } from "./composefiling";
 import { useInlineReview, useOverrideExplanation } from "./composeinlinereview";
 import { groundingOf } from "./composelinks";
 import { useMeeting } from "./composemeeting";
+import { useSendHolds } from "./composepane";
 import type { ComposeProps } from "./composeprops";
 import { ComposeQuestions, meetingSubjectOf } from "./composequestions";
 import { useRecipientOffer } from "./composerecipientoffer";
@@ -83,6 +84,7 @@ export function ComposeWindow({
   onClose,
   onSent,
   openedFrom,
+  pane,
 }: ComposeProps) {
   const t = useT();
   // A shut composer asks for nothing it does not share with the page behind it.
@@ -242,11 +244,13 @@ export function ComposeWindow({
     savedDraft,
     meeting,
     replaces: edit?.replaces,
+    checksUnknown: pane !== undefined,
     onSent,
     onClose,
   });
   const inlineReview = useInlineReview(send);
-  const sendPending = inlineReview.sending;
+  const sending = useSendHolds(entityId, bodyId, pane, inlineReview);
+  const { sendPending } = sending;
   const voice = useVoiceDraft({
     open,
     fields,
@@ -273,7 +277,7 @@ export function ComposeWindow({
     control: voice.control,
   });
   const busy = sendPending || voice.rejectionInFlight;
-  const locked = [voice.rejectionInFlight, inlineReview.pending].includes(true);
+  const locked = voice.rejectionInFlight || sending.locked;
   const held = locked || savedDraft.saving;
   // Every hold on the Send button, so Cmd/Ctrl+Enter waits for the same ones.
   const sendBlocked = [
@@ -289,12 +293,7 @@ export function ComposeWindow({
     fields,
     offer,
     busy,
-    resetRequests: () => {
-      voice.draft.reset();
-      fields.setDraftKept(false);
-      send.send.reset();
-      send.clearAttempt();
-    },
+    resetRequests: () => forgetRequests(voice, fields, send),
   });
   // A new transport is a new conversation, and the offer is per conversation.
   const changeTransport = (next: string) => {
@@ -303,10 +302,9 @@ export function ComposeWindow({
     offer.rearm();
   };
   const scheduling = !isChannelReply && fields.sendAt !== "";
-  const wording = sendWording(isChannelReply, scheduling);
   const title = windowTitle({
     isChannelReply,
-    wordingTitle: t(wording.title),
+    wordingTitle: t(sendWording(isChannelReply, scheduling).title),
     replying: thread.replying,
     anchor: thread.anchorActivity,
     subject: fields.subject,
@@ -331,6 +329,7 @@ export function ComposeWindow({
           bodyId={bodyId}
           recipientFirst={startsInTo(newMessage, account, fields.to)}
           openedFrom={openedFrom}
+          pane={pane}
         >
           <ChannelDraftNotice
             requested={draftOnOpen}
@@ -382,6 +381,7 @@ export function ComposeWindow({
                 sendBlocked={sendBlocked}
                 voice={voice}
                 locked={locked}
+                keysSend={!pane}
                 marksIn={markRow}
                 attach={
                   <AttachAction
@@ -404,7 +404,7 @@ export function ComposeWindow({
               isChannelReply={isChannelReply}
               refusal={inlineReview.refusal}
               sendUnavailable={fields.sendUnavailable}
-              bodyKey={wording.body}
+              bodyKey={sendWording(isChannelReply, scheduling).body}
               state={inlineReview}
               explanation={reason.text}
               onExplanationChange={reason.setText}
@@ -432,11 +432,24 @@ export function ComposeWindow({
             busy={busy}
             addressRefused={fields.addressRefused}
             marksRef={setMarkRow}
+            pane={sending.foot}
           />
         </ComposeFrame>
       )}
     </>
   );
+}
+
+// The answers on screen belong to the conversation the reader just left.
+function forgetRequests(
+  voice: ReturnType<typeof useVoiceDraft>,
+  fields: ComposeFields,
+  send: ReturnType<typeof useComposeSend>,
+) {
+  voice.draft.reset();
+  fields.setDraftKept(false);
+  send.send.reset();
+  send.clearAttempt();
 }
 
 function MomentDialog({

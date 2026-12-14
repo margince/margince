@@ -67,13 +67,17 @@ export type HostedComposeProps = Readonly<{
   entityType: RelinkKind;
   entityId: string;
   contactId?: string;
+  /** The message this one answers; absent starts a conversation. */
+  activityId?: string;
+  /** Draws the composer in the caller's own panel, with these words on it. */
+  pane?: Readonly<{ title: string; send: string }>;
   /** Further recipients, and the meeting the message follows up. */
   followUp?: Readonly<{ alsoTo: readonly string[]; aboutActivityId?: string }>;
   intent?: string;
   draftOnOpen?: boolean;
   open: boolean;
   onClose: () => void;
-  onSent?: () => void;
+  onSent?: (how: "sent" | "scheduled") => void;
 }>;
 
 export type ChannelReply = (props: ChannelReplyProps) => ReactNode;

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
@@ -100,7 +101,10 @@ const VOICE_PROFILE = {
 
 // Renders the composer over a given route map, always serving the consent
 // purposes the purpose selector needs on top of the story's own routes.
-function composeStory(routes: RouteMap) {
+function composeStory(
+  routes: RouteMap,
+  props: Partial<ComponentProps<typeof ComposeWindow>> = {},
+) {
   return () => {
     installFetchStub({
       // Every story here renders a control that reads the session. Without
@@ -132,6 +136,7 @@ function composeStory(routes: RouteMap) {
           contactId="p-1"
           open
           onClose={() => {}}
+          {...props}
         />
       </StoryProviders>
     );
@@ -195,6 +200,26 @@ type Story = StoryObj;
 // until the four preconditions are met.
 export const Empty: Story = {
   render: composeStory({}),
+};
+
+// Drawn in the panel that opened it, as the Worklist drawer does: no window, the
+// opener's words on it, and a draft from the start.
+export const InAPanel: Story = {
+  render: composeStory(
+    {
+      "GET /voice-profiles": () => jsonResponse(VOICE_PROFILE),
+      "POST /activities/act-1/draft-email": () => jsonResponse(DRAFT),
+    },
+    {
+      pane: { title: "Margince draft", send: "Send reply" },
+      intent: "Answer the question about the numbers",
+      draftOnOpen: true,
+    },
+  ),
+  play: async () => {
+    // state: the model's words arrive once the saved draft was read
+    await screen.findByText(DRAFT.body);
+  },
 };
 
 // "Draft with AI" fills To/Subject/Body from the returned EmailDraft and

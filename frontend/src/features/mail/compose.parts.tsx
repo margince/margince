@@ -31,6 +31,8 @@ import { AiDraftBand } from "./composeaiband";
 import { CarriageNotice } from "./composeattachments";
 import type { ComposeFields } from "./composefields";
 import { FieldNeed, toBox } from "./composehead";
+import { ComposePaneFrame, EditDraft } from "./composepane";
+import type { ComposePane } from "./composeprops";
 import type { Refusal } from "./composerefusal";
 import type { useSavedDraft } from "./composesaveddraft";
 import { SavedDraftFailure } from "./composesaveddraftnotices";
@@ -93,6 +95,7 @@ export function ComposeFrame({
   bodyId,
   recipientFirst,
   openedFrom,
+  pane,
   children,
 }: Readonly<{
   title: string;
@@ -101,6 +104,8 @@ export function ComposeFrame({
   onClose: () => void;
   closeDisabled: boolean;
   openedFrom?: HTMLElement;
+  /** Drawn in the opener's panel, which keeps its own focus and close. */
+  pane?: ComposePane;
   /** The words' field, where focus lands as the window opens. */
   bodyId: string;
   /** To opens empty and no address is coming, so focus lands in To instead. */
@@ -108,7 +113,10 @@ export function ComposeFrame({
   children: ReactNode;
 }>) {
   const [state, setState] = useState<DockState>("open");
-  useToWhenNothingCame(recipientFirst, bodyId);
+  useToWhenNothingCame(recipientFirst && !pane, bodyId);
+  if (pane) {
+    return <ComposePaneFrame title={pane.title}>{children}</ComposePaneFrame>;
+  }
   return (
     <DockedWindow
       title={title}
@@ -160,6 +168,7 @@ export function ComposeFoot({
   busy,
   addressRefused,
   marksRef,
+  pane,
 }: Readonly<{
   /** A moment is chosen, so the press schedules rather than sends. */
   scheduling: boolean;
@@ -180,6 +189,8 @@ export function ComposeFoot({
   addressRefused: boolean;
   /** The place the body's formatting marks draw, beside Send. */
   marksRef: (node: HTMLDivElement | null) => void;
+  /** In the opener's panel: its word on Send, and how the send stands. */
+  pane?: Readonly<{ send: string; bodyId: string; checking: boolean }>;
 }>) {
   const readerZone = useViewerZone();
   const t = useT();
@@ -202,18 +213,18 @@ export function ComposeFoot({
           editing={editing && !isChannelReply}
           send={send}
           held={held}
-          showMenu={!isChannelReply}
+          showMenu={!isChannelReply && !pane}
+          word={pane?.send}
           onPickMoment={onPickMoment}
           holdId={holdId}
           addressRefused={addressRefused}
         />
+        {pane && <EditDraft bodyId={pane.bodyId} disabled={held || busy} />}
         <div className="compose-foot-marks" ref={marksRef} />
         <span className="t-caption compose-foot-status" role="status">
-          {scheduled
-            ? t(editing ? "compose.scheduleGoesOut" : "compose.notScheduled", {
-                when: scheduled,
-              })
-            : savedDraftStatus(savedDraft, t)}
+          {pane?.checking
+            ? t("compose.checkingSent")
+            : footStatus(scheduled, editing, savedDraft, t)}
         </span>
         {savedDraft.enabled && (
           <IconAction
@@ -245,6 +256,7 @@ function SendButtons({
   onPickMoment,
   holdId,
   addressRefused,
+  word,
 }: Readonly<{
   scheduling: boolean;
   editing: boolean;
@@ -254,6 +266,8 @@ function SendButtons({
   onPickMoment: () => void;
   holdId: string;
   addressRefused: boolean;
+  /** The opener's own word for a plain Send. */
+  word?: string;
 }>) {
   const t = useT();
   const { hold } = send;
@@ -299,7 +313,9 @@ function SendButtons({
         reasonId={heldBy}
         aria-describedby={holdLine && !hold.blocks ? holdId : undefined}
       >
-        {t(confirmKey(scheduling, hold.withReason))}
+        {word && !scheduling && !hold.withReason
+          ? word
+          : t(confirmKey(scheduling, hold.withReason))}
       </Button>
       {showMenu && <ScheduleMenu onOpen={onPickMoment} reasonId={heldBy} />}
     </span>
@@ -312,6 +328,19 @@ function confirmKey(scheduling: boolean, withReason: boolean): MessageKey {
     return withReason ? "compose.scheduleWithReason" : "compose.schedule";
   }
   return withReason ? "compose.sendWithReason" : "compose.send";
+}
+
+// When a chosen moment sends the message, else how its draft is kept.
+function footStatus(
+  scheduled: ReturnType<typeof scheduledSendLabel>,
+  editing: boolean,
+  savedDraft: ReturnType<typeof useSavedDraft>,
+  t: ReturnType<typeof useT>,
+): string {
+  if (!scheduled) return savedDraftStatus(savedDraft, t);
+  return t(editing ? "compose.scheduleGoesOut" : "compose.notScheduled", {
+    when: scheduled,
+  });
 }
 
 // What became of the draft as the reader writes: being kept, or kept.
@@ -368,6 +397,7 @@ export function ComposeBody({
   marksIn,
   attach,
   locked = false,
+  keysSend = true,
 }: Readonly<{
   bodyId: string;
   fields: ComposeFields;
@@ -390,6 +420,8 @@ export function ComposeBody({
   attach: ReactNode;
   /** A write about these words is in flight, so they cannot change. */
   locked?: boolean;
+  /** Cmd/Ctrl+Enter sends; false where only the button may. */
+  keysSend?: boolean;
 }>) {
   const t = useT();
   const richTextLabels = useRichTextLabels();
@@ -422,7 +454,7 @@ export function ComposeBody({
         // A held Send still claims the keys, so they type no line break. In
         // an edit the keys press Send now, the footer's primary.
         onSubmit={() => {
-          if (sendBlocked) return;
+          if (sendBlocked || !keysSend) return;
           if (send.editing) send.confirmNow();
           else send.confirm();
         }}

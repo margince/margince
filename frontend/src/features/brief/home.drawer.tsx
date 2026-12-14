@@ -1,8 +1,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { components } from "../../api/schema";
+import { useSettledValue } from "../../design-system/debouncedsearch";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -32,6 +40,8 @@ import {
 import { everySourceAnswered } from "./home.model";
 import { useAnnounceOutcome } from "./home.outcome.announce";
 import { HomeOutcomeLog } from "./home.outcome.receipt";
+import { liveEntry, type Pinned, requestOf } from "./home.pinned";
+import { type PinnedPanel, usePinnedPanel } from "./home.pinnedpanel";
 import {
   buildQueue,
   isDecision,
@@ -185,6 +195,30 @@ function unlistedView(
   return { viewed: data?.deals.find((deal) => `deal:${deal.id}` === viewKey) };
 }
 
+/**
+ * The selected row. A row that leaves the queue hands the selection to the row
+ * that took its place, so the next call is already in front of the seller. While
+ * the panel is held on a row that left, no other row is selected.
+ */
+function useSelection(
+  shown: readonly QueueEntry[],
+  picked: string | null,
+  held: boolean,
+) {
+  const [place, setPlace] = useState(0);
+  const found = shown.findIndex((entry) => entry.key === picked);
+  if (found >= 0 && found !== place) setPlace(found);
+  const gone = found < 0 && held;
+  const at =
+    found >= 0 ? found : Math.min(picked ? place : 0, shown.length - 1);
+  // The row in a held row's place is the next one down, not the one after it.
+  const beside = useCallback(
+    (step: number) => shown[gone && step > 0 ? at : at + step],
+    [shown, at, gone],
+  );
+  return { selected: gone ? undefined : shown[at], beside };
+}
+
 function HomeQueue({
   view,
   onOpenItem,
@@ -206,9 +240,12 @@ function HomeQueue({
     asked !== null ? "detail" : "queue",
   );
   const { viewed, viewedTask } = unlistedView(shown, data, viewKey);
+  const panel = usePinnedPanel(asked);
+  const { pinned, leave } = panel;
   // A deal's task is that task's view: a queue row where it is one, else view mode.
   const showTask = (id: string) => {
     const key = `${TASK_KEY}${id}`;
+    panel.leave();
     if (shown.some((entry) => entry.key === key)) {
       setViewKey(null);
       setPicked(key);
@@ -216,6 +253,7 @@ function HomeQueue({
     setStep("detail");
   };
   useLaterRequest(asked, live, (key) => {
+    panel.leaveDraft();
     if (shown.some((entry) => entry.key === key)) {
       setViewKey(null);
       setPicked(key);
@@ -223,15 +261,11 @@ function HomeQueue({
     setStep("detail");
   });
   const root = useRef<HTMLDivElement>(null);
-  // A row that leaves the queue hands the selection to the row that took its
-  // place. The next call is then already in front of the seller.
-  const [place, setPlace] = useState(0);
-  const found = shown.findIndex((entry) => entry.key === picked);
-  if (found >= 0 && found !== place) setPlace(found);
-  const selected =
-    found >= 0
-      ? shown[found]
-      : shown[Math.min(picked ? place : 0, shown.length - 1)];
+  const viewing = viewed !== undefined || viewedTask !== undefined;
+  const held = viewing ? null : pinned;
+  if (held && picked !== held.key) setPicked(held.key);
+  const { selected, beside } = useSelection(shown, picked, held !== null);
+  if (!held && !viewing && selected) panel.startDraft(selected);
   // The drawer is drawn: the benchmark reads how long that took from the press.
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => markJourney("home:drawer"));
@@ -243,10 +277,10 @@ function HomeQueue({
     const move = (event: KeyboardEvent) => {
       const step = arrowStep(event, root.current);
       if (step === 0) return;
-      const at = shown.findIndex((entry) => entry.key === selected?.key);
-      const next = shown[at + step];
+      const next = beside(step);
       if (!next) return;
       event.preventDefault();
+      leave();
       setViewKey(null);
       setPicked(next.key);
       requestAnimationFrame(() =>
@@ -257,7 +291,7 @@ function HomeQueue({
     };
     document.addEventListener("keydown", move);
     return () => document.removeEventListener("keydown", move);
-  }, [shown, selected]);
+  }, [beside, leave]);
   useAnnounceOutcome(shown, selected, root);
   // On a phone the queue is hidden while the item shows, and a hidden list
   // forgets its place. Back puts the place and the selected row's focus back.
@@ -265,11 +299,13 @@ function HomeQueue({
   const queueEl = () => root.current?.querySelector<HTMLElement>(".home-queue");
   const open = (entry: QueueEntry) => {
     queueTop.current = queueEl()?.scrollTop ?? 0;
+    if (entry.key !== held?.key) leave();
     setViewKey(null);
     setPicked(entry.key);
     setStep("detail");
   };
   const back = () => {
+    leave();
     setStep("queue");
     requestAnimationFrame(() => {
       const list = queueEl();
@@ -283,11 +319,11 @@ function HomeQueue({
     <div
       ref={root}
       className="home-drawer"
-      data-step={selected || viewed || viewedTask ? step : "detail"}
+      data-step={selected || held || viewing ? step : "detail"}
     >
       <HomeQueueList
         entries={shown}
-        selectedKey={viewed || viewedTask ? undefined : selected?.key}
+        selectedKey={viewing ? undefined : (held?.key ?? selected?.key)}
         onPick={open}
         now={now}
       />
@@ -296,6 +332,8 @@ function HomeQueue({
           viewed={viewed}
           viewedTask={viewedTask}
           selected={selected}
+          panel={panel}
+          held={held}
           data={data}
           queue={queue}
           now={now}
@@ -327,6 +365,8 @@ function FocusPane({
   viewed,
   viewedTask,
   selected,
+  panel,
+  held,
   data,
   queue,
   now,
@@ -334,6 +374,8 @@ function FocusPane({
   onOpenTask,
   onOpenItem,
 }: Readonly<{
+  panel: PinnedPanel;
+  held: Pinned | null;
   viewed: HomeDealRow | undefined;
   viewedTask: string | undefined;
   onOpenTask: (id: string) => void;
@@ -344,11 +386,65 @@ function FocusPane({
   onBack: () => void;
   onOpenItem: (item: WorklistItem) => void;
 }>) {
+  // Rows passed with the arrow keys ask the model for nothing.
+  const mailReady = useSettledValue(held?.key) === held?.key;
   if (viewedTask) {
     return <HomeTaskViewFocus activityId={viewedTask} onBack={onBack} />;
   }
   if (viewed) return <HomeViewFocus row={viewed} onBack={onBack} />;
-  if (!selected) {
+  return (
+    <WorkPane
+      selected={selected}
+      panel={panel}
+      held={held}
+      mailReady={mailReady}
+      data={data}
+      queue={queue}
+      now={now}
+      onBack={onBack}
+      onOpenTask={onOpenTask}
+      onOpenItem={onOpenItem}
+    />
+  );
+}
+
+type WorkProps = Readonly<{
+  panel: PinnedPanel;
+  held: Pinned | null;
+  onOpenTask: (id: string) => void;
+  selected: QueueEntry | undefined;
+  data: HomeDeals | undefined;
+  queue: readonly QueueEntry[];
+  now: number;
+  onBack: () => void;
+  onOpenItem: (item: WorklistItem) => void;
+}>;
+
+/** What a held panel has to say about its row: nothing while the request still stands. */
+function settledOf(data: HomeDeals | undefined, held: Pinned | null) {
+  if (!held || !data) return undefined;
+  const live = liveEntry(data, held.key);
+  return live && requestOf(live) === held.request
+    ? undefined
+    : { pinned: held, live };
+}
+
+/** The row to work on: the one the panel is held on, else the selected one. */
+function WorkPane({
+  selected,
+  panel,
+  held,
+  mailReady,
+  data,
+  queue,
+  now,
+  onBack,
+  onOpenTask,
+  onOpenItem,
+}: WorkProps & Readonly<{ mailReady: boolean }>) {
+  const live = held ? liveEntry(data, held.key) : undefined;
+  const entry = held ? live : selected;
+  if (!entry && !held) {
     return (
       <HomeNothingDue
         next={nextCommitment(data, queue, now)}
@@ -358,7 +454,16 @@ function FocusPane({
   }
   return (
     <HomeFocus
-      entry={selected}
+      entry={entry}
+      settled={settledOf(data, held)}
+      target={held && !panel.mail ? held.target : undefined}
+      mail={held && mailReady ? panel.mail : undefined}
+      answered={entry !== undefined && panel.isAnswered(entry)}
+      onDial={() => {
+        if (entry && entry.kind !== "other") panel.startCall(entry);
+      }}
+      onDone={panel.leave}
+      onSent={panel.sent}
       onBack={onBack}
       onOpenTask={onOpenTask}
       onOpenItem={onOpenItem}

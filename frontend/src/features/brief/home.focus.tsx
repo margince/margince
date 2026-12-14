@@ -30,13 +30,21 @@ import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { Quiet } from "./brief.deferred";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
 import { HomeDealDetail } from "./home.detail";
+import { HomeDial } from "./home.dial";
+import { HomeDraft } from "./home.draft";
 import { kindWord } from "./home.kind";
 import { NotRight } from "./home.notright";
 import { HomeNumber } from "./home.number";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import { HomeOutcome } from "./home.outcome";
-import { dealTarget, leadTarget } from "./home.outcome.write";
+import {
+  dealTarget,
+  leadTarget,
+  type OutcomeTarget,
+} from "./home.outcome.write";
+import type { LiveEntry, Pinned } from "./home.pinned";
+import { HomePinnedFocus } from "./home.pinnedfocus";
 import type { Commitment, QueueEntry } from "./home.queue";
 import { DealClocks } from "./homedealclocks";
 import { LeadAction } from "./homeleadaction";
@@ -52,15 +60,44 @@ import { LeadScoreMark } from "./leadscoremark";
 type WorklistItem = components["schemas"]["WorklistItem"];
 
 type Props = Readonly<{
-  entry: QueueEntry;
+  /** The row as Home holds it now; absent when the one held has left Home. */
+  entry: QueueEntry | undefined;
+  /** The call or draft the panel is on, once its row was settled elsewhere. */
+  settled?: Readonly<{ pinned: Pinned; live: LiveEntry }>;
+  /** Whom the outcome is recorded on, kept from the press on the number. */
+  target?: OutcomeTarget;
+  /** The deal whose mail is written here, as it was when the draft began. */
+  mail?: HomeDealRow;
+  /** This row's mail has left, and Home has not answered with its next state. */
+  answered: boolean;
+  onDial: () => void;
+  onDone: () => void;
+  onSent: () => void;
   onBack: () => void;
   onOpenTask: (id: string) => void;
   onOpenItem: (item: WorklistItem) => void;
 }>;
 
-/** The selected item: who and what, the sentence Margince wrote, its source, the main action. */
-export function HomeFocus({ entry, onBack, onOpenTask, onOpenItem }: Props) {
+/**
+ * The selected item: who and what, the sentence Margince wrote, its source, the
+ * main action. The draft and the outcome panel keep their place under it, so a
+ * row settled elsewhere changes the text above them and not what was typed.
+ */
+export function HomeFocus({
+  entry,
+  settled,
+  target,
+  mail,
+  answered,
+  onDial,
+  onDone,
+  onSent,
+  onBack,
+  onOpenTask,
+  onOpenItem,
+}: Props) {
   const t = useT();
+  const outcome = target ?? (entry && outcomeTarget(entry, t));
   return (
     <div className="home-focus-body">
       <button
@@ -71,12 +108,32 @@ export function HomeFocus({ entry, onBack, onOpenTask, onOpenItem }: Props) {
         <ChevronLeft aria-hidden="true" />
         {t("home.drawer.queue")}
       </button>
-      {entry.kind === "deal" && (
-        <DealFocus entry={entry} onOpenTask={onOpenTask} />
+      {settled && (
+        <HomePinnedFocus pinned={settled.pinned} live={settled.live} />
       )}
-      {entry.kind === "lead" && <LeadFocus entry={entry} />}
-      {entry.kind === "other" && (
+      {!settled && entry?.kind === "deal" && (
+        <DealFocus
+          entry={entry}
+          mailed={mail !== undefined || answered}
+          onDial={onDial}
+          onOpenTask={onOpenTask}
+        />
+      )}
+      {!settled && entry?.kind === "lead" && (
+        <LeadFocus entry={entry} onDial={onDial} />
+      )}
+      {!settled && entry?.kind === "other" && (
         <OtherFocus entry={entry} onOpenItem={onOpenItem} />
+      )}
+      {mail && (
+        <HomeDraft key={`mail:${mail.id}`} deal={mail} onSent={onSent} />
+      )}
+      {outcome && (
+        <HomeOutcome
+          key={`${outcome.item.kind}:${outcome.item.id}`}
+          target={outcome}
+          onRecorded={onDone}
+        />
       )}
     </div>
   );
@@ -191,9 +248,14 @@ export function HomeViewFocus({
 
 function DealFocus({
   entry,
+  mailed,
+  onDial,
   onOpenTask,
 }: Readonly<{
   entry: Extract<QueueEntry, { kind: "deal" }>;
+  /** The mail is written under this, or has just left, so no button asks for it. */
+  mailed: boolean;
+  onDial: () => void;
   onOpenTask: (id: string) => void;
 }>) {
   const t = useT();
@@ -208,6 +270,10 @@ function DealFocus({
     ? subjectHref({ subject: deal.source.ref })
     : undefined;
   const held = heldText(deal, words);
+  const dialled =
+    deal.action?.kind === "call" && deal.contact?.call.permitted
+      ? deal.contact
+      : undefined;
   const due = dueText(deal, words);
   const updated = useAdviceChange(deal);
   const updatedLine = updated
@@ -259,23 +325,29 @@ function DealFocus({
       <SoftSignalLine row={deal} />
       <div className="home-focus-go">
         <div className="home-focus-call">
-          <DealAction
-            row={deal}
-            className="home-main"
-            onOpen={() => undefined}
-            onOpenTask={onOpenTask}
-          />
-          {deal.action?.kind === "call" && deal.contact?.call.permitted && (
-            <HomeNumber phone={deal.contact.phone} />
+          {!mailed && (
+            <HomeDial
+              phone={dialled?.phone}
+              label={actionText(deal, t)}
+              record={
+                dialled && { entityType: "contact", entityId: dialled.id }
+              }
+              onDial={onDial}
+              otherwise={
+                <DealAction
+                  row={deal}
+                  className="home-main"
+                  onOpen={() => undefined}
+                  onOpenTask={onOpenTask}
+                />
+              }
+            />
           )}
         </div>
         <DealClocks row={deal} />
         {held && <p className="home-row-held">{held}</p>}
         <NotRight row={deal} />
       </div>
-      {canRecordOutcome(deal, t) && (
-        <HomeOutcome key={deal.id} target={dealTarget(deal)} />
-      )}
     </>
   );
 }
@@ -296,13 +368,18 @@ function SoftSignalLine({ row }: Readonly<{ row: HomeDealRow }>) {
 
 function LeadFocus({
   entry,
-}: Readonly<{ entry: Extract<QueueEntry, { kind: "lead" }> }>) {
+  onDial,
+}: Readonly<{
+  entry: Extract<QueueEntry, { kind: "lead" }>;
+  onDial: () => void;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
   const { lead } = entry;
   const due = leadDueText(lead, { t, locale, zone, now });
+  const calls = lead.action.kind === "call";
   return (
     <>
       <div className="home-focus-meta">
@@ -332,14 +409,20 @@ function LeadFocus({
         <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
       </p>
       <div className="home-focus-go">
-        <LeadAction row={lead} className="home-main" />
-        {lead.action.kind === "call" && (
-          <HomeNumber phone={lead.channels.phone} />
-        )}
+        {/* An unassigned lead is taken first, which LeadAction does. */}
+        <HomeDial
+          phone={calls && !lead.unassigned ? lead.channels.phone : undefined}
+          label={t("home.action.call", { name: lead.name })}
+          record={{ entityType: "lead", entityId: lead.id }}
+          onDial={onDial}
+          otherwise={
+            <>
+              <LeadAction row={lead} className="home-main" />
+              {calls && <HomeNumber phone={lead.channels.phone} />}
+            </>
+          }
+        />
       </div>
-      {lead.action.kind === "call" && !lead.unassigned && (
-        <HomeOutcome key={lead.id} target={leadTarget(lead)} />
-      )}
     </>
   );
 }
@@ -348,9 +431,29 @@ function LeadFocus({
  * The outcome panel is for a call the reader may make. The call action is
  * drawn, and the deal is the reader's or its task is.
  */
-function canRecordOutcome(deal: HomeDealRow, t: Translator): boolean {
+function outcomeTarget(
+  entry: QueueEntry,
+  t: Translator,
+): OutcomeTarget | undefined {
+  if (entry.kind === "lead") {
+    const { lead } = entry;
+    return lead.action.kind === "call" && !lead.unassigned
+      ? leadTarget(lead)
+      : undefined;
+  }
+  return entry.kind === "deal" && mayAct(entry.deal, "call", t)
+    ? dealTarget(entry.deal)
+    : undefined;
+}
+
+/** Whether the row asks this reader for the action, and it is drawn. */
+export function mayAct(
+  deal: HomeDealRow,
+  kind: "call" | "email",
+  t: Translator,
+): boolean {
   return (
-    deal.action?.kind === "call" &&
+    deal.action?.kind === kind &&
     deal.reader_role !== "viewer" &&
     actionText(deal, t) !== undefined
   );

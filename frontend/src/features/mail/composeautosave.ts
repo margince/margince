@@ -56,6 +56,15 @@ function useAutosave(
     globalThis.addEventListener("pagehide", flush);
     return () => globalThis.removeEventListener("pagehide", flush);
   }, [leave, save]);
+  // A composer in a panel goes with its panel, inside the pause of the last words.
+  const onUnmount = useRef<() => void>(() => {});
+  useEffect(() => {
+    onUnmount.current = () => {
+      const ask = leave ? latest.current() : null;
+      if (ask) save(ask);
+    };
+  });
+  useEffect(() => () => onUnmount.current(), []);
 }
 
 function useOnReconnect(active: boolean, onReconnect: () => void) {

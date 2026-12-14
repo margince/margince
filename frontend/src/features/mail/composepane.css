@@ -1,0 +1,24 @@
+/* The composer in its opener's panel. It grows with its words, and the panel
+   scrolls, so nothing in it has a height of its own. */
+.compose-pane {
+  display: flex;
+  flex-direction: column;
+  margin-block-end: var(--space-6);
+  border: 1px solid var(--borderSubtle);
+  border-radius: var(--r-md);
+}
+
+.compose-pane-title {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.compose-pane .compose-sheet {
+  flex: none;
+  min-block-size: 0;
+  overflow: visible;
+}
+
+.compose-pane .compose-window {
+  flex: none;
+}
