@@ -26813,23 +26813,69 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.unlock.whatsapp": "Mit Meta verbinden",
   "oauthApp.drawer.meta.title": "Meta-App einrichten",
   "oauthApp.drawer.meta.intro":
-    "Registriere die App bei Meta und speichere hier App-ID, App-Secret und die ID der Embedded-Signup-Konfiguration.",
+    "Registriere die App bei Meta und speichere hier App-ID, App-Secret und Konfigurations-ID.",
   "oauthApp.drawer.meta.value":
     "Unternehmen verbinden ihre eigenen WhatsApp-Nummern mit {company}, indem sie sich über diese App bei Meta anmelden. Eine von Hand eingetragene Nummer braucht sie nicht.",
   "oauthApp.drawer.meta.redirects":
-    "Füge unter Facebook Login for Business jede Callback-Adresse unten zu „Valid OAuth Redirect URIs“ hinzu.",
-  "oauthApp.drawer.meta.step1Title": "Meta-Business-App erstellen",
+    "Schalte unter „Facebook Login for Business“ → „Settings“ die Optionen „Client OAuth login“, „Web OAuth login“ und „Use Strict Mode for redirect URIs“ ein. Füge dann die Adresse unten zu „Valid OAuth Redirect URIs“ hinzu.",
+  "oauthApp.drawer.meta.step1Title": "App erstellen",
   "oauthApp.drawer.meta.step1Body":
-    "Füge die Produkte WhatsApp und Facebook Login for Business hinzu. Notiere App-ID und App-Secret unter App-Einstellungen → Allgemeines.",
+    "Wähle den App-Typ „Business“ und den Anwendungsfall „Connect with customers through WhatsApp“. Notiere App-ID und App-Secret unter „App settings“ → „Basic“.",
   "oauthApp.drawer.meta.step1Link": "Meta App Dashboard öffnen",
-  "oauthApp.drawer.meta.signupTitle": "Embedded-Signup-Konfiguration erstellen",
+  "oauthApp.drawer.meta.signupTitle":
+    "Konfiguration aus einer Vorlage erstellen",
   "oauthApp.drawer.meta.signupBody":
-    "Erstelle unter Facebook Login for Business → Konfigurationen eine WhatsApp-Embedded-Signup-Konfiguration mit whatsapp_business_management und whatsapp_business_messaging. Notiere ihre Konfigurations-ID. Bevor sich andere Unternehmen anmelden können, muss die App-Prüfung von Meta beide Berechtigungen freigeben.",
+    "Wähle unter „Facebook Login for Business“ → „Configurations“ die Option „Create from template“ und nimm „WhatsApp Embedded Signup Configuration With 60 Expiration Token“. Eine Konfiguration vom Typ „General“ funktioniert nicht, und ihr Typ lässt sich später nicht ändern. Das Token, das sie ausstellt, gilt 60 Tage.",
   "oauthApp.drawer.meta.pasteBody":
-    "Füge App-ID, App-Secret und Konfigurations-ID ein. Das Secret wird nach dem Speichern versiegelt.",
+    "App-ID und App-Secret stehen unter „App settings“ → „Basic“, die Konfigurations-ID unter „Configurations“. Das App-Secret wird nach dem Speichern versiegelt.",
   "oauthApp.configId": "Konfigurations-ID",
   "oauthApp.configIdHint":
     "Die ID der Embedded-Signup-Konfiguration in Facebook Login for Business.",
+  "oauthApp.drawer.meta.beforeTitle": "Bevor du anfängst",
+  "oauthApp.drawer.meta.beforeBody":
+    "Das Unternehmen, dem die App gehört, muss verifiziert, als Tech Provider aufgenommen und in der App-Prüfung für whatsapp_business_management und whatsapp_business_messaging freigegeben sein. Die Aufnahme als Tech Provider lässt sich nicht rückgängig machen. Bis Meta zustimmt, können nur Konten mit einer Rolle in der App „Mit Meta verbinden“ testen.",
+  "oauthApp.drawer.meta.beforeLink": "Tech-Provider-Anleitung von Meta öffnen",
+  "oauthApp.drawer.meta.loginTitle": "Login-Einstellungen einschalten",
+  "oauthApp.drawer.meta.webhookTitle": "Webhook-Felder abonnieren",
+  "oauthApp.drawer.meta.webhookBody":
+    "Abonniere unter „Use cases“ → „Customize“ → „Configuration“ die Felder messages und smb_message_echoes. Jede Anmeldung schickt die Ereignisse eines Unternehmens an diese Installation, doch Meta schickt nur die Felder, die die App abonniert. Nummern in der WhatsApp-Business-App brauchen smb_message_echoes für Antworten, die in der App getippt werden.",
+  "oauthApp.drawer.meta.pasteTitle":
+    "App-ID, App-Secret und Konfigurations-ID einfügen",
+  "oauthApp.drawer.meta.checkTitle": "App bei Meta prüfen",
+  "oauthApp.drawer.meta.checkBody":
+    "Läuft, sobald die App gespeichert ist: Meta bestätigt App-ID, App-Secret und Webhook-Felder.",
+  "oauthApp.appId": "App-ID",
+  "oauthApp.appSecret": "App-Secret",
+  "oauthApp.appIdLine": "App-ID {clientId}",
+  "oauthApp.meta.replace": "App-ID und App-Secret ersetzen",
+  "oauthApp.redirect.signup_return": "Rückkehr von „Mit Meta verbinden“",
+  "oauthApp.metaCheck.run": "Meta-App prüfen",
+  "oauthApp.metaCheck.checking": "Meta wird gefragt…",
+  "oauthApp.metaCheck.label": "Was Meta bestätigt hat",
+  "oauthApp.metaCheck.pairPassed": "App-ID und App-Secret gehören zusammen",
+  "oauthApp.metaCheck.pairFailed":
+    "Das App-Secret gehört nicht zu dieser App-ID",
+  "oauthApp.metaCheck.pairFailedHelp":
+    "Kopiere beide unter „App settings“ → „Basic“ derselben App und speichere erneut.",
+  "oauthApp.metaCheck.pairUnchecked": "App-ID und App-Secret",
+  "oauthApp.metaCheck.appName": "App-Name: „{name}“",
+  "oauthApp.metaCheck.messages": "Webhook-Feld: messages",
+  "oauthApp.metaCheck.messagesFailed": "Webhook-Feld fehlt: messages",
+  "oauthApp.metaCheck.messagesFailedHelp":
+    "Ohne dieses Feld erreicht keine Kundennachricht Margince. Abonniere es in der Webhook-Konfiguration der App.",
+  "oauthApp.metaCheck.echoes": "Webhook-Feld: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarning": "Webhook-Feld fehlt: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarningHelp":
+    "Nummern in der WhatsApp-Business-App brauchen es, sonst fehlen Antworten aus der App.",
+  "oauthApp.metaCheck.signup": "Konfigurations-ID und Rückkehradresse",
+  "oauthApp.metaCheck.signupHelp":
+    "Meta lässt diese Werte nicht abfragen. Sie werden bei der ersten Anmeldung geprüft.",
+  "oauthApp.metaCheck.notRunHelp":
+    "Meta hat nicht geantwortet. Die App ist gespeichert; prüfe in einer Minute erneut.",
+  "oauthApp.metaCheck.failed": "Fehlgeschlagen",
+  "oauthApp.metaCheck.warning": "Warnung",
+  "oauthApp.metaCheck.notRun": "Nicht gelaufen",
+  "oauthApp.metaCheck.atSignup": "Bei erster Anmeldung",
   "oauthApp.redirect.messenger_connect": "Messenger-Konto",
   "messenger.disconnect": "Mein Konto trennen",
   "messenger.disconnectTitle": "Dieses Nachrichtenkonto trennen?",

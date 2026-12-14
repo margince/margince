@@ -18237,6 +18237,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/installation/oauth-apps/meta/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the stored Meta app with Meta before the first signup (admin/ops).
+         * @description Reads the stored Meta app back from Meta, one line per check. `app_secret`: Meta grants
+         *     an app token for the app id and app secret (`GET /oauth/access_token` with
+         *     `grant_type=client_credentials`), so the two belong to one app; the token then reads the
+         *     app's `name` (`GET /{app-id}`). `webhook_messages` and `webhook_smb_message_echoes`: the
+         *     app's own subscription for WhatsApp Business Accounts (`GET /{app-id}/subscriptions`)
+         *     holds the field. A missing `messages` fails; a missing `smb_message_echoes` is a warning,
+         *     because only a Coexistence number needs it. `signup_configuration`: no Graph read returns
+         *     an Embedded Signup configuration or the return address, so Meta's login dialog judges
+         *     them at the first signup, and the line always answers `at_first_signup`.
+         *
+         *     A line Meta did not answer for is `not_run`, as are the lines a failed `app_secret`
+         *     leaves without a token: the check still answers `200`, so a save followed by a check
+         *     reads as saved. Nothing is written; the secret is never part of the answer.
+         *
+         *     Gated on `capture_settings` update, like the write. Human session only.
+         */
+        post: operations["checkMetaApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/installation/jurisdiction": {
         parameters: {
             query?: never;
@@ -32126,6 +32160,24 @@ export interface components {
              * @description The absolute URL to register, exactly as it must be pasted.
              */
             url: string;
+        };
+        /** @description What Meta said about the stored Meta app, one line per check in the order an admin reads them. Each check reads Meta again; nothing is remembered between checks. */
+        MetaAppCheckResult: {
+            /** @description The app's name as Meta returns it. Absent when the `app_secret` line did not pass or Meta did not answer the read. */
+            appName?: string | null;
+            lines: components["schemas"]["MetaAppCheckLine"][];
+        };
+        MetaAppCheckLine: {
+            /**
+             * @description Which check the line is about.
+             * @enum {string}
+             */
+            check: "app_secret" | "webhook_messages" | "webhook_smb_message_echoes" | "signup_configuration";
+            /**
+             * @description `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed. `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an earlier line failed. `at_first_signup`: no Graph read returns the value.
+             * @enum {string}
+             */
+            result: "passed" | "failed" | "warning" | "not_run" | "at_first_signup";
         };
         ConnectorAppInput: {
             /** @description Slack only. The app signing secret used to verify channel notifications. Stored sealed with the client secret. */
@@ -100477,6 +100529,46 @@ export interface operations {
             };
             409: components["responses"]["SettingLocked"];
             /** @description This installation has no key vault, so there is no sealed secret to remove. The remedy is the operator's (the vault root key), not anything the caller sent. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkMetaApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Meta said about the stored app. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaAppCheckResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description No Meta app is stored; set one up first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This installation has no key vault to open the secret from, or this process has no Graph client. The remedy is the operator's, not anything the caller sent. */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -67,6 +67,10 @@ type Graph struct {
 	AppCallbacks map[string]string
 	// AppFields holds the webhook fields each app takes for account events.
 	AppFields map[string][]string
+	// AppNames holds each app's name as the App Dashboard shows it.
+	AppNames map[string]string
+	// Unavailable answers every call with a 503, as when Meta is down.
+	Unavailable bool
 	// Codes maps a login dialog's code to the token it is traded for. A code
 	// works once.
 	Codes map[string]string
@@ -85,7 +89,8 @@ func New(t *testing.T) (*Graph, *whatsapp.Client) {
 	g := &Graph{
 		Numbers: map[string][]whatsapp.PhoneNumber{}, Subscribed: map[string][]string{},
 		Tokens: map[string]Token{}, PageSize: 2, SubscribeCalls: map[string]int{},
-		Overrides: map[string]whatsapp.Webhook{}, Apps: map[string]string{}, AppCallbacks: map[string]string{}, AppFields: map[string][]string{}, Codes: map[string]string{}, Registered: map[string]string{},
+		Overrides: map[string]whatsapp.Webhook{}, Apps: map[string]string{}, AppCallbacks: map[string]string{},
+		AppFields: map[string][]string{}, AppNames: map[string]string{}, Codes: map[string]string{}, Registered: map[string]string{},
 	}
 	srv := httptest.NewServer(http.HandlerFunc(g.serve))
 	t.Cleanup(srv.Close)
@@ -113,6 +118,10 @@ func (g *Graph) serve(w http.ResponseWriter, r *http.Request) {
 	if g.BeforeCall != nil {
 		g.BeforeCall()
 	}
+	if g.Unavailable {
+		graphError(w, http.StatusServiceUnavailable, 2, "Service temporarily unavailable")
+		return
+	}
 	switch strings.TrimPrefix(r.URL.Path, "/"+Version) {
 	case "/oauth/access_token":
 		g.exchange(w, r)
@@ -121,8 +130,13 @@ func (g *Graph) serve(w http.ResponseWriter, r *http.Request) {
 		g.debugToken(w, r)
 		return
 	}
-	if app, isApp := strings.CutSuffix(strings.TrimPrefix(r.URL.Path, "/"+Version+"/"), "/subscriptions"); isApp {
+	path := strings.TrimPrefix(r.URL.Path, "/"+Version+"/")
+	if app, isApp := strings.CutSuffix(path, "/subscriptions"); isApp {
 		g.appSubscriptions(w, r, app)
+		return
+	}
+	if !strings.Contains(path, "/") && g.appToken(r, path) {
+		writeJSON(w, map[string]string{"id": path, "name": g.AppNames[path]})
 		return
 	}
 	token, ok := g.Tokens[strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")]
@@ -217,6 +231,10 @@ func (g *Graph) subscribe(w http.ResponseWriter, r *http.Request, token Token, a
 // and the redirect address are sent.
 func (g *Graph) exchange(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	if q.Get("grant_type") == "client_credentials" {
+		g.appAccessToken(w, q.Get("client_id"), q.Get("client_secret"))
+		return
+	}
 	token, known := g.Codes[q.Get("code")]
 	secret, app := g.Apps[q.Get("client_id")]
 	if !known || !app || secret != q.Get("client_secret") || q.Get("redirect_uri") == "" {
@@ -225,6 +243,20 @@ func (g *Graph) exchange(w http.ResponseWriter, r *http.Request) {
 	}
 	delete(g.Codes, q.Get("code"))
 	writeJSON(w, map[string]string{"access_token": token, "token_type": "bearer"})
+}
+
+// appAccessToken answers an app token of the form id|secret for an app's own
+// pair. It gives Meta's refusals for an unknown app or a wrong secret.
+func (g *Graph) appAccessToken(w http.ResponseWriter, appID, secret string) {
+	known, ok := g.Apps[appID]
+	switch {
+	case !ok:
+		graphError(w, http.StatusBadRequest, 101, "Error validating application. Invalid application ID.")
+	case known != secret:
+		graphError(w, http.StatusBadRequest, 1, "Error validating client secret.")
+	default:
+		writeJSON(w, map[string]string{"access_token": appID + "|" + secret, "token_type": "bearer"})
+	}
 }
 
 // appSubscriptions answers an app's own webhook subscriptions, to that app's

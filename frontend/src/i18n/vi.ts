@@ -26113,23 +26113,70 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.unlock.whatsapp": "Kết nối với Meta",
   "oauthApp.drawer.meta.title": "Thiết lập ứng dụng Meta",
   "oauthApp.drawer.meta.intro":
-    "Đăng ký ứng dụng trong Meta, rồi lưu ID ứng dụng, mã bí mật ứng dụng và ID cấu hình Embedded Signup tại đây.",
+    "Đăng ký ứng dụng trong Meta, rồi lưu ID ứng dụng, mã bí mật ứng dụng và ID cấu hình tại đây.",
   "oauthApp.drawer.meta.value":
     "Các doanh nghiệp kết nối số WhatsApp của họ với {company} bằng cách đăng nhập Meta qua ứng dụng này. Số nhập thủ công không cần ứng dụng này.",
   "oauthApp.drawer.meta.redirects":
-    "Trong phần đăng nhập doanh nghiệp của ứng dụng Meta, thêm mọi địa chỉ callback bên dưới vào Valid OAuth Redirect URIs.",
-  "oauthApp.drawer.meta.step1Title": "Tạo ứng dụng doanh nghiệp Meta",
+    "Trong “Facebook Login for Business” → “Settings”, bật “Client OAuth login”, “Web OAuth login” và “Use Strict Mode for redirect URIs”. Sau đó thêm địa chỉ bên dưới vào “Valid OAuth Redirect URIs”.",
+  "oauthApp.drawer.meta.step1Title": "Tạo ứng dụng",
   "oauthApp.drawer.meta.step1Body":
-    "Thêm sản phẩm WhatsApp và sản phẩm đăng nhập doanh nghiệp của Facebook. Ghi lại ID ứng dụng và mã bí mật ứng dụng ở Cài đặt ứng dụng → Cơ bản.",
+    "Chọn loại ứng dụng “Business” và trường hợp sử dụng “Connect with customers through WhatsApp”. Ghi lại ID ứng dụng và mã bí mật ứng dụng ở “App settings” → “Basic”.",
   "oauthApp.drawer.meta.step1Link": "Mở Meta App Dashboard",
-  "oauthApp.drawer.meta.signupTitle": "Tạo cấu hình Embedded Signup",
+  "oauthApp.drawer.meta.signupTitle": "Tạo cấu hình từ mẫu",
   "oauthApp.drawer.meta.signupBody":
-    "Trong phần đăng nhập doanh nghiệp → Cấu hình, tạo cấu hình WhatsApp Embedded Signup với whatsapp_business_management và whatsapp_business_messaging. Ghi lại ID cấu hình. Trước khi doanh nghiệp khác có thể đăng nhập, bước xét duyệt ứng dụng của Meta phải phê duyệt cả hai quyền.",
+    "Trong “Facebook Login for Business” → “Configurations”, chọn “Create from template” rồi chọn “WhatsApp Embedded Signup Configuration With 60 Expiration Token”. Cấu hình “General” không dùng được và về sau không đổi loại được. Token do cấu hình này cấp có hiệu lực 60 ngày.",
   "oauthApp.drawer.meta.pasteBody":
-    "Dán ID ứng dụng, mã bí mật ứng dụng và ID cấu hình. Mã bí mật được niêm phong sau khi lưu.",
+    "ID ứng dụng và mã bí mật ứng dụng nằm ở “App settings” → “Basic”, ID cấu hình nằm ở “Configurations”. Mã bí mật ứng dụng được niêm phong sau khi lưu.",
   "oauthApp.configId": "ID cấu hình",
   "oauthApp.configIdHint":
     "ID của cấu hình Embedded Signup trong phần đăng nhập doanh nghiệp của ứng dụng Meta.",
+  "oauthApp.drawer.meta.beforeTitle": "Trước khi bắt đầu",
+  "oauthApp.drawer.meta.beforeBody":
+    "Doanh nghiệp sở hữu ứng dụng phải xác minh doanh nghiệp, trở thành Tech Provider và qua bước xét duyệt ứng dụng cho whatsapp_business_management và whatsapp_business_messaging. Không thể hoàn tác việc trở thành Tech Provider. Cho đến khi Meta phê duyệt, chỉ tài khoản có vai trò trong ứng dụng mới thử được Kết nối với Meta.",
+  "oauthApp.drawer.meta.beforeLink": "Mở hướng dẫn Tech Provider của Meta",
+  "oauthApp.drawer.meta.loginTitle": "Bật cài đặt đăng nhập",
+  "oauthApp.drawer.meta.webhookTitle": "Đăng ký các trường webhook",
+  "oauthApp.drawer.meta.webhookBody":
+    "Trong “Use cases” → “Customize” → “Configuration”, đăng ký trường messages và smb_message_echoes. Mỗi lần đăng ký gửi sự kiện của doanh nghiệp đến bản cài đặt này, nhưng Meta chỉ gửi các trường mà ứng dụng đã đăng ký. Số trong ứng dụng WhatsApp Business cần smb_message_echoes để nhận câu trả lời gõ trong ứng dụng.",
+  "oauthApp.drawer.meta.pasteTitle":
+    "Dán ID ứng dụng, mã bí mật và ID cấu hình",
+  "oauthApp.drawer.meta.checkTitle": "Kiểm tra ứng dụng với Meta",
+  "oauthApp.drawer.meta.checkBody":
+    "Chạy ngay khi lưu ứng dụng: Meta xác nhận ID ứng dụng, mã bí mật ứng dụng và các trường webhook.",
+  "oauthApp.appId": "ID ứng dụng",
+  "oauthApp.appSecret": "Mã bí mật ứng dụng",
+  "oauthApp.appIdLine": "ID ứng dụng {clientId}",
+  "oauthApp.meta.replace": "Thay ID ứng dụng và mã bí mật",
+  "oauthApp.redirect.signup_return": "Trở về từ Kết nối với Meta",
+  "oauthApp.metaCheck.run": "Kiểm tra ứng dụng Meta",
+  "oauthApp.metaCheck.checking": "Đang hỏi Meta…",
+  "oauthApp.metaCheck.label": "Những gì Meta xác nhận",
+  "oauthApp.metaCheck.pairPassed":
+    "ID ứng dụng và mã bí mật ứng dụng khớp nhau",
+  "oauthApp.metaCheck.pairFailed":
+    "Mã bí mật ứng dụng không thuộc ID ứng dụng này",
+  "oauthApp.metaCheck.pairFailedHelp":
+    "Sao chép cả hai từ “App settings” → “Basic” của cùng một ứng dụng, rồi lưu lại.",
+  "oauthApp.metaCheck.pairUnchecked": "ID ứng dụng và mã bí mật ứng dụng",
+  "oauthApp.metaCheck.appName": "Tên ứng dụng: “{name}”",
+  "oauthApp.metaCheck.messages": "Trường webhook: messages",
+  "oauthApp.metaCheck.messagesFailed": "Thiếu trường webhook: messages",
+  "oauthApp.metaCheck.messagesFailedHelp":
+    "Thiếu trường này thì không tin nhắn nào của khách hàng đến được Margince. Đăng ký trường này trong cấu hình webhook của ứng dụng.",
+  "oauthApp.metaCheck.echoes": "Trường webhook: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarning":
+    "Thiếu trường webhook: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarningHelp":
+    "Số trong ứng dụng WhatsApp Business cần trường này, nếu không câu trả lời gõ trong ứng dụng sẽ bị bỏ sót.",
+  "oauthApp.metaCheck.signup": "ID cấu hình và địa chỉ trở về",
+  "oauthApp.metaCheck.signupHelp":
+    "Meta không cho đọc các giá trị này. Chúng được kiểm tra ở lần đăng ký đầu tiên.",
+  "oauthApp.metaCheck.notRunHelp":
+    "Meta không trả lời. Ứng dụng đã được lưu; kiểm tra lại sau một phút.",
+  "oauthApp.metaCheck.failed": "Không đạt",
+  "oauthApp.metaCheck.warning": "Cảnh báo",
+  "oauthApp.metaCheck.notRun": "Chưa chạy",
+  "oauthApp.metaCheck.atSignup": "Ở lần đăng ký đầu",
   "oauthApp.redirect.messenger_connect": "Tài khoản nhắn tin",
   "messenger.disconnect": "Ngắt kết nối tài khoản của tôi",
   "messenger.disconnectTitle": "Ngắt kết nối tài khoản nhắn tin này?",

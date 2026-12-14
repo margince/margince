@@ -15,7 +15,13 @@ import "./oauth-redirects.css";
 
 // A switch, not a computed key: the catalog is a closed union of keys. An
 // unknown purpose shows its raw enum, so every contract purpose needs an arm.
-function purposeLabel(purpose: string, t: ReturnType<typeof useT>): string {
+// Slack's channel install and Meta's signup share `channel_connect`, so the
+// vendor names it.
+function purposeLabel(
+  purpose: string,
+  t: ReturnType<typeof useT>,
+  provider: string | undefined,
+): string {
   switch (purpose) {
     case "sign_in":
       return t("oauthApp.redirect.sign_in");
@@ -30,7 +36,9 @@ function purposeLabel(purpose: string, t: ReturnType<typeof useT>): string {
     case "extension_connect":
       return t("oauthApp.redirect.extension_connect");
     case "channel_connect":
-      return t("oauthApp.redirect.channel_connect");
+      return provider === "meta"
+        ? t("oauthApp.redirect.signup_return")
+        : t("oauthApp.redirect.channel_connect");
     default:
       return purpose;
   }
@@ -94,9 +102,12 @@ function RedirectCopy({
 export function RedirectUriTable({
   uris,
   noticeSlot,
+  provider,
 }: Readonly<{
   uris: readonly RedirectUri[];
   noticeSlot: HTMLElement | null;
+  /** The vendor whose app the addresses are for. */
+  provider?: string;
 }>) {
   const t = useT();
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
@@ -105,7 +116,7 @@ export function RedirectUriTable({
     {
       key: "purpose",
       header: t("oauthApp.redirectPurpose"),
-      render: (uri) => purposeLabel(uri.purpose, t),
+      render: (uri) => purposeLabel(uri.purpose, t, provider),
     },
     {
       key: "uri",
@@ -126,7 +137,7 @@ export function RedirectUriTable({
       render: (uri) => (
         <RedirectCopy
           uri={uri}
-          purpose={purposeLabel(uri.purpose, t)}
+          purpose={purposeLabel(uri.purpose, t, provider)}
           copied={copiedUrl === uri.url}
           current={pressedUrl === uri.url}
           onPress={() => setPressedUrl(uri.url)}
@@ -152,9 +163,12 @@ export function RedirectUriTable({
 export function RedirectUris({
   uris,
   sub,
+  provider,
 }: Readonly<{
   uris: readonly RedirectUri[] | undefined;
   sub?: string;
+  /** The vendor whose app the addresses are for. */
+  provider?: string;
 }>) {
   const t = useT();
   const [noticeSlot, setNoticeSlot] = useState<HTMLElement | null>(null);
@@ -172,7 +186,11 @@ export function RedirectUris({
         </>
       )}
       <div className="oauthredirect-notice" ref={setNoticeSlot} />
-      <RedirectUriTable uris={uris} noticeSlot={noticeSlot} />
+      <RedirectUriTable
+        uris={uris}
+        noticeSlot={noticeSlot}
+        provider={provider}
+      />
     </div>
   );
 }

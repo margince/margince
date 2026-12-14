@@ -27654,6 +27654,50 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+  /installation/oauth-apps/meta/check:
+    post:
+      tags: [Identity]
+      operationId: checkMetaApp
+      security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Check the stored Meta app with Meta before the first signup (admin/ops).
+      description: |
+        Reads the stored Meta app back from Meta, one line per check. `app_secret`: Meta grants
+        an app token for the app id and app secret (`GET /oauth/access_token` with
+        `grant_type=client_credentials`), so the two belong to one app; the token then reads the
+        app's `name` (`GET /{app-id}`). `webhook_messages` and `webhook_smb_message_echoes`: the
+        app's own subscription for WhatsApp Business Accounts (`GET /{app-id}/subscriptions`)
+        holds the field. A missing `messages` fails; a missing `smb_message_echoes` is a warning,
+        because only a Coexistence number needs it. `signup_configuration`: no Graph read returns
+        an Embedded Signup configuration or the return address, so Meta's login dialog judges
+        them at the first signup, and the line always answers `at_first_signup`.
+
+        A line Meta did not answer for is `not_run`, as are the lines a failed `app_secret`
+        leaves without a token: the check still answers `200`, so a save followed by a check
+        reads as saved. Nothing is written; the secret is never part of the answer.
+
+        Gated on `capture_settings` update, like the write. Human session only.
+      responses:
+        '200':
+          description: What Meta said about the stored app.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetaAppCheckResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409':
+          description: No Meta app is stored; set one up first.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: >-
+            This installation has no key vault to open the secret from, or this process has no
+            Graph client. The remedy is the operator's, not anything the caller sent.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /installation/jurisdiction:
     get:
       tags: [Identity]
@@ -47967,6 +48011,34 @@ components:
           format: uri
           description: The absolute URL to register, exactly as it must be pasted.
 
+    MetaAppCheckResult:
+      type: object
+      required: [lines]
+      description: 'What Meta said about the stored Meta app, one line per check in the order an admin reads them. Each check reads Meta again; nothing is remembered between checks.'
+      properties:
+        appName:
+          type: [string, 'null']
+          description: The app's name as Meta returns it. Absent when the `app_secret` line did not pass or Meta did not answer the read.
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/MetaAppCheckLine' }
+    MetaAppCheckLine:
+      type: object
+      required: [check, result]
+      properties:
+        check:
+          type: string
+          enum: [app_secret, webhook_messages, webhook_smb_message_echoes, signup_configuration]
+          x-extensible-enum: true
+          description: Which check the line is about.
+        result:
+          type: string
+          enum: [passed, failed, warning, not_run, at_first_signup]
+          x-extensible-enum: true
+          description: >-
+            `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed.
+            `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an
+            earlier line failed. `at_first_signup`: no Graph read returns the value.
     ConnectorAppInput:
       type: object
       additionalProperties: false

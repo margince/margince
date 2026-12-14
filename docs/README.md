@@ -127,6 +127,7 @@ ready before we need it, because the first date comes 24 hours after we learn of
 - [set-up-business-messaging.md](how-to/set-up-business-messaging.md): setup, [test steps](how-to/qualify-business-messaging.md), [fixes](how-to/recover-business-messaging.md) and [Telegram](how-to/connect-telegram.md).
 - [connect-dispact.md](how-to/connect-dispact.md): connect the Dispact bot, and read what each error means.
 - [connect-whatsapp.md](how-to/connect-whatsapp.md): connect a WhatsApp Business number, and set up its webhook. Zalo is [connect-zalo-oa.md](how-to/connect-zalo-oa.md).
+- [set-up-the-meta-app-for-whatsapp.md](how-to/set-up-the-meta-app-for-whatsapp.md): set up and check the shared Meta app behind **Connect with Meta**.
 - [import-a-company-spreadsheet.md](how-to/import-a-company-spreadsheet.md): import a CSV file of
   companies over MCP or REST.
 - [run-import-jobs.md](how-to/run-import-jobs.md): run the import worker, and read an import that
