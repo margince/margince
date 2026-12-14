@@ -6,6 +6,7 @@
 package integration_test
 
 import (
+	"context"
 	"slices"
 	"testing"
 	"time"
@@ -102,6 +103,53 @@ func TestAContactRowNamesOnlyTheNextTaskItsReaderMayOpen(t *testing.T) {
 				t.Errorf("sorted by next_task_due_at: %v, want %v", order, tc.wantOrder)
 			}
 		})
+	}
+}
+
+// The order holds across pages, the unsorted list prints the same cards, and a
+// system reader, whose contact scope is no clause at all, can sort too.
+func TestTheNextTaskSortPagesAndServesAnUnboundedReader(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	later, sooner, idle := e.SeedContact(t, "Later", nil), e.SeedContact(t, "Sooner", nil), e.SeedContact(t, "Idle", nil)
+	logContactTask(t, e, later, "Send the offer", new(clocktest.Now(t).AddDate(0, 0, 2)))
+	logContactTask(t, e, sooner, "Call back", new(clocktest.Now(t).AddDate(0, 0, 1)))
+	want := []ids.UUID{sooner, later, idle}
+
+	for name, ctx := range map[string]context.Context{
+		"admin": e.Admin(), "system": principal.SystemActing(e.Admin(), "system:contact-sort-test"),
+	} {
+		var order []ids.UUID
+		sorted := map[ids.UUID]contactTaskCard{}
+		in := contacts.ListContactsInput{Sort: new("next_task_due_at"), Limit: new(1)}
+		for range 20 {
+			rows, page, err := e.Contacts.ListContacts(ctx, in)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			for _, row := range rows {
+				if id := ids.UUID(row.Id); slices.Contains(want, id) {
+					order = append(order, id)
+					sorted[id] = cardOf(row)
+				}
+			}
+			if !page.HasMore {
+				break
+			}
+			in.Cursor = new(page.NextCursor)
+		}
+		if !slices.Equal(order, want) {
+			t.Errorf("%s: one row a page gives %v, want %v", name, order, want)
+		}
+		rows, _, err := e.Contacts.ListContacts(ctx, contacts.ListContactsInput{})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		for _, row := range rows {
+			if id := ids.UUID(row.Id); slices.Contains(want, id) && cardOf(row) != sorted[id] {
+				t.Errorf("%s: %s unsorted %+v, sorted %+v", name, row.FullName, cardOf(row), sorted[id])
+			}
+		}
 	}
 }
 

@@ -24,9 +24,8 @@ const activityEntity = "activity"
 
 // contactTaskCTEs renders the open current tasks linked to contacts and the
 // subset of them the caller may open, each computed once for the statement.
-// A sorted page reads the tasks in its select, its ORDER BY and its cursor term.
-// Each read would otherwise carry its own copy of both clauses.
-func contactTaskCTEs(ctx context.Context, arg func(any) int) (string, error) {
+// linked bounds the contacts whose tasks are read, over activity_link l.
+func contactTaskCTEs(ctx context.Context, linked string, arg func(any) int) (string, error) {
 	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
 		return "", err
 	}
@@ -34,11 +33,7 @@ func contactTaskCTEs(ctx context.Context, arg func(any) int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	scope, err := auth.ScopeClauseFor(ctx, contactEntity, "contact", arg)
-	if err != nil {
-		return "", err
-	}
-	open := leadOpenTasksSQL("l.contact_id IN (SELECT contact.id FROM contact WHERE "+scope+")", "l.contact_id, ", work, "true")
+	open := leadOpenTasksSQL(linked, "l.contact_id, ", work, "true")
 	readable, err := auth.ContentReadableActivitiesSQL(ctx, "SELECT id FROM "+contactTaskTable, arg)
 	if err != nil {
 		return "", err
@@ -79,7 +74,16 @@ func withReadableTasks(ctx context.Context, arg func(any) int) (string, error) {
 	if !auth.ReadGranted(ctx, activityEntity) {
 		return "", nil
 	}
-	return contactTaskCTEs(ctx, arg)
+	linked := "l.contact_id IS NOT NULL"
+	scope, err := auth.ScopeClauseFor(ctx, contactEntity, "contact", arg)
+	if err != nil {
+		return "", err
+	}
+	// An unbounded reader has no clause.
+	if scope != "" {
+		linked = "l.contact_id IN (SELECT contact.id FROM contact WHERE " + scope + ")"
+	}
+	return contactTaskCTEs(ctx, linked, arg)
 }
 
 // attachContactNextTasks fills the lead rows' next-task fields on a page of
@@ -94,16 +98,17 @@ func attachContactNextTasks(ctx context.Context, tx pgx.Tx, contacts []crmcontra
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	ctes, err := contactTaskCTEs(ctx, arg)
-	if err != nil {
-		return err
-	}
 	contactIDs := make([]ids.UUID, len(contacts))
 	for i, c := range contacts {
 		contactIDs[i] = ids.UUID(c.Id)
 	}
+	page := fmt.Sprintf("$%d::uuid[]", arg(contactIDs))
+	ctes, err := contactTaskCTEs(ctx, "l.contact_id = ANY("+page+")", arg)
+	if err != nil {
+		return err
+	}
 	query := `WITH ` + ctes + ` SELECT contact.id, ` + taskSummarySQL(contactOpenTasksSQL(), "count(*) FILTER (WHERE task.readable)") + `
-		FROM contact WHERE contact.id = ANY($` + fmt.Sprint(arg(contactIDs)) + `::uuid[])`
+		FROM contact WHERE contact.id = ANY(` + page + `)`
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("read the contacts' next tasks: %w", err)
