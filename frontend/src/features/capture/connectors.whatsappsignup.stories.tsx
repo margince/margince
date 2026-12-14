@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   jsonResponse,
@@ -13,6 +15,7 @@ import {
   SIGNUP_DIAL,
   type SignupOutcome,
 } from "./connectors.addchannel.address";
+import { WhatsAppSignupStart } from "./connectors.whatsappsignup";
 
 const meta: Meta<typeof AddChannelDialog> = {
   title: "Settings/Data/Integrations/Meta signup",
@@ -82,7 +85,40 @@ export const PickNumberDark: Story = {
   globals: { theme: "dark" },
 };
 
-/** A cancelled login says so on the connect step, which offers both ways again. */
+/** The choice before Meta's login, with what a Cloud API number costs the
+ *  phone it is on, and the handbook's answer on which number is safe. */
+export const ChooseCloudApiNumber: Story = {
+  render: () => (
+    <StoryProviders>
+      <WhatsAppSignupStart onClose={() => undefined} />
+    </StoryProviders>
+  ),
+};
+export const ChooseCloudApiNumberDark: Story = {
+  ...ChooseCloudApiNumber,
+  globals: { theme: "dark" },
+};
+
+/** The WhatsApp Business app number: it keeps working in the app, and its
+ *  new chats, private ones too, are filed while it is connected. */
+export const ChooseBusinessAppNumber: Story = {
+  ...ChooseCloudApiNumber,
+  play: async () => {
+    // state: the dialog opens on the Cloud API number until the other is pressed
+    await userEvent.click(
+      await within(document.body).findByRole("radio", {
+        name: new RegExp(en["connectors.whatsapp.signupCoexistence"]),
+      }),
+    );
+  },
+};
+export const ChooseBusinessAppNumberDark: Story = {
+  ...ChooseBusinessAppNumber,
+  globals: { theme: "dark" },
+};
+
+/** A login canceled, or stopped by Meta, says so on the connect step, with
+ *  the Tech Provider step for an app that may not onboard customers yet. */
 export const LoginCancelled: Story = { render: () => landing("denied") };
 export const LoginCancelledDark: Story = {
   ...LoginCancelled,
@@ -95,7 +131,7 @@ export const PickNumberExpired: Story = {
 };
 
 /** A signup whose grant reaches no WhatsApp Business account names that, and
- *  what to choose in Meta's window the next time. */
+ *  Edit Settings on Meta's "previously linked" screen for the next time. */
 export const SignupNoAccount: Story = { render: () => landing("no_account") };
 
 /** A signup that could not reach Meta says to try again shortly. */

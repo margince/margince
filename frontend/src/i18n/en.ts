@@ -14044,11 +14044,18 @@ export const en = {
   "connectors.whatsapp.signupKind": "The number",
   "connectors.whatsapp.signupStandard": "A number for the Cloud API",
   "connectors.whatsapp.signupStandardHelp":
-    "A new number, or one not in use in a WhatsApp app. Margince registers it with Meta.",
+    "A new number, or one not in use in any WhatsApp app. Margince registers it with Meta.",
   "connectors.whatsapp.signupCoexistence":
     "A number in the WhatsApp Business app",
   "connectors.whatsapp.signupCoexistenceHelp":
-    "The number stays in use in the app on the phone. Margince does not register it again.",
+    "Recommended for a company number. It keeps working in the app, and you scan a QR code there.",
+  "connectors.whatsapp.signupStandardWarning":
+    "If this number is in WhatsApp on a phone, WhatsApp stops working there.",
+  "connectors.whatsapp.signupCoexistenceWarning":
+    "Regular WhatsApp cannot do this. Move the number to WhatsApp Business first.",
+  "connectors.whatsapp.signupCoexistenceFiled":
+    "While it is connected, new messages on this number are filed in Margince, also in existing private chats. Older messages are not imported.",
+  "connectors.whatsapp.signupSafeNumber": "Which number is safe to connect",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
@@ -14056,14 +14063,25 @@ export const en = {
     "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
+  "connectors.whatsapp.signupConnectedNumber": "Connected",
+  "connectors.whatsapp.signupRenews":
+    "This number is connected already, so this renews its Meta access. Its readers and messages stay.",
+  "connectors.whatsapp.reconnect": "Connect with Meta again",
+  "connectors.whatsapp.accessEnding": "Meta access ends soon",
+  "connectors.whatsapp.accessEnded": "Meta access ended",
+  "connectors.whatsapp.accessEndingReason":
+    "Meta ends this number’s access on {date}. Connect with Meta again before then and pick this number, so it keeps working.",
+  "connectors.whatsapp.accessEndedReason":
+    "Meta ended this number’s access on {date}. Replies and setup checks fail until you connect with Meta again and pick this number.",
+  "connectors.whatsapp.accessUntil": "Meta access until {date}",
   "connectors.whatsapp.signupStateExpired":
-    "The signup ran out after ten minutes, or Margince could not verify Meta’s return. Nothing was connected. Start Connect with Meta again. If Meta asks you to create a business account or verify a number, have that ready first.",
+    "The signup ran out after ten minutes, or Meta’s return could not be verified, so nothing was connected. Start Connect with Meta again.",
   "connectors.whatsapp.signupOtherBrowser":
-    "Margince could not match Meta’s return to a signup this browser started: Meta came back to another browser, a second signup started here since, or the browser blocks cookies. Nothing was connected. Allow cookies for Margince, start Connect with Meta once, and finish it in the same browser.",
+    "Meta’s return matched no signup this browser started, so nothing was connected. Allow cookies for Margince, then start and finish Connect with Meta once in this browser.",
   "connectors.whatsapp.signupAppRefused":
-    "Meta refused the signup for a reason other than an expired code. Nothing was connected, and a new attempt most likely fails the same way. Common causes are a wrong app secret in Meta app for WhatsApp, a callback address missing from the app’s Valid OAuth Redirect URIs, or a token another Meta app issued. Whoever runs Margince finds Meta’s reason in the server log.",
+    "Meta refused the signup, so nothing was connected and a retry likely fails too. Check the secret and redirect address of Meta app for WhatsApp, and Meta’s reason in the server log.",
   "connectors.whatsapp.signupDenied":
-    "The Meta login was canceled. Nothing was connected.",
+    "The Meta login was canceled or stopped, and nothing was connected. If Meta said the app cannot onboard customers, the app’s business must first onboard as a Tech Provider.",
   "connectors.whatsapp.signupFailed":
     "Margince could not finish the signup. Nothing was connected. Start Connect with Meta again. If it fails again, ask your system operator to find the cause in the server log.",
   "connectors.whatsapp.signupNoCode":
@@ -14079,7 +14097,7 @@ export const en = {
   "connectors.whatsapp.signupMetaUnreachable":
     "Meta could not be reached. Nothing was connected. Start Connect with Meta again in a minute.",
   "connectors.whatsapp.signupNoAccount":
-    "The Meta login gave Margince no WhatsApp Business Account. Nothing was connected. Start Connect with Meta again, and in Meta’s window pick the business account and allow access to it.",
+    "Meta’s login gave Margince no WhatsApp Business Account, so nothing was connected. Try again, and on Meta’s “previously linked” screen choose Edit Settings to pick it.",
   "connectors.whatsapp.platformCloudApi":
     "Platform: Cloud API. Meta lists this number for the Cloud API.",
   "connectors.whatsapp.platformCoexistence":
@@ -14147,6 +14165,12 @@ export const en = {
     "Meta refused the request. Check the account ID and the token’s permissions, then try again.",
   "connectors.business.refused.twoStepPinSet":
     "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
+  "connectors.business.refused.echoesOff":
+    "The Meta app’s webhook does not subscribe to smb_message_echoes, so replies typed in the WhatsApp Business app are missed. Subscribe it in the App Dashboard, then check again.",
+  "connectors.business.refused.numberOnOwnApp":
+    "This number’s app secret is not the Meta app’s, so Connect with Meta cannot renew it. Use Replace credentials on its row.",
+  "connectors.business.refused.selectionChanged":
+    "Another admin changed this number after the list loaded. Pick it again from the refreshed list.",
   "connectors.business.refused.zaloOAMismatch":
     "This token pair is not for this Official Account, and nothing was saved. Zalo may have used up its refresh token: create a new pair in the Zalo developer console.",
   "connectors.business.refused.zaloGrantRefused":
@@ -14309,9 +14333,13 @@ export const en = {
     "Messaging accounts waiting for an admin’s approval",
   "health.code.messaging_polling_stopped":
     "Telegram bots that stopped checking for messages",
+  "health.code.messaging_token_expiring":
+    "WhatsApp numbers whose Meta access ends soon",
   "health.recovery.messaging":
     "Open Messaging accounts under Settings → Integrations. The account’s row names the cause and its fix.",
   "health.openMessagingAccounts": "Open Messaging accounts",
+  "health.effect.messagingExpiring":
+    "These numbers still work. Once Meta ends their access, replies fail until an admin connects with Meta again.",
   "health.effect.messaging":
     "Customer messages on these accounts may be missing from the CRM until an admin fixes the account.",
   "health.messagingNext":
@@ -26344,24 +26372,70 @@ export const en = {
   "oauthApp.unlock.whatsapp": "Connect with Meta",
   "oauthApp.drawer.meta.title": "Set up the Meta app",
   "oauthApp.drawer.meta.intro":
-    "Register the app in Meta, then store its app ID, app secret and Embedded Signup configuration ID here.",
+    "Register the app in Meta, then store its App ID, App secret and Configuration ID here.",
   "oauthApp.drawer.meta.value":
     "Businesses connect their own WhatsApp numbers to {company} by logging in to Meta through this app. A number entered by hand does not need it.",
   "oauthApp.drawer.meta.redirects":
-    "In Facebook Login for Business, add every callback address below to Valid OAuth Redirect URIs.",
-  "oauthApp.drawer.meta.step1Title": "Create a Meta business app",
+    "In “Facebook Login for Business” → “Settings”, turn on “Client OAuth login”, “Web OAuth login” and “Use Strict Mode for redirect URIs”. Then add the address below to “Valid OAuth Redirect URIs”.",
+  "oauthApp.drawer.meta.step1Title": "Create the app",
   "oauthApp.drawer.meta.step1Body":
-    "Add the WhatsApp and Facebook Login for Business products. Keep the app ID and app secret from App settings → Basic.",
+    "Choose the app type “Business” and the use case “Connect with customers through WhatsApp”. Keep the App ID and App secret from “App settings” → “Basic”.",
   "oauthApp.drawer.meta.step1Link": "Open the Meta App Dashboard",
   "oauthApp.drawer.meta.signupTitle":
-    "Create the Embedded Signup configuration",
+    "Create the configuration from a template",
   "oauthApp.drawer.meta.signupBody":
-    "In Facebook Login for Business → Configurations, create a WhatsApp Embedded Signup configuration with whatsapp_business_management and whatsapp_business_messaging. Keep its configuration ID. Before other businesses can log in, Meta’s app review must approve both permissions.",
+    "In “Facebook Login for Business” → “Configurations”, choose “Create from template” and pick “WhatsApp Embedded Signup Configuration With 60 Expiration Token”. A “General” configuration does not work, and its type cannot be changed later. The token it issues lasts 60 days.",
   "oauthApp.drawer.meta.pasteBody":
-    "Paste the app ID, the app secret and the configuration ID. The secret is sealed after saving.",
+    "The App ID and App secret are in “App settings” → “Basic”, the Configuration ID in “Configurations”. The App secret is sealed after saving.",
   "oauthApp.configId": "Configuration ID",
   "oauthApp.configIdHint":
     "The ID of the Embedded Signup configuration in Facebook Login for Business.",
+  "oauthApp.drawer.meta.beforeTitle": "Before you start",
+  "oauthApp.drawer.meta.beforeBody":
+    "The business that owns the app must be verified, onboarded as a Tech Provider, and approved in App Review for whatsapp_business_management and whatsapp_business_messaging. Onboarding as a Tech Provider cannot be undone. Until Meta approves, only users with a role on the app can test Connect with Meta.",
+  "oauthApp.drawer.meta.beforeLink": "Open Meta’s Tech Provider guide",
+  "oauthApp.drawer.meta.loginTitle": "Turn on the login settings",
+  "oauthApp.drawer.meta.webhookTitle": "Subscribe the webhook fields",
+  "oauthApp.drawer.meta.webhookBody":
+    "In “Use cases” → “Customize” → “Configuration”, subscribe the fields messages and smb_message_echoes. Each signup sends a business’s events to this installation, but Meta sends only the fields the app subscribes. Numbers in the WhatsApp Business app need smb_message_echoes for replies typed in the app.",
+  "oauthApp.drawer.meta.pasteTitle": "Paste the app’s IDs and secret",
+  "oauthApp.drawer.meta.checkTitle": "Check the app with Meta",
+  "oauthApp.drawer.meta.checkBody":
+    "Runs as soon as the app is saved: Meta confirms the App ID, the App secret and the webhook fields.",
+  "oauthApp.appId": "App ID",
+  "oauthApp.appSecret": "App secret",
+  "oauthApp.appIdLine": "App ID {clientId}",
+  "oauthApp.meta.replace": "Replace App ID and secret",
+  "oauthApp.redirect.signup_return": "Connect with Meta return",
+  "oauthApp.metaCheck.run": "Check Meta app",
+  "oauthApp.metaCheck.checking": "Asking Meta…",
+  "oauthApp.metaCheck.notAsked": "Margince could not ask Meta",
+  "oauthApp.metaCheck.label": "What Meta confirmed",
+  "oauthApp.metaCheck.pairPassed": "App ID and App secret belong together",
+  "oauthApp.metaCheck.pairFailed":
+    "The App secret does not belong to this App ID",
+  "oauthApp.metaCheck.pairFailedHelp":
+    "Copy both from “App settings” → “Basic” of one app, then save again.",
+  "oauthApp.metaCheck.pairUnchecked": "App ID and App secret",
+  "oauthApp.metaCheck.appName": "App name: “{name}”",
+  "oauthApp.metaCheck.messages": "Webhook field: messages",
+  "oauthApp.metaCheck.messagesFailed": "Webhook field missing: messages",
+  "oauthApp.metaCheck.messagesFailedHelp":
+    "No customer message reaches Margince without it. Subscribe it in the app’s webhook configuration.",
+  "oauthApp.metaCheck.echoes": "Webhook field: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarning":
+    "Webhook field missing: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarningHelp":
+    "Numbers in the WhatsApp Business app need it, or replies typed in the app are missed.",
+  "oauthApp.metaCheck.signup": "Configuration ID and return address",
+  "oauthApp.metaCheck.signupHelp":
+    "Meta does not let these be read. They are checked at the first signup.",
+  "oauthApp.metaCheck.notRunHelp":
+    "Meta did not answer. The app is saved; check again in a minute.",
+  "oauthApp.metaCheck.failed": "Failed",
+  "oauthApp.metaCheck.warning": "Warning",
+  "oauthApp.metaCheck.notRun": "Not run",
+  "oauthApp.metaCheck.atSignup": "At first signup",
   "oauthApp.redirect.messenger_connect": "Messenger account",
   "messenger.disconnect": "Disconnect my account",
   "messenger.disconnectTitle": "Disconnect this messaging account?",
@@ -26695,6 +26769,8 @@ export const en = {
   "home.system.provider.telegram_business": "Telegram Business",
   "home.system.messaging.token_refused":
     "The provider refused the saved credentials. Replace them on the account’s row.",
+  "home.system.messaging.token_expiring":
+    "Meta ends this number’s access within two weeks. Choose Connect with Meta again on its row.",
   "home.system.messaging.stopped":
     "It stopped receiving messages. Check its setup on the account’s row.",
   "home.system.messaging.permission_missing":

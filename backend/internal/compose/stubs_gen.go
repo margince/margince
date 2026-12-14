@@ -2895,6 +2895,10 @@ func (stubs) ListOauthApps(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "ListOauthApps")
 }
 
+func (stubs) CheckMetaApp(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "CheckMetaApp")
+}
+
 func (stubs) DeleteOauthApp(w nethttp.ResponseWriter, r *nethttp.Request, provider string) {
 	httperr.NotImplemented(w, r, "DeleteOauthApp")
 }

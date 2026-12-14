@@ -80,7 +80,8 @@ const (
 	// Raised by 1 for the Home sentence catch-up schedule.
 	// Raised by 1 for the hourly fold of the Home counter rows.
 	// Raised by 1 for the colleagues a Home row names, split from the row builder.
-	composeRootProductionFiles = 1_430
+	// Raised by 1 for the Check Meta app seam, which binds the stored app's sealed secret to the Graph check.
+	composeRootProductionFiles = 1_431
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -330,7 +331,8 @@ const (
 	// Raised by 3 for the buyer's main number on the Home deal row.
 	// Raised by 50 for whose deal a Home row is and the newest exchange its waiting sentence reads.
 	// Raised by 21 for the day-version and zone reads of the Home deal rows (homedealsseam.go).
-	composeRootProductionLines = 237_958
+	// Raised by 45 for the Check Meta app seam and its wiring.
+	composeRootProductionLines = 238_003
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -450,7 +452,9 @@ const (
 	// Raised by 5 for the Home messaging issue that names its channel and opens the account row.
 	// Raised by 66 for the first-write case of a readiness message already filed on two open deals.
 	// Raised by 45 for the withheld deal owner and the waiting sentence's newest exchange.
-	composeRootTestLines = 373_604
+	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
+	// Raised by 5 for the warm Home read before an expiring grant starts its clock.
+	composeRootTestLines = 373_611
 )
 
 // A read under these floors stopped early or read the wrong place, and would

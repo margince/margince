@@ -7,6 +7,7 @@ import type { MessageKey } from "../../i18n/en";
 import { errorClassKey } from "../../lib/connector-status";
 import { valueFor } from "../../lib/labelfor";
 import type { ZaloHealth } from "./connectors.businessapi";
+import type { MetaAccess } from "./connectors.metaaccess";
 
 type BusinessHealth = Readonly<{
   status: string;
@@ -46,6 +47,8 @@ export type BusinessHealthContext = Readonly<{
   after?: readonly string[];
   /** Times after the receipt times, such as a Zalo OA's token renewal. */
   times?: readonly string[];
+  /** Where a WhatsApp number's Meta access stands (`metaAccess`). */
+  metaAccess?: MetaAccess;
 }>;
 
 // The worker files a message within seconds. Two minutes leaves room for a
@@ -212,6 +215,8 @@ export function businessAccountState(
     return { tone: "warning", label: "connectors.tgbiz.statusPending" };
   if (account.status === "disconnected")
     return { tone: "default", label: "connectors.business.disconnected" };
+  if (context.metaAccess === "ended")
+    return { tone: "warning", label: "connectors.whatsapp.accessEnded" };
   if (
     account.status !== "connected" ||
     (account.lastErrorClass && !stillRetrying(account)) ||
@@ -220,6 +225,8 @@ export function businessAccountState(
     return { tone: "warning", label: "connectors.business.attention" };
   if (deliveriesRefused(account))
     return { tone: "warning", label: "connectors.business.refused" };
+  if (context.metaAccess === "ending")
+    return { tone: "warning", label: "connectors.whatsapp.accessEnding" };
   if (account.captureEnabled === false)
     return { tone: "default", label: "connectors.business.captureOff" };
   if (context.botStopped)

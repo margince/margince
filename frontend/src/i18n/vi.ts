@@ -13793,7 +13793,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistence":
     "Một số trong ứng dụng WhatsApp Business",
   "connectors.whatsapp.signupCoexistenceHelp":
-    "Số vẫn được dùng trong ứng dụng trên điện thoại. Margince không đăng ký lại số.",
+    "Nên dùng cho số của công ty. Số vẫn hoạt động trong ứng dụng, và bạn quét mã QR trong đó.",
+  "connectors.whatsapp.signupStandardWarning":
+    "Nếu số này đang dùng WhatsApp trên điện thoại, WhatsApp sẽ ngừng hoạt động ở đó.",
+  "connectors.whatsapp.signupCoexistenceWarning":
+    "WhatsApp thường không làm được việc này. Hãy chuyển số sang WhatsApp Business trước.",
+  "connectors.whatsapp.signupCoexistenceFiled":
+    "Khi số còn kết nối, tin nhắn mới trên số được ghi nhận vào Margince, kể cả trong các cuộc trò chuyện riêng đã có. Tin nhắn cũ không được nhập.",
+  "connectors.whatsapp.signupSafeNumber": "Số nào an toàn để kết nối",
   "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
   "connectors.whatsapp.signupPickHelp":
     "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
@@ -13801,14 +13808,25 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Phiên đăng nhập Meta cho các số này đã hết hạn. Hãy kết nối lại với Meta để chọn một số.",
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
+  "connectors.whatsapp.signupConnectedNumber": "Đã kết nối",
+  "connectors.whatsapp.signupRenews":
+    "Số này đã được kết nối, nên thao tác này gia hạn quyền truy cập Meta của số. Nhóm đọc và tin nhắn vẫn giữ nguyên.",
+  "connectors.whatsapp.reconnect": "Kết nối lại với Meta",
+  "connectors.whatsapp.accessEnding": "Quyền truy cập Meta sắp hết",
+  "connectors.whatsapp.accessEnded": "Quyền truy cập Meta đã hết",
+  "connectors.whatsapp.accessEndingReason":
+    "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy kết nối lại với Meta trước ngày đó và chọn số này để số tiếp tục hoạt động.",
+  "connectors.whatsapp.accessEndedReason":
+    "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi bạn kết nối lại với Meta và chọn số này.",
+  "connectors.whatsapp.accessUntil": "Quyền truy cập Meta đến {date}",
   "connectors.whatsapp.signupStateExpired":
-    "Quá trình đăng ký đã hết hạn sau mười phút, hoặc Margince không thể xác minh lần quay lại từ Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu Meta yêu cầu tạo tài khoản doanh nghiệp hoặc xác minh số, hãy chuẩn bị sẵn trước.",
+    "Đăng ký đã hết hạn sau mười phút, hoặc không xác minh được lần quay lại từ Meta, nên không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
   "connectors.whatsapp.signupOtherBrowser":
-    "Margince không thể khớp lần quay lại từ Meta với một lần đăng ký mà trình duyệt này đã bắt đầu: Meta quay lại một trình duyệt khác, một lần đăng ký thứ hai đã bắt đầu tại đây, hoặc trình duyệt chặn cookie. Không có gì được kết nối. Hãy cho phép cookie cho Margince, chỉ bắt đầu Kết nối với Meta một lần và hoàn tất trên cùng một trình duyệt.",
+    "Lần quay lại từ Meta không khớp lần đăng ký nào của trình duyệt này nên không có gì được kết nối. Hãy cho phép cookie cho Margince rồi làm Kết nối với Meta một lần trong trình duyệt này.",
   "connectors.whatsapp.signupAppRefused":
-    "Meta đã từ chối đăng ký vì một lý do khác ngoài mã đã hết hạn. Không có gì được kết nối, và lần thử mới nhiều khả năng cũng thất bại như vậy. Nguyên nhân thường gặp là mã bí mật ứng dụng sai trong Ứng dụng Meta cho WhatsApp, địa chỉ gọi lại thiếu trong Valid OAuth Redirect URIs của ứng dụng, hoặc token do một ứng dụng Meta khác cấp. Bên vận hành Margince tìm lý do của Meta trong nhật ký máy chủ.",
+    "Meta đã từ chối đăng ký nên không có gì được kết nối, và thử lại nhiều khả năng cũng thất bại. Hãy kiểm tra mã bí mật, địa chỉ chuyển hướng của Ứng dụng Meta cho WhatsApp và lý do của Meta trong nhật ký máy chủ.",
   "connectors.whatsapp.signupDenied":
-    "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
+    "Đăng nhập Meta đã bị hủy hoặc bị dừng, và không có gì được kết nối. Nếu Meta báo ứng dụng không thể tiếp nhận khách hàng, doanh nghiệp của ứng dụng phải đăng ký làm Tech Provider trước.",
   "connectors.whatsapp.signupFailed":
     "Margince không thể hoàn tất đăng ký. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu vẫn lỗi, liên hệ bên vận hành hệ thống để tìm nguyên nhân trong nhật ký máy chủ.",
   "connectors.whatsapp.signupNoCode":
@@ -13824,7 +13842,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupMetaUnreachable":
     "Không thể kết nối tới Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại sau một phút.",
   "connectors.whatsapp.signupNoAccount":
-    "Lần đăng nhập Meta không cấp cho Margince tài khoản WhatsApp Business nào. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại, chọn tài khoản doanh nghiệp trong cửa sổ của Meta và cho phép truy cập.",
+    "Lần đăng nhập Meta không cấp tài khoản WhatsApp Business nào nên không có gì được kết nối. Hãy thử lại, và trên màn hình “previously linked” của Meta chọn Edit Settings.",
   "connectors.whatsapp.platformCloudApi":
     "Nền tảng: Cloud API. Meta ghi nhận số này cho Cloud API.",
   "connectors.whatsapp.platformCoexistence":
@@ -13892,6 +13910,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Meta từ chối yêu cầu. Kiểm tra ID tài khoản và quyền của mã, rồi thử lại.",
   "connectors.business.refused.twoStepPinSet":
     "Số này đã có mã PIN xác minh hai bước. Tắt mã trong WhatsApp Manager rồi kết nối lại số.",
+  "connectors.business.refused.echoesOff":
+    "Webhook của ứng dụng Meta không đăng ký smb_message_echoes nên câu trả lời gõ trong ứng dụng WhatsApp Business bị bỏ sót. Hãy đăng ký trong App Dashboard rồi kiểm tra lại.",
+  "connectors.business.refused.numberOnOwnApp":
+    "Khóa bí mật ứng dụng của số này không phải của ứng dụng Meta, nên Kết nối với Meta không gia hạn được. Hãy dùng Thay thông tin xác thực ở dòng của số.",
+  "connectors.business.refused.selectionChanged":
+    "Một quản trị viên khác đã thay đổi số này sau khi danh sách tải xong. Hãy chọn lại số trong danh sách mới.",
   "connectors.business.refused.zaloOAMismatch":
     "Cặp mã này không thuộc Official Account này, nên không lưu gì. Zalo có thể đã dùng mất mã làm mới: tạo cặp mã mới trong trang nhà phát triển Zalo.",
   "connectors.business.refused.zaloGrantRefused":
@@ -14053,9 +14077,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản nhắn tin đang chờ quản trị viên phê duyệt",
   "health.code.messaging_polling_stopped":
     "Bot Telegram đã ngừng kiểm tra tin nhắn",
+  "health.code.messaging_token_expiring":
+    "Số WhatsApp có quyền truy cập Meta sắp hết hạn",
   "health.recovery.messaging":
     "Mở Tài khoản nhắn tin trong Cài đặt → Tích hợp. Dòng của tài khoản nêu nguyên nhân và cách khắc phục.",
   "health.openMessagingAccounts": "Mở Tài khoản nhắn tin",
+  "health.effect.messagingExpiring":
+    "Các số này vẫn hoạt động. Khi Meta chấm dứt quyền truy cập, trả lời sẽ thất bại cho đến khi quản trị viên kết nối lại với Meta.",
   "health.effect.messaging":
     "Tin nhắn của khách hàng trên các tài khoản này có thể chưa vào CRM cho đến khi quản trị viên khắc phục tài khoản.",
   "health.messagingNext":
@@ -26138,23 +26166,70 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.unlock.whatsapp": "Kết nối với Meta",
   "oauthApp.drawer.meta.title": "Thiết lập ứng dụng Meta",
   "oauthApp.drawer.meta.intro":
-    "Đăng ký ứng dụng trong Meta, rồi lưu ID ứng dụng, mã bí mật ứng dụng và ID cấu hình Embedded Signup tại đây.",
+    "Đăng ký ứng dụng trong Meta, rồi lưu ID ứng dụng, mã bí mật ứng dụng và ID cấu hình tại đây.",
   "oauthApp.drawer.meta.value":
     "Các doanh nghiệp kết nối số WhatsApp của họ với {company} bằng cách đăng nhập Meta qua ứng dụng này. Số nhập thủ công không cần ứng dụng này.",
   "oauthApp.drawer.meta.redirects":
-    "Trong phần đăng nhập doanh nghiệp của ứng dụng Meta, thêm mọi địa chỉ callback bên dưới vào Valid OAuth Redirect URIs.",
-  "oauthApp.drawer.meta.step1Title": "Tạo ứng dụng doanh nghiệp Meta",
+    "Trong “Facebook Login for Business” → “Settings”, bật “Client OAuth login”, “Web OAuth login” và “Use Strict Mode for redirect URIs”. Sau đó thêm địa chỉ bên dưới vào “Valid OAuth Redirect URIs”.",
+  "oauthApp.drawer.meta.step1Title": "Tạo ứng dụng",
   "oauthApp.drawer.meta.step1Body":
-    "Thêm sản phẩm WhatsApp và sản phẩm đăng nhập doanh nghiệp của Facebook. Ghi lại ID ứng dụng và mã bí mật ứng dụng ở Cài đặt ứng dụng → Cơ bản.",
+    "Chọn loại ứng dụng “Business” và trường hợp sử dụng “Connect with customers through WhatsApp”. Ghi lại ID ứng dụng và mã bí mật ứng dụng ở “App settings” → “Basic”.",
   "oauthApp.drawer.meta.step1Link": "Mở Meta App Dashboard",
-  "oauthApp.drawer.meta.signupTitle": "Tạo cấu hình Embedded Signup",
+  "oauthApp.drawer.meta.signupTitle": "Tạo cấu hình từ mẫu",
   "oauthApp.drawer.meta.signupBody":
-    "Trong phần đăng nhập doanh nghiệp → Cấu hình, tạo cấu hình WhatsApp Embedded Signup với whatsapp_business_management và whatsapp_business_messaging. Ghi lại ID cấu hình. Trước khi doanh nghiệp khác có thể đăng nhập, bước xét duyệt ứng dụng của Meta phải phê duyệt cả hai quyền.",
+    "Trong “Facebook Login for Business” → “Configurations”, chọn “Create from template” rồi chọn “WhatsApp Embedded Signup Configuration With 60 Expiration Token”. Cấu hình “General” không dùng được và về sau không đổi loại được. Token do cấu hình này cấp có hiệu lực 60 ngày.",
   "oauthApp.drawer.meta.pasteBody":
-    "Dán ID ứng dụng, mã bí mật ứng dụng và ID cấu hình. Mã bí mật được niêm phong sau khi lưu.",
+    "ID ứng dụng và mã bí mật ứng dụng nằm ở “App settings” → “Basic”, ID cấu hình nằm ở “Configurations”. Mã bí mật ứng dụng được niêm phong sau khi lưu.",
   "oauthApp.configId": "ID cấu hình",
   "oauthApp.configIdHint":
     "ID của cấu hình Embedded Signup trong phần đăng nhập doanh nghiệp của ứng dụng Meta.",
+  "oauthApp.drawer.meta.beforeTitle": "Trước khi bắt đầu",
+  "oauthApp.drawer.meta.beforeBody":
+    "Doanh nghiệp sở hữu ứng dụng phải xác minh doanh nghiệp, trở thành Tech Provider và qua bước xét duyệt ứng dụng cho whatsapp_business_management và whatsapp_business_messaging. Không thể hoàn tác việc trở thành Tech Provider. Cho đến khi Meta phê duyệt, chỉ tài khoản có vai trò trong ứng dụng mới thử được Kết nối với Meta.",
+  "oauthApp.drawer.meta.beforeLink": "Mở hướng dẫn Tech Provider của Meta",
+  "oauthApp.drawer.meta.loginTitle": "Bật cài đặt đăng nhập",
+  "oauthApp.drawer.meta.webhookTitle": "Đăng ký các trường webhook",
+  "oauthApp.drawer.meta.webhookBody":
+    "Trong “Use cases” → “Customize” → “Configuration”, đăng ký trường messages và smb_message_echoes. Mỗi lần đăng ký gửi sự kiện của doanh nghiệp đến bản cài đặt này, nhưng Meta chỉ gửi các trường mà ứng dụng đã đăng ký. Số trong ứng dụng WhatsApp Business cần smb_message_echoes để nhận câu trả lời gõ trong ứng dụng.",
+  "oauthApp.drawer.meta.pasteTitle": "Dán ID và mã bí mật của ứng dụng",
+  "oauthApp.drawer.meta.checkTitle": "Kiểm tra ứng dụng với Meta",
+  "oauthApp.drawer.meta.checkBody":
+    "Chạy ngay khi lưu ứng dụng: Meta xác nhận ID ứng dụng, mã bí mật ứng dụng và các trường webhook.",
+  "oauthApp.appId": "ID ứng dụng",
+  "oauthApp.appSecret": "Mã bí mật ứng dụng",
+  "oauthApp.appIdLine": "ID ứng dụng {clientId}",
+  "oauthApp.meta.replace": "Thay ID ứng dụng và mã bí mật",
+  "oauthApp.redirect.signup_return": "Trở về từ Kết nối với Meta",
+  "oauthApp.metaCheck.run": "Kiểm tra ứng dụng Meta",
+  "oauthApp.metaCheck.checking": "Đang hỏi Meta…",
+  "oauthApp.metaCheck.notAsked": "Margince chưa hỏi được Meta",
+  "oauthApp.metaCheck.label": "Những gì Meta xác nhận",
+  "oauthApp.metaCheck.pairPassed":
+    "ID ứng dụng và mã bí mật ứng dụng khớp nhau",
+  "oauthApp.metaCheck.pairFailed":
+    "Mã bí mật ứng dụng không thuộc ID ứng dụng này",
+  "oauthApp.metaCheck.pairFailedHelp":
+    "Sao chép cả hai từ “App settings” → “Basic” của cùng một ứng dụng, rồi lưu lại.",
+  "oauthApp.metaCheck.pairUnchecked": "ID ứng dụng và mã bí mật ứng dụng",
+  "oauthApp.metaCheck.appName": "Tên ứng dụng: “{name}”",
+  "oauthApp.metaCheck.messages": "Trường webhook: messages",
+  "oauthApp.metaCheck.messagesFailed": "Thiếu trường webhook: messages",
+  "oauthApp.metaCheck.messagesFailedHelp":
+    "Thiếu trường này thì không tin nhắn nào của khách hàng đến được Margince. Đăng ký trường này trong cấu hình webhook của ứng dụng.",
+  "oauthApp.metaCheck.echoes": "Trường webhook: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarning":
+    "Thiếu trường webhook: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarningHelp":
+    "Số trong ứng dụng WhatsApp Business cần trường này, nếu không câu trả lời gõ trong ứng dụng sẽ bị bỏ sót.",
+  "oauthApp.metaCheck.signup": "ID cấu hình và địa chỉ trở về",
+  "oauthApp.metaCheck.signupHelp":
+    "Meta không cho đọc các giá trị này. Chúng được kiểm tra ở lần đăng ký đầu tiên.",
+  "oauthApp.metaCheck.notRunHelp":
+    "Meta không trả lời. Ứng dụng đã được lưu; kiểm tra lại sau một phút.",
+  "oauthApp.metaCheck.failed": "Không đạt",
+  "oauthApp.metaCheck.warning": "Cảnh báo",
+  "oauthApp.metaCheck.notRun": "Chưa chạy",
+  "oauthApp.metaCheck.atSignup": "Ở lần đăng ký đầu",
   "oauthApp.redirect.messenger_connect": "Tài khoản nhắn tin",
   "messenger.disconnect": "Ngắt kết nối tài khoản của tôi",
   "messenger.disconnectTitle": "Ngắt kết nối tài khoản nhắn tin này?",
@@ -26492,6 +26567,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.system.provider.telegram_business": "Telegram Business",
   "home.system.messaging.token_refused":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy thay thông tin xác thực ở dòng của tài khoản.",
+  "home.system.messaging.token_expiring":
+    "Meta sẽ kết thúc quyền truy cập của số này trong vòng hai tuần. Hãy chọn Kết nối lại với Meta ở dòng của số đó.",
   "home.system.messaging.stopped":
     "Tài khoản đã ngừng nhận tin nhắn. Hãy kiểm tra thiết lập ở dòng của tài khoản.",
   "home.system.messaging.permission_missing":
