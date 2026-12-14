@@ -157,9 +157,9 @@ type HeadProps = Readonly<{ className?: string; children: ReactNode }>;
 type BodyProps = HeadProps & Readonly<{ ref?: Ref<HTMLDivElement> }>;
 
 /**
- * The task's head and body without a window around them: the dialog above puts
- * them in a drawer, and Home's drawer puts them in its panel. The caller names
- * the two bands, so each host keeps its own spacing.
+ * The task's head and body without a window around them.
+ * The dialog above puts them in a drawer, and Home's drawer puts them in its panel.
+ * The caller names the two bands, so each host keeps its own spacing.
  */
 export function TaskDetailPanel({
   activityId,

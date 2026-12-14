@@ -152,6 +152,22 @@ function useAskedEntry(shown: readonly QueueEntry[]) {
 }
 
 /**
+ * A link followed while the drawer is open asks for an item after the first
+ * draw. The first request is the initial state. A new one is taken while
+ * rendering, as the row that leaves the queue is.
+ */
+function useLaterRequest(
+  asked: string | null,
+  live: string | null,
+  take: (key: string) => void,
+) {
+  const [handled, setHandled] = useState(asked);
+  if (live === handled) return;
+  setHandled(live);
+  if (live !== null) take(live);
+}
+
+/**
  * What a Home row or link asked the drawer to show that the queue does not
  * hold: a deal that waits, or a task. Both are read only views of the panel.
  */
@@ -199,22 +215,13 @@ function HomeQueue({
     } else setViewKey(key);
     setStep("detail");
   };
-  // A link followed while the drawer is open asks for an item after the first
-  // draw. The first request is the initial state above.
-  const handled = useRef(asked);
-  useEffect(() => {
-    if (live === null) {
-      handled.current = null;
-      return;
-    }
-    if (live === handled.current) return;
-    handled.current = live;
-    if (shown.some((entry) => entry.key === live)) {
+  useLaterRequest(asked, live, (key) => {
+    if (shown.some((entry) => entry.key === key)) {
       setViewKey(null);
-      setPicked(live);
-    } else setViewKey(live);
+      setPicked(key);
+    } else setViewKey(key);
     setStep("detail");
-  }, [live, shown]);
+  });
   const root = useRef<HTMLDivElement>(null);
   // A row that leaves the queue hands the selection to the row that took its
   // place. The next call is then already in front of the seller.

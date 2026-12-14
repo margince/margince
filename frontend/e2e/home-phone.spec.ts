@@ -2,9 +2,10 @@ import { expect, type Page, test } from "@playwright/test";
 import { manyDeals, mockCallHome } from "./homeoutcomes";
 
 /**
- * Home on a phone (#14869): 390 x 844 with a touch screen. The sections stack,
- * nothing scrolls sideways, the drawer is the whole screen, the queue and the
- * item are two steps, and the neighbouring outcomes are apart.
+ * Home on a phone (#14869): 390 x 844 with a touch screen.
+ * The sections stack and nothing scrolls sideways.
+ * The drawer is the whole screen, and the queue and the item are two steps.
+ * The neighbouring outcomes are apart.
  */
 
 test.use({

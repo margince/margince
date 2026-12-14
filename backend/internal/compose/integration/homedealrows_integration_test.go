@@ -299,9 +299,10 @@ func TestTheBoardRowsCostTheSameStatementsForTwoDealsAndForThirty(t *testing.T) 
 	}
 }
 
-// The row shows the buyer's main number beside the call control. It goes
-// through the contact's own field masks: a reader who may not see the contact's
-// numbers gets no number on the row, and `has_phone` keeps saying that one is on file.
+// The row shows the buyer's main number beside the call control.
+// The number goes through the contact's own field masks.
+// A reader who may not see the contact's numbers gets no number on the row.
+// `has_phone` still says that one is on file.
 func TestTheHomeRowShowsTheBuyersMainNumberUnlessAMaskWithholdsIt(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -350,9 +351,10 @@ func TestTheHomeRowShowsTheBuyersMainNumberUnlessAMaskWithholdsIt(t *testing.T) 
 	}
 }
 
-// Two numbers that tie on primary, position and creation time (one statement
-// writes both) still have one main number, and Home and the contact page name
-// the same one: the page lists the numbers in the order Home picks from.
+// Two numbers can tie on primary, position and creation time, since one
+// statement writes both. They still have one main number.
+// Home and the contact page name the same one.
+// The page lists the numbers in the order Home picks from.
 func TestHomeAndTheContactPageNameTheSameMainPhoneWhenNumbersTie(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)

@@ -5,10 +5,11 @@ import { homeWalkDeals } from "./mockapi/home";
 import { mockApi } from "./seed";
 
 /**
- * A Home whose queue is six deals, each with a call as its action, and a
- * `POST /home/call-outcomes` that takes the deal off the day the way the
- * server does. The Home walk's own fixture has two deals with a call, which is
- * too few to finish five items one after the other.
+ * A Home whose queue is six deals, each with a call as its action.
+ * It also answers `POST /home/call-outcomes` and takes the deal off the day
+ * the way the server does.
+ * The Home walk's own fixture has two deals with a call.
+ * That is too few to finish five items one after the other.
  */
 const [first] = homeWalkDeals.deals;
 

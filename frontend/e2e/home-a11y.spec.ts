@@ -3,9 +3,10 @@ import { manyDeals, mockCallHome, scoredLeads } from "./homeoutcomes";
 
 /**
  * Home for the keyboard, a screen reader, reduced motion and enlarged text
- * (#14869). The score marks, the deals filters, the drawer's focus and the 200%
- * text rows are checked in a real browser, because each depends on layout or on
- * where focus lands.
+ * (#14869).
+ * The score marks, the deals filters, the drawer's focus and the 200% text rows
+ * are checked in a real browser.
+ * Each depends on layout or on where focus lands.
  */
 
 test.use({ locale: "en-US" });

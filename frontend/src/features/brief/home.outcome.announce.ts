@@ -25,11 +25,13 @@ function nextAfter(
 }
 
 /**
- * After a call outcome is recorded, once the answer is in Home: the result and
- * the next buyer are said once through the shared toast region, which is the
- * app's live region, and focus goes to the heading of the item now shown if it
- * was lost with the item that left. An outcome already on the day's list when
- * the drawer opens is not said again, and neither is one taken back.
+ * After a call outcome is recorded and the answer is in Home, the result and the
+ * next buyer are said once.
+ * They go through the shared toast region, which is the app's live region.
+ * Focus goes to the heading of the item now shown if it was lost with the item
+ * that left.
+ * An outcome already on the day's list when the drawer opens is not said again.
+ * Neither is one that was taken back.
  */
 export function useAnnounceOutcome(
   shown: readonly QueueEntry[],

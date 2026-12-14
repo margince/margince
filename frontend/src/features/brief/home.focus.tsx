@@ -118,9 +118,11 @@ function TaskDismiss({ item }: Readonly<{ item: WorklistItem }>) {
 }
 
 /**
- * A task in the drawer's panel: what it is, when it is due, who owns it, what
- * it is filed on and its note, with Done and Snooze where they are offered. It
- * is the task's own detail without its window, so a task has one view.
+ * A task in the drawer's panel.
+ * It shows what the task is, when it is due, who owns it, what it is filed on
+ * and its note.
+ * Done and Snooze show where they are offered.
+ * It is the task's own detail without its window, so a task has one view.
  */
 export function HomeTaskPane({
   activityId,
