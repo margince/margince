@@ -87,33 +87,50 @@ func (s *Service) pinDecidedContext(ctx context.Context, tx pgx.Tx, reviewed row
 	if _, ok := s.contextPins[reviewed.Kind]; !ok {
 		return nil
 	}
-	if reviewed.ContextDigest != nil {
-		if err := s.checkContextPin(ctx, tx, reviewed); err != nil || !edited {
-			return err
-		}
-	}
 	if !edited {
+		if reviewed.ContextDigest != nil {
+			return s.checkContextPin(ctx, tx, reviewed)
+		}
 		return s.storeContextDigest(ctx, tx, reviewed)
 	}
 	a, err := get(ctx, tx, reviewed.ID)
 	if err != nil {
 		return err
 	}
-	return s.storeContextDigest(ctx, tx, a)
+	// The edit is digested before the reviewed context is checked. A change that
+	// commits between the two reads then fails the check and is never stored.
+	digest, err := s.contextDigest(ctx, tx, a)
+	if err != nil {
+		return err
+	}
+	if reviewed.ContextDigest != nil {
+		if err := s.checkContextPin(ctx, tx, reviewed); err != nil {
+			return err
+		}
+	}
+	return storeDigest(ctx, tx, a.ID, digest)
 }
 
 func (s *Service) storeContextDigest(ctx context.Context, tx pgx.Tx, a row) error {
+	digest, err := s.contextDigest(ctx, tx, a)
+	if err != nil {
+		return err
+	}
+	return storeDigest(ctx, tx, a.ID, digest)
+}
+
+func (s *Service) contextDigest(ctx context.Context, tx pgx.Tx, a row) (string, error) {
 	if a.TargetID == nil {
-		return auth.ReleasedContextMoved()
+		return "", auth.ReleasedContextMoved()
 	}
 	pinCtx, err := s.effectContext(ctx, tx, a.Kind, stagedByRow(a))
 	if err != nil {
-		return err
+		return "", err
 	}
-	digest, err := s.contextPins[a.Kind](pinCtx, tx, *a.TargetID, a.ProposedChange)
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(ctx, `UPDATE approval SET context_digest = $2 WHERE id = $1`, a.ID, digest)
+	return s.contextPins[a.Kind](pinCtx, tx, *a.TargetID, a.ProposedChange)
+}
+
+func storeDigest(ctx context.Context, tx pgx.Tx, id ids.ApprovalID, digest string) error {
+	_, err := tx.Exec(ctx, `UPDATE approval SET context_digest = $2 WHERE id = $1`, id, digest)
 	return err
 }

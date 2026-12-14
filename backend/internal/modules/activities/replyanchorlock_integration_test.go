@@ -24,7 +24,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// asAgentReading is the assistant acting for the rep, who may read projects.
 func (e *sendEnv) asAgentReading() context.Context {
 	ctx := e.asAgent(principal.RowScopeAll)
 	actor, _ := principal.Actor(ctx)
@@ -77,7 +76,6 @@ func (e *sendEnv) sendWhile(ctx context.Context, t *testing.T, transport string,
 	return len(stager.staged), err
 }
 
-// asAdmin is a member who may relink onto projects.
 func (e *sendEnv) asAdmin() context.Context {
 	ctx := e.as(principal.RowScopeAll)
 	actor, _ := principal.Actor(ctx)

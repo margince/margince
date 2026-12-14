@@ -7862,7 +7862,7 @@ export interface paths {
          * @description The `send_email` MCP verb. It runs directly (ADR-0055), except a reply on a conversation
          *     filed under a project the caller can see: that reply waits for a member, whose approval
          *     files it under that project. Such a reply is refused when the conversation changed after
-         *     the approval, and when it sets `scheduled_at`. A passport carries the granting human's own
+         *     the approval, and when it sets `scheduled_at` or `scheduled_intent`. A passport carries the granting human's own
          *     seat, grants and row scope, so a send it can make is one its holder could make unaided in
          *     the app, and asking that same contact to confirm again made the agent surface weaker than
          *     the contact behind it rather than safer. An installation that wants sends confirmed sets a
