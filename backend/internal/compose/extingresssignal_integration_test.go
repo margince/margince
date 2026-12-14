@@ -25,6 +25,9 @@ const signalKind = "ext:" + ingressUnit + ":loss"
 // filed in their name.
 const signalPolicy = `{"objects":{"signal":{"read":true,"create":true}},"row_scope":"all"}`
 
+// setupSignalIngress resets the process-wide signal type registry, so a test
+// that calls it must not run in parallel: it would empty the registry under a
+// parallel test that has declared its own kinds there.
 func setupSignalIngress(t *testing.T) *crmEnv {
 	t.Helper()
 	e := setupCRMIngress(t)
@@ -46,7 +49,6 @@ func signalRecord(key, subjectType, subjectID string) extension.Record {
 }
 
 func TestASignalLandsOnTheMembersAuthorityWithItsAuditRowAndEvent(t *testing.T) {
-	t.Parallel()
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
 
@@ -69,7 +71,6 @@ func TestASignalLandsOnTheMembersAuthorityWithItsAuditRowAndEvent(t *testing.T) 
 }
 
 func TestARepeatedSignalIsAlreadyRaisedAndLandsNoSecondRow(t *testing.T) {
-	t.Parallel()
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
 	first := e.mustIngest(t, signalRecord("event-1", "company", company.Ref.ID))
@@ -84,7 +85,6 @@ func TestARepeatedSignalIsAlreadyRaisedAndLandsNoSecondRow(t *testing.T) {
 }
 
 func TestADemotedMemberLandsNoSignalFromTheNextCallOn(t *testing.T) {
-	t.Parallel()
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
 	revokeRoles(t, e.extRuntimeEnv, e.member)
@@ -99,7 +99,6 @@ func TestADemotedMemberLandsNoSignalFromTheNextCallOn(t *testing.T) {
 }
 
 func TestASignalAboutARecordTheMemberCannotSeeOrTheUnitDoesNotLandIsRefused(t *testing.T) {
-	t.Parallel()
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
 	unknown := signalRecord("event-2", "company", ids.NewV7().String())
@@ -128,7 +127,6 @@ func TestASignalAboutARecordTheMemberCannotSeeOrTheUnitDoesNotLandIsRefused(t *t
 }
 
 func TestAnAttendedCallCannotLandASignal(t *testing.T) {
-	t.Parallel()
 	e := setupSignalIngress(t)
 	company := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
 	rt, ctx := e.runtime(ingressUnit)
