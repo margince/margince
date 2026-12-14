@@ -45,7 +45,7 @@ describe("a stacking value", () => {
     { value: "var(--z-nowhere)", ok: false },
     { value: "calc(var(--z-overlay) + 10)", ok: false },
     { value: "calc(var(--z-overlay) * 2)", ok: false },
-    { value: "calc(var(--z-overlay) + var(--z-chrome))", ok: false },
+    { value: "calc(var(--z-overlay) + var(--z-menu))", ok: false },
     { value: "calc(var(--z-overlay) - 1)", ok: true },
   ];
   for (const c of cases) {
