@@ -150,6 +150,26 @@ func (s *Store) CurrentHealthTx(
 	return &out, nil
 }
 
+// CurrentHealth is CurrentHealthTx for a caller with no transaction open. A
+// project the caller cannot see is not found, as on every read of the record.
+func (s *Store) CurrentHealth(
+	ctx context.Context, id ids.ProjectID,
+) (*crmcontracts.ProjectHealthAssessment, error) {
+	if err := auth.Require(ctx, projectObject, principal.ActionRead); err != nil {
+		return nil, err
+	}
+	var out *crmcontracts.ProjectHealthAssessment
+	err := s.Tx(ctx, func(tx pgx.Tx) error {
+		if err := auth.EnsureVisibleExisting(ctx, tx, projectObject, id.UUID); err != nil {
+			return err
+		}
+		var err error
+		out, err = s.CurrentHealthTx(ctx, tx, id)
+		return err
+	})
+	return out, err
+}
+
 // ListHealth reads a project's judgements newest first, corrections included.
 //
 // The whole history, because that is what a delivery review asks for: what was

@@ -245,6 +245,33 @@ func TestTheBoundaryIsTheNextClockRuleToFire(t *testing.T) {
 	}
 }
 
+func TestASuggestionIsRecomputedOnceItsReadinessAgesOut(t *testing.T) {
+	f := standingFacts()
+	f.now = time.Date(2026, 8, 28, 18, 0, 0, 0, time.UTC) // Friday evening: the suggested call is on Monday.
+	older := f.now.Add(-readinessMaxAge + 23*time.Hour)
+	x := standingExtras{hours: nineToFiveHours, readiness: []signals.Readiness{
+		readinessFrom(ids.NewV7(), buyerreadiness.ContractTermsAsked, f.now.Add(-24*time.Hour)),
+		readinessFrom(ids.NewV7(), buyerreadiness.ProcurementAsked, older),
+	}}
+	standing := standingOfFacts(f, x)
+	if standing.State != StateSuggested {
+		t.Fatalf("two fresh pieces = %s, want Suggested", standing.State)
+	}
+	expires := older.Add(readinessMaxAge)
+	got := boundaryOf(f, x, standing, storedOf(f, x, standing), 30)
+	if got == nil || !got.After(expires) || got.After(expires.Add(time.Millisecond)) {
+		t.Fatalf("boundary %v, want just after the older piece ages out at %v", got, expires)
+	}
+	f.now = expires
+	if state := standingOfFacts(f, x).State; state != StateSuggested {
+		t.Errorf("at exactly %v old the piece still counts, got %s", readinessMaxAge, state)
+	}
+	f.now = *got
+	if state := standingOfFacts(f, x).State; state == StateSuggested {
+		t.Errorf("recomputed at the boundary %v = %s, want no suggestion", got, state)
+	}
+}
+
 func TestAReaderReceivesNoIdOfWhatTheyCannotOpen(t *testing.T) {
 	source, hiddenRequest, hiddenMail, hiddenCited := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
 	hiddenContact, openContact := ids.NewV7(), ids.NewV7()

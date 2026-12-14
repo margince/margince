@@ -112,6 +112,7 @@ type Registry struct {
 	closeTasks DealTaskSettler
 	// recordSidecars reads what read_record adds beside a record's own fields.
 	recordSidecars    RecordSidecarsFor
+	projectHealth     ProjectHealthFor
 	readRecordFailure func(context.Context, datasource.EntityRef) error
 	// seats names the owner every served record row carries (queryowner.go).
 	// Nil leaves owners unnamed but still disclosed.

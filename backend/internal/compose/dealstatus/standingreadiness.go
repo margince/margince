@@ -9,6 +9,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
+	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -17,14 +18,19 @@ import (
 // and not yet taken up by the seller.
 
 // distinctReadiness keeps one piece of readiness per message, the newest
-// first. Two sentences of one mail are one piece of evidence.
+// first. Two sentences of one mail are one piece of evidence. A soft kind wins
+// over a firmer one from the same message, so Home can still name it.
 func distinctReadiness(list []signals.Readiness) []signals.Readiness {
-	seen := map[ids.UUID]bool{}
+	kept := map[ids.UUID]int{}
 	var out []signals.Readiness
 	for _, row := range list {
-		if !seen[row.ActivityID] {
-			seen[row.ActivityID] = true
+		i, seen := kept[row.ActivityID]
+		switch {
+		case !seen:
+			kept[row.ActivityID] = len(out)
 			out = append(out, row)
+		case buyerreadiness.Soft(row.Kind) && !buyerreadiness.Soft(out[i].Kind):
+			out[i] = row
 		}
 	}
 	slices.SortStableFunc(out, func(a, b signals.Readiness) int { return b.At.Compare(a.At) })

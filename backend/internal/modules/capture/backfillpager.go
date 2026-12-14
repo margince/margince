@@ -373,6 +373,9 @@ func (r *Registry) commitBackfillPage(ctx context.Context, backfillID ids.UUID, 
 				if err := reconcileBackfillCreationsTx(ctx, tx, backfillID); err != nil {
 					return err
 				}
+				if err := queueFinishedHistoryFileTx(ctx, tx, backfillID); err != nil {
+					return err
+				}
 				return retryWeatheredSyncTx(ctx, tx, backfillID)
 			}
 			return rescheduleBackfillTx(ctx, tx, backfillID, r.backfillPageDelay)

@@ -25,9 +25,9 @@ const signalKind = "ext:" + ingressUnit + ":loss"
 // filed in their name.
 const signalPolicy = `{"objects":{"signal":{"read":true,"create":true}},"row_scope":"all"}`
 
-// setupSignalIngress resets the process-wide signal type registry, so a test
-// that calls it must not run in parallel: it would empty the registry under a
-// parallel test that has declared its own kinds there.
+// setupSignalIngress resets the process-wide signal type registry. A test that
+// calls it must not run in parallel, or it empties the registry under a test
+// that declared its own kinds there.
 func setupSignalIngress(t *testing.T) *crmEnv {
 	t.Helper()
 	e := setupCRMIngress(t)

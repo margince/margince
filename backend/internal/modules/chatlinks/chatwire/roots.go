@@ -16,6 +16,14 @@ type RootRef struct {
 	Revision  string
 	UpdatedAt time.Time
 	Deleted   bool
+	// Subject is what the poster typed above the root message, empty when none.
+	Subject string
+	// Text is the root message as plain text, in full.
+	Text string
+	// Replies is how many replies the page carried. MoreReplies says there are
+	// more than that, and the count is then a lower bound.
+	Replies     int
+	MoreReplies bool
 }
 
 // RootPage carries discovery continuation separately from completed scan coverage.
