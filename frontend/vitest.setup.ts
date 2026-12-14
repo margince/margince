@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, vi } from "vitest";
 import { restoreClipboardStubs } from "./src/design-system/clipboard-testing";
 import { disarmHoverIntent } from "./src/design-system/hoverintent-testing";
 import { loadLocale } from "./src/i18n/catalogs";
@@ -6,6 +6,7 @@ import { forgetEffectiveLocale } from "./src/i18n/locale";
 import { settleFirstScreen } from "./src/lib/journeymarks";
 import { forgetListAddresses } from "./src/lib/listreturn";
 import { removeStored, STORAGE_KEYS } from "./src/lib/storage";
+import { logPastTheRunner } from "./src/testing/lateconsole";
 import { fetchTheNetwork } from "./src/testing/no-network";
 import {
   quietEmptyListAnswers,
@@ -308,9 +309,20 @@ afterEach(() => {
 });
 
 // Work a case started and never awaited may still log after its last assertion.
-// A worker that closes with that line on the wire fails the whole shard.
-// Each file therefore yields once before it ends.
-afterAll(() => new Promise<void>((resolve) => setTimeout(resolve, 25)));
+// A worker that closes with that line on the wire fails the whole shard, every
+// test green. So a file yields once for that work to log in the open, then
+// writes whatever it logs later to stderr itself. Only the vm pool gives each
+// file its own console; a thread's console serves the files after this one.
+afterAll(async () => {
+  await new Promise<void>((resolve) => setTimeout(resolve, 25));
+  if (process.env.VITEST_VM_POOL === "1") {
+    logPastTheRunner(
+      console,
+      expect.getState().testPath ?? "a test file",
+      (line) => process.stderr.write(line),
+    );
+  }
+});
 
 // A stubbed clipboard belongs to the case that installed it.
 //
