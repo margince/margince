@@ -421,3 +421,5 @@
 1797091503_a_retired_credential_waits_in_a_queue.up.sql | * | creates one new empty table and its two text-limit triggers; no existing row is read or changed
 1797200100_a_reader_says_why_advice_was_not_right.up.sql | * | adds one nullable column to a per-reader view-state table and swaps its two text-limit triggers; no existing row is read or changed
 1797200100_a_reader_says_why_advice_was_not_right.down.sql | * | drops that column and restores the two text-limit triggers; it changes no row
+1797205100_a_deal_keeps_one_advice_sentence_per_owner.up.sql | * | creates one new empty table and its two text-limit triggers; no existing row is read or changed
+1797205200_a_sellers_home_has_one_day_version.up.sql | * | creates one new empty table, its functions and triggers; the triggers touch rows only as later writes arrive, and no existing row is read or changed

@@ -206,6 +206,9 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 		Channels:      crmcontracts.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
 		Action:        crmcontracts.HomeLeadAction{Kind: homeLeadAction(lead)},
 	}
+	if lead.Phone != "" {
+		row.Channels.Phone = &lead.Phone
+	}
 	row.Source.Channel, row.Source.Origin = lead.Source, lead.Origin
 	if lead.Deadline != nil && lead.SLAState != nil {
 		row.Reply = &crmcontracts.HomeLeadReply{SlaDeadlineAt: *lead.Deadline, State: crmcontracts.HomeLeadReplyState(*lead.SLAState)}

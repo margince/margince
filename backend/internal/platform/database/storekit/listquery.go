@@ -80,6 +80,10 @@ type SortField struct {
 	// continuation, so a page cannot be ordered by one expression and
 	// continued by another.
 	Expr func(ctx context.Context, arg func(any) int) (string, error)
+	// With renders one CTE, `name AS MATERIALIZED (...)`, that Expr reads. The
+	// expression lands in the select, the ORDER BY and the cursor term. A large
+	// gate belongs here once, and Expr names it.
+	With func(ctx context.Context, arg func(any) int) (string, error)
 	// CursorField is what a page cursor records this sort as, when the wire
 	// name once ordered by something else. A cursor minted under the old
 	// ordering then names a different field and is refused. Comparing its key
@@ -121,6 +125,16 @@ type ListSort struct {
 	// Rendered ONCE, at parse time, because it may bind parameters and every
 	// clause that orders or continues this page has to name the same ones.
 	expr string
+	// with is the rendered CTE the expression reads, empty when there is none.
+	with string
+}
+
+// With is the CTE this sort's expression reads, or "" for a sort that reads none.
+func (s *ListSort) With() string {
+	if s == nil {
+		return ""
+	}
+	return s.with
 }
 
 // ParseListSort validates a list's sort spec against the resource's
@@ -167,6 +181,11 @@ func ParseListSort(ctx context.Context, spec *string, vocab map[string]SortField
 			return nil, err
 		}
 		sorted.expr = rendered
+		if field.With != nil {
+			if sorted.with, err = field.With(ctx, arg); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return sorted, nil
 }

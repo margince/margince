@@ -31,6 +31,9 @@ func ForgetContacts(ctx context.Context, tx pgx.Tx, contacts ...ids.ContactID) e
 	if _, err := tx.Exec(ctx, `DELETE FROM task_explanation`); err != nil {
 		return fmt.Errorf("delete the task explanations that may quote a contact: %w", err)
 	}
+	if err := forgetDealAdviceTx(ctx, tx, nil, keys); err != nil {
+		return err
+	}
 	return forgetStandingLinesTx(ctx, tx, keys)
 }
 
@@ -48,7 +51,7 @@ func ForgetRecords(ctx context.Context, tx pgx.Tx, companies, deals []ids.UUID) 
 		companies, deals); err != nil {
 		return fmt.Errorf("delete the generated summaries of a record: %w", err)
 	}
-	return nil
+	return forgetDealAdviceTx(ctx, tx, deals, nil)
 }
 
 // CarryCompany moves the summaries of a merged-away company to the survivor.

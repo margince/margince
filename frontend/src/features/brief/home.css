@@ -122,6 +122,13 @@ div.home-main,
   opacity: 0.25;
 }
 
+/* The cut in view is also drawn by its edge: two pixels, not one, so it reads
+   without telling the grounds apart by colour. */
+.home-port .filterpill[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--borderStrong);
+  font-weight: var(--fontWeightMedium);
+}
+
 .home {
   /* Review and Waiting are two steps of the brand green. */
   --home-review: color-mix(in srgb, var(--accent) 70%, var(--ground));
@@ -278,6 +285,10 @@ div.home-main,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .home-bar > i {
+    transition: none;
+  }
+
   .home-row-new {
     animation: none;
   }
@@ -349,6 +360,20 @@ div.home-main,
   width: 100%;
 }
 
+/* The number beside a call control is plain text to copy. */
+.home-number {
+  user-select: text;
+  color: var(--textSecondary);
+  text-align: center;
+}
+
+/* A phone dials from the control and has no use for the digits. */
+@media (max-width: 720px), (pointer: coarse) {
+  .home-number {
+    display: none;
+  }
+}
+
 .home-row-held {
   display: flex;
   gap: var(--space-1);
@@ -398,6 +423,14 @@ div.home-main,
 }
 
 /* The detail of a waiting or scheduled deal. It has no action. */
+.home-detail-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
 .home-detail {
   display: grid;
   gap: var(--space-3);
@@ -507,7 +540,8 @@ div.home-main,
     grid-row: 1;
   }
 
-  .home-row-due {
+  .home-row-due,
+  .home-row-quiet .home-row-due {
     grid-column: 2 / -1;
     grid-row: 2;
     padding-top: 0;
@@ -572,35 +606,31 @@ div.home-main,
   border-color: transparent;
 }
 
-/* A one-line row: the sentence is cut with an ellipsis, and the whole of it is
-   in the detail. */
+/* A quiet row (Scheduled, Waiting): the name on the first line, then
+   Margince's sentence under it on at most two lines, cut with an ellipsis
+   after that. The whole of it is in the detail. The name that tells two rows
+   apart is never cut: a long German company name and deal name wrap. */
 .home-row-quiet .home-row-line {
-  flex-wrap: nowrap;
-  overflow: hidden;
-  overflow-wrap: normal;
+  flex-wrap: wrap;
 }
 
-.home-row-quiet .home-row-title,
+.home-row-quiet .home-row-title {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .home-row-quiet .home-row-flags {
   flex: none;
 }
 
 .home-row-quiet .home-row-say-inline {
-  color: var(--textSecondary);
-  flex: 1 1 0;
+  flex: 1 1 100%;
   min-width: 0;
+  color: var(--textSecondary);
+  white-space: normal;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (max-width: 720px) {
-  .home-row-quiet .home-row-line {
-    flex-wrap: wrap;
-  }
-
-  .home-row-quiet .home-row-say-inline {
-    flex: 1 1 100%;
-    white-space: normal;
-  }
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }

@@ -397,6 +397,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `gatelanetrigger_test.go` | H2 | A lane runs on a change to every path it reads. |
 | `governedkindseams_test.go` | H2 | The two halves of automatic apply agree about which kinds it covers. |
 | `historyfieldlabels_test.go` | H2 | Every field name the History tab can print has a word for it. |
+| `homereadtriggers_test.go` | H3 | Every table Home reads has a trigger that raises the reader's day version. |
 | `humanonlypending_test.go` | H1 | An agent may do what its user may do in the app, unless security says no. Every human-only operation a signed-in user reaches says why in the contract, as x-human-only-reason: security, covered by another tool, or pending, which tools/gen-agentpolicy requires. |
 | `humanonlytransport_test.go` | H1 | A human-only operation says so at the transport, not only in the gate. |
 | `identifierfold_test.go` | H2 | _(no doc comment)_ |

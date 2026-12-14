@@ -79,37 +79,53 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderBoard(
-  deals: BoardDeal[],
-  writeTo: WriteTo | null,
-  menu?: ComponentProps<typeof DealPipelineBoard>["menu"],
-) {
-  const column: BoardMoneyColumn = {
-    stage: "s1",
-    label: "Proposal",
+type BoardMenu = ComponentProps<typeof DealPipelineBoard>["menu"];
+
+function stageColumn(stage: string, deals: BoardDeal[]): BoardMoneyColumn {
+  return {
+    stage,
+    label: stage === "s1" ? "Proposal" : "Negotiation",
     probabilityPct: 40,
     rawMinor: 4_800_000,
     weightedMinor: 1_920_000,
     currency: "EUR",
     deals,
   };
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  const ui: ReactNode = (
-    <DealPipelineBoard
-      columns={[column]}
-      cardHref={(deal) => `#/deals/${deal.id}`}
-      zone="Europe/Berlin"
-      menu={menu}
-    />
-  );
-  return rtlRender(
+}
+
+function boardTree(
+  client: QueryClient,
+  columns: BoardMoneyColumn[],
+  writeTo: WriteTo | null,
+  menu?: BoardMenu,
+): ReactNode {
+  return (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <WriteToProvider writeTo={writeTo}>{ui}</WriteToProvider>
+        <WriteToProvider writeTo={writeTo}>
+          <DealPipelineBoard
+            columns={columns}
+            cardHref={(deal) => `#/deals/${deal.id}`}
+            zone="Europe/Berlin"
+            menu={menu}
+          />
+        </WriteToProvider>
       </LocaleProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
+  );
+}
+
+function newClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false } } });
+}
+
+function renderBoard(
+  deals: BoardDeal[],
+  writeTo: WriteTo | null,
+  menu?: BoardMenu,
+) {
+  return rtlRender(
+    boardTree(newClient(), [stageColumn("s1", deals)], writeTo, menu),
   );
 }
 
@@ -266,6 +282,47 @@ describe("DealPipelineBoard", () => {
       const { user, panel } = await openMenu("Fleet retrofit");
       await user.click(panel.getByRole("button", { name: "Move to Proposal" }));
       expect(onAdvance).toHaveBeenCalledWith("d1", "s2");
+    });
+
+    // The column reads land one by one, so the card leaves its old column
+    // before it shows in the new one. Focus waits for it while a read runs.
+    it("moves focus to the card in its new column once the column reads finish", async () => {
+      const client = newClient();
+      const moving = {
+        deals: [deal({})],
+        stages: pipeline,
+        onAdvance: () => Promise.resolve(true),
+      };
+      const { rerender } = rtlRender(
+        boardTree(
+          client,
+          [stageColumn("s1", [openDeal]), stageColumn("s2", [])],
+          null,
+          { ...moving, reading: false },
+        ),
+      );
+      const { user, panel } = await openMenu("Fleet retrofit");
+      await user.click(panel.getByRole("button", { name: "Move to Proposal" }));
+      rerender(
+        boardTree(
+          client,
+          [stageColumn("s1", []), stageColumn("s2", [])],
+          null,
+          { ...moving, reading: true },
+        ),
+      );
+      expect(document.activeElement).toBe(document.body);
+      rerender(
+        boardTree(
+          client,
+          [stageColumn("s1", []), stageColumn("s2", [openDeal])],
+          null,
+          { ...moving, reading: false },
+        ),
+      );
+      expect(document.activeElement).toBe(
+        screen.getByRole("link", { name: "Fleet retrofit" }),
+      );
     });
 
     it("hands a stage picked from the list to the board's one advance", async () => {

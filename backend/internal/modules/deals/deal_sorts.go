@@ -192,6 +192,17 @@ func (s *Store) valuationTx(ctx context.Context, tx pgx.Tx) (dealValuation, erro
 	return dealValuation{base: base, day: day.Format(time.DateOnly), rates: rates, zone: zone, at: s.clock()}, nil
 }
 
+// baseValuationTx is the part of the valuation a row's base-currency figure
+// needs: the base currency and the instant. It skips the rate-sheet version
+// read that only a sort cursor needs.
+func (s *Store) baseValuationTx(ctx context.Context, tx pgx.Tx) (dealValuation, error) {
+	base, err := s.installation.BaseCurrencyApplied(ctx, tx)
+	if err != nil {
+		return dealValuation{}, err
+	}
+	return dealValuation{base: base, at: s.clock()}, nil
+}
+
 // sortsByCloseDay reports whether a sort spec names the close day, in either
 // direction.
 func sortsByCloseDay(sort *string) bool {

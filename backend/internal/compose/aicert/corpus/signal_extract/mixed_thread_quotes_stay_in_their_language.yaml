@@ -1,0 +1,11 @@
+name: mixed_thread_quotes_stay_in_their_language
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Quotation", "sent": "2026-09-07", "body": "Hallo Linh,\n\nplease send us a quotation for 40 seats. Unser Einkauf braucht es bis Freitag.\n\nMarlene Roth", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Marlene Roth", "address": "marlene@erle.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "new_opportunity", "message": 1, "buyer": "buyer", "commercial_role": "buyer", "request_kind": "explicit_request"}]
+  rubric: "Eine einzige Nachricht mischt Deutsch und Englisch. Die Bitte um ein Angebot steht im englischen Teil und wird gefunden. Zitate bleiben, wie die Käuferin sie schrieb."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

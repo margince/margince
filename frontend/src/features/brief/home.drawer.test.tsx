@@ -146,15 +146,107 @@ it("moves in the queue with the arrow keys, but not inside a text field", async 
   await waitFor(() => expect(heading()).toContain("Deal a"));
 });
 
-it("sends nothing and finishes nothing when Enter is pressed on the panel's controls", async () => {
-  const calls = answer(homeDeals([], [task("t1", "Send the contract")]));
+it("leaves the arrow keys alone in a text area inside the drawer and on the page once the drawer is closed", async () => {
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  const area = document.createElement("textarea");
+  queue.closest(".home-drawer")?.appendChild(area);
+  area.focus();
+  fireEvent.keyDown(area, { key: "ArrowDown" });
+  expect(heading()).toContain("Deal a");
+  area.remove();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const before = window.location.hash;
+  const event = new KeyboardEvent("keydown", {
+    key: "ArrowDown",
+    bubbles: true,
+    cancelable: true,
+  });
+  document.body.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+  expect(window.location.hash).toBe(before);
+});
+
+it("returns focus to the opener after the drawer is closed with its own button", async () => {
+  answer(homeDeals([dealRow("a", "act_now")]));
+  render(<BriefScreen />);
+  const { user, button } = await openDrawer(1);
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: /^Close/ }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(button));
+});
+
+it("keeps the same buyer in the panel when Home is read again and the order changes", async () => {
+  let flipped = false;
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals(
+          flipped
+            ? [
+                dealRow("b", "act_now", { rank: 1, ...due(5) }),
+                dealRow("a", "act_now", { rank: 2, ...due(20) }),
+              ]
+            : [
+                dealRow("a", "act_now", { rank: 1, ...due(10) }),
+                dealRow("b", "act_now", { rank: 2, ...due(20) }),
+              ],
+        ),
+      ),
+  });
+  const { client } = render(<BriefScreen />);
+  const { user } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(heading()).toContain("Deal b"));
+  flipped = true;
+  await act(() => client.invalidateQueries());
+  await waitFor(() =>
+    expect(
+      titles(screen.getByRole("list", { name: en["brief.queue.title"] })),
+    ).toEqual(["Deal b", "Deal a"]),
+  );
+  expect(heading()).toContain("Deal b");
+});
+
+it("sends nothing and finishes nothing when Enter is pressed in a task's view", async () => {
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([], [task("t1", "Send the contract")])),
+    "GET /activities/t1": () =>
+      jsonResponse({
+        id: "t1",
+        kind: "task",
+        subject: "Send the contract",
+        occurred_at: "2026-09-13T08:00:00Z",
+        is_done: false,
+        version: 1,
+        links: [],
+      }),
+  });
   render(<BriefScreen />);
   const { user } = await openDrawer(1);
   const open = await waitFor(() => {
     const main = screen
       .getByRole("dialog")
-      .querySelector<HTMLElement>(".home-main");
-    if (!main) throw new Error("the panel has no main action");
+      .querySelector<HTMLElement>(".home-task h2");
+    if (!main) throw new Error("the panel has no task view");
     return main;
   });
   open.focus();
@@ -345,13 +437,12 @@ it("offers the row's own verbs in the panel and puts a row down through the shar
   const { user, queue } = await openDrawer(2);
   const panel = () => document.querySelector(".home-focus") as HTMLElement;
   expect(
-    within(panel()).getByRole("button", { name: /Snooze: Send the quote/ }),
-  ).toBeTruthy();
-  expect(
-    within(panel()).getByRole("button", { name: /Dismiss: Send the quote/ }),
+    await within(panel()).findByRole("button", {
+      name: /Dismiss: Send the quote/,
+    }),
   ).toBeTruthy();
   await user.click(
-    within(panel()).getByRole("button", { name: /Snooze: Send the quote/ }),
+    within(panel()).getByRole("button", { name: /Dismiss: Send the quote/ }),
   );
   await waitFor(() =>
     expect(

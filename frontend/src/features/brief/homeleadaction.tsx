@@ -64,7 +64,13 @@ function useOwnerName(id: string, enabled: boolean): string | undefined {
 export function LeadAction({
   row,
   className,
-}: Readonly<{ row: HomeLeadRow; className?: string }>) {
+  onPress,
+}: Readonly<{
+  row: HomeLeadRow;
+  className?: string;
+  /** Home's row: the press opens the drawer on this lead; the drawer's own action does the work. */
+  onPress?: () => void;
+}>) {
   const t = useT();
   const queryClient = useQueryClient();
   const claim = useClaimRecord("lead", row.id);
@@ -96,7 +102,8 @@ export function LeadAction({
   const label = t(labelFor(row.unassigned ? TAKE_VERBS : OWN_VERBS, kind));
   const Icon = kind === "email" ? Mail : kind === "call" ? Phone : null;
   const press = () => {
-    if (row.unassigned) take.mutate();
+    if (onPress) onPress();
+    else if (row.unassigned) take.mutate();
     else if (kind === "open_lead") navigate({ screen: "leads", id: row.id });
     else go();
   };

@@ -68,6 +68,14 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/brief/home.advicechange.test.tsx",
+    why: "A change line states a clock time in a given zone: UTC makes the expected wall clock exact.",
+  },
+  {
+    file: "lib/homewindow.test.ts",
+    why: "A window is cut at the reader's midnight: UTC makes the expected instants exact.",
+  },
+  {
     file: "features/brief/home.signals.test.tsx",
     why: "A deal clock names two places: the seller in Bangkok and the buyer in Berlin, so two named zones show both clocks.",
   },
