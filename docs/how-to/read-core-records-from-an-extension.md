@@ -18,6 +18,21 @@ A custom-field value comes back on the record in `AdditionalProperties`, keyed b
 
 Signal and activity filters cover the columns above. A filter on the details inside a signal's evidence is not built, because that data has no structured, indexed form yet.
 
+## List the threads of a Teams channel
+
+`tx.Core().ChatThreads().List` finds the threads of a Teams channel that no record follows yet, so a unit can bind each with the `linkChannel` route. It reads and stores nothing.
+
+| Field | Meaning |
+|---|---|
+| Query `Provider`, `Channel` | `teams`, and a channel the installation's bot is in and the installation approved. Any other channel answers `ErrNotFound`. |
+| Query `Since` | Keeps threads with activity after it. |
+| Query `Unlinked` | Keeps threads no active channel link bound to that thread (by `root_id`) follows. A link to the whole channel does not hide a thread. |
+| `RootID`, `Subject` | The thread's id for `linkChannel`, and the subject the poster typed, empty when none. |
+| `Text` | The first `extension.ChatThreadTextCharacters` characters of the first message. |
+| `Replies`, `UpdatedAt` | The reply count and the latest post, edit or deletion. |
+
+A thread whose first message was deleted is left out. Paging, the tick refusal, the rate cap and the export entry are the rules below, and the caller needs the read grant on `activity`. A page may hold fewer than `Limit` threads and still carry a `NextCursor`, because one call reads a bounded number of Teams pages.
+
 ## What the core does with a read
 
 ```mermaid

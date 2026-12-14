@@ -38,6 +38,10 @@ const knowledgeFiling = "the managed-corpus filing; no unit in this tree files o
 // company. No unit in this tree subscribes to company.created yet.
 const companyReaction = "the company reaction doors; no unit in this tree reacts to a new company yet"
 
+// chatThreadDoor is the reason for the chat thread door. A unit that binds a
+// Teams channel's threads to records calls it. No unit in this tree does yet.
+const chatThreadDoor = "the chat thread read door; no unit in this tree lists a channel's threads yet"
+
 // exportWaivers are the exported pkg/extension names with no caller in this
 // tree, each with why it stays.
 var exportWaivers = gatekit.Waive(map[string]string{
@@ -73,6 +77,11 @@ var exportWaivers = gatekit.Waive(map[string]string{
 	"extension/exttest.Core.Members":                 companyReaction,
 	"extension.ConnectionLiveChecker":                publishedInV1,
 	"extension.Core.LinkSuggestions":                 publishedInV1,
+	"extension.Core.ChatThreads":                     chatThreadDoor,
+	"extension.ChatThreadRepo.List":                  chatThreadDoor,
+	"extension.ChatProviderTeams":                    chatThreadDoor,
+	"extension.ChatThreadTextCharacters":             chatThreadDoor,
+	"extension/exttest.Core.ChatThreads":             testKitUse,
 	"extension.Core.Notices":                         publishedInV1,
 	"extension.Core.Signals":                         publishedInV1,
 	"extension.DeleteErasable":                       publishedInV1,
