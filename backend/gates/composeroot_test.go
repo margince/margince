@@ -444,7 +444,8 @@ const (
 	// Raised by 94 for the Home day-version tests: concurrent writers, a narrowed role and an expiring grant.
 	// Raised by 4 for the reply case's send time, met in the rebase.
 	// Raised by 5 for the Home messaging issue that names its channel and opens the account row.
-	composeRootTestLines = 373_493
+	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
+	composeRootTestLines = 373_498
 )
 
 // A read under these floors stopped early or read the wrong place, and would
