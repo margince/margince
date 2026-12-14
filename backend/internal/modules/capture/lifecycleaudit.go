@@ -22,17 +22,12 @@ import (
 // captureConnectionObject names the connector connection in the audit trail.
 const captureConnectionObject = "capture_connection"
 
-// auditLifecycle writes the audit row for one capture lifecycle mutation
-// inside that mutation's own transaction, so the record and its attribution
-// commit together or not at all.
+// auditLifecycle writes one lifecycle mutation's audit row in its transaction.
+// A messaging account also emits channel_connection.changed under that row; a
+// mailbox stays audit-only, as the catalog has no type for it (EVT-NOEVT-3).
 //
-// A messaging account also emits channel_connection.changed under that audit
-// row, so every writer of the row announces it. A mailbox connection stays
-// audit-only: the catalog defines no type for it (EVT-NOEVT-3).
-//
-// before is nil when the mutation creates the record. Neither image ever
-// carries credential material: the vault is the custodian of the secret and
-// the audit trail must not become a second one.
+// before is nil on create. Neither image carries credentials: the vault holds
+// the secret, and the audit trail must not become a second copy.
 func auditLifecycle(ctx context.Context, tx pgx.Tx, verb, object string, id ids.UUID, before, after map[string]any) error {
 	auditID, err := storekit.Audit(ctx, tx, verb, object, id, before, after)
 	if err != nil {

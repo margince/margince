@@ -33,10 +33,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// TestAC_TG_1_ConnectValidatesSealsAndAnnouncesTheConnection is AC-TG-1 whole:
-// the bot is validated against the provider BEFORE anything is stored, its token
-// is sealed in the vault, and the acting admin is captured for audit and nothing
-// else — the connection belongs to the workspace, not to them.
+// TestAC_TG_1_ConnectValidatesSealsAndAnnouncesTheConnection is AC-TG-1 whole.
+// The provider validates the bot before anything is stored, and the vault seals
+// its token. The admin is named only in the audit: the workspace owns the bot.
 func TestAC_TG_1_ConnectValidatesSealsAndAnnouncesTheConnection(t *testing.T) {
 	t.Parallel()
 	c := setupTelegram(t)
