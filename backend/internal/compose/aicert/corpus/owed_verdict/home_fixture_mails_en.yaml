@@ -5,7 +5,7 @@ source: hand_authored
 sanitized_by: hand_authored/claude
 fixture:
 - subject: Rollout
-  body: We want contact after the procurement meeting next week.
+  body: We will get back to you after the procurement meeting next week.
   to:
   - rep@seller.test
 - subject: Rollout

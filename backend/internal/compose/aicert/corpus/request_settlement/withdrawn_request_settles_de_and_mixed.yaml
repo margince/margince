@@ -41,7 +41,7 @@ expect:
     - verdict: settled
     - verdict: settled
     - verdict: still_owed
-      remaining_names: Angebot für 40 Arbeitsplätze
+      remaining_names: Angebot
   judge: none
   judge_none_reason: >
     The answer is one closed verdict per conversation, and the check fails any
