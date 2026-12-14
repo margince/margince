@@ -297,3 +297,54 @@ func TestTheBoardRowsCostTheSameStatementsForTwoDealsAndForThirty(t *testing.T) 
 		t.Errorf("the read cost %d statements for two deals and %d for thirty", small, large)
 	}
 }
+
+// The row shows the buyer's main number beside the call control. It goes
+// through the contact's own field masks: a reader who may not see the contact's
+// numbers gets no number on the row, and `has_phone` keeps saying that one is on file.
+func TestTheHomeRowShowsTheBuyersMainNumberUnlessAMaskWithholdsIt(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	mail := newHomeMail(t, e, e.Rep1)
+	sent := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
+	now := sent.Add(2 * time.Hour)
+	x := newStoredEnv(t, e, now)
+	deal := e.SeedDeal(t, "Asked for a quote", pipeline, open, &e.Rep1)
+	mail.ask(deal, "Could you send me the quote? Thanks.", sent)
+	mail.classify(now)
+	e.WsExec(t, `INSERT INTO contact_phone (contact_id, phone, phone_type, is_primary, position, source, captured_by)
+		VALUES ($1, '+4930111111', 'work', false, 0, 'manual', 'user:test'),
+		       ($1, '+4930222222', 'mobile', true, 1, 'manual', 'user:test')`, mail.contact)
+	x.recompute(t, []ids.UUID{deal})
+	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
+
+	for _, c := range []struct {
+		name  string
+		masks []principal.FieldMask
+		want  string
+	}{
+		{"no mask", nil, "+4930222222"},
+		{"the phone numbers are masked", []principal.FieldMask{{Object: "contact", Field: "phones", Condition: principal.MaskAlways}}, ""},
+		{"the phone field is masked", []principal.FieldMask{{Object: "contact", Field: "phone", Condition: principal.MaskAlways}}, ""},
+		{"an unrelated field is masked", []principal.FieldMask{{Object: "contact", Field: "title", Condition: principal.MaskAlways}}, "+4930222222"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			perms := x.perms
+			perms.FieldMasks = c.masks
+			got, err := svc.HomeDealRows(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), []ids.UUID{deal})
+			if err != nil || len(got.Deals) != 1 || got.Deals[0].Contact == nil {
+				t.Fatalf("rows %+v, error %v", got.Deals, err)
+			}
+			contact := got.Deals[0].Contact
+			if !contact.HasPhone {
+				t.Error("has_phone is false although a number is on file")
+			}
+			switch {
+			case c.want == "" && contact.Phone != nil:
+				t.Errorf("the masked number %q is on the row", *contact.Phone)
+			case c.want != "" && (contact.Phone == nil || *contact.Phone != c.want):
+				t.Errorf("the row shows %v, want the main number %q", contact.Phone, c.want)
+			}
+		})
+	}
+}

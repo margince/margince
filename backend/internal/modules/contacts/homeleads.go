@@ -44,6 +44,9 @@ type HomeLead struct {
 	CreatedAt time.Time
 	HasEmail  bool
 	HasPhone  bool
+	// Phone is the lead's number as stored, for the row to show beside the call
+	// control. A field mask on the number blanks it with HasPhone.
+	Phone string
 	// OwesReply says the lead wrote in and nobody has answered. Deadline and
 	// SLAState are the reply clock, set only then.
 	OwesReply bool
@@ -97,7 +100,7 @@ func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now
 	query := `SELECT id, version,
 			COALESCE(NULLIF(btrim(full_name), ''), NULLIF(company_name, ''), email, ''), NULLIF(company_name, ''),
 			status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
-			COALESCE(email, '') <> '', COALESCE(phone, '') <> '',
+			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
 			` + leadOwesAReplySQL + `, routed_at, first_response_at,
 			` + homeLeadMailAtSQL("inbound") + `, ` + homeLeadMailAtSQL("outbound") + `,
 			` + leadTaskSummarySQL(work) + `,
@@ -143,7 +146,7 @@ var homeLeadWithheld = map[string]func(*HomeLead){
 	maskScore:       func(l *HomeLead) { l.Score = 0 },
 	maskSource:      func(l *HomeLead) { l.Source, l.Origin = "", nil },
 	maskEmail:       func(l *HomeLead) { l.HasEmail = false },
-	maskPhone:       func(l *HomeLead) { l.HasPhone = false },
+	maskPhone:       func(l *HomeLead) { l.HasPhone, l.Phone = false, "" },
 	maskTaskSubject: func(l *HomeLead) { l.NextTaskSubject = nil },
 }
 
@@ -199,7 +202,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	var nextTask []byte
 	var dueAt *time.Time
 	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Status, &l.Score, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
-		&l.HasEmail, &l.HasPhone, &l.OwesReply, &routedAt, &firstResponseAt, &l.LastInboundAt, &l.LastOutboundAt,
+		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, &l.LastInboundAt, &l.LastOutboundAt,
 		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs); err != nil {
 		return l, err
 	}

@@ -227,6 +227,30 @@ test("at 200% text the rows stay distinct, on Home and in the queue", async ({
   }
 });
 
+test("on a desktop the Home rows show the number of the deal's buyer and of the lead beside the call control", async ({
+  page,
+}) => {
+  await mockCallHome(page, { leads: scoredLeads });
+  await page.goto("/");
+  const deal = page.locator(".home-row-action", {
+    has: page.getByRole("button", { name: /^Call Mira/ }),
+  });
+  await expect(deal.getByText("+49 30 1234567")).toBeVisible();
+  await expect(deal.getByText("+49 30 1234567")).toHaveCSS(
+    "user-select",
+    "text",
+  );
+  const lead = page.locator(".home-row-action", {
+    has: page.getByRole("button", { name: /Hanna Hot/ }),
+  });
+  await expect(lead.getByText("+49 30 7654321")).toBeVisible();
+  await expect(
+    page.locator(".home-row-action", {
+      has: page.getByRole("button", { name: /Willi Warm/ }),
+    }),
+  ).not.toContainText("+49");
+});
+
 test("on a desktop the panel shows the buyer's number as text beside the call control", async ({
   page,
 }) => {
@@ -252,5 +276,11 @@ test.describe("on a phone", () => {
     const panel = page.locator(".home-focus-call");
     await expect(panel.getByRole("link", { name: /^Call Mira/ })).toBeVisible();
     await expect(panel.getByText("+49 30 1234567")).toBeHidden();
+  });
+  test("the rows leave the number out too", async ({ page }) => {
+    await mockCallHome(page, { leads: scoredLeads });
+    await page.goto("/");
+    await expect(page.getByText("+49 30 1234567")).toBeHidden();
+    await expect(page.getByText("+49 30 7654321")).toBeHidden();
   });
 });

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import type { components } from "../../api/schema";
@@ -9,12 +8,10 @@ import { DealAction } from "../../components/homedealaction";
 import { useTaskUpdate } from "../../components/taskactions";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
-import { primaryPhone } from "../../format/contacturi";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { useCanWrite } from "../../lib/capability";
-import { contactQuery } from "../../lib/contact.queries";
 import {
   actionText,
   amountOf,
@@ -35,6 +32,7 @@ import { Quiet } from "./brief.deferred";
 import { HomeDealDetail } from "./home.detail";
 import { kindWord } from "./home.kind";
 import { NotRight } from "./home.notright";
+import { HomeNumber } from "./home.number";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import { HomeOutcome } from "./home.outcome";
@@ -266,7 +264,7 @@ function DealFocus({
             onOpenTask={onOpenTask}
           />
           {deal.action?.kind === "call" && deal.contact?.call.permitted && (
-            <ContactNumber contactId={deal.contact.id} />
+            <HomeNumber phone={deal.contact.phone} />
           )}
         </div>
         <DealClocks row={deal} />
@@ -278,18 +276,6 @@ function DealFocus({
       )}
     </>
   );
-}
-
-/**
- * The buyer's number as text beside the call control, to read out or copy where
- * the computer has no phone app. A phone dials from the control, so the number
- * is not drawn there (home.drawer.css).
- */
-function ContactNumber({ contactId }: Readonly<{ contactId: string }>) {
-  const { data } = useQuery(contactQuery(contactId));
-  const number = primaryPhone(data?.phones)?.phone;
-  if (!number) return null;
-  return <span className="home-focus-number t-num">{number}</span>;
 }
 
 /** The softer signal the buyer gave, said once and linked to its message. */
@@ -345,6 +331,9 @@ function LeadFocus({
       </p>
       <div className="home-focus-go">
         <LeadAction row={lead} className="home-main" />
+        {lead.action.kind === "call" && (
+          <HomeNumber phone={lead.channels.phone} />
+        )}
       </div>
       {lead.action.kind === "call" && !lead.unassigned && (
         <HomeOutcome key={lead.id} target={leadTarget(lead)} />

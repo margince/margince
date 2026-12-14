@@ -22,7 +22,7 @@ const buyers = [
 ] as const;
 
 export const callDeals: HomeDealRow[] = buyers.map(
-  ([name, company, person], at) => ({
+  ([name, company, buyer], at) => ({
     ...first,
     id: `00000000-0000-4000-8000-00000000000${at + 1}`,
     name,
@@ -33,10 +33,11 @@ export const callDeals: HomeDealRow[] = buyers.map(
     contact: {
       ...first.contact,
       id: `p-${at}`,
-      name: person,
+      name: buyer,
       has_phone: true,
+      phone: "+49 30 1234567",
     } as HomeDealRow["contact"],
-    action: { kind: "call", label: { verb: "Call", object: person } },
+    action: { kind: "call", label: { verb: "Call", object: buyer } },
     new_since_brief: false,
   }),
 );
@@ -61,6 +62,7 @@ export function manyDeals(
       ...first.contact,
       id: `p-${at}`,
       name: `Kontakt ${at + 1}`,
+      phone: "+49 30 1234567",
     } as HomeDealRow["contact"],
     action: {
       kind: "call",
@@ -168,17 +170,6 @@ export async function mockCallHome(
       },
     });
   });
-  await page.route(/\/v1\/contacts\/p-\d+$/, (route) =>
-    route.fulfill({
-      json: {
-        id: route.request().url().split("/").pop(),
-        name: "Mira Vogel",
-        phones: [{ phone: "+49 30 1234567", is_primary: true, kind: "work" }],
-        writable: true,
-        version: 1,
-      },
-    }),
-  );
   await page.route(/\/v1\/onboarding\/state/, (route) =>
     route.fulfill({ json: { step: "complete" } }),
   );
@@ -237,6 +228,8 @@ export const scoredLeads = [
     company: "Hotwerk",
     score: 90,
     rank: 1,
+    action: { kind: "call" },
+    channels: { email: false, call: true, phone: "+49 30 7654321" },
     reply: { state: "within_target", sla_deadline_at: "2026-12-11T14:00:00Z" },
   }),
   leadRow("l-warm", {

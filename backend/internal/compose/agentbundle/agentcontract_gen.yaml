@@ -59660,6 +59660,10 @@ components:
           description: >-
             The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says.
         has_phone: {type: boolean}
+        phone:
+          type: string
+          description: >-
+            The contact's main number as it is stored, for the row to show beside the call control. Left out when the contact has none or the reader's field mask withholds the number, while `has_phone` keeps its meaning.
         has_email: {type: boolean}
         call: {$ref: '#/components/schemas/HomeChannelPermission'}
         email: {$ref: '#/components/schemas/HomeChannelPermission'}

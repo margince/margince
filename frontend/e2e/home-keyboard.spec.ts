@@ -4,7 +4,7 @@ import { callDeals, mockCallHome, scoredLeads } from "./homeoutcomes";
 /**
  * Home by keyboard and screen reader (#14869): five items finished without a
  * pointer, one announcement per finished item, and rows that stay distinct at
- * 200% text. The person's screen-reader run (walk steps W6 to W9) is not here.
+ * 200% text. The tester's screen-reader run (walk steps W6 to W9) is not here.
  */
 
 test.use({ locale: "en-US" });

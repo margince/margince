@@ -52,8 +52,6 @@ async function openDrawer(
 ) {
   const calls = stubApi({
     "GET /home/deals": () => jsonResponse(day),
-    "GET /contacts/c1": () =>
-      jsonResponse({ id: "c1", name: "Mira", phones: [] }),
     "POST /deals/d1/move/dismiss": dismiss,
   });
   render(

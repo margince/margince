@@ -67668,6 +67668,8 @@ export interface components {
         HomeLeadChannels: {
             email: boolean;
             call: boolean;
+            /** @description The lead's number as it is stored, for the row to show beside the call control. Left out when the lead has none or the reader's field mask withholds it. */
+            phone?: string;
         };
         HomeLeadAction: {
             /**
@@ -67739,6 +67741,8 @@ export interface components {
             /** @description The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says. */
             time_zone?: string | null;
             has_phone: boolean;
+            /** @description The contact's main number as it is stored, for the row to show beside the call control. Left out when the contact has none or the reader's field mask withholds the number, while `has_phone` keeps its meaning. */
+            phone?: string;
             has_email: boolean;
             call: components["schemas"]["HomeChannelPermission"];
             email: components["schemas"]["HomeChannelPermission"];

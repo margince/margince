@@ -13,6 +13,7 @@ import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";
+import { HomeNumber } from "./home.number";
 import { HomeRow } from "./home.row";
 import { LeadAction } from "./homeleadaction";
 import {
@@ -49,7 +50,14 @@ function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
       due={leadDueText(row, words)}
       urgent={replyOverdue(row, now)}
       aside={<LeadScoreMark score={row.score} />}
-      action={<LeadAction row={row} onPress={show} />}
+      action={
+        <>
+          <LeadAction row={row} onPress={show} />
+          {row.action.kind === "call" && (
+            <HomeNumber phone={row.channels.phone} />
+          )}
+        </>
+      }
     />
   );
 }

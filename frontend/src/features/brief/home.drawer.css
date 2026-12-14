@@ -176,18 +176,6 @@
   gap: var(--space-2) var(--space-4);
 }
 
-.home-focus-number {
-  user-select: text;
-  color: var(--textSecondary);
-}
-
-/* A phone dials from the control and has no use for the digits. */
-@media (max-width: 720px), (pointer: coarse) {
-  .home-focus-number {
-    display: none;
-  }
-}
-
 /* The one main action of the panel stands taller than the rest. */
 .home-focus-go .home-main {
   --controlHeight: var(--space-10);

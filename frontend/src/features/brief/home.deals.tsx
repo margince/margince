@@ -38,6 +38,7 @@ import {
   isFullRow,
   stateCounts,
 } from "./home.model";
+import { HomeNumber } from "./home.number";
 import { HomeRow } from "./home.row";
 import { HomeWorkNext } from "./home.worknext";
 import { DealClocks } from "./homedealclocks";
@@ -120,6 +121,9 @@ function DealRow({
         onOpenTask={(id) => openQueue(`task:${id}`)}
         onPress={inQueue ? show : undefined}
       />
+      {row.action?.kind === "call" && row.contact?.call.permitted && (
+        <HomeNumber phone={row.contact.phone} />
+      )}
       <DealClocks row={row} />
     </>
   );

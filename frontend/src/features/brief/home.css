@@ -360,6 +360,20 @@ div.home-main,
   width: 100%;
 }
 
+/* The number beside a call control is plain text to copy. */
+.home-number {
+  user-select: text;
+  color: var(--textSecondary);
+  text-align: center;
+}
+
+/* A phone dials from the control and has no use for the digits. */
+@media (max-width: 720px), (pointer: coarse) {
+  .home-number {
+    display: none;
+  }
+}
+
 .home-row-held {
   display: flex;
   gap: var(--space-1);
