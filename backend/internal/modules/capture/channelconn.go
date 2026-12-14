@@ -67,8 +67,8 @@ const (
 	// — another consumer holds this bot's updates. The due-scan stops selecting
 	// the row, so this is what actually parks it.
 	channelStatusError = "error"
-	// channelStatusReauthRequired: Telegram refused the sealed token. The admin
-	// re-pastes it (ReplaceToken); nothing else can recover from here.
+	// channelStatusReauthRequired: Telegram refused the sealed token. A new
+	// token (ReplaceToken) or a setup check Telegram accepts recovers it.
 	channelStatusReauthRequired = "reauth_required"
 )
 

@@ -449,7 +449,8 @@ const (
 	// Raised by 4 for the reply case's send time, met in the rebase.
 	// Raised by 66 for the first-write case of a readiness message already filed on two open deals.
 	// Raised by 45 for the withheld deal owner and the waiting sentence's newest exchange.
-	composeRootTestLines = 373_599
+	// Raised by 5 for the Home messaging issue that names its channel and opens the account row.
+	composeRootTestLines = 373_604
 )
 
 // A read under these floors stopped early or read the wrong place, and would

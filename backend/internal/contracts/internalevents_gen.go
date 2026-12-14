@@ -8,6 +8,27 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for InternalEventChannelConnectionChangedChange.
+const (
+	InternalEventChannelConnectionChangedChangeConnected    InternalEventChannelConnectionChangedChange = "connected"
+	InternalEventChannelConnectionChangedChangeDisconnected InternalEventChannelConnectionChangedChange = "disconnected"
+	InternalEventChannelConnectionChangedChangeUpdated      InternalEventChannelConnectionChangedChange = "updated"
+)
+
+// Valid indicates whether the value is a known member of the InternalEventChannelConnectionChangedChange enum.
+func (e InternalEventChannelConnectionChangedChange) Valid() bool {
+	switch e {
+	case InternalEventChannelConnectionChangedChangeConnected:
+		return true
+	case InternalEventChannelConnectionChangedChangeDisconnected:
+		return true
+	case InternalEventChannelConnectionChangedChangeUpdated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InternalEventConsentPurposeChangedAction.
 const (
 	Archived InternalEventConsentPurposeChangedAction = "archived"
@@ -70,34 +91,34 @@ func (e InternalEventLeadPrivacyNoticeCreatedState) Valid() bool {
 
 // Defines values for InternalEventSharedMailboxChangedChange.
 const (
-	BackupOwnerChanged   InternalEventSharedMailboxChangedChange = "backup_owner_changed"
-	Connected            InternalEventSharedMailboxChangedChange = "connected"
-	Disconnected         InternalEventSharedMailboxChangedChange = "disconnected"
-	HistoryImportStarted InternalEventSharedMailboxChangedChange = "history_import_started"
-	ReadersChanged       InternalEventSharedMailboxChangedChange = "readers_changed"
-	Reconnected          InternalEventSharedMailboxChangedChange = "reconnected"
-	ReplyChanged         InternalEventSharedMailboxChangedChange = "reply_changed"
-	VisibilityChanged    InternalEventSharedMailboxChangedChange = "visibility_changed"
+	InternalEventSharedMailboxChangedChangeBackupOwnerChanged   InternalEventSharedMailboxChangedChange = "backup_owner_changed"
+	InternalEventSharedMailboxChangedChangeConnected            InternalEventSharedMailboxChangedChange = "connected"
+	InternalEventSharedMailboxChangedChangeDisconnected         InternalEventSharedMailboxChangedChange = "disconnected"
+	InternalEventSharedMailboxChangedChangeHistoryImportStarted InternalEventSharedMailboxChangedChange = "history_import_started"
+	InternalEventSharedMailboxChangedChangeReadersChanged       InternalEventSharedMailboxChangedChange = "readers_changed"
+	InternalEventSharedMailboxChangedChangeReconnected          InternalEventSharedMailboxChangedChange = "reconnected"
+	InternalEventSharedMailboxChangedChangeReplyChanged         InternalEventSharedMailboxChangedChange = "reply_changed"
+	InternalEventSharedMailboxChangedChangeVisibilityChanged    InternalEventSharedMailboxChangedChange = "visibility_changed"
 )
 
 // Valid indicates whether the value is a known member of the InternalEventSharedMailboxChangedChange enum.
 func (e InternalEventSharedMailboxChangedChange) Valid() bool {
 	switch e {
-	case BackupOwnerChanged:
+	case InternalEventSharedMailboxChangedChangeBackupOwnerChanged:
 		return true
-	case Connected:
+	case InternalEventSharedMailboxChangedChangeConnected:
 		return true
-	case Disconnected:
+	case InternalEventSharedMailboxChangedChangeDisconnected:
 		return true
-	case HistoryImportStarted:
+	case InternalEventSharedMailboxChangedChangeHistoryImportStarted:
 		return true
-	case ReadersChanged:
+	case InternalEventSharedMailboxChangedChangeReadersChanged:
 		return true
-	case Reconnected:
+	case InternalEventSharedMailboxChangedChangeReconnected:
 		return true
-	case ReplyChanged:
+	case InternalEventSharedMailboxChangedChangeReplyChanged:
 		return true
-	case VisibilityChanged:
+	case InternalEventSharedMailboxChangedChangeVisibilityChanged:
 		return true
 	default:
 		return false
@@ -198,6 +219,14 @@ type InternalEventBriefOpened struct {
 type InternalEventCaptureSettingsUpdated struct {
 	ChangedKeys []string `json:"changed_keys"`
 }
+
+// InternalEventChannelConnectionChanged A messaging account was connected, changed or disconnected. A change covers its status, credentials, readers, capture, health and the end of its token access. Names, credentials and tokens are omitted; consumers re-read the connection.
+type InternalEventChannelConnectionChanged struct {
+	Change InternalEventChannelConnectionChangedChange `json:"change"`
+}
+
+// InternalEventChannelConnectionChangedChange defines model for InternalEventChannelConnectionChanged.Change.
+type InternalEventChannelConnectionChangedChange string
 
 // InternalEventChatLinkStatusChanged A linked channel changed its local availability status.
 type InternalEventChatLinkStatusChanged struct{}
@@ -374,6 +403,10 @@ func (InternalEventBriefOpened) EntityType() string { return "" }
 func (InternalEventCaptureSettingsUpdated) EventType() string { return "capture_settings.updated" }
 
 func (InternalEventCaptureSettingsUpdated) EntityType() string { return "capture_settings" }
+
+func (InternalEventChannelConnectionChanged) EventType() string { return "channel_connection.changed" }
+
+func (InternalEventChannelConnectionChanged) EntityType() string { return "channel_connection" }
 
 func (InternalEventChatLinkStatusChanged) EventType() string { return "chat_link.status_changed" }
 
