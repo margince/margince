@@ -32,6 +32,7 @@ function openTask(row: HomeDeals["other_work"][number]) {
     occurred_at: "2026-08-31T07:00:00Z",
     occurred_precision: "instant",
     source: "manual",
+    captured_by: "human:u-1",
     created_at: "2026-08-31T07:00:00Z",
     updated_at: "2026-08-31T07:00:00Z",
     offers_email: false,
