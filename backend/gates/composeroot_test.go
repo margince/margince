@@ -419,8 +419,8 @@ const (
 	// Raised by 68 for the Home System issues case of a messaging account.
 	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
 	// Raised by 310 for the Home signal row cases and the advice identity cases.
-	// Raised by 104 test lines for the chat thread door cases.
-	composeRootTestLines = 372_342
+	// Raised by 177 test lines for the chat thread door cases, which drive the unexported unit core.
+	composeRootTestLines = 372_415
 )
 
 // A read under these floors stopped early or read the wrong place, and would
