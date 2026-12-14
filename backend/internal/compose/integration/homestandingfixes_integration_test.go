@@ -339,7 +339,7 @@ func (w *requestWorld) readyMessages(deal ids.UUID) []ids.UUID {
 var readinessNow = monday.Add(8 * time.Hour)
 
 // wantPieces fails unless the deal's live standing counts n readiness pieces.
-func (w *requestWorld) wantPieces(label string, deal ids.UUID, n int) dealstatus.Standing {
+func (w *requestWorld) wantPieces(label string, deal ids.UUID, n int) {
 	w.t.Helper()
 	got := w.standing(w.reader(w.e.Rep1), readinessNow, deal)
 	if len(got.Readiness) != n {
@@ -348,7 +348,6 @@ func (w *requestWorld) wantPieces(label string, deal ids.UUID, n int) dealstatus
 	if suggested := n >= 2; (got.State == dealstatus.StateSuggested) != suggested {
 		w.t.Fatalf("%s: state %s with %d pieces, Suggested = %v wanted", label, got.State, n, suggested)
 	}
-	return got
 }
 
 // sharedSetup files two readiness mails on the first deal and puts the second
