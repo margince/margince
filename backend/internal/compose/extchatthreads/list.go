@@ -88,6 +88,8 @@ func List(ctx context.Context, r Reads, q extension.ChatThreadQuery, want int) (
 
 // open opens the installation's Teams session. A chat that is not connected
 // answers ErrNotFound, the answer for a channel the bot cannot see.
+//
+//nolint:ireturn // the reader is the chat's own boundary type, handed on unchanged.
 func open(ctx context.Context, r Reads) (chatlinks.Session, chatwire.RootReader, error) {
 	if r.Open == nil {
 		return chatlinks.Session{}, nil, errors.New("extchatthreads: this role bound no chat, so a unit cannot list chat threads here")
@@ -99,7 +101,6 @@ func open(ctx context.Context, r Reads) (chatlinks.Session, chatwire.RootReader,
 	if err != nil {
 		return chatlinks.Session{}, nil, readRefusal(err)
 	}
-	//nolint:ireturn // the reader is the chat's own boundary type, handed on unchanged.
 	reader, ok := session.Chat.(chatwire.RootReader)
 	if !ok {
 		return chatlinks.Session{}, nil, extension.ErrNotFound
@@ -171,8 +172,8 @@ func followedRoots(ctx context.Context, r Reads, session chatlinks.Session, chan
 }
 
 // threadOf turns one root into the published shape. A root whose page held only
-// some of its replies keeps a lower bound and says so, because reading each
-// whole thread would be one provider call per root. Its last activity cannot be
+// some of its replies keeps a lower bound and says so. Reading each whole
+// thread would cost one provider call per root. Its last activity cannot be
 // proved older than Since either, so it stays in the list.
 func threadOf(q extension.ChatThreadQuery, root chatwire.RootRef, followed bool) (extension.ChatThread, bool) {
 	if root.Deleted || followed {

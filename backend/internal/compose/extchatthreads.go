@@ -3,8 +3,8 @@
 
 package compose
 
-// The core's half of extension.ChatThreadRepo. The listing is in extchatthreads;
-// this adds what only the door knows: a tick has no caller, a unit has a rate,
+// The core's half of extension.ChatThreadRepo. The listing is in extchatthreads.
+// This adds what only the door knows. A tick has no caller, a unit has a rate,
 // and a list is an export.
 
 import (
