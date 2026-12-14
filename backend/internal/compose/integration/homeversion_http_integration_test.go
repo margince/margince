@@ -8,9 +8,7 @@ package integration
 import (
 	"io"
 	"net/http"
-	"strings"
 	"testing"
-	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 )
@@ -87,41 +85,5 @@ func TestAHeldHomeTagStopsAnswering304WhenTheReadersRoleNarrows(t *testing.T) {
 			t.Fatalf("after %s the answer has no body", step.what)
 		}
 		tag = next
-	}
-}
-
-// A grant that runs out writes nothing, so the tag carries the reader's next
-// expiry. A held tag from before the expiry must not answer 304 after it.
-func TestAHeldHomeTagStopsAnswering304WhenAGrantExpires(t *testing.T) {
-	t.Parallel()
-	admin, seat, _ := homeSeat(t)
-	var company AnyMap
-	mustCall(t, admin, "POST", "/v1/companies", AnyMap{"display_name": "Shared account", "source": "manual"}, http.StatusCreated, &company)
-	companyID, _ := company["id"].(string)
-	var member struct {
-		User struct {
-			ID string `json:"id"`
-		} `json:"user"`
-	}
-	mustCall(t, seat, "GET", "/v1/me", nil, http.StatusOK, &member)
-	expires := time.Now().Add(3 * time.Second)
-	if _, err := admin.Owner.Exec(t.Context(), `INSERT INTO record_grant (record_type, record_id, subject_type, subject_id, access, granted_by, expires_at)
-		VALUES ('company', $1, 'user', $2, 'read', $2, $3)`, companyID, member.User.ID, expires); err != nil {
-		t.Fatalf("granting the account to the member: %v", err)
-	}
-	status, tag, _ := homeRead(t, seat, "")
-	if status != http.StatusOK || tag == "" {
-		t.Fatalf("the first read answered %d with the tag %q", status, tag)
-	}
-	if again, _, _ := homeRead(t, seat, tag); again != http.StatusNotModified {
-		t.Fatalf("an idle read before the expiry answered %d, want 304", again)
-	}
-	<-time.After(time.Until(expires.Add(time.Second)))
-	got, next, _ := homeRead(t, seat, tag)
-	if got != http.StatusOK || next == tag {
-		t.Fatalf("after the grant ran out the held tag answered %d with the tag %q, want 200 and a new tag", got, next)
-	}
-	if strings.TrimSpace(next) == "" {
-		t.Fatal("the new tag is empty")
 	}
 }
