@@ -36,19 +36,30 @@ func auditLifecycle(ctx context.Context, tx pgx.Tx, verb, object string, id ids.
 	if object != channelConnectionObject {
 		return nil
 	}
-	event := crmcontracts.InternalEventChannelConnectionChanged{Change: channelConnectionChange(verb)}
+	event := crmcontracts.InternalEventChannelConnectionChanged{Change: channelConnectionChange(verb, before, after)}
 	if err := storekit.EmitEvent(ctx, tx, auditID, id, event); err != nil {
 		return fmt.Errorf("capture: announcing the %s of %s %s: %w", verb, object, id, err)
 	}
 	return nil
 }
 
-// channelConnectionChange names an audit verb's change to a messaging account.
-func channelConnectionChange(verb string) crmcontracts.InternalEventChannelConnectionChangedChange {
+// channelConnectionChange names a write's change to a messaging account. A
+// status move reads as its own change, as when an owner switches a link off.
+func channelConnectionChange(verb string, before, after map[string]any) crmcontracts.InternalEventChannelConnectionChangedChange {
 	switch verb {
 	case auditVerbCreate:
 		return crmcontracts.InternalEventChannelConnectionChangedChangeConnected
 	case "archive":
+		return crmcontracts.InternalEventChannelConnectionChangedChangeDisconnected
+	}
+	was, wasOK := before[columnStatus].(string)
+	is, isOK := after[columnStatus].(string)
+	switch {
+	case !wasOK || !isOK || was == is:
+		return crmcontracts.InternalEventChannelConnectionChangedChangeUpdated
+	case is == channelStatusConnected:
+		return crmcontracts.InternalEventChannelConnectionChangedChangeConnected
+	case is == channelStatusDisconnected:
 		return crmcontracts.InternalEventChannelConnectionChangedChangeDisconnected
 	default:
 		return crmcontracts.InternalEventChannelConnectionChangedChangeUpdated
