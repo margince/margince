@@ -84,6 +84,21 @@ func TestRTFTextHonoursOwnCodePage(t *testing.T) {
 	}
 }
 
+func TestRTFTextFontCodePageEdges(t *testing.T) {
+	tbl := `{\fonttbl{\f0\fcharset204 Arial;}{\f1\fcharset0 Arial;}}`
+	for name, c := range map[string]struct{ rtf, want string }{
+		"default font": {`{\rtf1\ansi\ansicpg1252\deff0` + tbl + `\'e9}`, "й"},
+		"htmltag":      {`{\rtf1\ansi\ansicpg1252\fromhtml1` + tbl + `\f0 {\*\htmltag64 \'e9}\'e9}`, "éй"},
+		"plain":        {`{\rtf1\ansi\ansicpg1252\deff1` + tbl + `\f0 \'e9\plain \'e9}`, "йé"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got, _ := rtfText([]byte(c.rtf), 1252); got != c.want {
+				t.Fatalf("got %q want %q", got, c.want)
+			}
+		})
+	}
+}
+
 func TestCompressedRTFOnlyBodiesImport(t *testing.T) {
 	rtf := `{\rtf1\ansi\deff0{\fonttbl{\f0 Arial;}}\pard Quarterly numbers attached.\par}`
 	html := `{\rtf1\ansi\fromhtml1 {\*\htmltag64 <p>}\htmlrtf {\htmlrtf0 Rich body{\*\htmltag72 </p>}}}`

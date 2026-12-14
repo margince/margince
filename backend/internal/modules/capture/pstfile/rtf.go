@@ -87,7 +87,7 @@ var rtfSkipped = map[string]bool{
 type rtfState struct {
 	skip, htmlrtf, tag bool
 	uc                 int
-	cp                 int // code page of the current font; 0 means the document one
+	font               int // selected font number plus one; 0 means the default font
 }
 
 // rtfCharsetCP maps the \fcharset values of the RTF specification to Windows
@@ -103,6 +103,7 @@ type rtfReader struct {
 	i        int
 	cpid     int         // document code page: \ansicpg when written, else the message's
 	fonts    map[int]int // code page per font number, from \fcharset in the font table
+	deff     int         // default font number plus one, from \deff
 	tblFont  int         // font being defined while reading the font table
 	fromHTML bool
 	out      strings.Builder
@@ -133,10 +134,17 @@ func (r *rtfReader) flush() {
 	}
 }
 
-// codePage is the one that decodes 8-bit characters at this point.
-func (r *rtfReader) codePage() int {
-	if r.cur.cp != 0 {
-		return r.cur.cp
+// codePage is the one that decodes 8-bit characters at this point. HTML
+// source inside an htmltag group uses the document code page, whatever font is selected.
+func (r *rtfReader) codePage() int { return r.codePageOf(r.cur) }
+
+func (r *rtfReader) codePageOf(st rtfState) int {
+	font := st.font
+	if font == 0 {
+		font = r.deff
+	}
+	if cp := r.fonts[font-1]; cp != 0 && !st.tag {
+		return cp
 	}
 	return r.cpid
 }
@@ -164,7 +172,7 @@ func (r *rtfReader) step(c byte) bool {
 		r.stack = append(r.stack, r.cur)
 	case '}':
 		if n := len(r.stack); n > 0 {
-			if r.stack[n-1].cp != r.cur.cp {
+			if r.codePageOf(r.stack[n-1]) != r.codePage() {
 				r.flush()
 			}
 			r.cur, r.stack = r.stack[n-1], r.stack[:n-1]
@@ -195,6 +203,7 @@ func (r *rtfReader) control(c byte) {
 		// An ignorable destination is kept only as HTML source.
 		rest := r.b[r.i+1:]
 		if r.fromHTML && len(rest) > 8 && string(rest[:8]) == "\\htmltag" {
+			r.flush()
 			r.cur.tag = true
 		} else {
 			r.cur.skip = true
@@ -257,10 +266,15 @@ func (r *rtfReader) apply(word string, num int, hasNum bool) {
 	case word == "f" && hasNum:
 		if r.cur.skip {
 			r.tblFont = num
-		} else if cp := r.fonts[num]; cp != r.cur.cp {
+		} else {
 			r.flush()
-			r.cur.cp = cp
+			r.cur.font = num + 1
 		}
+	case word == "deff" && hasNum:
+		r.deff = num + 1
+	case word == "plain":
+		r.flush()
+		r.cur.font = 0
 	case word == "u" && hasNum:
 		r.unicode(num)
 	case rtfSkipped[strings.ToLower(word)] && (!r.fromHTML || !r.cur.tag):
