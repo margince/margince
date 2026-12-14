@@ -9,12 +9,12 @@ import (
 	"context"
 	"fmt"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -49,7 +49,7 @@ func TestAMessageAlreadyOnTwoOpenDealsAtFirstWriteGivesNoReadinessSignal(t *test
 			var err error
 			raised, err = recordReadinessSignal(ctx, tx, settledThread{CompanyID: company, Key: "thread"}, extractedEvent{
 				Kind: extractKindReadiness, ReadinessKind: buyerreadiness.BudgetConfirmed, Quote: "Budget is approved.", Summary: "Budget approved",
-			}, message, time.Now())
+			}, message, clocktest.Now(t))
 			return err
 		})
 		if err != nil {

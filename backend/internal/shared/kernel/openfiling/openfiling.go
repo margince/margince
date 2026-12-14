@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Package openfiling holds the one definition of "the open deals a message is
-// filed on". The readiness writer, the buyer-words reader and the standing
+// Package openfiling holds the SQL for "the open deals a message is filed on".
+// The readiness writer, the buyer-words reader and the standing
 // recompute queue all build on it.
 package openfiling
 
