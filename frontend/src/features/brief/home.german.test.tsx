@@ -24,8 +24,8 @@ import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
 import { BriefScreen } from "./brief";
-import { loadHomeDrawer } from "./brief.queue";
 import { ChangeRow } from "./brief.doneforyou.change";
+import { loadHomeDrawer } from "./brief.queue";
 import { HomeRow } from "./home.row";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
