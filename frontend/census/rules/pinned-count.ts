@@ -2,10 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // A count a census rule pins in its own source. Two branches that each move it
-// by one write the same new number, git merges the two edits with no conflict,
-// and the merged tree holds both changes against one count. So the number
-// moves only with a new comment line directly above it: two branches that both
-// move it then rewrite that one line, and git refuses to merge them.
+// by one write the same new number, and git merges the two edits cleanly. The
+// merged tree then holds both changes against one count. So the number moves
+// only with a new comment line directly above it. Two branches that both move
+// it rewrite that one line, and git refuses to merge them.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

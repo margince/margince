@@ -69,8 +69,8 @@ describe("pinned-count", () => {
     ).toEqual([]);
   });
 
-  // git is the boundary: the stub plays a clone whose base has the pins the
-  // rules hold today, so each rule's own pin is found and passes.
+  // git is the boundary. The stub plays a clone whose base has today's pins,
+  // so each rule's own pin is found and passes.
   it("finds both pins the census holds in their own sources", () => {
     for (const [file, name] of [
       ["census/rules/settingsstories.census.ts", "SETTINGS_STORY_COUNT"],
