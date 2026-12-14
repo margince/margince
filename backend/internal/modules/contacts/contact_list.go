@@ -91,6 +91,8 @@ var contactListFields = map[string]storekit.SortField{
 	contactEmployerField: {Kind: fieldcatalog.TypeText, Expr: orderByCurrentEmployer},
 	// The Email header, by the one address the row prints.
 	contactPrimaryEmailField: {Kind: fieldcatalog.TypeText, Expr: orderByReachableEmail},
+	// The Next step header, by the deadline of the task the row prints.
+	leadNextTaskField: {Kind: storekit.KindTimestamp, Expr: orderByContactNextTaskDue},
 }
 
 // contactPrimaryEmailField is what the Email header sorts by, named for the wire
@@ -190,6 +192,7 @@ func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]crmco
 		offset:  in.Offset,
 		columns: contactColumns,
 		fields:  contactListFields,
+		prepare: withLeadTaskIdentities,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
 			where, err := shared.clauses(active, arg)
 			if err != nil {
@@ -230,6 +233,9 @@ func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]crmco
 		scan: scanContactPage,
 		attach: func(ctx context.Context, tx pgx.Tx, contacts []crmcontracts.Contact) error {
 			if err := attachContactChildren(ctx, tx, contacts); err != nil {
+				return err
+			}
+			if err := attachContactNextTasks(ctx, tx, contacts); err != nil {
 				return err
 			}
 			return attachContactCreators(ctx, tx, contacts)

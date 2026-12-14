@@ -48199,8 +48199,23 @@ type Contact struct {
 
 	// MergedIntoId Set when this row was merged away.
 	MergedIntoId *openapi_types.UUID `json:"merged_into_id,omitempty"`
-	OwnerId      *openapi_types.UUID `json:"owner_id,omitempty"`
-	Phones       *[]ContactPhone     `json:"phones,omitempty"`
+
+	// NextTaskDueAt Due time of that task; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.
+	NextTaskDueAt *time.Time `json:"next_task_due_at,omitempty"`
+
+	// NextTaskDueHasTime True when next_task_due_at names a time of day; false when the next task is due on a date with no time.
+	NextTaskDueHasTime *bool `json:"next_task_due_has_time,omitempty"`
+
+	// NextTaskDueIntent The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.
+	NextTaskDueIntent *IntentTime `json:"next_task_due_intent,omitempty"`
+
+	// NextTaskSubject Subject of the earliest open task linked to this contact that the caller may open, read as the same field on a lead row is. Never names a task the caller cannot open.
+	NextTaskSubject *string `json:"next_task_subject,omitempty"`
+
+	// OpenTaskCount Open tasks linked to this contact that the caller may open. Filled on `listContacts` only, as the next-task fields below are; absent for a caller with no `activity:read`.
+	OpenTaskCount *int                `json:"open_task_count,omitempty"`
+	OwnerId       *openapi_types.UUID `json:"owner_id,omitempty"`
+	Phones        *[]ContactPhone     `json:"phones,omitempty"`
 
 	// PrimaryEmail The one address this contact is reachable at, chosen by the server: the primary one if they have one, else the first live address in the order `emails` is sent in. Null when every address is archived, or when they have none.
 	// It is a derived field and not a second column. The choice used to be made in the browser, which meant each surface that needed "the address" re-made it, and a list could not be ORDERED by it at all, because the rule was not one the server knew. Sending the answer makes the address a reader sees and the address the page is arranged by the same string.
@@ -96105,6 +96120,46 @@ func (a *Contact) UnmarshalJSON(b []byte) error {
 		delete(object, "merged_into_id")
 	}
 
+	if raw, found := object["next_task_due_at"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskDueAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_due_at': %w", err)
+		}
+		delete(object, "next_task_due_at")
+	}
+
+	if raw, found := object["next_task_due_has_time"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskDueHasTime)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_due_has_time': %w", err)
+		}
+		delete(object, "next_task_due_has_time")
+	}
+
+	if raw, found := object["next_task_due_intent"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskDueIntent)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_due_intent': %w", err)
+		}
+		delete(object, "next_task_due_intent")
+	}
+
+	if raw, found := object["next_task_subject"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskSubject)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_subject': %w", err)
+		}
+		delete(object, "next_task_subject")
+	}
+
+	if raw, found := object["open_task_count"]; found {
+		err = json.Unmarshal(raw, &a.OpenTaskCount)
+		if err != nil {
+			return fmt.Errorf("error reading 'open_task_count': %w", err)
+		}
+		delete(object, "open_task_count")
+	}
+
 	if raw, found := object["owner_id"]; found {
 		err = json.Unmarshal(raw, &a.OwnerId)
 		if err != nil {
@@ -96445,6 +96500,41 @@ func (a Contact) MarshalJSON() ([]byte, error) {
 		object["merged_into_id"], err = json.Marshal(a.MergedIntoId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'merged_into_id': %w", err)
+		}
+	}
+
+	if a.NextTaskDueAt != nil {
+		object["next_task_due_at"], err = json.Marshal(a.NextTaskDueAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_due_at': %w", err)
+		}
+	}
+
+	if a.NextTaskDueHasTime != nil {
+		object["next_task_due_has_time"], err = json.Marshal(a.NextTaskDueHasTime)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_due_has_time': %w", err)
+		}
+	}
+
+	if a.NextTaskDueIntent != nil {
+		object["next_task_due_intent"], err = json.Marshal(a.NextTaskDueIntent)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_due_intent': %w", err)
+		}
+	}
+
+	if a.NextTaskSubject != nil {
+		object["next_task_subject"], err = json.Marshal(a.NextTaskSubject)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_subject': %w", err)
+		}
+	}
+
+	if a.OpenTaskCount != nil {
+		object["open_task_count"], err = json.Marshal(a.OpenTaskCount)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'open_task_count': %w", err)
 		}
 	}
 
