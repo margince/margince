@@ -274,7 +274,11 @@ describe("the dossier's legal-entity picker", () => {
     // keyboard focus that was on it.
     expect(editDirectly).toBeInTheDocument();
     fireEvent.click(editDirectly);
-    expect(screen.getByLabelText(/Registered legal name/)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(englishCopy["ob.field.legal_name"], {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
   });
 
   it("settles the chosen name over one the human typed earlier", async () => {
@@ -290,7 +294,10 @@ describe("the dossier's legal-entity picker", () => {
         name: englishCopy["ob.conv.review.editDirectly"],
       }),
     );
-    const legalName = await screen.findByLabelText(/Registered legal name/);
+    const legalName = await screen.findByLabelText(
+      englishCopy["ob.field.legal_name"],
+      { exact: false },
+    );
     fireEvent.change(legalName, { target: { value: "Gradion, roughly" } });
 
     const card = screen.getByRole("radio", { name: /Gradion Co\., Ltd\./ });
