@@ -6,6 +6,8 @@ package contacts
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -24,10 +26,20 @@ const activityEntity = "activity"
 
 // contactTaskCTEs renders the open current tasks linked to contacts and the
 // subset of them the caller may open, each computed once for the statement.
-// linked bounds the contacts whose tasks are read, over activity_link l.
-func contactTaskCTEs(ctx context.Context, linked string, arg func(any) int) (string, error) {
+// among narrows the contacts the caller may read, over contact. Empty reads all.
+func contactTaskCTEs(ctx context.Context, among string, arg func(any) int) (string, error) {
 	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
 		return "", err
+	}
+	scope, err := auth.ScopeClauseFor(ctx, contactEntity, "contact", arg)
+	if err != nil {
+		return "", err
+	}
+	// An unbounded reader has no scope clause.
+	bounds := slices.DeleteFunc([]string{scope, among}, func(clause string) bool { return clause == "" })
+	linked := "l.contact_id IS NOT NULL"
+	if len(bounds) > 0 {
+		linked = "l.contact_id IN (SELECT contact.id FROM contact WHERE " + strings.Join(bounds, " AND ") + ")"
 	}
 	work, err := leadTaskWorkSQL(ctx, arg)
 	if err != nil {
@@ -74,16 +86,7 @@ func withReadableTasks(ctx context.Context, arg func(any) int) (string, error) {
 	if !auth.ReadGranted(ctx, activityEntity) {
 		return "", nil
 	}
-	linked := "l.contact_id IS NOT NULL"
-	scope, err := auth.ScopeClauseFor(ctx, contactEntity, "contact", arg)
-	if err != nil {
-		return "", err
-	}
-	// An unbounded reader has no clause.
-	if scope != "" {
-		linked = "l.contact_id IN (SELECT contact.id FROM contact WHERE " + scope + ")"
-	}
-	return contactTaskCTEs(ctx, linked, arg)
+	return contactTaskCTEs(ctx, "", arg)
 }
 
 // attachContactNextTasks fills the lead rows' next-task fields on a page of
@@ -103,7 +106,7 @@ func attachContactNextTasks(ctx context.Context, tx pgx.Tx, contacts []crmcontra
 		contactIDs[i] = ids.UUID(c.Id)
 	}
 	page := fmt.Sprintf("$%d::uuid[]", arg(contactIDs))
-	ctes, err := contactTaskCTEs(ctx, "l.contact_id = ANY("+page+")", arg)
+	ctes, err := contactTaskCTEs(ctx, "contact.id = ANY("+page+")", arg)
 	if err != nil {
 		return err
 	}

@@ -106,8 +106,8 @@ func TestAContactRowNamesOnlyTheNextTaskItsReaderMayOpen(t *testing.T) {
 	}
 }
 
-// The order holds across pages, the unsorted list prints the same cards, and a
-// system reader, whose contact scope is no clause at all, can sort too.
+// The order holds across pages, and the unsorted list prints the same cards. A
+// system reader has no contact scope clause and can sort too.
 func TestTheNextTaskSortPagesAndServesAnUnboundedReader(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
