@@ -26343,7 +26343,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.colleague.answering": "{name} đang trả lời",
   "home.colleague.owner": "Deal của {name}",
   "home.colleague.ownerUnnamed": "Deal của một đồng nghiệp",
-  "home.colleague.unowned": "Chưa có người phụ trách",
+  "home.colleague.unowned": "Chưa có ai phụ trách",
   "home.note.mailPartial": "Thư chỉ được ghi nhận một phần",
   "home.held.noChannel": "Không có kênh liên lạc được phép cho {name}",
   "home.held.noChannelAnon": "Không có kênh liên lạc được phép",

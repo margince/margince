@@ -100,9 +100,8 @@ func homeKeysOf[V any](m map[ids.UUID]V) []ids.UUID {
 	return out
 }
 
-// buildHomeRows makes the rows in the order Home lists them (the reader's own
-// deals first), and the header's
-// sum of the amounts the reader may see.
+// buildHomeRows makes the rows in the order Home lists them, the reader's own
+// deals first. It also sums the amounts the reader may see for the header.
 func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, masked bool, unpriced int) {
 	entries := make([]dealstatus.HomeEntry, 0, len(f.deals))
 	byID := make(map[ids.UUID]crmcontracts.HomeDealRow, len(f.deals))

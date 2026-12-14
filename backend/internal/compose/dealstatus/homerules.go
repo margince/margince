@@ -144,15 +144,12 @@ func stateRank(state State) int {
 	}
 }
 
-// OrderHome sorts entries in the order Home lists deals. The reader's own
-// deals come first and a colleague's deals after them, each group by the rules
-// below. States come in the
-// order they win. Act now goes by due time, soonest first, and one without a
-// time falls on the end of today's day through now. Suggested goes by its
-// suggested time, then by the newer event. Review goes by the event, newest
-// first. Scheduled and Waiting go by next date, and an undated one goes last.
-// Ties fall to the softer readiness signals, the heavier first, then to the deal
-// id so one read is stable.
+// OrderHome sorts entries in the order Home lists deals: the reader's own
+// first, then a colleague's, each group by state in the order states win.
+// Act now goes by due time, and one without a time sorts at the end of today.
+// Suggested goes by suggested time, Review by newest event, Scheduled and
+// Waiting by next date with undated last. Ties fall to the softer readiness
+// signals, then to the deal id so one read is stable.
 func OrderHome(entries []HomeEntry, now time.Time, loc *time.Location) {
 	endOfToday := dayEnd(now, loc)
 	slices.SortStableFunc(entries, func(a, b HomeEntry) int {

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
+import { browserZone } from "../format/timezone";
 import { en } from "../i18n/en";
 import { dealRow } from "../testing/home.fixtures";
 import { colleagueNotes, type RowWords } from "./homedealrow";
@@ -10,7 +11,7 @@ const words = {
   t: (key: keyof typeof en, params?: Record<string, string>) =>
     en[key].replace(/\{(\w+)\}/g, (_, name: string) => params?.[name] ?? ""),
   locale: "en",
-  zone: "UTC",
+  zone: browserZone(),
   now: Date.parse("2030-01-15T10:00:00Z"),
 } as unknown as RowWords;
 
@@ -24,14 +25,14 @@ it("says whose deal a colleague's row is", () => {
     row({ id: "u1", name: "Anna Schmidt" }),
     words,
   ).map((note) => note.text);
-  expect(notes).toEqual(["Anna Schmidt's deal"]);
+  expect(notes).toEqual(["Anna Schmidt’s deal"]);
 });
 
 it("says a colleague's deal when the owner has no name to show", () => {
   const notes = colleagueNotes(row({ id: "u1", name: "" }), words).map(
     (note) => note.text,
   );
-  expect(notes).toEqual(["A colleague's deal"]);
+  expect(notes).toEqual(["A colleague’s deal"]);
 });
 
 it("says an unowned deal has no owner yet", () => {

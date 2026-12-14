@@ -72,9 +72,9 @@ func homeParty(f homeFacts, id *ids.UUID) *crmcontracts.HomeDealParty {
 }
 
 // homeNewestExchange gives a waiting standing the newest call, mail or meeting
-// the Home read found on the deal, by anyone and in either direction, when
-// that is newer than the exchange the stored standing cites. Notes do not count.
-// Only the sentence reads it, so the stored standing and the row's source stay.
+// on the deal, by anyone and in either direction. It applies only when that
+// exchange is newer than the one the stored standing cites. Notes do not count.
+// Only the sentence reads it. The stored standing and the row's source stay.
 func homeNewestExchange(f homeFacts, deal ids.UUID, shown dealstatus.Shown) dealstatus.Shown {
 	newest, ok := f.lastExchange[deal]
 	if !ok || shown.State != dealstatus.StateWaiting {
@@ -90,9 +90,9 @@ func homeNewestExchange(f homeFacts, deal ids.UUID, shown dealstatus.Shown) deal
 	return shown
 }
 
-// homeOwnerParty names the deal owner. An owner whose name the reader may not
-// read still answers, but the party then carries no id and no name, so the
-// row says "a colleague's deal" and leaks nothing.
+// homeOwnerParty names the deal owner. An owner the reader may not name still
+// answers. That party carries no id and no name. The row then says "a
+// colleague's deal" and leaks nothing.
 func homeOwnerParty(f homeFacts, owner ids.UUID) *crmcontracts.HomeDealParty {
 	if who := homeParty(f, &owner); who != nil {
 		return who
