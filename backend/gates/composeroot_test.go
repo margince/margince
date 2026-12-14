@@ -79,7 +79,8 @@ const (
 	// Raised by 2 for the Home sentence's rewrite job and the Home version read, which bind the unexported Home deals source.
 	// Raised by 1 for the Home sentence catch-up schedule.
 	// Raised by 1 for the hourly fold of the Home counter rows.
-	composeRootProductionFiles = 1_429
+	// Raised by 1 for the colleagues a Home row names, split from the row builder.
+	composeRootProductionFiles = 1_430
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -327,7 +328,8 @@ const (
 	// Raised by 90 for the hourly fold of the Home counter rows.
 	// Raised by 76 for the Home day-version fence twins and the pool-exempt fold, met in the rebase.
 	// Raised by 3 for the buyer's main number on the Home deal row.
-	composeRootProductionLines = 237_887
+	// Raised by 50 for whose deal a Home row is and the newest exchange its waiting sentence reads.
+	composeRootProductionLines = 237_937
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -445,7 +447,8 @@ const (
 	// Raised by 94 for the Home day-version tests: concurrent writers, a narrowed role and an expiring grant.
 	// Raised by 4 for the reply case's send time, met in the rebase.
 	// Raised by 66 for the first-write case of a readiness message already filed on two open deals.
-	composeRootTestLines = 373_554
+	// Raised by 45 for the withheld deal owner and the waiting sentence's newest exchange.
+	composeRootTestLines = 373_599
 )
 
 // A read under these floors stopped early or read the wrong place, and would
