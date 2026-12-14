@@ -65,12 +65,15 @@ export function contextFor(args: {
  * Only where nothing else answers it. A reply usually derives its reason from
  * the thread, so it asks only when the check could not (needsReason). A
  * question with an obvious answer trains readers to answer without reading.
+ * While the answered message is still read (anchorPending), nobody knows
+ * whether it gives a reason, so only needsReason asks.
  */
 export function asksWhy(
   anchor: Anchor | undefined,
   needsReason = false,
+  anchorPending = false,
 ): boolean {
-  return needsReason || !repliesToTheSubject(anchor);
+  return needsReason || (!anchorPending && !repliesToTheSubject(anchor));
 }
 
 // The categories a rep may claim, in the order a first message is usually

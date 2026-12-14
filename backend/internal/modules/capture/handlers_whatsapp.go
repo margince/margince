@@ -188,7 +188,7 @@ func (h ChannelHandlers) wireWhatsAppConnections(ctx context.Context, conns []Wh
 func (h ChannelHandlers) wireWhatsAppNumber(c WhatsAppConnection, verifiedAt *time.Time) crmcontracts.WhatsAppConnection {
 	return crmcontracts.WhatsAppConnection{
 		Id:             openapi_types.UUID(c.ID),
-		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass,
+		CaptureEnabled: &c.CaptureEnabled, LastReceivedAt: c.LastReceivedAt, LastProcessedAt: c.LastProcessedAt, LastErrorClass: c.LastErrorClass, FailedEvents: &c.FailedEvents,
 		RefusedDeliveries: &c.RefusedDeliveries, RefusedSince: c.RefusedSince, LastRefusedAt: c.LastRefusedAt,
 		FailedMediaDownloads: &c.FailedMediaDownloads, FailedMediaSince: c.FailedMediaSince, LastFailedMediaActivityId: optionalUUID(c.LastFailedMedia),
 		WebhookVerifiedAt:  verifiedAt,

@@ -28,6 +28,33 @@ export const PROFILE: VoiceProfile = {
   archived_at: null,
 };
 
+// The newest build as the profile read carries it, for a page reopened while
+// that build is queued, running or after it ended.
+export function latestBuild(
+  status: components["schemas"]["VoiceBuild"]["status"],
+): components["schemas"]["VoiceBuild"] {
+  return {
+    id: "vb-9",
+    profile_id: PROFILE.id,
+    reason: "manual",
+    status,
+    stage: null,
+    source_hash: "h1",
+    source_count: 1,
+    result_version: null,
+    candidate_action: "none",
+    status_code: null,
+    status_detail: null,
+    next_attempt_at: null,
+    version: 1,
+    created_at: "2026-07-01T00:00:00Z",
+    started_at: null,
+    completed_at: null,
+    updated_at: "2026-07-01T00:00:00Z",
+    archived_at: null,
+  };
+}
+
 export const SUMMARY: VoiceCorpusSummary = {
   total_words: 420,
   target_words: 30000,

@@ -315,11 +315,13 @@ export const homeWalkDeals: HomeDeals = {
     deals_need_you: 3,
     suggested: 1,
     open_deals: 7,
+    leads_need_you: 0,
     by_state: { act_now: 2, suggested: 1, review: 1, scheduled: 1, waiting: 2 },
     system_issues: 1,
     work_through: 3 + 1 + worklist.queue.length,
   },
   deals: walkDeals,
+  leads: { rows: [] },
   other_work: worklist.queue.map((item) => ({
     ...item,
     due_at: "2026-12-11T15:00:00Z",

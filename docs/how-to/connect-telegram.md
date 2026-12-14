@@ -242,8 +242,8 @@ the handbook page. This section is for those who run Margince.
 - A reply from Margince shows to the customer as a message from the owner's account, with no bot name.
 - An edit changes the text of the filed message. A delete in Telegram removes nothing on a company account, because
   every member of that team may delete there (`deleteChatMessage` in `capture/sinkchatchange.go`). That holds for a
-  delete on both sides and for a message Telegram removes after a set time. A delete that comes in before the message
-  is noted, so a copy that comes in after it is not filed.
+  delete on both sides and for a message Telegram removes after a set time. On a member's own account, a delete that
+  comes in before its message is noted. A copy that comes in after it is not filed.
 - The owner can stop the bot in one chat, and Telegram stops sending it. A reported change puts the account back in
   approval; a link turned off shows as Disconnected (`businessStatusFor` in `capture/channelbusiness.go`).
 - `DELETE /v1/channel-connections/telegram-business/{id}` archives the link. It holds no credential, so nothing is

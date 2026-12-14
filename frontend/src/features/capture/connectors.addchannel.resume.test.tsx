@@ -115,7 +115,7 @@ describe("a flow the address names", () => {
       screen.getByText(en["connectors.business.metaFields"]),
     ).toBeVisible();
     expect(
-      screen.getByText(en["connectors.business.metaPublish"]),
+      screen.getByText(en["connectors.business.metaTestNumber"]),
     ).toBeVisible();
     expect(
       screen.getByRole("textbox", {

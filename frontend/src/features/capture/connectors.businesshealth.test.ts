@@ -14,6 +14,7 @@ import {
   pollStopped,
   reapprovalReason,
   refusalReason,
+  retainsFailedWork,
 } from "./connectors.businesshealth";
 
 describe("business connection evidence", () => {
@@ -219,7 +220,7 @@ describe("a business account whose bot stopped", () => {
   });
 
   it.each([
-    ["auth", "connectors.business.authError"],
+    ["auth", "connectors.business.authErrorReplace"],
     ["rate_limited", "connectors.errRateLimited"],
     ["unreachable", "connectors.errUnreachable"],
     ["internal", "connectors.business.processingError"],
@@ -244,6 +245,34 @@ describe("a business account whose bot stopped", () => {
     expect(progress).not.toContain(en["connectors.business.authError"]);
   });
 
+  it("sends a Telegram Business row's refused permission to Telegram, not to a Retry it hides", () => {
+    const account = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "forbidden",
+    };
+    const progress = businessAccountProgress(account, say, () => "at", {
+      credentialsOnBot: true,
+    });
+    expect(retainsFailedWork(account)).toBe(false);
+    expect(progress).toContain(en["connectors.tgbiz.permissionRefused"]);
+    expect(progress).not.toContain(en["connectors.tgbiz.processingError"]);
+  });
+
+  it("keeps Retry for a Telegram Business row whose refused permission left failed work", () => {
+    const account = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "forbidden",
+      failedEvents: true,
+    };
+    const progress = businessAccountProgress(account, say, () => "at", {
+      credentialsOnBot: true,
+    });
+    expect(retainsFailedWork(account)).toBe(true);
+    expect(progress).toContain(en["connectors.tgbiz.processingError"]);
+  });
+
   it("sends a paused row to Retry only after Resume capture", () => {
     const account = {
       status: "connected",
@@ -261,12 +290,66 @@ describe("a business account whose bot stopped", () => {
 
   it("asks a paused row with refused credentials for new ones and warns that its failed work stays unfiled", () => {
     const progress = businessAccountProgress(
-      { status: "connected", captureEnabled: false, lastErrorClass: "auth" },
+      {
+        status: "connected",
+        captureEnabled: false,
+        lastErrorClass: "auth",
+        failedEvents: true,
+      },
       say,
       () => "at",
     );
     expect(progress).toContain(en["connectors.business.authErrorPaused"]);
     expect(progress).not.toContain(en["connectors.business.authError"]);
+  });
+
+  it("sends a row with refused credentials to Retry only when work failed", () => {
+    const refused = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "auth",
+    };
+    expect(businessAccountProgress(refused, say, () => "at")).toContain(
+      en["connectors.business.authErrorReplace"],
+    );
+    expect(retainsFailedWork(refused)).toBe(false);
+    const failed = { ...refused, failedEvents: true };
+    expect(businessAccountProgress(failed, say, () => "at")).toContain(
+      en["connectors.business.authError"],
+    );
+    expect(retainsFailedWork(failed)).toBe(true);
+  });
+
+  it.each(["rate_limited", "unreachable"])(
+    "keeps a %s row with no failed work receiving, with no Retry",
+    (cls) => {
+      const limited = {
+        status: "connected",
+        lastReceivedAt: ago(5),
+        lastProcessedAt: ago(5),
+        lastErrorClass: cls,
+        failedEvents: false,
+      };
+      expect(businessAccountState(limited)).toEqual({
+        tone: "success",
+        label: "connectors.business.receiving",
+      });
+      expect(retainsFailedWork(limited)).toBe(false);
+      expect(businessAccountProgress(limited, say, () => "at")).not.toContain(
+        en["connectors.business.processingError"],
+      );
+    },
+  );
+
+  it("offers Retry for a fault the seat records, as System health counts it", () => {
+    const failing = { status: "connected", lastErrorClass: "internal" };
+    expect(retainsFailedWork(failing)).toBe(true);
+    expect(retainsFailedWork({ ...failing, lastErrorClass: "forbidden" })).toBe(
+      false,
+    );
+    expect(retainsFailedWork({ ...failing, captureEnabled: false })).toBe(
+      false,
+    );
   });
 
   it("still waits for approval first", () => {

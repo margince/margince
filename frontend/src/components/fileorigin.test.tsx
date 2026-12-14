@@ -41,6 +41,20 @@ describe("FileOrigin", () => {
     expect(screen.getByText("From your team")).toBeTruthy();
   });
 
+  it("names the member who sent a reply from Margince, not the team", () => {
+    show({
+      ...chat,
+      direction: "outbound",
+      sender: {
+        address: "rep@example.test",
+        display_name: "Rita Rep",
+        user_id: "01900000-0000-7000-8000-000000000002",
+      },
+    });
+    expect(screen.getByText("From Rita Rep")).toBeTruthy();
+    expect(screen.queryByText("From your team")).toBeNull();
+  });
+
   it("says the sender is unknown when nothing names one", () => {
     show({ ...chat, direction: "inbound" });
     expect(screen.getByText("From an unknown sender")).toBeTruthy();

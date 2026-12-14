@@ -4,9 +4,12 @@
 package activities
 
 import (
+	"context"
 	"fmt"
+	"slices"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Which attachments a record's Documents list holds, spelled once for the deal,
@@ -24,6 +27,31 @@ const (
 	holderCompany = linkEntityCompany
 	holderProject = linkEntityProject
 )
+
+// documentHolders lists the kinds that have a Documents list. documentMembership
+// answers for each of them and panics for any other kind.
+var documentHolders = []string{holderDeal, holderContact, holderCompany, holderProject}
+
+// listsDocuments says kind has a Documents list.
+func listsDocuments(kind string) bool {
+	return slices.Contains(documentHolders, kind)
+}
+
+// listedDocumentsClause is the rows holder's Documents list shows this reader.
+// Each member row passes its own parent's gate, and a deal leaves out the
+// files hidden from it.
+func listedDocumentsClause(ctx context.Context, holder string, id ids.UUID, arg func(any) int) (string, error) {
+	visible, err := visibleParentClause(ctx, arg)
+	if err != nil {
+		return "", err
+	}
+	pos := arg(id)
+	where := documentMembership(holder, pos) + " AND " + visible
+	if holder == holderDeal {
+		where += " AND NOT " + hiddenFromDeal(pos)
+	}
+	return where, nil
+}
 
 // mailFileIDs is the ids of the live, listed files of live mails that satisfy
 // linkedTo. linkedTo is a fragment over the activity aliased `a`.

@@ -269,6 +269,7 @@ func TestTheChannelListHoldsOnlyTheChannelsTheBotIsIn(t *testing.T) {
 	chat.AddChannel("deal-acme")
 	chat.AddPublicChannel("general")
 	chat.AddChannelWithoutBot("leadership")
+	chat.AddPublicChannelWithoutBot("random")
 	channels, err := serve(t, chat).Channels(context.Background())
 	if err != nil {
 		t.Fatal(err)

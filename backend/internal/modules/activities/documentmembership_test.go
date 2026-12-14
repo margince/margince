@@ -20,7 +20,7 @@ func TestEveryHolderKindRendersTheSharedFileRules(t *testing.T) {
 		"mf.entity_type = 'activity'",
 		"UNION ALL",
 	}
-	for _, holder := range []string{holderDeal, holderContact, holderCompany, holderProject} {
+	for _, holder := range documentHolders {
 		sql := documentMembership(holder, 1)
 		for _, rule := range rules {
 			if !strings.Contains(sql, rule) {
@@ -45,4 +45,19 @@ func TestOnlyTheCompanyReadsMailFilesThroughTheEmploymentWalk(t *testing.T) {
 	if !strings.Contains(documentMembership(holderProject, 1), "l.project_id = $1") {
 		t.Error("the project membership does not walk the activity's project link")
 	}
+}
+
+// A kind outside the holders has no Documents list, so an upload to it never
+// reuses a file that list would show.
+func TestAKindWithoutADocumentsListHasNoMembership(t *testing.T) {
+	t.Parallel()
+	if listsDocuments(linkEntityActivity) {
+		t.Fatal("an activity is read as having a Documents list")
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("documentMembership answered for an activity, which no Documents list holds")
+		}
+	}()
+	documentMembership(linkEntityActivity, 1)
 }

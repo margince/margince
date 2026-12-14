@@ -119,6 +119,66 @@ export const TokenRefusedAndFailedWork: Story = {
     );
   },
 };
+// A provider that limits a number with nothing failed leaves it Receiving with
+// no Retry. An Official Account whose token the provider refused offers Replace
+// credentials, not Retry.
+export const LimitedAndRefusedToken: Story = {
+  render: () => {
+    const received = {
+      captureEnabled: true,
+      readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+      mailVisibility: "held",
+      lastReceivedAt: "2026-03-04T09:00:00Z",
+      lastProcessedAt: "2026-03-04T09:00:05Z",
+      status: "connected",
+    };
+    stubWithSession(
+      {
+        "GET /teams": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000e1",
+                name: "Sales desk",
+              },
+            ],
+            page: {},
+          }),
+        "GET /channel-connections/whatsapp": () =>
+          jsonResponse({
+            data: [
+              {
+                ...received,
+                id: "wa-limited",
+                displayPhoneNumber: "+49 170 1234567",
+                lastErrorClass: "rate_limited",
+                failedEvents: false,
+              },
+            ],
+          }),
+        "GET /channel-connections/zalo-oa": () =>
+          jsonResponse({
+            data: [
+              {
+                ...received,
+                id: "oa-refused",
+                displayName: "Customer desk",
+                lastErrorClass: "auth",
+                failedEvents: false,
+              },
+            ],
+          }),
+      },
+      { channel_connection: ["read", "create", "update", "delete"] },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+        <BusinessAccountsPanel provider="zalo-oa" />
+      </StoryProviders>
+    );
+  },
+};
 // A number that has had messages, all filed: Capturing, with the last message's
 // time, no test hint, and who answers its new conversations.
 function capturingStory(planStatus: "enabled" | "paused") {

@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { dealRow, leadRow } from "../../testing/home.fixtures";
-import { StoryProviders } from "../../testing/story-utils";
+import { StoryProviders, stubWithSession } from "../../testing/story-utils";
 import { HomeOutcome } from "./home.outcome";
 import { type FormKind, OutcomeForm } from "./home.outcome.forms";
 import { CloseAsk, OutcomeReceipt } from "./home.outcome.receipt";
@@ -13,17 +13,21 @@ import "./home.drawer.css";
 
 // The outcome panel of a call row, its inputs, the proposal to close a deal as
 // lost and the day's receipts. The panel's writes go to the story's own client.
+// The seat may update the deal it logs a call on; the outcome log is kept per seat.
 const meta: Meta = {
   title: "Shell/Home/Outcome",
   parameters: { layout: "padded" },
   decorators: [
-    (Story) => (
-      <StoryProviders>
-        <div className="home-focus" style={{ maxInlineSize: 520 }}>
-          <Story />
-        </div>
-      </StoryProviders>
-    ),
+    (Story) => {
+      stubWithSession({}, { deal: ["read", "update"] });
+      return (
+        <StoryProviders>
+          <div className="home-focus" style={{ maxInlineSize: 520 }}>
+            <Story />
+          </div>
+        </StoryProviders>
+      );
+    },
   ],
 };
 export default meta;

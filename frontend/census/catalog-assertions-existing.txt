@@ -193,7 +193,7 @@ src/features/mail/signaturetemplate.test.tsx	c78548648c45d068cc99
 src/features/onboarding/onboarding-backread.stories.tsx	eea1fc34a9a1a73d13fb
 src/features/onboarding/onboarding-backread.test.tsx	6a1c47c863fadded02ef
 src/features/onboarding/onboarding-conversation/clarify-dismiss.test.tsx	1e6d551904c1860c7180 3c23f75b95a5ebe924f2
-src/features/onboarding/onboarding-conversation/company-act.test.tsx	d4b70e050f0fb3cf4c55 f9a5811a95d3d67e739c
+src/features/onboarding/onboarding-conversation/company-act.test.tsx	d4b70e050f0fb3cf4c55
 src/features/onboarding/onboarding-conversation/confirm-card.test.tsx	3ead02a3835f5c4cc26f
 src/features/onboarding/onboarding-conversation/connect-act.app-missing.test.tsx	bf92151310c22df003d5
 src/features/onboarding/onboarding-conversation/connect-act.connected.test.tsx	13f5777e92759ccf256a
