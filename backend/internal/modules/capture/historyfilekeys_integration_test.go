@@ -8,13 +8,17 @@ package capture_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -47,5 +51,23 @@ func TestAFinishedFileRunQueuesItsFileAndIndexForTheReaper(t *testing.T) {
 		if !slices.Contains(keys, want) {
 			t.Errorf("ledger keys %v lack %s", keys, want)
 		}
+	}
+}
+
+func TestAStartRefusesAFileTheReaperAlreadyClaimed(t *testing.T) {
+	t.Parallel()
+	ctx, reg, _, _ := newCaptureRegistryFixture(t)
+	connectFixtureConnection(ctx, t, reg)
+	owner, _ := setupCaptureDB(t)
+	if _, err := owner.Exec(ctx, `INSERT INTO stored_object_intent (storage_key, kind, reaping_since) VALUES ('ws/u/claimed.pst', 'history_file', now())`); err != nil {
+		t.Fatal(err)
+	}
+	actor, _ := principal.Actor(ctx)
+	_, err := reg.StartFileBackfill(ctx, capture.ProviderMailbox("gmail"), ids.From[ids.UserKind](actor.UserID),
+		[]byte(`{"file":"ws/u/claimed.pst"}`), connector.BackfillEstimate{Messages: 1},
+		func(context.Context) error { return nil },
+		func(context.Context, pgx.Tx, ids.UUID) error { return nil })
+	if !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("a start over a claimed file = %v, want not found", err)
 	}
 }

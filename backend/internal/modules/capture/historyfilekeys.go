@@ -5,6 +5,8 @@ package capture
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -50,13 +52,39 @@ func queueFinishedHistoryFileTx(ctx context.Context, tx pgx.Tx, backfillID ids.U
 	if err := tx.QueryRow(ctx, `SELECT source->>'file' FROM capture_backfill WHERE id = $1`, backfillID).Scan(&file); err != nil {
 		return err
 	}
-	if file == nil || !strings.HasSuffix(*file, ".pst") {
+	if file == nil {
 		return nil
 	}
-	for _, key := range []string{*file, strings.TrimSuffix(*file, ".pst") + ".json"} {
+	for _, key := range historyFileKeys(*file) {
 		if err := storedobjects.RecordDeletionTx(ctx, tx, storedobjects.KindHistoryFile, key); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// adoptHistoryFileTx runs in a run's start transaction. Recording the keys
+// locks their ledger rows against the reaper's claim, and refuses a file the
+// reaper already condemned, so a started run never loses its source.
+func adoptHistoryFileTx(ctx context.Context, tx pgx.Tx, source json.RawMessage) error {
+	var src struct {
+		File string `json:"file"`
+	}
+	if err := json.Unmarshal(source, &src); err != nil {
+		return fmt.Errorf("capture: unreadable file source: %w", err)
+	}
+	for _, key := range historyFileKeys(src.File) {
+		if err := storedobjects.RecordTx(ctx, tx, storedobjects.KindHistoryFile, key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// historyFileKeys is a stored file's key and its index, which sits beside it.
+func historyFileKeys(file string) []string {
+	if !strings.HasSuffix(file, ".pst") {
+		return nil
+	}
+	return []string{file, strings.TrimSuffix(file, ".pst") + ".json"}
 }

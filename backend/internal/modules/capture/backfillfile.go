@@ -102,6 +102,9 @@ func (r *Registry) startFile(ctx context.Context, owner ids.UserID, shared bool,
 		if err := stored(ctx); err != nil {
 			return err
 		}
+		if err := adoptHistoryFileTx(ctx, tx, source); err != nil {
+			return err
+		}
 		connID, err := resolve(tx)
 		if err != nil {
 			return err
