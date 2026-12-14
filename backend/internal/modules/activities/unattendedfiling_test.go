@@ -11,7 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func TestAnAgentKeepsEveryLinkButTheProjectAndAPersonKeepsAll(t *testing.T) {
+func TestAnAgentKeepsEveryLinkButTheProjectAndAMemberKeepsAll(t *testing.T) {
 	deal := ActivityLinkInput{EntityType: linkEntityDeal, EntityID: ids.NewV7()}
 	project := ActivityLinkInput{EntityType: linkEntityProject, EntityID: ids.NewV7()}
 	links := []ActivityLinkInput{deal, project}
@@ -25,6 +25,6 @@ func TestAnAgentKeepsEveryLinkButTheProjectAndAPersonKeepsAll(t *testing.T) {
 	human := principal.WithActor(context.Background(), principal.Principal{Type: principal.PrincipalHuman, ID: "human:rep"})
 	kept, held = WithoutUnattendedProjectFilings(human, links)
 	if len(kept) != 2 || len(held) != 0 {
-		t.Errorf("a person kept %v and held %v, want both links kept", kept, held)
+		t.Errorf("a member kept %v and held %v, want both links kept", kept, held)
 	}
 }

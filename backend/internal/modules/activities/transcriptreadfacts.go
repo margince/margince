@@ -37,7 +37,7 @@ type TranscriptReadFacts struct {
 	Found int                   `json:"found"`
 	Tasks []TranscriptSeatCount `json:"tasks,omitempty"`
 	// TasksWithoutProject is how many of Tasks were written without the
-	// meeting's project link, which only a person may add.
+	// meeting's project link, which only a human may add.
 	TasksWithoutProject int `json:"tasks_without_project,omitempty"`
 	Watched             int `json:"watched,omitempty"`
 	// Known is how many promises were already a task, a waiting proposal or

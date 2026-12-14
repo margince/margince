@@ -7,12 +7,13 @@ package compose
 
 // A meeting filed under a project is read by an agent, and an agent may not
 // file a new activity under a project (activities.refuseAnUnattendedFiling).
-// The reading writes what it may, leaves the project to a person and says so.
+// The reading writes what it may, leaves the project to a member and says so.
 
 import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -102,7 +103,7 @@ func (e *transcriptEnv) linksOfTask(t *testing.T, filed projectMeeting) (tasks, 
 	return tasks, underProject, underDeal
 }
 
-func TestAMeetingFiledUnderAProjectIsReadAndItsTaskLeavesTheProjectToAPerson(t *testing.T) {
+func TestAMeetingFiledUnderAProjectIsReadAndItsTaskLeavesTheProjectToAMember(t *testing.T) {
 	t.Parallel()
 	e := setupTranscript(t)
 	filed := e.fileUnderDealAndProject(t)
@@ -132,10 +133,10 @@ func TestAMeetingFiledUnderAProjectIsReadAndItsTaskLeavesTheProjectToAPerson(t *
 	}
 }
 
-// A person files the task under the project through the real relink path. A
+// A member files the task under the project through the real relink path. A
 // later reading finds the promise already a task and neither undoes the filing
 // nor claims again that the project was left off.
-func TestAReadingAfterAPersonFiledTheTaskUnderTheProjectKeepsItAndStaysQuiet(t *testing.T) {
+func TestAReadingAfterAMemberFiledTheTaskUnderTheProjectKeepsItAndStaysQuiet(t *testing.T) {
 	t.Parallel()
 	e := setupTranscript(t)
 	filed := e.fileUnderDealAndProject(t)
@@ -149,7 +150,7 @@ func TestAReadingAfterAPersonFiledTheTaskUnderTheProjectKeepsItAndStaysQuiet(t *
 	}
 	if _, err := e.Activities.RelinkActivity(e.Admin(), task,
 		activities.RelinkActivityInput{EntityType: "project", EntityID: filed.project}); err != nil {
-		t.Fatalf("a person filing the task under the project: %v", err)
+		t.Fatalf("a member filing the task under the project: %v", err)
 	}
 
 	again := e.readAsRep2(t, brain, nil)
@@ -166,7 +167,7 @@ func TestAReadingAfterAPersonFiledTheTaskUnderTheProjectKeepsItAndStaysQuiet(t *
 	}
 }
 
-// A proposal carries every link, the project included, and the person who
+// A proposal carries every link, the project included, and the member who
 // accepts it may file under it: no second question.
 func TestAcceptingAProposalFromAProjectMeetingFilesItUnderTheProject(t *testing.T) {
 	t.Parallel()
@@ -178,10 +179,7 @@ func TestAcceptingAProposalFromAProjectMeetingFilesItUnderTheProject(t *testing.
 		t.Fatalf("the reading is %s with %d proposals, want done with one", read.Status, len(read.ProposalIDs))
 	}
 	perms := transcriptPerms
-	perms.Objects = map[string]principal.ObjectGrant{}
-	for name, grant := range transcriptPerms.Objects {
-		perms.Objects[name] = grant
-	}
+	perms.Objects = maps.Clone(transcriptPerms.Objects)
 	perms.Objects["project"] = principal.ObjectGrant{Read: true}
 	rep2 := e.As(e.Rep2, []ids.UUID{e.Team1}, perms)
 	if _, err := e.svc.Decide(rep2, ids.From[ids.ApprovalKind](read.ProposalIDs[0]), true, nil); err != nil {

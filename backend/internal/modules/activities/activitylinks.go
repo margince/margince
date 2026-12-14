@@ -418,7 +418,7 @@ func actsUnattended(ctx context.Context) bool {
 }
 
 // WithoutUnattendedProjectFilings takes out the project links an agent may not
-// file a new activity under. A person at the same call keeps every link.
+// file a new activity under. A human at the same call keeps every link.
 func WithoutUnattendedProjectFilings(ctx context.Context, links []ActivityLinkInput) (kept, held []ActivityLinkInput) {
 	if !actsUnattended(ctx) {
 		return links, nil
