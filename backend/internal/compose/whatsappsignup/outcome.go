@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -30,7 +31,9 @@ const (
 	// OtherBrowser is a return to a browser without the nonce cookie of the
 	// browser that started the signup.
 	OtherBrowser Outcome = "other_browser"
-	Denied       Outcome = "denied"
+	// Denied is a return that carries Meta's error. The admin canceled the
+	// login, or Meta stopped it, as for an app that may not onboard customers.
+	Denied Outcome = "denied"
 	// NoCode is a return from Meta with neither a code nor an error.
 	NoCode Outcome = "no_code"
 	// NoAccess is an admin who may no longer connect channels.
@@ -64,7 +67,7 @@ func Outcomes() []string {
 var failureLines = map[Outcome]string{
 	Expired:         "whatsapp signup: the signup's state ran out or does not verify",
 	OtherBrowser:    "whatsapp signup: Meta returned to a browser that did not start the signup",
-	Denied:          "whatsapp signup: the admin canceled Meta's login",
+	Denied:          "whatsapp signup: Meta's login returned an error",
 	NoCode:          "whatsapp signup: Meta returned without a code",
 	NoAccess:        "whatsapp signup: the admin may no longer connect channels",
 	ReadOnlySeat:    "whatsapp signup: the admin's seat cannot write",
@@ -120,6 +123,7 @@ func Land(w http.ResponseWriter, r *http.Request, publicBaseURL string, outcome 
 // logOutcome writes the line of an outcome that connected nothing, with its
 // cause. A fault of this installation is an error; the rest the admin can fix.
 // A refusal from Meta also logs Meta's codes and reason, which its error hides.
+// A denied login logs the error Meta put on the return address.
 func logOutcome(ctx context.Context, outcome Outcome, cause error) {
 	line, failed := failureLines[outcome]
 	if !failed {
@@ -133,13 +137,47 @@ func logOutcome(ctx context.Context, outcome Outcome, cause error) {
 	if graph, isGraph := errors.AsType[*whatsapp.GraphError](cause); isGraph {
 		metaMessage = graph.Message
 	}
+	var denial MetaDenial
+	if denied, isDenial := errors.AsType[*MetaDenial](cause); isDenial {
+		denial = *denied
+	}
 	level := slog.LevelWarn
 	if outcome == Failed {
 		level = slog.LevelError
 	}
 	slog.Log(ctx, level, line, "outcome", string(outcome), "err", cause,
-		"code", setupCode, "cause", metaCause, "meta_message", metaMessage)
+		"code", setupCode, "cause", metaCause, "meta_message", metaMessage,
+		"meta_error", denial.Name, "meta_error_reason", denial.Reason, "meta_error_description", denial.Description)
 }
+
+// MetaReturn is what Meta's dialog put on the return address: a code for a
+// finished login, or Meta's error with its reason and description.
+type MetaReturn struct {
+	Code                                 string
+	Error, ErrorReason, ErrorDescription string
+}
+
+// ReturnOf reads Meta's return address as the callback received it.
+func ReturnOf(params crmcontracts.WhatsAppSignupCallbackParams) MetaReturn {
+	read := func(value *string) string {
+		if value == nil {
+			return ""
+		}
+		return *value
+	}
+	return MetaReturn{
+		Code: read(params.Code), Error: read(params.Error),
+		ErrorReason: read(params.ErrorReason), ErrorDescription: read(params.ErrorDescription),
+	}
+}
+
+// MetaDenial is the error Meta returned in place of a code. It holds only what
+// Meta put on the address, never the code or the state.
+type MetaDenial struct {
+	Name, Reason, Description string
+}
+
+func (d *MetaDenial) Error() string { return "whatsapp signup: Meta's login returned " + d.Name }
 
 // Admission is how the callback's request fared before any step: the check of
 // its signed state, and of this browser's nonce cookie.
@@ -178,14 +216,14 @@ type Steps struct {
 // Finish runs the steps for Meta's return and names where it lands, with the
 // error that stopped it. A request not admitted, Meta's error or a missing code
 // stops it before any step.
-func Finish(ctx context.Context, metaError, code *string, steps Steps) (Outcome, error) {
+func Finish(ctx context.Context, back MetaReturn, steps Steps) (Outcome, error) {
 	if outcome, err := steps.Admit.outcome(); outcome != Ready {
 		return outcome, err
 	}
-	if metaError != nil && *metaError != "" {
-		return Denied, nil
+	if back.Error != "" {
+		return Denied, &MetaDenial{Name: back.Error, Reason: back.ErrorReason, Description: back.ErrorDescription}
 	}
-	if code == nil || *code == "" {
+	if back.Code == "" {
 		return NoCode, nil
 	}
 	ctx, err := steps.Authorize(ctx)
@@ -199,7 +237,7 @@ func Finish(ctx context.Context, metaError, code *string, steps Steps) (Outcome,
 	if err != nil {
 		return Classify(err), err
 	}
-	grant, err := steps.Exchange(ctx, app, *code)
+	grant, err := steps.Exchange(ctx, app, back.Code)
 	if err != nil {
 		return Classify(err), err
 	}

@@ -13759,7 +13759,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistence":
     "Một số trong ứng dụng WhatsApp Business",
   "connectors.whatsapp.signupCoexistenceHelp":
-    "Số vẫn được dùng trong ứng dụng trên điện thoại. Margince không đăng ký lại số.",
+    "Nên dùng cho số của công ty. Số vẫn hoạt động trong ứng dụng, và bạn quét mã QR trong đó.",
+  "connectors.whatsapp.signupStandardWarning":
+    "Nếu số này đang dùng WhatsApp trên điện thoại, WhatsApp sẽ ngừng hoạt động ở đó.",
+  "connectors.whatsapp.signupCoexistenceWarning":
+    "WhatsApp thường không làm được việc này. Hãy chuyển số sang WhatsApp Business trước.",
+  "connectors.whatsapp.signupCoexistenceFiled":
+    "Các cuộc trò chuyện mới trên số này, kể cả cuộc trò chuyện riêng, được ghi nhận vào Margince khi số còn kết nối. Các cuộc trò chuyện cũ không được nhập.",
+  "connectors.whatsapp.signupSafeNumber": "Số nào an toàn để kết nối",
   "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
   "connectors.whatsapp.signupPickHelp":
     "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
@@ -13774,7 +13781,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupAppRefused":
     "Meta đã từ chối đăng ký vì một lý do khác ngoài mã đã hết hạn. Không có gì được kết nối, và lần thử mới nhiều khả năng cũng thất bại như vậy. Nguyên nhân thường gặp là mã bí mật ứng dụng sai trong Ứng dụng Meta cho WhatsApp, địa chỉ gọi lại thiếu trong Valid OAuth Redirect URIs của ứng dụng, hoặc token do một ứng dụng Meta khác cấp. Bên vận hành Margince tìm lý do của Meta trong nhật ký máy chủ.",
   "connectors.whatsapp.signupDenied":
-    "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
+    "Đăng nhập Meta đã bị hủy hoặc bị dừng, và không có gì được kết nối. Nếu Meta báo ứng dụng không thể tiếp nhận khách hàng, doanh nghiệp của ứng dụng phải đăng ký làm Tech Provider trước.",
   "connectors.whatsapp.signupFailed":
     "Margince không thể hoàn tất đăng ký. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Nếu vẫn lỗi, liên hệ bên vận hành hệ thống để tìm nguyên nhân trong nhật ký máy chủ.",
   "connectors.whatsapp.signupNoCode":
@@ -13790,7 +13797,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupMetaUnreachable":
     "Không thể kết nối tới Meta. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại sau một phút.",
   "connectors.whatsapp.signupNoAccount":
-    "Lần đăng nhập Meta không cấp cho Margince tài khoản WhatsApp Business nào. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại, chọn tài khoản doanh nghiệp trong cửa sổ của Meta và cho phép truy cập.",
+    "Lần đăng nhập Meta không cấp cho Margince tài khoản WhatsApp Business nào. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại. Trên màn hình “previously linked” của Meta, chọn Edit Settings, rồi chọn tài khoản WhatsApp.",
   "connectors.whatsapp.platformCloudApi":
     "Nền tảng: Cloud API. Meta ghi nhận số này cho Cloud API.",
   "connectors.whatsapp.platformCoexistence":

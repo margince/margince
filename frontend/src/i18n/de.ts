@@ -14147,7 +14147,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistence":
     "Eine Nummer in der WhatsApp Business App",
   "connectors.whatsapp.signupCoexistenceHelp":
-    "Die Nummer bleibt in der App auf dem Telefon in Gebrauch. Margince registriert sie nicht erneut.",
+    "Empfohlen für eine Firmennummer. Sie funktioniert in der App weiter, und du scannst dort einen QR-Code.",
+  "connectors.whatsapp.signupStandardWarning":
+    "Ist diese Nummer in WhatsApp auf einem Telefon, funktioniert WhatsApp dort nicht mehr.",
+  "connectors.whatsapp.signupCoexistenceWarning":
+    "Normales WhatsApp kann das nicht. Zieh die Nummer zuerst zu WhatsApp Business um.",
+  "connectors.whatsapp.signupCoexistenceFiled":
+    "Neue Chats dieser Nummer, auch private, werden in Margince abgelegt, solange sie verbunden ist. Ältere Chats werden nicht importiert.",
+  "connectors.whatsapp.signupSafeNumber": "Welche Nummer sicher ist",
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
   "connectors.whatsapp.signupPickHelp":
     "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
@@ -14162,7 +14169,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupAppRefused":
     "Meta hat die Anmeldung aus einem anderen Grund als einem abgelaufenen Code abgelehnt. Nichts wurde verbunden, und ein neuer Versuch scheitert sehr wahrscheinlich genauso. Häufige Ursachen sind ein falsches App-Geheimnis unter „Meta-App für WhatsApp“, eine Rückrufadresse, die unter „Gültige OAuth-Weiterleitungs-URIs“ der App fehlt, oder ein Token einer anderen Meta-App. Wer Margince betreibt, findet den Grund von Meta im Serverprotokoll.",
   "connectors.whatsapp.signupDenied":
-    "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
+    "Die Anmeldung bei Meta wurde abgebrochen oder gestoppt, und nichts wurde verbunden. Sagt Meta, dass die App keine Kunden aufnehmen kann, muss sich das Unternehmen der App zuerst als Tech Provider registrieren.",
   "connectors.whatsapp.signupFailed":
     "Margince konnte die Anmeldung nicht abschließen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Schlägt es wieder fehl, wende dich an die Systemadministration, damit sie die Ursache im Serverprotokoll sucht.",
   "connectors.whatsapp.signupNoCode":
@@ -14178,7 +14185,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupMetaUnreachable":
     "Meta war nicht erreichbar. Nichts wurde verbunden. Starte „Mit Meta verbinden“ in einer Minute erneut.",
   "connectors.whatsapp.signupNoAccount":
-    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut, wähle im Fenster von Meta das Business-Konto und erlaube den Zugriff darauf.",
+    "Die Anmeldung bei Meta hat Margince kein WhatsApp-Business-Konto gegeben. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut. Wähle auf dem Bildschirm „previously linked“ von Meta „Edit Settings“ und dann das WhatsApp-Konto.",
   "connectors.whatsapp.platformCloudApi":
     "Plattform: Cloud API. Meta führt diese Nummer für die Cloud API.",
   "connectors.whatsapp.platformCoexistence":

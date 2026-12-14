@@ -14009,11 +14009,18 @@ export const en = {
   "connectors.whatsapp.signupKind": "The number",
   "connectors.whatsapp.signupStandard": "A number for the Cloud API",
   "connectors.whatsapp.signupStandardHelp":
-    "A new number, or one not in use in a WhatsApp app. Margince registers it with Meta.",
+    "A new number, or one not in use in any WhatsApp app. Margince registers it with Meta.",
   "connectors.whatsapp.signupCoexistence":
     "A number in the WhatsApp Business app",
   "connectors.whatsapp.signupCoexistenceHelp":
-    "The number stays in use in the app on the phone. Margince does not register it again.",
+    "Recommended for a company number. It keeps working in the app, and you scan a QR code there.",
+  "connectors.whatsapp.signupStandardWarning":
+    "If this number is in WhatsApp on a phone, WhatsApp stops working there.",
+  "connectors.whatsapp.signupCoexistenceWarning":
+    "Regular WhatsApp cannot do this. Move the number to WhatsApp Business first.",
+  "connectors.whatsapp.signupCoexistenceFiled":
+    "New chats on this number, private ones too, are filed in Margince while it is connected. Older chats are not imported.",
+  "connectors.whatsapp.signupSafeNumber": "Which number is safe to connect",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
@@ -14028,7 +14035,7 @@ export const en = {
   "connectors.whatsapp.signupAppRefused":
     "Meta refused the signup for a reason other than an expired code. Nothing was connected, and a new attempt most likely fails the same way. Common causes are a wrong app secret in Meta app for WhatsApp, a callback address missing from the app’s Valid OAuth Redirect URIs, or a token another Meta app issued. Whoever runs Margince finds Meta’s reason in the server log.",
   "connectors.whatsapp.signupDenied":
-    "The Meta login was canceled. Nothing was connected.",
+    "The Meta login was canceled or stopped, and nothing was connected. If Meta said the app cannot onboard customers, the app’s business must first onboard as a Tech Provider.",
   "connectors.whatsapp.signupFailed":
     "Margince could not finish the signup. Nothing was connected. Start Connect with Meta again. If it fails again, ask your system operator to find the cause in the server log.",
   "connectors.whatsapp.signupNoCode":
@@ -14044,7 +14051,7 @@ export const en = {
   "connectors.whatsapp.signupMetaUnreachable":
     "Meta could not be reached. Nothing was connected. Start Connect with Meta again in a minute.",
   "connectors.whatsapp.signupNoAccount":
-    "The Meta login gave Margince no WhatsApp Business Account. Nothing was connected. Start Connect with Meta again, and in Meta’s window pick the business account and allow access to it.",
+    "The Meta login gave Margince no WhatsApp Business Account. Nothing was connected. Start Connect with Meta again. On Meta’s “previously linked” screen, choose Edit Settings, then pick the WhatsApp account.",
   "connectors.whatsapp.platformCloudApi":
     "Platform: Cloud API. Meta lists this number for the Cloud API.",
   "connectors.whatsapp.platformCoexistence":

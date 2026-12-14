@@ -12275,8 +12275,9 @@ export interface paths {
          *     short-lived cookie that only this admin's session can use. Every return, the ones that
          *     connect nothing included, goes back to the Messaging accounts page with `whatsapp_signup`
          *     naming what happened: `ready`; `expired` (the state ran out or does not verify);
-         *     `other_browser` (this browser did not start the signup); `denied` (the admin canceled
-         *     Meta's login); `no_code`; `no_access` (the admin may no longer connect channels);
+         *     `other_browser` (this browser did not start the signup); `denied` (Meta's login returned an
+         *     `error`, as when the admin cancels it or Meta stops it; the log line holds Meta's `error`,
+         *     `error_reason` and `error_description`); `no_code`; `no_access` (the admin may no longer connect channels);
          *     `read_only_seat`; `no_app` (no Meta app with an Embedded Signup configuration id);
          *     `code_refused` (the code ran out or was used); `app_refused` (Meta refused the Meta app's
          *     secret, redirect address or token); `meta_unreachable`; `no_account` (the login granted no
@@ -12375,7 +12376,11 @@ export interface paths {
          *     A refusal answers `422` or `502` with a `code`: those of the number lookup,
          *     `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
          *     `override_callback_uri` names another address, another installation's later signup took the
-         *     account over, and the check answers `409` with `code: whatsapp_account_taken_over`.
+         *     account over, and the check answers `409` with `code: whatsapp_account_taken_over`. A
+         *     Coexistence number whose Meta app does not take the webhook field `smb_message_echoes`
+         *     answers `422` with `code: whatsapp_echoes_off`, because replies typed in the WhatsApp
+         *     Business app would never reach Margince. The app's fields are read from
+         *     `GET /{app-id}/subscriptions` with the app's own token.
          */
         post: operations["checkWhatsAppConnectionSetup"];
         delete?: never;
@@ -91877,6 +91882,8 @@ export interface operations {
                 state: string;
                 code?: string;
                 error?: string;
+                error_reason?: string;
+                error_description?: string;
             };
             header?: never;
             path?: never;

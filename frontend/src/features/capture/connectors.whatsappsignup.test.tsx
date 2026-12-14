@@ -15,6 +15,7 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { BusinessAccountsPanel } from "./connectors.business";
+import { SAFE_NUMBER_GUIDE } from "./connectors.whatsappsignup";
 
 const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
 const support = { id: "018f3a1b-0000-7000-8000-0000000000e2", name: "Support" };
@@ -200,6 +201,45 @@ describe("connecting WhatsApp with Meta", () => {
     ]);
   });
 
+  it("warns what each kind of number costs before the admin leaves for Meta", async () => {
+    mount({ configId: "cfg" });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("button", { name: setUpNumber }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["connectors.whatsapp.signup"],
+      }),
+    );
+    const start = within(
+      screen.getByRole("dialog", {
+        name: en["connectors.whatsapp.signupTitle"],
+      }),
+    );
+    expect(
+      start.getByText(en["connectors.whatsapp.signupStandardWarning"]),
+    ).toBeVisible();
+    expect(
+      start.getByRole("link", {
+        name: new RegExp(en["connectors.whatsapp.signupSafeNumber"]),
+      }),
+    ).toHaveAttribute("href", SAFE_NUMBER_GUIDE);
+
+    await user.click(
+      start.getByRole("radio", {
+        name: new RegExp(en["connectors.whatsapp.signupCoexistence"]),
+      }),
+    );
+    expect(
+      start.getByText(en["connectors.whatsapp.signupCoexistenceWarning"]),
+    ).toBeVisible();
+    expect(
+      start.getByText(en["connectors.whatsapp.signupCoexistenceFiled"]),
+    ).toBeVisible();
+    expect(
+      start.queryByText(en["connectors.whatsapp.signupStandardWarning"]),
+    ).not.toBeInTheDocument();
+  });
+
   it("connects the number picked after Meta's login and goes on to the test message", async () => {
     const writes = mount({ configId: "cfg", landing: "ready" });
     const user = userEvent.setup({ delay: null });
@@ -348,6 +388,18 @@ describe("connecting WhatsApp with Meta", () => {
       expect(await screen.findByText(en[key])).toBeVisible();
       expect(writes).toHaveLength(0);
       expect(trailState(en["addChannel.step.connect"])).toBe("current");
+    },
+  );
+
+  // Meta's own screens stop these two; each message names the way past it.
+  it.each([
+    ["denied", "Tech Provider"],
+    ["no_account", "Edit Settings"],
+  ] as const)(
+    "names the way past Meta's screen when the signup lands on %s",
+    async (landing, step) => {
+      mount({ configId: "cfg", landing });
+      expect(await screen.findByText(new RegExp(step))).toBeVisible();
     },
   );
 });

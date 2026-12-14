@@ -7,9 +7,11 @@ import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
+import { Callout } from "../../design-system/callout";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
+import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { QueryStates } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
@@ -64,7 +66,7 @@ export function WhatsAppSignupButton({
 
 /** Asks whether the number stays in the WhatsApp Business app, then sends the
  *  browser to Meta's login, which returns to this page. */
-function WhatsAppSignupStart({
+export function WhatsAppSignupStart({
   onClose,
   onLeave,
 }: Readonly<{ onClose: () => void; onLeave?: () => void }>) {
@@ -108,8 +110,44 @@ function WhatsAppSignupStart({
             },
           ]}
         />
+        <SignupKindWarning kind={kind} />
+        <p>
+          <OffsiteLink href={SAFE_NUMBER_GUIDE}>
+            {t("connectors.whatsapp.signupSafeNumber")}
+            <NewTabMark size={14} />
+          </OffsiteLink>
+        </p>
       </div>
     </ConfirmModal>
+  );
+}
+
+/** The handbook's answer on which number keeps working where it is today. */
+export const SAFE_NUMBER_GUIDE =
+  "https://github.com/margince/margince/blob/main/docs/handbook/connecting-whatsapp-and-zalo.md#which-number-is-safe-to-connect-with-meta";
+
+/** What the chosen kind costs the number, said before the admin leaves for
+ *  Meta: a Cloud API number leaves WhatsApp on its phone, and a Business app
+ *  number files its private chats too. */
+function SignupKindWarning({ kind }: Readonly<{ kind: SignupKind }>) {
+  const t = useT();
+  if (kind === "standard") {
+    return (
+      <Callout
+        tone="warning"
+        kind="standing"
+        title={t("connectors.whatsapp.signupStandardWarning")}
+      />
+    );
+  }
+  return (
+    <Callout
+      tone="warning"
+      kind="standing"
+      title={t("connectors.whatsapp.signupCoexistenceWarning")}
+    >
+      {t("connectors.whatsapp.signupCoexistenceFiled")}
+    </Callout>
   );
 }
 
