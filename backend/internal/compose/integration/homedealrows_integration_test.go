@@ -22,6 +22,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -346,5 +347,48 @@ func TestTheHomeRowShowsTheBuyersMainNumberUnlessAMaskWithholdsIt(t *testing.T) 
 				t.Errorf("the row shows %v, want the main number %q", contact.Phone, c.want)
 			}
 		})
+	}
+}
+
+// Two numbers that tie on primary, position and creation time (one statement
+// writes both) still have one main number, and Home and the contact page name
+// the same one: the page lists the numbers in the order Home picks from.
+func TestHomeAndTheContactPageNameTheSameMainPhoneWhenNumbersTie(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	mail := newHomeMail(t, e, e.Rep1)
+	sent := time.Date(2026, 9, 14, 8, 0, 0, 0, time.UTC)
+	now := sent.Add(2 * time.Hour)
+	x := newStoredEnv(t, e, now)
+	deal := e.SeedDeal(t, "Asked for a quote", pipeline, open, &e.Rep1)
+	mail.ask(deal, "Could you send me the quote? Thanks.", sent)
+	mail.classify(now)
+	for _, primary := range []bool{false, true} { // one number may be primary; with none, all tie
+		e.WsExec(t, `DELETE FROM contact_phone WHERE contact_id = $1`, mail.contact)
+		e.WsExec(t, `INSERT INTO contact_phone (contact_id, phone, phone_type, is_primary, position, source, captured_by)
+			VALUES ($1, '+4930555555', 'work', false, 0, 'manual', 'user:test'),
+			       ($1, '+4930444444', 'work', $2, 0, 'manual', 'user:test')`, mail.contact, primary)
+		x.recompute(t, []ids.UUID{deal})
+		svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
+		got, err := svc.HomeDealRows(e.As(e.Rep1, []ids.UUID{e.Team1}, x.perms), []ids.UUID{deal})
+		if err != nil || len(got.Deals) != 1 || got.Deals[0].Contact == nil || got.Deals[0].Contact.Phone == nil {
+			t.Fatalf("rows %+v, error %v", got.Deals, err)
+		}
+		page, err := e.Contacts.GetContact(e.Admin(), integration.ContactIDOf(mail.contact), storekit.LiveOnly)
+		if err != nil || page.Phones == nil || len(*page.Phones) != 2 {
+			t.Fatalf("the contact page lists %+v, error %v", page.Phones, err)
+		}
+		// The page's choice is the first primary number, else the first listed.
+		main := (*page.Phones)[0].Phone
+		for _, p := range *page.Phones {
+			if p.IsPrimary {
+				main = p.Phone
+				break
+			}
+		}
+		if *got.Deals[0].Contact.Phone != main {
+			t.Errorf("primary=%v: Home shows %q, the contact page picks %q", primary, *got.Deals[0].Contact.Phone, main)
+		}
 	}
 }

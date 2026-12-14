@@ -93,10 +93,18 @@ export function closeQueue(): void {
 /**
  * Open the drawer on a new entry, so Back closes it. It reads the address as
  * it is now: a second press before the first has drawn adds no second entry.
+ * With the drawer already open, an item still selects it.
  */
 export function openQueue(item?: string): void {
   const next = new Map(currentParams());
-  if (drawerOpen(next)) return;
+  if (drawerOpen(next)) {
+    // An open drawer stays as it is, and shows the item a link names.
+    if (item && next.get(QUEUE_ITEM_PARAM) !== item) {
+      next.set(QUEUE_ITEM_PARAM, item);
+      navigate({ screen: "home" }, next);
+    }
+    return;
+  }
   for (const dial of DRAWER_DIALS) next.delete(dial);
   next.set("queue", "1");
   if (item) next.set(QUEUE_ITEM_PARAM, item);

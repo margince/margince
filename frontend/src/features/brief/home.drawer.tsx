@@ -143,11 +143,12 @@ export function HomeDrawerBody({
 function useAskedEntry(shown: readonly QueueEntry[]) {
   const [params] = useUrlParams();
   const { replaceDial: replace } = useAddressWriters();
-  const [asked] = useState(() => params.get(QUEUE_ITEM_PARAM) ?? null);
+  const live = params.get(QUEUE_ITEM_PARAM) ?? null;
+  const [asked] = useState(() => live);
   useEffect(() => {
-    if (asked !== null) replace(QUEUE_ITEM_PARAM, undefined);
-  }, [asked, replace]);
-  return { asked, inQueue: shown.some((entry) => entry.key === asked) };
+    if (live !== null) replace(QUEUE_ITEM_PARAM, undefined);
+  }, [live, replace]);
+  return { asked, live, inQueue: shown.some((entry) => entry.key === asked) };
 }
 
 /**
@@ -180,7 +181,7 @@ function HomeQueue({
   const { locale } = useLocale();
   const { data, queue, now } = useQueue();
   const shown = view === "decisions" ? queue.filter(isDecision) : queue;
-  const { asked, inQueue } = useAskedEntry(shown);
+  const { asked, live, inQueue } = useAskedEntry(shown);
   const [picked, setPicked] = useState<string | null>(inQueue ? asked : null);
   const [viewKey, setViewKey] = useState<string | null>(
     asked !== null && !inQueue ? asked : null,
@@ -198,6 +199,22 @@ function HomeQueue({
     } else setViewKey(key);
     setStep("detail");
   };
+  // A link followed while the drawer is open asks for an item after the first
+  // draw. The first request is the initial state above.
+  const handled = useRef(asked);
+  useEffect(() => {
+    if (live === null) {
+      handled.current = null;
+      return;
+    }
+    if (live === handled.current) return;
+    handled.current = live;
+    if (shown.some((entry) => entry.key === live)) {
+      setViewKey(null);
+      setPicked(live);
+    } else setViewKey(live);
+    setStep("detail");
+  }, [live, shown]);
   const root = useRef<HTMLDivElement>(null);
   // A row that leaves the queue hands the selection to the row that took its
   // place. The next call is then already in front of the seller.

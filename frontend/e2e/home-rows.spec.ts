@@ -142,6 +142,22 @@ test.describe("a task", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
+  test("a task link followed while the drawer is open shows that task", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /^Work through/ }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(taskView(page, "Prepare the Kessler discount")).toHaveCount(0);
+    await page.evaluate(() => {
+      location.hash = "#/home?queue=1&task=task-deal-1";
+    });
+    await expect(taskView(page, "Prepare the Kessler discount")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    expect(page.url()).not.toContain("task=");
+    expect(page.url()).not.toContain("queue_item");
+  });
+
   test("Done puts the task away and Undo puts it back", async ({ page }) => {
     const fake = await mockCallHome(page, {
       deals: [callDeals[0]],

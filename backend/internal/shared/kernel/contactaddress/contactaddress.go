@@ -58,5 +58,11 @@ package contactaddress
 const ReachableOrder = ` ORDER BY is_primary DESC, position, created_at, email`
 
 // ReachablePhoneOrder is the order a contact's live numbers are listed in: the
-// primary first, then by position. Callers filter archived rows themselves.
-const ReachablePhoneOrder = ` ORDER BY is_primary DESC, position, created_at`
+// primary first, then by position and creation, and the row id when those tie,
+// so the order is total. The contact's phone list is read in the same order
+// after the primary (ContactPhoneListOrder), so the page and Home agree on the
+// main number. Callers filter archived rows themselves.
+const ReachablePhoneOrder = ` ORDER BY is_primary DESC, position, created_at, id`
+
+// ContactPhoneListOrder is the order the contact's phone list is returned in.
+const ContactPhoneListOrder = ` ORDER BY position, created_at, id`

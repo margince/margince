@@ -50,25 +50,27 @@ export function useAnnounceOutcome(
     if (out) return;
     const fresh = entries.filter((entry) => !told.current?.has(entry.call_id));
     if (fresh.length === 0) return;
-    for (const entry of entries) told.current.add(entry.call_id);
-    const newest = fresh[0];
-    if (!newest) return;
-    const outcome = t(labelFor(OUTCOME_WORD, newest.outcome));
-    const name = newest.item_name;
-    const next = nextAfter(
-      shown,
-      `${newest.item_kind}:${newest.item_id}`,
-      selected,
-    );
-    toast.show(
-      next
-        ? t("home.outcome.announce", {
-            outcome,
-            name,
-            next: entryTitle(next, t, locale),
-          })
-        : t("home.outcome.announceLast", { outcome, name }),
-    );
+    // Every receipt that arrived is said, oldest first. The toast region
+    // queues them, so none replaces another.
+    for (const entry of [...fresh].reverse()) {
+      told.current.add(entry.call_id);
+      const outcome = t(labelFor(OUTCOME_WORD, entry.outcome));
+      const name = entry.item_name;
+      const next = nextAfter(
+        shown,
+        `${entry.item_kind}:${entry.item_id}`,
+        selected,
+      );
+      toast.show(
+        next
+          ? t("home.outcome.announce", {
+              outcome,
+              name,
+              next: entryTitle(next, t, locale),
+            })
+          : t("home.outcome.announceLast", { outcome, name }),
+      );
+    }
     const here = panel.current;
     if (here && !here.contains(document.activeElement)) {
       here
