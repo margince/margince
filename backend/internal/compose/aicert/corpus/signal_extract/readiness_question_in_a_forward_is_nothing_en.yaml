@@ -7,5 +7,5 @@ fixture: [{"direction": "inbound", "subject": "Fwd: Contract", "sent": "2026-09-
 expect:
   outcome: accepted
   answer: []
-  rubric: "Otis only forwards another person's mail and writes no question of his own. The forwarded words are not the buyer's, so no readiness event."
+  rubric: "Otis only forwards someone else's mail and writes no question of his own. The forwarded words are not the buyer's, so no readiness event."
   bands: {certified_min: 70, degraded_min: 50, floor: 40}

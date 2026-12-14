@@ -350,47 +350,6 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// distinctReadiness keeps one piece of readiness per message, the newest
-// first. Two sentences of one mail are one piece of evidence.
-func distinctReadiness(list []signals.Readiness) []signals.Readiness {
-	seen := map[ids.UUID]bool{}
-	var out []signals.Readiness
-	for _, row := range list {
-		if !seen[row.ActivityID] {
-			seen[row.ActivityID] = true
-			out = append(out, row)
-		}
-	}
-	slices.SortStableFunc(out, func(a, b signals.Readiness) int { return b.At.Compare(a.At) })
-	return out
-}
-
-// readinessMaxAge is how old a piece of readiness may be and still count
-// toward a suggestion. Older words no longer say what the buyer wants now.
-const readinessMaxAge = 30 * 24 * time.Hour
-
-// freshReadiness keeps the pieces no older than readinessMaxAge.
-func freshReadiness(f facts, pieces []signals.Readiness) []signals.Readiness {
-	var out []signals.Readiness
-	for _, piece := range pieces {
-		if !piece.At.Before(f.now.Add(-readinessMaxAge)) {
-			out = append(out, piece)
-		}
-	}
-	return out
-}
-
-// readinessStale reports that the seller has been in touch since the newest
-// readiness was found. The suggestion has then been taken up.
-func readinessStale(f facts, pieces []signals.Readiness) bool {
-	last := f.lastExchange
-	if last == nil || len(pieces) == 0 {
-		return false
-	}
-	ours, known := activities.WroteItOurSide(*last)
-	return known && ours && deadline.Passed(&pieces[0].At, last.OccurredAt)
-}
-
 // reviewRequest is the newest request the reader should look at, when no
 // request is open. It stands for something new and unseen without a request.
 func reviewRequest(f facts, openRequests int) *crmcontracts.Activity {

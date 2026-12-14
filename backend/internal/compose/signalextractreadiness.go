@@ -58,9 +58,10 @@ func validateReadinessEvidence(event extractedEvent, thread settledThread) strin
 	return ""
 }
 
-// readinessBuyer is the contact who sent the message when buyer_ref names that
-// sender: a verified outside contact in the From line, never a colleague, a
-// copied one or a sending system. It is nil otherwise.
+// readinessBuyer is the contact who sent the message, when buyer_ref names that
+// sender. The sender is a verified outside contact in the From line. A
+// colleague, a copied contact or a sending system never counts. It is nil
+// otherwise.
 func readinessBuyer(event extractedEvent, message threadMessage) *ids.UUID {
 	party, found := commitmentparty.Referenced(event.BuyerRef, message.Parties)
 	if !found || party.Role != commitmentSenderRole || party.Contact == nil || party.Seat != nil ||

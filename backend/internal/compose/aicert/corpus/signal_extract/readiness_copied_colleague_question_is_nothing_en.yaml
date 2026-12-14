@@ -3,7 +3,7 @@ task: signal_extract
 site: thread_events
 source: hand_authored
 sanitized_by: hand_authored/claude
-fixture: [{"direction": "inbound", "subject": "Re: Proposal", "sent": "2026-09-15", "body": "Hi Linh,\n\nThanks, we will look at it next week. Dana in copy handles our purchasing and may come back to you.\n\nOtis", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}, {"key": "colleague", "kind": "contact", "role": "cc", "name": "Dana Ortiz", "address": "dana@birch.test"}]}]
+fixture: [{"direction": "inbound", "subject": "Re: Proposal", "sent": "2026-09-15", "body": "Hi Linh,\n\nThanks for the proposal. Dana in copy handles our purchasing and may come back to you.\n\nOtis", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}, {"key": "colleague", "kind": "contact", "role": "cc", "name": "Dana Ortiz", "address": "dana@birch.test"}]}]
 expect:
   outcome: accepted
   answer: []
