@@ -11684,12 +11684,16 @@ paths:
         made the agent surface weaker than the contact behind it rather than safer. An
         installation that wants sends confirmed sets a tier floor on `send_email`, which
         stages the call for a human exactly as it always did.
+
+        A reply on a project conversation waits for a member, whose approval files it under that
+        project. A moved conversation refuses it, and so does `scheduled_at`.
+
         Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4): the send is
         suppressed (409, `code: consent_not_granted`) unless an active, proven `granted`
         `contact_consent` row exists for the *purpose* this send falls under (passed as
         `consent_purpose` in the request). A grant for a different purpose does not authorize the
         send; `unknown` and `withdrawn` both block.
-      x-mcp-tool: { verb: send_email, record_type: activity, tier: auto_execute, scope: send }
+      x-mcp-tool: { verb: send_email, record_type: activity, tier: dynamic, tier_resolver: conversation_project_filing, confirmation_required_when: 'the conversation is filed under a project', scope: send }
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/ApprovalToken'
@@ -12143,6 +12147,9 @@ paths:
         send is one that contact could send unaided in the app. An installation that wants
         replies confirmed sets a tier floor on `send_message`.
 
+        A reply on a project conversation waits for a member, whose approval files it under that
+        project. A moved conversation refuses it.
+
         The `{id}` activity is the conversation being answered, and its `channel_provider` names
         the transport the reply transmits through, NOT its `kind`, which since ADR-0107 says
         only that the interaction was a message. The RECIPIENT is not named by the caller: it is
@@ -12164,7 +12171,7 @@ paths:
         proven `granted` `contact_consent` row exists for the *purpose* this send falls under
         (passed as `consent_purpose`). A grant for a different purpose does not authorize the
         send; `unknown` and `withdrawn` both block.
-      x-mcp-tool: { verb: send_message, record_type: activity, tier: auto_execute, scope: send }
+      x-mcp-tool: { verb: send_message, record_type: activity, tier: dynamic, tier_resolver: conversation_project_filing, confirmation_required_when: 'the conversation is filed under a project', scope: send }
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/ApprovalToken'

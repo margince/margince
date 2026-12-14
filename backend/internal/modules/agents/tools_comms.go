@@ -330,10 +330,12 @@ const sendContextProperties = `,
 func (t sendEmailTool) Spec() mcp.ToolSpec {
 	return mcp.ToolSpec{
 		Name: "send_email", Title: "Send an email", Version: toolVersionV1,
-		AskUserFirst:  true,
-		Description:   sendEmailCopy.render(),
-		Instead:       sendEmailCopy.Instead,
-		RequiredScope: principal.ScopeSend, Tier: mcp.TierAutoExecute, Egress: true, Unlisted: true,
+		AskUserFirst: true,
+		Description:  sendEmailCopy.render(),
+		Instead:      sendEmailCopy.Instead,
+		// Dynamic: a reply on a project conversation waits even for its user.
+		RequiredScope: principal.ScopeSend, Tier: mcp.TierDynamic, WaitsEvenForItsUser: true,
+		TierResolver: sendReplyTier, Egress: true, Unlisted: true,
 		OpenAPIOp: "sendEmail",
 		InputSchema: schema(`{"type":"object","required":["activity_id","to","subject","body"],"properties":{
 			"activity_id":{"type":"string","format":"uuid"},
@@ -373,10 +375,11 @@ func (t sendEmailTool) StageInfo(ctx context.Context, in json.RawMessage) (Stage
 		return StageInfo{}, err
 	}
 	return StageSubject(ctx, NewSendEmailCall(t.p, t.language, SendEmailCommand{
-		ActivityID: args.ActivityID,
-		To:         args.To,
-		Cc:         args.Cc,
-		Subject:    args.Subject,
+		ActivityID:  args.ActivityID,
+		To:          args.To,
+		Cc:          args.Cc,
+		Subject:     args.Subject,
+		ScheduledAt: args.ScheduledAt,
 	}))
 }
 
@@ -397,7 +400,15 @@ func (t sendEmailTool) Handle(ctx context.Context, in json.RawMessage) (json.Raw
 	if err := requireParsableEvidence(args.Evidence); err != nil {
 		return nil, err
 	}
-	if err := (&anchoredRecord{records: t.p, entityType: datasource.EntityActivity}).refuse(ctx, args.ActivityID); err != nil {
+	anchor := &anchoredRecord{records: t.p, entityType: datasource.EntityActivity}
+	if err := anchor.refuse(ctx, args.ActivityID); err != nil {
+		return nil, err
+	}
+	pin, err := pinForWrite(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAnchorAt(ctx, anchor, args.ActivityID, pin); err != nil {
 		return nil, err
 	}
 	noteEvidence(ctx, datasource.EntityActivity, args.ActivityID)
@@ -422,7 +433,8 @@ func (t sendMessageTool) Spec() mcp.ToolSpec {
 		AskUserFirst:  true,
 		Description:   sendMessageCopy.render(),
 		Instead:       sendMessageCopy.Instead,
-		RequiredScope: principal.ScopeSend, Tier: mcp.TierAutoExecute, Egress: true, Unlisted: true,
+		RequiredScope: principal.ScopeSend, Tier: mcp.TierDynamic, WaitsEvenForItsUser: true,
+		TierResolver: sendReplyTier, Egress: true, Unlisted: true,
 		OpenAPIOp: "sendMessage",
 		InputSchema: schema(`{"type":"object","required":["activity_id","body"],"properties":{
 			"activity_id":{"type":"string","format":"uuid","description":"The captured conversation being replied to"},
@@ -461,7 +473,15 @@ func (t sendMessageTool) Handle(ctx context.Context, in json.RawMessage) (json.R
 	}
 	// Same reason as its mail twin above: the anchor's authority is checked on
 	// the door that sends, not only on the one that staged.
-	if err := (&anchoredRecord{records: t.p, entityType: datasource.EntityActivity}).refuse(ctx, args.ActivityID); err != nil {
+	anchor := &anchoredRecord{records: t.p, entityType: datasource.EntityActivity}
+	if err := anchor.refuse(ctx, args.ActivityID); err != nil {
+		return nil, err
+	}
+	pin, err := pinForWrite(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := requireAnchorAt(ctx, anchor, args.ActivityID, pin); err != nil {
 		return nil, err
 	}
 	if err := requireParsableEvidence(args.Evidence); err != nil {
