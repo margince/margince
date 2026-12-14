@@ -11,10 +11,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -181,5 +184,78 @@ func TestRefusals(t *testing.T) {
 	}, Spend: reads.Spend}
 	if _, err := List(context.Background(), unbound, teams, 50); !errors.Is(err, extension.ErrNotFound) {
 		t.Errorf("no bot connected: %v, want ErrNotFound", err)
+	}
+}
+
+// failingTx fails every statement, so the links read can be driven without a database.
+type failingTx struct{ pgx.Tx }
+
+func (failingTx) Query(context.Context, string, ...any) (pgx.Rows, error) {
+	return nil, errors.New("links unreadable")
+}
+
+func TestUnlinkedFailsWhenTheLinksCannotBeRead(t *testing.T) {
+	reads := readsOf(sevenRoots(clocktest.Now(t)), 100)
+	reads.Tx = failingTx{}
+	q := teams
+	q.Unlinked = true
+	if _, err := List(context.Background(), reads, q, 50); err == nil {
+		t.Error("a list whose link read failed succeeded")
+	}
+}
+
+func TestFaultsOfTheChatAreMapped(t *testing.T) {
+	reads := readsOf(sevenRoots(clocktest.Now(t)), 100)
+	for name, c := range map[string]struct {
+		open func(context.Context, string) (chatlinks.Session, error)
+		want error
+	}{
+		"unwired": {nil, nil},
+		"not a member": {func(context.Context, string) (chatlinks.Session, error) {
+			return chatlinks.Session{}, chatwire.ErrNotMember
+		}, extension.ErrNotFound},
+		"invalid": {func(context.Context, string) (chatlinks.Session, error) {
+			return chatlinks.Session{}, messaging.ErrInvalid
+		}, extension.ErrInvalid},
+		"other": {func(context.Context, string) (chatlinks.Session, error) {
+			return chatlinks.Session{}, errors.New("boom")
+		}, nil},
+		"no reader": {func(context.Context, string) (chatlinks.Session, error) { return chatlinks.Session{}, nil }, extension.ErrNotFound},
+	} {
+		r := reads
+		r.Open = c.open
+		_, err := List(context.Background(), r, teams, 50)
+		if err == nil || (c.want != nil && !errors.Is(err, c.want)) {
+			t.Errorf("%s: %v, want %v", name, err, c.want)
+		}
+	}
+}
+
+func TestACursorPastItsPageIsMalformed(t *testing.T) {
+	reads := readsOf(sevenRoots(clocktest.Now(t)), 100)
+	token, err := cursor{Skip: 99}.encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := teams
+	q.Cursor = token
+	if _, err := List(context.Background(), reads, q, 50); err == nil {
+		t.Error("a cursor skipping past its page was accepted")
+	}
+	for _, bad := range []cursor{{Version: 2}, {Version: 1, Skip: -1}} {
+		raw, _ := storekit.EncodeOpaque(bad)
+		q.Cursor = raw
+		if _, err := List(context.Background(), reads, q, 50); err == nil {
+			t.Errorf("cursor %+v was accepted", bad)
+		}
+	}
+}
+
+func TestAProviderFaultOnARootPageIsReturned(t *testing.T) {
+	chat := sevenRoots(clocktest.Now(t))
+	chat.channel = "OTHER"
+	reads := readsOf(chat, 100)
+	if _, err := List(context.Background(), reads, teams, 50); !errors.Is(err, extension.ErrNotFound) {
+		t.Errorf("a channel the page read refused: %v, want ErrNotFound", err)
 	}
 }
