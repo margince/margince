@@ -15,7 +15,9 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/openfiling"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // DealOpenTasks keeps each deal's own truncation state.
@@ -122,6 +124,22 @@ func NextBookedMeetingsByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 	return out, rows.Err()
 }
 
+// OpenDealsFiledOnTx lists the open deals a message is filed against.
+func OpenDealsFiledOnTx(ctx context.Context, tx pgx.Tx, activity ids.UUID) ([]ids.UUID, error) {
+	rows, err := tx.Query(ctx, `SELECT id FROM (`+openfiling.DealsOfActivitySQL("$1")+`) filed ORDER BY id`, activity)
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading the deals a message is filed on: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+}
+
+// onSeveralOpenDealsSQL is true when the activity is filed on more than one
+// open deal. Its words cannot be tied to one deal, so no reader counts them.
+// The count covers every open deal, also ones the reader cannot see: the words may be about those.
+func onSeveralOpenDealsSQL(activity string) string {
+	return `(SELECT count(*) FROM (` + openfiling.DealsOfActivitySQL(activity) + `) filed) > 1`
+}
+
 // BuyerCite is an activity a finding cites and the words it cites in it.
 type BuyerCite struct {
 	ActivityID ids.UUID
@@ -133,7 +151,9 @@ type BuyerCite struct {
 // counts. A call or meeting transcript counts only when the cited passage is
 // a line a buyer attendee spoke. A line of the seller shows nothing of the buyer.
 // Neither does a line of a speaker who is no attendee. The seller's own notes and a
-// deal-room download hold none. A reader only gets activities and deals it may read.
+// deal-room download hold none. A message filed on several open deals counts for
+// none of them, as the readiness writer refuses it too. A reader only gets
+// activities and deals it may read.
 func BuyerWordsOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, cites []BuyerCite) (map[ids.UUID]map[ids.UUID]time.Time, error) {
 	out := map[ids.UUID]map[ids.UUID]time.Time{}
 	if len(dealIDs) == 0 || len(cites) == 0 {
@@ -158,6 +178,7 @@ func BuyerWordsOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, cit
 		fmt.Sprintf("l.deal_id = ANY($%d)", arg(dealIDs)),
 		"((a.kind = 'email' AND a.direction = 'inbound') OR (a.kind IN ('call', 'meeting') AND a.source_system = '" + transcriptSourceSystem + "'))",
 		activityLive,
+		"NOT " + onSeveralOpenDealsSQL("a.id"),
 	}
 	scope, err := auth.ActivityContentClause(ctx, "a", arg)
 	if err != nil {
@@ -177,7 +198,7 @@ func BuyerWordsOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, cit
 	// transcript line can be shown to be the buyer's.
 	attendeesWanted := fmt.Sprintf("$%d::boolean", arg(auth.ReadGranted(ctx, "contact")))
 	rows, err := tx.Query(ctx, `SELECT l.deal_id, a.id, a.occurred_at, a.kind IN ('call', 'meeting'),
-		CASE WHEN a.kind IN ('call', 'meeting') THEN coalesce(a.body, '') ELSE '' END,
+		coalesce(a.body, ''),
 		ARRAY(SELECT c.full_name FROM activity_participant ap JOIN contact c ON c.id = ap.contact_id
 		       WHERE `+attendeesWanted+` AND ap.activity_id = a.id AND ap.user_id IS NULL AND a.kind IN ('call', 'meeting')
 		         AND `+auth.ParticipantStandsSQL("ap", "a")+`)
@@ -205,12 +226,27 @@ func buyerWordsFrom(rows pgx.Rows, passages map[ids.UUID][]string) (map[ids.UUID
 		if spoken && !buyerSpoke(body, attendees, passages[activity]) {
 			continue
 		}
+		if !spoken && !mailHolds(body, passages[activity]) {
+			continue
+		}
 		if out[deal] == nil {
 			out[deal] = map[ids.UUID]time.Time{}
 		}
 		out[deal][activity] = at
 	}
 	return out, rows.Err()
+}
+
+// mailHolds says the buyer's own text of a mail holds a cited passage. Quoted
+// history and signatures do not count, as in the readiness writer's check.
+func mailHolds(body string, passages []string) bool {
+	text := foldWords(textlang.CurrentMessage(body))
+	for _, passage := range passages {
+		if p := foldWords(passage); p != "" && strings.Contains(text, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // buyerSpoke says a buyer attendee said a cited passage: some line of the

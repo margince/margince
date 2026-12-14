@@ -62,7 +62,9 @@ test("a waiting row shows its read-only detail in the drawer, with no action", a
     pane.getByRole("heading", { level: 2, name: waiting.name }),
   ).toBeVisible();
   await expect(pane).toContainText(waiting.sentence.text);
-  await expect(drawer.locator(".home-q[aria-current='true']")).toHaveCount(0);
+  await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
+    waiting.name,
+  );
   await expect(
     pane.locator(".home-focus-body").getByRole("button", {
       name: /^(Call|Send|Done|Reached|Open|No answer)/,

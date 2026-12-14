@@ -62,9 +62,12 @@ func newHomeDealSource(pool *pgxpool.Pool, now func() time.Time) homeDealSource 
 
 // homeFacts is everything the rows are built from, read before any row is made.
 type homeFacts struct {
-	reader   ids.UUID
-	now      time.Time
-	loc      *time.Location
+	reader ids.UUID
+	now    time.Time
+	loc    *time.Location
+	// zones are the deal owners' zones. A deal's standing is reckoned in its
+	// owner's day for every reader. loc is the reader's own.
+	zones    dealstatus.DealZones
 	language string
 	deals    []deals.HomeDeal
 	stored   map[ids.UUID]dealstatus.StoredRead
@@ -195,8 +198,13 @@ func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, o
 		return f, "", nil, err
 	}
 	dealIDs := make([]ids.UUID, 0, len(f.deals))
+	owners := make([]*ids.UUID, 0, len(f.deals))
 	for _, d := range f.deals {
 		dealIDs = append(dealIDs, d.ID)
+		owners = append(owners, d.OwnerID)
+	}
+	if f.zones, err = dealstatus.LoadDealZones(ctx, tx, owners...); err != nil {
+		return f, "", nil, err
 	}
 	if len(dealIDs) > 0 {
 		if f.stored, err = h.stored.ReadWithTimesAsTx(ctx, tx, dealIDs); err != nil {
@@ -313,12 +321,25 @@ func (h homeDealSource) colleagueTouches(
 // the stored standing shows at this moment. Failing that, it is the dated task
 // a Suggested or Review state holds back. It answers false when the row cites
 // no task. It reads
-// the same stored standing, at the same moment and in the same zone, as the row.
+// the same stored standing, at the same moment and in the deal owner's zone, as the row.
 func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (ids.UUID, bool, error) {
-	loc, err := dayrule.Zone(ctx, tx, occurredday.Personal, reader)
+	base, err := identity.BaseCurrencyOf(ctx, tx)
 	if err != nil {
 		return ids.UUID{}, false, err
 	}
+	home, err := h.deals.HomeDealTx(ctx, tx, reader, base, deal)
+	if err != nil {
+		return ids.UUID{}, false, err
+	}
+	var owner *ids.UUID
+	if home != nil {
+		owner = home.OwnerID
+	}
+	zones, err := dealstatus.LoadDealZones(ctx, tx, owner)
+	if err != nil {
+		return ids.UUID{}, false, err
+	}
+	loc := zones.For(owner)
 	stored, err := h.stored.ReadWithTimesAsTx(ctx, tx, []ids.UUID{deal})
 	if err != nil {
 		return ids.UUID{}, false, err

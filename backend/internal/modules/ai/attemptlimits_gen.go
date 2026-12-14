@@ -127,7 +127,7 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "anthropic", model: "claude-haiku-5-5", limit: 30 * time.Second},
 		// records/nl_search/anthropic_claude-sonnet-5-5_cloud_frontier.json: p95 4.137s
 		{provider: "anthropic", model: "claude-sonnet-5-5", limit: 30 * time.Second},
-		// records/nl_search/gemini_gemini-3.1-flash-lite_cloud_frontier.json: p95 1.553s
+		// records/nl_search/gemini_gemini-3.1-flash-lite_cloud_frontier.json: p95 2.472s
 		{provider: "gemini", model: "gemini-3.1-flash-lite", limit: 30 * time.Second},
 		// records/nl_search/gemini_gemini-3.5-flash_cloud_frontier.json: p95 4.359s
 		{provider: "gemini", model: "gemini-3.5-flash", limit: 30 * time.Second},
@@ -135,7 +135,7 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "gemini", model: "gemini-3.5-flash-lite", limit: 30 * time.Second},
 		// records/nl_search/gemini_gemini-3.6-flash_cloud_frontier.json: p95 4.324s
 		{provider: "gemini", model: "gemini-3.6-flash", limit: 30 * time.Second},
-		// records/nl_search/gemini_gemini-3.8-flash_cloud_frontier.json: p95 6.244s
+		// records/nl_search/gemini_gemini-3.8-flash_cloud_frontier.json: p95 11.464s
 		{provider: "gemini", model: "gemini-3.8-flash", limit: 30 * time.Second},
 		// records/nl_search/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json: p95 11.744s
 		{provider: "openai_compatible", model: "deepseek/deepseek-v4.1-flash", limit: 30 * time.Second},

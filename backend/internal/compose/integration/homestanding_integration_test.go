@@ -305,7 +305,7 @@ func TestHomeStandingsOfThirtyDealsInTwoRuns(t *testing.T) {
 		var cited []ids.UUID
 		for i, kind := range d.spec.pieces {
 			if i == 0 || !d.spec.together {
-				body := readinessWords[kind][d.lang]
+				body := citedBody(d, kind)
 				cited = append(cited, capture(d.id, body, activities.OwedVerdictInformsUs, standingSent.Add(-time.Duration(serial)*time.Minute)))
 			}
 			message := cited[len(cited)-1]
@@ -461,4 +461,17 @@ func TestAStandingSurvivesAMaskedAmount(t *testing.T) {
 	if other.AmountMinor != nil || other.MaskedFields == nil || !slices.Contains(*other.MaskedFields, "amount_minor") {
 		t.Errorf("masked deal: amount %v, masked_fields %v, want a null amount named as masked", other.AmountMinor, other.MaskedFields)
 	}
+}
+
+// citedBody is the mail text a readiness piece cites. Pieces that share one
+// message share its text, so the mail holds every passage cited from it.
+func citedBody(d standingDeal, kind string) string {
+	if !d.spec.together {
+		return readinessWords[kind][d.lang]
+	}
+	var all []string
+	for _, k := range d.spec.pieces {
+		all = append(all, readinessWords[k][d.lang])
+	}
+	return strings.Join(all, " ")
 }

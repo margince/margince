@@ -10,6 +10,7 @@ import "github.com/margince/margince/backend/internal/shared/gatekit"
 const activityCorrectionMetadata = "system data-task progress counts only a capped primary-key page, never content. Immutable IDs stay in that scan so progress advances across every inspected record; the domain corrections exclude restricted rows before reading their content or writing them"
 
 var restrictedReadersAdmitted = gatekit.Waive(map[string]string{
+	"internal/modules/deals/standinglookups.go:Store.OpenDealsRelinkedAwayTx":            "system-only recompute lookup that reads the deal ids a relink took an activity off, from the relink's audit row. It returns deal ids only and no activity content; a held activity must still queue its old deals",
 	"internal/platform/database/storekit/dealfiles.go:notInlineMailImageSQL":             "asks only whether a small image's parent activity is a mail, as a boolean and no content, to keep that inline image off a Documents list. A held mail must count, or its inline images would be listed as files.",
 	"internal/platform/database/storekit/businesslink.go:BusinessCustomerLastInboundSQL": "returns only the time of the customer's last message across their business chats on one link, for the reply window; a held message still opened the network's window, and no content leaves",
 	"internal/modules/activities/attachmentownerkeys.go:KeyAttachmentOwnersTx":           "system-only owner repair asks only whether an activity exists; no held content is read or exposed, and a held parent keeps its files",

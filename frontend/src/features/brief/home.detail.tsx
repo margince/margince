@@ -73,16 +73,28 @@ export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
             ))}
           </>
         )}
-        <dt>{t("home.detail.madeBy")}</dt>
-        <dd>
-          {t(
-            row.sentence.made_by === "model"
-              ? "home.detail.madeByModel"
-              : "home.detail.madeByRule",
-            { when: formatDateTime(row.sentence.made_at, locale, zone) },
-          )}
-        </dd>
+        <SentenceMadeBy row={row} />
       </dl>
     </div>
+  );
+}
+
+/** Who wrote the row's sentence and when, as the last fact of a detail list. */
+export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  return (
+    <>
+      <dt>{t("home.detail.madeBy")}</dt>
+      <dd>
+        {t(
+          row.sentence.made_by === "model"
+            ? "home.detail.madeByModel"
+            : "home.detail.madeByRule",
+          { when: formatDateTime(row.sentence.made_at, locale, zone) },
+        )}
+      </dd>
+    </>
   );
 }

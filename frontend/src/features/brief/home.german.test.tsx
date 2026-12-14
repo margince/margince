@@ -24,6 +24,9 @@ import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
 import { BriefScreen } from "./brief";
+// The drawer loads on demand. Loaded here so its first import does not race a
+// case's own waiters.
+import "./home.drawer";
 import { ChangeRow } from "./brief.doneforyou.change";
 import { HomeRow } from "./home.row";
 
