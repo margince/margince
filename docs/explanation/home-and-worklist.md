@@ -532,7 +532,9 @@ Every section shows one of the five displays through `SurfaceState`. They are lo
 - An empty queue says "Nothing due now" and names the next commitment. It says "All clear for today" only when every source answered.
 - The press on the button sets the mark `home:drawer-press`. The mark `home:drawer` follows after the first frame. The timing check confirms that the gap is under 100 ms and that no `/home/deals` or `/worklist` read runs.
 
-The team and owner views and the System tab still show the Worklist screen inside the drawer. Their addresses are `queue_scope`, `owner` and the redirect from `#/worklist/<owner>`. The Home read has neither those views nor a list of system issues.
+The team and owner views still show the Worklist screen inside the drawer. Their addresses are `queue_scope`, `owner` and the redirect from `#/worklist/<owner>`. The Home read has no such views.
+
+The System tab draws the read's own `system.issues` (`home.system.tsx`). Each issue names its kind, and **Fix** opens the screen that fixes it, on its record where it has one. A messaging account names its channel and the cause System health counts it under. Its **Fix** opens its row under Messaging accounts. A reader who cannot open that screen gets System health instead (`home.systemfix.ts`).
 
 The reader's own drawer shows no `Optional reconnections`. They are in the full Worklist. The foot link "The full Worklist" sets `queue_scope=mine`, which opens the Worklist screen for the reader's own day. Their panel sits there. An address with a `filter` that the drawer has no tab for opens that same screen with the filter. One example is `filter=customer_waiting`.
 
