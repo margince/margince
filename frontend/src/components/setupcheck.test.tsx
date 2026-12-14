@@ -11,9 +11,9 @@ import {
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
-import { SetupCheckDialog } from "./connectors.setupcheck";
+import { LocaleProvider } from "../i18n";
+import { en } from "../i18n/en";
+import { SetupCheckDialog } from "./setupcheck";
 
 afterEach(() => {
   onlineManager.setOnline(true);

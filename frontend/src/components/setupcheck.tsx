@@ -3,10 +3,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
-import { Button, Modal } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
-import { Heading } from "../../design-system/heading";
-import { useT } from "../../i18n";
+import { Button, Modal } from "../design-system/atoms";
+import { ErrorLine } from "../design-system/errorline";
+import { Heading } from "../design-system/heading";
+import { useT } from "../i18n";
 
 /** The dialog Check setup opens on a company account's row. Opening it runs
  *  the provider's check once; Check again runs it once more. */
