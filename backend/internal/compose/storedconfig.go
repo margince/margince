@@ -143,3 +143,13 @@ func StoredSettings() []config.Any {
 
 // storedDefinitions are the rows of the stored settings, for the settings catalog.
 func storedDefinitions() []settings.Definition { return unsetConfig().StoredDefinitions() }
+
+// metricsGate is who may read /metrics. The token comes from --metrics-token.
+// With no token every scrape is refused unless open is set, because the
+// exposition names routes and job telemetry. The token is checked over plain
+// HTTP, so it holds only across a trusted hop (gateMetrics). open is set by
+// WithOpenMetrics from --metrics-access=open.
+type metricsGate struct {
+	metricsToken string
+	metricsOpen  bool
+}

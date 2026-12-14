@@ -62,7 +62,8 @@ export function TaskExplanationSections({
 }: Readonly<{
   taskId: string;
   section: (heading: string, children: ReactNode) => ReactNode;
-  // What the panel draws under What to do besides the step: the row's verbs.
+  // The row's verbs and request check: under the recommendation's heading when
+  // there is one, else on their own, since no heading names them.
   todo?: ReactNode;
 }>) {
   const t = useT();
@@ -87,14 +88,15 @@ export function TaskExplanationSections({
         section(t("worklist.why.happened"), said(parts.happened))}
       {parts.stakes.length > 0 &&
         section(t("worklist.why.consequence"), said(parts.stakes))}
-      {(parts.next.length > 0 || todo) &&
-        section(
-          t("worklist.why.todo"),
-          <>
-            {parts.next.length > 0 && said(parts.next)}
-            {todo}
-          </>,
-        )}
+      {parts.next.length > 0
+        ? section(
+            t("worklist.why.todo"),
+            <>
+              {said(parts.next)}
+              {todo}
+            </>,
+          )
+        : todo}
     </>
   );
 }

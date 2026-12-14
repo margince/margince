@@ -327,6 +327,15 @@ var replayableOperations = map[string]replayTarget{
 	"POST /v1/offers/{id}/regenerate": {object: objectOffer, table: tableDeal, idPath: dealIDField},
 	"POST /v1/offers/{id}/send":       {object: objectOffer, table: tableDeal, idPath: dealIDField},
 	"POST /v1/offers/{id}/render":     {object: objectOffer, table: tableDeal, idPath: dealIDField},
+	// A call outcome answers the deal or lead it changed, named by item.kind and item.id.
+	"POST /v1/home/call-outcomes": {
+		objectNote: "the outcome is gated per write by the activity, deal and lead stores; the answer names the item by kind",
+		tableField: "item.kind", idPath: "item.id",
+	},
+	"POST /v1/home/call-outcomes/undo": {
+		objectNote: "the undo is gated per write by the activity, deal and lead stores; the answer names the item by kind",
+		tableField: "item.kind", idPath: "item.id",
+	},
 	"POST /v1/record-grants": {
 		objectNote: "sharing is gated by the manage-sharing permission, which is not an entry in policy.coreObjects",
 		tableField: "record_type", idPath: "record_id",

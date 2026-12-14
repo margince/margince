@@ -175,7 +175,7 @@ describe("JobHealthCard", () => {
     );
     expect(dispatcher.Discarded).toHaveTextContent("0");
     expect(
-      screen.getByText(/counts are not limited to this company/i),
+      screen.getByText(englishCopy["jobs.dispatcherSub"]),
     ).toBeInTheDocument();
     // Each reading is named, so fleet work never reads as this company's.
     expect(
@@ -440,7 +440,7 @@ describe("JobHealthCard", () => {
     });
     render(<JobHealthCard />);
     expect(
-      await screen.findByText(/background queue is empty/i),
+      await screen.findByText(englishCopy["jobs.empty"]),
     ).toBeInTheDocument();
     // In its own words, INSTEAD of the readings — not three named rows each
     // saying it has nothing. That the background system is idle is one finding,

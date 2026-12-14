@@ -203,6 +203,21 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
     expect(said).toContain("2 commitments carried over.");
   });
 
+  it("draws no sentence line for a week nobody counted or narrated", () => {
+    const { container } = rtlRender(
+      <LocaleProvider initial="en">
+        <BriefGlance
+          view="weekly"
+          firstName="Ada"
+          now={new Date(2026, 6, 5, 9, 0, 0)}
+          day={readingsDay({})}
+          week={undefined}
+        />
+      </LocaleProvider>,
+    );
+    expect(container.querySelector(".glance-sentence")).toBeNull();
+  });
+
   // The two views compose from different reads. Over the weekly the morning's
   // sentence would be describing today under a heading about a closed week.
   it("does not put the morning's sentence under the weekly's heading", () => {
@@ -288,34 +303,5 @@ describe("BriefGlance — the morning's head", () => {
     expect(
       screen.getByText(/^Prepared by Margince on 30 Aug at /),
     ).toBeTruthy();
-  });
-});
-
-describe("BriefGlance — a kept day served after the reader's own write", () => {
-  function glance(servedStale: boolean | undefined) {
-    return rtlRender(
-      <LocaleProvider initial="en">
-        <BriefGlance
-          view="morning"
-          firstName="Ada"
-          now={new Date(2026, 6, 5, 9, 30, 0)}
-          day={{ ...readingsDay({}), served_stale: servedStale }}
-          week={undefined}
-        />
-      </LocaleProvider>,
-    );
-  }
-
-  it("says it is updating while the server reads the day again", () => {
-    glance(true);
-    expect(screen.getByText("Updating…")).toBeTruthy();
-  });
-
-  it("says nothing for a current day", () => {
-    glance(undefined);
-    expect(screen.queryByText("Updating…")).toBeNull();
-    cleanup();
-    glance(false);
-    expect(screen.queryByText("Updating…")).toBeNull();
   });
 });

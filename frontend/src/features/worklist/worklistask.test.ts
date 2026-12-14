@@ -29,25 +29,49 @@ describe("a brief item's ask", () => {
     expect(askedReason(item)).toBe("closing_soon");
   });
 
-  it("says why the night picked the deal when no reason names it", () => {
-    const item = briefItem({
-      kind: "moved",
-      because: [{ kind: "quiet_days" }],
-    });
-    expect(askKey(item)).toBe("worklist.ask.brief.signal.moved");
+  it("keeps the stalled signal as the only generic reason", () => {
+    expect(askKey(briefItem({ kind: "stalled" }))).toBe(
+      "worklist.ask.brief.signal.stalled",
+    );
+  });
+
+  it.each(["moved", "opportunity", "closing_soon", undefined])(
+    "has no generic caption for signal %s when no reason names it",
+    (kind) => {
+      const item = briefItem({ kind, because: [{ kind: "quiet_days" }] });
+      expect(askKey(item)).toBeNull();
+      expect(askedReason(item)).toBeUndefined();
+    },
+  );
+
+  it.each([
+    "task",
+    "conversation_claim",
+    "meeting",
+    "notice",
+    "weekly_commitment",
+    "batch",
+  ] as const)("has no stock sentence for a %s row", (source) => {
+    const item = briefItem({ source, because: [{ kind: "closing_soon" }] });
+    expect(askKey(item)).toBeNull();
     expect(askedReason(item)).toBeUndefined();
   });
 
-  it("keeps a sentence for an entry stored before signals existed", () => {
-    expect(askKey(briefItem())).toBe("worklist.ask.brief_item");
-  });
-
-  it("leaves every other source on its own sentence", () => {
-    const task = briefItem({
-      source: "task",
-      because: [{ kind: "closing_soon" }],
-    });
-    expect(askKey(task)).toBe("worklist.ask.task");
-    expect(askedReason(task)).toBeUndefined();
+  it("keeps the exceptions a task and a meeting still ask", () => {
+    expect(
+      askKey(
+        briefItem({
+          source: "task",
+          request_check: { state: "text_not_checked" },
+        }),
+      ),
+    ).toBe("worklist.ask.task_unchecked");
+    expect(
+      askKey(
+        Object.assign(briefItem({ source: "meeting" }), {
+          email_summary: { calendar_invitation: true },
+        }),
+      ),
+    ).toBe("worklist.ask.invitation");
   });
 });

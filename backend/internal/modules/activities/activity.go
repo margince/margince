@@ -193,6 +193,8 @@ type LogActivityInput struct {
 	// reader who may not read the subject and body, and both destructive
 	// paths — retention and noise redaction — null it with the rest of the text.
 	Raw *map[string]any
+	// productRaw is set only by WithProductRaw, for a write whose raw field holds a reserved key.
+	productRaw bool
 	// DurationSeconds is how long a meeting or call lasted; the mapping
 	// refuses it on any other kind.
 	DurationSeconds *int

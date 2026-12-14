@@ -83,20 +83,19 @@ export function CompanyStep({
           <Heading size="xlarge" className="ttl">
             {t("ob.s1.title")}
           </Heading>
-          <p className="ob-sub">{t("ob.s1.sub")}</p>
         </>
       )}
 
-      <div className="confirm-origin t-caption">
-        <ShieldCheck aria-hidden />
-        <span>
-          {read
-            ? plural("ob.confirmWebsite", pagesRead, {
-                count: formatNumber(pagesRead, locale),
-              })
-            : t("ob.confirmManual")}
-        </span>
-      </div>
+      {read && (
+        <div className="confirm-origin t-caption">
+          <ShieldCheck aria-hidden />
+          <span>
+            {plural("ob.confirmWebsite", pagesRead, {
+              count: formatNumber(pagesRead, locale),
+            })}
+          </span>
+        </div>
+      )}
 
       {missingRequired.length > 0 && (
         <div className="urlnote err">

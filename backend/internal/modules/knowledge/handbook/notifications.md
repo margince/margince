@@ -17,8 +17,8 @@ The page lists these kinds under **Delivery by kind**. Each row has a short note
 | **Bookings on booking pages and team links** | A guest booked, moved or canceled a meeting with you. Colleagues on a team link get it too. The notice names the guest and the start on your own clock, if you may open the guest. | **Email** |
 | **Approvals waiting on you** | Somebody needs your decision before their work can go on. A colleague who named you on one of their team links counts too. | **Email** |
 | **Project health set by the AI** | The AI marked a project of yours at risk, off track or back on track. | **In the app** |
-| **Automations that ran** | A rule your company set fired, or could not. | **In the app** |
-| **Leads past their deadline** | A lead nobody has answered inside the time your team agreed. | **In the app** |
+| **Automation runs and errors** | A rule your company set fired, or could not. | **In the app** |
+| **Lead first reply overdue** | A lead nobody has answered inside the time your team agreed. | **In the app** |
 | **Mail capture** | A mailbox of yours cannot be read, or its mail has stopped coming in. | **In the app** |
 | **System notices** | A time when the system is down, a limit reached, and anything else the installation has to tell you. | **In the app** |
 | **Nudges from colleagues** | A teammate pointing you to a deal, a reply or work of yours that is waiting. | **In the app** |

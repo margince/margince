@@ -278,6 +278,7 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		WithDealMoves(attentionDealMoves{cards: newDealMovesStatusService(pool, now)}).
 		WithDealStandings(attentionDealStandings{cards: cards}).
 		WithHomeDeals(newHomeDealSource(pool, now)).
+		WithHomeLeads(newHomeLeadSource(pool, now)).
 		WithHomeChanges(deals.NewStore(db, DealsInstallation())).
 		WithWorkspaceHealth(attention.WorkspaceHealthStores{DB: db, Bookings: newAttentionBookingHealth(pool, db).store, AIWork: aiactivity.NewStore(db), Now: now}).
 		WithBaseMoney(AttentionBaseMoney{Pool: pool}).

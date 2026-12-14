@@ -5,7 +5,6 @@ import { api } from "../../api/client";
 import {
   Button,
   Disclosure,
-  EmptyState,
   Field,
   Modal,
   TextInput,
@@ -164,12 +163,6 @@ function BaselineRow() {
     <SettingList>
       <SettingRow
         label={t("consumerMail.baselineSearchLabel")}
-        description={
-          result &&
-          t("consumerMail.baselineCount", {
-            total: formatNumber(result.total, locale),
-          })
-        }
         layout="stack"
         // The function form, so the words the row draws are also the name the
         // box announces — one string, written once.
@@ -265,7 +258,6 @@ export function ConsumerMailDomainsCard() {
             // shipped list decides every domain.
             <PanelBody>
               <PanelIntro>{t("consumerMail.sub")}</PanelIntro>
-              <EmptyState>{t("consumerMail.none")}</EmptyState>
             </PanelBody>
           ) : (
             <>

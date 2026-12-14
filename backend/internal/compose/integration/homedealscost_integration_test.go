@@ -34,7 +34,7 @@ import (
 // a statement or a round trip.
 const (
 	homeDealsStatementCeiling = 120
-	homeDealsRoundTripCeiling = 86
+	homeDealsRoundTripCeiling = 63
 )
 
 // homeDealsCost is what one read of GET /home/deals cost.
@@ -150,6 +150,9 @@ func TestHomeDealsStaysWithinItsStatementAndRoundTripCeilings(t *testing.T) {
 		})
 	}
 	t.Cleanup(func() {
+		if grown := costs[300].roundTrips - costs[30].roundTrips; grown > 0 {
+			t.Errorf("300 deals cost %d round trips more than 30: round trips must not grow with the number of deals", grown)
+		}
 		if grown := costs[300].statements - costs[30].statements; grown > 1 {
 			t.Errorf("300 deals cost %d statements more than 30: at most one more per 200 deals", grown)
 		}

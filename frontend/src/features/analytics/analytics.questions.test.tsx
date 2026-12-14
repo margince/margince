@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { act, cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -105,12 +105,15 @@ describe("the Questions section", () => {
     expect(globalThis.location.hash).toContain("run-1");
   });
 
-  it("says when the reader has saved no question", async () => {
+  it("shows no saved-questions list until a question is saved", async () => {
     stubServer();
     renderView();
-    expect(
-      await screen.findByText(/You have saved no questions yet/),
-    ).toBeTruthy();
+    await screen.findByText(englishCopy["analytics.q.savedListTitle"]);
+    await waitFor(() =>
+      expect(
+        screen.queryByText(englishCopy["analytics.q.savedListTitle"]),
+      ).toBeNull(),
+    );
   });
 
   it("opens from beside the tabs, not as one of them", async () => {

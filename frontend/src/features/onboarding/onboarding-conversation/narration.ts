@@ -4,7 +4,6 @@ import { formatNumber } from "../../../format/format";
 import type { Locale } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
 import { coldFieldLabelKey } from "../../../lib/coldfieldlabels";
-import { labelFor } from "../../../lib/labelfor";
 import type { BuildStage } from "./conversation-machine";
 
 type CompanySiteRead = components["schemas"]["CompanySiteRead"];
@@ -39,7 +38,18 @@ export type NarrationSayEvent = {
 
 export type NarrationFlushEvent = { kind: "flush"; id: string };
 
-export type NarrationEvent = NarrationSayEvent | NarrationFlushEvent;
+/** A build stage the machine must hear about but the thread does not word.
+ * It rides the same queue so it never overtakes an earlier stage's line. */
+export type NarrationStageEvent = {
+  kind: "stage";
+  id: string;
+  stage: BuildStage;
+};
+
+export type NarrationEvent =
+  | NarrationSayEvent
+  | NarrationFlushEvent
+  | NarrationStageEvent;
 
 const VALUE_PREVIEW_LIMIT = 80;
 
@@ -128,14 +138,6 @@ export function diffSiteRead(
     });
   }
 
-  if (next.phase === "extracting" && prev?.phase !== "extracting") {
-    events.push({
-      kind: "say",
-      id: `${run}:phase:extracting`,
-      i18nKey: "ob.conv.read.extracting",
-    });
-  }
-
   events.push(...newFieldEvents(prev, next), ...newWarningEvents(prev, next));
 
   if (freshReadTerminals.has(next.status) && prev?.status !== next.status) {
@@ -145,10 +147,9 @@ export function diffSiteRead(
   return events;
 }
 
-const buildStageEvents: Record<BuildStage, MessageKey> = {
+const buildStageEvents: Partial<Record<BuildStage, MessageKey>> = {
   snapshot: "ob.conv.build.snapshot",
   extract: "ob.conv.build.extract",
-  evaluate: "ob.conv.build.evaluate",
   activate: "ob.conv.build.activate",
 };
 
@@ -177,16 +178,16 @@ export function diffVoiceBuild(
       ? []
       : [{ kind: "flush", id: `${next.id}:flush:${next.status}` }];
   }
-  if (next.stage && next.stage !== prev?.stage) {
-    return [
-      {
-        kind: "say",
-        id: `${next.id}:stage:${next.stage}`,
-        i18nKey: buildStageEvents[next.stage],
-      },
-    ];
+  if (!next.stage || next.stage === prev?.stage) {
+    return [];
   }
-  return [];
+  const id = `${next.id}:stage:${next.stage}`;
+  const i18nKey = buildStageEvents[next.stage];
+  return [
+    i18nKey === undefined
+      ? { kind: "stage", id, stage: next.stage }
+      : { kind: "say", id, i18nKey },
+  ];
 }
 
 export const bandLabelKeys: Record<
@@ -199,38 +200,12 @@ export const bandLabelKeys: Record<
   sharp: "settings.voice.bandSharp",
 };
 
-export function diffCorpus(
-  prev: VoiceCorpusSummary | null,
-  next: VoiceCorpusSummary,
-  locale: Locale,
-): NarrationEvent[] {
-  const events: NarrationEvent[] = [];
-  const prevWords = prev?.total_words ?? 0;
-  if (next.total_words > prevWords) {
-    // Monotonic counter: stable id, count in params, so a fresh total
-    // replaces the earlier bubble in place (see the machine's NARRATION).
-    events.push({
-      kind: "say",
-      id: "words",
-      i18nKey: "ob.conv.corpus.words",
-      params: { words: formatNumber(next.total_words, locale) },
-    });
-  }
-  if (prev && next.quality_band !== prev.quality_band) {
-    events.push({
-      kind: "say",
-      id: `band:${next.quality_band}`,
-      i18nKey: "ob.conv.corpus.band",
-      paramKeys: { band: labelFor(bandLabelKeys, next.quality_band) },
-    });
-  }
-  return events;
-}
-
 export const DEFAULT_PACE_MS = 1800;
 
 type NarrationQueueOptions = {
   onEmit: (event: NarrationSayEvent) => void;
+  /** Receives stage events, which take no pacing slot of their own. */
+  onStage?: (event: NarrationStageEvent) => void;
   paceMs?: number;
 };
 
@@ -239,12 +214,23 @@ type NarrationQueueOptions = {
 // watching a paced trickle after the outcome is already known.
 export function useNarrationQueue({
   onEmit,
+  onStage,
   paceMs = DEFAULT_PACE_MS,
 }: NarrationQueueOptions) {
-  const queue = useRef<NarrationSayEvent[]>([]);
+  const queue = useRef<(NarrationSayEvent | NarrationStageEvent)[]>([]);
   const timer = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
-  const emit = useRef(onEmit);
-  emit.current = onEmit;
+  const handlers = useRef({ onEmit, onStage });
+  handlers.current = { onEmit, onStage };
+  const deliver = useCallback(
+    (event: NarrationSayEvent | NarrationStageEvent) => {
+      if (event.kind === "stage") {
+        handlers.current.onStage?.(event);
+      } else {
+        handlers.current.onEmit(event);
+      }
+    },
+    [],
+  );
 
   const flush = useCallback(() => {
     if (timer.current !== null) {
@@ -254,16 +240,20 @@ export function useNarrationQueue({
     const pending = queue.current;
     queue.current = [];
     for (const event of pending) {
-      emit.current(event);
+      deliver(event);
     }
-  }, []);
+  }, [deliver]);
 
   const pump = useCallback(() => {
     const step = () => {
       if (timer.current !== null) return;
-      const next = queue.current.shift();
+      let next = queue.current.shift();
+      while (next?.kind === "stage") {
+        deliver(next);
+        next = queue.current.shift();
+      }
       if (!next) return;
-      emit.current(next);
+      deliver(next);
       // The timer arms even when the queue is now empty: it is the pacing
       // window for whatever arrives next, not just for the current backlog.
       timer.current = globalThis.setTimeout(() => {
@@ -272,7 +262,7 @@ export function useNarrationQueue({
       }, paceMs);
     };
     step();
-  }, [paceMs]);
+  }, [paceMs, deliver]);
 
   const push = useCallback(
     (events: readonly NarrationEvent[]) => {

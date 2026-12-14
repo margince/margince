@@ -10,7 +10,6 @@ import { AppLink } from "../../design-system/applink";
 import {
   Badge,
   Button,
-  EmptyState,
   Field,
   Modal,
   TextInput,
@@ -187,15 +186,20 @@ export function OwnDomainsCard() {
           </SettingList>
         </>
       )}
-      <PanelGroupHead title={t("ownDomains.curatedTitle")} level="h3" />
       <QueryGate query={query} pendingLabel={t("ownDomains.curatedTitle")}>
-        {(list) => (
-          <CuratedDomains
-            list={list.data}
-            refusal={refusal}
-            landing={() => addVerb.current}
-          />
-        )}
+        {(list) =>
+          // Nothing registered: no group, the card's add action is the answer.
+          list.data.length === 0 ? null : (
+            <>
+              <PanelGroupHead title={t("ownDomains.curatedTitle")} level="h3" />
+              <CuratedDomains
+                list={list.data}
+                refusal={refusal}
+                landing={() => addVerb.current}
+              />
+            </>
+          )
+        }
       </QueryGate>
       {!canManage && (
         <PanelBody>
@@ -218,18 +222,6 @@ function CuratedDomains({
   refusal: string | undefined;
   landing: () => HTMLElement | null;
 }>) {
-  const t = useT();
-  if (list.length === 0) {
-    // `empty`, and only `empty`: no further domain is registered, which is a
-    // fact about the installation rather than a read that failed.
-    return (
-      <PanelBody>
-        <EmptyState>
-          <p data-testid="own-domains-empty">{t("ownDomains.empty")}</p>
-        </EmptyState>
-      </PanelBody>
-    );
-  }
   return (
     <SettingList bleed="records" testId="own-domains-list">
       {list.map((domain) => (

@@ -579,7 +579,9 @@ describe("ComposeWindow", () => {
 
     await pressDraft(user);
 
-    expect(await screen.findByText(/AI drafting is unavailable/i)).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["compose.draftUnavailable"]),
+    ).toBeTruthy();
     // Manual composing still works — Send is present.
     expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
   });
@@ -758,7 +760,9 @@ describe("ComposeWindow", () => {
     await fillSendableForm(user);
     await pressSend(user);
 
-    expect(await screen.findByText(/The request failed/i)).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["compose.actionFailed"]),
+    ).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
   });
 

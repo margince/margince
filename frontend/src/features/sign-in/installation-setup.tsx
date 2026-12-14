@@ -107,9 +107,9 @@ export function modelSkipped(
 function head(
   step: Step["step"],
   ignited: boolean,
-): Readonly<{ eyebrow?: MessageKey; title: MessageKey; sub: MessageKey }> {
+): Readonly<{ eyebrow?: MessageKey; title: MessageKey; sub?: MessageKey }> {
   if (ignited) {
-    return { title: "firstRun.ignite.title", sub: "firstRun.ignite.sub" };
+    return { title: "firstRun.ignite.title" };
   }
   return step === "oauth_app"
     ? {
@@ -218,7 +218,7 @@ export function InstallationSetup() {
           : "firstRun.ai.foot",
       )}
       title={t(heading.title)}
-      sub={t(heading.sub)}
+      sub={heading.sub && t(heading.sub)}
     >
       {board === "platform" ? (
         <PlatformStep onBusy={setBusy} onDecline={() => decline("oauth_app")} />

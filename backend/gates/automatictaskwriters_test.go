@@ -102,6 +102,8 @@ var taskSourceWriters = map[string][]string{
 	"modules/activities/handlers_activity.go:LogActivity":                  {writesHumanTask},
 	"modules/activities/handlers_task.go:CreateTask":                       {writesHumanTask},
 	"modules/activities/handlers_task.go:TaskInputFrom":                    {writesHumanTask},
+	"compose/homeoutcome/write.go:createTask":                              {writesHumanTask},
+	"compose/homeoutcome/write.go:logCall":                                 {writesNoTask},
 	"modules/activities/recommendation.go:checkTaskRecommendation":         {provenance.AcceptedRecommendationSource},
 	"compose/taskrecommendationseam.go:taskRecommendationFrom":             {writesHumanTask},
 	"modules/activities/requesttask.go:emailRequestTask":                   {provenance.EmailRequestSource},

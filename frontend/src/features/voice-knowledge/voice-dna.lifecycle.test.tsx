@@ -8,6 +8,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
+import { de } from "../../i18n/de";
 import { meFixture } from "../../testing/mefixture";
 import { candidateVersion } from "../../testing/voice-candidate";
 import {
@@ -113,8 +114,9 @@ describe("the Voice DNA card, in German", () => {
     const build = await buildButton();
     await user.click(build);
 
-    expect(await screen.findByText(/wird aufgebaut/)).toBeVisible();
-    expect(screen.getByText(/Seite verlässt/)).toBeVisible();
+    expect(
+      await screen.findByText(de["settings.voice.buildStatus.pending"]),
+    ).toBeVisible();
     expect(build).toHaveAttribute("aria-busy", "true");
     expect(build).not.toHaveAttribute("disabled");
     await user.click(build);

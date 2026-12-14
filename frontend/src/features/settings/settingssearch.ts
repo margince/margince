@@ -83,6 +83,7 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
   notifications: [
     "notifications",
     "alerts",
+    "automations",
     "digest",
     "email",
     "brief",

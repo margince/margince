@@ -176,7 +176,6 @@ function VoiceProof({ insights }: Readonly<{ insights: VoiceInsightsData }>) {
         <VoiceSection id={VOICE_SECTIONS.moves}>
           <Panel tone="ai" title={t("settings.voice.movesTitle")}>
             <PanelBody>
-              <PanelIntro>{t("settings.voice.movesIntro")}</PanelIntro>
               <VoiceTraits data={insights} />
             </PanelBody>
           </Panel>
@@ -318,9 +317,6 @@ function VoiceSamplesPanel({
   return (
     <VoiceSection id={VOICE_SECTIONS.sharpen}>
       <Panel title={t("settings.voice.sharpenTitle")}>
-        <PanelBody>
-          <PanelIntro>{t("settings.voice.sharpenIntro")}</PanelIntro>
-        </PanelBody>
         {/* The samples are the card's subject, so they stand in it as a table
             rather than behind a modal that would hide what a reader audits. */}
         <VoiceSamples

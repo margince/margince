@@ -8,6 +8,11 @@ import { dueToday } from "../../lib/homerows";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { isFullRow } from "./home.model";
 import { rowKey } from "./home.otherdue";
+import {
+  type HomeLeadRow,
+  leadQueueTimes,
+  leadsInHomeOrder,
+} from "./homeleadrow";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -18,6 +23,13 @@ export type QueueEntry =
       kind: "deal";
       deal: HomeDealRow;
       /** The deadline, if the deal has one. */
+      at?: string;
+    }>
+  | Readonly<{
+      key: string;
+      kind: "lead";
+      lead: HomeLeadRow;
+      /** The reply deadline, or the next attempt. */
       at?: string;
     }>
   | Readonly<{
@@ -34,8 +46,9 @@ export const isDecision = (entry: QueueEntry): boolean =>
 /**
  * The drawer's queue: the same items Home counts on "Work through". Deals in
  * Act now, Suggested and Review that have a permitted channel, and other work
- * due today. The item with the earliest deadline is first, whoever set it.
- * Items without a deadline follow in Home's order: deals, then other work.
+ * due today. The item with the earliest deadline is first, whoever set it, so
+ * a first reply due in five minutes comes before a callback due at 11:00.
+ * Items without a deadline follow in Home's order: deals, leads, other work.
  * Waiting and scheduled deals are not in it.
  */
 export function buildQueue(
@@ -54,6 +67,13 @@ export function buildQueue(
       deal,
       at: deal.due?.at,
     }));
+  const leadTimes = leadQueueTimes(data.leads.rows);
+  const leads: QueueEntry[] = leadsInHomeOrder(data.leads.rows).map((lead) => ({
+    key: `lead:${lead.id}`,
+    kind: "lead" as const,
+    lead,
+    at: leadTimes.get(lead.id),
+  }));
   const others: QueueEntry[] = data.other_work
     .filter((item) => dueToday(item))
     .map((item) => ({
@@ -62,7 +82,7 @@ export function buildQueue(
       item,
       at: item.due_at ?? undefined,
     }));
-  const all = [...deals, ...others];
+  const all = [...deals, ...leads, ...others];
   const dated = all
     .filter((entry) => entry.at)
     .sort((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));

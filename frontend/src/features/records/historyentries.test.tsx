@@ -351,6 +351,31 @@ describe("putting one change back", () => {
     await waitFor(() => expect(restoreCalls(fetchMock)).toHaveLength(1));
   });
 
+  it("confirms an undo of an archive without the plural field sentence", async () => {
+    const archived = {
+      ...restorable,
+      action: "archive",
+      summary: "Someone archived the record",
+      before: null,
+      after: null,
+    };
+    const fetchMock = servingOnePage([archived]);
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+    render(
+      <RecordHistory kind="deal" id="d1" currency="EUR" restore={RESTORE} />,
+    );
+
+    await user.click(await screen.findByRole("button", { name: /^undo$/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByText(/revert/i)).toBeNull();
+    expect(dialog.querySelector(".form-stack")).toBeNull();
+    expect(restoreCalls(fetchMock)).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: /^undo$/i }));
+    await waitFor(() => expect(restoreCalls(fetchMock)).toHaveLength(1));
+  });
+
   // Nothing to pin the write against is nothing to offer: a restore with no
   // precondition is last-write-wins, which this control may not choose.
   it("offers no verb on a record read back without a version", async () => {

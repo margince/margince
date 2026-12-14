@@ -26,6 +26,31 @@ at 147 to 186 ms against its 200 ms budget, about 7% headroom at the worst run,
 and the PERF-7 `p95` at 47 to 71 ms against 300 ms. The budgets are unchanged,
 and that run fails when a `p95` reaches one.
 
+## Home without a kept answer
+
+Home no longer keeps the first Worklist page or the Magic receipt: every read goes to the
+database. Measured on one laptop on 2026-12-13, one run each, with the branch that removed
+the kept answer against the develop commit before it. `make home-budget-api` (seed-dev-sized
+corpus, 30 samples a row) times the reads; `make home-read-cost` with
+`MARGINCE_BENCH_DAILY_SCALE=0.1` times GET /home/deals (50 warm runs, no cold row).
+Cells are p50 / p95 in ms.
+
+| read | before: cold | before: repeat | now: cold | now: repeat |
+|---|---|---|---|---|
+| GET /worklist | 756 / 1116 | 2 / 3 | 726 / 1001 | 112 / 126 |
+| GET /magic | 161 / 192 | 3 / 4 | 140 / 231 | 21 / 26 |
+
+| GET /home/deals, seller with | before | now |
+|---|---|---|
+| 2 deals | 74 / 124, 107 round trips | 69 / 96, 80 round trips |
+| 30 deals | 100 / 144, 110 round trips | 92 / 194, 82 round trips |
+| 300 deals | 559 / 735, 110 round trips | 285 / 443, 82 round trips |
+
+A repeat read of the Worklist now costs about 110 ms where a kept answer cost 2 ms, and
+stays under the 250 ms warm budget. GET /home/deals was never kept. It got faster because a
+lane's savepoint now travels with its first read, which the integration cost test holds at
+63 round trips (`TestHomeDealsStaysWithinItsStatementAndRoundTripCeilings`).
+
 ## The budgets
 
 | ID | Operation | Published budget | Measured p95 | Verdict | Measured on |

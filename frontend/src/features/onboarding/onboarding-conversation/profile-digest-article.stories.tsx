@@ -49,7 +49,7 @@ function row(
     state,
     evidence,
     confidence: null,
-    emptyHintKey: "ob.conv.triage.emptyHint",
+    emptyHintKey: null,
     omissionReasonKey: null,
   };
 }

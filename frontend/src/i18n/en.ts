@@ -386,8 +386,7 @@ export const en = {
   "users.mergeConfirm.body":
     "An administrator asked to merge two accounts that belong to you. The private mail and activity of the account that goes away move to the account that stays. This does not sign you in.",
   "users.mergeConfirm.action": "Confirm the merge",
-  "users.mergeConfirm.done":
-    "Confirmed. The administrator can finish the merge now. You can close this page.",
+  "users.mergeConfirm.done": "Confirmed. An admin can finish the merge.",
   "users.mergeConfirm.dead":
     "This link is not valid any more. It may have expired, been used, or been replaced. Ask the administrator to send a new one.",
   "users.mergeConfirm.failed":
@@ -455,10 +454,8 @@ export const en = {
   "users.editCancel": "Cancel",
   "users.editSave": "Save member",
   "users.merge": "Merge duplicate",
-  "users.mergeRefused.sole_admin":
-    "This is the only administrator, so it cannot be merged.",
-  "users.mergeRefused.self":
-    "This is your own account, so it cannot be merged.",
+  "users.mergeRefused.sole_admin": "You cannot merge the last admin account.",
+  "users.mergeRefused.self": "You cannot merge your own account.",
   "users.mergeRefused.agent_seat": "Agent seats cannot be merged.",
   "users.mergeRefused.other": "This account cannot be merged right now.",
   "users.remove": "Remove member",
@@ -512,7 +509,7 @@ export const en = {
   "homeRepair.reason.classificationUncertain":
     "The new check is uncertain. Review the message before changing its result.",
   "homeRepair.reason.classificationAdopted":
-    "Human changes or missing audit evidence prevent an automatic correction.",
+    "Cannot correct automatically. Manual edits or missing history.",
   "homeRepair.reason.classificationIncomplete":
     "The mail, or the last mail sent to it before, was not read in full.",
   "homeRepair.reason.classificationWithheld":
@@ -551,7 +548,7 @@ export const en = {
   "dataTasks.blocked.review_required":
     "Review the proposed changes before starting.",
   "homeRepair.archive": "Archive automatic task",
-  "homeRepair.keepReview": "Keep for human review",
+  "homeRepair.keepReview": "Leave for manual review",
   "homeRepair.keepCurrent": "Keep current work",
   "homeRepair.reason.adopted":
     "A human may have created, edited or pinned this work.",
@@ -1373,8 +1370,7 @@ export const en = {
   "reporting.scheduleSetup":
     "Enable snapshot retention to schedule reports. You can save this schedule paused.",
   "reporting.shareSnapshot": "Snapshot to share",
-  "reporting.capturePending":
-    "Snapshot queued. It will appear here when ready.",
+  "reporting.capturePending": "Snapshot queued",
   "reporting.createReport": "Create from Performance",
   "reporting.newCustomReport": "New custom report",
   "reporting.previewReport": "Preview report",
@@ -1391,8 +1387,6 @@ export const en = {
   "reporting.reportingSelection": "Reporting selection",
   "reporting.includeAssessment": "Include the assessment",
   "reporting.customQuestion": "Custom question",
-  "reporting.customQuestionHint":
-    "A grouped table of the open deals under the same selection.",
   "reporting.measure": "Measure",
   "reporting.groupBy": "Group by",
   "reporting.dealCount": "Open deal count",
@@ -1538,12 +1532,11 @@ export const en = {
     "This question has filters. The report keeps them, and each reader sees what their own access covers.",
   "reporting.questionBoundPeriod":
     "This question has filters. Its periods keep the dates they had when it was placed: a fiscal year starting in {month}, in {zone}.",
-  "reporting.fiscalQuarterNote":
-    "Quarters and years here follow the fiscal year that starts in {month}.",
+  "reporting.fiscalQuarterNote": "Fiscal year starts in {month}",
   "reporting.previewChart": "Preview",
   "reporting.previewLoading": "Loading the preview…",
   "reporting.previewEmpty":
-    "Nothing to draw for this report’s period and metrics yet. Add the chart anyway, or change the period under Customize report.",
+    "No data for this period. Add the chart anyway, or change the period under Customize report.",
   "reporting.chooseChart": "Chart to add",
   "reporting.exportCsv": "Export CSV",
   "reporting.coverageThresholds": "Company coverage limits",
@@ -1627,8 +1620,6 @@ export const en = {
   "reporting.initiativesPurpose":
     "An initiative adds an objective, included records and a launch baseline to the same report.",
   "reporting.newInitiative": "New sales initiative",
-  "reporting.noInitiatives":
-    "No sales initiatives yet. Describe an effort and choose which records belong.",
   "reporting.initiativeStatus.draft": "Draft",
   "reporting.initiativeStatus.live": "Live",
   "reporting.initiativeStatus.ended": "Ended",
@@ -1658,10 +1649,9 @@ export const en = {
   "reporting.initiative.notSaved": "Initiative not saved",
   "reporting.initiative.notLaunched": "Initiative not launched",
   "reporting.setup.failed": "Proposal not created",
-  "reporting.setup.noModel":
-    "A proposal from your words needs an AI model configured. You can still choose the setup by hand.",
+  "reporting.setup.noModel": "AI suggestions unavailable. Set up manually.",
   "reporting.setup.proposedTitle": "Proposed from your words",
-  "reporting.setup.nothingTitle": "Nothing here matches your words",
+  "reporting.setup.nothingTitle": "No matches",
   "reporting.setup.apply": "Use proposal",
   "reporting.setup.dismiss": "Dismiss",
   "reporting.setup.source": "{field}: {value}, from “{phrase}”",
@@ -1672,8 +1662,6 @@ export const en = {
   "reporting.setup.fieldCountry": "Country",
   "reporting.setup.fieldChart": "Chart",
   "reporting.describeInitiative": "Describe the initiative",
-  "reporting.describeInitiativeHint":
-    "What you want to push, for whom and by when. The words stay with the initiative.",
   "reporting.nameDoesNotDecide":
     "The name does not decide membership. The next step defines the rule or the records that belong.",
   "reporting.chooseIncludedRecords": "Choose included records",
@@ -1735,8 +1723,7 @@ export const en = {
     "This initiative is a draft. Launch it under Reports to freeze its baseline.",
   "reporting.objectiveOfTarget": "{value} of {target}",
   "reporting.objectiveProgress": "{share} of the objective",
-  "reporting.noTargetForSlice":
-    "No target for this slice. The results stay; attainment is not compared.",
+  "reporting.noTargetForSlice": "No target set",
   "reporting.product": "Product",
   "reporting.allProducts": "All products",
   "reporting.productUnnamed": "Selected product",
@@ -1908,8 +1895,7 @@ export const en = {
   "reporting.cohortEntry.repeat": "Back in this stage",
   "reporting.cohortEntry.reopened": "Reopened after a close",
   "reporting.cohortNotes": "How to read this table",
-  "reporting.cohortStillOpenNote":
-    "Still open means no outcome yet when these figures were read. These are not counted as lost and stay out of the rate.",
+  "reporting.cohortStillOpenNote": "Open deals do not count toward this rate.",
   "reporting.cohortPartialNote":
     "Next move imported, synced or unknown means the deal left the stage by a move an import brought in or another CRM synced in, or by a move saved before Margince kept the stage order. These stay out of the rate.",
   "reporting.cohortStageDaysNote":
@@ -1941,8 +1927,7 @@ export const en = {
     "Figures read {at}, in {currency}. The records are listed as they stood then.",
   "reporting.evidenceFrozenAt":
     "Snapshot saved {at}, in {currency}. The records are listed as they stood then.",
-  "reporting.evidenceZero":
-    "Nothing counted toward this figure, so no records are listed. The figure is a measured zero.",
+  "reporting.evidenceZero": "Recorded value is zero.",
   "reporting.evidenceWithheld":
     "This figure is hidden from you, so its records and their count are not shown.",
   "reporting.evidenceUnavailable":
@@ -2065,8 +2050,7 @@ export const en = {
   "history.field.reminder_status": "Reminder status",
   "scheduling.myLink": "My booking link",
   "scheduling.setUpMyLink": "Set up my booking link",
-  "scheduling.linkIntro":
-    "One link for your email signature, messages and website. Anyone can choose a time within your availability.",
+  "scheduling.linkIntro": "Anyone with this link can book a time.",
   "scheduling.copyLink": "Copy link",
   "scheduling.copied": "Copied",
   "scheduling.copyFallback": "Select and copy the link below.",
@@ -2126,8 +2110,6 @@ export const en = {
   "scheduling.subject": "Meeting title",
   "scheduling.location": "Location or meeting link",
   "scheduling.locationExample": "https://meet.google.com/abc-defg-hij",
-  "scheduling.locationHelp":
-    "Paste your Google Meet, Zoom or Teams link, or enter a meeting address. This is where the meeting takes place, not your booking page.",
   "scheduling.previewActive":
     "Preview only. Your booking page is live; no invitations are sent from this preview.",
   "scheduling.previewPaused":
@@ -2140,7 +2122,7 @@ export const en = {
   "scheduling.chooseTime": "Choose a time",
   "scheduling.date": "Starting date",
   "scheduling.next": "More times",
-  "scheduling.noTimes": "No available times in this window. Try another date.",
+  "scheduling.noTimes": "No times in this range",
   "scheduling.pending": "Creating your invitation…",
   "scheduling.confirmed": "Calendar invitation created",
   "scheduling.needs_attention": "Invitation needs attention",
@@ -2212,9 +2194,9 @@ export const en = {
   "book.dayMorning": "Morning",
   "book.dayAfternoon": "Afternoon",
   "book.dayEvening": "Evening",
-  "book.noTimesDay": "No free times on this day. Choose another day.",
-  "book.noTimesMonth": "No free times this month. Try the next month.",
-  "book.noTimes": "No available times in this window. Try another date.",
+  "book.noTimesDay": "No free slots that day",
+  "book.noTimesMonth": "No free slots this month",
+  "book.noTimes": "No times in this range",
   "book.rescheduleHelp":
     "Your current time stays reserved until the calendar confirms the change.",
   "book.meetingChanged":
@@ -2327,20 +2309,14 @@ export const en = {
     "Recorded CRM work for this closed week. Missing records do not establish inactivity.",
   "brief.weekly.notRecorded": "Not recorded",
   "brief.weekly.recordedFrom": "Recorded from {date}",
-  "brief.weekly.noneRecorded.deals":
-    "No deal was recorded in this scope, so this figure is not a measurement.",
-  "brief.weekly.noneRecorded.tasks":
-    "No task was recorded in this scope, so this figure is not a measurement.",
-  "brief.weekly.noneRecorded.meetings":
-    "No meeting was recorded in this scope, so this figure is not a measurement.",
-  "brief.weekly.noneRecorded.leads":
-    "No inbound lead was recorded in this scope, so this figure is not a measurement.",
-  "brief.weekly.noneRecorded.commitments":
-    "No weekly plan was recorded in this scope, so this figure is not a measurement.",
+  "brief.weekly.noneRecorded.deals": "No deal data",
+  "brief.weekly.noneRecorded.tasks": "No task data",
+  "brief.weekly.noneRecorded.meetings": "No meeting data",
+  "brief.weekly.noneRecorded.leads": "No inbound lead data",
+  "brief.weekly.noneRecorded.commitments": "No weekly plan",
   "brief.weekly.partialFrom": "Figures cover the period from {date} only",
   "brief.weekly.partialValue": "{value} (partial)",
-  "brief.week.beforeHistory":
-    "This week falls before the first records, so it has no figures to report.",
+  "brief.week.beforeHistory": "No records this far back",
   "magic.approval.reviewChange": "Review proposed change",
   "home.receipt.dateReverted":
     "Reverted close-date estimate; restored {before} (was {after})",
@@ -2763,9 +2739,7 @@ export const en = {
   "history.undo.confirmEdgeBody":
     "This changes the link with {other}. Both records stay; only the link between them changes.",
   "history.undo.confirmCreateBody":
-    "This archives the record. You can bring it back from its history.",
-  "history.undo.confirmArchiveBody":
-    "This brings the record back from the archive.",
+    "This archives the record. You can restore it from its history.",
   "history.undo.confirmPromoteBody":
     "This turns the contact back into a lead. If the promotion created the contact, the contact is archived.",
   "history.undo.confirmBody_one":
@@ -2790,10 +2764,9 @@ export const en = {
   "history.undo.alreadyUndone": "This change was already undone.",
   "history.undo.notRestorableByThisPath":
     "These fields cannot be restored by undo.",
-  "history.undo.recordArchived":
-    "The record is archived and takes no changes, so this change cannot be undone.",
+  "history.undo.recordArchived": "Cannot undo. Archived records are read-only.",
   "history.undo.nullUnwritable":
-    "Undoing this change would clear a field that cannot be empty, so it cannot be undone.",
+    "Cannot undo. A required field would be blank.",
   "history.undo.notWritableByCaller":
     "You do not have permission to write these fields.",
   "history.undo.restoreArchiverRequired":
@@ -3225,10 +3198,7 @@ export const en = {
   // the catalogue by gen-composition (see i18n/index.tsx).
 
   "search.bestMatch": "Best match",
-  "search.prompt": "Type what you are looking for in the search bar above.",
   "search.summary": "Matches for “{q}”, best match first.",
-  "search.emptyHint":
-    "Check the spelling, or search for part of a name, a company or an email address.",
   "search.empty": "No matches for “{q}”.",
   "search.timedOut":
     "{kind} could not be searched for this word in time. Add another word to search them.",
@@ -3606,8 +3576,8 @@ export const en = {
   "share.teamMembers_one": "Team · {count} member",
   "share.teamMembers_other": "Team · {count} members",
   "share.rosterLoading": "Loading people and teams…",
-  "share.rosterErrorUsers": "People did not load. Teams are shown below.",
-  "share.rosterErrorTeams": "Teams did not load. People are shown below.",
+  "share.rosterErrorUsers": "Could not load people.",
+  "share.rosterErrorTeams": "Could not load teams.",
   "share.rosterErrorBoth": "People and teams did not load.",
   "share.rosterEmpty": "No people or teams to share with.",
   "share.rosterNoMatch": "No member or team matches your search.",
@@ -3751,7 +3721,7 @@ export const en = {
   "partner.activatedThroughDeal": "through this deal",
   "partnerStages.title": "Partner stages",
   "partnerStages.sub":
-    "The stages a partner program moves through, in ladder order. Each stage has one meaning, and filters and rules read the meaning, not the name.",
+    "Filters and rules use the stage’s meaning, even after a rename.",
   "partnerStages.loading": "Loading stages…",
   "partnerStages.addOpen": "New stage",
   "partnerStages.addTitle": "New partner stage",
@@ -3903,13 +3873,11 @@ export const en = {
     "This record is archived and can no longer be changed.",
   "common.recordArchived.restorable":
     "This record is archived. Restore it before you change it.",
-  "common.duplicate.email":
-    "Another contact or lead already has this email address, so it was not saved here.",
+  "common.duplicate.email": "Email already used by another contact or lead.",
   "common.heldByColleague": "A colleague already has this contact.",
   "common.heldByColleague.asked":
     "A colleague already has this contact. Margince asked them to share it with you.",
-  "common.duplicate.domain":
-    "Another company already has this domain, so it was not saved here.",
+  "common.duplicate.domain": "Another company already uses this domain.",
   "common.duplicate.linkedinUrl":
     "Another lead already has this LinkedIn profile, so it was not saved here.",
   "common.linkedinProfileInvalid":
@@ -3957,7 +3925,7 @@ export const en = {
   // internals, which the reader can neither read nor act on. Two sentences,
   // no dash (VOICE-RULE-5).
   "app.errorTitle": "This view stopped working",
-  "app.errorBody": "Retry. If it fails again, reload the page.",
+  "app.errorBody": "If retrying fails, reload the page.",
   "app.errorRetry": "Retry",
 
   // The card-level render boundary (design-system/cardboundary.tsx). It says
@@ -3994,8 +3962,7 @@ export const en = {
   // has to read correctly under a deal list and under a retention card. What
   // there is none OF stays the caller's word, passed as `emptyLabel`.
   "state.withheld": "Hidden for your role",
-  "state.unavailable":
-    "Some data did not load, so this section may be incomplete.",
+  "state.unavailable": "Some data did not load.",
   "state.failed": "This section did not load.",
   "state.loading": "Loading this section…",
   "state.retry": "Retry",
@@ -4033,8 +4000,7 @@ export const en = {
   "list.loadMore": "Load more",
   "scrollSentinel.loading": "Loading more…",
   "scrollSentinel.failed": "Could not load more.",
-  "scrollSentinel.stalled":
-    "The list stopped moving forward. Retry to continue.",
+  "scrollSentinel.stalled": "Could not load more results.",
   "scrollSentinel.more": "More items are available.",
   "list.viewAll": "All",
   "list.viewHot": "Hot",
@@ -4092,7 +4058,7 @@ export const en = {
   "table.filterValueSearch": "Search {filter} values",
   "table.filterTypeToSearch": "Type to search",
   "table.filterSearching": "Searching…",
-  "table.filterSearchFailed": "Search failed. Retry.",
+  "table.filterSearchFailed": "Search failed.",
   "table.filterNoMatches": "No matches.",
   "table.filterBack": "back to all filters",
 
@@ -4246,8 +4212,7 @@ export const en = {
     "This history records consent for each purpose. Communication permission may also depend on other recorded grounds; the message is checked again before sending.",
   "consent.basis": "Basis: {basis}",
   "consent.proofLog": "Proof log",
-  "consent.proofEmpty":
-    "No consent decision recorded for this purpose. An empty log means no consent event was recorded, not that one is missing.",
+  "consent.proofEmpty": "No consent decision recorded for this purpose.",
   "consent.sourceUnknown": "source not recorded",
   "consent.sourceManual": "entered by hand",
   "consent.sourceApi": "recorded through the API",
@@ -4812,8 +4777,6 @@ export const en = {
   "evidence.explainBeside": "{label}: where “{value}” came from",
   "evidence.fromMeeting": "From a meeting on {date}",
   "evidence.fullHistory": "Full history",
-  "co.section.unavailable":
-    "Some data did not load, so this section may be incomplete.",
   "billing.title": "Billing contacts",
   "billing.contactTitle": "Billing roles",
   "billing.none":
@@ -5490,8 +5453,7 @@ export const en = {
   "record.setAside.restored": "Back on the card.",
   "record.setAside.verb": "Not now",
   "record.setAside.forMe": "Hide for me",
-  "record.setAside.forMeHint":
-    "Hides this card only for you. The owner and your team still see it.",
+  "record.setAside.forMeHint": "Only hidden for you",
   "co.suggest.byline": "Margince suggests",
   "co.suggest.dismissFailed": "Suggestion was not dismissed. Retry.",
   // Said plainly, because the reader's next move depends on it: a step they
@@ -5638,8 +5600,7 @@ export const en = {
   "compose.threadAudience": "Change conversation visibility",
   "compose.threadAudienceTitle": "Who may read this conversation?",
   "compose.threadAudienceLegend": "Conversation visibility",
-  "compose.threadAudienceNote":
-    "This changes who can read the whole conversation, not one message.",
+  "compose.threadAudienceNote": "Changes access to the whole conversation.",
   "compose.threadStillHeld_one":
     "{count} other seat has not shared this thread",
   "compose.threadStillHeld_other":
@@ -6254,8 +6215,7 @@ export const en = {
     "Records this import creates will be filed under {name}.",
   "import.contextTagChosenUnnamed":
     "Records this import creates will be filed under the tag chosen for this run.",
-  "import.contextTagHint":
-    "Applied to created records so the batch stays findable. Updated records keep their tags.",
+  "import.contextTagHint": "Only records this import creates get this tag.",
   "import.contextTagNone": "No tag",
   "tagAdmin.add": "Add tag",
   "tagAdmin.addTitle": "Add tag",
@@ -6371,7 +6331,7 @@ export const en = {
   "tags.catalogTruncated":
     "A tag may be missing. Search by name before requesting a new one.",
   "tags.noMatchYouCanCreate": "No tag with that name.",
-  "tags.noneYouCanCreate": "No tags yet. Type a name to create one.",
+  "tags.noneYouCanCreate": "Type a name to create a tag.",
   "tags.noneAskForOne":
     "No tags yet. An administrator or operations user can add one.",
   "tags.createNamed": "Create tag {name}",
@@ -6582,6 +6542,9 @@ export const en = {
   "lead.filterScoreHot": "80 and up",
   "lead.filterScoreWarm": "60 and up",
   "lead.filterScoreCool": "40 and up",
+  "lead.band.hot": "Hot",
+  "lead.band.warm": "Warm",
+  "lead.band.cool": "Cool",
   "lead.rail.deal.empty": "No deal yet. Qualifying this lead can open one.",
   "lead.rail.project.title": "Project",
   "lead.rail.project.empty": "No project yet.",
@@ -7182,8 +7145,6 @@ export const en = {
   "legalEntities.invalidLanguage":
     "Type a two-letter language code, for example de.",
   "lossReasons.title": "Loss reasons",
-  "lossReasons.sub":
-    "The reasons to pick from when a deal is lost. Reports count lost deals by them.",
   "lossReasons.builtin.price": "Price",
   "lossReasons.builtin.competitor": "Chose a competitor",
   "lossReasons.builtin.no_budget": "No budget",
@@ -7207,7 +7168,7 @@ export const en = {
     "A reason with this name or key already exists. Choose another name.",
   "lossReasons.legacyTitle": "Older loss notes",
   "lossReasons.legacySub":
-    "Deals lost before this list existed have only a note. Pick the reason each note counts as, then apply. The notes stay as they were written.",
+    "Assign a reason to each note. Original notes stay unchanged.",
   "lossReasons.colPending": "To change",
   "lossReasons.colNote": "Note",
   "lossReasons.colMapTo": "Counts as",
@@ -7314,8 +7275,6 @@ export const en = {
   "assignments.noAccessNote":
     "Records who looks after what. It does not grant access to this record.",
   "assignments.empty": "No one is assigned yet",
-  "assignments.emptyDetail":
-    "Assign a colleague or a team to record who looks after this work.",
   "assignments.emptyReadOnly":
     "Changing who looks after this record needs edit rights on it.",
   "assignments.roleRetired": "(retired role)",
@@ -7354,8 +7313,6 @@ export const en = {
   "recordRoles.recordTypes": "Applies to",
   "recordRoles.assigneeKinds": "Can be assigned to",
   "recordRoles.addLabel": "Name",
-  "recordRoles.addHint":
-    "What the holder looks after, in plain words, for example Technical contact.",
   "recordRoles.addConfirm": "Add role",
   "recordRoles.activeFor": "{label} can be newly assigned",
   "recordRoles.colRole": "Role",
@@ -7369,8 +7326,6 @@ export const en = {
   "recordRoles.renameTitle": "Rename role",
   "recordRoles.duplicate":
     "A role with this name or key already exists. Choose another name.",
-  "recordRoles.intro":
-    "Put a role on a company, deal or project so everyone knows whom to ask about what. The owner stays responsible for the record. Built-in roles ship with Margince; custom roles were added in this installation.",
   "recordRoles.colActive": "Active",
   "recordRoles.builtIn": "Built-in",
   "recordRoles.custom": "Custom",
@@ -7423,6 +7378,13 @@ export const en = {
     "Loaded deals only. Only an administrator can let you measure this owner’s totals.",
   "deals.totalsNoTagFilter":
     "Loaded deals only. No total while a tag filter is on.",
+  "deals.next.label": "Next action",
+  "deals.next.none": "No action",
+  "deals.homeRowsFailed":
+    "Home’s recommendation could not be read for some deals. Their cards keep their own warning.",
+  "deals.homeNarrowNone": "No deal on the board matches this cut.",
+  "deals.totalsNoHomeFilter":
+    "Loaded deals only. The stage totals cannot apply a cut by Home’s state or action, so none is shown.",
   "deals.totalsNoSearch":
     "Loaded deals only. The stage totals cannot apply a search, so none is shown.",
   "deals.totalsNoArchived":
@@ -7503,7 +7465,7 @@ export const en = {
   "bulk.checking": "Checking the selection…",
   "bulk.affects_one": "This changes {count} of the {total} selected records.",
   "bulk.affects_other": "This changes {count} of the {total} selected records.",
-  "bulk.nothing": "Nothing would change. Every selected record stays as it is.",
+  "bulk.nothing": "No changes",
   "bulk.largeTitle": "Large change",
   "bulk.largeBody":
     "More than 10 records change at once. Check the examples before you confirm.",
@@ -7818,7 +7780,6 @@ export const en = {
   "brief.view.weekly": "Weekly",
   // The Brief's opening sentence, composed from the rows the page is showing —
   // never model-written, so it cannot say what the rows contradict.
-  "brief.updating": "Updating…",
   "brief.briefedAt": "Prepared by Margince at {time}",
   "brief.briefedYesterday": "Prepared by Margince yesterday at {time}",
   "brief.briefedOn": "Prepared by Margince on {date} at {time}",
@@ -7848,8 +7809,7 @@ export const en = {
   "teamweekly.agenda.copy": "Copy agenda",
   "teamweekly.agenda.copyFailed":
     "Agenda was not copied. Select the list and copy it manually.",
-  "teamweekly.agenda.empty":
-    "No member’s week could be loaded for this team, so there is no agenda.",
+  "teamweekly.agenda.empty": "No agenda items",
   "teamweekly.agenda.summary_one":
     "{count} item for Monday, starting with {first}.",
   "teamweekly.agenda.summary_other":
@@ -7938,14 +7898,12 @@ export const en = {
   "plan.empty": "Nothing on the plan yet.",
   "plan.none": "No plan for this week yet.",
   "plan.start": "Plan week",
-  "plan.readOnly":
-    "Read-only view. You cannot plan this week or settle commitments here.",
+  "plan.readOnly": "Read only",
   "plan.add": "Add commitment",
   "plan.refusedTitle": "Some changes not saved",
-  "plan.saveRefused_one":
-    "1 commitment was not saved. It is still checked. Retry.",
+  "plan.saveRefused_one": "One commitment was not saved. It is still selected.",
   "plan.saveRefused_other":
-    "{count} commitments were not saved. They are still checked. Retry.",
+    "{count} commitments were not saved. They are still selected.",
   "plan.save_one": "Save {count} change",
   "plan.save_other": "Save {count} changes",
   "plan.due": "due {day}",
@@ -7996,8 +7954,7 @@ export const en = {
   "brief.weekly.bridge": "Weekly change",
   "brief.weekly.bridge.opening": "Monday",
   "brief.weekly.bridge.closing": "Friday",
-  "brief.weekly.bridge.noOpening":
-    "No Monday snapshot for this week, so there is no opening figure.",
+  "brief.weekly.bridge.noOpening": "Monday’s snapshot is missing",
   "brief.weekly.bridge.reconcile":
     "The bars do not sum to the closing figure. Compare the 2 totals instead.",
   "brief.weekly.bar.created": "Created",
@@ -8070,7 +8027,6 @@ export const en = {
   "brief.glance.eveningAnon": "Good evening",
   "brief.glance.night": "Working late, {name}",
   "brief.glance.nightAnon": "Working late",
-  "brief.glance.introWeekly": "Review results and plan your next steps.",
   "worklist.source.failed_approval": "Approved but not run",
   "worklist.effectFailure.approval_lapsed":
     "Approval expired before execution. Nothing changed. Request a new proposal to try again.",
@@ -8299,7 +8255,6 @@ export const en = {
   "vcardImport.way.photoCompany": "Card photos are filed under no company.",
   "vcardImport.way.photoCompanyLink": "Import them from the Contacts list.",
   "vcardImport.readingPhoto": "Reading the photo…",
-  "vcardImport.readingPhotoBody": "This can take a while.",
   "vcardImport.readingFile": "Importing {name}…",
   "vcardImport.photoAlt": "Card photo: {name}",
   "vcardImport.leaveBody":
@@ -8319,7 +8274,7 @@ export const en = {
   "vcardImport.photoRefused.noCards":
     "No business card could be read in the photo. Try a sharper, better lit photo.",
   "vcardImport.photoRefused.noModel":
-    "This installation has no model set up to read photos. Import a .vcf file instead, or ask an admin to set up a model.",
+    "Photo reading is not set up. Import a .vcf file or ask an admin.",
   "vcardImport.total_one": "{count} card",
   "vcardImport.total_other": "{count} cards",
   "vcardImport.count.created_one": "{count} added",
@@ -8426,8 +8381,7 @@ export const en = {
     "This value was erased at its owner’s request and cannot be stored again.",
   "create.linkedinMalformed":
     "This is not a link. Paste the address of the LinkedIn page.",
-  "create.domainMalformed":
-    "This is not a domain. Enter one such as example.com.",
+  "create.domainMalformed": "Enter a domain such as example.com.",
   "create.parentCompanyBelow": "{name} is already below this company.",
   "create.parentCompanySelf":
     "A company cannot be its own parent. Choose another.",
@@ -8634,8 +8588,7 @@ export const en = {
   "docs.add.errNoDeal": "Select the deal to file this under.",
   "docs.add.errRefused":
     "You do not have permission to add documents to this record.",
-  "docs.add.errTooLarge":
-    "The file exceeds {size}, the limit on this installation. Choose a smaller file.",
+  "docs.add.errTooLarge": "File too large. Maximum size is {size}.",
   "docs.add.failedTitle": "Upload failed",
   "docs.add.failed": "Nothing was stored. Retry, or choose another file.",
   "docs.add.partialTitle": "Uploaded, but not filed",
@@ -8731,8 +8684,7 @@ export const en = {
   "files.hide": "Hide from this deal",
   "files.unhide": "Show on this deal again",
   "files.delete": "Delete",
-  "files.pick.empty":
-    "The file is empty, so there is nothing to add. Choose a file that has content.",
+  "files.pick.empty": "File empty. Choose another file.",
   "files.pick.unsupported":
     "This kind of file cannot be attached. Choose a document, image, zip archive or saved email.",
   "files.deleteTitle": "Delete {name}?",
@@ -9235,8 +9187,7 @@ export const en = {
     "You can only read this contact, so Send is off until you may change it.",
   "compose.readOnly.lead":
     "You can only read this lead, so Send is off until you may change it.",
-  "compose.met.failed":
-    "The meeting was not saved, so nothing was sent. Try again.",
+  "compose.met.failed": "Meeting not saved. No invitation sent.",
   "sendPermission.stopWithReason": "Sending needs your reason",
   "sendPermission.refused": "Message cannot be sent",
   "sendPermission.sayWhy": "Record reason for contact",
@@ -9371,8 +9322,7 @@ export const en = {
     "This email already went out or changed. Nothing was sent.",
   "compose.sendConfirmTitle": "Send email",
   "compose.threadLeave": "New email",
-  "compose.channelDraftUnavailable":
-    "AI drafting is not available for this channel. Write your reply below.",
+  "compose.channelDraftUnavailable": "No AI drafts for this channel",
   "compose.draftKept": "Your edits were kept. Draft again when ready.",
   "compose.threadFailed":
     "The message could not be loaded. Select Retry in the thread.",
@@ -9428,7 +9378,7 @@ export const en = {
   "directSend.opening": "Opening…",
   "directSend.alreadySettled":
     "This has already been decided. Open the review for the outcome.",
-  "directSend.couldNotOpen": "The review could not be opened. Retry.",
+  "directSend.couldNotOpen": "Could not open the review.",
   "directSend.title": "Send email with reason?",
   "directSend.confirm": "Send email",
   "directSend.changed":
@@ -9527,17 +9477,13 @@ export const en = {
   "compose.sendAnyway.retry": "Retry",
   "compose.sendAnyway.unreviewed":
     "This message was not sent. Your draft is kept. Ask an admin to update Margince, then send again.",
-  "compose.draftUnavailable":
-    "AI drafting is unavailable because no model is configured. The email can still be written manually.",
-  "compose.draftUnsupportedHere":
-    "AI drafting is not available on this page. The email can still be written manually.",
+  "compose.draftUnavailable": "No AI model configured.",
   "compose.sendUnavailable":
     "Sending is unavailable because no mailer is configured.",
   "compose.mailboxNotSendCapable":
     "Your mailbox is connected for capture only, without permission to send. Reconnect it and approve sending; a mailbox connected before sending existed cannot be upgraded in place.",
   "compose.mailboxNotSendCapableGoto": "Reconnect your mailbox",
-  "compose.mailboxNotConnected":
-    "No mailbox is connected. Connect one to send from Margince.",
+  "compose.mailboxNotConnected": "Connect a mailbox to send email.",
   "compose.mailboxNotConnectedGoto": "Connect a mailbox",
   "compose.relinkTitle": "Relink this activity",
   "compose.relinkTarget":
@@ -9556,7 +9502,7 @@ export const en = {
   "compose.missingBody": "Enter a message before sending.",
   "compose.missingWhy": "Select the reason for contact.",
   "compose.missingDeal": "Choose the deal this follow-up is about.",
-  "compose.actionFailed": "The request failed. Retry.",
+  "compose.actionFailed": "Request failed.",
 
   "tasks.complete": "Done",
   "tasks.completeNamed": "Mark {subject} done",
@@ -9799,8 +9745,7 @@ export const en = {
   "analytics.team.standing": "Where the team stands",
   "analytics.team.acceptedRate":
     "{rate} of these {rounds} rounds were accepted.",
-  "analytics.team.tooFewForRate":
-    "Fewer than {below} is too few for a rate, so none is shown.",
+  "analytics.team.tooFewForRate": "Rate unavailable below {below} rounds.",
   "analytics.team.waitingRow_one": "{count} handoff waits for a decision",
   "analytics.team.waitingRow_other": "{count} handoffs wait for a decision",
   "analytics.team.waitingBasis": "Waiting now",
@@ -9829,8 +9774,7 @@ export const en = {
     "Leads waiting for a reply are still being read.",
   "analytics.team.qualifiedHidden": "Qualified leads are hidden from you.",
   "analytics.team.handoffsHidden": "Handoffs are hidden from you.",
-  "analytics.team.hiddenBasis":
-    "Your role does not include this. Nothing here says it is zero.",
+  "analytics.team.hiddenBasis": "Restricted",
   "analytics.team.showHandoffs": "Show handoffs",
   "analytics.team.showReasons": "Show reasons",
   "analytics.team.showLeads": "Show leads",
@@ -9919,15 +9863,10 @@ export const en = {
   "analytics.setup": "Setup",
   "analytics.filters": "Filters",
   "analytics.firstRunTitle": "No deals to report on yet",
-  "analytics.firstRunBody":
-    "Analytics fills in as the deals you can see are recorded. Open Deals to create one or import your records.",
   "analytics.firstRunAction": "Open Deals",
   "analytics.emptyOwnTitle": "You own no deals",
-  "analytics.emptyOwnBody":
-    "These numbers cover only your own deals, and you own none. Pick Whole company to see the company’s numbers.",
   "analytics.emptyOwnAction": "Show Whole company",
   "analytics.emptyTeamTitle": "{scope} holds no deals",
-  "analytics.emptyTeamBody": "No deal is owned by anyone in {scope}.",
   "analytics.deliveryCoversAll":
     "These numbers cover every project you can read.",
   "analytics.wholeScopeForecast":
@@ -10024,8 +9963,6 @@ export const en = {
   "analytics.q.allRecords": "All records",
   "analytics.q.savedListTitle": "Your saved questions",
   "analytics.q.savedLoading": "Loading your saved questions…",
-  "analytics.q.savedEmpty":
-    "You have saved no questions yet. Save one to find it here and to place it on a report.",
   "analytics.q.savedQuestion": "Question",
   "analytics.q.savedAt": "Saved",
   "analytics.q.savedMore": "Show more",
@@ -10137,7 +10074,6 @@ export const en = {
   "analytics.nothingQuiet": "No project in delivery has gone quiet.",
   "analytics.noProjectsYet":
     "No projects yet. Create one under Projects with New project. A won deal moves its project to Delivering.",
-  "analytics.coverageSub": "Connection health from the latest check.",
   "analytics.covSource": "Source",
   "analytics.covState": "State",
   "analytics.covThrough": "Checked through",
@@ -10239,10 +10175,7 @@ export const en = {
     "The link no longer opens. Anyone who follows it is refused.",
   "analytics.share.listOpen": "Shared links",
   "analytics.share.listTitle": "Your shared links",
-  "analytics.share.listIntro":
-    "Every link you created that still opens is listed here. Closing one stops it at once.",
-  "analytics.share.listEmpty":
-    "You have no open links. Share view creates one.",
+  "analytics.share.listIntro": "Closing this link revokes access immediately.",
   "analytics.share.listCreated": "Created {date}",
   "analytics.share.listExpires": "Expires {date}",
   "analytics.share.populationCompany": "Whole company",
@@ -10300,8 +10233,6 @@ export const en = {
   "review.firstCheck.start": "Start checking",
   "review.firstCheck.starting": "Starting the check…",
   "review.firstCheck.pending": "Working out what a check would find…",
-  "review.check.running":
-    "The check is running. Findings appear here when it lands.",
   "review.recheck.label": "Check again",
   "review.recheck.starting": "Starting the check…",
   "review.firstCheck.gaps": "What the check could not read",
@@ -10436,8 +10367,6 @@ export const en = {
   "analytics.noCloseDate": "No close date",
   "analytics.reportOpenByCompany": "Open deals per company",
   "analytics.retiredPipeline": "{name} (retired)",
-  "analytics.forecastBanner":
-    "Each tile shows the raw total and, below it, the probability-weighted total. Rounding is per deal, so it always matches Explain this number.",
   "analytics.company": "Company",
   "analytics.openStageDeals": "Open the deals in {stage}",
   "analytics.openCompanyDeals": "Open this company’s deals",
@@ -10458,7 +10387,6 @@ export const en = {
   "unsaved.dialogBody": "Closing this dialog discards what you entered.",
   "unsaved.discard": "Discard changes",
   "unsaved.saveTitle": "Save your changes?",
-  "unsaved.saveBody": "This page has changes you have not saved yet.",
   "unsaved.stay": "Stay",
   "unsaved.saveRefused": "Not saved. Stay on the page to see why.",
   "settings.addedItem": "“{name}” added",
@@ -10480,6 +10408,7 @@ export const en = {
   "settings.signatureTitle": "Title",
   "settings.signaturePhone": "Phone",
   "settings.signaturePreview": "Signature preview",
+  "settings.signaturePreviewFrom": "Signature preview from {address}",
   "signatureTemplate.title": "Email signature template",
   "signatureTemplate.sub":
     "One signature layout for everyone. Each member’s mail fills in their own name, title and phone.",
@@ -10514,8 +10443,6 @@ export const en = {
   "settings.signatureChoiceTemplate":
     "Your own HTML signature goes under every mail you send. Without one, the company template is used, filled in with your name, title and phone.",
   "settings.signatureUseGmail": "Use my Gmail signature",
-  "settings.signatureGmailTaken":
-    "The signature of {address} is below. Check the preview, then save.",
   "settings.signatureGmailEmpty":
     "Your Gmail signature is empty or holds only images, so Margince cannot use it.",
   "settings.signatureGmailNoMailbox":
@@ -10539,8 +10466,6 @@ export const en = {
   "delivery.loadFailed":
     "Email choices could not be loaded. Reload to try again.",
   "delivery.morningLabel": "Morning brief",
-  "delivery.morningHelp":
-    "Also sends the day’s brief by email. It always appears on Home.",
   "delivery.weeklyLabel": "Weekly review",
   "delivery.weeklyHelp":
     "Sends the last closed reporting week on your chosen working day.",
@@ -10552,21 +10477,15 @@ export const en = {
   "delivery.legacyTime": "Previous morning schedule (reporting time zone):",
   "delivery.workingStart": "Start of my working hours",
   "delivery.weekdayLabel": "Weekly review day",
-  "delivery.weekdayHelp":
-    "The day the Weekly review is sent. On a day you do not work, it comes on your next working day.",
-  "delivery.quietLabel": "Quiet mornings",
-  "delivery.quietHelp":
-    "A morning with nothing to act on sends no email, unless you choose a status summary.",
-  "delivery.onlyUseful": "Only when there is useful content",
-  "delivery.quietAlso": "Also send a status summary on quiet mornings",
+  "delivery.weekdayHelp": "On days off, you’ll get it the next working day.",
+  "delivery.quietLabel": "Mornings with nothing to act on",
+  "delivery.onlyUseful": "Skip email",
+  "delivery.quietAlso": "Send a summary",
   "delivery.combineLabel": "Combine routine emails",
-  "delivery.combineHelp":
-    "One routine email per reporting day combines weekly results, current actions and your chosen digest classes when available. Immediate approvals stay separate.",
+  "delivery.combineHelp": "Immediate approvals arrive separately.",
   "delivery.separate": "Separate routine emails",
   "delivery.combined": "Combine available content",
   "delivery.scopeLabel": "Routine email scope",
-  "delivery.scopeHelp":
-    "Whose work routine emails cover: your own, a team you review, or both.",
   "delivery.scope.personal": "My work",
   "delivery.scope.team": "Selected team",
   "delivery.scope.combined": "My work and selected team",
@@ -10615,7 +10534,7 @@ export const en = {
   "rbac.masked": "Masked value",
   "settings.passports": "Passports",
   "settings.passportsSub":
-    "A passport is for scripts and your own code. Whatever uses it acts as you, with the permissions you tick, and never more. To use Margince in an AI tool, connect the tool above instead.",
+    "Scripts act on your behalf with the permissions you grant.",
   // What each passport scope admits, in words. The wire carries `read`/`draft`/
   // `write`/`send`/`enrich`; a human granting them is choosing what an agent may
   // do on their behalf, and the protocol token alone does not say — "write" and
@@ -11181,8 +11100,6 @@ export const en = {
   "agentClients.gemini.step4":
     "Choose a multi-region location, name the data connector and choose “Add”. Gemini adds it turned off, so turn it on for your team.",
   "aiAccess.connect.title": "Connect your AI tool",
-  "aiAccess.connect.sub":
-    "Takes about a minute. You sign in once, and it stays connected.",
   "aiAccess.connect.toolQuestion": "Which AI do you use?",
   "aiAccess.connect.planQuestion": "Whose plan is it?",
   "aiAccess.plan.company": "My company’s",
@@ -11277,8 +11194,6 @@ export const en = {
   "aiAccess.guide.checked": "These steps were checked on {date}.",
   "aiAccess.dev.title": "For developers",
   "aiAccess.yourAgent.title": "Your agent",
-  "aiAccess.dev.sub":
-    "Passports for your own code, and what agents may do without you.",
   "aiAccess.dev.tab.passports": "Passports (API keys)",
   "aiAccess.dev.tab.rules": "Agent rules",
   "aiAccess.connect.placeQuestion": "Where do you use it?",
@@ -11366,7 +11281,7 @@ export const en = {
   "firstRun.ai.skip": "Not now",
   "firstRun.ai.connectAnyway": "Connect anyway",
   "ob.gate.noModelSub":
-    "No AI provider is set up yet, so Margince cannot read your website. Enter your company details yourself, or add a key now.",
+    "Enter company details manually or connect an AI provider to read the website.",
   "ob.gate.addModel": "Add an AI key",
   "aiSetup.title": "Set up AI",
   "aiSetup.intro":
@@ -11387,7 +11302,6 @@ export const en = {
   "aiAccess.cli.docs": "{tool} docs",
   "settings.token": "Credential",
   "settings.autonomy": "Autonomy tiers",
-  "settings.autonomySub": "What runs immediately and what waits for approval.",
   "settings.tierRead":
     "Read, summarize, draft: runs immediately and is fully logged.",
   "settings.tierSend":
@@ -11396,8 +11310,6 @@ export const en = {
   "settings.tierAdvance":
     "Advance or close a deal, or file activities under a project: runs immediately if the agent has that permission.",
   "settings.purposes": "Consent purposes",
-  "settings.purposesSub":
-    "What this installation asks consent for, and which purposes need double opt-in.",
   "settings.revoked": "Revoked",
   "settings.revoke": "Revoke",
   "settings.passportColName": "Name",
@@ -11470,8 +11382,7 @@ export const en = {
   "import.hub.uploadHint": "A ZIP of CSV files, or one CSV. Up to {mb} MB.",
   "import.hub.uploadHintCsv": "One CSV file. Up to {mb} MB.",
   "import.hub.uploadEmpty": "Choose a file or drop it here",
-  "import.hub.csvOnly":
-    "Only a CSV file can be imported here. Choose a .csv file.",
+  "import.hub.csvOnly": "CSV files only",
   "import.hub.order": "Import order:",
   "import.recent.title": "Recent imports",
   "import.recent.col.date": "Date",
@@ -11543,7 +11454,7 @@ export const en = {
   "import.refusal.bundle.empty":
     "The ZIP is empty. Add one CSV file per record type and upload it again.",
   "import.refusal.bundle.spreadsheet":
-    "This is an Excel workbook. Save the sheet as CSV UTF-8 and upload that.",
+    "Excel files cannot be imported. Save the sheet as CSV UTF-8 and upload it again.",
   "import.refusal.bundle.noImportableFile":
     "The ZIP holds no file the import reads. Name each file after its record type: {file_names}.",
   "import.refusal.bundle.notAZip":
@@ -11568,18 +11479,15 @@ export const en = {
     "Two columns map to the same field. Map one column to each field.",
   "import.refusal.duplicateTarget.named":
     "The columns “{other_column}” and “{column}” both map to “{target}”. Map one column to each field.",
-  "import.refusal.unmappable":
-    "No column identifies each row. Map a column to the field that tells the rows apart.",
-  "import.refusal.unmappable.target":
-    "No column identifies each row. Map a column to “{target}”.",
+  "import.refusal.unmappable": "Map a column that identifies each row.",
+  "import.refusal.unmappable.target": "Map an ID column to “{target}”.",
   "import.refusal.unmappable.targetOrRef":
-    "No column identifies each row. Map a column to “{target}” or to “{ref_target}”.",
-  "import.refusal.fileEmpty":
-    "The file is empty. Choose a file with a header row and upload it again.",
+    "Map an ID column to “{target}” or “{ref_target}”.",
+  "import.refusal.fileEmpty": "File empty. Upload a file with a header row.",
   "import.refusal.objectMismatch":
     "The file does not hold the record type chosen for it. Check “Import as” and run the test again.",
   "import.refusal.mappingEmpty":
-    "No column is mapped to a field. Map at least one column and run the test again.",
+    "Map at least one column before testing again.",
   "import.refusal.unknownColumn":
     "The map names a column the file does not have. Upload the file again and map its columns.",
   "import.refusal.unknownTarget":
@@ -11615,7 +11523,6 @@ export const en = {
     "Hover or tap a column to see what goes in it. ● marks a column a new row needs.",
   "import.template.rules": "How rows are matched",
   "import.step.label": "Import steps",
-  "import.step.hint": "Each step opens once the one before it is done.",
   "import.step.upload": "Upload",
   "import.step.files": "Files",
   "import.step.map": "Map columns",
@@ -11798,8 +11705,7 @@ export const en = {
     "A company of this name is already in the CRM. Importing this row creates a second one and files the pair for review.",
   "import.reason.company_duplicate_skipped":
     "A company of this name is already in the CRM, and this run was asked to skip duplicates.",
-  "import.reason.company_name_empty":
-    "The mapped display_name is empty, so the row names no company.",
+  "import.reason.company_name_empty": "Missing company name in display_name",
   "import.reason.contact_duplicate_found":
     "Someone matching this row is already in the CRM. A row naming an address already held is refused, and a near match creates and files the pair for review.",
   "import.reason.contact_duplicate_skipped":
@@ -11819,19 +11725,17 @@ export const en = {
   "import.reason.duplicate_email":
     "This email address already belongs to another contact.",
   "import.reason.email_names_no_contact":
-    "“{value}” belongs to a sending system, not a human, so it does not become a contact.",
-  "import.reason.employer_column_empty":
-    "The company column is empty, so the row names no employer.",
+    "{value} is an automated sender, so no contact is created.",
+  "import.reason.employer_column_empty": "Company missing",
   "import.reason.employer_column_empty_dropped":
-    "The company column is empty, so the row names no employer. The row was imported without the link.",
+    "Company blank. Imported without an employer.",
   "import.reason.employer_column_empty_will_drop":
-    "The company column is empty, so the row names no employer. The row will be imported without the link.",
-  "import.reason.employer_not_found":
-    "No company named “{name}” is in the CRM, so there is nothing to link this contact to.",
+    "Company blank. Will import without an employer.",
+  "import.reason.employer_not_found": "No company named “{name}” found.",
   "import.reason.employer_not_found_dropped":
-    "No company named “{name}” is in the CRM, so there is nothing to link this contact to. The row was imported without the link.",
+    "“{name}” not found. Imported without a company.",
   "import.reason.employer_not_found_will_drop":
-    "No company named “{name}” is in the CRM, so there is nothing to link this contact to. The row will be imported without the link.",
+    "“{name}” not found. Will import without a company.",
   "import.reason.employer_refused":
     "The employer could not be resolved. Choose an unambiguous company that you may link.",
   "import.reason.employer_will_create":
@@ -11853,12 +11757,11 @@ export const en = {
     "No company you can see has the id “{value}”. It may have been archived or merged away, or come from a different system.",
   "import.reason.id_on_non_company":
     "Only a company, contact, lead or deal row can name an “{column}”. A {object} row is identified by its own key.",
-  "import.reason.link_ambiguous":
-    "More than one company is named “{name}”, so which one employs this contact is a question only a human can answer.",
+  "import.reason.link_ambiguous": "Several companies named “{name}”.",
   "import.reason.link_ambiguous_dropped":
-    "More than one company is named “{name}”, so which one employs this contact is a question only a human can answer. The row was imported without the link.",
+    "Several matches for “{name}”. Imported without a company link.",
   "import.reason.link_ambiguous_will_drop":
-    "More than one company is named “{name}”, so which one employs this contact is a question only a human can answer. The row will be imported without the link.",
+    "Several matches for “{name}”. Will import without a company link.",
   "import.reason.link_not_found":
     "No company with “{ref}” in this upload, in an earlier import, or in Margince.",
   "import.reason.link_not_found_dropped":
@@ -11901,7 +11804,7 @@ export const en = {
   "import.reason.phone_needs_country":
     "“{value}” needs its country code, like +49 30 1234567.",
   "import.reason.record_archived":
-    "This row’s record was archived, so it is not updated. Restore the record to update it.",
+    "Archived record not updated. Restore it first.",
   "import.reason.project_unnamed": "Give the project a name.",
   "import.reason.project_company_missing":
     "A project belongs to a company. Name it in the company column.",
@@ -11928,12 +11831,10 @@ export const en = {
     "Employees “{value}” is not one of {allowed}.",
   "import.reason.stored_values_kept":
     "The row neither created this record nor names it by id, so it keeps its own {column}. The row fills only empty fields.",
-  "import.reason.tag_created":
-    "No tag had this name, so the import created it.",
+  "import.reason.tag_created": "Tag created",
   "import.reason.tag_name_invalid":
     "The tag “{name}” cannot be created: its name {detail}.",
-  "import.reason.tag_new":
-    "No tag has this name yet, so the import creates it.",
+  "import.reason.tag_new": "New tag will be created",
   "import.reason.value_refused": "“{value}” was refused: {detail}",
   "import.reason.value_too_long":
     "This value is {length} characters. The field holds at most {max}.",
@@ -11959,7 +11860,7 @@ export const en = {
   "import.reason.lost_reason_missing":
     "A lost deal needs the reason it was lost.",
   "import.reason.deal_field_not_for_pipeline":
-    "The custom field {field} does not apply to deals in the pipeline of this deal, so the row is skipped. Empty the cell or import the deal into a pipeline the field applies to.",
+    "Skipped. Clear {field} or choose a compatible pipeline.",
   "import.reason.deal_pipeline_fixed":
     "This deal is in another pipeline than the file names. An import does not move a deal between pipelines, so the row is skipped.",
   "companies.contractMergeBlocked":
@@ -11968,8 +11869,7 @@ export const en = {
     "This deal has contracts belonging to another company. Archived contracts also count. Ask an administrator to correct the contract links before changing the company.",
   "import.reason.deal_company_has_contracts":
     "This deal has contracts that name a company other than the one in this row, so the row is skipped. Archived contracts also count. Ask an administrator to correct the contract links, then import again.",
-  "import.reason.deal_already_closed":
-    "This deal is already closed, so the row is skipped. An import does not reopen a closed deal.",
+  "import.reason.deal_already_closed": "Skipped. Deal already closed.",
   "import.reason.fx_rate_missing":
     "No exchange rate for {currency} is on file for the day this deal closed, so the row is skipped. Add the rate, then import again.",
   "import.reason.deal_legal_gate":
@@ -11989,11 +11889,9 @@ export const en = {
   "import.reason.activity_type_unknown":
     "“{value}” is not an activity type. The types are: {allowed}.",
   "import.reason.message_not_importable":
-    "A message needs a channel, so it cannot be imported from a file. Use a note or an email instead.",
-  "import.reason.task_not_importable":
-    "A task would land open on your own list, so it is not imported. Use a note instead.",
-  "import.reason.activity_empty":
-    "A note or a call needs a subject or a body. Fill one of them in this row.",
+    "Messages cannot be imported. Use a note or email.",
+  "import.reason.task_not_importable": "Tasks cannot be imported. Use a note.",
+  "import.reason.activity_empty": "Add a subject or text.",
   "import.reason.occurred_at_unnamed":
     "Give the day the activity happened, as YYYY-MM-DD or with its time zone.",
   "import.reason.timestamp_needs_zone":
@@ -12024,7 +11922,7 @@ export const en = {
   "import.reason.link_not_attachable":
     "You cannot add activities to one of the records this row links to, so the row is skipped.",
   "import.reason.activity_held":
-    "This activity is held under a retention obligation, so the row cannot change it.",
+    "Retention rules prevent changes to this activity.",
   "import.reason.note_repeated":
     "This note repeats an earlier row of this import: same records, same text, same time. It is filed once.",
   "import.reason.lead_not_found":
@@ -12035,12 +11933,11 @@ export const en = {
     "No lead with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
   "import.reason.deal_not_found":
     "No deal with “{ref}” in this upload, in an earlier import, or in Margince.",
-  "import.reason.link_row_skipped":
-    "The row “{ref}” was skipped in this import, so there is nothing to link to.",
+  "import.reason.link_row_skipped": "Referenced row “{ref}” was skipped.",
   "import.reason.link_row_skipped_dropped":
-    "The row “{ref}” was skipped in this import, so there is nothing to link to. The row was imported without the link.",
+    "“{ref}” skipped. Imported without a link.",
   "import.reason.link_row_skipped_will_drop":
-    "The row “{ref}” was skipped in this import, so there is nothing to link to. The row will be imported without the link.",
+    "“{ref}” skipped. Will import without a link.",
   "import.reason.undo_edited":
     "Someone changed this record after the import, so it was left in place.",
   "import.reason.undo_still_referenced":
@@ -12053,12 +11950,11 @@ export const en = {
     "No deal with “{ref}” in this upload, in an earlier import, or in Margince. The row was imported without the link.",
   "import.reason.deal_not_found_will_drop":
     "No deal with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
-  "import.reason.activity_link_ambiguous":
-    "More than one company is named “{name}”, so which one this activity is about is a question only a human can answer.",
+  "import.reason.activity_link_ambiguous": "Several companies named “{name}”.",
   "import.reason.activity_link_ambiguous_dropped":
-    "More than one company is named “{name}”, so which one this activity is about is a question only a human can answer. The row was imported without the link.",
+    "Several matches for “{name}”. Imported without a company link.",
   "import.reason.activity_link_ambiguous_will_drop":
-    "More than one company is named “{name}”, so which one this activity is about is a question only a human can answer. The row will be imported without the link.",
+    "Several matches for “{name}”. Will import without a company link.",
   "import.reason.value_unreadable": "“{value}” cannot be read.",
   "import.problem.broken_link": "Broken link",
   "import.problem.dropped_link": "Link left out",
@@ -12069,30 +11965,26 @@ export const en = {
   "import.problem.permission": "No permission",
   "import.problem.incomplete_identity": "Missing contact channel",
   "import.problem.unusable_row": "Unusable row",
-  "settings.dangerZone": "Danger zone",
   "settings.resetDataDesc":
-    "Non-production installations only. Deletes all records and configuration; the company and its users are kept and stay signed in.",
+    "For non-production environments only. Deletes all records and files permanently. Resets all settings. The company and user accounts remain. Everyone stays signed in.",
+  "settings.resetDataDone": "Data reset",
+  "settings.resetDataDetails": "What was cleared",
   "settings.resetDataButton": "Reset data",
-  "settings.resetDataLabel": "Reset all data",
   "settings.resetDataConfirmButton": "Reset all data",
   "settings.resetDataConfirmTitle": "Reset all data?",
-  "settings.resetDataConfirmBody":
-    "Type the company name to confirm. This cannot be undone.",
-  "settings.resetDataConfirmName": "Type this company name:",
+  "settings.resetDataConfirmBody": "This cannot be undone.",
+  "settings.resetDataConfirmName": "Type the company name to confirm",
   "settings.resetDataResult":
     "Cleared: tables {tables}, job rows {jobs}, event streams {streams}, cache keys {keys}, stored files {objects}.",
 
   "settings.jobs": "Background jobs",
-  "settings.jobsSub": "Queued background jobs and failed jobs by owner.",
   "jobs.adminOnly":
     "Background job health covers the whole installation and requires a permission your role does not have.",
-  "jobs.empty":
-    "The background queue is empty. No jobs are waiting, running, retrying or dead.",
+  "jobs.empty": "No background jobs",
   "jobs.workspaceKinds": "This company",
   "jobs.workspaceEmpty": "No background jobs for this company.",
   "jobs.dispatcherKinds": "Shared background work",
-  "jobs.dispatcherSub":
-    "These runs serve the installation. Their counts are not limited to this company.",
+  "jobs.dispatcherSub": "Installation-wide totals",
   "jobs.dispatcherEmpty": "No shared background runs are currently retained.",
   "jobs.col.job": "Job",
   "jobs.col.queue": "Queue",
@@ -12220,14 +12112,11 @@ export const en = {
   "jobs.kind.weekly_review_generate": "Weekly review",
 
   "settings.providerHealth": "AI provider status",
-  "settings.providerHealthSub":
-    "Whether each AI provider is answering, as this server has seen it.",
   "systemHealth.asOf": "As of {time}",
   "systemHealth.notSetUp": "Not set up",
   "providerHealth.adminOnly":
     "AI provider status covers the whole installation and requires a permission your role does not have.",
-  "providerHealth.noneConfigured":
-    "No AI provider is set up, so there is nothing to check.",
+  "providerHealth.noneConfigured": "No AI provider connected",
   "aiProviderHealth.label.degraded": "Degraded",
   "aiProviderHealth.label.down": "Unreachable",
   "aiProviderHealth.label.outOfCredit": "Out of credit",
@@ -12260,8 +12149,7 @@ export const en = {
   // The clean state is a FINDING, not an absence. A connector sending nothing
   // and a connector whose every record is refused looked identical before this
   // card, and the reader has to be able to tell this line from "no answer".
-  "extIngest.empty":
-    "No records refused in the last {days} days. Every record the installed connectors sent was accepted.",
+  "extIngest.empty": "No rejected records in the last {days} days.",
   "extIngest.refusedTotal_one": "{count} record refused",
   "extIngest.refusedTotal_other": "{count} records refused",
   "extIngest.lastRefused": "most recent {when}",
@@ -12281,19 +12169,16 @@ export const en = {
   "extIngest.noDetail":
     "Shows counts and the refusing check only, never the record, because the refused field can quote sender content. The connector log has the full reason for each.",
   "settings.recoveryHealth": "Restore drills",
-  "settings.recoveryHealthSub":
-    "When the restore from backup was last rehearsed, and how long it took.",
   "settings.vacuumHealth": "Table space",
   "settings.vacuumHealthSub":
-    "Tables whose files hold much space without live rows. Margince does not run the fix itself.",
+    "Margince does not clean these tables automatically.",
   "vacuumHealth.adminOnly":
     "Table space covers the whole installation and needs a permission your role does not have.",
   "vacuumHealth.scope":
     "Only the table’s own file is counted. Its indexes and the separate store for long values (TOAST) are not.",
   "vacuumHealth.thresholds":
     "A table is listed when at least {percent} of its file, and at least {size}, holds no live row. The sizes are estimates from the database statistics.",
-  "vacuumHealth.empty":
-    "No table has that much space without live rows. There is nothing to run.",
+  "vacuumHealth.empty": "No cleanup needed",
   "vacuumHealth.unmeasured_one":
     "{count} large table has no statistics yet, so it has no estimate. The database collects them when it next analyzes the table.",
   "vacuumHealth.unmeasured_other":
@@ -12318,8 +12203,6 @@ export const en = {
   "vacuumHealth.repack":
     "To avoid the lock, the pg_repack tool rewrites a table while it stays in use. It must be installed on the database server.",
   "settings.automaticWork": "Automatic work",
-  "settings.automaticWorkSub":
-    "What Margince gave each colleague by itself, and how much of it they said was not theirs.",
   "automaticWork.adminOnly":
     "Automatic work is counted for the whole installation and needs a permission your role does not have.",
   "automaticWork.window": "Days counted",
@@ -12365,8 +12248,7 @@ export const en = {
   "recoveryHealth.lastDrill": "Last restore drill",
   "recoveryHealth.lastDrillHint":
     "Times come from the drill record itself. Whoever runs the drill records it from the command line.",
-  "recoveryHealth.never":
-    "No restore drill has been recorded. Until one is, nothing shows that a restore meets the recovery targets.",
+  "recoveryHealth.never": "No restore test recorded",
   "recoveryHealth.outcome": "Outcome",
   "recoveryHealth.outcome.passed": "Passed",
   "recoveryHealth.outcome.failed": "Failed",
@@ -12383,17 +12265,12 @@ export const en = {
   "recoveryHealth.withinTarget": "within the {target} target",
   "recoveryHealth.overTarget": "over the {target} target",
   "recoveryHealth.lastBackup": "Last backup",
-  "recoveryHealth.lastBackupHint":
-    "Backups run outside Margince, so your backup tool is where to check them.",
+  "recoveryHealth.lastBackupHint": "Backups run outside Margince.",
   "recoveryHealth.backupNotObserved": "Not observed by Margince",
   "settings.captureHealth": "Mail capture checks",
-  "settings.captureHealthSub":
-    "Whether mail capture keeps up with the questions it has to answer.",
   "captureHealth.adminOnly":
     "Mail capture health covers every mailbox and requires a permission your role does not have.",
   "captureHealth.sweeps": "Repair passes",
-  "captureHealth.sweepsSub":
-    "Background passes that finish what capture left open.",
   "captureHealth.sweep.settledThreads": "Settled threads",
   "captureHealth.sweep.strandedContacts": "Unasked contacts",
   "captureHealth.sweep.filedMeetings": "Filed meetings",
@@ -12438,7 +12315,7 @@ export const en = {
   "captureHealth.unnamedMailbox": "Unnamed mailbox",
   "captureHealth.heldMeetings": "Held meetings",
   "captureHealth.heldMeetingsSub":
-    "Filed meetings still hidden from colleagues. The nightly pass shares them.",
+    "Your team sees these meetings after the next nightly update.",
 
   "audit.you": "You",
   "audit.system": "System",
@@ -12533,13 +12410,10 @@ export const en = {
   "settings.auditScopeTeam": "team records",
   "settings.auditScopeAll": "all records",
   "settings.privacy": "Privacy requests",
-  "settings.privacySub":
-    "Data subject requests with their statutory deadlines.",
 
   "privacy.addPurpose": "Add purpose",
   "privacy.corrections": "Correction requests",
-  "privacy.correctionsSub":
-    "Contacts entered these through the link they were emailed. None has changed the record yet; a correction is a request until someone accepts it.",
+  "privacy.correctionsSub": "Corrections take effect after approval.",
   "privacy.correctionsEmpty": "No corrections waiting.",
   "privacy.correctionContact": "Contact",
   "privacy.correctionChange": "Requested change",
@@ -12588,8 +12462,7 @@ export const en = {
   "notice.facetLabel": "Show duties",
   "notice.facetOwed": "Still owed",
   "notice.facetAll": "All",
-  "notice.emptyOwed":
-    "Nothing is owed. Every contact obtained has been told, or the duty was excused.",
+  "notice.emptyOwed": "No notices due",
   "notice.readOnlyForPrivacy":
     "These duties name contacts and how they were obtained, so only users with access to privacy requests can see them.",
   "notice.loading": "Loading duties…",
@@ -12735,8 +12608,7 @@ export const en = {
   "notifications.markReadFailed": "That notice was not marked read",
   "notifications.unread": "Unread",
   "notifications.byAgent": "By an agent",
-  "notifications.empty":
-    "Nothing has come in yet. What the product tells you about arrives here.",
+  "notifications.empty": "No notifications",
   "notifications.title": "Delivery by kind",
   "notifications.browser.label": "Browser notifications",
   "notifications.browser.default":
@@ -12748,39 +12620,29 @@ export const en = {
   "notifications.browser.unsupported":
     "This browser cannot show notifications. A due reminder still leads your Home and your Worklist.",
   "notifications.browser.allow": "Allow",
-  "reminder.notification.body": "Your reminder is due. Click to open the task.",
+  "reminder.notification.body": "Due now",
   "reminder.notification.untitled": "Task reminder",
-  "notifications.sub":
-    "Every notice also stays in your notification center, whatever you choose here.",
   "notifications.saveFailedFor": "“{setting}” was not saved",
   "notifications.class.approval_pending.label": "Approvals waiting on you",
-  "notifications.class.approval_pending.help":
-    "Somebody needs your decision before their work can go on.",
   "notifications.class.project_health.label": "Project health set by the AI",
   "notifications.class.project_health.help":
     "The AI marked a project of yours at risk, off track or back on track, with its reason and a way to undo it.",
-  "notifications.class.automation.label": "Automations that ran",
-  "notifications.class.automation.help":
-    "A rule this company set fired, or could not.",
-  "notifications.class.lead_sla.label": "Leads past their deadline",
-  "notifications.class.lead_sla.help":
-    "A lead nobody has answered inside the time your team agreed.",
+  "notifications.class.automation.label": "Automation runs and errors",
+  "notifications.class.lead_sla.label": "Lead first reply overdue",
   "notifications.class.capture.label": "Mail capture",
   "notifications.class.capture.help":
     "Trouble reading a mailbox of yours, or a backlog that has stopped moving.",
   "notifications.class.system.label": "System notices",
-  "notifications.class.system.help":
-    "Maintenance, a limit reached, and anything else the installation has to tell you.",
   "notifications.class.coach.label": "Nudges from colleagues",
   "notifications.class.coach.help":
-    "A teammate pointing you to a deal, a reply or a backlog of yours. Always delivered, so there is no “Off”.",
+    "You cannot turn off reminders from colleagues.",
   "notifications.delivery.off": "Off",
   "notifications.delivery.in_app": "In the app",
   "notifications.delivery.email": "Email",
   "notifications.delivery.digest": "Daily digest",
   "notifications.noMailTitle": "Email is not set up",
   "notifications.noMail":
-    "This installation sends no notification email, so Email, Daily digest and the email summaries reach no mailbox. Every notice still shows in the app.",
+    "Email is off. Notifications still appear in the app.",
   "notifications.noMailGuide": "How to set up email",
   "privacynotice.title": "What we hold about you",
   "privacynotice.intro":
@@ -13090,8 +12952,7 @@ export const en = {
     "Records a statutory retention obligation holds after an erasure: which record, why and until when. The correspondence itself is hidden so that it is not read.",
   "restricted.withheld":
     "Only an administrator or operations user can see which records a statutory obligation holds. It uses the same permission as retention policies.",
-  "restricted.empty":
-    "No records held. Every erasure so far was completed in full.",
+  "restricted.empty": "No records on hold",
   "restricted.heldLabel": "Records held now",
   "restricted.kind": "Record",
   "restricted.deals": "Deal or project",
@@ -13164,7 +13025,7 @@ export const en = {
   "retention.duplicateScope":
     "A policy for this scope already exists; each scope has at most 1 rule. Edit the existing policy instead.",
   "retention.empty":
-    "No retention policy yet. Nothing in this installation ages out.",
+    "No retention policy. Records do not expire automatically.",
   "retention.effectSuppressed": "Paused by retain-only mode",
   "retention.effectDisabled": "Disabled",
   "retention.disabledWhy":
@@ -13207,7 +13068,6 @@ export const en = {
   "pipeline.inUse": "Pipelines in use",
   "pipeline.catalog": "All pipelines",
   "pipeline.none": "No pipelines yet",
-  "pipeline.noneNote": "A pipeline holds the stages a deal moves through.",
   "pipeline.orderHint":
     "Drag a pipeline by its handle, or focus the handle and press the up or down arrow.",
   "pipeline.handle": "Move {name}, {position} of {total}",
@@ -13365,8 +13225,6 @@ export const en = {
     "Based on {count} public page. Edit any value; unedited values keep their evidence.",
   "ob.confirmWebsite_other":
     "Based on {count} public pages. Edit any value; unedited values keep their evidence.",
-  "ob.confirmManual":
-    "These answers came from you and are stored as human assertions.",
   "ob.legalTitle": "Select legal entity",
   "ob.legalSub":
     "The legal notice names several entities. Select yours to fill in its details.",
@@ -13380,8 +13238,6 @@ export const en = {
   // written into a string here can only ever disagree with the real one.
   "ob.s1.kick": "Confirm",
   "ob.s1.title": "Review company details",
-  "ob.s1.sub":
-    "Only details supported by the website are filled in. Correct anything that is wrong.",
   "ob.s1.identityLabel": "Legal company",
   "ob.s1.offerLabel": "Products and offer",
   "ob.s1.customerLabel": "Customer",
@@ -13549,8 +13405,6 @@ export const en = {
   "ob.s4.connectDenied": "Access was declined. Nothing was connected.",
   "ob.s4.googleUnverified":
     "If Google warns about an “unverified app”, select Advanced, then Continue. Google’s screen lists exactly what is granted.",
-  "backfill.intro":
-    "Choose how far back to go. Nothing starts until you click Start import.",
   "backfill.windowLabel": "How far back",
   "backfill.window36m": "3 years",
   "backfill.window84m": "7 years",
@@ -13636,8 +13490,6 @@ export const en = {
     "{count} emails could not be added and were left out.",
   "backfill.pstCta": "Import a PST file",
   "backfill.pstBack": "Back",
-  "backfill.pstIntro":
-    "Choose an Outlook data file (.pst). Nothing is imported until you click Start the import.",
   "backfill.pstFileLabel": "Outlook data file",
   "backfill.pstDrop": "Choose a .pst file or drop it here",
   "backfill.pstUploadProgress": "File upload progress",
@@ -13650,8 +13502,7 @@ export const en = {
   "backfill.pstSelected_other": "{count} emails in the ticked folders.",
   "backfill.pstStartCta": "Start the import",
   "backfill.runFile": "From file {file}.",
-  "backfill.pstError.notPst":
-    "This is not an Outlook data file. Choose a .pst file exported from Outlook.",
+  "backfill.pstError.notPst": "Not an Outlook data file. Choose a .pst file.",
   "backfill.pstError.ansi":
     "This is an older ANSI file, and only the Unicode format is read. In Outlook, create a new data file, copy the mail into it and export that.",
   "backfill.pstError.fourK":
@@ -13751,8 +13602,7 @@ export const en = {
   "senders.myOverrides": "My overrides",
   "senders.browse": "Browse recent senders",
   "heldThreads.title": "Mail not shared with the team",
-  "heldThreads.sub":
-    "Margince keeps these conversations unshared. No action is needed. Search here if a conversation is missing from the team’s view.",
+  "heldThreads.sub": "Hidden from your team",
   "heldThreads.colThread": "Thread",
   "heldThreads.colWhy": "Reason",
   "heldThreads.colWhen": "Arrived",
@@ -13775,10 +13625,6 @@ export const en = {
   "heldThreads.moreParticipants_one": "+{count} more",
   "heldThreads.moreParticipants_other": "+{count} more",
   "senders.title": "Sender decisions",
-  "senders.sub":
-    "Margince sorts senders automatically. Find a sender here to correct a decision or remove your override. No action is needed.",
-  "senders.emptyBody":
-    "After your mailbox brings in mail, each sender appears here with its outcome.",
   "senders.notLoaded": "Senders did not load",
   "senders.notSaved": "Sender decision not saved",
   "senders.colSender": "Sender",
@@ -13879,8 +13725,6 @@ export const en = {
   "connectors.originUnreachable": "Unreachable from this server",
   "connectors.loading": "Loading connectors…",
   "connectors.originUnchecked": "Not checked",
-  "connectors.sub":
-    "Connect the account you work in. Your email files itself to the right contacts and deals, and your calendar puts meetings on records and gives your booking link your free times.",
   "connectors.provGmail": "Gmail",
   "connectors.provGcal": "Google Calendar",
   "connectors.provGdocs": "Google Docs",
@@ -13953,7 +13797,7 @@ export const en = {
   "hold.confirmDomainBody":
     "Mail with anyone at {domain}, including subdomains, stays visible only to the people on it. It is still captured and you can still read it; colleagues cannot.",
   "hold.confirmHistoryNote":
-    "This covers new mail. Mail already captured keeps its current visibility.",
+    "Existing emails keep their current access settings.",
   "captureNotice.title": "What connecting a mailbox means",
   "captureNotice.whatHappens":
     "Margince reads this mailbox and files what it finds: the messages, who was on them, and the contacts and companies behind the addresses. Attachments are stored with their message.",
@@ -13975,7 +13819,7 @@ export const en = {
     "New messages are readable by colleagues on arrival.",
   "connectors.mailPosture.historyTitle": "Apply to captured mail?",
   "connectors.mailPosture.historyBody":
-    "This setting applies to mail captured from now on. Mail already in the CRM keeps its visibility unless you narrow it to match.",
+    "Existing emails keep their current access settings.",
   "connectors.mailPosture.historyApply": "Also narrow captured mail",
   "connectors.mailPosture.historyNarrowing_one":
     "Earlier mail is being narrowed in the background: {count} message left. A message keeps its visibility until it is reached.",
@@ -14015,7 +13859,7 @@ export const en = {
   // that route segment, never a claim the server hasn't confirmed.
   "connectors.oauthOk": "Connected. Your mailbox is capturing.",
   "connectors.oauthDenied": "Access was declined, so nothing was connected.",
-  "connectors.oauthError": "The connection could not be completed. Retry.",
+  "connectors.oauthError": "Could not connect.",
   // Three failures that "try again" would be wrong about, each fixed somewhere
   // else: the provider refused the grant (retrying the same way repeats it),
   // its API is not enabled for this deployment (the vendor's console), and it
@@ -14253,8 +14097,6 @@ export const en = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
-  "connectors.business.connectHelp":
-    "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
   "connectors.business.wabaIdHint":
     "Messaging account ID on Step 1. Try it out, or API Setup in the older layout. Not the App ID.",
@@ -14396,8 +14238,7 @@ export const en = {
   "connectors.capture.paused": "Capture paused",
   "connectors.capture.resumed": "Capture resumed",
   "connectors.telegramTitle": "Telegram bot",
-  "connectors.telegramSub":
-    "One bot receives and sends messages for the whole company.",
+  "connectors.telegramSub": "Shared by the whole company",
 
   "connectors.telegramReadOnly": "You may not connect or change this bot.",
   "connectors.botEntity": "Legal entity of {name}",
@@ -14665,8 +14506,7 @@ export const en = {
   "addChannel.account.readyFirst": "Fix what is missing first",
   "addChannel.account.botOk": "Bot @{username} is connected and reads messages",
   "addChannel.account.botMissing": "No Telegram bot is connected",
-  "addChannel.account.botMissingHelp":
-    "An account links to the company’s bot. Connect the bot first.",
+  "addChannel.account.botMissingHelp": "Connect the company bot first.",
   "addChannel.account.connectBot": "Connect bot",
   "addChannel.account.botStopped": "Bot @{username} stopped",
   "addChannel.account.botFirstPoll":
@@ -14834,8 +14674,6 @@ export const en = {
     "To follow another conversation, unlink the channel and link it again.",
   "channelLink.title": "Team chat",
   "channelLink.none": "No channel yet",
-  "channelLink.noneSub":
-    "A private channel keeps the team up to date on this record.",
   "channelLink.createInTeams":
     "Create the channel and manage its members in Teams, then link it here.",
   "channelLink.create": "Create a channel",
@@ -14932,31 +14770,25 @@ export const en = {
   "consumerMail.domainPlaceholder": "provider.example",
   "consumerMail.kindLabel": "Domain type",
   "consumerMail.kind.extra": "Consumer mail, never a company",
-  "consumerMail.kind.never": "Company domain, overrides shipped list",
+  "consumerMail.kind.never": "Company domain · exception",
   "consumerMail.add": "Add",
   // The header verb names the whole act it opens a dialog for; the dialog's own
   // submit is the bare verb, so no two buttons on this surface read the same.
   "consumerMail.addOpen": "Add domain",
   "consumerMail.remove": "Remove {domain}",
-  "consumerMail.none":
-    "No domains added. The shipped list applies to every domain.",
   "consumerMail.adminOnly": "You do not have permission to change this list.",
   "consumerMail.addOnly":
-    "You can add consumer mail domains. Overriding the shipped list or removing entries requires an administrator.",
-  "consumerMail.baselineTitle": "Shipped list",
-  "consumerMail.baselineCount":
-    "Margince ships with {total} known consumer mail domains.",
-  "consumerMail.baselineSearchLabel": "Search the shipped list",
+    "Only admins can remove domains or override defaults.",
+  "consumerMail.baselineTitle": "Default list",
+  "consumerMail.baselineSearchLabel": "Search default list",
   "consumerMail.baselinePlaceholder": "gmail.com",
-  "consumerMail.baselineNone": "No shipped domain matches.",
+  "consumerMail.baselineNone": "No matches",
   "consumerMail.removeFailed": "Domain not removed",
   "consumerMail.addFailed": "Domain not added",
   "consumerMail.baselineMore":
     "Showing the first {shown} of {matched} matches.",
 
   "blockedDomains.title": "Refused domains",
-  "blockedDomains.sub":
-    "Domains refused as companies, and whether a model, a heuristic or a person decided. Allowing a domain reopens the question.",
   "blockedDomains.listTitle": "Recorded decisions",
   "blockedDomains.record": "Record a decision",
   "blockedDomains.recordOpen": "Record a decision",
@@ -15116,20 +14948,15 @@ export const en = {
   "ob.s4.scope4Rest": "The CRM keeps working but stops capturing.",
   "ob.s4.notNow": "Not now",
 
-  "ob.conv.read.started": "Reading {host}. I will report what I find.",
+  "ob.conv.read.started": "Reading {host}…",
   "ob.conv.read.pages": "Pages read so far: {pages}.",
   "ob.conv.read.learnedField": "Learned {field}: {value}",
-  "ob.conv.read.extracting":
-    "Crawl finished. Extracting what the site says about the business.",
   "ob.conv.read.warning": "Note: {warning}",
   "ob.conv.read.failed":
     "I could not read that site. Try another URL, or enter the details manually.",
-  "ob.conv.read.deferred":
-    "The read is paused. I will resume it automatically.",
+  "ob.conv.read.deferred": "Paused. Resumes automatically.",
   "ob.conv.read.pollFailed":
     "The connection dropped during reading. What I found is kept.",
-  "ob.conv.company.confirmed":
-    "Company profile confirmed. Every stored value records its source.",
   "ob.conv.manual.chosen": "I will enter it manually.",
   "ob.conv.voice.skipped": "Skip for now",
   "ob.conv.voice.uploadAdded": "Added {name}.",
@@ -15141,8 +14968,6 @@ export const en = {
   "ob.conv.voice.speakerContinue": "Use this speaker",
   "ob.conv.voice.continueFailedStatus":
     "Your material is kept. Retry now, or continue and finish this later.",
-  "ob.conv.voice.continueDeferredStatus":
-    "No action needed. Continue; the build finishes automatically.",
   "ob.conv.voice.composer": "Paste the text you wrote here",
   "ob.conv.voice.dropHint":
     "You can also drop files anywhere in this conversation: .txt, .md, .pdf, .docx or a .vtt, .srt or .json transcript. Each file must stay just under {limit} as sent. Text with many quotation marks or line breaks reaches that sooner.",
@@ -15150,12 +14975,7 @@ export const en = {
     "I cannot read {name}. Supported formats: .txt, .md, .pdf, .docx, .vtt, .srt, .json.",
   "ob.conv.voice.fileUnreadable":
     "I could not open {name}. If it is password-protected or damaged, paste its text instead.",
-  "ob.conv.voice.fileEmpty":
-    "There are no words in {name}, so nothing was counted.",
-  "ob.conv.voice.reactionTranscript":
-    "Words kept: {kept} of {total}. Only your turns count; speech improves the voice most.",
-  "ob.conv.voice.reactionDocument":
-    "Words counted: {words}. All words in this file are yours.",
+  "ob.conv.voice.fileEmpty": "No text in {name}",
   "ob.conv.voice.refusalUnattributed":
     "{name} looks like a conversation, but I cannot tell which words are yours, so none were counted.",
   "ob.conv.voice.refusalSpeaker":
@@ -15175,17 +14995,12 @@ export const en = {
   "ob.conv.voice.buildPollFailed":
     "The connection dropped during the build. Your texts are kept; retry the build.",
   "ob.conv.voice.statusBuilding": "Building voice profile…",
-  "ob.conv.voice.resultTitle": "This is your voice profile.",
+  "ob.conv.voice.resultTitle": "Your writing profile",
   "ob.conv.voice.resultLoading": "Loading build results…",
   "ob.conv.voice.resultEmpty":
-    "The build finished but has nothing to show yet. Review it in Settings.",
-  "ob.conv.voice.candidateNote":
-    "This version needs your review before it goes live. Approve it in Settings.",
+    "No preview. Check your writing profile in Settings.",
+  "ob.conv.voice.candidateNote": "Approve in Settings before use.",
   "ob.conv.voice.artifactTitle": "Voice corpus",
-  "ob.conv.voice.artifactBody":
-    "Only your own words count. All numbers come from the server after speaker filtering.",
-  "ob.conv.voice.artifactEmpty":
-    "Nothing collected yet. Attach a transcript or a text you wrote.",
   "ob.conv.voice.meterWords": "Own words: {words} of {target}",
   "ob.conv.voice.meterBand": "Quality: {band}",
   "ob.conv.voice.manifestKept_one": "Kept {kept} of {total} word",
@@ -15197,18 +15012,14 @@ export const en = {
   "ob.conv.voice.waitForSamples": "Wait until your samples are added.",
   "ob.conv.voice.registerMix": "Registers: {mix}",
   "ob.conv.voice.stageTitle": "Build progress",
-  "ob.conv.corpus.words": "Own words in your corpus now: {words}.",
-  "ob.conv.corpus.band": "Corpus quality moved to {band}.",
   "ob.conv.build.snapshot": "Locking in your corpus.",
   "ob.conv.build.extract": "Extracting your writing patterns.",
-  "ob.conv.build.evaluate": "Testing drafts against held-out samples.",
   "ob.conv.build.activate": "Activating your voice profile.",
   "ob.conv.build.succeeded": "Your voice profile is ready.",
-  "ob.conv.build.deferred":
-    "The build is queued until AI allowance is available. It runs automatically.",
+  "ob.conv.build.deferred": "Waiting for AI allowance. Resumes automatically.",
   "ob.conv.build.failed":
-    "The build did not finish. Your texts are kept; retry at any time.",
-  "ob.conv.done": "Setup complete. Your CRM is ready.",
+    "Could not create your writing profile. Your samples are saved.",
+  "ob.conv.done": "Setup complete",
   "ob.conv.clarify.question": "{question}",
   "ob.conv.clarify.optionDetail": "{detail}",
   "ob.conv.clarify.dismiss": "Skip. I will set it myself.",
@@ -15217,13 +15028,11 @@ export const en = {
   "ob.conv.clarify.applyFailed":
     "I could not record that choice: {detail} Select it again.",
   "ob.conv.clarify.applyMissing":
-    "The server did not confirm that choice. Select it again.",
-  "ob.conv.loadFailed": "I could not check your setup. Retry.",
+    "Could not save that choice. Select it again.",
+  "ob.conv.loadFailed": "Could not check setup.",
   "ob.conv.retry": "Retry",
-  "ob.conv.connect.persistFailed":
-    "I could not save the setup completion. Retry.",
-  "ob.conv.review.title":
-    "This is everything I found. Correct anything that is wrong.",
+  "ob.conv.connect.persistFailed": "Could not finish setup.",
+  "ob.conv.review.title": "Review company details",
   "ob.conv.review.showLess": "Show less",
   "ob.conv.review.continue": "Continue",
   "ob.conv.review.progressLabel": "Required fields completed",
@@ -15232,8 +15041,7 @@ export const en = {
   "ob.conv.review.requiredRemaining_other":
     "{count} fields needed before you can continue",
   "ob.conv.review.requiredDone": "Nothing more needed. You can continue.",
-  "ob.conv.review.confirmQuestionOpen":
-    "A decision is still open. Answer it to continue.",
+  "ob.conv.review.confirmQuestionOpen": "A question still needs an answer.",
   "ob.conv.triage.stateRequired": "required, still empty",
   "ob.conv.triage.stateEmpty": "empty",
   "ob.conv.triage.stateTyped": "entered by you",
@@ -15249,7 +15057,6 @@ export const en = {
   // empty: the same line serves the manual path, where nothing ever read the
   // site, and a read-backed board, where the wire says nothing about why any
   // one field came back missing. Naming a cause here would invent one.
-  "ob.conv.triage.emptyHint": "Nothing here yet. Add it manually.",
   "ob.conv.triage.legalNotPublished":
     "Not stated on your legal notice or imprint page. Add it manually.",
   "ob.conv.triage.legalNotChecked":
@@ -15257,8 +15064,7 @@ export const en = {
   // Several companies stand on the one imprint. The value IS on the page, so
   // saying it is not stated would be false; what is missing is the human's
   // decision about which company this installation belongs to.
-  "ob.conv.triage.legalUnpicked":
-    "Your imprint names more than one company. Select yours and I will fill this in.",
+  "ob.conv.triage.legalUnpicked": "Which company is yours?",
   // The omission notice on an empty row, once a read has actually run: the
   // field is named as withheld rather than left blank, and the reason is only
   // ever one the read can support for THAT field. The read's crawl-wide
@@ -15294,14 +15100,13 @@ export const en = {
   "ob.conv.connect.dialogDone": "Done",
   "ob.conv.connect.savedCta": "Saved",
   "ob.conv.connect.dialogHeadlineImap": "Connect mail host",
-  "ob.conv.connect.unsupportedCard": "This installation does not serve {name}.",
+  "ob.conv.connect.unsupportedCard": "{name} unavailable",
   "ob.conv.connect.linkedinSaved": "Profile saved",
   "ob.conv.connect.linkedinSkippedNote": "Skipped: add it later in Settings",
   "ob.conv.connect.rosterFailedTitle": "Mailboxes could not be checked",
   "ob.conv.connect.rosterFailedBody":
     "Connection status did not load. Retry before selecting a provider.",
   "ob.conv.voice.sceneTitle": "Train your writing voice",
-  "ob.conv.voice.sceneSub": "Margince drafts every email in your own words.",
   "ob.conv.voice.heroBody":
     "It learns your tone, rhythm and phrasing only from your own writing.",
   "ob.conv.voice.whyToggle": "Why add samples",
@@ -15330,15 +15135,12 @@ export const en = {
     "{words} words: enough to build. More words improve it.",
   "ob.conv.voice.footReady":
     "Training takes about a minute. A sample is shown before anything is saved.",
-  "ob.conv.voice.footFloor":
-    "{min} words minimum. Below that the model copies phrasing.",
+  "ob.conv.voice.footFloor": "At least {min} words",
   "ob.conv.voice.buildingTitle": "Learning your voice",
   "ob.conv.voice.buildingMeta_one": "{words} words, {sources} source",
   "ob.conv.voice.buildingMeta_other": "{words} words, {sources} sources",
-  "ob.conv.voice.resultSub":
-    "Read the sample. If it fits, confirm. If not, add more sources and I rebuild.",
   "ob.conv.voice.resultSubNoSample":
-    "This build returned no sample draft. This is what it learned; add more writing and I will rebuild.",
+    "No draft yet. Add another writing sample.",
   "ob.conv.voice.resultContinue": "That is me",
   "ob.conv.voice.revise": "Not quite me: add more writing",
   "ob.conv.voice.distilling": "Analyzing",
@@ -15375,23 +15177,12 @@ export const en = {
     "This read has no draft to confirm yet. Check again when it finishes, or start a new read.",
   "ob.conv.review.confirmCheckFailed":
     "This read is confirmed, but I could not load the company it created. Retry shortly.",
-  "ob.conv.artifact.empty":
-    "Nothing read yet. Enter a website to fill this panel with sourced findings.",
   "ob.conv.results.continue": "Continue",
-  "ob.conv.recap.back": "Welcome back. This is where setup stands.",
   "ob.conv.recap.company": "Your company profile for {name} is confirmed.",
   "ob.conv.recap.companyUnsaved":
     "Your company details are not saved yet. Complete them in Settings.",
-  "ob.conv.recap.voiceBuilt":
-    "Your voice profile is built. Drafts use your voice.",
   "ob.conv.recap.voiceSkipped":
     "You skipped the voice profile. Drafts use a neutral starter voice.",
-  "ob.conv.recap.corpus":
-    "Your corpus already holds {words} of your own words.",
-  "ob.conv.recap.readTerminal":
-    "I finished reading {host}: {count} sourced findings, shown below.",
-  "ob.conv.recap.readReading":
-    "I am still reading {host}. Pages so far: {pages}.",
   "ob.conv.recap.readFailed":
     "My earlier read of {host} did not finish. Enter a website again, or enter the details manually.",
   "ob.conv.recap.readDeferred":
@@ -15488,8 +15279,7 @@ export const en = {
   "ob.gate.submit": "Read website",
   "ob.gate.altPrompt": "No website?",
   "ob.gate.altAction": "Enter details manually",
-  "ob.gate.invalidUrl":
-    "This is not a valid web address. Enter it as yourcompany.com.",
+  "ob.gate.invalidUrl": "Enter a website such as example.com.",
   // One string for two failures that look identical to the reader: the request
   // to start never landed, or the read started and did not finish. {detail} is
   // the server's own guidance and may be empty, so the sentence has to stand
@@ -15507,11 +15297,7 @@ export const en = {
   // number here is an open count — never "14 of 18", never a bar with a known
   // end, because inventing the total would be inventing data.
   "ob.scan.title": "Reading {host}",
-  "ob.scan.sub":
-    "Every fact keeps the page it came from, so each claim can be checked.",
   "ob.scan.doneTitle": "Read {host}",
-  "ob.scan.doneSub":
-    "{facts} facts and {fields} profile fields, each with its source page. Opening the review.",
   "ob.scan.phaseCrawling": "Fetching pages",
   "ob.scan.phaseExtracting": "Identifying what the company sells",
   "ob.scan.phaseQueued": "Queued",
@@ -15550,18 +15336,12 @@ export const en = {
   // The same bound, said without alarm: a page or byte cap is the size this
   // read was configured for, not something that went wrong.
   "ob.live.coverageCapped": "Limit reached",
-  "ob.live.stoppedPageCap":
-    "The page limit for one read was reached, so some pages were not opened.",
-  "ob.live.stoppedByteCap":
-    "The size limit for one read was reached, so some pages were not opened.",
-  "ob.live.stoppedBudget":
-    "The AI allowance was reached, so some pages were not opened.",
-  "ob.live.stoppedDeadline":
-    "The time limit for one read was reached, so some pages were not opened.",
+  "ob.live.stoppedPageCap": "Some pages skipped. Page limit reached.",
+  "ob.live.stoppedByteCap": "Some pages skipped. Size limit reached.",
+  "ob.live.stoppedBudget": "Some pages skipped. AI allowance used up.",
+  "ob.live.stoppedDeadline": "Some pages skipped. Time limit reached.",
   "ob.live.coverageSkipped": "Skipped",
   "ob.live.coverageFailed": "Could not read",
-  "ob.live.coverageClean":
-    "Every page returned. Nothing was skipped and nothing failed.",
 
   // --- facts: saving one, and the ceiling on how many -------------------
   "ob.facts.rowSave": "Save fact: {fact}",
@@ -15590,7 +15370,7 @@ export const en = {
   "ob.backread.running": "Importing mailbox history",
   "ob.backread.runningNote":
     "The import continues while you work and resumes where it stopped.",
-  "ob.backread.queued": "Queued. Starts shortly.",
+  "ob.backread.queued": "Queued",
   "ob.backread.progress": "{scanned} of about {total} messages",
   "ob.backread.progressNoTotal": "{scanned} messages so far",
   "ob.backread.tallyMessages": "messages read",
@@ -15607,7 +15387,7 @@ export const en = {
   "ob.backread.cancelledPartial":
     "Import stopped. Records already captured stay and wait for review in the Worklist.",
   "ob.backread.cancelFailed":
-    "The import could not be stopped: {detail} It keeps running meanwhile. Retry.",
+    "Import still running. Could not stop it. {detail}",
   "ob.backread.detailUnavailable": "An unexpected error occurred.",
   "ob.backread.cancel": "Stop import",
 
@@ -15622,8 +15402,7 @@ export const en = {
   // and someone at a login screen is here to get in. What is left is the
   // provisioning fact (A97, invite-only): what to do when there is no sign-up
   // link.
-  "auth.loginSub":
-    "Accounts are created by an administrator. Self-signup is not available.",
+  "auth.loginSub": "Need an account? Contact your admin.",
   // Five lines, one voice, and the ORDER is load-bearing: greeting, what the
   // system is for, what it does, the one promise, then the handover to the form.
   // They read as a paragraph somebody is saying, so reordering them breaks a
@@ -15634,8 +15413,6 @@ export const en = {
   // depended on. Both of those bounds are lifted here on purpose: the greeting
   // is the first thing said, and the last line exists to point at the form in
   // the other half of the screen.
-  "auth.coreGreeting": "This is Margince.",
-  "auth.corePurpose": "It takes care of the work around your work.",
   "auth.coreDevelopment": "Development AI",
   "auth.coreModeDevelopment": "Offline development mode",
   // The shortest label that still names the field (VOICE-RULE-1), pinned by the
@@ -15697,11 +15474,9 @@ export const en = {
   "auth.noticeOidcFailed":
     "Sign-in with the provider did not complete. If you were invited, open the link in the invitation email to complete account setup.",
   "auth.connectionTitle": "Margince could not be reached",
-  "auth.connectionBody":
-    "Check the connection and retry. If the problem continues, the server may be restarting.",
+  "auth.connectionBody": "Check your connection and try again.",
   "auth.unavailableTitle": "Installation not ready",
-  "auth.unavailableBody":
-    "This Margince installation is not ready for sign-in. An administrator must complete or repair the setup.",
+  "auth.unavailableBody": "An administrator needs to finish setup.",
   // The first-run claim (ADR-0105). An installation with no configured admin
   // waits to be claimed; this is the only screen that creates an account
   // without one, so it names what it is creating.
@@ -15748,7 +15523,7 @@ export const en = {
   // Deliberately says nothing about WHICH field: this is the fallback for a
   // refusal the server did not explain, and naming the current password would
   // send someone hunting a mistake that may not be theirs.
-  "password.errorGeneric": "No cause was reported. Retry.",
+  "password.errorGeneric": "Try again.",
   "mfa.title": "Two-step sign-in",
   "mfa.body": "A code from an authenticator app, asked for after the password.",
   "mfa.off": "Not set up",
@@ -15861,13 +15636,12 @@ export const en = {
   // en dash anywhere in user-facing copy, and a lowercase opening mid-surface
   // reads as a fragment rather than as a sentence. Same for auth.resetSub.
   "auth.forgotSub":
-    "Enter your email address. If it has an account, a reset link is sent to it.",
+    "If this email is registered, you will receive a reset link.",
   "auth.sendResetLink": "Send reset link",
   "auth.forgotSentTitle": "Check your email",
   "auth.forgotSentBody":
     "If that address has an account, a reset link has been sent. It expires in 1 hour.",
   "auth.resetTitle": "Choose new password",
-  "auth.resetSub": "Enter a new password.",
   "auth.newPassword": "New password",
   "auth.setNewPassword": "Set new password",
   "auth.resetFailed": "This reset link is invalid, already used or expired.",
@@ -15938,8 +15712,7 @@ export const en = {
     "I agree that my name and email are stored to arrange and follow up on this meeting.",
 
   "prefs.title": "Choose which emails you receive",
-  "prefs.sub":
-    "Each purpose is separate. Transactional messages cannot be switched off here because you need them; all other purposes are yours to control.",
+  "prefs.sub": "You cannot opt out of transactional emails.",
   "prefs.unsub.title": "Stop receiving these emails?",
   "prefs.unsub.lead":
     "One click stops messages of this kind to your address. Nothing else changes.",
@@ -16134,10 +15907,9 @@ export const en = {
   // as it does in onboarding: short flat sentences, says what it will and will
   // not do, no em dashes.
   "confirm.title": "Your details",
-  "confirm.intro":
-    "Below is everything recorded about you. You can correct any of it, or request its removal.",
+  "confirm.intro": "You can correct your details or request deletion.",
   "confirm.introNamed":
-    "{controller} holds the details below about you. You can correct any of them, or request their removal.",
+    "You can correct the information {controller} holds about you or request deletion.",
   "confirm.card.title": "Recorded details",
   "confirm.field.fullName": "Name",
   "confirm.field.title": "Job title",
@@ -16532,8 +16304,6 @@ export const en = {
     "This record type already has a custom field with this label.",
   "cf.title": "Custom fields",
   "cf.formSection": "Custom fields",
-  "cf.subtitle":
-    "Add a typed field to an existing object at runtime, without code or a deploy. New objects and relationships require code changes.",
   "cf.object": "Object",
   "cf.obj.deal": "Deal",
   "cf.obj.company": "Company",
@@ -16547,20 +16317,8 @@ export const en = {
   "cf.col.type": "Type",
   "cf.col.addedBy": "Added by",
   "cf.addedByYou": "You",
-  "cf.empty.deal":
-    "No custom fields on Deal yet. Add one to track data the core fields do not cover.",
-  "cf.empty.company":
-    "No custom fields on Company yet. Add one to track data the core fields do not cover.",
-  "cf.empty.contact":
-    "No custom fields on Contact yet. Core fields cover the contact record; add one to track more.",
   "cf.empty.lead":
-    "No custom fields on Lead yet. A field added here also appears after a lead is qualified as a contact.",
-  "cf.empty.project":
-    "No custom fields on Project yet. Add one to track delivery data the core fields do not cover.",
-  "cf.empty.contract":
-    "No custom fields on Contract yet. Add one for a classification the standard terms do not cover.",
-  "cf.empty.activity":
-    "No custom fields on Activity yet. A field added here is offered on every call, meeting, note and task you log.",
+    "Fields added here carry over to the contact when a lead is qualified.",
   "cf.emptyReadOnly": "No custom fields on {object} yet.",
   "cf.type.text": "Text",
   "cf.type.number": "Number",
@@ -16610,12 +16368,8 @@ export const en = {
   "cf.filterValueRequired": "Enter a value to filter by.",
   "cf.gate.title": "Add this field?",
   "cf.gate.body":
-    "On confirm, it is added to every {object}: on the 360 page, in search and filters, lists, export and the API. The addition is recorded in the audit log.",
-  "cf.refuse.title": "This looks like a new object or relationship",
-  "cf.refuse.body":
-    "This builder adds simple fields to existing records only. A new object, a link between objects or a calculated roll-up is a structural change. It ships as a reviewed change in a new Margince version, made by people, not by the product editing its own code.",
-  "cf.refuse.route":
-    "Route it through development: your own engineers, an implementation partner or Margince services.",
+    "Applies to all records of type “{object}”, including exports and the API. The change is logged.",
+  "cf.refuse.title": "You can only add simple fields to existing record types.",
   "cf.confirm": "Add field",
   "cf.writing": "Saving…",
   "cf.added":
@@ -16845,7 +16599,6 @@ export const en = {
   // systems the INSTALLATION is wired to. One row carried both before, which
   // is why it had to be ungated to keep a rep's own mailbox reachable.
   "settings.home": "Overview",
-  "settings.home.sub": "Every settings page you can open, in groups.",
   "settings.home.readOnly": "Read-only",
   "settings.home.rolesLabel": "Your role",
   "settings.home.seatLabel": "Your seat",
@@ -16955,8 +16708,7 @@ export const en = {
     "Every setting and where its value comes from.",
   "settings.tab.configuration": "Configuration",
   "configuration.title": "Configuration",
-  "configuration.sub":
-    "Every setting this installation reads, its value and where it comes from. This page only shows them. Change a locked setting where its source says.",
+  "configuration.sub": "Change locked settings at the source shown.",
   "configuration.search": "Filter by key or environment variable",
   "configuration.noMatch": "No setting matches this filter.",
   "configuration.col.key": "Key",
@@ -17221,8 +16973,7 @@ export const en = {
   "settings.tab.capture": "Mail capture",
   "settings.tab.knowledge": "Knowledge",
   "corpusAsk.title": "Ask your documents",
-  "corpusAsk.sub":
-    "Ask in your own words. Answers come only from one document set, questions the set does not cover are refused, and every sentence cites its passage.",
+  "corpusAsk.sub": "Answers use only this collection.",
   "corpusAsk.whichSet": "Document set",
   "corpusAsk.question": "Your question",
   "corpusAsk.submit": "Ask",
@@ -17244,8 +16995,7 @@ export const en = {
   "corpusAsk.noGrant":
     "You do not have access to this document set. An administrator can grant access.",
   "corpusAsk.noSetsTitle": "No document sets",
-  "corpusAsk.noSets":
-    "This company has no documents yet, so there is nothing to search.",
+  "corpusAsk.noSets": "No documents to search",
   "corpusAsk.citeAtLine": "{number}: {document}, line {line}",
   "corpusAsk.citeInDocument": "{number}: in {document}",
   "corpusAsk.documentLoading": "Loading document…",
@@ -17259,8 +17009,6 @@ export const en = {
   "corpusAsk.notCovered.body":
     "{name} was searched in full and has nothing close enough to answer this. It covers:",
   "knowledge.title": "Document sets",
-  "knowledge.sub":
-    "Document collections this company can query. Answers use only filed documents, and questions they do not cover are refused.",
   "knowledge.withheld": "You do not have access to the list of document sets.",
   "knowledge.empty": "No document sets yet.",
   "knowledge.documentCount_one": "{count} document",
@@ -17293,22 +17041,18 @@ export const en = {
   "knowledge.archiveConfirm.title": "Archive {name}?",
   "knowledge.archiveConfirm.body":
     "The set and its documents are no longer searchable. Nothing is deleted, and Show archived sets brings it back.",
-  "knowledge.archiveShipped":
-    "This set ships with Margince, so it cannot be archived.",
-  "knowledge.uploadShipped":
-    "This set ships with Margince, so only Margince adds documents to it.",
+  "knowledge.archiveShipped": "Built-in collections cannot be archived.",
+  "knowledge.uploadShipped": "You cannot add files to built-in collections.",
   "knowledge.deleteDocument": "Delete",
   "knowledge.deleteConfirm.title": "Delete {name}?",
   "knowledge.deleteConfirm.body":
     "The file, its extracted text and its search index are permanently deleted.",
-  "knowledge.deleteShipped":
-    "This page ships with Margince, so it cannot be deleted.",
+  "knowledge.deleteShipped": "Built-in pages cannot be deleted.",
   "knowledge.ingest.queued": "Queued",
   "knowledge.ingest.running": "Importing…",
   "knowledge.ingest.failed": "Could not be read",
   "knowledge.upload.label": "Add document",
-  "knowledge.upload.hint":
-    "Plain text, Markdown, CSV or JSON. PDF and Word files are not supported and are refused.",
+  "knowledge.upload.hint": "Plain text, Markdown, CSV or JSON only",
   "knowledge.upload.empty": "Drop a text file here, or select one",
   "knowledge.upload.submit_other": "Add {count} documents",
   "knowledge.upload.refusedTitle_one": "1 file was not added",
@@ -17340,8 +17084,7 @@ export const en = {
   "verdictPass.queued": "A check is due and waiting to start.",
   "verdictPass.running": "A check is running now.",
   "captureActivity.title": "Capture activity",
-  "captureActivity.sub":
-    "What the last 24 hours of your mail produced. Excluded senders are listed above.",
+  "captureActivity.sub": "Last 24 hours",
   "captureActivity.scope.label": "Whose activity",
   "captureActivity.outcomes": "Outcomes",
   "captureActivity.messages": "Messages",
@@ -17430,7 +17173,7 @@ export const en = {
   "captureActivity.resolution.unsure": "Sent for review",
   "captureActivity.resolution.real": "Judged a real person",
   "captureActivity.resolution.noise": "Judged noise",
-  "captureActivity.resolution.rejected": "Declined by a human",
+  "captureActivity.resolution.rejected": "Declined manually",
   "captureActivity.resolution.suppressed": "Suppressed",
   "captureActivity.windowTitle": "Last 24 hours",
   "captureActivity.col.when": "When",
@@ -17438,12 +17181,10 @@ export const en = {
   "captureActivity.col.outcome": "Outcome",
   "captureActivity.col.via": "Via",
   "pipeline.title": "How this message was handled",
-  "pipeline.sub":
-    "Each capture step, in the order this message passed through it.",
   "pipeline.payloadsOff":
     "No sender or subject is stored for any step: payload capture is turned off on this installation.",
   "pipeline.transport": "Received via",
-  "pipeline.unavailable": "Capture steps for this message did not load. Retry.",
+  "pipeline.unavailable": "Could not load capture history.",
   "pipeline.status.done": "Done",
   "pipeline.status.skipped": "Skipped",
   "pipeline.status.pending": "Waiting",
@@ -17526,8 +17267,7 @@ export const en = {
     "a message on this thread is hidden from some of its readers, so a summary of the whole would present a partial view as complete",
   "pipeline.reason.answered_on_the_company":
     "this step concerns the sender’s domain, so it is answered once on the company, not on every message",
-  "pipeline.reason.company_warranted":
-    "this domain was judged to warrant a company record, and this is it",
+  "pipeline.reason.company_warranted": "Company record for this domain",
   "pipeline.reason.no_site_identified":
     "nothing on this domain’s site identified a company, so the sender’s own name was used instead",
   "pipeline.reason.triage_queued": "this domain is waiting for review",
@@ -17618,7 +17358,7 @@ export const en = {
   "settings.rates.modelModalTitle": "Set model price",
   "settings.rates.notSaved": "Rate not saved",
   "settings.rates.fromIsBase":
-    "This is the base currency, and its rate is always 1. Choose another currency.",
+    "Choose another currency. The base rate is always 1.",
   "settings.rates.fromNotCurrency":
     "Enter a 3-letter currency code, like EUR, CHF or USD.",
   "settings.rates.rateNotPositive":
@@ -17678,8 +17418,6 @@ export const en = {
   "settings.voice.bandSharp": "sharp",
   "settings.voice.version": "version {n}",
   "settings.voice.derivedLabel": "Derived voice",
-  "settings.voice.derivedEmpty":
-    "Not built yet. Add samples and build to see the derived voice.",
   "settings.voice.personalityLabel": "Preferences",
   "settings.voice.personalityPlaceholder":
     "Notes on how you want to sound. Kept as written; the model never overwrites them.",
@@ -17739,22 +17477,15 @@ export const en = {
   "settings.voice.seeSamples": "See all samples",
   "settings.voice.heroLabel": "Your Voice DNA",
   "settings.voice.heroPending": "Margince has not learned your voice",
-  "settings.voice.heroPendingBody":
-    "Add some of your own writing and build it. Every draft then sounds like you.",
   "settings.voice.strength": "Voice strength: {band}",
   "settings.voice.toSharp_one": "{count} word to a sharp voice",
   "settings.voice.toSharp_other": "{count} words to a sharp voice",
   "settings.voice.atSharp":
     "Your voice is sharp. New writing keeps it current.",
   "settings.voice.movesTitle": "Your signature moves",
-  "settings.voice.movesIntro":
-    "Lines Margince found in your own writing, and what each one does.",
-  "settings.voice.draftsTitle": "See it write like you",
-  "settings.voice.draftsIntro":
-    "Sample drafts from the last build. Nothing here is ever sent.",
+  "settings.voice.draftsTitle": "Sample drafts",
+  "settings.voice.draftsIntro": "Samples are not sent.",
   "settings.voice.sharpenTitle": "Make it sharper",
-  "settings.voice.sharpenIntro":
-    "The more of your own writing it reads, the closer it gets.",
   "settings.voice.rulesTitle": "Your rules",
   "settings.voice.rulesIntro":
     "Margince never overwrites these. They steer every draft. Where they disagree with the team rules, the team rules win.",
@@ -17772,12 +17503,10 @@ export const en = {
   "voice.insights.movesLabel": "Your signature phrases",
   "voice.insights.samplesLabel": "Sample drafts in your voice",
   "voice.insights.draftOnly": "Draft only, never sent",
-  "voice.insights.disclosure":
-    "AI-assisted drafts. Every send remains a human decision.",
+  "voice.insights.disclosure": "AI draft. You decide whether to send it.",
   "voice.insights.nextBestLabel": "To improve:",
   "voice.candidate.title": "Voice v{n} ready for review",
-  "voice.candidate.whatItIs":
-    "What the build learned from your samples. It is not used for drafts until you select it.",
+  "voice.candidate.whatItIs": "Select this version to use it for drafts.",
   "voice.candidate.reviewLabel": "What this version says about your writing",
   "voice.candidate.concernsLabel": "Why this version needs review",
   "voice.candidate.applyHint":
@@ -17810,10 +17539,7 @@ export const en = {
   "voice.candidate.reject": "Keep current voice",
   "voice.candidate.discard": "Discard this version",
   "voice.history.label": "Versions and learning",
-  "voice.history.empty": "No versions yet. Build your voice first.",
   "voice.history.deltasLabel": "What changed",
-  "voice.history.deltasEmpty":
-    "Nothing to compare yet. Changes appear from the second build on.",
   "voice.history.deltaRow": "v{from} \u2192 v{to}",
   "voice.history.learning":
     "Learning continuously: drafts served {drafted}, edited before sending {edited}, rejected {rejected}.",
@@ -17901,8 +17627,7 @@ export const en = {
     "Call or meeting transcripts (.vtt, .srt, .json or a text export). Margince asks which speaker is you and keeps only your turns.",
   "settings.voice.worksNot":
     "Leave out text others wrote and AI drafts. They teach a different voice.",
-  "settings.voice.floorNote":
-    "A first build needs at least {min} words. Below that the model copies phrasing.",
+  "settings.voice.floorNote": "At least {min} words",
   "settings.voice.floorLabel": "Progress to first build ({min} words)",
   "settings.voice.floorProgress": "{words} of {min} words for a first build",
   "settings.voice.speakerQuestion":
@@ -17937,26 +17662,19 @@ export const en = {
   "settings.voice.buildsTitle": "Builds",
   "settings.voice.buildRowLabel": "Build from samples",
   "settings.voice.building": "Building…",
-  "settings.voice.buildRunning":
-    "Building voice. This takes about a minute and continues if you leave this page.",
   "settings.voice.rebuild": "Rebuild Voice DNA",
   "settings.voice.buildFirst": "Build Voice DNA",
   "settings.voice.firstBuildHint":
     "Your first build starts on the Your voice tab.",
   "settings.voice.firstBuildGo": "Go to Your voice",
-  "settings.voice.buildNeedsWords":
-    "A first build needs about {n} more words. Below that there is not enough writing to learn from.",
+  "settings.voice.buildNeedsWords": "About {n} more words needed",
   "settings.voice.buildProvisional":
     "Enough to build. About {n} more words give a fuller picture of your writing.",
   "settings.voice.buildStatus.succeeded": "Voice DNA updated",
-  "settings.voice.buildStatus.failed": "Build did not finish. Retry.",
-  "settings.voice.buildStatus.deferred":
-    "Queued. This page updates when the build finishes.",
-  "settings.voice.buildStatus.pending":
-    "Still building. This page updates when the build finishes.",
+  "settings.voice.buildStatus.failed": "Could not create your writing profile.",
+  "settings.voice.buildStatus.deferred": "Queued",
+  "settings.voice.buildStatus.pending": "Creating your writing profile…",
   "roles.title": "Roles",
-  "roles.sub":
-    "A role decides what its members may do with each kind of record and setting, and whose records they may change. Built-in roles come with Margince; a new role starts as a copy of one.",
   "roles.readOnly": "Your role can read roles but not change them.",
   "roles.showArchived": "Show archived roles",
   "roles.showArchivedSub":
@@ -17979,7 +17697,7 @@ export const en = {
   "roles.notCreated": "Role not created",
   "roles.created": "{name} created",
   "roles.detailSub":
-    "A change applies to every member holding this role from their next request.",
+    "Applies to everyone with this role on their next request.",
   "roles.rename": "Rename",
   "roles.renameTitle": "Rename role",
   "roles.nameLabel": "Name",
@@ -18110,9 +17828,9 @@ export const en = {
     "Another role already has this name. Choose a different one.",
   "roles.refusal.writeNeedsRead":
     "Create, Update and Delete need Read. Turn Read on first.",
-  "roles.refusal.customRole": "Only built-in roles have shipped grants.",
-  "roles.restoreGrants": "Restore shipped grants",
-  "roles.restoreGrantsTitle": "Restore shipped grants for {name}?",
+  "roles.refusal.customRole": "Only built-in roles have defaults.",
+  "roles.restoreGrants": "Restore default permissions",
+  "roles.restoreGrantsTitle": "Restore default permissions for {name}?",
   "roles.restoreGrantsBody":
     "Every switch goes back to what Margince ships. Your changes to this role’s grants are lost.",
   "roles.restoredGrantsToast": "Shipped grants restored for {name}",
@@ -18177,7 +17895,6 @@ export const en = {
   "users.teamsSearch": "Search teams",
   "users.teamsNoMatch": "No team matches.",
   "users.teamsDone": "Done",
-  "users.teamsEmpty": "Type a name to create the first team.",
   "users.teamsRemove": "Remove from {team}",
   "users.teamsCreate": "Create team “{name}”",
   "users.teamMembersLabel": "Team members",
@@ -18247,15 +17964,12 @@ export const en = {
   "users.access.mask": "{field} is withheld {when}.",
   "users.access.maskAlways": "always",
   "users.access.maskOutside": "on records they may not edit",
-  "users.inviteSub":
-    "Add a member to this installation and choose their starting role.",
   "users.membersTitle": "Members",
   "users.col.member": "Name",
   "users.col.activity": "Activity",
   "users.addedOn": "Added {date}",
   "users.lastActiveUnknown": "Not available",
-  "users.role.lastAdmin":
-    "This is the only admin. Make another member an admin first.",
+  "users.role.lastAdmin": "This is the only admin. Assign another admin first.",
   "users.role.own": "Another admin changes your role.",
   "users.role.outside": "This role is outside your access.",
   "users.role.stopsCapture_one":
@@ -18551,8 +18265,6 @@ export const en = {
   "template.default": "Default",
 
   "tools.title": "Agent tools",
-  "tools.sub":
-    "Tools a passport can call; the same inventory an MCP client sees.",
   "tools.egress": "External access",
   "tools.scopeAll": "All passports",
   "tools.scopeLabel": "Filter by passport",
@@ -18614,8 +18326,7 @@ export const en = {
   "aibanner.link": "Manage allowance",
   "aibanner.dismiss": "Dismiss",
 
-  "licensebanner.body":
-    "This installation’s license token was checked and refused.",
+  "licensebanner.body": "License token rejected",
   "trial.pill.days_one": "Trial · {count} day left",
   "trial.pill.days_other": "Trial · {count} days left",
   "trial.pill.closing_one": "{count} day left of your trial",
@@ -18825,6 +18536,7 @@ export const en = {
 
   "countdown.daysHours": "{days}d {hours}h",
   "countdown.hoursMinutes": "{hours}h {minutes}m",
+  "countdown.minutes": "{minutes}m",
   "countdown.minutesSeconds": "{minutes}m {seconds}s",
   "countdown.expired": "Expired",
 
@@ -19015,7 +18727,7 @@ export const en = {
     "When someone you invited signs in with Microsoft, they get the role mapped to a group they belong to in your company directory. Google does not send groups, so for Google the map works once the Google group lookup below is connected. Nobody gets in without an invitation.",
   "groupRoles.grantOnlyTitle": "Groups only ever add a role",
   "groupRoles.grantOnly":
-    "Taking someone out of a directory group does not take the role away here. Change it on their entry in Members.",
+    "Removing someone from a directory group does not revoke the role here. Change it in Members.",
   "groupRoles.adminGrant":
     "A group mapped to Admin makes every invited member of it an admin at their next sign-in.",
   "groupRoles.group": "Directory group",
@@ -19077,8 +18789,7 @@ export const en = {
     "The {title} extension reads its vendor’s API through an OAuth app your company registers with that vendor.",
   "oauthApp.unit.absent":
     "No app is stored. The {title} extension cannot be connected until one is.",
-  "oauthApp.unit.redirectSub":
-    "Register this URI as a redirect URI on the app in the vendor’s developer console.",
+  "oauthApp.unit.redirectSub": "Register this redirect URI with the provider.",
   "oauthApp.unit.removeConfirmTitle": "Remove the {title} app?",
   "oauthApp.unit.removeConfirmBody":
     "The client secret cannot be read back, so restoring the app requires re-entering the client ID and secret. The {title} extension can no longer refresh its access until an app is stored again.",
@@ -19118,7 +18829,7 @@ export const en = {
   "oauthApp.microsoft.save": "Save Microsoft app",
   "oauthApp.drawer.google.title": "Set up the Google app",
   "oauthApp.drawer.google.intro":
-    "A few steps in Google Cloud console, then paste the result here. You need access to your company’s Google Cloud project.",
+    "Requires access to your company’s Google Cloud project.",
   "oauthApp.drawer.google.value":
     "One app for the whole company. Once it is saved, everyone at {company} can connect Gmail and Google Calendar, and Continue with Google can appear on the sign-in screen.",
   "oauthApp.drawer.google.step1Title": "Create an OAuth client in Google Cloud",
@@ -19129,7 +18840,7 @@ export const en = {
     "In the client, under Authorized redirect URIs. Margince lists one for each thing this installation uses Google for. Paste them exactly; if one is missing, Google stops the connection with “redirect_uri_mismatch” and does not say which address.",
   "oauthApp.drawer.microsoft.title": "Set up the Microsoft app",
   "oauthApp.drawer.microsoft.intro":
-    "A few steps in the Microsoft Entra admin center, then paste the result here. You need access to your company’s Entra directory.",
+    "Requires access to your company’s Entra directory.",
   "oauthApp.drawer.microsoft.value":
     "One app for the whole company. Once it is saved, everyone at {company} can connect Outlook mail and calendar, and Continue with Microsoft can appear on the sign-in screen.",
   "oauthApp.drawer.microsoft.step1Title": "Register an app in Microsoft Entra",
@@ -19232,8 +18943,7 @@ export const en = {
   "connectors.oauthBoth": "Mail and Calendar are syncing.",
   "connectors.oauthMailOnly": "Mail is syncing.",
   "connectors.oauthCalendarOnly": "Calendar is syncing.",
-  "connectors.oauthImportRuns":
-    "You can leave this page: the import of past email keeps running on its own.",
+  "connectors.oauthImportRuns": "The import continues if you close this page.",
   "connectors.oauthCalendarDeclined":
     "Mail is connected. Calendar was not, because access to it was not allowed.",
   "connectors.oauthCalendarFailed": "Mail is connected. Calendar was not.",
@@ -19315,8 +19025,6 @@ export const en = {
   "connectors.svc.notImported": "Not imported",
   "connectors.svc.importPast": "Import past email",
   "connectors.svc.waiting": "Waiting for you",
-  "connectors.svc.heldNote":
-    "This import waits for you. Check how many emails it covers, then start it.",
   "connectors.svc.queued": "Starting soon",
   "connectors.svc.imported": "Imported",
   "connectors.svc.stopped": "Stopped",
@@ -19365,8 +19073,7 @@ export const en = {
   "mailSharing.plate.private":
     "{company} holds newly captured mail to the people on the message and the mailbox that captured it.",
   "connectors.originTitle": "Links in outgoing mail",
-  "connectors.originSub":
-    "The address Margince puts in the links it emails, such as unsubscribe links. If nobody outside can reach it, those links open nothing.",
+  "connectors.originSub": "Email links need a publicly accessible address.",
   "overnightGrant.choiceHelp":
     "Margince reads your deals and mail overnight to rank today’s priorities and writes notes back. It never sends. Saved when you continue with mail connected.",
   "overnightGrant.off": "Off",
@@ -19378,7 +19085,7 @@ export const en = {
   "linkedinImport.importedCount_other": "{count} imported",
   "ob.conv.connect.whereTitle": "Where is your work account?",
   "ob.conv.connect.whereHint":
-    "Select the service your company uses. Mail and calendar come from the same account.",
+    "Email and calendar connect through the same account.",
   "ob.conv.connect.tileGoogleDesc": "Gmail and Google Calendar",
   "ob.conv.connect.tileMicrosoftDesc": "Outlook mail and Outlook Calendar",
   "ob.conv.connect.tileImap": "Other mail provider",
@@ -19438,8 +19145,6 @@ export const en = {
   "ob.conv.connect.postureIntro":
     "Who can read the mail Margince captures from this mailbox. Saved as soon as you choose, before the import, so past mail follows the same rule.",
   "ob.conv.connect.importTitle": "Import past mail",
-  "ob.conv.connect.importIntro":
-    "Builds your contacts and history from mail you already have. Nothing starts until you choose.",
   "ob.conv.connect.connectedCaption":
     "Mail and calendar connected. You can change all of this in Settings under {page}.",
   "ob.conv.connect.connectedCaptionMailOnly":
@@ -19447,8 +19152,6 @@ export const en = {
   "ob.conv.connect.continueNoImport": "Continue without importing",
   "ob.conv.connect.importAndContinue": "Import {period} and continue",
   "ob.conv.connect.alsoTitle": "Also worth doing now",
-  "ob.conv.connect.alsoSub":
-    "Optional. All of these can be changed later in Settings.",
   "ob.conv.connect.linkedinRow": "Your LinkedIn profile",
   "ob.conv.connect.linkedinAdd": "Add profile",
   "ob.conv.connect.linkedinChange": "Change",
@@ -19647,8 +19350,6 @@ export const en = {
   "firstRun.ai.key": "API key",
   "firstRun.ai.keyHint": "Stored in the key vault and never shown again.",
   "firstRun.ai.chatModel": "Model",
-  "firstRun.ai.modelHint":
-    "Any model the provider serves works. The tests graded the setup above, not one model on every tier.",
   "firstRun.ai.setupTitle.anthropic_cloud": "Anthropic Claude",
   "firstRun.ai.setupTitle.openrouter_gemma4":
     "Gemma 4 you could run yourself, through OpenRouter",
@@ -19664,8 +19365,6 @@ export const en = {
   "firstRun.ai.setupTitle.openrouter_deepseek":
     "DeepSeek models, through OpenRouter",
   "firstRun.ai.setup": "Models: {setup}",
-  "firstRun.ai.setupHint":
-    "The setup the tests graded for this provider, one model for each tier. You can change any of them later in Settings under AI.",
   "firstRun.ai.oneModel": "Use one model for every tier instead",
   "aiCert.ready": "Ready",
   "aiCert.withCare": "Usable with care",
@@ -19741,7 +19440,7 @@ export const en = {
   "serviceAccountKey.empty":
     "Paste the contents of the key file, or choose the file.",
   "serviceAccountKey.notJson":
-    "This is not JSON. Paste the whole key file exactly as Google Cloud downloaded it.",
+    "Invalid JSON. Paste the entire Google Cloud key file.",
   "serviceAccountKey.notServiceAccount":
     "This JSON is not a service-account key: it needs type service_account, a client_email and a private_key.",
   "serviceAccountKey.unreadable":
@@ -19957,8 +19656,7 @@ export const en = {
   "workingHours.day.6": "Saturday",
   "workingHours.day.7": "Sunday",
   "autonomy.title": "Automatic changes",
-  "autonomy.sub":
-    "Each switch lets one kind of change run without your review. It applies to your work, not the whole team.",
+  "autonomy.sub": "Applies only to you. Enabled actions run without approval.",
   "autonomy.updateFailed": "Setting not saved",
   "autonomy.installationOff":
     "An admin turned automatic changes off for everyone. Nothing runs on its own, and your switches below stay as you set them.",
@@ -20161,12 +19859,10 @@ export const en = {
   "settings.passportsShowRevoked_other": "Show {count} revoked passports",
   "settings.passportsHideRevoked": "Hide revoked",
   "operations.schedules.title": "Background schedules",
-  "operations.schedules.sub":
-    "Control how often each automatic check runs. Each row explains what it affects. Changes take effect within a minute.",
+  "operations.schedules.sub": "Changes take effect within a minute.",
   "operations.schedules.fold": "All schedules",
   "operations.pacing.title": "Send pacing",
-  "operations.pacing.sub":
-    "How fast one mailbox may send. A change applies to the next send.",
+  "operations.pacing.sub": "Applies from the next send.",
   "operations.adminOnly":
     "Only an administrator or operations user can change this.",
   "operations.updateFailed": "Setting not changed",
@@ -20278,8 +19974,7 @@ export const en = {
     "This value is on file now. Add it again to confirm.",
   "ownerIdentities.restoreDeclaredAgain":
     "This address is already back in your list.",
-  "ownerIdentities.addDescriptionEmpty":
-    "None added yet. Colleagues never see this list.",
+  "ownerIdentities.addDescriptionEmpty": "Only you can see this list.",
   "unroutedMail.title": "Mail sent to addresses that are not yours",
   "unroutedMail.sub":
     "Your mailbox holds mail that was sent to other addresses. Nothing checks it until you say whether you receive that address. Only you see this list.",
@@ -20304,7 +19999,7 @@ export const en = {
   "captureValue.refusedDomain":
     "Enter a bare domain such as example.com, with no address, scheme or path.",
   "captureValue.ownDomain": "{value} is your own domain.",
-  "captureValue.alreadyShipped": "{value} is already on the shipped list.",
+  "captureValue.alreadyShipped": "{value} is already on the default list.",
   "captureValue.consumerMail":
     "A consumer mail domain such as gmail.com cannot be used here.",
   "captureValue.askTitle": "Already on file",
@@ -20400,8 +20095,6 @@ export const en = {
   "ownDomains.irreversible":
     "Adding a domain applies from the next message; removing it resumes capture from then on. Mail skipped while registered is never offered again by any mailbox. Captured mail stays.",
   "ownDomains.openCompany": "Open the company profile",
-  "ownDomains.empty":
-    "No additional domains registered. Add one if your company also sends from another domain.",
   "ownDomains.candidate": "Candidate",
   "ownDomains.add": "Add",
   "ownDomains.addOpen": "Add domain",
@@ -20416,13 +20109,11 @@ export const en = {
 
   "financeSource.title": "Accounting source",
   "financeSource.unnamed": "Unnamed source",
-  "financeSource.sub":
-    "Margince reads invoices and payments from an accounting system and shows them on each company’s Finance tab. It never writes to the source.",
+  "financeSource.sub": "Read-only access to invoices and payments.",
   "financeSource.readOnly":
     "Read-only: only an administrator can connect or sync an accounting source.",
   "financeSource.noneInstalled": "No accounting source installed",
-  "financeSource.noneInstalledBody":
-    "An extension unit supplies each accounting source. Install one to connect it here.",
+  "financeSource.noneInstalledBody": "Install an accounting connector first.",
   "financeSource.pick": "Source",
   "financeSource.connect": "Connect",
   "financeSource.lastSync": "Last synced {date}",
@@ -20509,7 +20200,7 @@ export const en = {
   "webForms.notSaved": "Form not saved",
   "webForms.drawer.editTitle": "Edit website form",
   "webForms.drawer.sub":
-    "Each submission becomes a lead with the enquiry as a note. A lead or contact that already has the email gets the note instead.",
+    "Each enquiry creates a lead with a note. If the email already matches a lead or contact, only the note is added.",
   "webForms.drawer.cancel": "Cancel",
   "webForms.drawer.save": "Save form",
   "webForms.drawer.create": "Create form",
@@ -20562,7 +20253,7 @@ export const en = {
     "Require consent before a submission is taken",
   "webForms.field.consentWording": "Consent wording",
   "webForms.field.consentWordingHint":
-    "The text you show beside the checkbox. Each ticked submission keeps it in its note as evidence.",
+    "When checked, the exact wording is saved as proof of consent.",
   "webForms.field.consentPolicyVersion": "Privacy policy version",
   "webForms.field.consentPolicyVersionHint":
     "The version of the policy the wording links to.",
@@ -20780,8 +20471,6 @@ export const en = {
   "webhooks.title": "Webhooks",
   "webhooks.readOnly":
     "Read-only: only an administrator or operations user can change subscriptions.",
-  "webhooks.sub":
-    "Outbound subscriptions that receive signed HTTP POSTs for chosen events.",
   "webhooks.new": "New subscription",
   "webhooks.notConfigured":
     "Webhooks need a signing key, which whoever runs your Margince server sets as webhook_key. Nothing can be sent until then.",
@@ -20808,7 +20497,7 @@ export const en = {
     "The current secret is invalidated immediately and the new secret is shown once. Copy it and update your receiver right away.",
   "webhooks.secret.title": "Signing secret",
   "webhooks.secret.warning":
-    "This secret is shown once and cannot be retrieved. Store it now; deliveries are signed with it.",
+    "Save the signing secret now. You will not see it again.",
   "webhooks.secret.copy": "Copy",
   "webhooks.secret.copied": "Copied",
   "webhooks.secret.copyFailed": "Select the secret above and copy it manually.",
@@ -21395,8 +21084,6 @@ export const en = {
   "reindexbanner.link": "Review in settings",
 
   "embedreindex.title": "Search index",
-  "embedreindex.sub":
-    "Reindex status of the search index. Visible to administrators and operations users only.",
   "embedreindex.withheld":
     "Only an administrator or operations user can see the search index. Rebuilding it spends tokens for the whole installation.",
   "embedreindex.unbound":
@@ -22048,8 +21735,7 @@ export const en = {
   "richtext.linkPlaceholder": "example.com or name@example.com",
   "richtext.linkApply": "Apply",
   "richtext.linkRemove": "Remove link",
-  "richtext.linkRefused":
-    "This is not a web or email address. Enter one such as example.com or name@example.com.",
+  "richtext.linkRefused": "Enter a web or email address.",
   "contact.composer.intentAgenda": "propose an agenda for the upcoming meeting",
   "contact.composer.intentReply": "reply to their last message",
   "contact.composer.intentCommitment": "deliver on a commitment",
@@ -22157,8 +21843,7 @@ export const en = {
   "provider.title": "Contact data",
   "provider.readOnly":
     "Read-only: connecting a provider costs money, so only an administrator or operations user can do it.",
-  "provider.sub":
-    "Buy verified contact details for your contacts. The provider charges credits; spend is shown below.",
+  "provider.sub": "Lookups use provider credits.",
   "provider.notConfigured":
     "No data provider is available on this installation, so nothing can be bought.",
   "provider.status.connected": "Connected",
@@ -22175,7 +21860,7 @@ export const en = {
     "Stored in the key vault once verified. It is never shown again and never leaves this installation except to the provider.",
   "provider.apiKeyStored": "Replace API key",
   "provider.apiKeyReplaceHint":
-    "A key is stored and in use. It cannot be shown again; paste a new key only to replace it.",
+    "A key is saved. You can replace it but cannot view it again.",
   "provider.apiKeyReplacePlaceholder":
     "Paste a new key to replace the stored one",
   "provider.connectConfirm.title": "Connect this data provider?",
@@ -22611,7 +22296,7 @@ export const en = {
   "lists.members.emptyLive":
     "No record you can see matches this list’s filter.",
   "lists.members.emptyShortlist":
-    "Nothing chosen yet. Add records from a record page or a selection.",
+    "Add records from a record page or a selection.",
   "lists.members.projects":
     "Project lists show their members in the Projects list.",
   "lists.history.title": "What changed",
@@ -22741,8 +22426,6 @@ export const en = {
   // every language, and a shared "{count} match" would make the object a
   // placeholder that some grammars cannot place.
   "filters.title": "Filters and views",
-  "filters.subtitle":
-    "Saved views and lists you can open, and where every new filter starts.",
   "filters.library.loading": "Loading views and lists",
   "filters.library.search": "Search views and lists",
   "filters.library.all": "All",
@@ -22774,7 +22457,6 @@ export const en = {
   "filters.library.records.project_other": "{count} projects",
   "filters.library.recordsSeen": "{records} you can see",
   "filters.library.mineEmpty": "Save a filter as a view, or start a Shortlist.",
-  "filters.library.sharedEmpty": "Lists others share with you show here.",
   "filters.library.noHits": "No views or lists match “{q}”.",
   "filters.library.clearSearch": "Clear search",
   "filters.library.noneArchived": "No archived lists",
@@ -22810,11 +22492,7 @@ export const en = {
   "filters.library.listsFailed": "Lists did not load",
   "filters.library.viewsFailed": "Saved views did not load",
   "filters.library.firstRunTitle": "No saved views or lists yet",
-  "filters.library.firstRunBody":
-    "A filter finds records by their fields. Keep what it finds in one of three ways:",
   "filters.library.viewsEmptyTitle": "No saved views yet",
-  "filters.library.viewsEmptyBody":
-    "A filter finds records by their fields. Keep what it finds as a saved view:",
   "filters.objectLabel": "Record type",
   "filters.tab.contacts": "Contacts",
   "filters.tab.companies": "Companies",
@@ -22869,8 +22547,7 @@ export const en = {
   // has two readers at once: the colleague who wants in, and the operator who
   // has to fix it. The first sentence is for the first, the last for the second.
   "release.skewTitle": "App and server versions differ",
-  "release.skewBody":
-    "The browser app and the server run different releases, so this page is unreliable. Reload for the current version. If this remains, run the same release on every component.",
+  "release.skewBody": "Versions do not match. Reload or contact your admin.",
   "release.skewVersions": "app {app} · server {server}",
   "release.skewReload": "Reload",
 
@@ -23057,8 +22734,7 @@ export const en = {
     "The send checks refused this message. An admin can look into why.",
   "deliveryReason.other":
     "The message could not be sent. An admin can look into why.",
-  "sched.retryNote":
-    "Rescheduling only runs the same check again. The problem above still needs fixing.",
+  "sched.retryNote": "Fix the issue before rescheduling.",
   "sched.fromEntry": "Sent from the scheduled email for {when}",
   "sched.notSentFromEntry": "Not sent: scheduled for {when}",
   "sched.unconfirmedFromEntry": "Not confirmed: scheduled for {when}",
@@ -23278,7 +22954,7 @@ export const en = {
     "Some categories may have more items than this list shows.",
   "worklist.completeness.unread_one": "{count} source did not load",
   "worklist.completeness.unread_other": "{count} sources did not load",
-  "worklist.emptyPage": "Nothing in this batch yet. More loads as you scroll.",
+  "worklist.emptyPage": "Scroll for more",
   "worklist.clear": "Nothing is waiting on you.",
   "worklist.clearFor": "Nothing is waiting on {name}.",
   "worklist.clearOfUrgent": "No urgent work.",
@@ -23299,7 +22975,7 @@ export const en = {
   "worklist.pair.created": "Created {date}",
   "worklist.pair.dismissed": "Marked as not duplicates.",
   "worklist.pair.related": "{count} linked",
-  "worklist.pair.failed": "Pair was not resolved. Retry.",
+  "worklist.pair.failed": "Could not save your decision.",
   "worklist.pair.refused":
     "You cannot resolve this pair. It needs edit access to both records, which an administrator or sales lead has.",
   "worklist.pair.alreadySettled":
@@ -23342,7 +23018,7 @@ export const en = {
   "worklist.why.now": "Why now",
   "worklist.why.consequence": "If nothing is done",
   "worklist.why.todo": "What to do",
-  "worklist.why.writing": "Reading the task and its messages…",
+  "worklist.why.writing": "Loading details…",
   "worklist.title.deal_at_risk": "{name} has gone quiet",
   "worklist.title.deal_at_risk.close_overdue": "{name} is past its close date",
   "worklist.title.relationship_decay": "No recent contact with {name}",
@@ -23356,33 +23032,12 @@ export const en = {
   "worklist.title.bounce": "Bounced: {name}",
   "worklist.title.lead_response": "Get back to new lead {name}",
   "worklist.title.customer_waiting": "{name} is waiting for your reply",
-  "worklist.todo.deal_at_risk.named": "Open {name} and plan the next step.",
-  "worklist.todo.customer_waiting.named": "Reply to {name}.",
-  "worklist.todo.awaiting_reply.named": "Send {name} a follow-up.",
-  "worklist.todo.lead_response.named":
-    "Get in touch with {name} now; a new lead cools fast.",
-  "worklist.todo.meeting.named": "Open the meeting to prepare for {name}.",
-  "worklist.todo.meeting_follow_up.named": "Send {name} a follow-up.",
-  "worklist.todo.relationship_decay.named":
-    "Get in touch with {name}, or set this aside for a month.",
-  "worklist.todo.conversation_claim.named":
-    "Do what you told {name}, then mark it done.",
   "worklist.todo.bounce.named":
-    "Check the address you have for {name}, then send it again.",
-  "worklist.todo.undelivered.named":
-    "Open the email to {name} to see why, then send it again.",
-  "worklist.todo.automation_run.named":
-    "Open {name}, see why it stopped and fix the cause.",
-  "worklist.todo.capture_health.named":
-    "Check the connection of {name} so its mail is captured again.",
+    "Check the address for {name} before resending.",
   "worklist.todo.capture_health.backfill":
-    "Open the mailbox in Settings and continue or restart its history import.",
+    "Resume or restart the mailbox history import in Settings.",
   "worklist.todo.capture_health.backfill.named":
-    "Open {name} in Settings and continue or restart its history import.",
-  "worklist.todo.capture_health.calendar":
-    "Check the calendar connection so its meetings are captured again.",
-  "worklist.todo.capture_health.calendar.named":
-    "Check the connection of {name} so its meetings are captured again.",
+    "Resume or restart the mailbox history import for {name} in Settings.",
   "worklist.happened.customer_waiting":
     "{name} wrote on {when}, and nobody has answered yet.",
   "worklist.happened.customer_waiting.bare":
@@ -23424,6 +23079,10 @@ export const en = {
     "The mail history import for {name} failed on {when}.",
   "worklist.happened.capture_health.backfill.bare":
     "A mail history import failed on {when}.",
+  "worklist.happened.capture_health.backfill.undated":
+    "The mail history import for {name} failed.",
+  "worklist.happened.capture_health.backfill.undated.bare":
+    "A mail history import failed.",
   "worklist.happened.capture_health.silent":
     "The mailbox {name} has captured no mail since {when}.",
   "worklist.happened.capture_health.silent.bare":
@@ -23469,157 +23128,62 @@ export const en = {
   "worklist.happened.noneTo": "Last contact to {name}: none you can open.",
   "worklist.happened.neverFrom": "Last contact from {name}: never.",
   "worklist.happened.neverTo": "Last contact to {name}: never.",
-  "worklist.consequence.buyer_waits": "They keep waiting for an answer.",
-  "worklist.consequence.buyer_waits.named":
-    "{name} keeps waiting for an answer.",
-  "worklist.consequence.promise_breaks": "A commitment you made is broken.",
-  "worklist.consequence.promise_breaks.named":
-    "A commitment you made to {name} is broken.",
-  "worklist.consequence.deal_drifts": "The deal keeps drifting.",
-  "worklist.consequence.deal_drifts.named": "{name} keeps drifting.",
-  "worklist.consequence.deal_slips_past_close":
-    "The deal slips past its expected close date.",
-  "worklist.consequence.deal_slips_past_close.named":
-    "{name} slips past its expected close date.",
-  "worklist.consequence.meeting_unprepared":
-    "You go into the meeting unprepared.",
-  "worklist.consequence.work_blocked":
-    "Work that depends on this decision stays blocked.",
-  "worklist.consequence.customer_never_received":
-    "The message never reaches them.",
-  "worklist.consequence.customer_never_received.named":
-    "{name} never gets the message.",
-  "worklist.consequence.you_believe_it_happened":
-    "The step looks done, but it did not happen.",
-  "worklist.consequence.legal_deadline_missed":
-    "The legal deadline passes without an answer.",
-  "worklist.consequence.mailbox_blind":
-    "Mail on this mailbox stays out of Margince.",
-  "worklist.consequence.data_drifts": "The records drift further apart.",
-  "worklist.todo.deal_at_risk": "Open the deal and plan the next step.",
-  "worklist.todo.customer_waiting": "Reply to the message.",
-  "worklist.todo.awaiting_reply": "Send a follow-up.",
-  "worklist.todo.lead_response": "Get in touch now; a new lead cools fast.",
-  "worklist.todo.meeting": "Open the meeting to prepare.",
-  "worklist.todo.meeting_outcome":
-    "How did it go? Choose It happened, No-show, Canceled or Rescheduled.",
-  "worklist.todo.meeting_follow_up": "Send the attendees a follow-up.",
-  "worklist.todo.relationship_decay":
-    "Get in touch, or set it aside for a month.",
-  "worklist.todo.conversation_claim": "Do it, then mark it done.",
-  "worklist.todo.bounce": "Check the address, then send it again.",
-  "worklist.todo.undelivered": "Open the email to see why, then send it again.",
-  "worklist.todo.automation_run":
-    "Open the run, see why it stopped and fix the cause.",
-  "worklist.todo.capture_health":
-    "Check the mailbox connection so its mail is captured again.",
-  "worklist.todo.ai_work_health": "Check its AI provider in Settings.",
-  "worklist.todo.failed_approval": "Check what happened, then acknowledge it.",
-  "worklist.todo.deal_suggestion":
-    "Create the deal, or dismiss the suggestion.",
-  "worklist.todo.tag_suggestion": "Apply the tag, or dismiss the suggestion.",
-  "worklist.todo.domain_question":
-    "Confirm a company, choose one, or stop capturing the domain.",
-  "worklist.ask.approval":
-    "An agent proposed a change and is waiting for a decision. Approve it or turn it down.",
-  "worklist.ask.dedupe_candidate":
-    "These two records look like the same one. Merge them, or keep both.",
-  "worklist.ask.deal_suggestion":
-    "A conversation looks like a new deal. Create the deal, or dismiss the suggestion.",
-  "worklist.ask.tag_suggestion":
-    "A tag was suggested for this record. Apply it, or dismiss the suggestion.",
-  "worklist.ask.task":
-    "This task is open. Do the work and mark it done, or move it to another day.",
+  "worklist.consequence.legal_deadline_missed": "Legal deadline at risk",
+  "worklist.todo.bounce": "Check the address before resending.",
+  "worklist.todo.ai_work_health": "Check the AI provider in Settings.",
+  "worklist.ask.approval": "Agent proposal awaiting approval",
+  "worklist.ask.dedupe_candidate": "Possible duplicate",
+  "worklist.ask.deal_suggestion": "Possible new deal",
+  "worklist.ask.tag_suggestion": "Suggested tag",
   "worklist.ask.task_unchecked":
-    "Margince cannot check whether this was answered: the mail’s text can no longer be read. Mark it done once it is handled.",
+    "Email unavailable. Check whether you replied.",
   "worklist.ask.task_unchecked_reply": "Latest reply sent: {date}",
-  "worklist.ask.brief_item":
-    "Margince picked this deal for a review today. Look at it and plan the next step.",
-  "worklist.ask.brief.closing_soon":
-    "This deal is expected to close within 2 weeks. Review it and make sure the next step is planned.",
-  "worklist.ask.brief.no_next_step":
-    "No next step is recorded on this deal. Review it and agree on the next step.",
-  "worklist.ask.brief.no_champion":
-    "Nobody at the customer is actively championing this deal. Review it and find someone who will.",
-  "worklist.ask.brief.signal.closing_soon":
-    "The close date of this deal is near. Review it and make sure the next step is planned.",
-  "worklist.ask.brief.signal.stalled":
-    "This deal has gone quiet and may slip. Review it and plan the next step.",
-  "worklist.ask.brief.signal.opportunity":
-    "This deal is worth pursuing now. Review it and plan the next step.",
-  "worklist.ask.brief.signal.moved":
-    "There is new activity on this deal. Review what happened.",
-  "worklist.ask.conversation_claim":
-    "You committed to this in a conversation. Do it, then mark it done.",
-  "worklist.ask.invitation":
-    "This is a calendar invitation. Accept, say maybe or decline, and the organizer gets your answer.",
-  "worklist.ask.changedInvitation":
-    "The organizer changed this meeting. Check what changed, then accept, say maybe or decline.",
-  "worklist.ask.meeting.updated":
-    "The organizer changed this meeting. Check what changed, then mark it done.",
-  "worklist.ask.meeting.canceled":
-    "The organizer canceled this meeting. There is nothing to answer; mark it done once you have seen it.",
+  "worklist.ask.brief.closing_soon": "Expected to close within two weeks",
+  "worklist.ask.brief.no_next_step": "No next step planned",
+  "worklist.ask.brief.no_champion": "No champion identified",
+  "worklist.ask.brief.signal.stalled": "Deal has gone quiet",
+  "worklist.ask.invitation": "The organizer will receive your reply.",
+  "worklist.ask.changedInvitation": "Meeting changed. Reply requested.",
+  "worklist.ask.meeting.updated": "Meeting updated",
+  "worklist.ask.meeting.canceled": "Meeting canceled",
   "worklist.ask.meeting.proposed":
-    "A guest proposed another time. Move the meeting in your calendar if it suits you, then mark this done.",
-  "worklist.ask.meeting.answered":
-    "A guest answered your invitation. Mark it done once you have seen it.",
+    "New time proposed. If it works, update your calendar.",
+  "worklist.ask.meeting.answered": "A guest replied to your invitation.",
   "worklist.ask.changedInvitationNamed":
-    "{name} changed this meeting. Check what changed, then accept, say maybe or decline.",
-  "worklist.ask.meetingNamed.updated":
-    "{name} changed this meeting. Check what changed, then mark it done.",
-  "worklist.ask.meetingNamed.canceled":
-    "{name} canceled this meeting. There is nothing to answer; mark it done once you have seen it.",
+    "{name} changed the meeting. Reply requested.",
+  "worklist.ask.meetingNamed.updated": "{name} changed the meeting.",
+  "worklist.ask.meetingNamed.canceled": "{name} canceled the meeting.",
   "worklist.ask.meetingNamed.proposed":
-    "{name} proposed another time. Move the meeting in your calendar if it suits you, then mark this done.",
-  "worklist.ask.meetingNamed.answered":
-    "{name} answered your invitation. Mark it done once you have seen it.",
-  "worklist.ask.customer_waiting":
-    "A customer wrote and nobody has answered yet. Reply to them.",
-  "worklist.ask.lead_response":
-    "This lead is waiting for a first answer. Get in touch now; a new lead cools fast.",
-  "worklist.ask.deal_at_risk":
-    "This deal shows signs of slipping. Open it and plan the next step.",
-  "worklist.ask.meeting": "This meeting is coming up. Open it to prepare.",
-  "worklist.ask.relationship_decay":
-    "Nobody has been in touch with this contact for a while. Get in touch, or set it aside for a month.",
-  "worklist.ask.failed_approval":
-    "An action you approved did not run. Check what happened, then acknowledge it.",
-  "worklist.ask.dsr":
-    "A privacy request has a legal deadline. Open it and answer it in time.",
+    "{name} proposed another time. If it works, update your calendar.",
+  "worklist.ask.meetingNamed.answered": "{name} replied to your invitation.",
+  "worklist.ask.customer_waiting": "Customer waiting for a reply",
+  "worklist.ask.lead_response": "Lead awaiting first reply",
+  "worklist.ask.deal_at_risk": "Deal at risk",
+  "worklist.ask.relationship_decay": "No recent contact",
+  "worklist.ask.failed_approval": "Approved action did not run",
+  "worklist.ask.dsr": "Respond by the legal deadline.",
   "worklist.ask.notice_case":
     "A privacy notice is owed to this contact. Send it, ask them to confirm their details, or end the duty.",
   "worklist.ask.booking_health":
-    "Your booking page is paused, so guests cannot book. Open booking settings and connect a calendar Margince can add meetings to.",
+    "Bookings paused. Connect a calendar that allows new events.",
   "worklist.ask.capture_health.calendar":
-    "A calendar stopped capturing meetings. Reconnect it so its meetings are captured again.",
+    "Reconnect your calendar to sync meetings.",
   "worklist.ask.capture_health":
-    "A mailbox stopped capturing mail. Reconnect it so its mail is captured again.",
+    "Reconnect your mailbox to resume email capture.",
   "worklist.ask.domain_question":
     "Margince could not tell which company this contact works for. Confirm a company, choose one, or stop capturing the domain.",
   "worklist.ask.ai_work_health":
     "An AI task keeps failing. Check its AI provider in Settings.",
-  "worklist.ask.bounce":
-    "An email could not be delivered. Check the address, then send it again.",
-  "worklist.ask.undelivered":
-    "An email was not sent. Open it to see why, then send it again.",
-  "worklist.ask.automation_run":
-    "An automation failed. Check the cause, then run it again.",
-  "worklist.ask.notice":
-    "Something changed that you should know about. Read it, then acknowledge it.",
-  "worklist.ask.introduction_request":
-    "A colleague asks you to introduce them to a contact. Accept or decline the request.",
+  "worklist.ask.bounce": "Email bounced",
+  "worklist.ask.undelivered": "Email not sent",
+  "worklist.ask.automation_run": "Automation failed",
+  "worklist.ask.introduction_request": "Introduction requested",
   "worklist.ask.meeting_outcome":
     "This meeting is over and nothing records how it went. Record what came of it. If it did not take place, choose “Did not happen”, or cancel it through its calendar invitation.",
   "worklist.ask.meeting_outcome.read_only":
-    "Whoever organized this meeting records how it went, and you cannot change it. Remind them if it matters, then mark it done.",
-  "worklist.ask.weekly_commitment":
-    "You planned this for the week. Do the work, or move it in your weekly plan.",
-  "worklist.ask.awaiting_reply":
-    "You wrote last and nobody has replied. Send a follow-up.",
-  "worklist.ask.meeting_follow_up":
-    "Nothing was sent after this meeting. Send the attendees a follow-up.",
-  "worklist.ask.batch":
-    "Several routine decisions that read alike are grouped here. Review them together.",
+    "Only the organizer can log the outcome.",
+  "worklist.ask.awaiting_reply": "No reply to your last message",
+  "worklist.ask.meeting_follow_up": "No follow-up sent since the meeting",
   "worklist.band.now": "Now",
   "worklist.dueGroup.tomorrow": "Due tomorrow",
   "worklist.dueGroup.this_week": "Due this week",
@@ -23656,20 +23220,17 @@ export const en = {
   "worklist.disposition.undo": "Undo",
   "worklist.disposition.undoFailed":
     "Undo failed. The message is still off your list.",
-  "worklist.disposition.failed": "Item was not removed. Retry.",
-  "worklist.disposition.gone":
-    "This item is no longer on your list. The list is up to date now.",
+  "worklist.disposition.failed": "Could not remove item.",
+  "worklist.disposition.gone": "No longer on your list",
   "worklist.scope.label": "Whose work",
   "worklist.scope.mine": "Mine",
   "worklist.sourceUnavailable": "Source unavailable or not shared with you",
   "worklist.scope.unassigned": "Unassigned",
   "worklist.scope.team": "Team",
   "worklist.scope.all": "All",
-  "worklist.scope.unassignedHint":
-    "Open work you can see that nobody is responsible for.",
   "worklist.take.action": "Take it",
   "worklist.take.done": "Assigned to you",
-  "worklist.take.failed": "Task was not assigned to you. Retry.",
+  "worklist.take.failed": "Could not take this task.",
   "worklist.owner.shared": "Shared responsibility: {names}",
   "worklist.owner.left": "{name} left. This needs a new owner.",
   "deal.owner.choose": "Choose a new owner",
@@ -23695,7 +23256,7 @@ export const en = {
   "worklist.manager.takeOwnershipFailed":
     "Takeover failed. The record still belongs to them.",
   "worklist.manager.reassigned": "Reassigned",
-  "worklist.manager.reassignFailed": "Item was not reassigned. Retry.",
+  "worklist.manager.reassignFailed": "Could not reassign item.",
   "worklist.manager.coach": "Add note",
   "worklist.manager.coachTitle": "Note for {name}",
   "worklist.manager.coachTitleUnnamed": "Note",
@@ -23703,7 +23264,7 @@ export const en = {
   "worklist.manager.coachAbout": "About",
   "worklist.manager.coachConfirm": "Add note",
   "worklist.manager.coached": "Note added to their Worklist",
-  "worklist.manager.coachFailed": "Note was not added. Retry.",
+  "worklist.manager.coachFailed": "Note not saved.",
   "worklist.manager.coachRefused": "You cannot add a note for {name}.",
   "worklist.manager.note": "Note (optional)",
   "worklist.manager.kind.reply_aging": "Aging reply",
@@ -23711,8 +23272,7 @@ export const en = {
   "worklist.manager.kind.review_backlog": "Review backlog",
   "worklist.manager.kind.general": "Other",
   "worklist.manager.coachDeal": "Deal",
-  "worklist.manager.coachNoDeal":
-    "No deal is in their day, so there is none to name.",
+  "worklist.manager.coachNoDeal": "No deals today",
   "worklist.board.title": "Team work needing attention",
   "worklist.gap.rankedOn": "Ranked on {date}.",
   "worklist.gap.masked_one":
@@ -23731,8 +23291,7 @@ export const en = {
   "worklist.gap.reason.big_deal": "Above the team’s median value",
   "worklist.gap.reason.single_contact": "Only one contact engaged",
   "worklist.gap.reason.stuck": "Stuck in its stage",
-  "worklist.gap.empty":
-    "No team has a ranked list yet. Margince ranks deals once a day for each captured team.",
+  "worklist.gap.empty": "No ranking yet. Updates daily.",
   "worklist.gap.behind":
     "The team is behind its quarter goal. Work these deals first.",
   "worklist.gap.onTarget":
@@ -24137,7 +23696,7 @@ export const en = {
   "noticeDuty.askConfirm": "Ask them to confirm their details",
   "noticeDuty.end": "Close without sending…",
   "noticeDuty.sent":
-    "Sent to {address}. It leaves your Worklist but stays owed on the compliance queue until delivered, and comes back here if it bounces.",
+    "Sent to {address}. Stays open in the compliance queue until delivered. Bounces return to your Worklist.",
   "noticeDuty.notSent":
     "Not sent: this installation cannot send mail to {address}.",
   "noticeDuty.ended": "Closed without sending, with the reason on record.",
@@ -24181,7 +23740,7 @@ export const en = {
   "worklist.verb.promiseKept": "Done",
   "worklist.verb.promiseSettled": "Marked as kept",
   "worklist.verb.promiseSettleFailed":
-    "Commitment was not marked as kept. Retry.",
+    "Could not mark the commitment as fulfilled.",
   // Updating opens the composer; cancellation is recorded directly by the card.
   "worklist.verb.meetingSkipNextStep": "Skip next step",
   "worklist.verb.meetingNotes": "Notes",
@@ -24218,7 +23777,7 @@ export const en = {
   "worklist.verb.meetingNoShow": "No-show",
   "worklist.verb.meetingCanceled": "Canceled",
   "worklist.verb.meetingOutcomeRecorded": "Meeting outcome recorded",
-  "worklist.verb.meetingOutcomeFailed": "Outcome was not recorded. Retry.",
+  "worklist.verb.meetingOutcomeFailed": "Outcome not saved.",
   "worklist.verb.meetingDayMissing":
     "That date does not exist in the company’s time zone. Pick another date.",
   "worklist.verb.meetingAddNotesFor": "Add notes to {subject}",
@@ -24237,7 +23796,7 @@ export const en = {
     "The title and date follow the calendar invitation. Notes stay inside Margince.",
   "worklist.verb.retry": "Run again",
   "worklist.verb.retryStarted": "Rerunning rule…",
-  "worklist.verb.retryFailed": "Rule was not rerun. Retry.",
+  "worklist.verb.retryFailed": "Could not rerun rule.",
   // An undecided domain, answered from the row. Two verbs of equal weight,
   // because the question genuinely has two answers and neither is the
   // product's expectation: a domain one colleague works with is noise to the
@@ -24245,7 +23804,7 @@ export const en = {
   "worklist.verb.keep": "Create company",
   "worklist.verb.discard": "Stop capturing in your mailboxes",
   "worklist.verb.domainKept": "Company created from domain",
-  "worklist.verb.domainKeepFailed": "Company was not created. Retry.",
+  "worklist.verb.domainKeepFailed": "Company not created.",
   "worklist.verb.keepAsVendor": "Keep as vendor",
   "worklist.verb.domainKeptAsVendor": "Kept as a vendor. No company created",
   "worklist.verb.domainKeepAsVendorFailed":
@@ -24256,16 +23815,15 @@ export const en = {
   // workspace-wide act it is not.
   "worklist.verb.domainDiscarded":
     "Your mail from this domain is no longer captured.",
-  "worklist.verb.domainDiscardFailed": "Domain was not excluded. Retry.",
-  "worklist.verb.retryRefusedNotFailed":
-    "Nothing to rerun. This run was stopped on purpose, not by an error.",
+  "worklist.verb.domainDiscardFailed": "Could not exclude domain.",
+  "worklist.verb.retryRefusedNotFailed": "Stopped intentionally. Cannot rerun.",
   "worklist.verb.retryRefusedRepeats":
     "This rule is not allowed to run twice, so a rerun could repeat its actions.",
   "worklist.verb.retryRefusedPassportRevoked":
     "The agent that set this rule up no longer has live access, so the rule is paused. Resume it to keep it running with no agent behind it.",
   "worklist.verb.retryRefusedEventGone":
     "The triggering event no longer exists, so this cannot be rerun. Scheduled rules check again automatically.",
-  "worklist.verb.acknowledgeFailed": "Item was not marked as seen. Retry.",
+  "worklist.verb.acknowledgeFailed": "Could not mark as seen.",
   "worklist.verb.sendAgain": "Send again",
   "worklist.verb.sendAgainAddress": "Corrected address",
   "worklist.verb.sendAgainHint":
@@ -24274,7 +23832,7 @@ export const en = {
   "worklist.verb.approvalRetried": "Approved change completed",
   "worklist.verb.approvalRetryFailed":
     "The approved change still did not run. Retry later, or acknowledge it.",
-  "worklist.verb.completeFailed": "Task was not completed. Retry.",
+  "worklist.verb.completeFailed": "Could not mark task as done.",
   "worklist.verb.completeStale":
     "This task changed since you opened it, so it was not completed here. The list was refreshed.",
   "worklist.verb.pin": "Pin",
@@ -24300,19 +23858,19 @@ export const en = {
   "worklist.verb.unpinHint":
     "Returns this to its ranked place in your Worklist.",
   "worklist.verb.unpin": "Unpin",
-  "worklist.verb.pinFailed": "Item was not pinned. Retry.",
-  "worklist.verb.unpinFailed": "Item was not unpinned. Retry.",
+  "worklist.verb.pinFailed": "Could not pin item.",
+  "worklist.verb.unpinFailed": "Could not unpin item.",
   "worklist.verb.completed": "Task completed",
   "worklist.verb.dismiss": "Not now",
   "worklist.verb.dismissed": "Set aside for a month",
   "worklist.verb.dismissUndo": "Undo",
-  "worklist.verb.dismissFailed": "Contact was not set aside. Retry.",
-  "worklist.verb.dismissUndoFailed": "Contact was not restored. Retry.",
+  "worklist.verb.dismissFailed": "Could not set contact aside.",
+  "worklist.verb.dismissUndoFailed": "Could not restore contact.",
   "worklist.verb.stopFollowing": "Stop following",
   "worklist.verb.stopped": "Stopped following this contact",
   "worklist.verb.dismissAll": "Dismiss all shown",
   "worklist.verb.dismissedAll": "Contacts set aside for a month",
-  "worklist.verb.dismissAllFailed": "Contacts were not set aside. Retry.",
+  "worklist.verb.dismissAllFailed": "Could not set contacts aside.",
   // The reader's own choice, so "you": a colleague's choice never shows here.
   "contact.follow.stopped": "You stopped following this contact.",
   "contact.follow.setAside": "You set this contact aside until {date}.",
@@ -24327,7 +23885,7 @@ export const en = {
   "contact.impersonation.reason.unrecorded":
     "The check did not record which sign it found.",
   "worklist.verb.completeUndo": "Undo",
-  "worklist.verb.completeUndoFailed": "Task was not reopened. Retry.",
+  "worklist.verb.completeUndoFailed": "Could not reopen task.",
   // The frame states the fact and the source follows it, rather than the
   // source standing as the subject. `sourceName` returns a row TITLE — "A
   // mailbox connection needs attention", "Two records look like the same one"
@@ -24377,8 +23935,7 @@ export const en = {
   "worklist.batch.unnamedCause": "A process",
 
   "ob.conv.scene.settleEyebrow": "Your decision needed",
-  "ob.conv.review.boardSub":
-    "Every line says where it came from. Nothing is written until you confirm.",
+  "ob.conv.review.boardSub": "Nothing is saved until you confirm.",
   "ob.conv.manual.boardTitle": "Enter details manually",
   "ob.conv.scene.writes": "Writes",
   "ob.core.idle": "Core · idle",
@@ -24463,7 +24020,7 @@ export const en = {
   "firstRun.google.eyebrow": "Model connected · mail not connected",
   "firstRun.platform.title": "What does your company run on?",
   "firstRun.platform.sub":
-    "This answer decides how mail reaches Margince and how people sign in. It can be changed later under Settings.",
+    "Affects mail delivery and sign-in for everyone. You can change this later in Settings.",
   "firstRun.platform.legend": "Platform this company runs on",
   "firstRun.platform.google": "Google Workspace",
   "firstRun.platform.googleWhat":
@@ -24632,8 +24189,6 @@ export const en = {
     "The price for {model} used for {lane} is removed and cost estimates for past calls of that model become unpriced.",
   "aiRates.remove.confirm": "Remove",
   "firstRun.ignite.title": "Model connected",
-  "firstRun.ignite.sub":
-    "The key is stored and the model responded. This is what changes.",
   "firstRun.ignite.sealed": "Stored in the vault · {vendor}",
   "firstRun.ignite.reaching": "Contacting the model…",
   "firstRun.ignite.canNow": "Can now",
@@ -25535,7 +25090,7 @@ export const en = {
   "projectFiling.refusal.legal_hold":
     "A legal hold sits on a record this activity is linked to, so its retention mark stays until the hold is lifted.",
   "projectFiling.refusal.hidden_project":
-    "A project you cannot see still holds this activity. Ask someone who can see it to undo the filing.",
+    "Ask someone with project access to unlink this activity.",
   "legalReview.tab": "Legal review",
   "legalReview.request": "Request legal review",
   "legalReview.requestAgain": "Request again",
@@ -25701,16 +25256,12 @@ export const en = {
   "aiTask.name.weekly_learnings": "What last week taught",
   "aiTask.name.weekly_review": "Weekly review narrative",
   "aiTask.name.unknown": "AI task",
-  "oauthApp.google.sub":
-    "Mailboxes are connected, and people sign in with Google, through a Google OAuth app your company owns, using its own credentials.",
   "oauthApp.google.absent":
     "No app is available from any source. Gmail and Calendar cannot be connected, and Google sign-in cannot be offered.",
   "oauthApp.google.redirectSub":
     "Register every URI below on the OAuth client in the Google console. A missing URI fails at the consent screen with redirect_uri_mismatch, which does not name the URI.",
   "oauthApp.google.removeConfirmBody":
     "The client secret cannot be read back, so restoring the app requires re-entering the client ID and secret from the Google console. Gmail and Calendar connections use this app; Microsoft and IMAP mailboxes are unaffected. First-run setup asks for an app again.",
-  "oauthApp.microsoft.sub":
-    "Outlook mailboxes and calendars are connected, and people sign in with Microsoft, through an Entra app registration your company owns, using its own credentials.",
   "oauthApp.microsoft.absent":
     "No app is available from any source. Outlook mail and calendar cannot be connected, and Microsoft sign-in cannot be offered.",
   "oauthApp.microsoft.redirectSub":
@@ -26145,7 +25696,7 @@ export const en = {
   "health.ownerReviewUnavailable":
     "Review your own mail or send a review link to its owner.",
   "health.openMyReviews": "Review my choices",
-  "health.copyRequestRemedy": "Select and copy the review request below.",
+  "health.copyRequestRemedy": "Copy the request manually.",
   "health.senderReviewCount_one": "{count} sender decision waiting",
   "health.senderReviewCount_other": "{count} sender decisions waiting",
   "health.threadReviewCount_one": "{count} conversation waiting",
@@ -26784,7 +26335,6 @@ export const en = {
   "messenger.settings": "Messenger sign-in",
   "messenger.connectProblem": "Account connection could not start",
   "oauthApp.slack.title": "Slack app",
-  "oauthApp.slack.sub": "The app behind native Slack messaging.",
   "oauthApp.slack.absent": "Set up a Slack app to connect accounts.",
   "oauthApp.slack.redirectSub": "Register this exact callback in Slack.",
   "oauthApp.slack.clientIdPlaceholder": "Slack client ID",
@@ -27072,6 +26622,37 @@ export const en = {
   "home.amount.masked": "Amount hidden",
   "home.row.new": "New",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.title": "Leads",
+  "home.leads.meta_one": "{count} lead for today",
+  "home.leads.meta_other": "{count} leads for today",
+  "home.leads.later_one": "{count} more lead, next due {when}",
+  "home.leads.later_other": "{count} more leads, next due {when}",
+  "home.leads.laterUndated_one": "{count} more lead, nothing due",
+  "home.leads.laterUndated_other": "{count} more leads, nothing due",
+  "home.leads.openList": "Open leads",
+  "home.lead.left": "{span} left",
+  "home.lead.overdue": "overdue by {span}",
+  "home.lead.unassigned": "Unassigned",
+  "home.lead.sentence.reply_due": "Waiting for a first reply.",
+  "home.lead.sentence.answered": "The lead wrote back.",
+  "home.lead.sentence.attempt_due": "An attempt is due.",
+  "home.lead.source.api": "API",
+  "home.lead.source.automation": "Automation",
+  "home.lead.source.capture": "Mail",
+  "home.lead.source.import": "Import",
+  "home.lead.source.manual": "Added by hand",
+  "home.lead.source.webform": "Website form",
+  "home.lead.source.other": "Lead",
+  "home.lead.verb.reply": "Reply",
+  "home.lead.verb.call": "Call",
+  "home.lead.verb.open": "Open",
+  "home.lead.verb.take": "Take",
+  "home.lead.verb.takeReply": "Take and reply",
+  "home.lead.verb.takeCall": "Take and call",
+  "home.lead.takenBy": "{name} took this lead first.",
+  "home.lead.takenByColleague": "A colleague took this lead first.",
+  "home.lead.takeFailed": "The lead could not be taken. Try again.",
+  "home.queue.lead": "Lead",
   "home.deals.title": "Deals",
   "home.deals.meta_one": "{count} open deal · {total}",
   "home.deals.meta_other": "{count} open deals · {total}",
@@ -27118,6 +26699,8 @@ export const en = {
   "home.system.kind.other": "Other",
   "home.sentence.deals_one": "{count} deal needs you",
   "home.sentence.deals_other": "{count} deals need you",
+  "home.sentence.leads_one": "{count} lead needs you",
+  "home.sentence.leads_other": "{count} leads need you",
   "home.sentence.others_one": "{count} other thing",
   "home.sentence.others_other": "{count} other things",
   "home.sentence.suggestsOne":
@@ -27140,6 +26723,45 @@ export const en = {
   "home.meta.prepared": "Prepared at {time}",
   "home.meta.newSince_one": "{count} new since",
   "home.meta.newSince_other": "{count} new since",
+  "home.outcome.title": "Outcome",
+  "home.outcome.noAnswer": "No answer",
+  "home.outcome.voicemail": "Voicemail",
+  "home.outcome.callBack": "Call back later",
+  "home.outcome.wrongContact": "Wrong contact",
+  "home.outcome.reached": "Reached",
+  "home.outcome.meetingBooked": "Meeting booked",
+  "home.outcome.followUp": "Follow-up set",
+  "home.outcome.notInterested": "Not interested",
+  "home.outcome.back": "Back",
+  "home.outcome.day": "Day",
+  "home.outcome.time": "Time",
+  "home.outcome.agreed": "What was agreed",
+  "home.outcome.contact": "Right contact",
+  "home.outcome.reason": "Reason",
+  "home.outcome.record": "Record",
+  "home.outcome.cancel": "Cancel",
+  "home.outcome.needTime": "Enter a day and a time, such as 14:00.",
+  "home.outcome.needText": "Say what was agreed.",
+  "home.outcome.needReason": "Say why the buyer is not interested.",
+  "home.outcome.needContact": "Choose the right contact.",
+  "home.outcome.noContacts": "No other contact is on file at this company.",
+  "home.outcome.failed": "The outcome was not saved. Try again.",
+  "home.outcome.undoFailed": "Undo did not work. Try again.",
+  "home.outcome.closeAsk": "Close {name} as lost? Reason: {reason}",
+  "home.outcome.close": "Close as lost",
+  "home.outcome.keep": "Keep deal",
+  "home.outcome.tries_one": "{count} try without an answer.",
+  "home.outcome.tries_other": "{count} tries without an answer.",
+  "home.outcome.next": "Next try {when}.",
+  "home.outcome.proposeEmail": "Three tries without an answer. Write an email.",
+  "home.outcome.windowMissed": "The buyer’s window cannot be met.",
+  "home.outcome.writeEmail": "Write the email",
+  "home.outcome.logged": "Logged today",
+  "home.outcome.loggedLine": "{outcome}: {name}",
+  "home.outcome.undo": "Undo",
+  "home.outcome.undoFor": "Undo {outcome}, {name}",
+  "home.outcome.earlier_one": "Logged today: {count} more",
+  "home.outcome.earlier_other": "Logged today: {count} more",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -216,7 +216,7 @@ describe("KnowledgeCard, a set Margince ships", () => {
     );
     expect(
       await screen.findByText(
-        "notes.md: This set ships with Margince, so only Margince adds documents to it.",
+        `notes.md: ${englishCopy["knowledge.uploadShipped"]}`,
       ),
     ).toBeInTheDocument();
   });

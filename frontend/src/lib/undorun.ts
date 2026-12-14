@@ -4,7 +4,6 @@
 // The last Undo of many deals, kept for this reader across a reload, and its
 // answers read again against the change history.
 
-import { useSyncExternalStore } from "react";
 import type { Receipt } from "./handled";
 import {
   type BundleUndoRun,
@@ -13,20 +12,10 @@ import {
   stillPending,
   type UndoMarginceChangeResult,
 } from "./marginchanges";
-import { useViewerId } from "./session";
-import {
-  readStored,
-  readStoredJson,
-  removeStored,
-  STORAGE_KEYS,
-  watchStored,
-  writeStored,
-} from "./storage";
+import { seatStore } from "./seatstore";
+import { STORAGE_KEYS } from "./storage";
 
-const KEY = STORAGE_KEYS.lastBulkUndo;
-
-const watch = (changed: () => void) => watchStored(KEY, changed);
-const snapshot = () => readStored(KEY);
+const store = seatStore(STORAGE_KEYS.lastBulkUndo, parseRemembered);
 
 /** A kept run, with the name of every deal it answered for. */
 export type RememberedRun = Readonly<{
@@ -40,18 +29,14 @@ export type RememberedRun = Readonly<{
  * next one. A run's error is not kept.
  */
 export function useRememberedUndoRun(): RememberedRun | null {
-  const seat = useViewerId();
-  // The stored text is the snapshot, so a render reads one parse per write.
-  const raw = useSyncExternalStore(watch, snapshot, snapshot);
-  return raw === null ? null : rememberedUndoRun(seat);
+  return store.useValue();
 }
 
 /** The run kept for `seat` as it is now, outside a render. */
 export function rememberedUndoRun(
   seat: string | undefined,
 ): RememberedRun | null {
-  const kept = readStoredJson(KEY, parseRemembered);
-  return kept && seat !== undefined && kept.seat === seat ? kept : null;
+  return store.read(seat);
 }
 
 /** Keeps the run for `seat`, or forgets it for null. With no seat known yet
@@ -60,21 +45,17 @@ export function rememberUndoRun(
   seat: string | undefined,
   remembered: RememberedRun | null,
 ): void {
-  if (seat === undefined) return;
-  if (remembered === null) {
-    removeStored(KEY);
-    return;
-  }
-  const { run, names } = remembered;
-  writeStored(
-    KEY,
-    JSON.stringify({
-      seat,
-      results: run.results,
-      unsent: run.unsent,
-      settled: run.settled ?? [],
-      names,
-    }),
+  const { run, names } = remembered ?? {};
+  store.write(
+    seat,
+    run === undefined
+      ? null
+      : {
+          results: run.results,
+          unsent: run.unsent,
+          settled: run.settled ?? [],
+          names,
+        },
   );
 }
 

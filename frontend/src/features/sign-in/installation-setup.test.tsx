@@ -840,7 +840,7 @@ describe("the first-run setup gate", () => {
     await user.click(screen.getByLabelText(en["serviceAccountKey.label"]));
     await user.paste("AIza-an-api-key");
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(await screen.findByText(/this is not json/i)).toBeTruthy();
+    expect(await screen.findByText(/invalid json/i)).toBeTruthy();
     expect(writes.length).toBe(0);
   });
 

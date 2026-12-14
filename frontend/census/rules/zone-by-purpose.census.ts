@@ -68,6 +68,14 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/brief/home.outcome.write.test.ts",
+    why: "A day and a clock time become an instant in the reader's zone: only a named zone ahead of UTC shows the wall clock was read in that zone.",
+  },
+  {
+    file: "features/brief/home.outcomelog.test.ts",
+    why: "Today's outcomes are the entries on the reader's calendar day: the instants are UTC days, so the reader is pinned to UTC to read the same day on every runner.",
+  },
+  {
     file: "lib/dealsignal.test.ts",
     why: "A deal turns overdue at the record zone's midnight: only a named zone ahead of UTC puts 23:30 UTC on the next calendar day, which tells the record's calendar from the runner's.",
   },

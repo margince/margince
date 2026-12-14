@@ -179,7 +179,7 @@ it("tells the reader when no model is bound and leaves the builder usable", asyn
     }),
   );
   expect(
-    await screen.findByText(/needs an AI model configured/),
+    await screen.findByText(/AI suggestions unavailable/),
   ).toBeInTheDocument();
   expect(
     screen.getByText(englishCopy["reporting.setup.failed"]),

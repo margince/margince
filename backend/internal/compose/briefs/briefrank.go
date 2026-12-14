@@ -57,7 +57,7 @@ type BriefRanking struct {
 // briefStrengthSource is the compose-injected §4 warmth seam —
 // contacts.Store satisfies it; the brief never reaches into contacts's SQL.
 type briefStrengthSource interface {
-	ContactStrength(ctx context.Context, contactID ids.ContactID, now time.Time) (contacts.RelationshipStrength, error)
+	StrengthsWithEvidence(ctx context.Context, contactIDs []ids.ContactID, now time.Time) (map[ids.ContactID]contacts.RelationshipStrength, error)
 }
 
 // BriefEngine ranks a rep's open deals and owns the brief_run/brief_item

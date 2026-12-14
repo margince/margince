@@ -319,7 +319,7 @@ it("names the link once on its own page, in the heading and not again on the car
   expect(
     screen.getAllByRole("heading", { name: englishCopy["scheduling.myLink"] }),
   ).toHaveLength(1);
-  expect(screen.getAllByText(/One link for your email signature/)).toHaveLength(
+  expect(screen.getAllByText(englishCopy["scheduling.linkIntro"])).toHaveLength(
     1,
   );
 });

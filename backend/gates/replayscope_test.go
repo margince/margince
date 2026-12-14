@@ -118,6 +118,7 @@ var rowScopedResponses = map[string]expectedTarget{
 	"OwnershipRequest":  {tableField: "record_type", idPath: "record_id"},
 	"EditAccessRequest": {tableField: "record_type", idPath: "record_id"},
 	"OwnershipOffer":    {tableField: "record_type", idPath: "record_id"},
+	"CallOutcomeResult": {tableField: "item.kind", idPath: "item.id"},
 	// A health assessment has no owner column: its visibility IS the project it
 	// judges, which the body names as project_id. Probed rather than waved
 	// through, because a replay hands back how a delivery is going — something

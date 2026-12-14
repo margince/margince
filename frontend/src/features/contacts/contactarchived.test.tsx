@@ -165,9 +165,8 @@ describe("the contact page on an archived row", () => {
       await screen.findByRole("button", { name: en["history.undo.action"] }),
     );
     const confirm = await screen.findByRole("dialog");
-    expect(
-      within(confirm).getByText(en["history.undo.confirmArchiveBody"]),
-    ).toBeTruthy();
+    expect(within(confirm).queryByText(/revert/i)).toBeNull();
+    expect(within(confirm).queryByText(/\{count\}/)).toBeNull();
     await user.click(
       within(confirm).getByRole("button", { name: en["history.undo.action"] }),
     );

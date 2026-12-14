@@ -300,10 +300,7 @@ export function FieldBuilder({
         )}
 
         {structural && (
-          <Callout tone="danger" kind="standing" title={t("cf.refuse.title")}>
-            <p>{t("cf.refuse.body")}</p>
-            <p>{t("cf.refuse.route")}</p>
-          </Callout>
+          <Callout tone="danger" kind="standing" title={t("cf.refuse.title")} />
         )}
 
         {/* `warning`: confirmed unread, the column lands on every record. */}

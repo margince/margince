@@ -36,17 +36,17 @@ func withCellReasons(catalog map[ReasonCode]reasonEntry) map[ReasonCode]reasonEn
 var cellReasons = map[ReasonCode]reasonEntry{
 	ReasonAmountTooManyDecimals: {params: []string{paramValue, paramCurrency, paramExample}, text: map[textlang.Lang]string{
 		textlang.English:    "“{value}” has more decimal places than {currency} takes. Write it like {example}.",
-		textlang.German:     "{value:q} hat mehr Nachkommastellen, als {currency} zulässt. Schreiben Sie den Betrag so: {example}",
-		textlang.Vietnamese: "{value:q} có nhiều chữ số thập phân hơn mức {currency} cho phép. Hãy viết như {example}.",
+		textlang.German:     "„{value}“ hat mehr Nachkommastellen, als {currency} zulässt. Schreibe den Betrag so: {example}.",
+		textlang.Vietnamese: "“{value}” có nhiều chữ số thập phân hơn mức {currency} cho phép. Hãy viết như {example}.",
 	}},
 	ReasonAmountNeedsCurrency: {params: []string{paramValue}, text: map[textlang.Lang]string{
 		textlang.English:    "The amount “{value}” has no currency. Fill the currency column of this row with a code, like EUR.",
-		textlang.German:     "Der Betrag {value:q} hat keine Währung. Füllen Sie die Währungsspalte dieser Zeile mit einem Code, etwa EUR.",
-		textlang.Vietnamese: "Số tiền {value:q} chưa có loại tiền. Hãy điền mã vào cột tiền tệ của hàng này, ví dụ EUR.",
+		textlang.German:     "Der Betrag „{value}“ hat keine Währung. Fülle die Währungsspalte dieser Zeile mit einem Code, etwa EUR.",
+		textlang.Vietnamese: "Số tiền “{value}” chưa có loại tiền. Hãy điền mã vào cột tiền tệ của hàng này, ví dụ EUR.",
 	}},
 	ReasonNotAPhone: {params: []string{paramValue}, text: map[textlang.Lang]string{
 		textlang.English:    "“{value}” is not a phone number. Write it with its country code, like +49 30 1234567.",
-		textlang.German:     "{value:q} ist keine Telefonnummer. Schreiben Sie sie mit Landesvorwahl, zum Beispiel +49 30 1234567.",
-		textlang.Vietnamese: "{value:q} không phải số điện thoại. Hãy viết kèm mã quốc gia, ví dụ +49 30 1234567.",
+		textlang.German:     "„{value}“ ist keine Telefonnummer. Schreibe sie mit Landesvorwahl, zum Beispiel +49 30 1234567.",
+		textlang.Vietnamese: "“{value}” không phải số điện thoại. Hãy viết kèm mã quốc gia, ví dụ +49 30 1234567.",
 	}},
 }

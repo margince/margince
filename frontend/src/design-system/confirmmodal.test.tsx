@@ -49,11 +49,11 @@ describe("ConfirmModal", () => {
         confirmLabel="Archive"
         onConfirm={vi.fn()}
       >
-        <p>This cannot be undone.</p>
+        <p>This cannot be reversed.</p>
       </ConfirmModal>,
     );
     expect(screen.getByText("Archive this contact?")).toBeTruthy();
-    expect(screen.getByText("This cannot be undone.")).toBeTruthy();
+    expect(screen.getByText("This cannot be reversed.")).toBeTruthy();
     expect(document.querySelector(".dot")).toBeNull();
   });
 

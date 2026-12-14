@@ -87,7 +87,6 @@ export function FilePick({
   const { locale } = useLocale();
   return (
     <>
-      <p>{t("backfill.pstIntro")}</p>
       <FileDropzone
         label={t("backfill.pstFileLabel")}
         emptyLabel={t("backfill.pstDrop")}

@@ -15,9 +15,11 @@ import {
 import { useOwnToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import type { HomeDealRow } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useReadsOnly } from "../../lib/setasidewords";
 import { useWriteTo } from "../../lib/writeto";
+import { BoardHomeRow } from "./dealboard.homerow";
 import { DealCardMenu } from "./dealcardmenu";
 import { dealMailAside } from "./dealmailaside";
 import type { Deal, Stage } from "./deals";
@@ -33,8 +35,14 @@ import { DealStatusCardPanel } from "./dealstatus";
 
 type DealPipelineBoardProps = Omit<
   ComponentProps<typeof PipelineBoard>,
-  "mailAside" | "cardActions"
+  "mailAside" | "cardActions" | "recommendation"
 > & {
+  /**
+   * Home's row of each deal, by id. A card whose row is here says what Home
+   * says and draws no warning of its own. A card without one keeps its own
+   * warning. Absent, every card does.
+   */
+  homeRows?: ReadonlyMap<string, HomeDealRow>;
   /** What each card's "…" menu acts on; absent, the cards draw no menu. */
   menu?: Readonly<{
     deals: readonly Deal[];
@@ -47,6 +55,7 @@ type DealPipelineBoardProps = Omit<
 
 export function DealPipelineBoard({
   menu,
+  homeRows,
   ...props
 }: Readonly<DealPipelineBoardProps>) {
   // Null when the reader has no mailbox the product can send from: the card
@@ -101,6 +110,13 @@ export function DealPipelineBoard({
         {...props}
         mailAside={dealMailAside}
         cardActions={cardActions}
+        recommendation={
+          homeRows &&
+          ((deal: BoardDeal) => {
+            const row = homeRows.get(deal.id);
+            return row ? <BoardHomeRow row={row} /> : null;
+          })
+        }
       />
       <DealSummaryDrawer
         summary={summary}

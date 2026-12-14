@@ -2763,8 +2763,20 @@ func (stubs) RemoveFxRate(w nethttp.ResponseWriter, r *nethttp.Request, from str
 	httperr.NotImplemented(w, r, "RemoveFxRate")
 }
 
+func (stubs) RecordCallOutcome(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.RecordCallOutcomeParams) {
+	httperr.NotImplemented(w, r, "RecordCallOutcome")
+}
+
+func (stubs) UndoCallOutcome(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.UndoCallOutcomeParams) {
+	httperr.NotImplemented(w, r, "UndoCallOutcome")
+}
+
 func (stubs) GetHomeDeals(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "GetHomeDeals")
+}
+
+func (stubs) GetHomeDealRows(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.GetHomeDealRowsParams) {
+	httperr.NotImplemented(w, r, "GetHomeDealRows")
 }
 
 func (stubs) GetHomeDone(w nethttp.ResponseWriter, r *nethttp.Request) {

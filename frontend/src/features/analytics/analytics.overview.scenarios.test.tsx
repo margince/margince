@@ -280,7 +280,7 @@ const SIGNATURES: Readonly<
       await shows("2 leads still waiting for a reply")();
     },
     team: async () => {
-      await shows(/Fewer than 5 is too few for a rate/)();
+      await shows(/Rate unavailable below 5 rounds/)();
       expect(screen.queryByText(/% of these/)).toBeNull();
     },
   },

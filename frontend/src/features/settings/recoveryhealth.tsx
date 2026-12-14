@@ -239,7 +239,6 @@ export function RecoveryHealthCard() {
   return (
     <HealthCard
       title={t("settings.recoveryHealth")}
-      sub={t("settings.recoveryHealthSub")}
       withheld={t("recoveryHealth.adminOnly")}
       canSee={canSee}
       query={query}

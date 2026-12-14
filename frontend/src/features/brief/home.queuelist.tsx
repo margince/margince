@@ -9,6 +9,7 @@ import { itemTitle } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
 import { useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
+import { leadDueText, leadSentence, replyOverdue } from "./homeleadrow";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -18,11 +19,40 @@ function deadline(
   words: Parameters<typeof whenText>[2],
   whenOther: (item: WorklistItem, now: number) => string | undefined,
 ): string | undefined {
+  if (entry.kind === "lead") return leadDueText(entry.lead, words);
   if (entry.kind === "deal") {
     const due = entry.deal.due;
     return due ? whenText(due.at, due.has_time, words) : undefined;
   }
   return whenOther(entry.item, words.now);
+}
+
+function isEntryUrgent(entry: QueueEntry, now: number): boolean {
+  if (entry.kind === "lead") return replyOverdue(entry.lead, now);
+  if (entry.kind === "deal") return isUrgent(entry.deal, now);
+  return entry.item.overdue === true;
+}
+
+function entryTitle(
+  entry: QueueEntry,
+  t: ReturnType<typeof useT>,
+  locale: ReturnType<typeof useLocale>["locale"],
+): string {
+  if (entry.kind === "lead") return entry.lead.name;
+  if (entry.kind === "deal") return entry.deal.name;
+  return itemTitle(entry.item, t, locale);
+}
+
+function entryAbout(entry: QueueEntry, t: ReturnType<typeof useT>): string {
+  if (entry.kind === "lead") {
+    return [t("home.queue.lead"), leadSentence(entry.lead, t)].join(" · ");
+  }
+  if (entry.kind === "deal") {
+    return [entry.deal.company?.name, stateWord(entry.deal.state, t)]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  return t(kindWord(entry.item));
 }
 
 /**
@@ -49,20 +79,9 @@ export function HomeQueueList({
     <ul className="home-queue" aria-label={t("brief.queue.title")}>
       {entries.map((entry) => {
         const when = deadline(entry, words, whenOther);
-        const urgent =
-          entry.kind === "deal"
-            ? isUrgent(entry.deal, now)
-            : entry.item.overdue === true;
-        const title =
-          entry.kind === "deal"
-            ? entry.deal.name
-            : itemTitle(entry.item, t, locale);
-        const about =
-          entry.kind === "deal"
-            ? [entry.deal.company?.name, stateWord(entry.deal.state, t)]
-                .filter(Boolean)
-                .join(" · ")
-            : t(kindWord(entry.item));
+        const urgent = isEntryUrgent(entry, now);
+        const title = entryTitle(entry, t, locale);
+        const about = entryAbout(entry, t);
         return (
           <li key={entry.key}>
             <button

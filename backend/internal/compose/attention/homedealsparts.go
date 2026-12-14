@@ -11,7 +11,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/homecache"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -28,11 +27,16 @@ type homeParts struct {
 	homeSystemRows bool
 	// homeDeals reads the deal rows of GET /home/deals. Nil answers that section as failed.
 	homeDeals HomeDealSource
+	// homeLeads reads the lead rows of GET /home/deals. Nil answers that section as failed.
+	homeLeads HomeLeadSource
 	// homeChanges reads the deal changes of GET /home/done. Nil is an unbound read.
 	homeChanges PendingChanges
 	// workspaceHealth reads the System issues of colleagues for a reader with job_health read.
 	workspaceHealth WorkspaceHealth
 }
+
+// homeComesDueWithin is how soon a deadline must fall for Home to draw its row.
+const homeComesDueWithin = 5 * time.Minute
 
 var errHomeDealsUnbound = errors.New("attention: the deal source of Home is not bound")
 
@@ -113,9 +117,9 @@ func hasLaterWork(queue []crmcontracts.WorklistItem, asOf time.Time, loc *time.L
 
 // homeCounts names every count once, from the rows of the answer.
 func homeCounts(
-	rows []crmcontracts.HomeDealRow, other []crmcontracts.WorklistItem, systemIssues int, asOf time.Time, loc *time.Location,
+	rows []crmcontracts.HomeDealRow, other []crmcontracts.WorklistItem, systemIssues, leads int, asOf time.Time, loc *time.Location,
 ) crmcontracts.HomeDealsCounts {
-	c := crmcontracts.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues}
+	c := crmcontracts.HomeDealsCounts{OpenDeals: len(rows), SystemIssues: systemIssues, LeadsNeedYou: leads}
 	needs, suggested := 0, 0
 	for _, row := range rows {
 		switch row.State {
@@ -149,7 +153,7 @@ func homeCounts(
 		}
 	}
 	c.DealsNeedYou, c.Suggested = needs, suggested
-	c.WorkThrough = needs + suggested + c.OtherThings
+	c.WorkThrough = needs + suggested + c.OtherThings + leads
 	return c
 }
 
@@ -197,7 +201,7 @@ func (s *Service) homeCut(rows []ranked, asOf time.Time) []ranked {
 	var drawn []ranked
 	for _, row := range rows {
 		due := row.item.DueAt
-		comesDue := !deadline.Passed(due, asOf) && deadline.Passed(due, asOf.Add(homecache.Life))
+		comesDue := !deadline.Passed(due, asOf) && deadline.Passed(due, asOf.Add(homeComesDueWithin))
 		if row.item.Source == sourceMeeting || comesDue {
 			drawn = append(drawn, row)
 		}
