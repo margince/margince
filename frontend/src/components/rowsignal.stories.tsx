@@ -82,6 +82,7 @@ export const MissedStepSqueezed: Story = {
     <table className="lt-table" style={{ tableLayout: "fixed" }}>
       <tbody>
         <tr>
+          <th scope="row">Missed step</th>
           <td style={{ inlineSize: 150 }}>
             <RowSignalView {...args} />
           </td>
