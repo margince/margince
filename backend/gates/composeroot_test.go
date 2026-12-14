@@ -325,7 +325,8 @@ const (
 	// Raised by 107 for the Home sentence jobs, the shared model-call floor and the Home version read.
 	// Raised by 90 for the hourly fold of the Home counter rows.
 	// Raised by 76 for the Home day-version fence twins and the pool-exempt fold, met in the rebase.
-	composeRootProductionLines = 237_884
+	// Raised by 3 for the buyer's main number on the Home deal row.
+	composeRootProductionLines = 237_887
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
