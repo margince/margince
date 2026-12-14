@@ -14,6 +14,11 @@ import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

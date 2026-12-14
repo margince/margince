@@ -10,6 +10,11 @@ import { BriefScreen } from "./brief";
 import { agendaRows } from "./brief.teamweeklyagenda";
 import type { TeamWeeklyReview, TeamWeekReach } from "./teamweekly.queries";
 
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
+
 // The team week on Home, Weekly: who is offered the choice, and what each
 // answer of GET /weekly-reviews/team draws.
 

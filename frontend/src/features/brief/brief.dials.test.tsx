@@ -14,6 +14,11 @@ import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import type { Worklist } from "../worklist/worklist.queries";
 import { BriefScreen } from "./brief";
 
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
+
 // The dials, on the rendered page.
 //
 // brief.view.test.ts proves the ADDRESS resolves; none of it proves the page
