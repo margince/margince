@@ -254,7 +254,7 @@ func TestASuggestedCallFallsInsideTheSellersWorkingHours(t *testing.T) {
 		"after the hours":                       {friday.Add(18 * time.Hour), time.Date(2026, 8, 31, 9, 0, 0, 0, time.UTC)},
 		"on a Sunday":                           {time.Date(2026, 8, 30, 11, 0, 0, 0, time.UTC), time.Date(2026, 8, 31, 9, 0, 0, 0, time.UTC)},
 	} {
-		if got := nextWorkingMoment(c.now, nineToFiveHours); !got.Equal(c.want) {
+		if got := nineToFiveHours.NextOpening(c.now, suggestionStep); !got.Equal(c.want) {
 			t.Errorf("%s: %v, want %v", name, got, c.want)
 		}
 	}
@@ -318,5 +318,54 @@ func TestAClosedDealIsNeverSuggested(t *testing.T) {
 	}}
 	if got := standingOfFacts(f, x); got.State == StateSuggested {
 		t.Fatalf("a won deal with two pieces of readiness = %s, want no suggestion", got.State)
+	}
+}
+
+func TestEverySofterKindAloneIsWaitingWithNoDateAndTwoSeparateOnesSuggest(t *testing.T) {
+	for _, kind := range []string{
+		buyerreadiness.InvoiceAddressAsked, buyerreadiness.StartDateAsked,
+		buyerreadiness.ContractTermsAsked, buyerreadiness.ProcurementAsked,
+	} {
+		t.Run(kind, func(t *testing.T) {
+			one := []signals.Readiness{readinessFrom(ids.NewV7(), kind, standingNow.Add(-time.Hour))}
+			got := standingOfFacts(standingFacts(), standingExtras{readiness: one})
+			if got.State != StateWaiting || got.DueAt != nil {
+				t.Fatalf("%s alone = %s due %v, want Waiting with no date", kind, got.State, got.DueAt)
+			}
+			two := append(slices.Clone(one), readinessFrom(ids.NewV7(), kind, standingNow.Add(-2*time.Hour)))
+			if got := standingOfFacts(standingFacts(), standingExtras{readiness: two}); got.State != StateSuggested {
+				t.Fatalf("two separate %s = %s, want Suggested", kind, got.State)
+			}
+		})
+	}
+}
+
+func TestOneMessageKeepsItsSofterKindWhateverTheReadOrder(t *testing.T) {
+	message, at := ids.NewV7(), standingNow.Add(-time.Hour)
+	budget := readinessFrom(message, buyerreadiness.BudgetConfirmed, at)
+	terms := readinessFrom(message, buyerreadiness.ContractTermsAsked, at)
+	for label, list := range map[string][]signals.Readiness{
+		"budget read first": {budget, terms},
+		"terms read first":  {terms, budget},
+	} {
+		got := distinctReadiness(list)
+		if len(got) != 1 || got[0].Kind != buyerreadiness.ContractTermsAsked {
+			t.Errorf("%s: kept %+v, want the one contract terms piece", label, got)
+		}
+	}
+}
+
+func TestTwoPiecesOfReadinessOlderThanTheLimitDoNotSuggest(t *testing.T) {
+	old := standingNow.Add(-readinessMaxAge - time.Hour)
+	x := standingExtras{readiness: []signals.Readiness{
+		readinessFrom(ids.NewV7(), buyerreadiness.ContractTermsAsked, old),
+		readinessFrom(ids.NewV7(), buyerreadiness.ProcurementAsked, old.Add(-time.Hour)),
+	}}
+	if got := standingOfFacts(standingFacts(), x); got.State == StateSuggested {
+		t.Fatalf("two signals older than %v = %s, want not Suggested", readinessMaxAge, got.State)
+	}
+	x.readiness[0].At = standingNow.Add(-24 * time.Hour)
+	if got := standingOfFacts(standingFacts(), x); got.State == StateSuggested {
+		t.Fatalf("one fresh and one old signal = %s, want not Suggested", got.State)
 	}
 }

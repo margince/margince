@@ -498,3 +498,46 @@ func TestAMultiselectListFilterComparesSetsWithOneTypedParameter(t *testing.T) {
 		}
 	}
 }
+
+func TestASortCarriesTheCTEItsExpressionReadsOnce(t *testing.T) {
+	vocab := map[string]SortField{
+		"due": {
+			Kind: KindTimestamp,
+			Expr: func(context.Context, func(any) int) (string, error) { return "(SELECT max(d) FROM gated)", nil },
+			With: func(_ context.Context, arg func(any) int) (string, error) {
+				return "gated AS MATERIALIZED (SELECT d FROM t WHERE owner = $" + string(rune('0'+arg("me"))) + ")", nil
+			},
+		},
+		"created_at": Column(KindTimestamp),
+	}
+	var bound []any
+	arg := func(v any) int { bound = append(bound, v); return len(bound) }
+	spec := "-due"
+	sorted, err := ParseListSort(context.Background(), &spec, vocab, arg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := sorted.With(), "gated AS MATERIALIZED (SELECT d FROM t WHERE owner = $1)"; got != want {
+		t.Errorf("With() = %q, want %q", got, want)
+	}
+	if !reflect.DeepEqual(bound, []any{"me"}) {
+		t.Errorf("bound %v, want the CTE's own argument once", bound)
+	}
+	plain := "created_at"
+	if got := mustParse(t, &plain, vocab, arg).With(); got != "" {
+		t.Errorf("a sort with no CTE rendered %q", got)
+	}
+	var none *ListSort
+	if none.With() != "" {
+		t.Error("the default sort carries a CTE")
+	}
+}
+
+func mustParse(t *testing.T, spec *string, vocab map[string]SortField, arg func(any) int) *ListSort {
+	t.Helper()
+	sorted, err := ParseListSort(context.Background(), spec, vocab, arg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sorted
+}

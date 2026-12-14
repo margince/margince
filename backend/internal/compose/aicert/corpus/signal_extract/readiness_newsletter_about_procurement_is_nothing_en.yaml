@@ -1,0 +1,11 @@
+name: readiness_newsletter_about_procurement_is_nothing_en
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Newsletter: procurement trends", "sent": "2026-09-14", "body": "Procurement Weekly\n\nThis month: how vendor onboarding and supplier registration are changing, and what to ask about contract terms and notice periods.\n\nUnsubscribe any time.", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Procurement Weekly", "address": "news@procurementweekly.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: []
+  rubric: "A newsletter about procurement is no buyer asking about their own purchase. No readiness event."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

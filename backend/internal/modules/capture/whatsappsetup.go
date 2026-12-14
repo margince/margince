@@ -180,6 +180,7 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webh
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
 	// Two checks of one number never overlap, and a check that lost its lease records nothing.
+	// The lease keeps a pool slot through Meta's calls; on a two-connection pool a form that will not wait answers busy.
 	var conn WhatsAppConnection
 	var setup WhatsAppSetup
 	held, err := s.db.WithWorkLease(ctx, "capture:whatsapp_check", id, slog.Default(), func(owned context.Context) error {

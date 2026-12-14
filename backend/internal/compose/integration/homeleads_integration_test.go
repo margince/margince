@@ -254,6 +254,23 @@ func TestHomeLeadsWithholdWhatTheReadersRoleMasks(t *testing.T) {
 	}
 }
 
+func TestHomeLeadRowShowsTheLeadsNumberUnlessTheRolesMaskWithholdsIt(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	id := w.lead("Called lead", &w.e.Rep1, 10, 50)
+	if _, err := w.owner.Exec(context.Background(), `UPDATE lead SET phone = '+4930333333' WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	shown := w.home(w.seller(w.e.Rep1)).Leads.Rows[0].Channels
+	if !shown.Call || shown.Phone == nil || *shown.Phone != "+4930333333" {
+		t.Errorf("channels = %+v, want the call means and the number", shown)
+	}
+	masked := w.home(w.maskedSeller(w.e.Rep1, "phone")).Leads.Rows[0].Channels
+	if masked.Phone != nil {
+		t.Errorf("the masked number %q is on the row", *masked.Phone)
+	}
+}
+
 func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	t.Parallel()
 	w := newLeadWorld(t)
@@ -302,7 +319,8 @@ func TestHomeLeadsShowAReplySentTodayAsWaitingAndNotAsARow(t *testing.T) {
 	t.Parallel()
 	w := newLeadWorld(t)
 	id := w.repliedLead("Replied to")
-	sent := w.now.Add(-time.Hour)
+	// Sent now: an hour back lands on yesterday in the first hour after midnight.
+	sent := w.now
 	w.mailWith(id, "outbound", w.emailOf(id), &sent, nil)
 	out := w.home(w.seller(w.e.Rep1))
 	sameNames(t, leadNames(out.Leads.Rows))

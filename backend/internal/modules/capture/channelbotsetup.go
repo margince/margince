@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -48,7 +50,33 @@ func (s *ChannelStore) CheckTelegramBotSetup(ctx context.Context, id ids.UUID) (
 	if err != nil {
 		return TelegramBotSetup{}, fmt.Errorf("capture: reading the sealed token of channel connection %s: %w", id, err)
 	}
-	return askTelegramAboutBot(ctx, s.telegram, string(token))
+	setup, err := askTelegramAboutBot(ctx, s.telegram, string(token))
+	if err != nil || !setup.TokenAccepted {
+		return setup, err
+	}
+	return setup, s.db.Tx(ctx, func(tx pgx.Tx) error {
+		// The bot row is locked before its seats, in the order a token
+		// replacement takes them. A row replaced since the read keeps its state.
+		var status string
+		err := tx.QueryRow(ctx, `SELECT status FROM channel_connection
+ WHERE id=@id AND version=@version AND archived_at IS NULL FOR UPDATE`,
+			pgx.NamedArgs{"id": id, sqlArgVersion: current.Version}).Scan(&status)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("capture: locking channel connection %s: %w", id, err)
+		}
+		if err := forgetCredentialFailureAtTx(ctx, tx, id, &current.Version, classAuth); err != nil {
+			return err
+		}
+		// The poller parks a bot whose token Telegram refused; the token it
+		// accepts now puts the bot back in the poll rotation.
+		if status != channelStatusReauthRequired {
+			return nil
+		}
+		return restoreAcceptedTokenTx(ctx, tx, id, ProviderTelegram, current.Version)
+	})
 }
 
 // askTelegramAboutBot reads getMe and then getWebhookInfo. A token revoked

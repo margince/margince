@@ -39057,6 +39057,19 @@ export interface components {
              * @description When something last happened with this contact: the newest `occurred_at` at or before now of an activity linked to it, so a booked meeting counts once it starts. A task never counts, whoever filed it, and neither does a canceled or no-show meeting. It is maintained on the activity write as `deal.last_activity_at` is (a read accelerator that a rebuild must reproduce). NULL until the first linked activity. Sortable (DM-VOCAB-1).
              */
             readonly last_activity_at?: string | null;
+            /** @description Open tasks linked to this contact that the caller may open. Filled on `listContacts` only, as the next-task fields below are; absent for a caller with no `activity:read`. */
+            readonly open_task_count?: number;
+            /** @description Subject of the earliest open task linked to this contact that the caller may open, read as the same field on a lead row is. Never names a task the caller cannot open. */
+            readonly next_task_subject?: string;
+            /**
+             * Format: date-time
+             * @description Due time of that task, absent when it has none; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.
+             */
+            readonly next_task_due_at?: string;
+            /** @description True when next_task_due_at names a time of day; false when the next task is due on a date with no time. */
+            readonly next_task_due_has_time?: boolean;
+            /** @description The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader. */
+            readonly next_task_due_intent?: components["schemas"]["IntentTime"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -39648,6 +39661,13 @@ export interface components {
             readonly hidden_contact_holders?: components["schemas"]["HiddenRecordHolder"][];
             /** @description How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it. */
             readonly open_deal_count?: number;
+            /**
+             * Format: int64
+             * @description What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Absent, with `open_pipeline_partial` true, when open deals exist and none could be priced or the sum does not fit: the total cannot be stated. Absent together with `open_pipeline_partial` when the caller may not read it: no `deal:read` or `computed_field:read`, or a masked deal amount or currency. Sent on `listCompanies` only.
+             */
+            readonly open_pipeline_minor_base?: number;
+            /** @description True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Absent when the caller may not read the pipeline, as described on `open_pipeline_minor_base`. */
+            readonly open_pipeline_partial?: boolean;
             /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it. */
             source: string;
             /** @description The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none. */
@@ -46014,6 +46034,18 @@ export interface components {
             fx_rate_to_base?: string | null;
             /** Format: date */
             fx_rate_date?: string | null;
+            /**
+             * Format: int64
+             * @description `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Absent when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+             */
+            readonly amount_base_minor?: number;
+            /** @description The installation's base currency, present exactly when `amount_base_minor` is. */
+            readonly amount_base_currency?: string;
+            /**
+             * Format: date
+             * @description The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate on or before today. Absent for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is absent.
+             */
+            readonly amount_base_rate_date?: string;
             /**
              * Format: uuid
              * @description The deal's pipeline. A zero/placeholder UUID here is forbidden (dangling FK).
@@ -67388,7 +67420,7 @@ export interface components {
              * @description What stopped. The client writes its sentence from this value.
              * @enum {string}
              */
-            kind: "capture" | "booking" | "ai_work" | "automation" | "other";
+            kind: "capture" | "booking" | "ai_work" | "automation" | "messaging" | "other";
             /** @description The name of the thing that stopped: the mailbox, the booking page, the task, the rule. Null when its source gives none. */
             title?: string | null;
             /**
@@ -67398,12 +67430,19 @@ export interface components {
             occurred_at?: string | null;
             /** @description How many alike failures this issue stands for. */
             occurrences: number;
+            messaging?: components["schemas"]["HomeSystemMessaging"];
             fix: components["schemas"]["HomeSystemFix"];
         };
+        /** @description The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts it under. Null for every other kind. */
+        HomeSystemMessaging: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @enum {string} */
+            concern: "token_refused" | "token_expiring" | "stopped" | "permission_missing" | "deliveries_refused" | "filing_failed" | "awaiting_approval" | "polling_stopped";
+        } | null;
         /** @description Where the issue is fixed. */
         HomeSystemFix: {
             /** @enum {string} */
-            screen: "capture_settings" | "booking_settings" | "ai_activity" | "automation" | "system_health";
+            screen: "capture_settings" | "booking_settings" | "ai_activity" | "automation" | "messaging_accounts" | "system_health";
             /**
              * Format: uuid
              * @description The connection, page or rule to open on that screen. Null when the screen has no single record.
@@ -67608,7 +67647,7 @@ export interface components {
             counts_for_today: boolean;
             /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
             recommendation_id?: string | null;
-            /** @description The newest softer readiness signal on this deal, such as a question about the invoice address. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness. */
+            /** @description The newest softer readiness signal on this deal, such as a question about the invoice address, the contract terms or the buyer's procurement. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness. */
             soft_signal?: components["schemas"]["HomeDealSoftSignal"];
             /** @description Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere. */
             not_right?: components["schemas"]["HomeDealNotRight"];
@@ -67616,7 +67655,7 @@ export interface components {
         /** @description A softer readiness signal the buyer gave, named with the message it came from. */
         HomeDealSoftSignal: {
             /** @enum {string} */
-            kind: "invoice_address_asked" | "start_date_asked";
+            kind: "invoice_address_asked" | "start_date_asked" | "contract_terms_asked" | "procurement_asked";
             ref: components["schemas"]["AttentionSubject"];
         };
         HomeDealNotRight: {
@@ -67717,6 +67756,8 @@ export interface components {
         HomeLeadChannels: {
             email: boolean;
             call: boolean;
+            /** @description The lead's number as it is stored, for the row to show beside the call control. Left out when the lead has none or the reader's field mask withholds it. */
+            phone?: string;
         };
         HomeLeadAction: {
             /**
@@ -67738,6 +67779,15 @@ export interface components {
             party?: components["schemas"]["HomeDealParty"];
             /** Format: date-time */
             at?: string | null;
+            /** @description What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it. */
+            activity_kind?: string | null;
+            /** @description True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote. */
+            is_reply?: boolean;
+            /**
+             * Format: date-time
+             * @description When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.
+             */
+            booked_at?: string | null;
             /** @description The record that opens the cited passage. Null when the reader may not open it. */
             ref?: components["schemas"]["AttentionSubject"];
         };
@@ -67755,6 +67805,8 @@ export interface components {
              * @enum {string}
              */
             owner: "buyer" | "seller" | "margince";
+            /** @description True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline. */
+            window_passed?: boolean;
         };
         HomeDealAction: {
             /** @enum {string} */
@@ -67777,6 +67829,8 @@ export interface components {
             /** @description The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says. */
             time_zone?: string | null;
             has_phone: boolean;
+            /** @description The contact's main number as it is stored, for the row to show beside the call control. Left out when the contact has none or the reader's field mask withholds the number, while `has_phone` keeps its meaning. */
+            phone?: string;
             has_email: boolean;
             call: components["schemas"]["HomeChannelPermission"];
             email: components["schemas"]["HomeChannelPermission"];

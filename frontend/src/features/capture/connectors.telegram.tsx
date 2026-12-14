@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
@@ -22,6 +22,7 @@ import {
   throwProblem,
   unwrap,
 } from "../../lib/problem";
+import { useRecordFocus } from "../../lib/recordfocus";
 import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BOT_COPY, type BotProvider } from "./botcopy";
@@ -41,6 +42,7 @@ import {
   ChannelSetUpRow,
   ChannelUnavailableRow,
   dropCachedConnection,
+  namedRowProps,
   useConnectionWriting,
 } from "./connectors.channelrows";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
@@ -166,6 +168,8 @@ function BotConnectionRow({
   const account = `@${connection.channelLabel}`;
   const tokenFirst = onEdit && connection.status === "reauth_required";
   const writing = useConnectionWriting(connection.id);
+  const row = useRef<HTMLDivElement>(null);
+  const named = useRecordFocus(row, connection.id);
   const menued = onCheck || (onEdit && !tokenFirst) || onRetry || onDisconnect;
   // A refused token is the row's fix, so it is the panel's primary.
   const replaceToken = onEdit && (
@@ -181,7 +185,11 @@ function BotConnectionRow({
   return (
     // The wrapper names the row for its tests; the hairline between rows is
     // the list's, drawn between any two children.
-    <div data-testid={`${provider}-connection`}>
+    <div
+      data-testid={`${provider}-connection`}
+      ref={row}
+      {...namedRowProps(named)}
+    >
       <ProviderRow
         mark={<ProviderMark providerKey={provider} />}
         name={t(BOT_COPY[provider].title)}

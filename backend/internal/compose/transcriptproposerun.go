@@ -110,7 +110,13 @@ func (p *TranscriptProposer) readClaimed(ctx context.Context, store transcriptRe
 		}
 		return err
 	}
-	return p.stageAndFinish(ctx, store, readID, reply, reading, activityID, parties)
+	err = p.stageAndFinish(ctx, store, readID, reply, reading, activityID, parties)
+	if _, refused := errors.AsType[*activities.UnattendedProjectFilingError](err); refused {
+		// A refusal no retry can lift: say so now, not after five tries.
+		return p.fail(ctx, store, readID, activityID,
+			activities.TranscriptFailure{Code: activities.TranscriptFailureProjectFiling})
+	}
+	return err
 }
 
 // stageAndFinish commits the quotations, the summary and the run record as one fact, under
@@ -234,6 +240,7 @@ func (p *TranscriptProposer) stage(
 			continue
 		}
 		filer := fileFor(ctx, &commitment)
+		_, withoutProject := activities.WithoutUnattendedProjectFilings(filer, commitment.Links)
 		outcome, id, err := p.dispatch.DispatchTx(filer, tx, commitment, bundleID)
 		if err != nil {
 			return transcriptStaging{}, err
@@ -271,6 +278,9 @@ func (p *TranscriptProposer) stage(
 				return transcriptStaging{}, err
 			}
 			out.tasks[seat]++
+			if len(withoutProject) > 0 {
+				out.withoutProject++
+			}
 		case CommitmentRemembered, CommitmentRetained:
 			// Already a task, already waiting, refused or dismissed: this
 			// reading adds nothing new, and says whom it was put to.

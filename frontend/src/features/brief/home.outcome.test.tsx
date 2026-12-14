@@ -5,6 +5,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
@@ -297,4 +298,35 @@ it("offers no outcome on a row whose action is not a call", async () => {
   expect(
     screen.queryByRole("region", { name: en["home.outcome.title"] }),
   ).toBeNull();
+});
+
+it("says the result and the next buyer once through the shared live region, and not again on reopening", async () => {
+  stubHome("recorded", { second: true });
+  render(
+    <ToastProvider>
+      <BriefScreen />
+      <ToastRegion />
+    </ToastProvider>,
+  );
+  const { user, panel } = await openPanel(2);
+  const live = () => document.querySelector("output");
+  expect(live()?.textContent ?? "").toBe("");
+  await user.click(
+    within(panel).getByRole("button", { name: en["home.outcome.noAnswer"] }),
+  );
+  await waitFor(() =>
+    expect(live()?.textContent).toBe("No answer: Deal a. Next: Deal b."),
+  );
+  // Reopening the drawer shows the same receipt and says nothing new.
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(live()?.textContent ?? "").not.toBe(""));
+  cleanup();
+  render(
+    <ToastProvider>
+      <BriefScreen />
+      <ToastRegion />
+    </ToastProvider>,
+  );
+  await openPanel(1);
+  expect(document.querySelector("output")?.textContent ?? "").toBe("");
 });

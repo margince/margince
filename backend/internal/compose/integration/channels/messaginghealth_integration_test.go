@@ -174,6 +174,49 @@ func TestSystemHealthCountsEachMessagingAccountUnderTheCauseItsRowShows(t *testi
 	}
 }
 
+// One refused bot token is one thing to fix, so its links are not listed for it.
+// A new token ends the refusal on every link at once.
+func TestARefusedBotIsOneConcernAndItsNewTokenClearsEveryLink(t *testing.T) {
+	t.Parallel()
+	c := setupTelegramConnected(t)
+	c.link(t, 882201, "refused-first", "connected")
+	c.link(t, 882202, "refused-second", "connected")
+	first, _ := c.businessRow(t, "882201")
+	second, _ := c.businessRow(t, "882202")
+	if err := database.WithTx(c.adminCtx(t), c.Pool, func(tx pgx.Tx) error {
+		for _, id := range []string{first.id, second.id} {
+			if err := capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(id), connector.ErrAuthRejected); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if counts := messagingHealth(t, c); counts["messaging_token_refused"] != 2 {
+		t.Fatalf("token_refused = %d while the bot reads, want each link", counts["messaging_token_refused"])
+	}
+
+	if _, err := c.Owner.Exec(context.Background(), `UPDATE channel_connection SET status='reauth_required' WHERE id=$1`, c.conn.ID); err != nil {
+		t.Fatal(err)
+	}
+	if counts := messagingHealth(t, c); counts["messaging_token_refused"] != 1 {
+		t.Fatalf("token_refused = %d once the bot is refused, want the bot alone", counts["messaging_token_refused"])
+	}
+
+	if err := c.channelStore().ReplaceToken(c.adminCtx(t), c.conn.ID, "8100:AAH-acceptance-replaced-secret", ""); err != nil {
+		t.Fatalf("replacing the bot's token: %v", err)
+	}
+	if counts := messagingHealth(t, c); counts["messaging_token_refused"] != 0 {
+		t.Fatalf("token_refused = %d after a new token, want none", counts["messaging_token_refused"])
+	}
+	for _, id := range []string{first.id, second.id} {
+		if class, _ := limitedHealth(t, c, id); class != "" {
+			t.Errorf("link %s still reads %q after the bot's new token", id, class)
+		}
+	}
+}
+
 // limitedHealth is the account's error class and whether failed work waits, as
 // its row reads them.
 func limitedHealth(t *testing.T, c *telegramEnv, id string) (string, bool) {

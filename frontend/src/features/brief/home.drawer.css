@@ -121,6 +121,8 @@
 
 .home-chip {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   padding-inline: var(--space-2);
   border-radius: var(--r-full);
   background: var(--accentLight);
@@ -164,6 +166,14 @@
   gap: var(--space-2);
   justify-items: start;
   margin-top: var(--space-6);
+}
+
+/* The call control and the number beside it, which is plain text to copy. */
+.home-focus-call {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
 }
 
 /* The one main action of the panel stands taller than the rest. */
@@ -241,4 +251,19 @@
   block-size: 100%;
   overflow: auto;
   padding: var(--space-3) var(--space-4);
+}
+
+/* The task's own view sits in the panel; its Dismiss, where offered, follows it. */
+.home-task {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.home-task-dismiss:empty {
+  display: none;
+}
+
+.home-task-dismiss {
+  padding-inline: var(--space-4);
+  padding-block-end: var(--space-4);
 }

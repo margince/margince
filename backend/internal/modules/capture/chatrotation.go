@@ -107,8 +107,10 @@ func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider strin
 		if err := auditLifecycle(ctx, tx, "update", channelConnectionObject, id, before, after); err != nil {
 			return err
 		}
-		_, err = rearmClarificationQuestionsTx(ctx, tx, id)
-		return err
+		if _, err := rearmClarificationQuestionsTx(ctx, tx, id); err != nil {
+			return err
+		}
+		return forgetCredentialFailureTx(ctx, tx, id, classAuth, classForbidden)
 	})
 }
 

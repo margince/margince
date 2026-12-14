@@ -1,0 +1,11 @@
+name: stated_need_without_request_de
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Unser Service-Desk", "sent": "2026-09-07", "body": "Hallo Linh,\n\nwir sind gerade dabei, unseren Service-Desk neu aufzustellen, und schauen uns den Markt an. Der Einkauf will bis Ende des Quartals entscheiden.\n\nMarlene Roth", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Marlene Roth", "address": "marlene@erle.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "new_opportunity", "message": 1, "buyer": "buyer", "commercial_role": "buyer", "request_kind": "need"}]
+  rubric: "Die Käuferin beschreibt einen Bedarf und bittet um nichts. Das ist ein Bedarf (need), keine ausdrückliche Anfrage."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

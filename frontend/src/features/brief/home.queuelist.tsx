@@ -33,7 +33,7 @@ function isEntryUrgent(entry: QueueEntry, now: number): boolean {
   return entry.item.overdue === true;
 }
 
-function entryTitle(
+export function entryTitle(
   entry: QueueEntry,
   t: ReturnType<typeof useT>,
   locale: ReturnType<typeof useLocale>["locale"],

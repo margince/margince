@@ -19,6 +19,7 @@ import (
 //   - a meeting comes within meetingHorizon and so starts to count;
 //   - a counted request ages past the waiting horizon;
 //   - a suggested time passes, and the next working moment takes its place;
+//   - a suggestion's readiness ages out, leaving too few fresh pieces;
 //   - the day an item is due begins, or a timed seller task reaches its time, and the item turns Act now.
 func boundaryOf(f facts, x standingExtras, standing Standing, doc Stored, horizonDays int) *time.Time {
 	var next *time.Time
@@ -37,6 +38,10 @@ func boundaryOf(f facts, x standingExtras, standing Standing, doc Stored, horizo
 	}
 	if standing.State == StateSuggested && standing.DueAt != nil {
 		consider(*standing.DueAt)
+	}
+	if fresh := freshReadiness(f, standing.Readiness); standing.State == StateSuggested && len(fresh) >= suggestionMinReadiness {
+		// The column keeps microseconds, and a piece readinessMaxAge old still counts.
+		consider(fresh[suggestionMinReadiness-1].At.Add(readinessMaxAge + time.Microsecond))
 	}
 	for _, request := range x.requests {
 		consider(request.OccurredAt.AddDate(0, 0, horizonDays))

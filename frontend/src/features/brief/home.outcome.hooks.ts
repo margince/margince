@@ -94,12 +94,16 @@ function receiptOf({ entry, name }: RecordInput, answer: CallOutcomeResult) {
   };
 }
 
+/** The write's key, so the drawer can tell that one is still out. */
+export const CALL_OUTCOME_KEY = ["home", "call-outcome"] as const;
+
 export function useRecordCallOutcome() {
   const keyOf = useEntryKey();
   const apply = useApplyAnswer();
   const seat = useViewerId();
   const zone = useViewerZone();
   return useMutation({
+    mutationKey: CALL_OUTCOME_KEY,
     mutationFn: async (input: RecordInput) => {
       return unwrap(
         await api.POST("/home/call-outcomes", {

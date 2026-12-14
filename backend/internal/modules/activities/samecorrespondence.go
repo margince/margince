@@ -19,8 +19,9 @@ import (
 )
 
 // SameCorrespondenceSQL is the test that row belongs to anchor's correspondence.
-// A thread key is read from headers a sender writes, so it is not enough. Row
-// must be on anchor's thread, and:
+// A chat's thread key is the provider's own chat id, so any message of
+// anchor's chat belongs. A mail's thread key is read from headers a sender
+// writes, so it is not enough. Row must be on anchor's thread, and:
 //   - when anchor is proven (correspondence.ProvenSQL), row is our attested mail
 //     to anchor's counterparty or its company domain, or authenticated mail from
 //     them;
@@ -42,11 +43,12 @@ func SameCorrespondenceSQL(row, anchor, companyDomain, deliveredTo string) strin
 		unproven += ` AND ` + anchor + `.counterparty_email = ` + deliveredTo
 	}
 	return `(` + correspondence.ThreadSQL(row, anchor) + `
-     AND coalesce(` + anchor + `.counterparty_email, '') <> ''
+     AND (` + anchor + `.channel_provider IS NOT NULL
+       OR (coalesce(` + anchor + `.counterparty_email, '') <> ''
      AND ((` + proven + `
            AND (` + correspondence.OurOutboundSQL(row) + ` OR ` + correspondence.AuthenticatedInboundSQL(row) + `)
            AND (` + sameParty + ` OR ` + sameCompany + `))
-       OR (` + unproven + `)))`
+       OR (` + unproven + `)))))`
 }
 
 // CorrespondenceDomainTx is the company domain a counterparty's correspondence

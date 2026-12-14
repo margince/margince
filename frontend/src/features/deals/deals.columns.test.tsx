@@ -8,7 +8,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ListTable } from "../../design-system/listtable";
-import { LocaleProvider, type Translator, useT } from "../../i18n";
+import { LocaleProvider, type Translator, translate, useT } from "../../i18n";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { phoneRowOf, stubWindowWidth } from "../../testing/phonerow.testkit";
 import type { Deal } from "./deals";
@@ -84,6 +84,60 @@ describe("the deals table close column", () => {
   it("shows an open deal's forecast", () => {
     const cell = closeColumn().cell(deal("open"));
     expect(cell).toBe("2 Mar 2026");
+  });
+});
+
+describe("the deals table value column", () => {
+  const unpriced: Deal = {
+    id: "d1",
+    name: "Fleet retrofit",
+    pipeline_id: "p1",
+    stage_id: "s1",
+    source: "manual",
+    captured_by: "user:u1",
+    status: "open",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    amount_minor: 8_000_000,
+    currency: "USD",
+  };
+  const usd: Deal = {
+    ...unpriced,
+    amount_base_minor: 7_200_000,
+    amount_base_currency: "EUR",
+    amount_base_rate_date: "2026-12-10",
+  };
+  const valueText = (deal: Deal) => {
+    const t: Translator = (key, params) => translate("en", key, params);
+    const column = dealColumns(t, "en", "UTC", new Map()).find(
+      (candidate) => candidate.key === "amount",
+    );
+    return cellText(column?.cell(deal));
+  };
+
+  it("captions a deal in another currency with the figure the sort orders by", () => {
+    expect(valueText(usd)).toBe("US$80,000About €72,000");
+  });
+
+  it("adds nothing under a deal in the base currency", () => {
+    expect(
+      valueText({
+        ...usd,
+        currency: "EUR",
+        amount_minor: 7_200_000,
+      }),
+    ).toBe("€72,000");
+  });
+
+  it("adds nothing for a deal the rate sheet cannot price or whose amount is withheld", () => {
+    expect(valueText(unpriced)).toBe("US$80,000");
+    expect(
+      valueText({
+        ...unpriced,
+        amount_minor: null,
+        masked_fields: ["amount_minor"],
+      }),
+    ).toBe("••••");
   });
 });
 

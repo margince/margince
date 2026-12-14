@@ -21,21 +21,23 @@ import (
 var homeWords = struct {
 	Request, RequestOverdue, Task, TaskOverdue, FollowUp, FollowUpOverdue     langcopy.Phrase
 	Meeting, Check, Readiness, Exchange, Waiting, Held, Scheduled, ActNowNone langcopy.Phrase
+	WindowPassed                                                              langcopy.Phrase
 }{
 	Request:         langcopy.Phrase{En: "The buyer's request is due %s.", De: "Die Anfrage der Käuferseite ist %s fällig.", Vi: "Yêu cầu của bên mua đến hạn %s."},
 	RequestOverdue:  langcopy.Phrase{En: "The buyer's request is overdue.", De: "Die Anfrage der Käuferseite ist überfällig.", Vi: "Yêu cầu của bên mua đã quá hạn."},
 	Task:            langcopy.Phrase{En: "An open task is due %s.", De: "Eine offene Aufgabe ist %s fällig.", Vi: "Một việc cần làm đến hạn %s."},
 	TaskOverdue:     langcopy.Phrase{En: "An open task is overdue.", De: "Eine offene Aufgabe ist überfällig.", Vi: "Một việc cần làm đã quá hạn."},
-	FollowUp:        langcopy.Phrase{En: "Your follow-up is due %s.", De: "Ihr Nachfassen ist %s fällig.", Vi: "Việc theo dõi của bạn đến hạn %s."},
-	FollowUpOverdue: langcopy.Phrase{En: "Your follow-up is overdue.", De: "Ihr Nachfassen ist überfällig.", Vi: "Việc theo dõi của bạn đã quá hạn."},
+	FollowUp:        langcopy.Phrase{En: "Your follow-up is due %s.", De: "Dein Nachfassen ist %s fällig.", Vi: "Việc theo dõi của bạn đến hạn %s."},
+	FollowUpOverdue: langcopy.Phrase{En: "Your follow-up is overdue.", De: "Dein Nachfassen ist überfällig.", Vi: "Việc theo dõi của bạn đã quá hạn."},
 	Meeting:         langcopy.Phrase{En: "A meeting is booked %s.", De: "Eine Besprechung ist %s geplant.", Vi: "Cuộc họp đã được lên lịch %s."},
 	Check:           langcopy.Phrase{En: "Margince checks this deal again %s.", De: "Margince prüft diesen Deal %s erneut.", Vi: "Margince sẽ xem lại deal này %s."},
 	Readiness:       langcopy.Phrase{En: "The buyer shows readiness to buy in %d separate messages. A call is suggested.", De: "Die Käuferseite zeigt in %d getrennten Nachrichten Kaufbereitschaft. Ein Anruf wird vorgeschlagen.", Vi: "Bên mua thể hiện sẵn sàng mua trong %d tin nhắn riêng biệt. Nên gọi điện."},
-	Exchange:        langcopy.Phrase{En: "Something new arrived on this deal that you have not seen.", De: "Zu diesem Deal ist etwas Neues eingegangen, das Sie noch nicht gesehen haben.", Vi: "Có điều mới trong deal này mà bạn chưa xem."},
+	Exchange:        langcopy.Phrase{En: "Something new arrived on this deal that you have not seen.", De: "Zu diesem Deal ist etwas Neues eingegangen, das du noch nicht gesehen hast.", Vi: "Có điều mới trong deal này mà bạn chưa xem."},
 	Waiting:         langcopy.Phrase{En: "Waiting for the buyer.", De: "Die Käuferseite ist am Zug.", Vi: "Đang chờ bên mua."},
 	Held:            langcopy.Phrase{En: "A colleague holds a newer exchange on this deal.", De: "Ein Teammitglied hält einen neueren Austausch zu diesem Deal.", Vi: "Một đồng nghiệp giữ trao đổi mới hơn trong deal này."},
 	Scheduled:       langcopy.Phrase{En: "Next date: %s.", De: "Nächster Termin: %s.", Vi: "Mốc tiếp theo: %s."},
-	ActNowNone:      langcopy.Phrase{En: "This deal needs you today.", De: "Dieser Deal braucht Sie heute.", Vi: "Deal này cần bạn hôm nay."},
+	WindowPassed:    langcopy.Phrase{En: "The buyer's window has passed. Offer a new time.", De: "Das Zeitfenster der Käuferseite ist vorbei. Biete einen neuen Termin an.", Vi: "Khung giờ bên mua đã qua. Hãy đề xuất một thời điểm mới."},
+	ActNowNone:      langcopy.Phrase{En: "This deal needs you today.", De: "Dieser Deal braucht dich heute.", Vi: "Deal này cần bạn hôm nay."},
 }
 
 // HomeSentence is the one sentence a Home row says, from the fixed rules: the
@@ -47,6 +49,8 @@ func HomeSentence(language string, now time.Time, loc *time.Location, shown Show
 		return said.Say(homeWords.Held)
 	}
 	switch {
+	case WindowPassed(shown, now):
+		return said.Say(homeWords.WindowPassed)
 	case shown.State == StateSuggested:
 		return fmt.Sprintf(said.Say(homeWords.Readiness), max(readiness, suggestionMinReadiness))
 	case shown.State == StateReview:
@@ -61,6 +65,14 @@ func HomeSentence(language string, now time.Time, loc *time.Location, shown Show
 		return said.Say(words)
 	}
 	return fmt.Sprintf(said.Say(words), said.until(daysUntil(now, loc, shown.DueAt)))
+}
+
+// WindowPassed says the buyer named a time of day, and it is behind us. The
+// row then asks for a new time instead of keeping the old deadline. It is a
+// reading of the clock, so a row changes at that instant with no write.
+func WindowPassed(shown Shown, now time.Time) bool {
+	return shown.State == StateActNow && shown.Owner == OwnerBuyer && shown.DueHasTime &&
+		shown.Source.Kind == SourceRequest && deadline.Passed(shown.DueAt, now)
 }
 
 // homeDueWords picks the phrase for a standing with a due day. dated says the

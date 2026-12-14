@@ -756,6 +756,11 @@ public.deal_acquisition_source.label label
 public.deal_acquisition_source.label_key exempt generated from independently checked source columns
 public.deal_acquisition_source.shipped_label label
 public.deal_acquisition_source.shipped_label_key document
+public.deal_advice.fingerprint document
+public.deal_advice.input_key document
+public.deal_advice.language document
+public.deal_advice.routing_key document
+public.deal_advice.text note
 public.deal_correction.asking document
 public.deal_correction.captured_by document
 public.deal_correction.correction document

@@ -32,10 +32,10 @@ func Agent(reason string) Register {
 	return Register{name: "agent voice", reason: reason, drops: []string{ruleEnI, ruleViToi, ruleViOutsiderAddress}}
 }
 
-// Outsider is the product writing to a contact, a buyer or a booking guest,
-// who is quý khách in Vietnamese and never bạn.
+// Outsider is the product writing to a contact, a buyer or a booking guest.
+// That reader is quý khách in Vietnamese, never bạn, and Sie in German.
 func Outsider(reason string) Register {
-	return Register{name: "outsider copy", reason: reason, drops: []string{ruleViMemberAddress}}
+	return Register{name: "outsider copy", reason: reason, drops: []string{ruleViMemberAddress, ruleDeFormal}}
 }
 
 // Controller is the data controller writing to a data subject. In law it
@@ -43,7 +43,7 @@ func Outsider(reason string) Register {
 func Controller(reason string) Register {
 	return Register{
 		name: "controller copy", reason: reason,
-		drops: []string{ruleEnWe, ruleViChungToi, ruleViMemberAddress},
+		drops: []string{ruleEnWe, ruleViChungToi, ruleViMemberAddress, ruleDeFormal},
 	}
 }
 

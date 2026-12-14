@@ -128,10 +128,7 @@ export function BusinessAccountRow({
     !renewWithMeta && onCredentials && needsCredentials(account);
   const capturing = account.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: account.name });
-  const { row: captureRow, focus: captureFocus } = useCaptureFocus(
-    capturing,
-    menuLabel,
-  );
+  const row = useCaptureFocus(capturing, menuLabel, account.id);
   const [checking, setChecking] = useState(false);
   const handling = useHandlingLine(account.id, onPlan !== undefined);
   let action: ReactNode;
@@ -153,12 +150,12 @@ export function BusinessAccountRow({
         toggle={capture}
         id={account.id}
         enabled
-        focus={captureFocus}
+        focus={row.focus}
       />
     );
   }
   return (
-    <div ref={captureRow}>
+    <div {...row.rowProps}>
       <ProviderRow
         mark={mark}
         name={account.name}
@@ -192,7 +189,7 @@ export function BusinessAccountRow({
                   toggle={capture}
                   id={account.id}
                   enabled={!capturing}
-                  focus={captureFocus}
+                  focus={row.focus}
                 />
               )
             }

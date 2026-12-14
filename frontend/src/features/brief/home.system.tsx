@@ -8,19 +8,40 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { HomeDeals } from "../../lib/homedeals";
 import { useHomeDeals } from "../../lib/homedeals";
-import { labelFor } from "../../lib/labelfor";
+import { labelFor, valueFor } from "../../lib/labelfor";
 import { useSectionView } from "./home.currency";
 import { HomeRow } from "./home.row";
 import { useSystemFixHref } from "./home.systemfix";
 
 type Issue = HomeDeals["system"]["issues"][number];
+type Messaging = NonNullable<Issue["messaging"]>;
 
 const KIND_WORD: Record<Issue["kind"], MessageKey> = {
   capture: "home.system.kind.capture",
   booking: "home.system.kind.booking",
   ai_work: "home.system.kind.ai_work",
   automation: "home.system.kind.automation",
+  messaging: "home.system.kind.messaging",
   other: "home.system.kind.other",
+};
+
+const PROVIDER_WORD: Record<Messaging["provider"], MessageKey> = {
+  whatsapp: "home.system.provider.whatsapp",
+  zalo_oa: "home.system.provider.zalo_oa",
+  telegram: "home.system.provider.telegram",
+  telegram_business: "home.system.provider.telegram_business",
+};
+
+/** The cause System health counts the account under, with its fix on the row. */
+const CONCERN_SENTENCE: Record<Messaging["concern"], MessageKey> = {
+  token_refused: "home.system.messaging.token_refused",
+  token_expiring: "home.system.messaging.token_expiring",
+  stopped: "home.system.messaging.stopped",
+  permission_missing: "home.system.messaging.permission_missing",
+  deliveries_refused: "home.system.messaging.deliveries_refused",
+  filing_failed: "home.system.messaging.filing_failed",
+  awaiting_approval: "home.system.messaging.awaiting_approval",
+  polling_stopped: "home.system.messaging.polling_stopped",
 };
 
 function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
@@ -30,15 +51,24 @@ function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
   const fixHref = useSystemFixHref();
   const kind = t(labelFor(KIND_WORD, issue.kind));
   const title = issue.title ?? kind;
+  const messaging = issue.messaging;
+  const provider =
+    messaging && valueFor(PROVIDER_WORD, messaging.provider, undefined);
+  const concern =
+    messaging && valueFor(CONCERN_SENTENCE, messaging.concern, undefined);
   return (
     <HomeRow
       mark="other"
       title={title}
-      context={kind}
-      sentence={plural("worklist.batch.system_incident", issue.occurrences, {
-        cause: title,
-        count: formatNumber(issue.occurrences, locale),
-      })}
+      context={provider ? t(provider) : kind}
+      sentence={
+        concern
+          ? t(concern)
+          : plural("worklist.batch.system_incident", issue.occurrences, {
+              cause: title,
+              count: formatNumber(issue.occurrences, locale),
+            })
+      }
       action={
         <AppLink
           className="btn btn-primary"

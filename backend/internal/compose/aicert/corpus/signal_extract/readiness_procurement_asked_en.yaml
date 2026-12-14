@@ -1,0 +1,11 @@
+name: readiness_procurement_asked_en
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Re: Proposal", "sent": "2026-09-13", "body": "Hi Linh,\n\nWe need a purchase order before we can pay. Do you have to register as a supplier with our procurement department first?\n\nOtis", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "buyer_readiness", "message": 1, "buyer": "buyer", "readiness_kind": "procurement_asked"}]
+  rubric: "A buyer asking about supplier registration and a purchase order asks about the purchase process: one procurement_asked event."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

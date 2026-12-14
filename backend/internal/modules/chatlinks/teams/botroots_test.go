@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 )
@@ -141,5 +142,61 @@ func TestInstalledBotIdentityAcrossPages(t *testing.T) {
 		if app == "BOT" && err != nil || app != "BOT" && !errors.Is(err, chatwire.ErrNotMember) {
 			t.Errorf("bot identity %q: %v", app, err)
 		}
+	}
+}
+
+func TestBotRootsCarryTheSubjectAndPreviewWithoutMovingTheRevision(t *testing.T) {
+	root := func(subject string) map[string]any {
+		row := map[string]any{
+			"id": "ROOT", "createdDateTime": "2026-11-01T09:00:00Z", "lastModifiedDateTime": "2026-11-01T09:00:00Z",
+			"body":    map[string]string{"contentType": "html", "content": "<p>Pilot <b>kickoff</b></p>"},
+			"replies": []any{map[string]any{"id": "REPLY", "replyToId": "ROOT", "createdDateTime": "2026-11-01T10:00:00Z"}},
+		}
+		if subject != "" {
+			row["subject"] = subject
+		}
+		return row
+	}
+	var subject string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var response any
+		switch r.URL.Path {
+		case "/teams/TEAM":
+			response = map[string]any{"id": "TEAM", "displayName": "Sales"}
+		case "/teams/TEAM/installedApps":
+			response = map[string]any{"value": []any{map[string]any{"teamsAppDefinition": map[string]any{"bot": map[string]string{"id": "APP"}}}}}
+		case "/teams/TEAM/channels/CHANNEL":
+			response = map[string]any{"id": "CHANNEL", "membershipType": "standard"}
+		case "/teams/TEAM/channels/CHANNEL/messages":
+			response = map[string]any{"value": []any{root(subject)}}
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if err := json.NewEncoder(w).Encode(response); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+	bot := NewBot(server.Client(), "graph-fixture", "connector-fixture", chatwire.BotCredential{Workspace: "TENANT", Member: "TEAM"})
+	bot.graph.http.Base, bot.app = server.URL, "APP"
+	read := func(typed string) chatwire.RootRef {
+		t.Helper()
+		subject = typed
+		page, err := bot.Roots(context.Background(), "TEAM/CHANNEL", time.Time{}, "")
+		if err != nil || len(page.Roots) != 1 {
+			t.Fatalf("Roots = %+v, %v", page, err)
+		}
+		return page.Roots[0]
+	}
+	plain, titled := read(""), read("Pilot plan")
+	if plain.Subject != "" || titled.Subject != "Pilot plan" {
+		t.Errorf("subjects = %q and %q, want empty and the typed one", plain.Subject, titled.Subject)
+	}
+	if titled.Text != "Pilot kickoff" || titled.Replies != 1 || titled.MoreReplies {
+		t.Errorf("root = %+v, want the plain text and one complete reply", titled)
+	}
+	if plain.Revision != titled.Revision {
+		t.Error("a subject moved the revision, which would re-digest every thread that has one")
 	}
 }

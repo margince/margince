@@ -4,13 +4,18 @@
 package capture
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Each error class an account's seat records counts under the concern whose
@@ -18,6 +23,7 @@ import (
 // until the retries leave failed work.
 func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 	staleBefore := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	untested := declaredErrorClasses(t)
 	for _, tc := range []struct {
 		class, provider string
 		retained        bool
@@ -49,7 +55,45 @@ func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 		if got := messagingConcernOf(account, staleBefore); got != tc.want {
 			t.Errorf("%s with class %q, retained %v: concern %q, want %q", tc.provider, tc.class, tc.retained, got, tc.want)
 		}
+		delete(untested, tc.class)
 	}
+	for class := range untested {
+		t.Errorf("error class %q has no case here: add the concern its row names", class)
+	}
+}
+
+// declaredErrorClasses reads every errorClass constant of the package, so a
+// new class fails the test that does not name it.
+func declaredErrorClasses(t *testing.T) map[string]bool {
+	t.Helper()
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "syncstate.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	classes := map[string]bool{}
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			value, ok := spec.(*ast.ValueSpec)
+			if !ok || len(value.Values) != 1 {
+				continue
+			}
+			if typ, ok := value.Type.(*ast.Ident); !ok || typ.Name != "errorClass" {
+				continue
+			}
+			if lit, ok := value.Values[0].(*ast.BasicLit); ok {
+				classes[strings.Trim(lit.Value, `"`)] = true
+			}
+		}
+	}
+	if len(classes) == 0 {
+		t.Fatal("found no errorClass constant in syncstate.go")
+	}
+	return classes
 }
 
 // A refused credential is still the account's concern while capture is
@@ -155,5 +199,27 @@ func TestAnEndingTokenCountsAfterAFailureAndAnEndedOneBeforeIt(t *testing.T) {
 	failing.Token = tokenEnded
 	if got := messagingConcernOf(failing, time.Time{}); got != MessagingTokenRefused {
 		t.Errorf("ended token with failed work: %q, want %q", got, MessagingTokenRefused)
+	}
+}
+
+// A refused bot is the one concern for its links' refusals. It keeps the
+// links' seats, so a link owner who sees their own seat's issue is told once.
+func TestARefusedBotStandsForItsLinksRefusalsAndKeepsTheirSeats(t *testing.T) {
+	t.Parallel()
+	bot, linkSeat, healthyBot, otherLinkSeat := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
+	concerns := withoutRefusedBotsLinks([]MessagingConcern{
+		{ConnectionID: bot, Provider: ProviderTelegram, Concern: MessagingTokenRefused},
+		{ConnectionID: ids.NewV7(), SeatID: &linkSeat, Provider: telegram.BusinessProvider, Concern: MessagingTokenRefused, parent: &bot},
+		{ConnectionID: ids.NewV7(), SeatID: &otherLinkSeat, Provider: telegram.BusinessProvider, Concern: MessagingTokenRefused, parent: &healthyBot},
+	})
+
+	if len(concerns) != 2 {
+		t.Fatalf("concerns %+v, want the refused bot and the link whose bot is not refused", concerns)
+	}
+	if concerns[0].ConnectionID != bot || len(concerns[0].LinkSeats) != 1 || concerns[0].LinkSeats[0] != linkSeat {
+		t.Errorf("bot concern %+v, want the refused bot carrying its link's seat", concerns[0])
+	}
+	if concerns[1].SeatID == nil || *concerns[1].SeatID != otherLinkSeat {
+		t.Errorf("kept %+v, want the link refused on its own", concerns[1])
 	}
 }

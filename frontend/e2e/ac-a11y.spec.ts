@@ -591,3 +591,61 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await expectNoAaViolations(page, "leads/l-1");
   });
 });
+
+// Home and its drawer (#14869). The Home walk's fixture holds every state of
+// deal, the day's other work and the meetings card, in English. The drawer is a
+// dialog that no sweep above opens, and at 390 px it is two steps, queue and
+// item, so each step is swept.
+test.describe("WCAG 2.2 AA (axe), Home and the drawer", () => {
+  const SIZES = [
+    { name: "desktop", width: 1280, height: 800 },
+    { name: "390px", width: 390, height: 844 },
+  ] as const;
+  const SCHEMES = ["light", "dark"] as const;
+
+  async function openHome(page: Page, scheme: "light" | "dark") {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await mockApi(page, { homeWalk: true });
+    await page.route(/\/v1\/onboarding\/state/, (route) =>
+      route.fulfill({ json: { step: "complete" } }),
+    );
+    await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
+    await page.goto("/");
+    await page.locator(".home-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+  }
+
+  for (const size of SIZES) {
+    for (const scheme of SCHEMES) {
+      test(`no AA violations on Home at ${size.name} in ${scheme}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(size);
+        await openHome(page, scheme);
+        await expectNoAaViolations(page, `home (${size.name}, ${scheme})`);
+      });
+
+      test(`no AA violations with the drawer open at ${size.name} in ${scheme}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(size);
+        await openHome(page, scheme);
+        await page.getByRole("button", { name: /^Work through/ }).click();
+        const drawer = page.getByRole("dialog");
+        await expect(drawer.locator(".home-q").first()).toBeVisible();
+        await expectNoAaViolations(
+          page,
+          `home drawer — queue (${size.name}, ${scheme})`,
+        );
+        await drawer.locator(".home-q").first().click();
+        await expect(
+          drawer.getByRole("heading", { level: 2 }).first(),
+        ).toBeVisible();
+        await expectNoAaViolations(
+          page,
+          `home drawer — item (${size.name}, ${scheme})`,
+        );
+      });
+    }
+  }
+});

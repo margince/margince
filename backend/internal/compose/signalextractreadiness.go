@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/signals"
+	"github.com/margince/margince/backend/internal/platform/mailidentity"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -45,10 +46,29 @@ func validateReadinessEvidence(event extractedEvent, thread settledThread) strin
 	if message.Direction != string(crmcontracts.ActivityDirectionInbound) {
 		return "readiness is what the buyer wrote, so the cited message must be inbound"
 	}
+	if message.Machine {
+		return "readiness is what a buyer wrote, and this message came from a sending system"
+	}
 	if _, quoted := evidenceSpan(textlang.CurrentMessage(message.Body), event.Quote); !quoted {
 		return "a readiness event quotes words its sender did not write in this message"
 	}
+	if readinessBuyer(event, message) == nil {
+		return "a readiness event names as buyer_ref the verified outside contact who sent the cited message (its From), and nobody else"
+	}
 	return ""
+}
+
+// readinessBuyer is the contact who sent the message, when buyer_ref names that
+// sender. The sender is a verified outside contact in the From line. A
+// colleague, a copied contact or a sending system never counts. It is nil
+// otherwise.
+func readinessBuyer(event extractedEvent, message threadMessage) *ids.UUID {
+	party, found := commitmentparty.Referenced(event.BuyerRef, message.Parties)
+	if !found || party.Role != commitmentSenderRole || party.Contact == nil || party.Seat != nil ||
+		mailidentity.IsMachineAddress(party.Address) {
+		return nil
+	}
+	return party.Contact
 }
 
 func mustParseID(text string) ids.UUID {
@@ -62,19 +82,17 @@ func mustParseID(text string) ids.UUID {
 // readinessContact is the verified contact who wrote the passage, or nil.
 func readinessContact(event extractedEvent, thread settledThread) *ids.UUID {
 	for _, message := range thread.Messages {
-		if message.ID.String() != event.MessageID {
-			continue
-		}
-		if party, verified := commitmentparty.Referenced(event.BuyerRef, message.Parties); verified {
-			return party.Contact
+		if message.ID.String() == event.MessageID {
+			return readinessBuyer(event, message)
 		}
 	}
 	return nil
 }
 
 // recordReadinessSignal files a readiness event as a buying_intent signal on
-// each open deal the cited message is filed against. A message filed against
-// no open deal keeps the signal on its account.
+// the one open deal the cited message is filed against. A message filed on
+// several open deals gives no signal. A message filed against no open deal
+// keeps the signal on its account.
 func recordReadinessSignal(
 	ctx context.Context, tx pgx.Tx, thread settledThread, event extractedEvent, cited ids.UUID, now time.Time,
 ) (bool, error) {
@@ -82,8 +100,9 @@ func recordReadinessSignal(
 	if err != nil {
 		return false, err
 	}
-	if len(open) == 0 {
-		open = []ids.UUID{{}}
+	open, tied := readinessDeals(open)
+	if !tied {
+		return false, nil
 	}
 	raised := false
 	for _, deal := range open {
@@ -110,6 +129,20 @@ func recordReadinessSignal(
 		raised = raised || written
 	}
 	return raised, nil
+}
+
+// readinessDeals is where the signal goes. The extractor names no deal, so a
+// message filed on several open deals cannot be tied to one of them: ambiguous
+// means no signal. A message on no open deal keeps the signal on its account,
+// which is the zero deal id.
+func readinessDeals(open []ids.UUID) ([]ids.UUID, bool) {
+	switch len(open) {
+	case 0:
+		return []ids.UUID{{}}, true
+	case 1:
+		return open, true
+	}
+	return nil, false
 }
 
 // openDealsFiledOn lists the open deals a message is filed against.

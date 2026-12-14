@@ -127,9 +127,10 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 function renderDialog(
-  answers: Response[],
+  answers: Array<Response | Promise<Response>>,
   stopReason?: MessageKey,
   onClose: () => void = () => undefined,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 ) {
   const fetchMock = vi.fn(async (request: Request) => {
     if (!new URL(request.url).pathname.endsWith("/setup")) {
@@ -141,11 +142,7 @@ function renderDialog(
   });
   vi.stubGlobal("fetch", fetchMock);
   rtlRender(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <TelegramSetupDialog
           connectionId="018f3a1b-0000-7000-8000-0000000000f1"
@@ -234,6 +231,30 @@ describe("the Telegram setup dialog", () => {
     expect(
       within(dialog).queryByText(en["connectors.telegramRivalReason"]),
     ).toBeNull();
+  });
+
+  it("reads the bots again once Telegram has answered, as the answer may end a refusal", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const asked = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    renderDialog([asked], undefined, undefined, client);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(invalidate).not.toHaveBeenCalled();
+    answer(jsonResponse(healthy));
+    expect(
+      await within(dialog).findByText(
+        en["connectors.telegramSetup.businessOn"],
+      ),
+    ).toBeVisible();
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["channel-connections"],
+    });
   });
 
   it("shows a failed check, and Check again asks Telegram once more", async () => {

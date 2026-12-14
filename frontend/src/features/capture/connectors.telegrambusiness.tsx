@@ -201,10 +201,7 @@ function BusinessRow({
   const toggle = connected ? capture : undefined;
   const capturing = connection.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: connection.ownerLabel });
-  const { row: captureRow, focus: captureFocus } = useCaptureFocus(
-    capturing,
-    menuLabel,
-  );
+  const row = useCaptureFocus(capturing, menuLabel, connection.id);
   let action: ReactNode;
   if (approve) {
     action = (
@@ -222,13 +219,13 @@ function BusinessRow({
         toggle={toggle}
         id={connection.id}
         enabled
-        focus={captureFocus}
+        focus={row.focus}
       />
     );
   }
   const pause = toggle && capturing;
   return (
-    <div data-testid="telegram-business-connection" ref={captureRow}>
+    <div data-testid="telegram-business-connection" {...row.rowProps}>
       <ProviderRow
         mark={<ProviderMark providerKey="telegram" />}
         name={connection.ownerLabel}
@@ -251,7 +248,7 @@ function BusinessRow({
                   toggle={toggle}
                   id={connection.id}
                   enabled={false}
-                  focus={captureFocus}
+                  focus={row.focus}
                 />
               )
             }
