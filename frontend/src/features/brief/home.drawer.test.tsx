@@ -601,3 +601,15 @@ it("shows a waiting deal opened from Home as the selected row without counting i
   expect(titles(queue)).toEqual(["Deal w", "Deal a"]);
   expect(screen.getByRole("button", { name: "Work through 1" })).toBeTruthy();
 });
+
+it("lists the reader's own deals before a colleague's, whatever their deadlines", async () => {
+  answer(
+    homeDeals([
+      dealRow("c", "act_now", { rank: 1, reader_role: "viewer", ...due(5) }),
+      dealRow("a", "act_now", { rank: 2, ...due(30) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { queue } = await openDrawer(2);
+  expect(titles(queue)).toEqual(["Deal a", "Deal c"]);
+});
