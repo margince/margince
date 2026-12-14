@@ -74,18 +74,20 @@ func sendEmailCommand(_ agentPolicy, deps restCommandDeps, r *http.Request, body
 		return nil, err
 	}
 	in, err := commandBody[struct {
-		To      []string `json:"to"`
-		Cc      []string `json:"cc"`
-		Subject string   `json:"subject"`
+		To          []string `json:"to"`
+		Cc          []string `json:"cc"`
+		Subject     string   `json:"subject"`
+		ScheduledAt string   `json:"scheduled_at"`
 	}](body)
 	if err != nil {
 		return nil, err
 	}
 	return agents.NewSendEmailCall(deps.records, deps.language, agents.SendEmailCommand{
-		ActivityID: id,
-		To:         in.To,
-		Cc:         in.Cc,
-		Subject:    in.Subject,
+		ActivityID:  id,
+		To:          in.To,
+		Cc:          in.Cc,
+		Subject:     in.Subject,
+		ScheduledAt: in.ScheduledAt,
 	}), nil
 }
 

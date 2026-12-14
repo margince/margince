@@ -81,36 +81,56 @@ func (s *Service) previewContextPin(ctx context.Context, tx pgx.Tx, a row) error
 }
 
 // pinDecidedContext pins the payload an approval releases, inside the decision.
-// An edit can change what the payload reads, so an edited row is pinned again.
-func (s *Service) pinDecidedContext(ctx context.Context, tx pgx.Tx, id ids.ApprovalID, edited bool) error {
-	if len(s.contextPins) == 0 {
+// reviewed is the row before any edit. Its context must still hold, edited or
+// not. An edit can change what the payload reads, so an edited row is pinned again.
+func (s *Service) pinDecidedContext(ctx context.Context, tx pgx.Tx, reviewed row, edited bool) error {
+	if _, ok := s.contextPins[reviewed.Kind]; !ok {
 		return nil
 	}
-	a, err := get(ctx, tx, id)
+	if !edited {
+		if reviewed.ContextDigest != nil {
+			return s.checkContextPin(ctx, tx, reviewed)
+		}
+		return s.storeContextDigest(ctx, tx, reviewed)
+	}
+	a, err := get(ctx, tx, reviewed.ID)
 	if err != nil {
 		return err
 	}
-	if _, ok := s.contextPins[a.Kind]; !ok {
-		return nil
+	// The edit is digested before the reviewed context is checked. A change that
+	// commits between the two reads then fails the check and is never stored.
+	digest, err := s.contextDigest(ctx, tx, a)
+	if err != nil {
+		return err
 	}
-	if a.ContextDigest != nil && !edited {
-		return s.checkContextPin(ctx, tx, a)
+	if reviewed.ContextDigest != nil {
+		if err := s.checkContextPin(ctx, tx, reviewed); err != nil {
+			return err
+		}
 	}
-	return s.storeContextDigest(ctx, tx, a)
+	return storeDigest(ctx, tx, a.ID, digest)
 }
 
 func (s *Service) storeContextDigest(ctx context.Context, tx pgx.Tx, a row) error {
+	digest, err := s.contextDigest(ctx, tx, a)
+	if err != nil {
+		return err
+	}
+	return storeDigest(ctx, tx, a.ID, digest)
+}
+
+func (s *Service) contextDigest(ctx context.Context, tx pgx.Tx, a row) (string, error) {
 	if a.TargetID == nil {
-		return auth.ReleasedContextMoved()
+		return "", auth.ReleasedContextMoved()
 	}
 	pinCtx, err := s.effectContext(ctx, tx, a.Kind, stagedByRow(a))
 	if err != nil {
-		return err
+		return "", err
 	}
-	digest, err := s.contextPins[a.Kind](pinCtx, tx, *a.TargetID, a.ProposedChange)
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(ctx, `UPDATE approval SET context_digest = $2 WHERE id = $1`, a.ID, digest)
+	return s.contextPins[a.Kind](pinCtx, tx, *a.TargetID, a.ProposedChange)
+}
+
+func storeDigest(ctx context.Context, tx pgx.Tx, id ids.ApprovalID, digest string) error {
+	_, err := tx.Exec(ctx, `UPDATE approval SET context_digest = $2 WHERE id = $1`, id, digest)
 	return err
 }

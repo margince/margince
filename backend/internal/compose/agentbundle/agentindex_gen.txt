@@ -372,7 +372,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /activities/{id}/send-email:preview` | previewSendAuthorization | Would this reply be allowed, and on what ground (asked before a word is typed). | Change records | at once |
 | `POST /emails:preview` | previewAccountSendAuthorization | Would a new message with no thread behind it be allowed, and on what ground. | Change records | at once |
 | `POST /emails:sign-off` | previewEmailSignOff | The sign-off a send of this message would append beneath it. | Change records | at once |
-| `POST /activities/{id}/send-email` | sendEmail | Send a (possibly edited) email draft: runs directly, consent-gated. | Send messages | at once |
+| `POST /activities/{id}/send-email` | sendEmail | Send a (possibly edited) email draft: runs directly, consent-gated. | Send messages | may wait for approval |
 | `POST /emails` | sendCompanyEmail | Start a new email conversation from a record: runs directly, consent-gated. | Send messages | at once |
 | `GET /scheduled-sends` | listScheduledSends | The caller's own messages waiting to be sent. | Read records | at once |
 | `GET /scheduled-sends/{id}` | getScheduledSend | One of the caller's scheduled messages. | Read records | at once |
@@ -381,7 +381,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /mail-drafts` | getMailDraft | The caller's own unsent message for one place the composer opens. | Read records | at once |
 | `PUT /mail-drafts` | saveMailDraft | Save the caller's unsent message for one anchor, replacing what was saved before. | Change records | at once |
 | `DELETE /mail-drafts/{id}` | discardMailDraft | Discard one of the caller's unsent messages. | Change records | at once |
-| `POST /activities/{id}/send-message` | sendMessage | Reply on a captured messaging-channel conversation: runs directly, consent-gated. | Send messages | at once |
+| `POST /activities/{id}/send-message` | sendMessage | Reply on a captured messaging-channel conversation: runs directly, consent-gated. | Send messages | may wait for approval |
 | `GET /scheduling/invitations/{id}/availability` | getMeetingAvailability | Find alternative times for one existing invitation. | Read records | at once |
 | `GET /scheduling/proposals` | listMeetingProposals | List the acting host's open proposals and personal links for one contact. | Read records | at once |
 | `POST /scheduling/proposals` | createMeetingProposal | Create a personal, expiring invitation without reserving time or sending mail. | Send messages | at once |

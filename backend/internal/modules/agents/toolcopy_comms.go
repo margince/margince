@@ -103,19 +103,16 @@ var sendOutboundCopy = toolCopy{
 	Purpose: "Put a message on the wire to a real recipient, exactly as given; it composes " +
 		"nothing. email_reply: a mail answering a thread recorded here, by activity_id. email_new: " +
 		"a first mail starting a new conversation, filed on `links` naming the records it is about. " +
-		"chat_reply: an answer on a captured chat conversation, by activity_id, on the channel it " +
-		"came from. The other actions act for the app: deal_room_invite and deal_room_resend mail " +
-		"a buyer their room link, the room actions change what a buyer reads at once, meeting_proposal makes an expiring scheduling link and mails nothing, " +
-		"change_invitation changes an invitation already sent, invite_member adds a member and mails " +
-		"their sign-in link where the installation can send mail, signature_template and " +
-		"my_signature set the sign-off every later mail carries, and double_opt_in, privacy_notice " +
-		"and details_confirmation mail a contact a link about their data: ask the user first. " +
+		"chat_reply: an answer on a captured chat conversation, by activity_id. " +
+		"The other actions act for the app: room invites and room actions, " +
+		"meeting_proposal (mails nothing), change_invitation, " +
+		"invite_member, signature_template, my_signature, and double_opt_in, privacy_notice and " +
+		"details_confirmation (mail a contact a link about their data): ask the user first. " +
 		sendAnywayRule,
 	Limits: "Every recipient must have granted the consent purpose the call names. A sent message " +
-		"cannot be recalled, and by default nothing holds it: where an installation has raised a " +
-		"send to confirm first, the answer is a staged approval instead. chat_reply cannot start a " +
-		"conversation or choose a channel.",
-	Instead: "Use draft_outbound first when the message does not exist yet, and log_activity to " +
+		"cannot be recalled. Where an installation has raised a send to confirm first, the answer " +
+		"is a staged approval instead. chat_reply cannot start a conversation or choose a channel.",
+	Instead: "Use draft_outbound first to write one, and log_activity to " +
 		"record that something was said rather than say it.",
 	Retain: "Send the subject, body and activity_id or links the draft produced, and keep the " +
 		"staged approval id: the approval binds that exact message, so changed text needs a new " +

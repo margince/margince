@@ -89,6 +89,10 @@ type LogActivityInput struct {
 	// transcript's meeting, a reminder's message. Only internal writers set it,
 	// because the links that activity holds skip the write check (mayCarry).
 	continues *ids.UUID
+	// answers is the conversation a sent reply belongs to. A member's approval
+	// of that reply covers filing it under the projects the conversation holds
+	// (releasedReplyProjects). Only the two send writers set it.
+	answers *ids.UUID
 	// inheritedProject is the deal's project the activity is filed under too.
 	inheritedProject ids.UUID
 	// Automatic notes can also record a meeting that already has its outcome.
