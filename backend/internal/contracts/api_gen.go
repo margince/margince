@@ -13165,6 +13165,30 @@ func (e DirectCommunicationSendRequestReasonCode) Valid() bool {
 	}
 }
 
+// Defines values for DismissDealMoveRequestReason.
+const (
+	DismissDealMoveRequestReasonAlreadyDone  DismissDealMoveRequestReason = "already_done"
+	DismissDealMoveRequestReasonNotARequest  DismissDealMoveRequestReason = "not_a_request"
+	DismissDealMoveRequestReasonTooEarly     DismissDealMoveRequestReason = "too_early"
+	DismissDealMoveRequestReasonWrongContact DismissDealMoveRequestReason = "wrong_contact"
+)
+
+// Valid indicates whether the value is a known member of the DismissDealMoveRequestReason enum.
+func (e DismissDealMoveRequestReason) Valid() bool {
+	switch e {
+	case DismissDealMoveRequestReasonAlreadyDone:
+		return true
+	case DismissDealMoveRequestReasonNotARequest:
+		return true
+	case DismissDealMoveRequestReasonTooEarly:
+		return true
+	case DismissDealMoveRequestReasonWrongContact:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DismissDealSuggestionRequestReason.
 const (
 	DismissDealSuggestionRequestReasonAlreadyTracked DismissDealSuggestionRequestReason = "already_tracked"
@@ -15862,6 +15886,30 @@ func (e HomeDealDueOwner) Valid() bool {
 	}
 }
 
+// Defines values for HomeDealNotRightReason.
+const (
+	HomeDealNotRightReasonAlreadyDone  HomeDealNotRightReason = "already_done"
+	HomeDealNotRightReasonNotARequest  HomeDealNotRightReason = "not_a_request"
+	HomeDealNotRightReasonTooEarly     HomeDealNotRightReason = "too_early"
+	HomeDealNotRightReasonWrongContact HomeDealNotRightReason = "wrong_contact"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealNotRightReason enum.
+func (e HomeDealNotRightReason) Valid() bool {
+	switch e {
+	case HomeDealNotRightReasonAlreadyDone:
+		return true
+	case HomeDealNotRightReasonNotARequest:
+		return true
+	case HomeDealNotRightReasonTooEarly:
+		return true
+	case HomeDealNotRightReasonWrongContact:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeDealRowReaderRole.
 const (
 	HomeDealRowReaderRoleAccountOwner HomeDealRowReaderRole = "account_owner"
@@ -15946,6 +15994,24 @@ func (e HomeDealSentenceMadeBy) Valid() bool {
 	case HomeDealSentenceMadeByModel:
 		return true
 	case HomeDealSentenceMadeByRule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealSoftSignalKind.
+const (
+	HomeDealSoftSignalKindInvoiceAddressAsked HomeDealSoftSignalKind = "invoice_address_asked"
+	HomeDealSoftSignalKindStartDateAsked      HomeDealSoftSignalKind = "start_date_asked"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealSoftSignalKind enum.
+func (e HomeDealSoftSignalKind) Valid() bool {
+	switch e {
+	case HomeDealSoftSignalKindInvoiceAddressAsked:
+		return true
+	case HomeDealSoftSignalKindStartDateAsked:
 		return true
 	default:
 		return false
@@ -42733,6 +42799,12 @@ type CallOutcomeResult struct {
 	NextAttemptAt      *time.Time `json:"next_attempt_at,omitempty"`
 	NextAttemptHasTime *bool      `json:"next_attempt_has_time,omitempty"`
 
+	// Opened The contact and the deal a lead became, when the write was asked to open one.
+	Opened *struct {
+		ContactId openapi_types.UUID `json:"contact_id"`
+		DealId    openapi_types.UUID `json:"deal_id"`
+	} `json:"opened,omitempty"`
+
 	// ProposeEmail True from the third unreached attempt.
 	ProposeEmail      bool                    `json:"propose_email"`
 	Receipt           *CallOutcomeReceipt     `json:"receipt,omitempty"`
@@ -54191,10 +54263,16 @@ type DismissContactMomentRequest struct {
 	EvidenceFingerprint string `json:"evidence_fingerprint"`
 }
 
-// DismissDealMoveRequest The move to set aside, named by the fingerprint the card served it with.
+// DismissDealMoveRequest The advice to set aside, named by the fingerprint the card or the Home row served it with.
 type DismissDealMoveRequest struct {
 	Fingerprint string `json:"fingerprint"`
+
+	// Reason Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
+	Reason *DismissDealMoveRequestReason `json:"reason,omitempty"`
 }
+
+// DismissDealMoveRequestReason Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
+type DismissDealMoveRequestReason string
 
 // DismissDealSuggestionRequest defines model for DismissDealSuggestionRequest.
 type DismissDealSuggestionRequest struct {
@@ -57622,6 +57700,9 @@ type HomeDealContact struct {
 	// Missing What stops the contact from being reached, as codes, for example `no_phone`, `phone_blocked`.
 	Missing []string `json:"missing"`
 	Name    string   `json:"name"`
+
+	// TimeZone The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says.
+	TimeZone *string `json:"time_zone,omitempty"`
 }
 
 // HomeDealDue defines model for HomeDealDue.
@@ -57635,6 +57716,17 @@ type HomeDealDue struct {
 
 // HomeDealDueOwner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
 type HomeDealDueOwner string
+
+// HomeDealNotRight defines model for HomeDealNotRight.
+type HomeDealNotRight struct {
+	Reason HomeDealNotRightReason `json:"reason"`
+
+	// RecommendationId The advice that was set aside. Send it to the restore route to take the mark back.
+	RecommendationId string `json:"recommendation_id"`
+}
+
+// HomeDealNotRightReason defines model for HomeDealNotRight.Reason.
+type HomeDealNotRightReason string
 
 // HomeDealParty defines model for HomeDealParty.
 type HomeDealParty struct {
@@ -57671,18 +57763,30 @@ type HomeDealRow struct {
 	Name                string `json:"name"`
 	NewSinceBrief       bool   `json:"new_since_brief"`
 
+	// NotRight Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere.
+	NotRight *HomeDealNotRight `json:"not_right,omitempty"`
+
 	// Rank The place of this row in the order of the whole list, from 0.
 	Rank int `json:"rank" minimum:"0"`
 
 	// ReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
 	ReaderRole HomeDealRowReaderRole `json:"reader_role"`
 
+	// RecommendationId Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse.
+	RecommendationId *string `json:"recommendation_id,omitempty"`
+
 	// ScoreBand Null until the overnight score is stored for deals.
-	ScoreBand  *HomeDealRowScoreBand `json:"score_band,omitempty"`
-	Sentence   HomeDealSentence      `json:"sentence"`
-	Source     HomeDealSource        `json:"source"`
-	StageLabel *string               `json:"stage_label,omitempty"`
-	State      HomeDealRowState      `json:"state"`
+	ScoreBand *HomeDealRowScoreBand `json:"score_band,omitempty"`
+	Sentence  HomeDealSentence      `json:"sentence"`
+
+	// SoftSignal The newest softer readiness signal on this deal, such as a question about the invoice address. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness.
+	SoftSignal *HomeDealSoftSignal `json:"soft_signal,omitempty"`
+	Source     HomeDealSource      `json:"source"`
+	StageLabel *string             `json:"stage_label,omitempty"`
+	State      HomeDealRowState    `json:"state"`
+
+	// UnchangedSinceBrief True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
+	UnchangedSinceBrief *bool `json:"unchanged_since_brief,omitempty"`
 }
 
 // HomeDealRowReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
@@ -57712,6 +57816,17 @@ type HomeDealSentence struct {
 
 // HomeDealSentenceMadeBy defines model for HomeDealSentence.MadeBy.
 type HomeDealSentenceMadeBy string
+
+// HomeDealSoftSignal A softer readiness signal the buyer gave, named with the message it came from.
+type HomeDealSoftSignal struct {
+	Kind HomeDealSoftSignalKind `json:"kind"`
+
+	// Ref The record this item is about, named so a reader knows who it concerns before opening anything.
+	Ref AttentionSubject `json:"ref"`
+}
+
+// HomeDealSoftSignalKind defines model for HomeDealSoftSignal.Kind.
+type HomeDealSoftSignalKind string
 
 // HomeDealSource defines model for HomeDealSource.
 type HomeDealSource struct {
@@ -57762,6 +57877,9 @@ type HomeDeals struct {
 	// runs, and automation failures. `counts.system_issues`
 	// is the length of `issues`.
 	System HomeSystemIssues `json:"system"`
+
+	// WorkNext Up to three deals to work next, listed only when no deal needs the reader now: no Act now, Suggested or Review row that counts for today. They stand outside every count. A Suggested deal is never here, because it is a full row. A deal whose buyer wrote or was written to in the last week is never here. Empty is a valid answer.
+	WorkNext *[]HomeWorkNext `json:"work_next,omitempty"`
 }
 
 // HomeDealsCounts Every count is computed once, from the rows of this answer.
@@ -57962,6 +58080,16 @@ type HomeLeadRow struct {
 // HomeLeadRowState `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
 type HomeLeadRowState string
 
+// HomeLeadWaiting defines model for HomeLeadWaiting.
+type HomeLeadWaiting struct {
+	Company *string            `json:"company,omitempty"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+
+	// RepliedAt When the newest reply left.
+	RepliedAt time.Time `json:"replied_at"`
+}
+
 // HomeLeads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
 // which every seat that may take a lead sees. Someone who is also a contact on an open
 // deal of the reader is on that deal's row and not here. Leads that owe an action today are
@@ -57972,6 +58100,11 @@ type HomeLeads struct {
 
 	// Rows Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.
 	Rows []HomeLeadRow `json:"rows"`
+
+	// Waiting Leads the reader answered today that have not written back since. Their first-reply
+	// deadline is met, so they owe no action and are not in `rows` or `folded`. A lead
+	// returns to `rows` when it writes again or when its next attempt is due. Absent when there are none.
+	Waiting *[]HomeLeadWaiting `json:"waiting,omitempty"`
 }
 
 // HomeLeadsFolded defines model for HomeLeadsFolded.
@@ -58122,6 +58255,16 @@ type HomeSystemMessagingConcern string
 
 // HomeSystemMessagingProvider defines model for HomeSystemMessaging.Provider.
 type HomeSystemMessagingProvider string
+
+// HomeWorkNext defines model for HomeWorkNext.
+type HomeWorkNext struct {
+	Company *string            `json:"company,omitempty"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+
+	// Reason One sentence in the reader's language that says why this deal is worth the time.
+	Reason string `json:"reason"`
+}
 
 // ImapCredentials Direct IMAP credentials (the `imap` provider only).
 type ImapCredentials struct {
@@ -67948,8 +68091,14 @@ type RecordCallOutcomeRequest struct {
 	ContactId *openapi_types.UUID `json:"contact_id,omitempty"`
 
 	// Item The deal or lead a call outcome is about.
-	Item    CallOutcomeItem                 `json:"item"`
-	Outcome RecordCallOutcomeRequestOutcome `json:"outcome"`
+	Item CallOutcomeItem `json:"item"`
+
+	// OpenDeal Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same write, as the lead qualification does. Agents never reach this write.
+	OpenDeal *bool                           `json:"open_deal,omitempty"`
+	Outcome  RecordCallOutcomeRequestOutcome `json:"outcome"`
+
+	// ReasonId An active lead disqualify reason, from `GET /lead-disqualify-reasons`. `not_interested` on a lead needs it and answers 422 `required` without it. An unknown or retired reason answers 422.
+	ReasonId *openapi_types.UUID `json:"reason_id,omitempty"`
 
 	// TaskId The open task Home shows for the row. The server reads that task itself and refuses another one. Left out, the write uses that task, and makes a task only when the row has no open task at all.
 	TaskId *openapi_types.UUID `json:"task_id,omitempty"`

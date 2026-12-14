@@ -28,6 +28,7 @@ import type { PanelTone } from "../design-system/panel";
 import type { StrengthBand } from "../design-system/strengthmeter";
 import { el, heading, onResult } from "./bridge";
 import { NO_CALL, type ToolCall, type Warning } from "./types";
+import { hostLang } from "./words";
 
 let nextTitleID = 1;
 
@@ -179,8 +180,10 @@ export type Render = (
  * draws every result the host pushes into the document's #root.
  */
 export function viewRenderer(draw: Draw): Render {
-  const render: Render = (root, data, warnings, call = NO_CALL) =>
+  const render: Render = (root, data, warnings, call = NO_CALL) => {
+    document.documentElement.lang = hostLang();
     keepFocus(root, () => draw(root, data, warnings, call));
+  };
   onResult((data, warnings, call) => {
     const root = document.getElementById("root");
     if (root !== null) render(root, data, warnings, call);

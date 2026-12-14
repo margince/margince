@@ -18,6 +18,7 @@ import {
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
+import { notRightNote } from "./home.notright";
 
 /**
  * A waiting or scheduled deal, read only. It shows why the deal waits and the
@@ -37,6 +38,7 @@ export function HomeDealDetail({
   const source = sourceText(row, words);
   const due = dueText(row, words);
   const notes = colleagueNotes(row, words);
+  const refused = notRightNote(row, t);
   const cited = row.source.ref
     ? subjectHref({ subject: row.source.ref })
     : undefined;
@@ -54,6 +56,7 @@ export function HomeDealDetail({
       </DrawerHead>
       <DrawerBody className="home-detail">
         <p className="home-detail-say">{row.sentence.text}</p>
+        {refused && <p className="home-held-note">{refused}</p>}
         <dl className="home-detail-facts">
           {due && (
             <>

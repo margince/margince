@@ -7,13 +7,11 @@ package compose
 // buyer, the sentence, the date and the link are the ones the Home row shows.
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -117,31 +115,10 @@ func homeDueText(due crmcontracts.HomeDealDue, words mailcopy.Copy, zone *time.L
 	return words.Date(at)
 }
 
-// homeAdviceFingerprint names the decision a deal line carries: its state, its
-// sentence, its source, its due time and its action. The sentence changes with
-// the clock, so a deal whose day came round is a new decision.
-func homeAdviceFingerprint(row crmcontracts.HomeDealRow) string {
-	parts := []string{string(row.State), row.Sentence.Text, string(row.Source.Kind)}
-	if row.Source.Ref != nil {
-		parts = append(parts, row.Source.Ref.Id.String())
-	}
-	if row.Source.At != nil {
-		parts = append(parts, row.Source.At.UTC().Format(time.RFC3339Nano))
-	}
-	if row.Due != nil {
-		parts = append(parts, row.Due.At.UTC().Format(time.RFC3339Nano), fmt.Sprint(row.Due.HasTime), string(row.Due.Owner))
-	}
-	if row.Action != nil {
-		parts = append(parts, string(row.Action.Kind), fmt.Sprint(row.Action.TaskId))
-	}
-	sum := sha256.Sum256([]byte(strings.Join(parts, "\x1f")))
-	return hex.EncodeToString(sum[:8])
-}
-
 // homeAdviceUnchanged says the last email the relay accepted carried this very
 // decision for the deal.
 func homeAdviceUnchanged(row crmcontracts.HomeDealRow, last *briefs.SubmittedMail) bool {
-	return last != nil && last.Decisions[row.Id.String()] == homeAdviceFingerprint(row)
+	return last != nil && last.Decisions[row.Id.String()] == dealstatus.AdviceDecision(row)
 }
 
 // appendHomeObligations adds the deals that owe the reader a move today.
@@ -177,7 +154,7 @@ func (s *morningSelection) leaves(row crmcontracts.HomeDealRow) bool {
 func (s *morningSelection) appendHomeDeal(row crmcontracts.HomeDealRow, base string, words mailcopy.Copy) {
 	s.body.Item(homeDealItem(row, s.last, words, s.zone))
 	s.body.ItemAction(words.MailReview, mailcopy.Destination(base, mailcopy.HomeDealFragment(row.Id.String())))
-	s.included = append(s.included, morningItem{source: morningHomeDeal, id: row.Id.String(), fingerprint: homeAdviceFingerprint(row)})
+	s.included = append(s.included, morningItem{source: morningHomeDeal, id: row.Id.String(), fingerprint: dealstatus.AdviceDecision(row)})
 	if row.Action != nil && row.Action.TaskId != nil {
 		s.included = append(s.included, morningItem{source: morningTask, id: row.Action.TaskId.String()})
 	}

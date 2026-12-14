@@ -25,6 +25,7 @@ import {
 } from "./summary";
 import { asList, asRecord, asText } from "./types";
 import { day } from "./values";
+import { say, sayCount } from "./words";
 
 /** One staged proposal, read off a list_approvals or read_approval answer. */
 export type Proposal = {
@@ -50,22 +51,37 @@ export type Proposal = {
   evidence: string[];
 };
 
-/** The words for each kind of proposer, by the prefix its id carries. */
-const PROPOSERS: Readonly<Record<string, string>> = {
-  agent: "an assistant",
-  connector: "a connected app",
-  human: "a colleague",
-  system: "Margince",
-};
+/** The kinds of proposer, by the prefix their id carries. */
+const PROPOSERS: ReadonlySet<string> = new Set([
+  "agent",
+  "connector",
+  "human",
+  "system",
+]);
+
+function proposerKey(kind: string) {
+  switch (kind) {
+    case "agent":
+      return "mcpApps.proposer.agent";
+    case "connector":
+      return "mcpApps.proposer.connector";
+    case "human":
+      return "mcpApps.proposer.human";
+    default:
+      return "mcpApps.proposer.system";
+  }
+}
 
 /** proposerOf says who proposed it and for whom; an id names no one. */
 function proposerOf(proposedBy: string, onBehalfOf: unknown): string {
   const kind = proposedBy.split(":")[0] ?? "";
-  const who = PROPOSERS[kind] ?? "someone";
+  const who = say(
+    PROPOSERS.has(kind) ? proposerKey(kind) : "mcpApps.proposer.someone",
+  );
   const behalf = asRecord(onBehalfOf);
-  if (behalf.is_you === true) return `${who} for you`;
+  if (behalf.is_you === true) return say("mcpApps.forYou", { who });
   const name = asText(behalf.name);
-  return name === "" ? who : `${who} for ${name}`;
+  return name === "" ? who : say("mcpApps.forName", { who, name });
 }
 
 /** proposalOf reads one staged action, or null for anything that is not one. */
@@ -190,32 +206,35 @@ function countdown(p: Proposal, now: number): HTMLElement | null {
   const at = decisionExpiryMs({ status: p.status, expires_at: p.expiresAt });
   if (at === null || Number.isNaN(at) || p.status !== "pending") return null;
   const left = at - now;
-  if (left <= 0) return badge("Expired", "warning");
+  if (left <= 0) return badge(say("mcpApps.expired"), "warning");
   const hours = Math.floor(left / 3_600_000);
   const words =
     hours >= 48
-      ? `Expires ${day(p.expiresAt)}`
+      ? say("mcpApps.expiresOn", { date: day(p.expiresAt) })
       : hours >= 1
-        ? `Expires in ${hours} h`
-        : `Expires in ${Math.max(1, Math.floor(left / 60_000))} min`;
+        ? sayCount("mcpApps.expiresInHours", hours)
+        : sayCount(
+            "mcpApps.expiresInMinutes",
+            Math.max(1, Math.floor(left / 60_000)),
+          );
   return badge(words, decisionUrgencyTone(left) ?? "default");
 }
 
 /** The verdict words for a proposal already answered elsewhere. */
 type VerdictTone = "success" | "danger" | "warning";
 
-const VERDICT: Readonly<Record<string, [string, VerdictTone]>> = {
-  approved: ["Approved", "success"],
-  rejected: ["Rejected", "danger"],
+const VERDICT: Readonly<Record<string, [() => string, VerdictTone]>> = {
+  approved: [() => say("mcpApps.approved"), "success"],
+  rejected: [() => say("mcpApps.rejected"), "danger"],
 };
 
 function statusBadge(p: Proposal): HTMLElement | null {
   if (p.status === "pending") return null;
-  const [word, tone]: [string, VerdictTone] = VERDICT[p.status] ?? [
-    inWords(p.status),
+  const [word, tone]: [() => string, VerdictTone] = VERDICT[p.status] ?? [
+    () => inWords(p.status),
     "warning",
   ];
-  return badge(word, tone);
+  return badge(word(), tone);
 }
 
 /** proposalBody is what approving does: the changes, the operands and the
@@ -236,12 +255,14 @@ function proposalBody(p: Proposal): HTMLElement | null {
     const table = changeTable(rest, { before: false });
     if (table !== null) body.appendChild(table);
     if (p.parts.more > 0)
-      body.appendChild(el("p", "meta", `${p.parts.more} more not shown`));
+      body.appendChild(
+        el("p", "meta", sayCount("mcpApps.moreNotShown", p.parts.more)),
+      );
   }
   if (p.effects.length > 0) {
     const list = el("ul", "evidence-list");
     for (const effect of p.effects) list.appendChild(el("li", "meta", effect));
-    body.append(eyebrow("Also changes"), list);
+    body.append(eyebrow(say("mcpApps.alsoChanges")), list);
   }
   return body.childElementCount > 0 ? body : null;
 }
@@ -281,7 +302,11 @@ export function decisionCard(
       : el("p", "t-body approval-headline", words);
   headline.id = `decision-headline-${nextHeadlineID++}`;
   card.setAttribute("aria-labelledby", headline.id);
-  card.append(meta, headline, el("p", "meta", `Proposed by ${p.proposedBy}`));
+  card.append(
+    meta,
+    headline,
+    el("p", "meta", say("mcpApps.proposedBy", { who: p.proposedBy })),
+  );
   const body = proposalBody(p);
   if (body !== null) card.appendChild(body);
   if (p.evidence.length > 0) {
@@ -308,32 +333,34 @@ function verbs(
   if (outcome?.kind === "decided") {
     return settledLine(
       !outcome.approved
-        ? "Rejected. Nothing was changed."
+        ? say("mcpApps.rejectedDone")
         : p.byAssistant
-          ? "Approved. The assistant is running it now."
-          : "Approved.",
+          ? say("mcpApps.approvedAssistant")
+          : say("mcpApps.approvedDone"),
     );
   }
   if (outcome?.kind === "failed" && outcome.unknown === true) {
     return settledLine(outcome.reason);
   }
   if (previewBlocks(p)) {
-    return settledLine(
-      p.previewNote || "This can no longer be approved as it stands.",
-    );
+    return settledLine(p.previewNote || say("mcpApps.cannotApprove"));
   }
-  if (!open)
-    return settledLine("This ran out of time and can no longer be answered.");
+  if (!open) return settledLine(say("mcpApps.requestExpired"));
   const row = el("div", "dcard-verbs choices");
   const busy = outcome?.kind === "busy";
   if (canCallTools()) {
     row.append(
-      button("Reject", "ghost", () => opts.onDecide(false), busy),
-      button("Approve", "primary", () => opts.onDecide(true), busy),
+      button(say("mcpApps.reject"), "ghost", () => opts.onDecide(false), busy),
+      button(
+        say("mcpApps.approve"),
+        "primary",
+        () => opts.onDecide(true),
+        busy,
+      ),
     );
   } else {
     row.appendChild(
-      button("Ask the assistant to decide", "primary", () =>
+      button(say("mcpApps.askToDecide"), "primary", () =>
         askAssistant(`Show me approval ${p.id}, for me to approve or reject.`),
       ),
     );

@@ -9,7 +9,7 @@ import {
   OverflowMenu,
 } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { ScopeChips, scopeChipLabel } from "../../design-system/passportselect";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDate, formatNumber } from "../../format/format";
@@ -363,9 +363,8 @@ export function ConnectedAgentsCard() {
 
   return (
     <Panel title={t("agents.connected")}>
-      <PanelBody>
-        <PanelIntro>{t("agents.connectedSub")}</PanelIntro>
-        {!(list.isSuccess && shown.length > 0) && (
+      {!(list.isSuccess && shown.length > 0) && (
+        <PanelBody>
           <div ref={emptyRegion} tabIndex={-1} className="agents-empty">
             <QueryStates query={list} pendingLabel={t("agents.connected")}>
               {/* Not the generic empty state: beside a connect guide, "nothing
@@ -373,8 +372,8 @@ export function ConnectedAgentsCard() {
               <EmptyState>{t("agents.noneConnected")}</EmptyState>
             </QueryStates>
           </div>
-        )}
-      </PanelBody>
+        </PanelBody>
+      )}
       {list.isSuccess && shown.length > 0 && (
         <ConnectionTable
           connections={shown}

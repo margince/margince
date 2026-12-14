@@ -25618,6 +25618,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
     delete:
       tags: [Deals]
@@ -37153,10 +37154,15 @@ components:
         evidence_fingerprint: {type: string}
     DismissDealMoveRequest:
       type: object
-      description: The move to set aside, named by the fingerprint the card served it with.
+      description: The advice to set aside, named by the fingerprint the card or the Home row served it with.
       required: [fingerprint]
       properties:
         fingerprint: {type: string, pattern: '^[0-9a-f]{64}$'}
+        reason:
+          type: string
+          enum: [wrong_contact, already_done, too_early, not_a_request]
+          description: >-
+            Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
       additionalProperties: false
     MeetingBrief:
       type: object
@@ -59510,6 +59516,9 @@ components:
         contact:
           allOf: [{$ref: '#/components/schemas/HomeDealContact'}]
         mail_coverage_partial: {type: boolean, description: 'True when mail capture of this deal is partial, which is never read as silence of the buyer.'}
+        unchanged_since_brief:
+          type: boolean
+          description: True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
         colleague: {$ref: '#/components/schemas/HomeDealColleague'}
         score_band:
           type: [string, 'null']
@@ -59517,6 +59526,33 @@ components:
           description: Null until the overnight score is stored for deals.
         new_since_brief: {type: boolean}
         counts_for_today: {type: boolean, description: 'False for a deal whose contact may be neither called nor mailed.'}
+        recommendation_id:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{64}$'
+          description: >-
+            Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse.
+        soft_signal:
+          description: >-
+            The newest softer readiness signal on this deal, such as a question about the invoice address. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness.
+          allOf: [{$ref: '#/components/schemas/HomeDealSoftSignal'}]
+        not_right:
+          description: Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere.
+          allOf: [{$ref: '#/components/schemas/HomeDealNotRight'}]
+    HomeDealSoftSignal:
+      type: object
+      description: A softer readiness signal the buyer gave, named with the message it came from.
+      required: [kind, ref]
+      properties:
+        kind:
+          type: string
+          enum: [invoice_address_asked, start_date_asked]
+        ref: {$ref: '#/components/schemas/AttentionSubject'}
+    HomeDealNotRight:
+      type: object
+      required: [reason, recommendation_id]
+      properties:
+        reason: {type: string, enum: [wrong_contact, already_done, too_early, not_a_request]}
+        recommendation_id: {type: string, pattern: '^[0-9a-f]{64}$', description: 'The advice that was set aside. Send it to the restore route to take the mark back.'}
     HomeDealSentence:
       type: object
       required: [text, made_by, made_at]
@@ -59577,6 +59613,10 @@ components:
       properties:
         id: {type: string, format: uuid}
         name: {type: string}
+        time_zone:
+          type: [string, 'null']
+          description: >-
+            The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says.
         has_phone: {type: boolean}
         has_email: {type: boolean}
         call: {$ref: '#/components/schemas/HomeChannelPermission'}

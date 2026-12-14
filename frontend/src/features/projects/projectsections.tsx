@@ -76,7 +76,9 @@ export function OverviewSection({
   glyph: LucideIcon;
   action?: ReactNode;
   state: SectionState;
-  emptyLabel: string;
+  // Absent, a successful empty read draws no body: the head's own verbs are
+  // the way to the first item.
+  emptyLabel?: string;
   foot?: ReactNode;
   children: ReactNode;
 }>) {
@@ -91,7 +93,7 @@ export function OverviewSection({
         state === "empty" || state === "ready" ? undefined : (
           <SurfaceState
             state={state}
-            emptyLabel={emptyLabel}
+            emptyLabel={emptyLabel ?? title}
             loadingLabel={title}
           >
             {null}
@@ -218,7 +220,6 @@ export function StakeholdersCard({
       title={t("project.stakeholders.title")}
       glyph={Users}
       state={state}
-      emptyLabel={t("project.stakeholders.empty")}
       action={
         writable ? (
           <div ref={addVerb}>
@@ -402,7 +403,6 @@ export function CommitmentsCard({
         )
       }
       state={state}
-      emptyLabel={t("project.commitments.empty")}
     >
       {view &&
         commitments.map((commitment) => (

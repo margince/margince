@@ -199,7 +199,7 @@ func TestSettingTheManagerMoveAsideHoldsUntilAFactChanges(t *testing.T) {
 	if offered == nil || offered.Fingerprint == nil {
 		t.Fatalf("move = %+v, want the manager move with a fingerprint to set aside", offered)
 	}
-	if err := f.svc.DismissMove(f.rep, ids.From[ids.DealKind](big), *offered.Fingerprint); err != nil {
+	if err := f.svc.DismissMove(f.rep, ids.From[ids.DealKind](big), *offered.Fingerprint, ""); err != nil {
 		t.Fatalf("setting the move aside: %v", err)
 	}
 	if got := f.move(f.rep, t, big); got != nil {

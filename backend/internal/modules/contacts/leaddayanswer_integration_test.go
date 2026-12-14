@@ -125,21 +125,23 @@ func TestMayAnswerSQLAgreesWithTheGoRule(t *testing.T) {
 		for _, kind := range []string{"email", "call", "meeting", touchNote} {
 			for _, source := range []string{activitySourceManual, "connector"} {
 				for _, capturedBy := range []string{humanCapturedPrefix + "x", "agent:x", "system:x"} {
-					for lead, hadInbound := range map[ids.LeadID]bool{wroteIn: true, cold: false} {
-						touch := leadResponseTouch{direction: direction, kind: kind, source: source, capturedBy: capturedBy, hadInbound: hadInbound}
-						var admits bool
-						if err := e.owner.QueryRow(context.Background(), `SELECT coalesce(`+mayAnswerSQL("$5::uuid", "a")+`, false)
-							FROM (VALUES (NULLIF($1, ''), $2::text, $3::text, $4::text, $6::timestamptz))
-							  AS a(direction, kind, source, captured_by, occurred_at)`,
-							direction, kind, source, capturedBy, lead, date.AddDate(0, 0, 1)).Scan(&admits); err != nil {
-							t.Fatal(err)
-						}
-						if accepts := isFirstResponseActivity(touch); accepts != admits {
-							t.Errorf("mayAnswerSQL says %v for %+v, isFirstResponseActivity %v", admits, touch, accepts)
-						} else if accepts {
-							accepted++
-						} else {
-							refused++
+					for _, callOutcome := range []string{"", "reached", "put_through", "not_reached", "voicemail", "call_back_later"} {
+						for lead, hadInbound := range map[ids.LeadID]bool{wroteIn: true, cold: false} {
+							touch := leadResponseTouch{direction: direction, kind: kind, source: source, capturedBy: capturedBy, hadInbound: hadInbound, callOutcome: callOutcome}
+							var admits bool
+							if err := e.owner.QueryRow(context.Background(), `SELECT coalesce(`+mayAnswerSQL("$5::uuid", "a")+`, false)
+								FROM (VALUES (NULLIF($1, ''), $2::text, $3::text, $4::text, $6::timestamptz, NULLIF($7, '')))
+								  AS a(direction, kind, source, captured_by, occurred_at, call_outcome)`,
+								direction, kind, source, capturedBy, lead, date.AddDate(0, 0, 1), callOutcome).Scan(&admits); err != nil {
+								t.Fatal(err)
+							}
+							if accepts := isFirstResponseActivity(touch); accepts != admits {
+								t.Errorf("mayAnswerSQL says %v for %+v, isFirstResponseActivity %v", admits, touch, accepts)
+							} else if accepts {
+								accepted++
+							} else {
+								refused++
+							}
 						}
 					}
 				}

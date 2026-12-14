@@ -204,8 +204,7 @@ contact's data on request removes both.
 
 The **Files** panel on a deal's **Documents** tab holds more than a company's
 documents. It lists what you uploaded on the deal, and what arrived with its
-emails and messages: "No files on this deal yet. Upload a file, or link an email
-with an attachment."
+emails and messages.
 
 So an attachment on a captured email shows up here on its own. Its line says
 where it came from: "From {who} · {subject}". When the sender is unknown, it

@@ -33,8 +33,8 @@ import (
 // any added statement or round trip fails. Lower them in the diff that removes
 // a statement or a round trip.
 const (
-	homeDealsStatementCeiling = 120
-	homeDealsRoundTripCeiling = 63
+	homeDealsStatementCeiling = 121
+	homeDealsRoundTripCeiling = 64
 )
 
 // homeDealsCost is what one read of GET /home/deals cost.

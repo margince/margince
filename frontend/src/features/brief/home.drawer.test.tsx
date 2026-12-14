@@ -176,7 +176,8 @@ it("says nothing is due now, and what comes next, rather than all clear", async 
   render(<BriefScreen />);
   window.location.hash = "#/home?queue=1";
   expect(await screen.findByText(en["home.drawer.nothingNow"])).toBeTruthy();
-  expect(await screen.findByText(/Next: Deal w, /)).toBeTruthy();
+  // The drawer and the top sentence both name the next commitment.
+  expect((await screen.findAllByText(/Next: Deal w, /)).length).toBe(2);
 });
 
 it("says all clear only when every source answered", async () => {

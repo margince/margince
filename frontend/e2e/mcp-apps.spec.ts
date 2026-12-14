@@ -18,6 +18,10 @@ import { expect, test } from "@playwright/test";
 // rendering a populated list may still fetch something on the empty state, on a
 // warning, on a malformed payload, or when the host changes the theme.
 
+// A view speaks the host browser's language, and the cards below assert their
+// English words, so this file overrides the suite's German browser.
+test.use({ locale: "en-US" });
+
 const APPROVAL = {
   staged_action_id: "0195c3a0-0000-7000-8000-0000000000b1",
   kind: "advance_deal",
@@ -334,9 +338,7 @@ test("the duplicate card asks its host for exactly the tools it declares and rea
   await card
     .getByRole("button", { name: "Merge into the existing record" })
     .click();
-  await expect(
-    card.getByText("Merged into the record already on file."),
-  ).toBeVisible();
+  await expect(card.getByText("Records merged")).toBeVisible();
 
   const calls = await page.evaluate(
     () => (window as unknown as { calls: { name: string }[] }).calls,

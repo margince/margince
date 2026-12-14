@@ -75,6 +75,24 @@ function FoldedLine({
   );
 }
 
+/** The leads the seller answered today that have not written back. They owe nothing. */
+function WaitingLines({
+  waiting,
+}: Readonly<{ waiting: NonNullable<HomeDeals["leads"]["waiting"]> }>) {
+  const t = useT();
+  return (
+    <ul className="home-waiting">
+      {waiting.map((lead) => (
+        <li key={lead.id} className="t-caption">
+          <AppLink href={leadHref(lead)}>{lead.name}</AppLink>
+          {lead.company ? `, ${lead.company}` : ""}
+          {` · ${t("home.lead.replySent")}`}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * Leads: the open leads the seller owns and the unassigned ones whose first
  * reply is overdue. Every lead with something due today is a row, in the order
@@ -119,6 +137,7 @@ export function LeadsSection({
           <LeadRow key={row.id} row={row} />
         ))}
       </SurfaceState>
+      {data?.leads.waiting && <WaitingLines waiting={data.leads.waiting} />}
       {folded && <FoldedLine folded={folded} />}
     </Panel>
   );

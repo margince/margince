@@ -121,7 +121,7 @@ export const AdminCardDark: Story = {
 export const NoneConfigured: Story = {
   play: async ({ canvasElement }) => {
     // state: the empty list arrives from the stubbed read
-    await within(canvasElement).findByText(en["auto.instances.empty"]);
+    await within(canvasElement).findByText(en["common.empty"]);
   },
   render: () => <Card none />,
 };
