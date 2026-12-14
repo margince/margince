@@ -110,6 +110,14 @@ const (
 	silentAfter    = 72 * time.Hour
 )
 
+// syncFailureCounts holds for a mailbox's failure, and for a chat seat's only
+// when it is a credential fault. Its job retries any other one, and the failed
+// work left after that shows on the messaging account's row.
+func syncFailureCounts(provider, class string) bool {
+	_, credential := credentialChatConcerns[errorClass(class)]
+	return !isChatSeatProvider(provider) || credential
+}
+
 func connectionConcern(view ConnectionView, now time.Time) string {
 	switch view.Status {
 	case statusDisconnected:
@@ -119,7 +127,7 @@ func connectionConcern(view ConnectionView, now time.Time) string {
 	case statusError:
 		return ConcernConnectionError
 	}
-	if view.LastErrorClass != nil {
+	if view.LastErrorClass != nil && syncFailureCounts(view.Provider, *view.LastErrorClass) {
 		return ConcernSyncFailing
 	}
 	if concern := MeetingNotesConcern(view.Provider, view.ProviderScopes, view.AccountLabel, view.CalendarAccountLabel); concern != "" {

@@ -14113,6 +14113,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
     "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",
+  "connectors.business.retrying":
+    "Chat-Nachrichten konnten noch nicht vollständig verarbeitet werden. Margince versucht es automatisch erneut und bietet „Fehlgeschlagene Ereignisse erneut versuchen“ nur an, falls alle Versuche fehlschlagen.",
   "connectors.whatsapp.findHelp":
     "Gib die Konto-ID und das Zugriffstoken ein, suche dann die Nummern des Kontos bei Meta und wähle eine aus.",
   "connectors.whatsapp.findNumbers": "Nummern suchen",

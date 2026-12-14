@@ -13979,6 +13979,8 @@ export const en = {
   "connectors.business.delayed": "Delayed",
   "connectors.business.delayedHelp":
     "New messages are not being filed. Check in System health that the background worker runs. Received messages wait until it does.",
+  "connectors.business.retrying":
+    "Some chat work failed and is being tried again by itself. Margince offers Retry failed events only if those tries run out.",
   "connectors.whatsapp.findHelp":
     "Enter the account ID and the access token, then find the account’s numbers in Meta and pick one.",
   "connectors.whatsapp.findNumbers": "Find numbers",

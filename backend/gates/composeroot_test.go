@@ -414,8 +414,9 @@ const (
 	// Raised by 64 for the System health messaging cases.
 	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
 	// Raised by 68 for the Home System issues case of a messaging account.
+	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
 	// Raised by 310 for the Home signal row cases and the advice identity cases.
-	composeRootTestLines = 372_202
+	composeRootTestLines = 372_238
 )
 
 // A read under these floors stopped early or read the wrong place, and would
