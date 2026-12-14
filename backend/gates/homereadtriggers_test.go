@@ -51,22 +51,26 @@ var homeReadThroughStores = []string{
 
 // homeFenceBookkeeping are the retired cache fence's own tables, not inputs of
 // the Home read.
-var homeFenceBookkeeping = map[string]bool{"home_read_fence": true, "home_read_fence_pending": true, "report_projection_fence": true}
+var homeFenceBookkeeping = map[string]bool{"home_read_fence": true, "home_read_fence_pending": true}
 
 var (
 	homeFromTable      = regexp.MustCompile(`(?i)\b(?:FROM|JOIN)\s+([a-z_][a-z0-9_]*)`)
 	homeCatalogTrigger = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*)\.home_day_version_[a-z_]+ CREATE TRIGGER`)
 	homeCatalogTable   = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*) acl=`)
-	homeCatalogFence   = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*)\.home_read_fence[a-z_]* CREATE TRIGGER .*advance_home_read_fence\(\)`)
+	homeCatalogFence   = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*)\.home_read_fence_([a-z_]+) CREATE TRIGGER`)
+	homeCatalogMirror  = regexp.MustCompile(`^public\.([a-z_][a-z0-9_]*)\.home_day_version_fence_([a-z_]+) CREATE TRIGGER`)
 )
 
 func TestEveryTableHomeReadsRaisesTheDayVersion(t *testing.T) {
 	t.Parallel()
 	catalog := headCatalogLines(t)
-	tables, triggered, fenced := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	tables, triggered, fenced, mirrored := map[string]bool{}, map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, line := range catalog {
-		if m := homeCatalogFence.FindStringSubmatch(line); m != nil {
-			fenced[m[1]] = true
+		if m := homeCatalogFence.FindStringSubmatch(line); m != nil && !homeFenceBookkeeping[m[1]] {
+			fenced[m[1]+"."+m[2]] = true
+		}
+		if m := homeCatalogMirror.FindStringSubmatch(line); m != nil {
+			mirrored[m[1]+"."+m[2]] = true
 		}
 		if m := homeCatalogTable.FindStringSubmatch(line); m != nil {
 			tables[m[1]] = true
@@ -110,15 +114,13 @@ func TestEveryTableHomeReadsRaisesTheDayVersion(t *testing.T) {
 			t.Errorf("Home reads %s (%s) and no home_day_version trigger raises the day version when it changes. Add one in a migration, so a held tag cannot outlive the change", table, strings.Join(files, ", "))
 		}
 	}
-	// The retired Home cache fence names every table whose change alters who
-	// may read what (mailbox sharing, imports, participants, scrubs, domains).
-	// Each must also raise the day version, or a held tag outlives that change.
-	for table := range fenced {
-		if homeFenceBookkeeping[table] {
-			continue
-		}
-		if !triggered[table] {
-			t.Errorf("%s advances the retired Home cache fence and no home_day_version trigger raises the day version when it changes. Mirror the fence trigger in a migration", table)
+	// Each trigger of the retired Home cache fence marks a change that narrows
+	// who may read what. Each needs its own home_day_version_fence_ twin on the
+	// same table, or a held tag outlives that narrowing.
+	for fence := range fenced {
+		if !mirrored[fence] {
+			table, suffix, _ := strings.Cut(fence, ".")
+			t.Errorf("trigger home_read_fence_%s on %s has no home_day_version_fence_%s twin. Mirror it in a migration, raising every seller", suffix, table, suffix)
 		}
 	}
 }
