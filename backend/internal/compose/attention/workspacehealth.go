@@ -58,7 +58,7 @@ func (w WorkspaceHealthStores) OthersCapture(ctx context.Context) ([]WorkspaceCa
 		}
 		for _, c := range accounts {
 			out = append(out, WorkspaceCapture{
-				ConnectionID: c.ConnectionID, SeatID: c.SeatID, AccountLabel: c.AccountLabel, Since: c.Since,
+				ConnectionID: c.ConnectionID, SeatID: c.SeatID, LinkSeats: c.LinkSeats, AccountLabel: c.AccountLabel, Since: c.Since,
 				Messaging: messagingOf(c),
 			})
 		}

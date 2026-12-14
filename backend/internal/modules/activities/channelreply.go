@@ -119,11 +119,14 @@ func (s *Store) stageChannelReplyTx(
 	if err := fileSentUploadsTx(ctx, tx, id, message.files, categoryMessageAttachment); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	if business == nil {
+	// The reply is read again once a file or the account's readers changed it,
+	// so the answer shows what was committed.
+	if business != nil {
+		if err := followAccountReadersTx(ctx, tx, id); err != nil {
+			return crmcontracts.Activity{}, err
+		}
+	} else if len(message.files) == 0 {
 		return sent, nil
-	}
-	if err := followAccountReadersTx(ctx, tx, id); err != nil {
-		return crmcontracts.Activity{}, err
 	}
 	return readActivityAt(ctx, tx, id, storekit.LiveOnly, s.now())
 }

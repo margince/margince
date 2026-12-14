@@ -59,6 +59,25 @@ func TestAMessagingAccountTheReaderAlreadySeesAsTheirOwnIsListedOnce(t *testing.
 	}
 }
 
+func TestARefusedBotIsLeftToTheOwnIssueOfAReaderWhoOwnsOneOfItsLinks(t *testing.T) {
+	t.Parallel()
+	ownLinkSeat, bot, otherBot := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	own := []crmcontracts.HomeSystemIssue{{
+		Id: ownLinkSeat.String(), Kind: crmcontracts.HomeSystemIssueKindCapture,
+		Fix: crmcontracts.HomeSystemFix{RecordId: new(openapi_types.UUID(ownLinkSeat))},
+	}}
+	s := (&Service{}).WithWorkspaceHealth(workspaceCaptureOnly{
+		{ConnectionID: bot, LinkSeats: []ids.UUID{ids.NewV7(), ownLinkSeat}},
+		{ConnectionID: otherBot, LinkSeats: []ids.UUID{ids.NewV7()}},
+	})
+
+	issues, _ := s.workspaceIssues(context.Background(), time.Date(2026, 12, 13, 9, 0, 0, 0, time.UTC), ownCaptureSeats(own))
+
+	if len(issues) != 1 || issues[0].Id != otherBot.String() {
+		t.Errorf("issues %+v, want only the bot none of whose links the reader owns", issues)
+	}
+}
+
 func TestAMessagingAccountIsNamedAndFixedOnItsRow(t *testing.T) {
 	t.Parallel()
 	account := ids.NewV7()

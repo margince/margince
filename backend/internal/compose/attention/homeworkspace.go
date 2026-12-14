@@ -10,6 +10,7 @@ package attention
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -30,7 +31,9 @@ type WorkspaceHealth interface {
 type WorkspaceCapture struct {
 	ConnectionID ids.UUID
 	// SeatID is set for a messaging account that files through a member's seat.
-	SeatID       *ids.UUID
+	SeatID *ids.UUID
+	// LinkSeats are the member seats of the links a refused bot stands for.
+	LinkSeats    []ids.UUID
 	AccountLabel string
 	Since        *time.Time
 	// Messaging is set for a messaging account, which is fixed on its row.
@@ -71,7 +74,7 @@ func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time, ownSeats 
 	run(crmcontracts.WorklistItemSourceCaptureHealth, func(ctx context.Context) error {
 		found, err := s.workspaceHealth.OthersCapture(ctx)
 		for _, c := range found {
-			if c.SeatID != nil && ownSeats[*c.SeatID] {
+			if seenAsOwn(c, ownSeats) {
 				continue
 			}
 			issues = append(issues, captureIssue(c))
@@ -94,6 +97,14 @@ func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time, ownSeats 
 		return err
 	})
 	return issues, failed
+}
+
+// seenAsOwn says whether the reader already sees c as their own seat's issue.
+func seenAsOwn(c WorkspaceCapture, ownSeats map[ids.UUID]bool) bool {
+	if c.SeatID != nil && ownSeats[*c.SeatID] {
+		return true
+	}
+	return slices.ContainsFunc(c.LinkSeats, func(seat ids.UUID) bool { return ownSeats[seat] })
 }
 
 // ownCaptureSeats are the connections the reader's own capture issues name.

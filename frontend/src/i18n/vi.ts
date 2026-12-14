@@ -14040,7 +14040,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.label": "Những gì Telegram cho biết về bot này",
   "connectors.telegramSetup.checking": "Đang kiểm tra với Telegram…",
   "connectors.telegramSetup.changesNothing":
-    "Lần kiểm tra chỉ hỏi Telegram. Nó không đọc tin nhắn và không thay đổi gì.",
+    "Lần kiểm tra chỉ hỏi Telegram và không đọc tin nhắn. Nếu Telegram chấp nhận token, lỗi token bị từ chối sẽ kết thúc.",
   "connectors.telegramSetup.tokenOk":
     "Telegram chấp nhận token của @{username}",
   "connectors.telegramSetup.tokenRefused": "Telegram đã từ chối token",
@@ -26446,7 +26446,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.system.messaging.permission_missing":
     "Thiếu một quyền cần thiết. Hãy cấp quyền, rồi kiểm tra thiết lập ở dòng của tài khoản.",
   "home.system.messaging.deliveries_refused":
-    "Tin gửi đến không qua được kiểm tra chữ ký. Hãy kiểm tra app secret ở dòng của tài khoản.",
+    "Tin gửi đến không qua được kiểm tra chữ ký. Hãy kiểm tra khóa ký ở dòng của tài khoản.",
   "home.system.messaging.filing_failed":
     "Một số tin nhắn chưa được lưu. Hãy thử lại sự kiện lỗi ở dòng của tài khoản.",
   "home.system.messaging.awaiting_approval":

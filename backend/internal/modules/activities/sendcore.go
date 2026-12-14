@@ -324,7 +324,11 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	if err := discardComposedDraftTx(ctx, tx, p.in.MailDraftID, origin); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	return sent, nil
+	if len(p.message.files) == 0 {
+		return sent, nil
+	}
+	// The answer counts the attachments this send just filed on the message.
+	return readActivityAt(ctx, tx, sentID, storekit.LiveOnly, s.now())
 }
 
 // sendingEntity is the legal entity the acting sender sends for, by the

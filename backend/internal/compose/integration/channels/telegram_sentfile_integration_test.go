@@ -84,11 +84,17 @@ func (e sentFileEnv) composeUpload(t *testing.T, content string) (int, string) {
 
 // reply sends the rep's answer carrying one file and waits for the worker to
 // transmit it.
-func (e sentFileEnv) reply(t *testing.T, fileID string) string {
-	t.Helper()
-	var sent struct {
+// sentReply is the 202 answer of a reply: the activity as committed.
+type sentReply struct {
+	ID           string `json:"id"`
+	MessageFiles []struct {
 		ID string `json:"id"`
-	}
+	} `json:"message_files"`
+}
+
+func (e sentFileEnv) reply(t *testing.T, fileID string) sentReply {
+	t.Helper()
+	var sent sentReply
 	if status := e.Call(t, http.MethodPost, "/v1/activities/"+e.activityID+"/send-message", integration.AnyMap{
 		"body": "Here is the list.", "consent_purpose": "transactional", "attachment_ids": []string{fileID},
 	}, nil, &sent); status != http.StatusAccepted {
@@ -98,7 +104,7 @@ func (e sentFileEnv) reply(t *testing.T, fileID string) string {
 	if calls := e.api.callOrder(); calls[len(calls)-1] != "sendFiles" {
 		t.Fatalf("Telegram calls = %v, want the reply sent as an upload carrying the file", calls)
 	}
-	return sent.ID
+	return sent
 }
 
 type listedDocument struct {
@@ -132,7 +138,11 @@ func TestAFileSentOnAChatReplyIsTheReplysAttachmentFromTheRep(t *testing.T) {
 		username: "buyer", firstName: "Ines", text: "Can you send me the prices?",
 	})
 	_, fileID := e.composeUpload(t, "Blue: 40\nRed: 45\n")
-	replyID := e.reply(t, fileID)
+	sent := e.reply(t, fileID)
+	replyID := sent.ID
+	if len(sent.MessageFiles) != 1 || sent.MessageFiles[0].ID != fileID {
+		t.Fatalf("the send answered files %+v, want the one file it filed (%s)", sent.MessageFiles, fileID)
+	}
 
 	var reply struct {
 		MessageFiles []struct {

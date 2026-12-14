@@ -14295,7 +14295,7 @@ export const en = {
   "connectors.telegramSetup.label": "What Telegram says about this bot",
   "connectors.telegramSetup.checking": "Checking with Telegram…",
   "connectors.telegramSetup.changesNothing":
-    "The check only asks Telegram. It reads no messages and changes nothing.",
+    "The check only asks Telegram and reads no messages. If Telegram accepts the token, a refused token ends.",
   "connectors.telegramSetup.tokenOk":
     "Telegram accepts the token of @{username}",
   "connectors.telegramSetup.tokenRefused": "Telegram refused the token",
@@ -26649,7 +26649,7 @@ export const en = {
   "home.system.messaging.permission_missing":
     "A permission it needs is missing. Grant it, then check its setup on the account’s row.",
   "home.system.messaging.deliveries_refused":
-    "Its deliveries fail the signature check. Check the app secret on the account’s row.",
+    "Its deliveries fail the signature check. Check the secret that signs them on the account’s row.",
   "home.system.messaging.filing_failed":
     "Some messages were not filed. Retry failed events on the account’s row.",
   "home.system.messaging.awaiting_approval":

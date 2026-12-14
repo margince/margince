@@ -81,6 +81,31 @@ it("names a messaging account's channel and cause, and opens its row under Messa
   expect(fix.getAttribute("href")).not.toContain("diagnostics");
 });
 
+it("sends a messaging Fix to System health for a reader the accounts page withholds them from", async () => {
+  answer(
+    {
+      visible: true,
+      state: { state: "loaded" },
+      issues: [
+        {
+          id: "m3",
+          kind: "messaging",
+          title: "Acme support",
+          occurrences: 1,
+          messaging: { provider: "zalo_oa", concern: "token_refused" },
+          fix: { screen: "messaging_accounts", record_id: ID },
+        },
+      ],
+    },
+    { channel_connection: ["read"] },
+  );
+  render(<HomeSystem />);
+  expect(await screen.findByText("Acme support")).toBeTruthy();
+  const fix = screen.getByRole("link", { name: /Fix/ });
+  expect(fix.getAttribute("href")).toContain("diagnostics");
+  expect(fix.getAttribute("href")).not.toContain("integrations/telegram");
+});
+
 it("reads a channel or cause this build does not know as a plain issue", async () => {
   // Through JSON, as a newer server sends it: the words are outside the contract's unions.
   const newer: HomeDeals["system"] = JSON.parse(

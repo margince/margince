@@ -55,7 +55,15 @@ func (s *ChannelStore) CheckTelegramBotSetup(ctx context.Context, id ids.UUID) (
 		return setup, err
 	}
 	return setup, s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return forgetCredentialFailureAtTx(ctx, tx, id, &current.Version, classAuth)
+		if err := forgetCredentialFailureAtTx(ctx, tx, id, &current.Version, classAuth); err != nil {
+			return err
+		}
+		// The poller parks a bot whose token Telegram refused; the token it
+		// accepts now puts the bot back in the poll rotation.
+		if current.Status != channelStatusReauthRequired {
+			return nil
+		}
+		return restoreAcceptedTokenTx(ctx, tx, id, ProviderTelegram, current.Version)
 	})
 }
 

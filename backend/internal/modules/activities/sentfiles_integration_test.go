@@ -62,4 +62,7 @@ func TestAFileUploadedForAMailIsTheSentMailsAttachment(t *testing.T) {
 		t.Fatalf("the sent file is a %s on %s %s, want an email attachment of the sent mail %s",
 			category, entityType, parent, sent.Id)
 	}
+	if sent.EmailSummary == nil || sent.EmailSummary.AttachmentCount != 1 {
+		t.Fatalf("the send answered summary %+v, want the one attachment it filed", sent.EmailSummary)
+	}
 }

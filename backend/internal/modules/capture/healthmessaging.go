@@ -48,6 +48,9 @@ type MessagingConcern struct {
 	// Since is when the account's last failure began; nil for a concern no
 	// failure started, such as a wait for approval.
 	Since *time.Time
+	// LinkSeats are the seats of the business links a refused bot stands for;
+	// each link's owner already sees the refusal as their own seat's issue.
+	LinkSeats []ids.UUID
 	// parent is the bot a Telegram Business link reads through.
 	parent *ids.UUID
 }
@@ -148,16 +151,29 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 }
 
 // withoutRefusedBotsLinks drops the token refusal of a link whose bot is
-// listed as refused.
+// listed as refused, and keeps the link's seat on the bot's concern.
 func withoutRefusedBotsLinks(concerns []MessagingConcern) []MessagingConcern {
-	refused := map[ids.UUID]bool{}
-	for _, c := range concerns {
+	bots := map[ids.UUID]int{}
+	for i, c := range concerns {
 		if c.Provider == ProviderTelegram && c.Concern == MessagingTokenRefused {
-			refused[c.ConnectionID] = true
+			bots[c.ConnectionID] = i
+		}
+	}
+	refusedBot := func(c MessagingConcern) (int, bool) {
+		if c.Concern != MessagingTokenRefused || c.parent == nil {
+			return 0, false
+		}
+		bot, ok := bots[*c.parent]
+		return bot, ok
+	}
+	for _, c := range concerns {
+		if bot, ok := refusedBot(c); ok && c.SeatID != nil {
+			concerns[bot].LinkSeats = append(concerns[bot].LinkSeats, *c.SeatID)
 		}
 	}
 	return slices.DeleteFunc(concerns, func(c MessagingConcern) bool {
-		return c.Concern == MessagingTokenRefused && c.parent != nil && refused[*c.parent]
+		_, ok := refusedBot(c)
+		return ok
 	})
 }
 

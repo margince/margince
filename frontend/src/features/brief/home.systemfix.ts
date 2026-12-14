@@ -17,8 +17,9 @@ export type FixGrants = Readonly<{
   aiActivity: boolean;
   /** `automation` update, which the automations page needs. */
   automation: boolean;
-  /** The Integrations page, where the messaging accounts are. */
-  integrations: boolean;
+  /** The Integrations page with `channel_connection` update, without which
+   *  it withholds the messaging accounts. */
+  messagingAccounts: boolean;
 }>;
 
 /**
@@ -45,7 +46,7 @@ function fixBase(
     case "booking_settings":
       return routeHash({ screen: "book" });
     case "messaging_accounts":
-      return can.integrations
+      return can.messagingAccounts
         ? routeHash(settingsHref("integrations", "telegram"))
         : health();
     case "ai_activity":
@@ -62,5 +63,8 @@ export function useSystemFixHref(): (fix: HomeSystemFix) => string {
   const aiActivity = useCan("ai_diagnostics", "read");
   const automation = useCan("automation", "update");
   const integrations = useCanOpenSettingsPage("integrations");
-  return (fix) => systemFixHref(fix, { aiActivity, automation, integrations });
+  const accounts = useCan("channel_connection", "update");
+  const messagingAccounts = integrations && accounts;
+  return (fix) =>
+    systemFixHref(fix, { aiActivity, automation, messagingAccounts });
 }

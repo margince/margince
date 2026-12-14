@@ -14430,7 +14430,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.label": "Was Telegram über diesen Bot meldet",
   "connectors.telegramSetup.checking": "Wird bei Telegram geprüft…",
   "connectors.telegramSetup.changesNothing":
-    "Die Prüfung fragt nur Telegram, liest keine Nachrichten und ändert nichts.",
+    "Die Prüfung fragt nur Telegram und liest keine Nachrichten. Nimmt Telegram das Token an, endet eine Ablehnung des Tokens.",
   "connectors.telegramSetup.tokenOk":
     "Telegram akzeptiert das Token von @{username}",
   "connectors.telegramSetup.tokenRefused": "Telegram hat das Token abgelehnt",
@@ -27157,7 +27157,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.system.messaging.permission_missing":
     "Eine nötige Berechtigung fehlt. Erteile sie und prüfe dann die Einrichtung in der Zeile des Kontos.",
   "home.system.messaging.deliveries_refused":
-    "Zustellungen bestehen die Signaturprüfung nicht. Prüfe das App-Secret in der Zeile des Kontos.",
+    "Zustellungen bestehen die Signaturprüfung nicht. Prüfe den Signaturschlüssel in der Zeile des Kontos.",
   "home.system.messaging.filing_failed":
     "Einige Nachrichten wurden nicht abgelegt. Wiederhole die fehlgeschlagenen Ereignisse in der Zeile des Kontos.",
   "home.system.messaging.awaiting_approval":

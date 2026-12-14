@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Each error class an account's seat records counts under the concern whose
@@ -156,5 +157,27 @@ func TestABotsSilenceAndRefusedDeliveriesTakeTheirPlace(t *testing.T) {
 	refusing.RetainedWork = true
 	if got := messagingConcernOf(refusing, staleBefore); got != MessagingFilingFailed {
 		t.Errorf("account refusing deliveries with failed work: %q, want %q", got, MessagingFilingFailed)
+	}
+}
+
+// A refused bot is the one concern for its links' refusals. It keeps the
+// links' seats, so a link owner who sees their own seat's issue is told once.
+func TestARefusedBotStandsForItsLinksRefusalsAndKeepsTheirSeats(t *testing.T) {
+	t.Parallel()
+	bot, linkSeat, healthyBot, otherLinkSeat := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
+	concerns := withoutRefusedBotsLinks([]MessagingConcern{
+		{ConnectionID: bot, Provider: ProviderTelegram, Concern: MessagingTokenRefused},
+		{ConnectionID: ids.NewV7(), SeatID: &linkSeat, Provider: telegram.BusinessProvider, Concern: MessagingTokenRefused, parent: &bot},
+		{ConnectionID: ids.NewV7(), SeatID: &otherLinkSeat, Provider: telegram.BusinessProvider, Concern: MessagingTokenRefused, parent: &healthyBot},
+	})
+
+	if len(concerns) != 2 {
+		t.Fatalf("concerns %+v, want the refused bot and the link whose bot is not refused", concerns)
+	}
+	if concerns[0].ConnectionID != bot || len(concerns[0].LinkSeats) != 1 || concerns[0].LinkSeats[0] != linkSeat {
+		t.Errorf("bot concern %+v, want the refused bot carrying its link's seat", concerns[0])
+	}
+	if concerns[1].SeatID == nil || *concerns[1].SeatID != otherLinkSeat {
+		t.Errorf("kept %+v, want the link refused on its own", concerns[1])
 	}
 }
