@@ -331,8 +331,8 @@ const (
 	// Raised by 3 for the buyer's main number on the Home deal row.
 	// Raised by 50 for whose deal a Home row is and the newest exchange its waiting sentence reads.
 	// Raised by 21 for the day-version and zone reads of the Home deal rows (homedealsseam.go).
-	// Raised by 8 for the claim scope the two contact creates share, read where the key is claimed.
-	composeRootProductionLines = 237_966
+	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
+	composeRootProductionLines = 237_978
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
