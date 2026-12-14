@@ -71,7 +71,8 @@ const (
 	// Raised by 1 for the Telegram poll waiting out a short outage without spending a try.
 	// Raised by 3 for the Home deals read: its seam, rows, facts and consent batch bind private composition readers.
 	// Raised by 2 for the morning email's Home deals: the deal lines and the send basis that holds them, which bind the unexported morning selection.
-	composeRootProductionFiles = 1_418
+	// Raised by 1 for the chat thread door, which binds the unit's own transaction and read allowance.
+	composeRootProductionFiles = 1_419
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -118,7 +119,8 @@ const (
 	// Raised by 2 for the morning email Home deals cases, which drive the unexported selection and the mail worker.
 	// Raised by 1 for the Home System issues case of a messaging account, which
 	// drives the unexported workspace health wiring.
-	composeRootTestFiles = 1_961
+	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
+	composeRootTestFiles = 1_963
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -299,7 +301,8 @@ const (
 	// Raised by 34 for the System health messaging source, its concern kinds and
 	// the Open Messaging accounts destination.
 	// Raised by 387 production lines for the morning email's Home deals, which extend the unexported morning selection, view and send basis.
-	composeRootProductionLines = 236_558
+	// Raised by 86 production lines for the chat thread door and its runtime binding.
+	composeRootProductionLines = 236_644
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -404,7 +407,8 @@ const (
 	// Raised by 64 for the System health messaging cases.
 	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
 	// Raised by 68 for the Home System issues case of a messaging account.
-	composeRootTestLines = 371_892
+	// Raised by 104 test lines for the chat thread door cases.
+	composeRootTestLines = 371_996
 )
 
 // A read under these floors stopped early or read the wrong place, and would
