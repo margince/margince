@@ -28,11 +28,14 @@ type Opener = Readonly<{ view: View; outcome: string }>;
  * nobody answered is one press. A call that reached the buyer is two. The row
  * changes from the answer, and the receipt stays in the day's list.
  */
-export function HomeOutcome({ target }: Readonly<{ target: OutcomeTarget }>) {
+export function HomeOutcome({
+  target,
+  onRecorded,
+}: Readonly<{ target: OutcomeTarget; onRecorded?: () => void }>) {
   const t = useT();
   const title = useId();
   const root = useRef<HTMLElement>(null);
-  const record = useRecordCallOutcome();
+  const record = useRecordCallOutcome(onRecorded);
   const [view, setView] = useState<View>("list");
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const focus = useOutcomeFocus(root, view);

@@ -4,9 +4,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { browserZone } from "../../format/timezone";
+import type { HomeDealRow } from "../../lib/homedeals";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
-import { HomeFocus, HomeNothingDue } from "./home.focus";
+import { HomeDial } from "./home.dial";
+import { HomeFocus } from "./home.focus";
+import { HomeNothingDue } from "./home.nothingdue";
+import { pinnedAt } from "./home.pinned";
+import { HomePinnedFocus } from "./home.pinnedfocus";
 import { buildQueue } from "./home.queue";
 import { HomeQueueList } from "./home.queuelist";
 import "./home.css";
@@ -55,6 +60,10 @@ function Drawer() {
         {entry && (
           <HomeFocus
             entry={entry}
+            answered={false}
+            onDial={() => {}}
+            onDone={() => {}}
+            onSent={() => {}}
             onBack={() => {}}
             onOpenTask={() => {}}
             onOpenItem={() => {}}
@@ -66,6 +75,58 @@ function Drawer() {
 }
 
 export const QueueAndFocus: Story = { render: () => <Drawer /> };
+
+const pilot = dealRow("a", "act_now", {
+  name: "Pilot rollout",
+  contact: {
+    id: "c1",
+    name: "Mira Vogel",
+    phone: "+49 151 5550 0198",
+  } as NonNullable<HomeDealRow["contact"]>,
+});
+const pilotCall = pinnedAt(
+  { key: "deal:a", kind: "deal", deal: pilot },
+  "Mira Vogel asked for a call before 11:00.",
+);
+
+/** The row of a call in progress was settled by a colleague. */
+export const CallSettledElsewhere: Story = {
+  render: () => (
+    <HomePinnedFocus
+      pinned={pilotCall}
+      live={{
+        key: "deal:a",
+        kind: "deal",
+        deal: {
+          ...pilot,
+          state: "waiting",
+          sentence: { ...pilot.sentence, text: "Jonas booked a meeting." },
+        },
+      }}
+    />
+  ),
+};
+
+/** The row of a call in progress is no longer in the seller's day. */
+export const CallGoneFromTheList: Story = {
+  render: () => <HomePinnedFocus pinned={pilotCall} live={undefined} />,
+};
+
+export const Dial: Story = {
+  render: () => (
+    <div className="home-focus-go">
+      <div className="home-focus-call">
+        <HomeDial
+          phone="+49 151 5550 0198"
+          label="Call Mira"
+          record={{ entityType: "contact", entityId: "c1" }}
+          onDial={() => {}}
+          otherwise={null}
+        />
+      </div>
+    </div>
+  ),
+};
 
 export const AllClear: Story = {
   render: () => <HomeNothingDue next={undefined} answered />,
