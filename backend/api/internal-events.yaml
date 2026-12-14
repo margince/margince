@@ -134,6 +134,20 @@ components:
         change: { type: string, enum: [connected, reconnected, readers_changed, visibility_changed, backup_owner_changed, reply_changed, disconnected, history_import_started] }
       additionalProperties: false
 
+    InternalEventChannelConnectionChanged:
+      type: object
+      x-event-type: channel_connection.changed
+      x-entity-type: channel_connection
+      x-version: 1
+      description: >-
+        A messaging account was connected, changed or disconnected. A change covers its status,
+        credentials, readers, capture, health and the end of its token access.
+        Names, credentials and tokens are omitted; consumers re-read the connection.
+      required: [change]
+      properties:
+        change: { type: string, enum: [connected, updated, disconnected] }
+      additionalProperties: false
+
     InternalEventConsentPurposeChanged:
       type: object
       x-event-type: consent_purpose.changed

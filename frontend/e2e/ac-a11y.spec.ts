@@ -269,7 +269,7 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await expectNoAaViolations(page, "brief — the command palette open");
   });
 
-  // The View panel is a popover on a desktop and a full-screen sheet at 390px.
+  // The View panel is a popover on a desktop and a bottom sheet at 390px.
   // The closed toolbar sweeps only its button, never what it opens.
   const VIEW_SIZES = [
     { name: "desktop", width: 1280, height: 800 },
@@ -430,8 +430,8 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await expectNoAaViolations(page, "analytics/forecast — close link asked");
   });
 
-  // A list header folds its verbs into one overflow menu below 1100px
-  // (design-system/listsurface.tsx). The buttons are then inside a disclosure,
+  // A list header puts every verb but its filled one behind one overflow menu
+  // (design-system/listhead.tsx). The buttons are then inside a disclosure,
   // so the trigger owes a name and the panel owes a relationship to it. The
   // wide sweep above cannot see any of that.
   test("no AA violations on a list header folded into its menu", async ({
@@ -448,7 +448,8 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     //
     // German, like every other name this suite reaches for: the app under test
     // runs in it.
-    // The create verb stays in the head at every width; only Import folds.
+    // Above the fold width the create verb stays in the head; Import waits
+    // behind ⋯.
     await expect(
       page.getByRole("button", { name: de["create.contact"] }),
     ).toBeVisible();

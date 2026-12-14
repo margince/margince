@@ -147,6 +147,12 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "seat",
   },
+  // The call the Worklist drawer's panel is on, until its outcome is recorded.
+  homePinnedCall: {
+    name: "margince.home.pinnedCall",
+    area: "session",
+    lifetime: "seat",
+  },
   // The task reminders this browser has shown as a notification, so each is
   // shown once across its tabs. Seat: the next seat to sign in starts afresh.
   taskRemindersShown: {

@@ -5,11 +5,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Badge } from "./atoms";
-import { CellStrip } from "./listgrid";
+import { CellStack } from "./cellstack";
+import { CellGloss, CellStrip } from "./listgrid";
 import { type ListColumn, ListTable } from "./listtable";
 
-// The grid a list table draws, through the one part a column renderer takes
-// from it: `CellStrip`, a cell's values on one line.
+// The grid a list table draws, through the parts a column renderer takes from
+// it. `CellStrip` puts a cell's values on one line; `CellGloss` is a caption
+// under a figure.
 const meta: Meta = {
   title: "Components/Text and data display/List grid",
   parameters: { layout: "padded" },
@@ -70,6 +72,66 @@ export const StripInANumericColumn: Story = {
     // No floor widened the column to the text it cuts.
     await expect(cell.getBoundingClientRect().width).toBeLessThan(
       quiet.scrollWidth,
+    );
+  },
+};
+
+type Priced = { id: string; name: string; amount: string; base: string };
+
+const priced: Priced[] = [
+  {
+    id: "d1",
+    name: "Fleet retrofit",
+    amount: "US$9,876,543",
+    base: "About €9,123,457",
+  },
+  { id: "d2", name: "Harbour lighting", amount: "€72,000", base: "" },
+];
+
+/**
+ * A converted amount under the deal's own. The column is as wide as the
+ * figure, and the gloss wraps under it rather than widening the table.
+ */
+export const GlossUnderAFigure: Story = {
+  name: "Gloss under a figure",
+  render: () => (
+    <LocaleProvider initial="en">
+      <div style={{ maxWidth: "360px" }}>
+        <ListTable
+          rows={priced}
+          columns={[
+            {
+              key: "name",
+              header: "Deal",
+              fixed: true,
+              cell: (deal) => deal.name,
+            },
+            {
+              key: "amount",
+              header: "Total",
+              numeric: true,
+              cell: (deal) => (
+                <CellStack>
+                  <span>{deal.amount}</span>
+                  {deal.base && <CellGloss>{deal.base}</CellGloss>}
+                </CellStack>
+              ),
+            },
+          ]}
+          rowKey={(deal) => deal.id}
+          unit="deals"
+        />
+      </div>
+    </LocaleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the gloss keeps inside the cell its figure sized
+    const gloss = await within(canvasElement).findByText("About €9,123,457");
+    const cell = gloss.closest("td");
+    await waitFor(() =>
+      expect(gloss.getBoundingClientRect().right).toBeLessThanOrEqual(
+        (cell?.getBoundingClientRect().right ?? 0) + 0.5,
+      ),
     );
   },
 };

@@ -64,6 +64,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "signatureTemplate.placeholder",
   "agent.fact.sourceOnProvider",
   "standing.mark.label",
+  "table.count_other",
   "worklist.happened.deal",
   "contact.chapter.wayInAnswer",
   "contact.chapter.withDetail",

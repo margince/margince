@@ -181,13 +181,16 @@ describe("New contact's company box", () => {
 });
 
 describe("The Contacts list's create", () => {
-  it("offers one filled New contact in the head, beside the vCard import", async () => {
+  it("offers one filled New contact in the head, and the vCard import behind ⋯", async () => {
     stubQuickCaptureApi();
     renderContacts();
     const create = await screen.findByTestId("new-record");
     expect(create).toHaveClass("btn-primary");
     expect(create).toHaveAccessibleName(/New contact/);
     expect(screen.queryByTestId("quick-capture")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: englishCopy["list.headActions"] }),
+    ).toBeInTheDocument();
     expect(
       screen.getAllByText(englishCopy["vcardImport.action"]).length,
     ).toBeGreaterThan(0);
@@ -246,7 +249,9 @@ describe("Open Contacts, when a spent key may have saved the contact", () => {
     window.location.hash = "#/contacts?q=brandt";
     const user = await openNewContact();
     await saveContact(user);
-    const search = screen.getByPlaceholderText(englishCopy["list.search"]);
+    const search = screen.getByPlaceholderText(
+      englishCopy["contacts.searchHint"],
+    );
     expect(search).toHaveValue("brandt");
 
     await user.click(await openList());

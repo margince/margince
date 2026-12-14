@@ -93,7 +93,6 @@ export function CreateAction<Created extends { id: string }>({
   header,
   submitLabel,
   another,
-  primary,
 }: Readonly<{
   label: string;
   // The dialog's title, where it says more than the verb that opens it.
@@ -108,8 +107,6 @@ export function CreateAction<Created extends { id: string }>({
   submitLabel?: MessageKey;
   // A second verb whose save empties the form for the next record.
   another?: Readonly<{ label: MessageKey }>;
-  // Draws the verb filled, as a list head's primary action.
-  primary?: boolean;
   // Draws the verb as a card's text link. See NewRecordButton.
   link?: boolean;
   // The grant the create asks, so no form opens that its save would refuse.
@@ -253,7 +250,6 @@ export function CreateAction<Created extends { id: string }>({
         reason={reason}
         reasonId={refused ? refusalId : undefined}
         link={link}
-        primary={primary}
         opensOnCreateKey={listCreate !== undefined}
       />
       <CreateRecordModal
@@ -302,15 +298,12 @@ export function NewRecordButton({
   reason,
   reasonId,
   link,
-  primary,
   opensOnCreateKey = false,
 }: Readonly<{
   label: string;
   onClick: () => void;
   // A record page card's header link ("New deal"): text only, no plus glyph.
   link?: boolean;
-  // Filled, as a list head's primary action.
-  primary?: boolean;
   // A screen that carries two create buttons names each, since one shared id
   // would make both unaddressable.
   testId?: string;
@@ -331,7 +324,8 @@ export function NewRecordButton({
       pending={pending}
       reason={reason}
       reasonId={reasonId}
-      variant={link ? "link" : primary ? "primary" : undefined}
+      // A list's own create is its head's one filled verb.
+      variant={link ? "link" : opensOnCreateKey ? "primary" : undefined}
       aria-keyshortcuts={keyShortcut}
       title={
         keyShortcut === undefined

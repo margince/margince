@@ -363,8 +363,8 @@ describe("paging the rows", () => {
       (sent) => sent.body as { limit?: number; cursor?: string },
     );
     expect(bodies.at(-1)).toMatchObject({ limit: 100, cursor: "100" });
-    // The count is the whole match count on every page.
-    expect(document.querySelector(".lt-count")).toHaveTextContent(
+    // The range counts against the whole match count on every page.
+    expect(document.querySelector(".lt-range")).toHaveTextContent(
       /^101-200 of 214/,
     );
   });

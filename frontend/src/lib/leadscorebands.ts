@@ -31,5 +31,5 @@ export function leadBandOf(
   return LEAD_SCORE_BANDS.find((band) => score >= Number(band.value));
 }
 
-/** The floor of the hottest lead band: the "Hot" saved view filters on it. */
+/** The floor of the hottest lead band: the lead list's Hot quick filter narrows to it. */
 export const LEAD_HOT_MIN_SCORE = LEAD_SCORE_BANDS[0].value;

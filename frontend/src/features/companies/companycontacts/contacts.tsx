@@ -193,7 +193,7 @@ export function CompanyContactsList({
         layoutKey="company-contacts"
         searchable
         showArchivedToggle={false}
-        primaryAction={
+        action={
           newContact ? (
             // Keyed by the company: the page is reused across companies, and
             // an open form must not file its contact under the last one.
@@ -204,11 +204,10 @@ export function CompanyContactsList({
                 name: newContact.companyName,
                 listKey: companyContactsListKey(companyId),
               }}
-              primary
             />
           ) : undefined
         }
-        action={
+        more={
           newContact ? (
             <CompanyVCardImportAction
               onOpen={() => setImportingFor(companyId)}

@@ -8,7 +8,6 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { de } from "../../i18n/de";
-import { openView } from "../../testing/listview.testkit";
 import { DealsScreen } from "./deals";
 import { deal, render, stubBackend } from "./deals.testkit";
 
@@ -143,11 +142,8 @@ it("draws the board's deals again as the table's rows, and the board goes", asyn
     within(card() as HTMLElement).getByRole("link", { name: /Fleet retrofit/ }),
   ).toHaveAttribute("href", expect.stringMatching(/#\/deals\/d1$/));
 
-  const panel = await openView(user, document.body, "de");
-  await user.click(
-    within(panel).getByRole("button", { name: de["deals.viewTable"] }),
-  );
-  await user.keyboard("{Escape}");
+  // On a wide window Board|Table stands in the toolbar's row beside View.
+  await user.click(screen.getByRole("button", { name: de["deals.viewTable"] }));
 
   expect(
     await screen.findByRole("link", { name: "Service contract" }),

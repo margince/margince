@@ -16,8 +16,14 @@ import {
 export type SortableColumn = Readonly<{
   header: string;
   sort?: string;
+  sortLabel?: string;
   numeric?: boolean;
 }>;
+
+/** How the header, the sort menu and the count line name a column's order. */
+export function sortName(column: SortableColumn): string {
+  return column.sortLabel ?? column.header;
+}
 
 /** The dials a list table hands to its surface, as the caller passed them. */
 export type QueryDials = Readonly<{
@@ -53,13 +59,28 @@ export function sortOptionsOf(
 ): readonly SortOption[] {
   return columns.flatMap((column) =>
     column.sort
-      ? [{ field: column.sort, label: column.header, numeric: column.numeric }]
+      ? [
+          {
+            field: column.sort,
+            label: sortName(column),
+            numeric: column.numeric,
+          },
+        ]
       : [],
   );
 }
 
-/** The column the server orders by, so the count line can name it. */
-export function sortedColumn<Column extends SortableColumn>(
+/** The order the count line names, by the sorted column's sort name. */
+export function sortedBy(
+  columns: readonly SortableColumn[],
+  sort: SortControl | undefined,
+): Readonly<{ header: string }> | undefined {
+  const column = sortedColumn(columns, sort);
+  return column && { header: sortName(column) };
+}
+
+/** The column the server orders by. */
+function sortedColumn<Column extends SortableColumn>(
   columns: readonly Column[],
   sort: SortControl | undefined,
 ): Column | undefined {

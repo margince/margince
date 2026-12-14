@@ -38,6 +38,7 @@ var catalog = map[string]struct {
 	"chat_link.status_changed":          {captureStreamEntity, 1},
 	"capture_settings.updated":          {captureStreamEntity, 1},
 	"shared_mailbox.changed":            {captureStreamEntity, 1},
+	"channel_connection.changed":        {captureStreamEntity, 1},
 	"contact.created":                   {contactStreamEntity, 1},
 	"contact.updated":                   {contactStreamEntity, 1},
 	"contact.archived":                  {contactStreamEntity, 1},

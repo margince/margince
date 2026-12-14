@@ -13,13 +13,16 @@ import { STORAGE_KEYS } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { CallOutcome, OutcomeItem } from "./home.outcome.write";
 
+/** A call's outcome, or a mail that left. A sent mail cannot be taken back. */
+export type LoggedKind = CallOutcome | "sent";
+
 /** One recorded outcome, as the list names it. */
 export type LoggedOutcome = Readonly<{
   call_id: string;
   item_kind: OutcomeItem["kind"];
   item_id: string;
   item_name: string;
-  outcome: CallOutcome;
+  outcome: LoggedKind;
   at: string;
   /** The deal a lead became. Such an outcome has no Undo, only this link. */
   opened_deal_id?: string;

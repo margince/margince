@@ -288,13 +288,11 @@ export function NewContactAction({
   company,
   listCreate,
   refusalId,
-  primary,
 }: Readonly<{
   company?: HomeCompany;
   listCreate?: Readonly<{ open: boolean }>;
   // See CreateAction: the page's one sentence saying why.
   refusalId?: string;
-  primary?: boolean;
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -309,7 +307,6 @@ export function NewContactAction({
       title={company && t("create.contactAt", { company: company.name })}
       requires={{ object: "contact", action: "create" }}
       refusalId={refusalId}
-      primary={primary}
       invalidate={listKey}
       screen="contacts"
       stay={company !== undefined}

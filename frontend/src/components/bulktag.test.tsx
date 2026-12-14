@@ -36,10 +36,7 @@ function mount(routes: RouteMap) {
   });
   render(
     <StoryProviders>
-      <TagVerbs
-        disabled={false}
-        onPick={(verb, tag) => picked.push({ verb, tag })}
-      />
+      <TagVerbs onPick={(verb, tag) => picked.push({ verb, tag })} />
     </StoryProviders>,
   );
   return picked;
@@ -47,7 +44,7 @@ function mount(routes: RouteMap) {
 
 async function openPicker(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
-    await screen.findByRole("button", { name: en["bulk.tagPick"] }),
+    await screen.findByRole("button", { name: en["bulk.addTag"] }),
   );
   const panel = within(await screen.findByRole("dialog"));
   await panel.findByRole("option", { name: "Key Account" });
@@ -82,7 +79,6 @@ describe("the bulk tag picker", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await user.click(screen.getByRole("button", { name: en["bulk.addTag"] }));
 
     expect(created).toEqual([{ name: "Spring campaign" }]);
     expect(picked).toEqual([

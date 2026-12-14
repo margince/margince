@@ -6,7 +6,7 @@ import answersCases from "../../../backend/internal/shared/kernel/occurredday/te
 import happenedCases from "../../../backend/internal/shared/kernel/occurredday/testdata/happened.json";
 import withinCases from "../../../backend/internal/shared/kernel/occurredday/testdata/within.json";
 import {
-  activityAge,
+  activityAgeParts,
   activityAgo,
   activityAnswers,
   activityDate,
@@ -291,22 +291,35 @@ describe("the wire value of a date-only time", () => {
   });
 });
 
-describe("activityAge", () => {
+describe("activityAgeParts", () => {
   it("counts a day entry from its own date far east of UTC", () => {
     const now = Date.parse("2026-11-25T10:30:00Z");
     const stored = "2026-11-20T12:00:00Z";
-    expect(activityAge({ at: stored, precision: "day" }, now, "en", EAST)).toBe(
-      activityAge(
+    const dayEntry = activityAgeParts(
+      { at: stored, precision: "day" },
+      now,
+      EAST,
+    );
+    expect(dayEntry).toEqual(
+      activityAgeParts(
         { at: "2026-11-20T00:30:00+14:00", precision: "instant" },
         now,
-        "en",
         EAST,
       ),
     );
-    expect(
-      activityAge({ at: stored, precision: "day" }, now, "en", EAST),
-    ).not.toBe(
-      activityAge({ at: stored, precision: "instant" }, now, "en", EAST),
+    expect(dayEntry).not.toEqual(
+      activityAgeParts({ at: stored, precision: "instant" }, now, EAST),
     );
+  });
+
+  it("keeps the hours of an instant earlier today", () => {
+    const now = Date.parse("2026-11-25T10:30:00Z");
+    expect(
+      activityAgeParts(
+        { at: "2026-11-25T05:00:00Z", precision: "instant" },
+        now,
+        "UTC",
+      ),
+    ).toEqual({ unit: "hour", count: 5 });
   });
 });

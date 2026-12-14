@@ -9,7 +9,8 @@ import { mockApi } from "./seed";
  * for the parts they need:
  *   W1, W5  the Leads section and the Numbers card
  *   W4      the buyer's quoted words in the read-only detail
- *   W7, W9 to W15, W17 to W19  the actions inside the panel (#14864)
+ *   W7, W15  the lead's reply and the calls in the lead's panel (#14866)
+ *   W9 to W14, W17 to W19  the actions inside the panel
  *
  * The drawer steps W6, W8, W16, W20 and W21 run here with the product's own
  * data. The day has no leads, so the queue has six rows. The panel holds no

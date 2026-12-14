@@ -226,14 +226,14 @@ describe("Add to Shortlist over a selection", () => {
       <StoryProviders>
         <ShortlistVerb
           recordType="company"
-          disabled={false}
           onPick={(list) => picked.push(list.name)}
         />
       </StoryProviders>,
     );
     await user.click(
-      await screen.findByRole("combobox", { name: en["bulk.addToShortlist"] }),
+      await screen.findByRole("button", { name: en["bulk.addToShortlist"] }),
     );
+    await screen.findByRole("option", { name: shortlist.name });
     expect(screen.queryByRole("option", { name: "Not mine" })).toBeNull();
     await user.click(
       await screen.findByRole("option", { name: shortlist.name }),
