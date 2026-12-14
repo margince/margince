@@ -97,6 +97,18 @@ func TestAMessagingAccountIsNamedAndFixedOnItsRow(t *testing.T) {
 	}
 }
 
+func TestARefusedTelegramBotIsFixedOnItsRow(t *testing.T) {
+	t.Parallel()
+	bot := ids.NewV7()
+	issue := captureIssue(WorkspaceCapture{ConnectionID: bot, Messaging: messagingOf(capture.MessagingConcern{
+		ConnectionID: bot, Provider: capture.ProviderTelegram, Concern: capture.MessagingTokenRefused,
+	})})
+
+	if issue.Kind != crmcontracts.HomeSystemIssueKindMessaging || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenMessagingAccounts {
+		t.Errorf("kind %q screen %q, want the bot's row under Messaging accounts", issue.Kind, issue.Fix.Screen)
+	}
+}
+
 func TestAChannelOffTheMessagingAccountsPageStaysACaptureIssue(t *testing.T) {
 	t.Parallel()
 	issue := captureIssue(WorkspaceCapture{ConnectionID: ids.NewV7(), Messaging: messagingOf(capture.MessagingConcern{

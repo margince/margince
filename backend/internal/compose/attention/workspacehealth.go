@@ -68,9 +68,10 @@ func (w WorkspaceHealthStores) OthersCapture(ctx context.Context) ([]WorkspaceCa
 }
 
 // messagingOf names the channel and cause of an account on the Messaging
-// accounts page; any other channel stays a capture issue, fixed in Diagnostics.
+// accounts page, which lists Telegram bots beside the accounts chat seats file
+// through. Any other channel stays a capture issue, fixed in Diagnostics.
 func messagingOf(c capture.MessagingConcern) *crmcontracts.HomeSystemMessaging {
-	if !capture.IsChatSeatProvider(c.Provider) {
+	if c.Provider != capture.ProviderTelegram && !capture.IsChatSeatProvider(c.Provider) {
 		return nil
 	}
 	return &crmcontracts.HomeSystemMessaging{Provider: c.Provider, Concern: crmcontracts.HomeSystemMessagingConcern(c.Concern)}

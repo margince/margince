@@ -41,7 +41,7 @@ Also called: upload a file to a contact, add an attachment to a contact, store a
 ### Which email did a file come from?
 To see which email a file came from in Margince, open the contact's or the company's **Documents** tab. A file that arrived with a captured email shows that email under its name: "From {who} · {subject}". Click the line to open the email.
 - The line shows only when you may read the email. A file from an email kept to a smaller audience is not listed for anyone outside that audience.
-- A calendar invitation's file, such as `invite.ics`, is not listed on any **Documents** tab or in a deal room. Small images in a signature are not listed either. Both stay on the email in **History**. A photo kept from a chat message is listed, even a small one, and so is an image you upload and send with an email. Its line reads "From {who}", because a chat message has no subject. A file your team sent from a company chat account reads "From your team".
+- A calendar invitation's file, such as `invite.ics`, is not listed on any **Documents** tab or in a deal room. Small images in a signature are not listed either. Both stay on the email in **History**. An image you upload and send with an email is listed, under that email's line. A photo kept from a chat message is listed too, even a small one; its line reads "From {who}", as a chat has no subject. A file your team sent from a company chat account reads "From your team".
 - An uploaded file has no such line.
 Also called: email attachment sender, where a document came from.
 
