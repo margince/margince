@@ -417,10 +417,8 @@ func actsUnattended(ctx context.Context) bool {
 	return ok && actor.Type == principal.PrincipalAgent
 }
 
-// WithoutUnattendedProjectFilings splits links into those the caller may file
-// a new activity under and the project links it may not, so a background job
-// writes the rest and leaves the project to a person. A person at the same
-// call keeps every link.
+// WithoutUnattendedProjectFilings takes out the project links an agent may not
+// file a new activity under. A person at the same call keeps every link.
 func WithoutUnattendedProjectFilings(ctx context.Context, links []ActivityLinkInput) (kept, held []ActivityLinkInput) {
 	if !actsUnattended(ctx) {
 		return links, nil

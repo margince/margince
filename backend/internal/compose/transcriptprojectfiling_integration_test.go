@@ -30,8 +30,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// projectMeeting is the reading's meeting after it was re-filed under a deal
-// and a project, with Rep2 (who speaks the promise) as the one who reads it.
+// projectMeeting is the reading's meeting, re-filed under a deal and a project.
+// Rep2 speaks the promise and asks for the reading.
 type projectMeeting struct {
 	deal, project ids.UUID
 }
