@@ -77,6 +77,38 @@ func TestAContextPinRefusesARowWhoseContextMovedOrWasNeverPinned(t *testing.T) {
 	}
 }
 
+// An edit changes the text, not the context the approver reviewed. A context
+// that moved before the edited yes refuses it instead of being pinned anew.
+func TestAnEditedDecisionIsRefusedWhenTheReviewedContextMoved(t *testing.T) {
+	t.Parallel()
+	e := setupStaging(t)
+	company := e.company(t)
+	ctx := e.asHumanWith(decidesEverything())
+	current := "context-as-reviewed"
+	e.svc.WithContextPin("company_name_promotion", func(context.Context, pgx.Tx, ids.UUID, json.RawMessage) (string, error) {
+		return current, nil
+	})
+	call := func(name string) json.RawMessage {
+		return json.RawMessage(`{"operation":"company_name_promotion","path":"/v1/companies/` +
+			company.String() + `","body":{"proposed_name":"` + name + `"}}`)
+	}
+	id, err := e.svc.Stage(ctx, StageInput{
+		Kind: "company_name_promotion", ProposedChange: call("Acme GmbH"), DiffHash: "hash-for-the-moved-context",
+		TargetType: tableCompany, TargetID: company, Summary: "Rename the company",
+	})
+	if err != nil {
+		t.Fatalf("staging: %v", err)
+	}
+	current = "context-after"
+
+	if _, err := e.svc.DecideEdited(ctx, id, call("Acme Holding GmbH")); !errors.Is(err, apperrors.ErrVersionSkew) {
+		t.Fatalf("an edited yes after the reviewed context moved = %v, want a version skew", err)
+	}
+	if e.count(t, `SELECT count(*) FROM approval WHERE id = $1 AND context_digest = 'context-as-reviewed' AND status = 'pending'`, id.UUID) != 1 {
+		t.Error("the refused decision moved the row's digest or status")
+	}
+}
+
 func tagDeciderPerms() principal.Permissions {
 	return principal.Permissions{
 		RoleKeys: []string{"admin"}, RowScope: principal.RowScopeAll,

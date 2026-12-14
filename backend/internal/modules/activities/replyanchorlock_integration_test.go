@@ -143,6 +143,45 @@ func TestAProjectTheCallerCannotSeeNeitherBlocksTheReplyNorIsHintedAt(t *testing
 	}
 }
 
+// An assistant without project read sees no project on the conversation, so its
+// reply is not held for one either.
+func TestAProjectTheAssistantMayNotReadDoesNotBlockItsReply(t *testing.T) {
+	t.Parallel()
+	for _, transport := range []string{"mail", "chat"} {
+		t.Run(transport, func(t *testing.T) {
+			t.Parallel()
+			e := setupSend(t)
+			project := e.seedProject(t, "Migration")
+			staged, err := e.sendWhile(e.asAgent(principal.RowScopeAll), t, transport, func(anchor ids.ActivityID) { e.fileConversation(t, anchor, project) })
+			if err != nil || staged != 1 {
+				t.Fatalf("a reply by an assistant without project read → %d staged, %v, want it sent", staged, err)
+			}
+		})
+	}
+}
+
+// An approval names the conversation at one version. A relink that moved it
+// before the reply took the lock may have changed whom the reply reaches.
+func TestAnApprovedReplyIsRefusedWhenTheConversationMovedBeforeItsLock(t *testing.T) {
+	t.Parallel()
+	e := setupSend(t)
+	anchor := e.seedAnchor(t, "", "")
+	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
+	hold := func() error {
+		ctx := approvedBy(e.asAgentReading(), anchor.UUID)
+		return store.tx(ctx, func(tx pgx.Tx) error { return FromActivity(anchor).holdReplyAnchor(ctx, tx) })
+	}
+	if err := hold(); err != nil {
+		t.Fatalf("the approved reply at the version it was approved for: %v", err)
+	}
+	if _, err := e.owner.Exec(context.Background(), `UPDATE activity SET version = version + 1 WHERE id = $1`, anchor); err != nil {
+		t.Fatalf("moving the conversation: %v", err)
+	}
+	if err := hold(); !errors.Is(err, apperrors.ErrVersionSkew) {
+		t.Fatalf("the approved reply after the conversation moved → %v, want a version skew", err)
+	}
+}
+
 // The lock the two writers take is the one a relink asks for, so a relink
 // cannot commit between the reply's check and its write.
 func TestARelinkWaitsForTheReplyThatHoldsTheConversation(t *testing.T) {

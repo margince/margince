@@ -81,20 +81,23 @@ func (s *Service) previewContextPin(ctx context.Context, tx pgx.Tx, a row) error
 }
 
 // pinDecidedContext pins the payload an approval releases, inside the decision.
-// An edit can change what the payload reads, so an edited row is pinned again.
-func (s *Service) pinDecidedContext(ctx context.Context, tx pgx.Tx, id ids.ApprovalID, edited bool) error {
-	if len(s.contextPins) == 0 {
+// reviewed is the row before any edit. Its context must still hold, edited or
+// not. An edit can change what the payload reads, so an edited row is pinned again.
+func (s *Service) pinDecidedContext(ctx context.Context, tx pgx.Tx, reviewed row, edited bool) error {
+	if _, ok := s.contextPins[reviewed.Kind]; !ok {
 		return nil
 	}
-	a, err := get(ctx, tx, id)
+	if reviewed.ContextDigest != nil {
+		if err := s.checkContextPin(ctx, tx, reviewed); err != nil || !edited {
+			return err
+		}
+	}
+	if !edited {
+		return s.storeContextDigest(ctx, tx, reviewed)
+	}
+	a, err := get(ctx, tx, reviewed.ID)
 	if err != nil {
 		return err
-	}
-	if _, ok := s.contextPins[a.Kind]; !ok {
-		return nil
-	}
-	if a.ContextDigest != nil && !edited {
-		return s.checkContextPin(ctx, tx, a)
 	}
 	return s.storeContextDigest(ctx, tx, a)
 }

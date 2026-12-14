@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"strings"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -69,9 +70,10 @@ type SendEmailCommand struct {
 	To         []string
 	Cc         []string
 	Subject    string
-	// ScheduledAt is read by Guards alone: a reply on a project conversation
-	// may not be scheduled.
-	ScheduledAt string
+	// ScheduledAt and ScheduledIntent are read by Guards alone: a reply on a
+	// project conversation may not be scheduled.
+	ScheduledAt     string
+	ScheduledIntent *crmcontracts.IntentTime
 }
 
 // NewSendEmailCall binds one mail reply to the resolver that answers for it,
@@ -140,7 +142,7 @@ func (r *sendEmailResolver) Guards(ctx context.Context, cmd SendEmailCommand) er
 	if err := r.anchor.refuse(ctx, cmd.ActivityID); err != nil {
 		return err
 	}
-	return refuseScheduledProjectReply(ctx, &r.anchor, cmd.ActivityID, cmd.ScheduledAt)
+	return refuseScheduledProjectReply(ctx, &r.anchor, cmd)
 }
 
 // describeSend is the one line the inbox shows for a mail send: who it

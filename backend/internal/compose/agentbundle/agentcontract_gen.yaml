@@ -8147,12 +8147,14 @@ paths:
       operationId: sendEmail
       summary: 'Send a (possibly edited) email draft: runs directly, consent-gated.'
       description: |-
-        The `send_email` MCP verb. It RUNS DIRECTLY: a passport carries the
-        granting human's own seat, grants and row scope, so a send it can make is one its
-        holder could make unaided in the app, and asking that same contact to confirm again
-        made the agent surface weaker than the contact behind it rather than safer. An
-        installation that wants sends confirmed sets a tier floor on `send_email`, which
-        stages the call for a human exactly as it always did.
+        The `send_email` MCP verb. It runs directly, except a reply on a conversation
+        filed under a project the caller can see: that reply waits for a member, whose approval
+        files it under that project. Such a reply is refused when the conversation changed after
+        the approval, and when it sets `scheduled_at`. A passport carries the granting human's own
+        seat, grants and row scope, so a send it can make is one its holder could make unaided in
+        the app, and asking that same contact to confirm again made the agent surface weaker than
+        the contact behind it rather than safer. An installation that wants sends confirmed sets a
+        tier floor on `send_email`, which stages the call for a human exactly as it always did.
 
         Needs the passport permission Send messages.
 
@@ -8466,9 +8468,12 @@ paths:
       operationId: sendMessage
       summary: 'Reply on a captured messaging-channel conversation: runs directly, consent-gated.'
       description: |-
-        The `send_message` MCP verb: the channel twin of `send_email`. It RUNS DIRECTLY, on the passport holder's own seat, grants and row scope: a reply it can
-        send is one that contact could send unaided in the app. An installation that wants
-        replies confirmed sets a tier floor on `send_message`.
+        The `send_message` MCP verb: the channel twin of `send_email`. It runs directly, except a reply on a conversation filed under a project the caller can see:
+        that reply waits for a member, whose approval files it under that project, and it is
+        refused when the conversation changed after the approval. It runs on the passport
+        holder's own seat, grants and row scope: a reply it can send is one that contact could
+        send unaided in the app. An installation that wants replies confirmed sets a tier floor
+        on `send_message`.
 
         Needs the passport permission Send messages.
 
