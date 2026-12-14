@@ -110,6 +110,7 @@ const JOB_KIND_NAME: Readonly<Record<string, MessageKey>> = {
   standing_line_check: "jobs.kind.standing_line_check",
   home_advice_rewrite: "jobs.kind.home_advice_rewrite",
   home_advice_catchup: "jobs.kind.home_advice_catchup",
+  home_day_version_compact: "jobs.kind.home_day_version_compact",
   stored_object_reap: "jobs.kind.stored_object_reap",
   suppression_journal_export: "jobs.kind.suppression_journal_export",
   tag_scout: "jobs.kind.tag_scout",

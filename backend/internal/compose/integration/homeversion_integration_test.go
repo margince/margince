@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -211,5 +212,65 @@ func rollBack(ctx context.Context, t *testing.T, tx pgx.Tx) {
 	t.Helper()
 	if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
 		t.Errorf("rolling back: %v", err)
+	}
+}
+
+func homeVersionRowsOf(t *testing.T, e *integration.Env, seller ids.UUID) string {
+	t.Helper()
+	return e.WsScalar(t, `SELECT COALESCE(string_agg(backend::text || ':' || version, ',' ORDER BY backend), '') FROM home_day_version WHERE seller_id = $1`, seller)
+}
+
+func TestFoldingDeadBackendsKeepsEverySumAndLeavesLiveBackendsAlone(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := context.Background()
+	seats := map[string]ids.UUID{"rep1": e.Rep1, "rep2": e.Rep2}
+	// Two backends that no longer run, one for a seller and one for everyone.
+	e.WsExec(t, `INSERT INTO home_day_version (seller_id, backend, version) VALUES ($1, 2000000001, 5), ($1, 2000000002, 3), ($2, 2000000001, 2)`, e.Rep1, e.Rep2)
+	e.WsExec(t, `INSERT INTO home_day_version_everyone (backend, version) VALUES (2000000001, 4), (2000000002, 6)`)
+	// A backend that still runs, with a committed raise of its own.
+	live, err := e.Pool.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer live.Release()
+	if _, err := live.Exec(ctx, `SELECT bump_home_day_version(ARRAY[$1::uuid])`, e.Rep1); err != nil {
+		t.Fatal(err)
+	}
+	var pid int
+	if err := live.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&pid); err != nil {
+		t.Fatal(err)
+	}
+
+	before := dayVersions{e: e, seats: seats}.read(t)
+	if err := compose.CompactHomeDayVersion(ctx, e.Pool); err != nil {
+		t.Fatal(err)
+	}
+	after := dayVersions{e: e, seats: seats}.read(t)
+	for name := range before {
+		if before[name] != after[name] {
+			t.Errorf("%s: the version was %s before the fold and %s after, a held tag would change", name, before[name], after[name])
+		}
+	}
+	if rows := homeVersionRowsOf(t, e, e.Rep1); rows != "0:8,"+strconv.Itoa(pid)+":1" {
+		t.Errorf("rep1 rows = %q, want the base row 0:8 and the live backend's own row %d:1", rows, pid)
+	}
+	if rows := homeVersionRowsOf(t, e, e.Rep2); rows != "0:2" {
+		t.Errorf("rep2 rows = %q, want only the base row 0:2", rows)
+	}
+	if rows := e.WsScalar(t, `SELECT string_agg(backend::text || ':' || version, ',' ORDER BY backend) FROM home_day_version_everyone WHERE backend >= 2000000000 OR backend = 0`); rows != "0:10" {
+		t.Errorf("everyone rows = %q, want only the base row 0:10", rows)
+	}
+
+	// A second fold changes nothing, and a new raise still moves the tag.
+	if err := compose.CompactHomeDayVersion(ctx, e.Pool); err != nil {
+		t.Fatal(err)
+	}
+	if again := (dayVersions{e: e, seats: seats}).read(t); again["rep1"] != before["rep1"] {
+		t.Errorf("a second fold moved rep1 from %s to %s", before["rep1"], again["rep1"])
+	}
+	e.WsExec(t, `SELECT bump_home_day_version(ARRAY[$1::uuid])`, e.Rep1)
+	if raised := (dayVersions{e: e, seats: seats}).read(t); raised["rep1"] == before["rep1"] || raised["rep2"] != before["rep2"] {
+		t.Errorf("after a fold a raise for rep1 gave rep1 %s (was %s) and rep2 %s (was %s)", raised["rep1"], before["rep1"], raised["rep2"], before["rep2"])
 	}
 }

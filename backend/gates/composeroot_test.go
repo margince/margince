@@ -80,8 +80,13 @@ const (
 <<<<<<< HEAD
 =======
 	// Raised by 1 for the Home sentence catch-up schedule.
+<<<<<<< HEAD
 >>>>>>> 057d438099 (Rebase fixes: ceilings, regenerated catalog and docs, census moves, lint)
 	composeRootProductionFiles = 1_427
+=======
+	// Raised by 1 for the hourly fold of the Home counter rows.
+	composeRootProductionFiles = 1_428
+>>>>>>> df01d16fd2 (Home day version: an hourly job folds the counter rows of ended connections into one base row per seller and for everyone, so the tables stay small and every sum holds)
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -332,8 +337,13 @@ const (
 	composeRootProductionLines = 237_611
 =======
 	// Raised by 107 for the Home sentence jobs, the shared model-call floor and the Home version read.
+<<<<<<< HEAD
 	composeRootProductionLines = 237_623
 >>>>>>> 057d438099 (Rebase fixes: ceilings, regenerated catalog and docs, census moves, lint)
+=======
+	// Raised by 90 for the hourly fold of the Home counter rows.
+	composeRootProductionLines = 237_713
+>>>>>>> df01d16fd2 (Home day version: an hourly job folds the counter rows of ended connections into one base row per seller and for everyone, so the tables stay small and every sum holds)
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

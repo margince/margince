@@ -40,7 +40,7 @@ var homeReadSources = []string{
 
 // homeReadSkipped are files the patterns above match that do not build Home's
 // rows: the repair protocol and the version read itself.
-var homeReadSkipped = regexp.MustCompile(`/homerepair|/homeversion\.go$|/homeoutcome`)
+var homeReadSkipped = regexp.MustCompile(`/homerepair|/homeversion(compact)?\.go$|/homeoutcome`)
 
 // homeReadThroughStores are tables Home reads in a store the census does not
 // cover: access rules, settings, rates and names.

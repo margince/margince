@@ -12053,6 +12053,7 @@ export const en = {
   "jobs.kind.standing_line_check": "How it stands check",
   "jobs.kind.home_advice_rewrite": "Home sentence rewrite",
   "jobs.kind.home_advice_catchup": "Home sentence catch-up",
+  "jobs.kind.home_day_version_compact": "Home counter cleanup",
   "jobs.kind.stored_object_reap": "File storage cleanup",
   "jobs.kind.suppression_journal_export": "Erasure journal export",
   "jobs.kind.tag_scout": "Tag suggestions",

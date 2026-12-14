@@ -429,7 +429,7 @@ func wireJobs(pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobRe
 		addEmbedDriftSweepJob(reg, pool, cfg, log),
 		addScheduledSendRecoveryJob(reg, pool, cfg, log),
 		addImportRunSweepJob(reg, pool, cfg, log), addUnusedClientSweepJob(reg, pool, cfg, log),
-		addHomeAdviceCatchupJob(cfg),
+		addHomeAdviceCatchupJob(cfg), addHomeDayVersionCompactJob(reg, pool, cfg, log),
 		addControllerPayloadSweepJob(reg, pool, cfg, log),
 		addPrivacyRetentionJobs(reg, pool, cfg, log),
 		addCapturePartSlimJobs(reg, pool, cfg, log),

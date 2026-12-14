@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "7545e509c554e8c822b168044eac9886fa8d186795cfdaa8601df8dd81a6c0b8"
+const JobContractHash = "de8e8be6883a8f66d6791b4cdeb38637aabceac003db4a913b54c0c3c291fba5"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -750,6 +750,15 @@ var specs = map[string]Spec{
 		OptsOwner:    OptsCaller,
 		Registration: Registration{When: []string{"StandingLineBrain"}},
 		Args:         []ArgField{{Name: "DealID"}},
+	},
+	"home_day_version_compact": {
+		Kind:      "home_day_version_compact",
+		GoType:    "HomeDayVersionCompactArgs",
+		Role:      Worker,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
+		OptsOwner: OptsCaller,
+		Cadence:   Cadence{Fixed: 1 * time.Hour},
 	},
 	"idempotency_retention": {
 		Kind:      "idempotency_retention",

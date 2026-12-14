@@ -2145,6 +2145,19 @@ kinds:
       stands keeps the reading the page derives. Unique on the activity while
       one waits or runs, so a redelivered event is one check.
 
+  home_day_version_compact:
+    role: worker
+    go_type: HomeDayVersionCompactArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    cadence: 1h
+    reason: >-
+      Folds the Home counter rows of database backends that no longer run into
+      one base row per seller, so the tables do not grow with every new
+      connection and the Home read adds up few rows. Each sum stays the same,
+      so no held Home tag changes. A backend still running keeps its row.
+
   home_advice_rewrite:
     role: worker
     go_type: HomeAdviceRewriteArgs
