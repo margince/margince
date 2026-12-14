@@ -18,9 +18,12 @@ import {
   apiPort,
   claimEnvFile,
   envValue,
+  isSignupReturn,
   restartEnv,
   openTunnel,
   passes,
+  signupReturnLocation,
+  signupReturnPath,
   startProxy,
   tunnelAddress,
   withEnvLine,
@@ -116,6 +119,64 @@ test("every other path answers 404 without reaching the API", async (t) => {
     assert.equal((await call("GET", path))[0], 404, path);
   }
   assert.deepEqual(seen, []);
+});
+
+test("Meta's signup return sends the browser to the local app with its query, and reaches no API", async (t) => {
+  const { proxy, call, seen } = await stack(t);
+  const target = `${signupReturnPath}?code=c-1&state=s.2#_=_`;
+  const answer = await fetch(`http://127.0.0.1:${proxy.address().port}${target}`, {
+    redirect: "manual",
+  });
+
+  assert.equal(answer.status, 302);
+  assert.equal(
+    answer.headers.get("location"),
+    `http://localhost:8080${signupReturnPath}?code=c-1&state=s.2`,
+  );
+  assert.equal(answer.headers.get("set-cookie"), null);
+  assert.deepEqual(await call("POST", "/v1/channel-events/whatsapp", "{}"), [
+    200,
+    "api /v1/channel-events/whatsapp",
+  ]);
+  assert.deepEqual(seen, ["POST /v1/channel-events/whatsapp {}"]);
+});
+
+test("the signup return keeps Meta's query and nothing else of the request's address", () => {
+  assert.equal(
+    signupReturnLocation("5173", `${signupReturnPath}?code=a%2Fb&state=s.1#_=_`),
+    `http://localhost:5173${signupReturnPath}?code=a%2Fb&state=s.1`,
+  );
+  assert.equal(
+    signupReturnLocation("5173", "//elsewhere.example/x?code=c"),
+    `http://localhost:5173${signupReturnPath}?code=c`,
+  );
+});
+
+test("only a GET of the exact signup return is sent back; the rest of signup stays behind the tunnel", async (t) => {
+  const { call, seen } = await stack(t);
+
+  assert.equal((await call("POST", signupReturnPath))[0], 404);
+  for (const path of [
+    "/v1/channel-connections/whatsapp/signup",
+    "/v1/channel-connections/whatsapp/signup/numbers",
+    "/v1/channel-connections/whatsapp/signup/connect",
+    `${signupReturnPath}/x`,
+    `${signupReturnPath}/../numbers`,
+  ]) {
+    assert.equal((await call("GET", path))[0], 404, path);
+  }
+  assert.deepEqual(seen, []);
+  assert.equal(isSignupReturn("GET", `${signupReturnPath}?code=x`), true);
+  assert.equal(isSignupReturn("HEAD", signupReturnPath), false);
+});
+
+test("with no app port recorded the signup return says to start the stack", async (t) => {
+  const { call, stateFile } = await stack(t);
+  writeFileSync(stateFile, "SLUG=\n");
+
+  const [status, body] = await call("GET", `${signupReturnPath}?code=x`);
+  assert.equal(status, 503);
+  assert.match(body, /make dev/);
 });
 
 test("a path that a client would clean up is refused as written", () => {

@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { StoryProviders } from "../../testing/story-utils";
-import { SetupCheckDialog } from "./connectors.setupcheck";
+import { StoryProviders } from "../testing/story-utils";
+import { SetupCheckDialog } from "./setupcheck";
 
 const meta: Meta<typeof SetupCheckDialog> = {
   title: "Settings/Data/Integrations/Setup check dialog",
