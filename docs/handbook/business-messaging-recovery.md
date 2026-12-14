@@ -104,7 +104,7 @@ To retry failed business messages, first fix the cause shown in **System health*
 - a Telegram Business row that is approved and not **Disconnected**, while its capture is on and Margince has failed work on record for it. An account in **Waiting for approval** has no retry;
 - a WhatsApp or Zalo row that is connected or needs reconnect, while its capture is on and it has failed work on record. A **Disconnected** row or one in any other state has no retry.
 
-A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. When the provider limited requests or could not be reached and nothing has failed yet, the row keeps its state and says so. It offers no retry, because Margince tries again by itself. Once those tries end, the row shows **Needs attention** and asks for **Retry failed events**.
+A WhatsApp, Zalo or Telegram Business row with failed work shows **Needs attention**. Margince tries each message up to five times over a few minutes. It tries a question to a colleague up to eight times over about two hours. Until those tries end, the row keeps its state, says Margince is trying again and offers no retry, and System health does not count it. Then the row shows **Needs attention** and asks for **Retry failed events**. A refused credential or permission shows **Needs attention** at once, because trying again cannot fix it.
 
 When the provider refused the saved credentials, choose **Replace credentials** first. A Telegram Business account uses its bot's token, so choose **Replace token** on the bot's row instead. The row still offers retry while failed work is on record; choose it once the new credentials or token are saved.
 

@@ -7,6 +7,7 @@ package channels
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"testing"
 
@@ -26,13 +27,20 @@ import (
 // of its linked accounts, and lets it run out of attempts.
 func discardTelegramWork(t *testing.T, c *telegramEnv, runner *jobs.Runner, source, businessLink string) {
 	t.Helper()
-	retainedChatJob(t, c, runner, source, func(raw ids.UUID) river.JobArgs {
-		return compose.TelegramIngestArgs{ConnectionID: c.conn.ID.String(), BotID: "77", RawCaptureID: raw.String(), BusinessLinkID: businessLink}
-	})
+	queueTelegramWork(t, c, runner, source, businessLink)
 	if _, err := c.Owner.Exec(context.Background(), `UPDATE river_job SET state='discarded', attempt=max_attempts, finalized_at=now()
  WHERE kind='telegram_ingest' AND state<>'discarded'`); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// queueTelegramWork leaves one message of the account waiting for its ingest
+// job: work the job still retries, since this runner never starts.
+func queueTelegramWork(t *testing.T, c *telegramEnv, runner *jobs.Runner, source, businessLink string) {
+	t.Helper()
+	retainedChatJob(t, c, runner, source, func(raw ids.UUID) river.JobArgs {
+		return compose.TelegramIngestArgs{ConnectionID: c.conn.ID.String(), BotID: "77", RawCaptureID: raw.String(), BusinessLinkID: businessLink}
+	})
 }
 
 // messagingHealth reads System health as the admin, by finding code.
@@ -101,9 +109,15 @@ func TestSystemHealthCountsEachMessagingAccountUnderTheCauseItsRowShows(t *testi
 	c.link(t, 882102, "health-refused", "connected")
 	c.link(t, 882103, "health-limited", "connected")
 	c.link(t, 882104, "health-auth", "connected")
+	c.link(t, 882105, "health-internal", "connected")
+	c.link(t, 882106, "health-stale", "connected")
 	refused, _ := c.businessRow(t, "882102")
 	limited, _ := c.businessRow(t, "882103")
 	rejected, _ := c.businessRow(t, "882104")
+	broken, _ := c.businessRow(t, "882105")
+	stale, _ := c.businessRow(t, "882106")
+	queueTelegramWork(t, c, runner, "limited-queued", limited.id)
+	queueTelegramWork(t, c, runner, "broken-queued", broken.id)
 	if _, err := c.Owner.Exec(context.Background(), `INSERT INTO capture_sync_state (connection_id, refused_deliveries, refused_since)
  SELECT seat_id, 2, now() FROM channel_connection WHERE id=$1`, refused.id); err != nil {
 		t.Fatal(err)
@@ -112,6 +126,11 @@ func TestSystemHealthCountsEachMessagingAccountUnderTheCauseItsRowShows(t *testi
 		if err := capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(limited.id), connector.ErrUnreachable); err != nil {
 			return err
 		}
+		for _, id := range []string{broken.id, stale.id} {
+			if err := capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(id), errors.New("filing broke")); err != nil {
+				return err
+			}
+		}
 		return capture.RecordChatResultTx(c.adminCtx(t), tx, ids.MustParse(rejected.id), connector.ErrAuthRejected)
 	}); err != nil {
 		t.Fatal(err)
@@ -119,7 +138,7 @@ func TestSystemHealthCountsEachMessagingAccountUnderTheCauseItsRowShows(t *testi
 
 	counts := messagingHealth(t, c)
 	if counts["messaging_awaiting_approval"] != 1 || counts["messaging_deliveries_refused"] != 1 || counts["messaging_filing_failed"] != 0 {
-		t.Fatalf("counts = %v; want one awaiting approval, one refusing deliveries, and a provider still retried counted nowhere", counts)
+		t.Fatalf("counts = %v; want one awaiting approval, one refusing deliveries, and work still retried counted nowhere", counts)
 	}
 	if counts["messaging_token_refused"] != 1 {
 		t.Fatalf("token_refused = %d; want the account whose credentials were refused, which Retry cannot fix", counts["messaging_token_refused"])
@@ -127,10 +146,20 @@ func TestSystemHealthCountsEachMessagingAccountUnderTheCauseItsRowShows(t *testi
 	if class, failed := limitedHealth(t, c, limited.id); class != "unreachable" || failed {
 		t.Fatalf("the row reads %q with failed work %v; want the provider still retried and nothing to Retry", class, failed)
 	}
+	if class, failed := limitedHealth(t, c, broken.id); class != "internal" || failed {
+		t.Fatalf("the row reads %q with failed work %v; want the message still retried and nothing to Retry", class, failed)
+	}
+	if class, failed := limitedHealth(t, c, stale.id); class != "" || failed {
+		t.Fatalf("the row reads %q with failed work %v; want nothing, since no work of the account retries or failed", class, failed)
+	}
 
 	discardTelegramWork(t, c, runner, "limited-failed", limited.id)
-	if counts = messagingHealth(t, c); counts["messaging_filing_failed"] != 1 {
-		t.Fatalf("filing_failed = %d once the retries ran out, want 1", counts["messaging_filing_failed"])
+	discardTelegramWork(t, c, runner, "broken-failed", broken.id)
+	if counts = messagingHealth(t, c); counts["messaging_filing_failed"] != 2 {
+		t.Fatalf("filing_failed = %d once the retries ran out, want both accounts", counts["messaging_filing_failed"])
+	}
+	if class, failed := limitedHealth(t, c, broken.id); class != "retained_events" || !failed {
+		t.Fatalf("the row reads %q with failed work %v once the retries ran out, want the failed work Retry replays", class, failed)
 	}
 	if class, failed := limitedHealth(t, c, limited.id); class != "retained_events" || !failed {
 		t.Fatalf("the row reads %q with failed work %v once the retries ran out, want the failed work Retry replays", class, failed)
@@ -140,8 +169,8 @@ func TestSystemHealthCountsEachMessagingAccountUnderTheCauseItsRowShows(t *testi
 	if _, err := c.Owner.Exec(context.Background(), `UPDATE channel_connection SET capture_enabled=false WHERE id=$1`, limited.id); err != nil {
 		t.Fatal(err)
 	}
-	if counts = messagingHealth(t, c); counts["messaging_filing_failed"] != 0 {
-		t.Fatalf("filing_failed = %d for a paused account, want none: Retry is not offered there", counts["messaging_filing_failed"])
+	if counts = messagingHealth(t, c); counts["messaging_filing_failed"] != 1 {
+		t.Fatalf("filing_failed = %d with one account paused, want the other alone: Retry is not offered on a paused one", counts["messaging_filing_failed"])
 	}
 }
 

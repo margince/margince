@@ -75520,14 +75520,14 @@ type TelegramBusinessConnection struct {
 	// ConnectedAt When the owner first linked the bot.
 	ConnectedAt time.Time `json:"connectedAt"`
 
-	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and a provider that is still retried (`rate_limited`, `unreachable`) has none.
+	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry.
 	FailedEvents *bool `json:"failedEvents,omitempty"`
 
 	// HeldForApproval New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.
 	HeldForApproval *int               `json:"heldForApproval,omitempty" minimum:"0"`
 	Id              openapi_types.UUID `json:"id"`
 
-	// LastErrorClass Class of a processing failure or retained failed work.
+	// LastErrorClass Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
 
 	// LastProcessedAt Most recent successfully processed business event.
@@ -79420,7 +79420,7 @@ type WhatsAppConnection struct {
 	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
 	DisplayPhoneNumber string `json:"displayPhoneNumber"`
 
-	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and a provider that is still retried (`rate_limited`, `unreachable`) has none.
+	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry.
 	FailedEvents *bool `json:"failedEvents,omitempty"`
 
 	// FailedMediaDownloads Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
@@ -79433,7 +79433,7 @@ type WhatsAppConnection struct {
 	// LastEchoAt When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
 
-	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
+	// LastErrorClass Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
 
 	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.
@@ -81595,7 +81595,7 @@ type ZaloOAConnection struct {
 	// ExpiredColleagueBatches Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo's reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived.
 	ExpiredColleagueBatches *int `json:"expiredColleagueBatches,omitempty" minimum:"0"`
 
-	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and a provider that is still retried (`rate_limited`, `unreachable`) has none.
+	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry.
 	FailedEvents *bool `json:"failedEvents,omitempty"`
 
 	// FailedMediaDownloads Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
@@ -81611,7 +81611,7 @@ type ZaloOAConnection struct {
 	// LastEchoAt When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
 
-	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
+	// LastErrorClass Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
 
 	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.

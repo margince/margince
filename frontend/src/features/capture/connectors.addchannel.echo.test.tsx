@@ -189,6 +189,11 @@ describe("the reply from the provider's app", () => {
   });
 
   it("says a message arrived and why it was not filed, without calling it the reply", async () => {
+    // The step runs while the reply is fresh, before filing counts as late.
+    vi.useFakeTimers({
+      shouldAdvanceTime: true,
+      now: Date.parse(REPLY_RECEIVED) + 60_000,
+    });
     const server = fakeServer({ whatsapp: [number] });
     const { poll } = mountOnTestMessage(server, "whatsapp", "wa-1");
     const list = await testMessageList();
@@ -200,7 +205,7 @@ describe("the reply from the provider's app", () => {
     await poll();
     expect(await within(list).findAllByText(ARRIVED)).toHaveLength(1);
     expect(
-      within(list).getByText(en["connectors.business.processingError"], {
+      within(list).getByText(en["connectors.business.retrying"], {
         exact: false,
       }),
     ).toBeVisible();
