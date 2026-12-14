@@ -61,6 +61,12 @@ describe("a motion value off the ladder", () => {
       off: ["-0.2s"],
     },
     {
+      name: "a duration in exponent form, which CSS reads as a number",
+      property: "transition-duration",
+      value: "1e-3s, 1.5E2ms",
+      off: ["1e-3s", "1.5E2ms"],
+    },
+    {
       name: "a signed zero, which offsets nothing",
       property: "animation-delay",
       value: "-0s",

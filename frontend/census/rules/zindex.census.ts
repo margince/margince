@@ -44,12 +44,17 @@ export function offLadder(
   const property = file.rel.endsWith(".css")
     ? /z-index\s*:\s*([^;}]+)/g
     : /zIndex\s*:\s*["'`]?([^,}"'`\n]+)/g;
-  return [...text.matchAll(property)]
-    .filter((m) => !onTheLadder(m[1], ladder))
-    .map(
-      (m) =>
-        `${file.rel}:${text.slice(0, m.index).split("\n").length}  stacks at ${m[1].trim()}, not a --z-* rung`,
-    );
+  return (
+    [...text.matchAll(property)]
+      // `!important` is the declaration's priority, not part of its value.
+      .filter(
+        (m) => !onTheLadder(m[1].replace(/\s*!\s*important\s*$/i, ""), ladder),
+      )
+      .map(
+        (m) =>
+          `${file.rel}:${text.slice(0, m.index).split("\n").length}  stacks at ${m[1].trim()}, not a --z-* rung`,
+      )
+  );
 }
 
 export const rule: CensusRule = {

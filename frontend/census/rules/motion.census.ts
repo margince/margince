@@ -42,7 +42,7 @@ const tokensFile = join(srcDir, "design-system", "tokens.css");
 
 const DECLARATION =
   /(^|[;{\s])((?:transition|animation)(?:-duration|-delay|-timing-function)?|--[\w-]+)\s*:\s*([^;{}]+)/;
-const TIME = /(?<![\w.-])(-?\d*\.?\d+)m?s\b/g;
+const TIME = /(?<![\w.-])(-?(?:\d*\.)?\d+(?:[eE][+-]?\d+)?)m?s\b/g;
 const KEYWORD_CURVE = /(?<![\w-])(ease(?:-in-out|-in|-out)?)(?![\w-])/g;
 
 /** A `var()` with its name and fallback blanked, so `var(--ease-out)` names no keyword. */

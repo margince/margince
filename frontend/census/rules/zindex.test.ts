@@ -61,6 +61,14 @@ describe("a stacking value", () => {
     ]);
   });
 
+  it("reads a rung through !important, which is a priority and not the value", () => {
+    const css =
+      ".a { z-index: var(--z-menu) !important; }\n.b { z-index: 40 !important; }";
+    expect(offLadder({ rel: "src/a.css", text: css }, ladder)).toEqual([
+      "src/a.css:2  stacks at 40 !important, not a --z-* rung",
+    ]);
+  });
+
   it("is read in a style object a module hands React", () => {
     const tsx = "const s = { zIndex: 1000 };\nconst t = { zIndex: 1 };";
     expect(offLadder({ rel: "src/a.tsx", text: tsx }, ladder)).toEqual([
