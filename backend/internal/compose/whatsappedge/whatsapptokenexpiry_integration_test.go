@@ -251,8 +251,7 @@ func TestASignupForANewNumberStillNeedsItsReaderTeam(t *testing.T) {
 	withExpiringSignup(t, e)
 	_, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, e.signupGrant(t, "code-a"),
 		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1"}, signupWebhook)
-	var team *capture.ReaderTeamError
-	if !errors.As(err, &team) {
+	if _, ok := errors.AsType[*capture.ReaderTeamError](err); !ok {
 		t.Errorf("a new number without a reader team got %v, want the reader team refusal", err)
 	}
 	if e.liveWhatsApp(t) != 0 {
