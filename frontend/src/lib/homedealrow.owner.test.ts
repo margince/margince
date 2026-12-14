@@ -15,7 +15,7 @@ const words = {
 } as unknown as RowWords;
 
 const row = (answering?: { id: string; name: string }) => ({
-  ...dealRow("d1", "act_now"),
+  ...dealRow("d1", "act_now", { reader_role: "viewer" }),
   colleague: { answering },
 });
 
@@ -34,6 +34,11 @@ it("says a colleague's deal when the owner has no name to show", () => {
   expect(notes).toEqual(["A colleague's deal"]);
 });
 
+it("says an unowned deal has no owner yet", () => {
+  const notes = colleagueNotes(row(), words).map((note) => note.text);
+  expect(notes).toEqual(["No owner yet"]);
+});
+
 it("says nothing about an owner on the reader's own row", () => {
-  expect(colleagueNotes(row(), words)).toEqual([]);
+  expect(colleagueNotes(dealRow("d2", "act_now"), words)).toEqual([]);
 });

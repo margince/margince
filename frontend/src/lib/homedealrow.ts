@@ -201,6 +201,8 @@ export function colleagueNotes(
   const { t, locale, now } = words;
   const notes: HomeRowNote[] = [];
   const owner = row.colleague?.answering;
+  const readersOwn =
+    row.reader_role === "deal_owner" || row.reader_role === "both";
   if (owner) {
     notes.push({
       tone: "info",
@@ -208,6 +210,8 @@ export function colleagueNotes(
         ? t("home.colleague.owner", { name: owner.name })
         : t("home.colleague.ownerUnnamed"),
     });
+  } else if (!readersOwn) {
+    notes.push({ tone: "info", text: t("home.colleague.unowned") });
   }
   const last = row.colleague?.last_contact;
   if (last) {
@@ -260,7 +264,8 @@ export function heldText(
   { t }: RowWords,
 ): string | undefined {
   const answering = row.colleague?.answering;
-  if (answering?.name) return t("home.colleague.answering", { name: answering.name });
+  if (answering?.name)
+    return t("home.colleague.answering", { name: answering.name });
   if (consentUnread(row)) return t("home.held.consentUnread");
   if (!row.action) {
     const contact = row.contact;
