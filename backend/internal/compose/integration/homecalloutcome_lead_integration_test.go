@@ -9,6 +9,7 @@ package integration
 // the one write of POST /home/call-outcomes.
 
 import (
+	"maps"
 	"net/http"
 	"testing"
 	"time"
@@ -21,9 +22,7 @@ func (a *outcomeApp) leadMeeting(lead string, more AnyMap) AnyMap {
 		"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "meeting_booked",
 		"at": a.utc(6, 10, 0).Format(time.RFC3339), "at_has_time": true,
 	}
-	for k, v := range more {
-		body[k] = v
-	}
+	maps.Copy(body, more)
 	return body
 }
 
