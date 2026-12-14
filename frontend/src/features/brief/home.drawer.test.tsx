@@ -581,3 +581,23 @@ it("selects the row of the deal a link names, also when the queue is read after 
   });
   expect(queue.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
 });
+
+it("shows a waiting deal opened from Home as the selected row without counting it", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:w";
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("w", "waiting", { rank: 2 }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => {
+    const current = queue.querySelector('[aria-current="true"]');
+    expect(current?.getAttribute("data-key")).toBe("deal:w");
+  });
+  expect(titles(queue)).toEqual(["Deal w", "Deal a"]);
+  expect(screen.getByRole("button", { name: "Work through 1" })).toBeTruthy();
+});
