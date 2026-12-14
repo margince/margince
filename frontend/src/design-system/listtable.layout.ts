@@ -18,72 +18,9 @@ import { readStoredJson, STORAGE_KEYS, writeStored } from "../lib/storage";
 import { MIN_COLUMN_WIDTH } from "./listheader";
 import { splitFirstRoom } from "./listtable.firstroom";
 import { useColumnFloors } from "./listtable.floors";
+import { type ColumnSize, type SizedColumn, sizeOf } from "./listtable.sizes";
 
-/**
- * How the table divides its width when the reader has not resized anything.
- * Sized to its content, a name column with an avatar and a badge takes half
- * the page. So each column takes a share weighted by what it holds.
- *
- * The minimum binds per column, and a header longer than its column wraps
- * between its words. A `share` of null takes its minimum in pixels: a column of translated buttons.
- */
-type ColumnSize = Readonly<{
-  share: number | null;
-  min: number;
-  // For a value whose length hardly changes. The width past it goes to the text
-  // columns, or to the trailing gap once only capped columns are left.
-  max?: number;
-  // Taken from the room past every minimum before any other column grows, so a
-  // narrow page spends its spare pixels on what tells rows apart. Columns carrying it split it.
-  first?: number;
-}>;
-
-// The minimums let the seven default columns of Contacts or Companies, German
-// headers included, fit a 1024px window with the rail folded and a scrollbar.
-const COLUMN_SIZES: Readonly<
-  Record<
-    | "identity"
-    | "numeric"
-    | "date"
-    | "flaggedDate"
-    | "colleague"
-    | "score"
-    | "email"
-    | "standard"
-    | "verbs"
-    | "menu",
-    ColumnSize
-  >
-> = {
-  identity: { share: 2.4, min: 180, first: 400 },
-  numeric: { share: 0.9, min: 110, max: 200 },
-  // "28. Sept. 2027" in German, the longest abbreviated date this tree ships.
-  date: { share: 0.8, min: 120, max: 150 },
-  // A date led by a warning badge, "Überfällig seit 12 T" in German before it.
-  flaggedDate: { share: 0.8, min: 210, max: 290 },
-  // A 20px avatar beside a full name.
-  colleague: { share: 1, min: 150, max: 240 },
-  // A score of up to three digits under a one-word header and its sort arrow.
-  score: { share: null, min: 80 },
-  // The address tells two contacts apart, so it grows beside the name. The
-  // standard minimum leaves the German Contacts row room at 1024px.
-  email: { share: 1.8, min: 120, first: 240 },
-  standard: { share: 1.3, min: 120 },
-  // Two labelled ghost buttons side by side in the longest locale this tree
-  // ships: German turns "Edit product" into "Produkt bearbeiten".
-  verbs: { share: null, min: 320 },
-  // The 32px "…" square inside the cell's 12px padding either side.
-  menu: { share: null, min: 56 },
-};
-
-/** The column flags that decide a column's size. */
-export type SizedColumn = Readonly<{
-  key: string;
-  fixed?: boolean;
-  numeric?: boolean;
-  verbs?: boolean | "menu";
-  holds?: "date" | "flaggedDate" | "colleague" | "score" | "email";
-}>;
+export type { SizedColumn } from "./listtable.sizes";
 
 /**
  * Whether a fresh reading of the scroller's width should be adopted.
@@ -113,19 +50,6 @@ function boundsOf(column: SizedColumn, floors: Widths): ColumnSize {
     min: Math.max(size.min, floor),
     max: size.max === undefined ? undefined : Math.max(size.max, floor),
   };
-}
-
-function sizeOf(column: SizedColumn): ColumnSize {
-  if (column.fixed) {
-    return COLUMN_SIZES.identity;
-  }
-  if (column.verbs) {
-    return column.verbs === "menu" ? COLUMN_SIZES.menu : COLUMN_SIZES.verbs;
-  }
-  if (column.holds) {
-    return COLUMN_SIZES[column.holds];
-  }
-  return column.numeric ? COLUMN_SIZES.numeric : COLUMN_SIZES.standard;
 }
 
 /**
@@ -313,7 +237,7 @@ export function columnLayout(
  * before paint, so the first frame is right. It is re-read after every render,
  * so a body that arrives late is measured.
  */
-function useAvailableWidth(
+export function useAvailableWidth(
   scroller: RefObject<HTMLDivElement | null>,
   drawsOwnTable: boolean,
 ): number {
@@ -401,16 +325,13 @@ function useResizedWidths(
 export function useColumnWidths(
   shown: readonly SizedColumn[],
   widthsKey: string | undefined,
-  refs: Readonly<{
-    scroller: RefObject<HTMLDivElement | null>;
-    head: RefObject<HTMLTableElement | null>;
-  }>,
-  drawsOwnTable: boolean,
+  head: RefObject<HTMLTableElement | null>,
+  available: number,
 ): ColumnLayout & ColumnResize {
   // What the columns are on screen now, read off the rendered header: only it
   // knows what a share actually came out as.
   const measured = (): Record<string, number> => {
-    const cells = refs.head.current?.tHead?.rows[0]?.cells;
+    const cells = head.current?.tHead?.rows[0]?.cells;
     if (!cells) {
       return {};
     }
@@ -422,8 +343,7 @@ export function useColumnWidths(
     );
   };
   const { widths, ...resize } = useResizedWidths(widthsKey, measured);
-  const available = useAvailableWidth(refs.scroller, drawsOwnTable);
-  const floorsRead = useColumnFloors(shown, refs.head);
+  const floorsRead = useColumnFloors(shown, head);
   const floors = useMemo(() => floorsIn(JSON.parse(floorsRead)), [floorsRead]);
   return { ...columnLayout(shown, widths, available, floors), ...resize };
 }

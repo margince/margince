@@ -39,10 +39,11 @@ func (a *outcomeApp) asSeller() context.Context {
 // stored. The first outcome of a fresh app also brings the standing up to date,
 // which the ceiling for a cold call allows for. Before the narrow recompute, the
 // lean row and the single COUNT, the cold call cost 302 statements. It then had
-// no admission step, which now costs 75 of the cold 286 and 24 of the warm 234.
+// no admission step, which now costs 75 of the cold 289 and 24 of the warm 237.
+// Reading the deal owner's zone, the day the standing is computed in, adds 3.
 const (
-	warmOutcomeStatements = 234
-	coldOutcomeStatements = 286
+	warmOutcomeStatements = 237
+	coldOutcomeStatements = 289
 )
 
 func TestAnOutcomeWriteStaysUnderItsStatementCeiling(t *testing.T) {

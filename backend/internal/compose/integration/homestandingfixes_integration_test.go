@@ -9,9 +9,11 @@ package integration_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -19,12 +21,15 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/dealstanding"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
+	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
+	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -241,10 +246,7 @@ func TestTheSuggestedTimeUsesTheDealOwnersHours(t *testing.T) {
 	w := newRequestWorld(t, e)
 	w.hours(e.Rep1, "UTC", 13*60)
 	deal := w.deal("Owner hours", e.Rep1)
-	for i, kind := range []string{buyerreadiness.BudgetConfirmed, buyerreadiness.LegalCleared} {
-		message := w.mail(e.Rep1, deal, "Good news.", activities.OwedVerdictInformsUs, monday.Add(time.Duration(i)*time.Minute))
-		w.readiness(deal, message, kind, monday.Add(time.Hour+time.Duration(i)*time.Minute))
-	}
+	w.readyMessages(deal)
 	got := w.standing(w.reader(e.Rep2), monday.Add(8*time.Hour), deal)
 	want := monday.Add(13 * time.Hour)
 	if got.State != dealstatus.StateSuggested || got.DueAt == nil || !got.DueAt.Equal(want) {
@@ -286,10 +288,7 @@ func TestAClosedDealIsNotSuggestedFromReadiness(t *testing.T) {
 	e := integration.Setup(t)
 	w := newRequestWorld(t, e)
 	deal := w.deal("Closed", e.Rep1)
-	for i, kind := range []string{buyerreadiness.BudgetConfirmed, buyerreadiness.LegalCleared} {
-		message := w.mail(e.Rep1, deal, "Good news.", activities.OwedVerdictInformsUs, monday.Add(time.Duration(i)*time.Minute))
-		w.readiness(deal, message, kind, monday.Add(time.Hour+time.Duration(i)*time.Minute))
-	}
+	w.readyMessages(deal)
 	now := monday.Add(8 * time.Hour)
 	if got := w.standing(w.reader(e.Rep1), now, deal); got.State != dealstatus.StateSuggested {
 		t.Fatalf("an open deal with two pieces = %s, want Suggested before it closes", got.State)
@@ -323,4 +322,168 @@ func TestTheMoveActsOnTheRequestTheRowCitesWhenAMeetingIsBooked(t *testing.T) {
 	if !ok || named != request {
 		t.Fatalf("the move %s names %v, want the request %v the row cites", got.Move.Action, named, request)
 	}
+}
+
+// readyMessages files two buyer mails on the deal. Each holds the passage its
+// readiness piece cites, and the pieces are returned with the messages.
+func (w *requestWorld) readyMessages(deal ids.UUID) []ids.UUID {
+	var messages []ids.UUID
+	for i, kind := range []string{buyerreadiness.BudgetConfirmed, buyerreadiness.LegalCleared} {
+		message := w.mail(w.e.Rep1, deal, "Passage of "+kind, activities.OwedVerdictInformsUs, monday.Add(time.Duration(i)*time.Minute))
+		w.readiness(deal, message, kind, monday.Add(time.Hour+time.Duration(i)*time.Minute))
+		messages = append(messages, message)
+	}
+	return messages
+}
+
+var readinessNow = monday.Add(8 * time.Hour)
+
+// wantPieces fails unless the deal's live standing counts n readiness pieces.
+func (w *requestWorld) wantPieces(label string, deal ids.UUID, n int) {
+	w.t.Helper()
+	got := w.standing(w.reader(w.e.Rep1), readinessNow, deal)
+	if len(got.Readiness) != n {
+		w.t.Fatalf("%s: %d readiness pieces, want %d (state %s)", label, len(got.Readiness), n, got.State)
+	}
+	if suggested := n >= 2; (got.State == dealstatus.StateSuggested) != suggested {
+		w.t.Fatalf("%s: state %s with %d pieces, Suggested = %v wanted", label, got.State, n, suggested)
+	}
+}
+
+// sharedSetup files two readiness mails on the first deal and puts the second
+// mail on a second open deal too. Readiness then no longer counts.
+func sharedSetup(t *testing.T) (w *requestWorld, first, second, shared ids.UUID) {
+	t.Helper()
+	e := integration.Setup(t)
+	w = newRequestWorld(t, e)
+	first, second = w.deal("First", e.Rep1), w.deal("Second", e.Rep1)
+	messages := w.readyMessages(first)
+	w.wantPieces("on one deal", first, 2)
+	integration.LinkActivity(t, integration.OwnerConn(t), messages[1], "deal", second)
+	w.wantPieces("on two open deals", first, 1)
+	return w, first, second, messages[1]
+}
+
+func TestReadinessStopsCountingWhenItsMessageIsFiledOnASecondOpenDeal(t *testing.T) {
+	t.Parallel()
+	sharedSetup(t)
+}
+
+func TestReadinessCountsAgainWhenTheSecondDealCloses(t *testing.T) {
+	t.Parallel()
+	w, first, second, _ := sharedSetup(t)
+	w.e.WsExec(t, `UPDATE deal SET stage_id = $2, status = 'won', closed_at = now() WHERE id = $1`, second, w.won)
+	w.wantPieces("second deal closed", first, 2)
+}
+
+func TestReadinessStopsAgainWhenTheSecondDealReopens(t *testing.T) {
+	t.Parallel()
+	w, first, second, _ := sharedSetup(t)
+	w.e.WsExec(t, `UPDATE deal SET stage_id = $2, status = 'won', closed_at = now() WHERE id = $1`, second, w.won)
+	w.wantPieces("second deal closed", first, 2)
+	w.e.WsExec(t, `UPDATE deal SET stage_id = $2, status = 'open', closed_at = NULL WHERE id = $1`, second, w.open)
+	w.wantPieces("second deal reopened", first, 1)
+}
+
+func TestReadinessCountsAgainWhenTheSecondDealIsArchived(t *testing.T) {
+	t.Parallel()
+	w, first, second, _ := sharedSetup(t)
+	w.e.WsExec(t, `UPDATE deal SET archived_at = now() WHERE id = $1`, second)
+	w.wantPieces("second deal archived", first, 2)
+}
+
+func TestReadinessCountsAgainWhenTheLinkToTheSecondDealIsRemoved(t *testing.T) {
+	t.Parallel()
+	w, first, second, shared := sharedSetup(t)
+	if _, err := integration.OwnerConn(t).Exec(context.Background(),
+		`DELETE FROM activity_link WHERE activity_id = $1 AND deal_id = $2`, shared, second); err != nil {
+		t.Fatal(err)
+	}
+	w.wantPieces("link removed", first, 2)
+}
+
+func TestReadinessCountsAgainWhenTheSecondDealIsMergedIntoTheFirst(t *testing.T) {
+	t.Parallel()
+	w, first, second, _ := sharedSetup(t)
+	if _, err := w.e.Deals.MergeDeal(w.e.Admin(), ids.From[ids.DealKind](second), ids.From[ids.DealKind](first), nil); err != nil {
+		t.Fatal(err)
+	}
+	w.wantPieces("second deal merged away", first, 2)
+}
+
+func TestReadinessCitingAPassageNotInTheMailIsNotCounted(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	w := newRequestWorld(t, e)
+	deal := w.deal("Unquoted", e.Rep1)
+	for i, kind := range []string{buyerreadiness.BudgetConfirmed, buyerreadiness.LegalCleared} {
+		message := w.mail(e.Rep1, deal, "Thanks for the call.", activities.OwedVerdictInformsUs, monday.Add(time.Duration(i)*time.Minute))
+		w.readiness(deal, message, kind, monday.Add(time.Hour+time.Duration(i)*time.Minute))
+	}
+	w.wantPieces("passages not in the mail", deal, 0)
+}
+
+func TestTheStoredStandingFollowsTheOtherDealsFiling(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	w := newRequestWorld(t, e)
+	first, second := w.deal("First", e.Rep1), w.deal("Second", e.Rep1)
+	messages := w.readyMessages(first)
+	x := newStoredEnv(t, e, readinessNow)
+	storedState := func() string {
+		t.Helper()
+		doc := x.document(t, first)
+		return string(doc.State)
+	}
+	x.recompute(t, []ids.UUID{first})
+	if got := storedState(); got != string(dealstatus.StateSuggested) {
+		t.Fatalf("stored state before the filing = %s, want Suggested", got)
+	}
+	integration.LinkActivity(t, integration.OwnerConn(t), messages[1], "deal", second)
+	var queued []ids.UUID
+	enqueue := func(_ context.Context, _ pgx.Tx, deal ids.UUID) error {
+		queued = append(queued, deal)
+		return nil
+	}
+	trigger := dealstanding.New(e.Pool, e.Deals, enqueue, slog.New(slog.DiscardHandler)).WithClock(func() time.Time { return readinessNow })
+	created := events.Envelope{
+		EventID: ids.NewV7(), Type: "deal.created", OccurredAt: readinessNow,
+		Entity: events.EntityRef{Type: "deal", ID: second}, Payload: json.RawMessage(`{}`),
+	}
+	if err := trigger.HandleEvent(context.Background(), created); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(queued, first) {
+		t.Fatalf("the second deal's event queued %v, want the first deal too", queued)
+	}
+	x.recompute(t, queued)
+	if got := storedState(); got == string(dealstatus.StateSuggested) {
+		t.Fatalf("stored state after the second filing = %s, want it not Suggested", got)
+	}
+}
+
+func TestAContradictionOnAMessageFiledOnTwoOpenDealsIsNotCounted(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	w := newRequestWorld(t, e)
+	first, second := w.deal("First", e.Rep1), w.deal("Second", e.Rep1)
+	w.readyMessages(first)
+	message := w.mail(e.Rep1, first, "We will not go ahead.", activities.OwedVerdictInformsUs, monday.Add(2*time.Hour))
+	ctx := principal.SystemActing(context.Background(), "agent:signal-scan")
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		_, err := signals.RecordDerived(ctx, tx, signals.DerivedSignal{
+			Kind: "risk", CompanyID: w.company, DealID: first, Summary: "Will not go ahead", Severity: "warn",
+			Fingerprint: fmt.Sprintf("contradiction:risk:%s:%s", message, first),
+			Evidence:    []signals.DerivedEvidence{{ActivityID: message, Snippet: "We will not go ahead."}},
+		}, monday.Add(2*time.Hour))
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := w.standing(w.reader(e.Rep1), readinessNow, first); got.State == dealstatus.StateSuggested {
+		t.Fatalf("with a later contradiction on one deal = %s, want it not Suggested", got.State)
+	}
+	integration.LinkActivity(t, integration.OwnerConn(t), message, "deal", second)
+	w.wantPieces("the contradicting message on two open deals", first, 2)
 }

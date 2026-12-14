@@ -15,9 +15,10 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/openfiling"
 )
 
-const liveDeal = "d.status = 'open' AND d.archived_at IS NULL"
+var liveDeal = openfiling.OpenDealSQL("d")
 
 func (s *Store) standingDeals(ctx context.Context, tx pgx.Tx, query string, arg ids.UUID) ([]ids.UUID, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
@@ -32,8 +33,24 @@ func (s *Store) standingDeals(ctx context.Context, tx pgx.Tx, query string, arg 
 
 // OpenDealsOfActivityTx lists the open deals an activity is filed on.
 func (s *Store) OpenDealsOfActivityTx(ctx context.Context, tx pgx.Tx, activity ids.UUID) ([]ids.UUID, error) {
-	return s.standingDeals(ctx, tx, `SELECT DISTINCT d.id FROM activity_link l JOIN deal d ON d.id = l.deal_id
-		WHERE l.activity_id = $1 AND `+liveDeal, activity)
+	return s.standingDeals(ctx, tx, `SELECT DISTINCT f.id FROM (`+openfiling.DealsOfActivitySQL("$1")+`) f`, activity)
+}
+
+// OpenDealsSharingActivityTx lists the other open deals that share an activity
+// with any of the given deals. When one deal opens, closes or merges, the
+// buyer words on those activities count differently for them.
+func (s *Store) OpenDealsSharingActivityTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) ([]ids.UUID, error) {
+	if err := auth.RequireSystem(ctx); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT DISTINCT o.id FROM activity_link mine
+		JOIN activity_link other ON other.activity_id = mine.activity_id AND other.deal_id <> mine.deal_id
+		JOIN deal o ON o.id = other.deal_id
+		WHERE mine.deal_id = ANY($1) AND `+openfiling.OpenDealSQL("o"), dealIDs)
+	if err != nil {
+		return nil, fmt.Errorf("find the deals sharing an activity: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }
 
 // OpenDealsOfContractTx lists the open deal a contract belongs to.

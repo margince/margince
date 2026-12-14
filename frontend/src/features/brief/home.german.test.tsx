@@ -24,6 +24,9 @@ import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
 import { BriefScreen } from "./brief";
+// The drawer loads on demand. Loaded here so its first import does not race a
+// case's own waiters.
+import "./home.drawer";
 import { ChangeRow } from "./brief.doneforyou.change";
 import { HomeRow } from "./home.row";
 
@@ -214,7 +217,9 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   renderGerman(<BriefScreen />);
   await user.click(await screen.findByRole("button", { name: "Deal w" }));
   const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByText(de["home.detail.madeBy"])).toBeTruthy();
+  expect(
+    await within(dialog).findByText(de["home.detail.madeBy"]),
+  ).toBeTruthy();
   expect(within(dialog).getByText(/^Nach einer festen Regel, /)).toBeTruthy();
   expect(within(dialog).queryByText(/By a fixed rule/)).toBeNull();
 });

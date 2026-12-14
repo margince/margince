@@ -40,8 +40,12 @@ const meta = {
   component: CompanyPeekLink,
   parameters: { layout: "padded" },
   args: { companyId: company.id },
-  play: async () => {
+  play: async ({ canvasElement }) => {
     // browser: portal-focus, the card opens only on keyboard focus
+    // The link replaces its placeholder once the company reads, so focus waits for it.
+    await within(canvasElement).findByRole("link", {
+      name: company.display_name,
+    });
     await userEvent.tab();
     await within(document.body).findByRole("region", {
       name: company.display_name,

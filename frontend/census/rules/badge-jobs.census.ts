@@ -153,7 +153,7 @@ export const readLedger = (text: string): Ledger =>
 
 // The sum of the ledger's counts. It may only fall: a module that names its
 // jobs lowers its line and this number in the same change.
-export const JOBLESS_BADGES = 488;
+export const JOBLESS_BADGES = 485;
 
 export function ledgerFindings(
   jobless: ReadonlyMap<string, readonly number[]>,

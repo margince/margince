@@ -85,7 +85,7 @@ describe("DealsScreen", () => {
     vi.stubGlobal("fetch", stubBackend([deal({})]));
     render(<DealsScreen />);
     await showLayout(userEvent.setup(), "Table");
-    expect(await screen.findByText(/^1-1 of 1 in Sales/)).toBeInTheDocument();
+    expect(await screen.findByText(/^1 result in Sales/)).toBeInTheDocument();
   });
 
   // A view saved on the deals list is a server row, and the tab rail has to
@@ -172,7 +172,7 @@ describe("DealsScreen", () => {
     // the cheapest such narrowing to reach from here.
     await user.click(
       screen.getByRole("button", {
-        name: "Sort by Total we bill over the whole contract",
+        name: "Sort by Contract total",
       }),
     );
     await user.click(

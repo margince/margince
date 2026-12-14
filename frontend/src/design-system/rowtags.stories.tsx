@@ -51,3 +51,19 @@ export const Overflowing: Story = {
 export const NoTags: Story = {
   render: () => <RowTags tags={[]} />,
 };
+
+/** In a column narrower than the strip, the words fold into an ellipsis and the
+ * count stays whole. So a reader can see every control they can tab to. */
+export const FoldedToFit: Story = {
+  render: () => (
+    <div style={{ inlineSize: 200, overflow: "hidden", whiteSpace: "nowrap" }}>
+      <RowTags
+        tags={[
+          tag("t-1", "Key Account Management", "amber"),
+          tag("t-2", "Trade fair follow-up", "rose"),
+          tag("t-3", "EV programme", "teal"),
+        ]}
+      />
+    </div>
+  ),
+};

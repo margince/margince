@@ -509,15 +509,18 @@ deal dependency. Existing tasks and waiting replies remove duplicate suggestions
 
 ## The new Home screen
 
-Home draws from one read, `GET /home/deals`. It answers the deals that need the reader and the other work due today. It also carries today's meetings, the header values and the counts.
+Home draws from one read, `GET /home/deals`. It answers the deals that need the reader, the open leads and the other work due today. It also carries today's meetings, the header values and the counts.
 
 The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist's own key, so a write that refreshes the Worklist refreshes Home too. The screen is in `frontend/src/features/brief/home.*`.
 
-Home has three parts.
+Home has four parts.
 
-- The top has the reader's name, one sentence that counts deals and other work, and one button, `Work through N`. It opens the [Worklist drawer](worklist-drawer.md). Each count in the sentence links to its section.
+- The top has the reader's name, one sentence that counts deals, leads and other work, and one button, `Work through N`. It opens the [Worklist drawer](worklist-drawer.md). Each count in the sentence links to its section.
 - The Deals section has a bar with one segment per deal, the state filters, and one row per deal. Rows in `Act now`, `Suggested` and `Review` are full rows with one action. Rows in `Scheduled` and `Waiting` are one line and open a read-only detail.
+- The Leads section (`home.leads.tsx`) lists the open leads the reader holds, and leads nobody holds whose first reply is late. A lead with nothing due today folds into one line. The due column shows the time left to reply, or the day of the next call. A lead whose address is a contact on a deal row shows under that deal only.
 - The Other work section holds tasks, decisions and meetings that belong to no open deal. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
+
+A press on the title or the action of a row opens the drawer on it, for a deal, a lead or a task (`openQueue`). A row in `Scheduled` or `Waiting` opens a read-only detail. Labels and rule sentences come from the English, German or Vietnamese catalog, and the model's sentence shows only in the reader's language. On a phone the sections stack, the right column follows, and a row shows no money or score mark. The drawer fills the screen, and the queue and the panel are two steps.
 
 Every section shows one of the five displays through `SurfaceState`. They are loading, current, last checked, partly available and confirmed empty. The last good check is shown with the time. A partly available section names the failed sources. The count sentence never says "all clear" while a section could not be read.
 

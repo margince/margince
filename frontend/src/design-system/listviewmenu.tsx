@@ -94,6 +94,7 @@ export function ListViewMenu({
         className="lt-vtrigger"
         align="end"
         panelClassName="lt-vpopover"
+        fit
         open={open}
         onOpenChange={onOpenChange}
       >
