@@ -24,7 +24,6 @@ import (
 
 	"github.com/emersion/go-message/mail"
 
-	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -47,14 +46,15 @@ type BounceAuthority struct {
 }
 
 // authorProven reports whether the receiving server authenticated the report's
-// From as the provider's own mail system or as the failed address's own domain.
-func (a BounceAuthority) authorProven(header mail.Header, failed string) bool {
+// From as the provider's own mail system. A domain shared with the failed
+// address proves nothing, since a colleague there passes the same check.
+func (a BounceAuthority) authorProven(header mail.Header) bool {
 	verdict := TopSenderAuthentication(header)
 	author := strings.ToLower(verdict.DMARCPassDomain)
 	if a.Server == "" || verdict.Server != a.Server || author == "" {
 		return false
 	}
-	return slices.Contains(a.ReportingDomains, author) || author == owndomain.OfAddress(failed)
+	return slices.Contains(a.ReportingDomains, author)
 }
 
 // ParseBounce reads raw as a delivery-status notification and reports what
@@ -109,7 +109,7 @@ func ParseBounce(raw []byte, authority BounceAuthority) (connector.BounceReport,
 		Recipient:    recipient,
 		Kind:         kind,
 		Reason:       strings.ToValidUTF8(status.reason, "\uFFFD"),
-		AuthorProven: authority.authorProven(reader.Header, recipient),
+		AuthorProven: authority.authorProven(reader.Header),
 	}, true
 }
 

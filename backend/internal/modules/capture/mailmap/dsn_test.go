@@ -252,9 +252,9 @@ func TestADeliveryReportIsDroppedWhoeverSentIt(t *testing.T) {
 var gmailAuthority = BounceAuthority{Server: "mx.google.com", ReportingDomains: []string{"googlemail.com"}}
 
 // A report's author is proven only by a server the transport vouches for. The
-// author must be the provider's own mail system or the failed address's own
-// domain. Any other author, a transport that names no server, or a failed DMARC
-// leaves the report as a recipient's say-so.
+// author must be the provider's own mail system. Any other author leaves the
+// report as a recipient's say-so. So does a transport that names no server, and
+// so does a failed DMARC.
 func TestParseBounceProvesOnlyAnAuthorWhoCanSpeakForTheFailure(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -268,7 +268,7 @@ func TestParseBounceProvesOnlyAnAuthorWhoCanSpeakForTheFailure(t *testing.T) {
 		},
 		{
 			"the failed address's own domain", gmailAuthority,
-			"Authentication-Results: mx.google.com; dmarc=pass header.from=customer.example", true,
+			"Authentication-Results: mx.google.com; dmarc=pass header.from=customer.example", false,
 		},
 		{
 			"a domain of anybody else", gmailAuthority,

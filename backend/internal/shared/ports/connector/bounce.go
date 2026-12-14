@@ -36,10 +36,8 @@ type BounceReport struct {
 	// consumer.
 	Reason string
 	// AuthorProven is true when the receiving server authenticated the report's
-	// author as the failed address's own mail system or as the mailbox's own
-	// provider. Only they can speak for that failure. Any other author is a
-	// recipient's say-so, and a recipient may name another recipient of the
-	// same message.
+	// author as the mailbox's own provider. Any other author is a recipient's
+	// say-so, and a recipient may name another recipient of the same message.
 	AuthorProven bool
 }
 
