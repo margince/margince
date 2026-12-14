@@ -30,9 +30,9 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 368 |
-| Columns | 4541 |
-| Foreign keys | 654 |
+| Tables | 371 |
+| Columns | 4559 |
+| Foreign keys | 658 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -41,15 +41,15 @@ Ranked by how many foreign keys point at them.
 
 | Record | Lives in | Columns | Foreign keys pointing at it |
 |---|---|--:|--:|
-| [`app_user`](identity.md#app_user) | [identity](identity.md) | 52 | 155 |
+| [`app_user`](identity.md#app_user) | [identity](identity.md) | 52 | 157 |
 | [`activity`](activities.md#activity) | [activities](activities.md) | 98 | 55 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
-| [`deal`](deals.md#deal) | [deals](deals.md) | 62 | 32 |
+| [`deal`](deals.md#deal) | [deals](deals.md) | 62 | 33 |
 | [`lead`](contacts.md#lead) | [contacts](contacts.md) | 51 | 21 |
 | [`project`](projects.md#project) | [projects](projects.md) | 24 | 14 |
+| [`language`](compose.md#language) | [compose](compose.md) | 3 | 10 |
 | [`legal_entity`](contacts.md#legal_entity) | [contacts](contacts.md) | 30 | 10 |
-| [`language`](compose.md#language) | [compose](compose.md) | 3 | 9 |
 | [`team`](identity.md#team) | [identity](identity.md) | 6 | 9 |
 | [`consent_purpose`](consent.md#consent_purpose) | [consent](consent.md) | 8 | 8 |
 | [`passport`](identity.md#passport) | [identity](identity.md) | 14 | 7 |
@@ -110,7 +110,7 @@ erDiagram
 | [collections](collections.md) | 13 |
 | [commissions](commissions.md) | 1 |
 | [comms](comms.md) | 1 |
-| [compose](compose.md) | 44 |
+| [compose](compose.md) | 46 |
 | [consent](consent.md) | 23 |
 | [contacts](contacts.md) | 50 |
 | [continuity](continuity.md) | 1 |
@@ -127,7 +127,7 @@ erDiagram
 | [knowledge](knowledge.md) | 3 |
 | [migration](migration.md) | 2 |
 | [notices](notices.md) | 3 |
-| [platform](platform.md) | 16 |
+| [platform](platform.md) | 17 |
 | [privacy](privacy.md) | 2 |
 | [projects](projects.md) | 3 |
 | [recordlinks](recordlinks.md) | 1 |
@@ -177,7 +177,7 @@ erDiagram
 | [`ai_task_run`](aiactivity.md#ai_task_run) | aiactivity | 24 | 0 |
 | [`ai_usage`](ai.md#ai_usage) | ai | 7 | 0 |
 | [`analytics_share`](compose.md#analytics_share) | compose | 14 | 0 |
-| [`app_user`](identity.md#app_user) | identity | 52 | 155 |
+| [`app_user`](identity.md#app_user) | identity | 52 | 157 |
 | [`approval`](approvals.md#approval) | approvals | 38 | 6 |
 | [`approval_autonomy_policy`](approvals.md#approval_autonomy_policy) | approvals | 10 | 0 |
 | [`approval_preference`](approvals.md#approval_preference) | approvals | 3 | 0 |
@@ -286,8 +286,9 @@ erDiagram
 | [`data_subject_request`](consent.md#data_subject_request) | consent | 17 | 1 |
 | [`data_task_review`](platform.md#data_task_review) | platform | 6 | 0 |
 | [`data_task_run`](platform.md#data_task_run) | platform | 23 | 0 |
-| [`deal`](deals.md#deal) | deals | 62 | 32 |
+| [`deal`](deals.md#deal) | deals | 62 | 33 |
 | [`deal_acquisition_source`](deals.md#deal_acquisition_source) | deals | 12 | 1 |
+| [`deal_advice`](platform.md#deal_advice) | platform | 11 | 0 |
 | [`deal_correction`](deals.md#deal_correction) | deals | 20 | 0 |
 | [`deal_document_hide`](activities.md#deal_document_hide) | activities | 2 | 0 |
 | [`deal_line_item`](deals.md#deal_line_item) | deals | 23 | 0 |
@@ -340,6 +341,8 @@ erDiagram
 | [`geocode_country_cache`](contacts.md#geocode_country_cache) | contacts | 4 | 0 |
 | [`graph_contact_edge`](search.md#graph_contact_edge) | search | 10 | 0 |
 | [`graph_interaction_edge`](search.md#graph_interaction_edge) | search | 18 | 0 |
+| [`home_day_version`](compose.md#home_day_version) | compose | 4 | 0 |
+| [`home_day_version_everyone`](compose.md#home_day_version_everyone) | compose | 3 | 0 |
 | [`home_read_cache`](compose.md#home_read_cache) | compose | 9 | 0 |
 | [`home_read_fence`](compose.md#home_read_fence) | compose | 2 | 0 |
 | [`home_read_fence_pending`](compose.md#home_read_fence_pending) | compose | 2 | 0 |
@@ -352,7 +355,7 @@ erDiagram
 | [`knowledge_chunk`](knowledge.md#knowledge_chunk) | knowledge | 10 | 0 |
 | [`knowledge_corpus`](knowledge.md#knowledge_corpus) | knowledge | 11 | 1 |
 | [`knowledge_document`](knowledge.md#knowledge_document) | knowledge | 17 | 1 |
-| [`language`](compose.md#language) | compose | 3 | 9 |
+| [`language`](compose.md#language) | compose | 3 | 10 |
 | [`lawful_basis_confirmation`](consent.md#lawful_basis_confirmation) | consent | 9 | 0 |
 | [`lead`](contacts.md#lead) | contacts | 51 | 21 |
 | [`lead_disqualify_reason`](contacts.md#lead_disqualify_reason) | contacts | 11 | 1 |

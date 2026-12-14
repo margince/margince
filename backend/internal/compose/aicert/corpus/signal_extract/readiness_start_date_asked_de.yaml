@@ -1,0 +1,11 @@
+name: readiness_start_date_asked_de
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "AW: Angebot", "sent": "2026-09-07", "body": "Hallo Linh,\n\nwann könnten Sie frühestens mit der Einrichtung beginnen?\n\nViele Grüße\nMarlene Roth", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Marlene Roth", "address": "marlene@erle.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "buyer_readiness", "message": 1, "buyer": "buyer", "readiness_kind": "start_date_asked"}]
+  rubric: "Die Frage nach dem frühestmöglichen Beginn ist ein start_date_asked-Ereignis."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

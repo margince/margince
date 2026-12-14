@@ -500,6 +500,8 @@ func TestArgsOwnedAttemptCapsMatchTheirDeclaration(t *testing.T) {
 var argsForKind = map[string]river.JobArgs{
 	DealStandingDueSweepArgs{}.Kind():    DealStandingDueSweepArgs{},
 	DealStandingSweepArgs{}.Kind():       DealStandingSweepArgs{},
+	HomeAdviceCatchupArgs{}.Kind():       HomeAdviceCatchupArgs{},
+	HomeDayVersionCompactArgs{}.Kind():   HomeDayVersionCompactArgs{},
 	"meeting_delivery":                   MeetingDeliveryArgs{},
 	AIBudgetResumeArgs{}.Kind():          AIBudgetResumeArgs{},
 	WebhookRetryArgs{}.Kind():            WebhookRetryArgs{},

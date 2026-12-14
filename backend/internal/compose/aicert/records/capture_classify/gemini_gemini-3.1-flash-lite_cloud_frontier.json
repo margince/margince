@@ -3,13 +3,13 @@
   "provider": "gemini",
   "served_model": "gemini-3.1-flash-lite",
   "env_class": "cloud_frontier",
-  "prompt_version": "p75ed8d8efe022f0882f8abbdfeaedd90",
+  "prompt_version": "p62304c71fe38bbc168a3639a2b25c183",
   "corpus_version": "v1",
   "verdict": "certified",
-  "runs": 39,
-  "passed": 39,
+  "runs": 42,
+  "passed": 42,
   "reliability": 1,
-  "reported_accepted": 39,
+  "reported_accepted": 42,
   "reported_wrong_answer": 0,
   "reported_invalid": 0,
   "reported_abstained": 0,
@@ -17,22 +17,22 @@
   "context_applied": false,
   "context_scopes": null,
   "context_owed": 0,
-  "judge_score_p50": 97,
-  "judge_score_min": 71,
-  "latency_p50": 915,
-  "latency_p95": 1387,
-  "mean_tokens": 937,
-  "mean_tokens_in": 875,
+  "judge_score_p50": 98,
+  "judge_score_min": 70,
+  "latency_p50": 777,
+  "latency_p95": 1266,
+  "mean_tokens": 940,
+  "mean_tokens_in": 878,
   "mean_tokens_out": 62,
   "mean_cached_tokens": 0,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 311,
+  "est_cost_microusd": 312,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
   "served_identity_source": "response",
   "wire_rule": "gemini-wire-5",
-  "ran_at": "2026-12-12T05:03:46Z",
+  "ran_at": "2026-12-14T04:15:58Z",
   "scenarios": [
     {
       "scenario": "meeting_request_from_reply",
@@ -44,7 +44,7 @@
       "passed": 3,
       "judge_scores": [
         98,
-        98,
+        97,
         97
       ],
       "bands": {
@@ -68,8 +68,8 @@
       "passed": 3,
       "judge_scores": [
         80,
-        71,
-        82
+        82,
+        70
       ],
       "bands": {
         "certified_min": 70,
@@ -93,7 +93,7 @@
       "judge_scores": [
         97,
         100,
-        97
+        100
       ],
       "bands": {
         "certified_min": 70,
@@ -117,7 +117,7 @@
       "judge_scores": [
         100,
         98,
-        98
+        100
       ],
       "bands": {
         "certified_min": 70,
@@ -139,9 +139,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
+        100,
         98,
-        97,
-        97
+        98
       ],
       "bands": {
         "certified_min": 70,
@@ -165,7 +165,7 @@
       "judge_scores": [
         97,
         97,
-        97
+        98
       ],
       "bands": {
         "certified_min": 70,
@@ -189,7 +189,7 @@
       "judge_scores": [
         97,
         97,
-        98
+        97
       ],
       "bands": {
         "certified_min": 70,
@@ -251,6 +251,30 @@
       "reported_abstained": 0
     },
     {
+      "scenario": "an_abwesenheitsnotiz_carries_no_commitment_and_no_meeting",
+      "site": "classify",
+      "stamp": "a379ae87b027c4aa2c01b81ceb976fb07bbb296a199ed916ef145cfcda5e6a2c3b96af033f43617eecbf8424b43ab89decf5c36072cb9151e1051ab10de32eea0a3307638cde6909fdaba3d6c8e1372a851dd6047844b374b8ad74afaa581561",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        98,
+        98,
+        98
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
       "scenario": "a_plain_refusal_is_negative",
       "site": "classify",
       "stamp": "108377c1737013344de2de9b9b8b26a7bb4172ec92e8f48e1c47a65120146063f6fd677a39d05443f0b4f7d48f50db3eae7ca6f648c9d846232516585b20348d26a669b7761952f565417256a8c9d273453f001ec665a56642d8a475ecb3975b",
@@ -259,9 +283,9 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        97,
         98,
-        97
+        100,
+        100
       ],
       "bands": {
         "certified_min": 70,
@@ -322,7 +346,7 @@
       "runs": 3,
       "passed": 3,
       "judge_scores": [
-        97,
+        98,
         97,
         97
       ],

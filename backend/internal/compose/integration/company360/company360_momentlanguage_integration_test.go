@@ -33,7 +33,7 @@ func TestAccountMomentLanguagePreservesDismissalAndEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ language, headline, quiet string }{
-		{"de", "Sie schulden ihnen: Original promise", "Keine offenen Zusagen gegenüber diesem Unternehmen"},
+		{"de", "Du schuldest ihnen: Original promise", "Keine offenen Zusagen gegenüber diesem Unternehmen"},
 		{"vi", "Bạn cần thực hiện cho họ: Original promise", "Không có cam kết nào chưa thực hiện với công ty này"},
 	} {
 		integration.SetBaseLanguage(e.Admin(), t, e.Pool, tc.language)

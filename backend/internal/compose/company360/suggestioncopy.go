@@ -46,7 +46,7 @@ var suggestionWords = struct {
 	DormantReason:       langcopy.Phrase{En: "Nothing has happened with this company for %d days.", De: "Mit diesem Unternehmen ist seit %d Tagen nichts passiert.", Vi: "Không có hoạt động nào với công ty này trong %d ngày."},
 	DormantAccount:      langcopy.Phrase{En: "Get back in touch with this company", De: "Wieder Kontakt mit diesem Unternehmen aufnehmen", Vi: "Liên hệ lại với công ty này"},
 	DormantNamedAccount: langcopy.Phrase{En: "Get back in touch with %s", De: "Wieder Kontakt mit %s aufnehmen", Vi: "Liên hệ lại với %s"},
-	NoReplyReason:       langcopy.Phrase{En: "You reached out %d days ago and nobody has come back.", De: "Ihr letzter Kontakt liegt %d Tage zurück, ohne Antwort.", Vi: "Bạn đã liên hệ cách đây %d ngày nhưng chưa nhận được phản hồi."},
+	NoReplyReason:       langcopy.Phrase{En: "You reached out %d days ago and nobody has come back.", De: "Dein letzter Kontakt liegt %d Tage zurück, ohne Antwort.", Vi: "Bạn đã liên hệ cách đây %d ngày nhưng chưa nhận được phản hồi."},
 	NoReplyTitle:        langcopy.Phrase{En: "Follow up: no reply in %d days", De: "Nachfassen: seit %d Tagen keine Antwort", Vi: "Theo dõi: chưa có phản hồi sau %d ngày"},
 	StalledReason:       langcopy.Phrase{En: "“%s” has had no activity long enough to count as stalled.", De: "Bei „%s“ gab es so lange keine Aktivität, dass der Deal als festgefahren gilt.", Vi: "“%s” không có hoạt động trong thời gian đủ lâu để được coi là đình trệ."},
 	StalledTitle:        langcopy.Phrase{En: "Move stalled deal “%s”", De: "Festgefahrenen Deal „%s“ voranbringen", Vi: "Thúc đẩy deal đang đình trệ “%s”"},

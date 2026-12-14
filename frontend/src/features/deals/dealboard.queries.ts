@@ -214,6 +214,7 @@ export function useStageColumns(
     columns,
     deals: newestOfEach(reads.flatMap((column) => column.deals)),
     isPending: reads.some((column) => column.isPending),
+    reading: queries.some((query) => query.fetchStatus !== "idle"),
     error: queries.find((query) => query.isError)?.error ?? null,
   };
 }

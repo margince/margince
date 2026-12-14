@@ -65,8 +65,6 @@ function WholeScreen() {
       dials={null}
       firstName="Sam"
       doneForYou={null}
-      onOpenItem={() => {}}
-      onOpenTask={() => {}}
       onOpenMeeting={() => {}}
     />
   );
@@ -102,7 +100,7 @@ export const NextMeetingRow: Story = {
 };
 
 export const WaitingDealDetail: Story = {
-  render: () => <HomeDealDetail row={framework} onClose={() => {}} />,
+  render: () => <HomeDealDetail row={framework} />,
 };
 
 export const DealMainAction: Story = {

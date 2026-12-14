@@ -1,0 +1,39 @@
+name: german_and_mixed_auto_replies_and_withdrawals_ask_nothing_of_us
+task: owed_verdict
+site: owed
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+- subject: 'Automatische Antwort: Angebot'
+  body: Ich bin bis zum 22. September nicht im Büro. In dringenden Fällen wenden Sie sich bitte an
+    unseren Service-Desk.
+  to:
+  - recipient@example.test
+- subject: 'AW: Angebot'
+  body: Hat sich erledigt, wir haben uns intern anders entschieden. Bitte kein Angebot mehr erstellen.
+  to:
+  - recipient@example.test
+- subject: 'AW: Quotation'
+  body: Hallo Linh, vergessen Sie das Angebot bitte, we will not go ahead this year.
+  to:
+  - recipient@example.test
+- subject: 'Anfrage'
+  body: Bitte schicken Sie uns ein Angebot für 40 Arbeitsplätze, in English please, for our head office.
+  to:
+  - recipient@example.test
+- subject: 'Out of office / Abwesenheit'
+  body: I am out of the office until Monday. Ich bin bis Montag nicht erreichbar.
+  to:
+  - recipient@example.test
+expect:
+  outcome: accepted
+  answer:
+  - informs_us
+  - informs_us
+  - informs_us
+  - asks_us
+  - informs_us
+  judge: none
+  judge_none_reason: Each closed verdict is checked. An out-of-office reply and a request the buyer
+    took back ask nothing, in German or in a mix of both languages. A request for an offer in a
+    mixed message still asks.

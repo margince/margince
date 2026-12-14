@@ -5,8 +5,15 @@ package contacts
 
 import (
 	"context"
+	"fmt"
 
+	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
@@ -19,6 +26,17 @@ func contactColumns(ctx context.Context, arg func(any) int) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return contactColumnsWith(ctx, arg, source)
+}
+
+// contactListColumns leaves the source column to attachContactCreatedFrom.
+// A page sorted by next task gates activities in a CTE already. The source
+// column's own gate would be a second copy.
+func contactListColumns(ctx context.Context, arg func(any) int) (string, error) {
+	return contactColumnsWith(ctx, arg, "NULL::uuid")
+}
+
+func contactColumnsWith(ctx context.Context, arg func(any) int, source string) (string, error) {
 	lastActivity, err := contactLastActivitySQL(ctx, arg)
 	if err != nil {
 		return "", err
@@ -75,4 +93,47 @@ func contactLastActivitySQL(ctx context.Context, arg func(any) int) (string, err
 			AND ` + relstrength.LastActivityCountsSQL("chat", "now()") + `
 			AND (` + readable + `)
 	))`, nil
+}
+
+// attachContactCreatedFrom fills the source record of a page of contacts, with
+// the gate createdFromSQL gives the single read, in one statement for the page.
+func attachContactCreatedFrom(ctx context.Context, tx pgx.Tx, contacts []crmcontracts.Contact) error {
+	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
+		return err
+	}
+	if len(contacts) == 0 || !auth.ReadGranted(ctx, "activity") {
+		return nil
+	}
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	contactIDs := make([]ids.UUID, len(contacts))
+	for i, c := range contacts {
+		contactIDs[i] = ids.UUID(c.Id)
+	}
+	pageIDs := arg(contactIDs)
+	source, err := createdFromSQL(ctx, arg)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT contact.id, `+source+` FROM contact WHERE contact.id = ANY($`+fmt.Sprint(pageIDs)+`::uuid[])`, args...)
+	if err != nil {
+		return fmt.Errorf("read the contacts' source records: %w", err)
+	}
+	defer rows.Close()
+	found := make(map[openapi_types.UUID]*ids.UUID, len(contacts))
+	for rows.Next() {
+		var id ids.UUID
+		var from *ids.UUID
+		if err := rows.Scan(&id, &from); err != nil {
+			return err
+		}
+		found[openapi_types.UUID(id)] = from
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for i := range contacts {
+		contacts[i].CreatedFromActivityId = uuidPtr(found[contacts[i].Id])
+	}
+	return nil
 }
