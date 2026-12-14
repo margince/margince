@@ -191,6 +191,7 @@ var instantTimeNames = gatekit.Waive(map[string]string{
 	"handling_cutover_at": "server timestamp of the policy conversion, not an activity occurrence",
 	"example_due_at":      "computed deadline for the preview receipt time and selected local-day policy",
 	"expected_updated_at": rowStamp,
+	"booked_at":           "when the buyer booked the meeting through the booking page, the booking's own write stamp, not the time it takes place",
 	"filed_at":            "when the meeting was filed on the deal, the row's own write stamp, not the time it took place",
 	"queued_at":           rowStamp,
 	"enrolled_at":         "server timestamp of source enrollment, never an activity occurrence",

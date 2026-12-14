@@ -144,6 +144,14 @@ var promptVersion = ai.PromptDigest(func(fence promptfence.Fence) string {
 	return systemFor(fence, string(textlang.English))
 })
 
+// RoutingKey is the part of Fingerprint that does not depend on the input: the
+// prompt and the routing version. A reader of stored lines compares it without
+// reading any activity, to find the ones written under another prompt.
+func RoutingKey(routingVersion string) string {
+	sum := sha256.Sum256([]byte(promptVersion + "\x00" + routingVersion))
+	return hex.EncodeToString(sum[:])
+}
+
 // Fingerprint names the activities, prompt, routing and language a line was
 // written under. The previous line is left out: keeping it is the answer.
 func Fingerprint(in Input, routingVersion, lang string) (string, error) {
@@ -151,7 +159,7 @@ func Fingerprint(in Input, routingVersion, lang string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("fingerprint the status line input: %w", err)
 	}
-	sum := sha256.Sum256([]byte(promptVersion + "\x00" + routingVersion + "\x00" + lang + "\x00" +
+	sum := sha256.Sum256([]byte(RoutingKey(routingVersion) + "\x00" + lang + "\x00" +
 		in.Kind + "\x00" + string(encoded)))
 	return hex.EncodeToString(sum[:]), nil
 }

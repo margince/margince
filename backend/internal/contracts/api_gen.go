@@ -57694,6 +57694,9 @@ type HomeDealDue struct {
 
 	// Owner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
 	Owner HomeDealDueOwner `json:"owner"`
+
+	// WindowPassed True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline.
+	WindowPassed *bool `json:"window_passed,omitempty"`
 }
 
 // HomeDealDueOwner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
@@ -57812,9 +57815,17 @@ type HomeDealSoftSignalKind string
 
 // HomeDealSource defines model for HomeDealSource.
 type HomeDealSource struct {
-	At    *time.Time         `json:"at,omitempty"`
-	Kind  HomeDealSourceKind `json:"kind"`
-	Party *HomeDealParty     `json:"party,omitempty"`
+	// ActivityKind What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.
+	ActivityKind *string    `json:"activity_kind,omitempty"`
+	At           *time.Time `json:"at,omitempty"`
+
+	// BookedAt When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.
+	BookedAt *time.Time `json:"booked_at,omitempty"`
+
+	// IsReply True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote.
+	IsReply *bool              `json:"is_reply,omitempty"`
+	Kind    HomeDealSourceKind `json:"kind"`
+	Party   *HomeDealParty     `json:"party,omitempty"`
 
 	// Ref The record that opens the cited passage. Null when the reader may not open it.
 	Ref *AttentionSubject `json:"ref,omitempty"`

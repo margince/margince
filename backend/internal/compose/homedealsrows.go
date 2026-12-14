@@ -229,13 +229,27 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 		Text:   dealstatus.HomeSentence(f.language, f.now, f.loc, shown, len(read.Readiness), withheld),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
 	}
+	if homeAdviceStands(f, shown, read) {
+		row.Sentence = crmcontracts.HomeDealSentence{
+			Text: read.Advice.Text, MadeBy: crmcontracts.HomeDealSentenceMadeByModel, MadeAt: read.Advice.WrittenAt,
+		}
+	}
 	row.Source = homeSourceOf(f, shown)
 	if shown.DueAt != nil {
 		row.Due = &crmcontracts.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: crmcontracts.HomeDealDueOwner(shown.Owner)}
+		if dealstatus.WindowPassed(shown, f.now) {
+			row.Due.WindowPassed = new(true)
+		}
 	}
 	row.NewSinceBrief = f.brief != nil && shown.EventAt != nil && shown.EventAt.After(*f.brief)
 	row.SoftSignal = homeSoftSignal(shown, read)
 	contact, action := homeActionOf(f, read, shown)
+	if dealstatus.WindowPassed(shown, f.now) && contact != nil {
+		// The buyer's time is gone, so the move is to offer another by mail.
+		if offer := homeReachAction(contact, crmcontracts.HomeDealActionKindEmail); offer != nil {
+			action = offer
+		}
+	}
 	row.Contact = contact
 	if contact != nil && !contact.Call.Permitted && !contact.Email.Permitted {
 		row.CountsForToday = false
@@ -248,6 +262,17 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	}
 	row.Colleague = homeColleagueOf(f, d, row.Colleague)
 	return row, shown, read
+}
+
+// homeAdviceStands says the model's sentence may be shown for this row. The
+// statement that read the deal already compared its evidence fingerprint with
+// the current one. The standing reader checked that the reader may open every
+// activity it cites. What is left is what the clock moves. The sentence must be
+// in the reader's language. The row must be in the state the sentence was
+// written for. No buyer window may have passed since.
+func homeAdviceStands(f homeFacts, shown dealstatus.Shown, read dealstatus.StoredRead) bool {
+	return read.Advice != nil && read.WithheldSource == nil && read.Advice.Language == f.language &&
+		shown.State == read.State && !dealstatus.WindowPassed(shown, f.now)
 }
 
 func homeReaderRole(d deals.HomeDeal, reader ids.UUID) crmcontracts.HomeDealRowReaderRole {
@@ -290,6 +315,11 @@ func homeSourceOf(f homeFacts, shown dealstatus.Shown) crmcontracts.HomeDealSour
 		return src
 	}
 	src.At = &outline.OccurredAt
+	src.ActivityKind = &outline.Kind
+	src.IsReply = &outline.IsReply
+	if outline.BookedByBuyer {
+		src.BookedAt = &outline.CreatedAt
+	}
 	src.Ref = &crmcontracts.AttentionSubject{Type: crmcontracts.AttentionSubjectTypeActivity, Id: openapi_types.UUID(outline.ID)}
 	if outline.AuthorID != nil && !outline.Inbound {
 		src.Party = homeParty(f, outline.AuthorID)

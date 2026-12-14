@@ -70,3 +70,23 @@ func TestHomeSentenceSaysWhoseDateAndWhenFromTheFixedRules(t *testing.T) {
 		t.Errorf("suggested sentence = %q, want the count of messages", got)
 	}
 }
+
+func TestAPassedBuyerWindowChangesTheRowWithoutAnyWrite(t *testing.T) {
+	t.Parallel()
+	loc := time.UTC
+	at := time.Date(2026, 12, 14, 11, 0, 0, 0, loc)
+	shown := Shown{State: StateActNow, Owner: OwnerBuyer, DueAt: &at, DueHasTime: true, Source: Source{Kind: SourceRequest}}
+	before := HomeSentence("en", at.Add(-time.Minute), loc, shown, 0, false)
+	after := HomeSentence("en", at.Add(time.Minute), loc, shown, 0, false)
+	if WindowPassed(shown, at.Add(-time.Minute)) || WindowPassed(shown, at) {
+		t.Error("the window counts as passed before 11:01")
+	}
+	if !WindowPassed(shown, at.Add(time.Minute)) || before == after || !strings.Contains(after, "Offer a new time") {
+		t.Errorf("at 11:01 the row reads %q, at 10:59 %q", after, before)
+	}
+	seller := shown
+	seller.Owner = OwnerSeller
+	if WindowPassed(seller, at.Add(time.Hour)) {
+		t.Error("a seller's own timed task is not a buyer's window")
+	}
+}

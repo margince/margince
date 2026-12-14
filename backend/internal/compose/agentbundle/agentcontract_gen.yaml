@@ -59599,6 +59599,16 @@ components:
         party:
           allOf: [{$ref: '#/components/schemas/HomeDealParty'}]
         at: {type: [string, 'null'], format: date-time}
+        activity_kind:
+          type: [string, 'null']
+          description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'
+        is_reply:
+          type: boolean
+          description: 'True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail''s thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote.'
+        booked_at:
+          type: [string, 'null']
+          format: date-time
+          description: 'When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.'
         ref:
           description: The record that opens the cited passage. Null when the reader may not open it.
           allOf: [{$ref: '#/components/schemas/AttentionSubject'}]
@@ -59618,6 +59628,9 @@ components:
           type: string
           enum: [buyer, seller, margince]
           description: Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+        window_passed:
+          type: boolean
+          description: 'True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline.'
     HomeDealAction:
       type: object
       required: [kind, label]
@@ -61591,8 +61604,7 @@ components:
         contributes_rows:
           type: boolean
           description: |-
-            False for a side read that puts no row on the queue (`calendar`,
-            `next_meeting`, `deal_advice` and `contact_employers`), so its failure cannot hide a row, and a figure counted over
+            False for a side read that puts no row on the queue, so its failure cannot hide a row, and a figure counted over
             the queue stays exact. True for a lane whose rows may be missing. Absent from
             an older server and from a surface that names only lanes, and a client reads
             absent as true.

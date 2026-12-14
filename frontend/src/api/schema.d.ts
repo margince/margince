@@ -67689,6 +67689,15 @@ export interface components {
             party?: components["schemas"]["HomeDealParty"];
             /** Format: date-time */
             at?: string | null;
+            /** @description What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it. */
+            activity_kind?: string | null;
+            /** @description True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote. */
+            is_reply?: boolean;
+            /**
+             * Format: date-time
+             * @description When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.
+             */
+            booked_at?: string | null;
             /** @description The record that opens the cited passage. Null when the reader may not open it. */
             ref?: components["schemas"]["AttentionSubject"];
         };
@@ -67706,6 +67715,8 @@ export interface components {
              * @enum {string}
              */
             owner: "buyer" | "seller" | "margince";
+            /** @description True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline. */
+            window_passed?: boolean;
         };
         HomeDealAction: {
             /** @enum {string} */

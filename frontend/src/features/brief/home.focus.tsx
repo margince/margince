@@ -22,6 +22,7 @@ import {
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
+import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
 import { kindWord } from "./home.kind";
 import { NotRight } from "./home.notright";
 import { useWhen } from "./home.otherdue";
@@ -93,6 +94,10 @@ function DealFocus({
     : undefined;
   const held = heldText(deal, words);
   const due = dueText(deal, words);
+  const updated = useAdviceChange(deal);
+  const updatedLine = updated
+    ? adviceChangeLine(deal, t, locale, zone)
+    : undefined;
   return (
     <>
       <div className="home-focus-meta">
@@ -120,6 +125,11 @@ function DealFocus({
           <span className="home-focus-amount t-num">{amount.text}</span>
         )}
       </div>
+      {updatedLine && (
+        <p className="home-focus-source t-caption" role="status">
+          {updatedLine}
+        </p>
+      )}
       <p className="home-focus-say">{deal.sentence.text}</p>
       {source && (
         <p className="home-focus-source t-caption">
