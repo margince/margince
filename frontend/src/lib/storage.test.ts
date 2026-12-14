@@ -127,6 +127,7 @@ describe("a stored value", () => {
       "margince.setup.reminderHidden",
       "margince.changes.lastBulkUndo",
       "margince.home.callOutcomes",
+      "margince.home.pinnedCall",
       "margince.taskReminders.shown",
       "margince.aiReveal.seen",
       "margince.analytics.overviewView",

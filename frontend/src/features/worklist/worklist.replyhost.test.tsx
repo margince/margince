@@ -95,7 +95,7 @@ describe("the worklist's hosted reply", () => {
     expect(opened?.entityId).toBe(CONTACT);
     expect(screen.getByText("hosted composer")).not.toBeNull();
 
-    act(() => opened?.onSent?.());
+    act(() => opened?.onSent?.("sent"));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: worklistKey });
 
     act(() => opened?.onClose());

@@ -4,6 +4,7 @@
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
 import { isUrgent, stateWord, whenText } from "../../lib/homedealrow";
+import { useMailsOut } from "../../lib/mailsending";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
@@ -75,13 +76,17 @@ export function HomeQueueList({
   const zone = useViewerZone();
   const whenOther = useWhen();
   const words = { t, locale, zone, now };
+  const mails = useMailsOut();
   return (
     <ul className="home-queue" aria-label={t("brief.queue.title")}>
       {entries.map((entry) => {
         const when = deadline(entry, words, whenOther);
         const urgent = isEntryUrgent(entry, now);
         const title = entryTitle(entry, t, locale);
-        const about = entryAbout(entry, t);
+        const about =
+          entry.kind === "deal" && mails.get(entry.deal.id) === "checking"
+            ? t("compose.checkingSent")
+            : entryAbout(entry, t);
         return (
           <li key={entry.key}>
             <button
