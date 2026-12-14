@@ -127,7 +127,7 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "anthropic", model: "claude-haiku-5-5", limit: 30 * time.Second},
 		// records/nl_search/anthropic_claude-sonnet-5-5_cloud_frontier.json: p95 4.137s
 		{provider: "anthropic", model: "claude-sonnet-5-5", limit: 30 * time.Second},
-		// records/nl_search/gemini_gemini-3.1-flash-lite_cloud_frontier.json: p95 1.553s
+		// records/nl_search/gemini_gemini-3.1-flash-lite_cloud_frontier.json: p95 2.472s
 		{provider: "gemini", model: "gemini-3.1-flash-lite", limit: 30 * time.Second},
 		// records/nl_search/gemini_gemini-3.5-flash_cloud_frontier.json: p95 4.359s
 		{provider: "gemini", model: "gemini-3.5-flash", limit: 30 * time.Second},
