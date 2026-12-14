@@ -24,7 +24,9 @@ import {
   deleteDraft,
   draftKey,
   groundedFiling,
+  type MailDraft,
   readDraft,
+  type SaveAsk,
   type SavedDraftAnchor,
   type SavedDraftFields,
   savedDraftAnchor,
@@ -285,8 +287,13 @@ export function useSavedDraft(input: {
       sendAt: "",
     });
   const onClose = input.onClose;
+  const latestWrite = useRef<Promise<MailDraft> | null>(null);
   const save = useMutation({
-    mutationFn: writeDraft,
+    mutationFn: (ask: SaveAsk) => {
+      const written = writeDraft(ask);
+      latestWrite.current = written;
+      return written;
+    },
     onSuccess: (saved, ask) => {
       // A send that left after this save began discarded the draft, so the
       // save's answer must not bring it back.
@@ -379,7 +386,14 @@ export function useSavedDraft(input: {
     conflicted: changedElsewhere,
     unsaved: open && anchor !== null && dirty,
     unkept: open && dirty,
-    save,
+    save: {
+      isPending: save.isPending,
+      isError: save.isError,
+      error: save.error,
+      variables: save.variables,
+      mutate: save.mutate,
+      latest: latestWrite,
+    },
     fields,
     askOf: (quiet) =>
       anchor && !(spent.current && sameFields(fields, spent.current))

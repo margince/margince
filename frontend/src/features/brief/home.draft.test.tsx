@@ -67,7 +67,12 @@ const mailRow = (id: string, over: Partial<HomeDealRow> = {}): HomeDealRow =>
 type SendAnswer = () => Response | Promise<Response>;
 
 /** Home with a mail row and a second deal, and the server's answers to the send in order. */
-function stubHome(sends: SendAnswer[], first = mailRow("a")) {
+function stubHome(
+  sends: SendAnswer[],
+  first = mailRow("a"),
+  second = dealRow("b", "act_now", { rank: 2 }),
+  over: Parameters<typeof stubApi>[0] = {},
+) {
   let left = false;
   const keys: (string | null)[] = [];
   const calls = stubApi({
@@ -77,7 +82,7 @@ function stubHome(sends: SendAnswer[], first = mailRow("a")) {
           left
             ? { ...first, state: "waiting", counts_for_today: false }
             : first,
-          dealRow("b", "act_now", { rank: 2 }),
+          second,
         ]),
       ),
     "GET /connectors": () => jsonResponse(CONNECTED_ROSTER),
@@ -109,6 +114,7 @@ function stubHome(sends: SendAnswer[], first = mailRow("a")) {
         ai_disclosure: "Drafted with AI assistance. Review before sending.",
         draft_ref: "vd-a",
       }),
+    ...over,
   });
   const passOn = globalThis.fetch;
   vi.stubGlobal(
@@ -243,4 +249,91 @@ it("shows a deal with another open request again after the mail", async () => {
     ).toBeNull(),
   );
   expect(screen.getByText("Sent: Deal a")).not.toBeNull();
+});
+
+it("keeps words typed while an earlier save was still out", async () => {
+  let land: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    land = resolve;
+  });
+  let version = 0;
+  const { calls } = stubHome([accepted], undefined, undefined, {
+    "PUT /mail-drafts": async (body) => {
+      version += 1;
+      const mine = version;
+      if (mine === 1) await held;
+      return jsonResponse({
+        ...(body as object),
+        id: "draft-a",
+        version: mine,
+        agent_drafted: false,
+        created_at: "2026-08-31T05:00:00Z",
+        updated_at: "2026-08-31T05:00:00Z",
+      });
+    },
+  });
+  const puts = () => calls.filter((call) => call.method === "PUT");
+  const { user } = await openDraft();
+  await vi.advanceTimersByTimeAsync(1_200);
+  await waitFor(() => expect(puts()).toHaveLength(1));
+  writeMessage("Body", "The last words");
+  const queue = screen.getByRole("list", { name: en["brief.queue.title"] });
+  await user.click(within(queue).getByRole("button", { name: /Deal b/ }));
+  expect(puts()).toHaveLength(1);
+  land();
+  await waitFor(() => expect(puts()).toHaveLength(2));
+  expect(puts()[1]?.body).toMatchObject({ body: "The last words" });
+});
+
+it("offers no new conversation when the message to answer cannot be read", async () => {
+  stubHome([accepted], undefined, undefined, {
+    "GET /activities/mail-a": () => jsonResponse({ status: 503 }, 503),
+  });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(
+    <ChannelReplyHost>
+      <BriefScreen />
+    </ChannelReplyHost>,
+  );
+  await user.click(await screen.findByRole("button", { name: /Work through/ }));
+  expect(await screen.findByText(en["compose.threadFailed"])).not.toBeNull();
+  expect(
+    screen.queryByRole("region", { name: en["home.draft.title"] }),
+  ).toBeNull();
+});
+
+it("leaves the next deal's draft open when an earlier mail is known to have left", async () => {
+  let answer: (response: Response) => void = () => {};
+  const { keys } = stubHome(
+    [
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    ],
+    undefined,
+    mailRow("b", { rank: 2, source: { kind: "none" } }),
+    {
+      "GET /deals/b": () => jsonResponse({ id: "b", name: "Deal b" }),
+      "GET /deals/b/coverage": () => jsonResponse({ stakeholders: [] }),
+    },
+  );
+  const { user, pane } = await openDraft();
+  await waitFor(() =>
+    expect(sendButton(pane).hasAttribute("disabled")).toBe(false),
+  );
+  await user.click(sendButton(pane));
+  await waitFor(() => expect(keys).toHaveLength(1));
+  const queue = screen.getByRole("list", { name: en["brief.queue.title"] });
+  await user.click(within(queue).getByRole("button", { name: /Deal b/ }));
+  await vi.advanceTimersByTimeAsync(400);
+  await waitFor(() =>
+    expect(
+      screen.getByRole("region", { name: en["home.draft.title"] }),
+    ).not.toBeNull(),
+  );
+  writeMessage("Body", "Hello b");
+  answer(jsonResponse({ ...activity202, id: "sent-1" }, 202));
+  expect(await screen.findByText("Sent: Deal a")).not.toBeNull();
+  expect(messageText("Body")).toBe("Hello b");
 });

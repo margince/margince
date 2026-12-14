@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
 import { useThreadProject } from "../../lib/activityfiling";
 import { useHostedCompose } from "../../lib/channelreply";
@@ -34,7 +36,21 @@ export function HomeDraft({
   const anchor = useThreadProject(cited);
   const sent = useSentMail(deal, onSent);
   if (!compose) return null;
-  if (!anchor.settled && !anchor.failed) return null;
+  // Without the message there is no telling whom the mail answers.
+  if (anchor.failed) {
+    return (
+      <ErrorLine
+        actions={
+          <Button variant="link" onClick={anchor.retry}>
+            {t("common.retry")}
+          </Button>
+        }
+      >
+        {t("compose.threadFailed")}
+      </ErrorLine>
+    );
+  }
+  if (!anchor.settled) return null;
   const answering = anchor.activity?.kind === "email" ? cited : undefined;
   return compose({
     entityType: "deal",

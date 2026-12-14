@@ -60,12 +60,15 @@ export function useSendHolds(
   review: Readonly<{ sending: boolean; pending: boolean }>,
 ) {
   const mails = useMailsOut();
-  const out = pane && mails.get(entityId);
+  // Any composer on this record waits: a second one has a key of its own, so its
+  // Send could let a second mail out while the first is still asked after.
+  const out = mails.get(entityId);
   const away = out !== undefined;
+  const checking = out === "checking";
   return {
     sendPending: review.sending || away,
-    locked: review.pending || away,
-    /** What the foot draws in a panel. */
-    foot: pane && { send: pane.send, bodyId, checking: out === "checking" },
+    locked: review.pending || checking || (pane !== undefined && away),
+    /** What the foot draws of it. */
+    foot: { checking, pane: pane && { send: pane.send, bodyId } },
   };
 }

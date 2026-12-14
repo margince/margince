@@ -25,7 +25,7 @@ const markOf = (entry: Extract<QueueEntry, { kind: "deal" | "lead" }>) =>
  * What the panel is held on: the call the seller dialled, else the mail it
  * shows. A dialled call goes first, because its buyer is on the line.
  */
-export function usePinnedPanel(asked: string | null) {
+export function usePinnedPanel(asked: string | null, view: string) {
   const t = useT();
   const seat = useViewerId();
   const composes = useHostedCompose() !== null;
@@ -33,6 +33,12 @@ export function usePinnedPanel(asked: string | null) {
   const [draft, setDraft] = useState<
     (Pinned & Readonly<{ deal: HomeDealRow }>) | null
   >(null);
+  // Another tab lists other rows, so the seller has left this one.
+  const [drawnView, setDrawnView] = useState(view);
+  if (drawnView !== view) {
+    setDrawnView(view);
+    setDraft(null);
+  }
   // The requests whose mail has left. Home may show one until it is read again.
   const [answered, setAnswered] = useState<readonly string[]>([]);
   const isAnswered = (entry: QueueEntry) =>
@@ -70,8 +76,12 @@ export function usePinnedPanel(asked: string | null) {
     },
     sent: () => {
       if (!draft) return;
-      setAnswered([...answered, `${draft.key}:${draft.request}`]);
-      setDraft(null);
+      const mark = `${draft.key}:${draft.request}`;
+      setAnswered((before) => [...before, mark]);
+      // The send may end once the seller is on another row's draft.
+      setDraft((now) =>
+        now && `${now.key}:${now.request}` === mark ? null : now,
+      );
     },
     leaveDraft: () => setDraft(null),
     leave,

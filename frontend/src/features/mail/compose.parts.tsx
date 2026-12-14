@@ -169,6 +169,7 @@ export function ComposeFoot({
   addressRefused,
   marksRef,
   pane,
+  checking,
 }: Readonly<{
   /** A moment is chosen, so the press schedules rather than sends. */
   scheduling: boolean;
@@ -189,8 +190,10 @@ export function ComposeFoot({
   addressRefused: boolean;
   /** The place the body's formatting marks draw, beside Send. */
   marksRef: (node: HTMLDivElement | null) => void;
-  /** In the opener's panel: its word on Send, and how the send stands. */
-  pane?: Readonly<{ send: string; bodyId: string; checking: boolean }>;
+  /** A send from this record got no answer yet, and is asked after. */
+  checking: boolean;
+  /** In the opener's panel: its word on Send. */
+  pane?: Readonly<{ send: string; bodyId: string }>;
 }>) {
   const readerZone = useViewerZone();
   const t = useT();
@@ -222,7 +225,7 @@ export function ComposeFoot({
         {pane && <EditDraft bodyId={pane.bodyId} disabled={held || busy} />}
         <div className="compose-foot-marks" ref={marksRef} />
         <span className="t-caption compose-foot-status" role="status">
-          {pane?.checking
+          {checking
             ? t("compose.checkingSent")
             : footStatus(scheduled, editing, savedDraft, t)}
         </span>

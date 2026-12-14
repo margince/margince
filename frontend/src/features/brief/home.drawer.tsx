@@ -40,7 +40,7 @@ import {
 import { everySourceAnswered } from "./home.model";
 import { useAnnounceOutcome } from "./home.outcome.announce";
 import { HomeOutcomeLog } from "./home.outcome.receipt";
-import { liveEntry, type Pinned, requestOf } from "./home.pinned";
+import { liveEntry, type Pinned, requestOf, useLeaveCall } from "./home.pinned";
 import { type PinnedPanel, usePinnedPanel } from "./home.pinnedpanel";
 import {
   buildQueue,
@@ -83,6 +83,7 @@ export function HomeDrawerTabs() {
   const [params] = useUrlParams();
   const { data, queue } = useQueue();
   const view = drawerViewOf(params);
+  const leaveCall = useLeaveCall();
   const issues = data?.system.issues.length ?? 0;
   // A System read that did not answer in full keeps its tab, so it is not
   // taken for a clear one.
@@ -94,9 +95,10 @@ export function HomeDrawerTabs() {
     <RecordTabs
       options={options}
       value={view}
-      onChange={(next) =>
-        replaceDial(WORKLIST_VIEW_PARAM, next === "today" ? undefined : next)
-      }
+      onChange={(next) => {
+        leaveCall();
+        replaceDial(WORKLIST_VIEW_PARAM, next === "today" ? undefined : next);
+      }}
       label={t("worklist.view.label")}
       labels={{
         today: t("worklist.view.today"),
@@ -240,25 +242,22 @@ function HomeQueue({
     asked !== null ? "detail" : "queue",
   );
   const { viewed, viewedTask } = unlistedView(shown, data, viewKey);
-  const panel = usePinnedPanel(asked);
+  const panel = usePinnedPanel(asked, view);
   const { pinned, leave } = panel;
   // A deal's task is that task's view: a queue row where it is one, else view mode.
-  const showTask = (id: string) => {
-    const key = `${TASK_KEY}${id}`;
-    panel.leave();
-    if (shown.some((entry) => entry.key === key)) {
-      setViewKey(null);
-      setPicked(key);
-    } else setViewKey(key);
+  const show = (key: string) => {
+    const listed = shown.some((entry) => entry.key === key);
+    setViewKey(listed ? null : key);
+    if (listed) setPicked(key);
     setStep("detail");
+  };
+  const showTask = (id: string) => {
+    leave();
+    show(`${TASK_KEY}${id}`);
   };
   useLaterRequest(asked, live, (key) => {
     panel.leaveDraft();
-    if (shown.some((entry) => entry.key === key)) {
-      setViewKey(null);
-      setPicked(key);
-    } else setViewKey(key);
-    setStep("detail");
+    show(key);
   });
   const root = useRef<HTMLDivElement>(null);
   const viewing = viewed !== undefined || viewedTask !== undefined;
@@ -351,7 +350,10 @@ function HomeQueue({
           <button
             type="button"
             className="link-button"
-            onClick={() => replaceDial("queue_scope", "mine")}
+            onClick={() => {
+              leave();
+              replaceDial("queue_scope", "mine");
+            }}
           >
             {t("home.drawer.fullWorklist")}
           </button>

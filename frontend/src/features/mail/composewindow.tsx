@@ -432,7 +432,7 @@ export function ComposeWindow({
             busy={busy}
             addressRefused={fields.addressRefused}
             marksRef={setMarkRow}
-            pane={sending.foot}
+            {...sending.foot}
           />
         </ComposeFrame>
       )}

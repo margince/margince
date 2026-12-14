@@ -52,6 +52,8 @@ export function requestOf(entry: RecordEntry): string {
     isFullRow(deal.state) && deal.counts_for_today,
     deal.action?.kind,
     deal.source.ref?.id,
+    // Another contact on the deal is another buyer to talk to.
+    deal.contact?.id,
   ].join(":");
 }
 

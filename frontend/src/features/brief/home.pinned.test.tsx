@@ -204,3 +204,32 @@ it("lets go of the buyer when the seller picks another row", async () => {
     expect(home.outcomes()[0]?.body).toMatchObject({ item: { id: "b" } }),
   );
 });
+
+it("says the row changed when the deal got another contact during the call", async () => {
+  const home = stubHome([callRow("a", 1)]);
+  const { client } = render(<BriefScreen />);
+  await dialFirst(1);
+  const now = callRow("a", 1);
+  home.settleElsewhere([
+    {
+      ...now,
+      contact: { ...now.contact, id: "contact-new", name: "Jan Novak" },
+    } as HomeDealRow,
+  ]);
+  await act(() => client.invalidateQueries({ queryKey: homeDealsKey }));
+  expect(
+    await screen.findByText(/^This changed in the meantime/),
+  ).not.toBeNull();
+  expect(screen.getByText("Mira a")).not.toBeNull();
+});
+
+it("has let go of the buyer after a look at another tab", async () => {
+  stubHome([callRow("a", 1), callRow("b", 2)]);
+  render(<BriefScreen />);
+  const { user } = await dialFirst(2);
+  expect(
+    window.sessionStorage.getItem("margince.home.pinnedCall"),
+  ).not.toBeNull();
+  await user.click(screen.getByRole("button", { name: /^Decisions/ }));
+  expect(window.sessionStorage.getItem("margince.home.pinnedCall")).toBeNull();
+});
