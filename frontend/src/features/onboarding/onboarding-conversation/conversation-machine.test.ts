@@ -83,14 +83,9 @@ describe("conversationReducer happy path", () => {
     // The installation's reporting basis comes right after the company,
     // before anything about the contact answering.
     expect(state).toMatchObject({ act: "basis", phase: "bs.ask" });
-    // The read terminal appends nothing: it is silent success, and the
-    // outcome right after COMPANY_CONFIRMED proves no bubble sits between
-    // them.
-    expect(state.thread.at(-1)).toMatchObject({
-      kind: "outcome",
-      i18nKey: "ob.conv.company.confirmed",
-      tone: "success",
-    });
+    // Neither the read terminal nor the confirmation adds a bubble: the
+    // screen the reader lands on is the confirmation.
+    expect(state.thread.map((entry) => entry.kind)).not.toContain("outcome");
 
     // Only then is a creator asked whether they will work in Margince
     // themselves, before either personal act opens.
@@ -365,11 +360,6 @@ describe("restore seeding through START", () => {
         recap: [
           {
             kind: "narration",
-            id: "recap:back",
-            i18nKey: "ob.conv.recap.back",
-          },
-          {
-            kind: "narration",
             id: "recap:company",
             i18nKey: "ob.conv.recap.company",
             params: { name: "Gradion" },
@@ -378,11 +368,8 @@ describe("restore seeding through START", () => {
       },
     ]);
     expect(state).toMatchObject({ act: "company", phase: "co.confirmed" });
-    expect(state.thread.map((entry) => entry.kind)).toEqual([
-      "narration",
-      "narration",
-    ]);
-    expect(state.thread[1]).toMatchObject({ params: { name: "Gradion" } });
+    expect(state.thread.map((entry) => entry.kind)).toEqual(["narration"]);
+    expect(state.thread[0]).toMatchObject({ params: { name: "Gradion" } });
   });
 
   it("a fresh START still opens the company intro with an empty thread", () => {
@@ -644,5 +631,49 @@ describe("thread cap", () => {
     expect(state.thread.at(-1)?.id.endsWith(`:n:${THREAD_CAP + 19}`)).toBe(
       true,
     );
+  });
+});
+
+describe("quiet transitions", () => {
+  it("confirms the company by moving on, with no bubble", () => {
+    const before = run([
+      { type: "START", memberPath: false },
+      { type: "URL_SUBMITTED", url: "https://acme.example" },
+      { type: "READ_STARTED", readId: "r1" },
+      { type: "READ_TERMINAL", readId: "r1", status: "ready" },
+      { type: "REVIEW_READY" },
+    ]);
+    const after = conversationReducer(before, { type: "COMPANY_CONFIRMED" });
+    expect(after).toMatchObject({ act: "basis", phase: "bs.ask" });
+    expect(after.thread).toEqual(before.thread);
+    expect(after.seq).toBe(before.seq);
+  });
+
+  it("enters the evaluation stage without a bubble and the next stage with one", () => {
+    const building = run([
+      { type: "START", memberPath: true, companyConfirmed: true },
+      { type: "RESUME", target: "vo.collecting" },
+      { type: "BUILD_STARTED", buildId: "b1", profileId: "profile-1" },
+      { type: "BUILD_STAGE", buildId: "b1", stage: "extract" },
+    ]);
+    const evaluating = conversationReducer(building, {
+      type: "BUILD_STAGE",
+      buildId: "b1",
+      stage: "evaluate",
+    });
+    expect(evaluating).toMatchObject({
+      phase: "vo.building",
+      lastBuildStage: "evaluate",
+    });
+    expect(evaluating.thread).toEqual(building.thread);
+    const activating = conversationReducer(evaluating, {
+      type: "BUILD_STAGE",
+      buildId: "b1",
+      stage: "activate",
+    });
+    expect(activating.thread.length).toBe(building.thread.length + 1);
+    expect(activating.thread.at(-1)).toMatchObject({
+      i18nKey: "ob.conv.build.activate",
+    });
   });
 });

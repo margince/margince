@@ -8,7 +8,6 @@ import { SegmentedControl } from "../../design-system/atoms";
 import { floorFigure } from "../../format/figure";
 import { formatNumber } from "../../format/format";
 import { type Locale, translatePlural, useT } from "../../i18n";
-import { outstandingCounts, pillFigure } from "../../lib/worklistcounts";
 import { WORKLIST_VIEWS, type WorklistView } from "../../lib/worklistviews";
 import { loadedFigure } from "./worklist.completeness";
 import type {
@@ -16,6 +15,7 @@ import type {
   WorklistFilter,
   WorklistItem,
 } from "./worklist.queries";
+import { outstandingCounts, pillFigure } from "./worklistcounts";
 
 /**
  * The category buttons each view draws. Decisions and System each hold one

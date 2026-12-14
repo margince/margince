@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
 import { SettingList } from "../../design-system/settingrow";
+import { en } from "../../i18n/en";
 import type { BrowserNotificationPermission } from "../../lib/notificationpermission";
 import {
   installFetchStub,
@@ -38,6 +39,7 @@ function standingDefaults(): Preference[] {
   return [
     preference("approval_pending", "email", false),
     preference("website_lead", "in_app", false),
+    preference("customer_chat", "in_app", false),
     preference("meeting_booking", "email", false),
     preference("automation", "in_app", false),
     preference("lead_sla", "in_app", false),
@@ -150,7 +152,9 @@ export const SaveRefused: Story = {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(
-      await canvas.findByRole("combobox", { name: /Automations that ran/ }),
+      await canvas.findByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
     );
     await userEvent.click(await body.findByRole("option", { name: "Off" }));
     // The page writes through the save bar, so the choice alone drafts and

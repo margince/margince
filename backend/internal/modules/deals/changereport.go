@@ -78,6 +78,16 @@ func kindCountColumns(arg func(any) int, kinds ...string) string {
 // deal. A since keeps only the changes made from then on. A change accepted
 // through the deprecated accept route stays off the list.
 func (s *Store) PendingChangesOwnedBy(ctx context.Context, since *time.Time) (ChangeSummary, error) {
+	return s.pendingChanges(ctx, since, false)
+}
+
+// PendingChangesOnOpenDeals is PendingChangesOwnedBy for the deals that are
+// still open, as Home's Done for you lists them. A deal closed since stays off.
+func (s *Store) PendingChangesOnOpenDeals(ctx context.Context, since *time.Time) (ChangeSummary, error) {
+	return s.pendingChanges(ctx, since, true)
+}
+
+func (s *Store) pendingChanges(ctx context.Context, since *time.Time, openOnly bool) (ChangeSummary, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return ChangeSummary{}, err
 	}
@@ -105,6 +115,9 @@ func (s *Store) PendingChangesOwnedBy(ctx context.Context, since *time.Time) (Ch
 		where := ""
 		if scope != "" {
 			where = " AND " + scope
+		}
+		if openOnly {
+			where += " AND d.status = 'open'"
 		}
 		value, err := auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
 			BaseValueSQL("now()", fmt.Sprintf("$%d", basePos), "d"), arg)

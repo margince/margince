@@ -42,8 +42,6 @@ const growthBreach = "home-growth: breach"
 const (
 	growthColdRounds  = 3
 	growthWarmSamples = 5
-	// growthRepeatOpens are the opens after the first, which a kept answer serves.
-	growthRepeatOpens = 4
 )
 
 // The demo corpus held 450 MiB in contexts at cce7d1a7a5 and up to 524 MiB in
@@ -53,7 +51,6 @@ var growthBudgets = growthLimits{
 	WarmServer:        2400 * time.Millisecond,
 	ConnectionMemory:  475 << 20,
 	ConnectionPrivate: 550 << 20,
-	CacheHits:         0.75,
 }
 
 // growthRead is one Home read, sent by the seat that opens it.
@@ -93,7 +90,7 @@ func TestHomeGrowth(t *testing.T) {
 	for i, read := range reads {
 		series[i].Read = read.Name
 	}
-	other := growthOther{ConnectionMemory: map[int]growthMemory{}, Cache: map[int]growthCache{}}
+	other := growthOther{ConnectionMemory: map[int]growthMemory{}}
 	for years := 1; years <= steps; years++ {
 		if years > 1 {
 			growHistory(t, e, years-1)
@@ -109,7 +106,6 @@ func TestHomeGrowth(t *testing.T) {
 	for _, s := range series {
 		logGrowthFit(t, s, assume, limits.Line)
 	}
-	t.Logf("home-growth: cache per step %v", other.Cache)
 	if failures := growthFailures(series, other, limits, assume); len(failures) > 0 {
 		t.Fatalf("%s\n%s", growthBreach, strings.Join(failures, "\n"))
 	}
@@ -169,12 +165,8 @@ func measureGrowthCold(t *testing.T, e *apptest.AppEnv, reads []growthRead, dela
 				booted.Close()
 				t.Fatalf("cold %s already holds %d prepared plans", read.Name, len(plans))
 			}
-			since := forgetHomeAnswers(t, e, read.Seat)
 			samples[i] = append(samples[i], timeGrowthRead(t, booted, read, meter))
 			booted.Close()
-			if missed := cacheHits(t, e, read.Seat, []dailyCall{read.Call}, since); len(missed) > 0 {
-				t.Fatalf("cold read %s was served from home_read_cache, so it timed no assembly", read.Name)
-			}
 		}
 	}
 	return samples
@@ -199,7 +191,6 @@ func measureGrowthWarm(t *testing.T, e *apptest.AppEnv, reads []growthRead, dela
 	samples := make([][]growthSample, len(reads))
 	for range growthWarmSamples {
 		for i, read := range reads {
-			forgetHomeAnswers(t, e, read.Seat)
 			samples[i] = append(samples[i], timeGrowthRead(t, warm, read, meter))
 		}
 	}
@@ -207,9 +198,7 @@ func measureGrowthWarm(t *testing.T, e *apptest.AppEnv, reads []growthRead, dela
 	if measured {
 		other.ConnectionMemory[years] = held
 	}
-	hits, opens := growthRepeatOpenHits(t, e, warm, reads[0].Seat)
-	other.Cache[years] = growthCache{Hits: hits, Opens: opens}
-	t.Logf("home-growth: year=%d connection-memory=%dMB private=%dMB (%s) cache=%d/%d", years, held.Contexts>>20, held.Private>>20, largest, hits, opens)
+	t.Logf("home-growth: year=%d connection-memory=%dMB private=%dMB (%s)", years, held.Contexts>>20, held.Private>>20, largest)
 	return samples
 }
 
@@ -279,40 +268,6 @@ func growthConnectionMemory(t *testing.T, e, env *apptest.AppEnv) (growthMemory,
 		most.Private = max(most.Private, *private)
 	}
 	return most, largest, len(idle) > 0
-}
-
-// growthRepeatOpenHits opens the seat's cached Home reads once to fill the
-// cache, then again growthRepeatOpens times, and counts the kept answers.
-func growthRepeatOpenHits(t *testing.T, e, env *apptest.AppEnv, seat Seat) (hits, opens int) {
-	t.Helper()
-	forgetHomeAnswers(t, e, seat)
-	var cached []dailyCall
-	for _, call := range homeCalls(dailyInput{}) {
-		if _, kept := homeCachedReads[call.Name]; kept {
-			cached = append(cached, call)
-		}
-	}
-	open := func() {
-		for _, call := range cached {
-			if status, body, _ := seat.Get(t, env, call.Path); status != http.StatusOK {
-				t.Fatalf("reopening %s answered %d: %s", call.Name, status, clipBody(body))
-			}
-		}
-	}
-	open()
-	count := func(outcome string) int {
-		total := 0
-		for _, call := range cached {
-			total += homeCacheReads(t, homeCachedReads[call.Name], outcome)
-		}
-		return total
-	}
-	hit, miss := count("hit"), count("miss")
-	for range growthRepeatOpens {
-		open()
-	}
-	hits = count("hit") - hit
-	return hits, hits + count("miss") - miss
 }
 
 func logGrowthStep(t *testing.T, name string, step growthStep) {

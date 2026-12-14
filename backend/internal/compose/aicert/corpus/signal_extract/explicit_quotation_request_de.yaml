@@ -1,0 +1,11 @@
+name: explicit_quotation_request_de
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Angebot für einen Service-Desk", "sent": "2026-09-07", "body": "Hallo Linh,\n\nwir suchen einen Anbieter für unseren neuen Service-Desk. Bitte schicken Sie uns ein Angebot für 40 Arbeitsplätze. Unser Budget liegt bei 12.000 Euro pro Jahr.\n\nViele Grüße\nMarlene Roth", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Marlene Roth", "address": "marlene@erle.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "new_opportunity", "message": 1, "buyer": "buyer", "commercial_role": "buyer", "request_kind": "explicit_request"}]
+  rubric: "Die Bitte um ein Angebot ist eine ausdrückliche Anfrage, in der Sprache der Käuferin gelesen. Ein Bedarf, den die Käuferin nur beschreibt, wäre nur ein Bedarf."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

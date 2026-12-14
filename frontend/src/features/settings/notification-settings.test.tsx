@@ -37,6 +37,7 @@ function everyClass(): Preference[] {
   return [
     { class: "approval_pending", delivery: "email", chosen: false },
     { class: "website_lead", delivery: "in_app", chosen: false },
+    { class: "customer_chat", delivery: "in_app", chosen: false },
     { class: "meeting_booking", delivery: "email", chosen: false },
     { class: "automation", delivery: "in_app", chosen: false },
     { class: "lead_sla", delivery: "in_app", chosen: false },
@@ -122,7 +123,7 @@ describe("NotificationSettingsCard", () => {
     vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
     render(<NotificationSettingsCard />);
 
-    expect(await screen.findAllByRole("combobox")).toHaveLength(9);
+    expect(await screen.findAllByRole("combobox")).toHaveLength(10);
   });
 
   // The server's order is its own; the reader meets what waits on them first.
@@ -137,6 +138,7 @@ describe("NotificationSettingsCard", () => {
     expect(rows).toEqual([
       "notification-delivery-approval_pending",
       "notification-delivery-website_lead",
+      "notification-delivery-customer_chat",
       "notification-delivery-meeting_booking",
       "notification-delivery-project_health",
       "notification-delivery-coach",
@@ -161,9 +163,34 @@ describe("NotificationSettingsCard", () => {
     });
     expect(approvals.textContent).toContain("Email");
     expect(
-      screen.getByRole("combobox", { name: /Automations that ran/i })
-        .textContent,
+      screen.getByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }).textContent,
     ).toContain("In the app");
+  });
+
+  it("explains only the rows whose label is not enough", async () => {
+    vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
+    render(<NotificationSettingsCard />);
+
+    const coach = await screen.findByRole("combobox", {
+      name: en["notifications.class.coach.label"],
+    });
+    expect(coach).toHaveAccessibleDescription(
+      en["notifications.class.coach.help"],
+    );
+    for (const quiet of [
+      "approval_pending",
+      "lead_sla",
+      "automation",
+      "system",
+    ] as const) {
+      expect(
+        screen.getByRole("combobox", {
+          name: en[`notifications.class.${quiet}.label`],
+        }),
+      ).not.toHaveAccessibleDescription();
+    }
   });
 
   // THE SERVER REFUSES `off` FOR COACHING with a 422, so the option is not
@@ -201,7 +228,9 @@ describe("NotificationSettingsCard", () => {
     render(<NotificationSettingsCard />);
 
     await user.click(
-      await screen.findByRole("combobox", { name: /Automations that ran/i }),
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
     );
     const automations = screen.getByRole("listbox");
     expect(
@@ -259,7 +288,9 @@ describe("NotificationSettingsCard", () => {
       await screen.findByText(en["notifications.noMailTitle"]),
     ).toBeInTheDocument();
     await user.click(
-      await screen.findByRole("combobox", { name: /Automations that ran/i }),
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
     );
     const automations = screen.getByRole("listbox");
     expect(
@@ -294,7 +325,9 @@ describe("NotificationSettingsCard", () => {
 
     await pickOption(
       user,
-      await screen.findByRole("combobox", { name: /Automations that ran/i }),
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
       "Daily digest",
     );
     backend.withdrawMail();
@@ -304,8 +337,9 @@ describe("NotificationSettingsCard", () => {
       await screen.findByText(en["notifications.noMailTitle"]),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("combobox", { name: /Automations that ran/i })
-        .textContent,
+      screen.getByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }).textContent,
     ).toContain(en["notifications.delivery.digest"]);
   });
 
@@ -350,7 +384,9 @@ describe("NotificationSettingsCard", () => {
     render(<NotificationSettingsCard />);
 
     await user.click(
-      await screen.findByRole("combobox", { name: /Automations that ran/i }),
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
     );
     expect(
       within(screen.getByRole("listbox")).getByRole("option", { name: "Off" }),
@@ -365,7 +401,9 @@ describe("NotificationSettingsCard", () => {
 
     await pickOption(
       user,
-      await screen.findByRole("combobox", { name: /Automations that ran/i }),
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
       "Daily digest",
     );
     expect(backend.puts()).toEqual([]);
@@ -382,8 +420,9 @@ describe("NotificationSettingsCard", () => {
       expect(screen.queryByRole("button", { name: "Save" })).toBeNull(),
     );
     expect(
-      screen.getByRole("combobox", { name: /Automations that ran/i })
-        .textContent,
+      screen.getByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }).textContent,
     ).toContain(en["notifications.delivery.digest"]);
     // The set came back whole and the untouched rows came back with it.
     expect(
@@ -401,7 +440,9 @@ describe("NotificationSettingsCard", () => {
 
     await pickOption(
       user,
-      await screen.findByRole("combobox", { name: /Automations that ran/i }),
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
       "Off",
     );
     await pickOption(
@@ -428,14 +469,17 @@ describe("NotificationSettingsCard", () => {
     render(<NotificationSettingsCard />);
     await pickOption(
       user,
-      await screen.findByRole("combobox", { name: /Automations that ran/i }),
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
       "Daily digest",
     );
     await user.click(screen.getByRole("button", { name: "Discard" }));
 
     expect(
-      screen.getByRole("combobox", { name: /Automations that ran/i })
-        .textContent,
+      screen.getByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }).textContent,
     ).toContain("In the app");
     expect(backend.puts()).toEqual([]);
   });
@@ -472,7 +516,9 @@ describe("NotificationSettingsCard", () => {
 
     await pickOption(
       user,
-      await screen.findByRole("combobox", { name: /Automations that ran/i }),
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
       "Daily digest",
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -482,7 +528,7 @@ describe("NotificationSettingsCard", () => {
     // control points at that notice.
     expect(alerts).toHaveLength(2);
     const select = screen.getByRole("combobox", {
-      name: /Automations that ran/i,
+      name: en["notifications.class.automation.label"],
     });
     const notice = alerts.find((alert) =>
       (select.getAttribute("aria-describedby") ?? "")
@@ -490,8 +536,9 @@ describe("NotificationSettingsCard", () => {
         .includes(alert.id),
     );
     expect(notice?.textContent).toContain(
-      "“Automations that ran” was not saved",
+      `“${en["notifications.class.automation.label"]}”`,
     );
+    expect(notice?.textContent).toContain("was not saved");
     expect(notice?.textContent).toContain("coaching cannot be switched off");
     // A row outside the refused write must not point at its notice.
     expect(
@@ -508,8 +555,9 @@ describe("NotificationSettingsCard", () => {
     ).toBe(true);
     // The refused pick stays on the control and the bar stays open to retry.
     expect(
-      screen.getByRole("combobox", { name: /Automations that ran/i })
-        .textContent,
+      screen.getByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }).textContent,
     ).toContain(en["notifications.delivery.digest"]);
     expect(screen.getByRole("button", { name: "Save" })).not.toBeNull();
   });

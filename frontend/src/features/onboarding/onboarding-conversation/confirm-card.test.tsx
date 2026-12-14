@@ -282,11 +282,9 @@ describe("a field the read did not return", () => {
     expect(offer.querySelector(".ob-triage-omitted")).toBeNull();
     expect(within(offer).getByRole("textbox")).toHaveValue("");
 
-    // Collapsed, the placeholder standing in for the value says only that the
-    // row is empty — the same line the manual path shows, where nothing ever
-    // read a site to have missed it.
+    // Collapsed, a blank row with no reason to name has no value cell at all.
     await user.click(within(offer).getByRole("button", { name: "Show less" }));
-    expect(offer).toHaveTextContent(englishCopy["ob.conv.triage.emptyHint"]);
+    expect(offer.querySelector(".ob-conv-field-value")).toBeNull();
   });
 });
 

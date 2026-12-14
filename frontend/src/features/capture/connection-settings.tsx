@@ -26,6 +26,7 @@ import { HistoryBaselineRow } from "./connectors.historybaseline";
 import { useHeldThreads } from "./held-threads";
 import { heldTotal } from "./held-threads.counts";
 import "./connectors.css";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 
 // The standing decisions about one connected mailbox, drawn under its account
 // on Connections. They cover who may read what it brings in, where its held
@@ -277,8 +278,7 @@ function useSetMailPosture(conn: CaptureConnection) {
       }
     },
     // Awaited, so the row never flashes the old posture once the draft drops.
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["connectors"] }),
+    onSuccess: () => invalidateHealthAffecting(queryClient, ["connectors"]),
   });
 }
 
@@ -331,7 +331,7 @@ function useSetSignatureEnrichment(conn: CaptureConnection) {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["connectors"] });
+      void invalidateHealthAffecting(queryClient, ["connectors"]);
     },
   });
 }

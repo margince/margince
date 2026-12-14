@@ -207,6 +207,10 @@ var retired = gatekit.Waive(map[string]string{
 	"backend/internal/compose/messengeraccounts/roster.go":                  "RecordPerson is an internal assignee or owner resolved to a provider participant, never a CRM contact",
 	"backend/internal/compose/messengeraccounts/roster_integration_test.go": "fixture directory participants and internal assignees exercise the provider roster, never the CRM contact type",
 
+	"frontend/e2e/homewalk.ts":                      "quotes the release-12 click dummy verbatim; the product's own copy is checked where it ships",
+	"frontend/e2e/reference/home-reference.data.ts": "quotes the release-12 click dummy verbatim; the product's own copy is checked where it ships",
+	"frontend/e2e/reference/home-reference.html":    "the release-12 click dummy itself, a frozen file; the product's own copy is checked where it ships",
+
 	"backend/internal/modules/contacts/reachfunction.go":      "\"head of people\" is an HR job title the reach card sorts LinkedIn connections by, not the record type",
 	"backend/internal/modules/contacts/reachfunction_test.go": "the same HR job titles, as the test table that pins them",
 
@@ -274,6 +278,7 @@ var retired = gatekit.Waive(map[string]string{
 	"frontend/src/features/settings/users-handover.stories.tsx":      "a page under the seats settings group",
 	"frontend/src/features/settings/users-admin.stories.tsx":         "a page under the seats settings group",
 	"frontend/src/features/settings/users-invite-form.stories.tsx":   "a page under the seats settings group",
+	"frontend/src/features/settings/users-teams.stories.tsx":         "a page under the seats settings group",
 	"frontend/src/features/settings/users-memberverbs.stories.tsx":   "a page under the seats settings group",
 	"frontend/src/features/settings/users-membercells.stories.tsx":   "a page under the seats settings group",
 	"frontend/src/features/settings/users-password-link.stories.tsx": "a page under the seats settings group",

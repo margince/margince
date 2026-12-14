@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -58,7 +59,7 @@ func TestFactsOnlyRefreshNeverCallsTheModelEvenWhenTheRequestChanges(t *testing.
 	at := time.Date(2026, 9, 13, 12, 0, 0, 0, time.UTC)
 	now := at.Add(time.Hour)
 	lane := &requestReviewModel{}
-	service := dealstatus.NewService(e.Pool, deals.NewStore(e.DB(), deals.Installation{}), store, dealrooms.NewStore(e.DB()), func() time.Time { return now }).WithLane(lane, func() string { return "test" })
+	service := dealstatus.NewService(e.Pool, deals.NewStore(e.DB(), installseam.Deals()), store, dealrooms.NewStore(e.DB()), func() time.Time { return now }).WithLane(lane, func() string { return "test" })
 	subject, direction := "Please send slots", "inbound"
 	source, _, err := store.LogActivity(ctx, activities.LogActivityInput{Kind: "email", Subject: &subject, Direction: &direction, ThreadKey: "facts-request", OccurredAt: &at, Source: "test", Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: dealID}}})
 	if err != nil {

@@ -11,7 +11,7 @@ import (
 // jobContractHash is the sha256 of api/jobs.yaml this file was generated
 // from — the same fingerprint jobs.JobContractHash carries, so a stale
 // half of the pair is visible without diffing the two tables.
-const jobContractHash = "4e23872ed10d83251c30c8443d793b7d9760e2c0cb9cb29c830731df10d035e1"
+const jobContractHash = "de8e8be6883a8f66d6791b4cdeb38637aabceac003db4a913b54c0c3c291fba5"
 
 // declaredJobArgs requires the generated registration marker for the exact args type.
 // Handwritten markers are refused by the registration census.
@@ -65,6 +65,10 @@ func (CompanyNamePromotionArgs) declaredJobType(CompanyNamePromotionArgs)       
 func (DataTaskReconcileArgs) declaredJobType(DataTaskReconcileArgs)                   {}
 func (DataTaskRunArgs) declaredJobType(DataTaskRunArgs)                               {}
 func (DealScoutArgs) declaredJobType(DealScoutArgs)                                   {}
+func (DealStandingBackfillArgs) declaredJobType(DealStandingBackfillArgs)             {}
+func (DealStandingDueSweepArgs) declaredJobType(DealStandingDueSweepArgs)             {}
+func (DealStandingRecomputeArgs) declaredJobType(DealStandingRecomputeArgs)           {}
+func (DealStandingSweepArgs) declaredJobType(DealStandingSweepArgs)                   {}
 func (DedupeRecheckArgs) declaredJobType(DedupeRecheckArgs)                           {}
 func (DocumentExtractArgs) declaredJobType(DocumentExtractArgs)                       {}
 func (EmbedDriftSweepArgs) declaredJobType(EmbedDriftSweepArgs)                       {}
@@ -84,6 +88,9 @@ func (GmailWatchRenewArgs) declaredJobType(GmailWatchRenewArgs)                 
 func (GraphEdgeReconcileArgs) declaredJobType(GraphEdgeReconcileArgs)                 {}
 func (GraphWatchArgs) declaredJobType(GraphWatchArgs)                                 {}
 func (GraphWatchRenewArgs) declaredJobType(GraphWatchRenewArgs)                       {}
+func (HomeAdviceCatchupArgs) declaredJobType(HomeAdviceCatchupArgs)                   {}
+func (HomeAdviceRewriteArgs) declaredJobType(HomeAdviceRewriteArgs)                   {}
+func (HomeDayVersionCompactArgs) declaredJobType(HomeDayVersionCompactArgs)           {}
 func (IdempotencyRetentionArgs) declaredJobType(IdempotencyRetentionArgs)             {}
 func (ImportCommitArgs) declaredJobType(ImportCommitArgs)                             {}
 func (ImportRunSweepArgs) declaredJobType(ImportRunSweepArgs)                         {}

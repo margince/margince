@@ -18671,6 +18671,7 @@ paths:
         Admin only. Retries retained discarded ingest jobs for this account and rearms eligible unsent author questions.
         A Telegram Business retry is scoped to the selected account. Retrying its parent bot also covers its active approved business links.
         Does not fetch history from the provider or recreate erased originals.
+        Each call queues at most 100 failed jobs. The answer counts them, so call again while it reports 100.
       responses:
         '200':
           description: Number of retained ingest jobs queued for another attempt. Author-question retries are tracked separately.
@@ -25733,9 +25734,15 @@ paths:
     get:
       tags: [Brief]
       operationId: getAttention
+      # Deprecated: Home reads GET /v1/worklist, GET /v1/magic and GET /v1/digest instead.
+      # No announcing release is published yet, so x-deprecation stays absent.
+      deprecated: true
       security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport (x-agent-access: human-only)
       summary: Everything waiting on the acting rep, in one read, tiered by whether it needs a decision.
       description: |
+        Deprecated. Use `/worklist` for the ranked day, `/magic` for the receipt and
+        `/digest` for the overnight digest.
+
         The feed reads staged approvals, duplicate pairs, open tasks and the ranked
         Morning-Brief queue. Home reads the stored overnight digest separately through
         `/digest`; the digest is not a lane in this feed.
@@ -25845,7 +25852,7 @@ paths:
         * `done`: machine actions that already happened. Nothing to decide; the reader
           may disagree, and every line says whether it can be undone and why not when it
           cannot.
-        * `needs_you`: a decision waiting. The same staged approvals `/attention` serves,
+        * `needs_you`: a decision waiting. The staged approvals,
           in one place with the rest of the machinery's output.
         * `could_not_complete`: work that was approved or scheduled and did not land.
           NOT part of `done`: a failure reported as an achievement is the one thing this
@@ -25952,10 +25959,8 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: 'The rep''s day as ONE ranked queue: every actionable item, ordered by what to do next.'
       description: |
-        The Worklist. `/attention` answers "which producers have rows?" and leaves the
-        reader to compare fourteen lanes; this answers "what comes next, why does
-        it matter, and can it be done here?": one list, ordered, with the reason for the
-        order on every row.
+        The Worklist. It answers "what comes next, why does it matter, and can it be
+        done here?": one list, ordered, with the reason for the order on every row.
 
         The order is HARD LEVELS first, then tie-breaks inside a level. The levels are a
         product rule, not a score: a customer waiting outranks a commitment, a commitment
@@ -25975,8 +25980,7 @@ paths:
         nothing, which is the question a queue exists to answer.
 
         A source the caller may not read is NOT reported as empty: it is named in
-        `sources_unavailable`, exactly as `/attention` names a withheld lane, and a
-        source that FAILED is named there too. A day cannot read as clear while something
+        `sources_unavailable`, and a source that FAILED is named there too. A day cannot read as clear while something
         that would have filled it never answered.
 
         `If-None-Match` with the answer's `ETag` answers 304 when the bytes have not
@@ -26192,9 +26196,12 @@ paths:
             is still read and still reaches the queue. Nothing else on the page changes.
         - name: shape
           in: query
+          deprecated: true
           schema: { type: string, enum: [queue, home], default: queue }
           description: |
-            How much of the ranked day the page carries. `queue` is the page of the queue
+            Deprecated. Home reads `/home/deals` and no longer sends `shape`; no announcing
+            release is published yet, so `x-deprecation` stays absent. How much of the
+            ranked day the page carries. `queue` is the page of the queue
             and its cursor. `home` is what Home draws: `focus`, every figure, and as `queue`
             the day's meeting rows plus every row that comes due in the next five minutes,
             with no cursor and no rows below the cut. Focus, the
@@ -26225,6 +26232,268 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /home/deals:
+    get:
+      tags: [Brief]
+      operationId: getHomeDeals
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent reads the same day through get_worklist
+      summary: What Home shows on first paint, in one read, with no model call.
+      description: |
+        Every open deal the reader owns, or whose company the reader owns, as one finished row.
+        A user who holds both roles gets the deal once. Beside the rows the answer carries the
+        leads, the other work, today's meetings, the header values and the counts, so the screen
+        needs no second request.
+
+        `leads` holds the open leads the reader owns and the unassigned leads whose first reply
+        is overdue, which every seat that may take a lead sees. Someone who is also a contact on
+        one of the listed deals is on the deal only. Taking an unassigned lead is
+        `POST /records/lead/{id}/claim` with `If-Match` on the row's `version`.
+
+        The read writes nothing and calls no model. The sentence on each row comes from the fixed
+        rules and says so in `sentence.made_by`. A deal's state is the stored standing read at
+        this moment in the reader's zone. The evidence it cites is checked against the reader's
+        own access, so a reader who may not open a mail gets no content of it, only the name of the
+        colleague who holds it.
+
+        Each section reports its own state in `sections`. A source that failed names itself there
+        and never empties another section: with the accounting sync down, every deal row is
+        still here.
+
+        `If-None-Match` with the answer's `ETag` answers 304 when the bytes have not changed.
+        The answer is `private, no-cache`.
+      responses:
+        '200':
+          description: The reader's own day, deals first.
+          headers:
+            ETag:
+              description: A weak tag of the answer's bytes, quoted.
+              schema: { type: string }
+            Cache-Control:
+              description: Always `private, no-cache`.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeDeals' }
+        '304':
+          description: The client already holds this answer.
+          headers:
+            ETag:
+              description: The tag the client holds, quoted.
+              schema: { type: string }
+            Cache-Control:
+              description: Always `private, no-cache`.
+              schema: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /home/deals/rows:
+    get:
+      tags: [Brief]
+      operationId: getHomeDealRows
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent reads the same rows through get_worklist and the deal's own status
+      summary: Home's row for each of several deals the reader may read, in one read.
+      description: |
+        The pipeline board shows every card with the row Home shows for the same deal: the same
+        state, sentence, source, due time and action. This is that row, for the deals the board
+        holds, built by the code that builds the rows of `GET /home/deals`. The read costs the same
+        number of statements for one deal as for a hundred.
+
+        Any reader who may read a deal gets its row, and not only its owners. A reader who owns
+        neither the deal nor its account gets `reader_role` `viewer` and no action, and sees who
+        answers. An id the reader may not read, a deal that is not open and an unknown id are left
+        out without a word, so the answer never says which of them it was. The amount follows the
+        reader's field mask: a masked amount is `amount_masked` with no figure.
+
+        `rank` is the place among the rows of this answer and not among the reader's whole list.
+
+        The read writes nothing and calls no model.
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: The deals to read. Repeat the parameter for several, up to 100; more is `422`.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items: { type: string, format: uuid }
+          style: form
+          explode: true
+      responses:
+        '200':
+          description: The rows of the deals that are open and readable.
+          headers:
+            Cache-Control:
+              description: Always `private, no-cache`.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeDealRows' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /home/done:
+    get:
+      tags: [Brief]
+      operationId: getHomeDone
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent reads the same changes through read_workspace and the deal's own list
+      summary: What Margince did for the reader since the last brief, in one read.
+      description: |
+        The right column's "Done for you". It has its own request, after Home's first paint,
+        and it replaces three reads: `GET /worklist/handled`, the done lane of `GET /magic` and
+        `GET /deal-corrections/pending`.
+
+        `deals` lists the changes Margince made to the reader's own deals that nobody has
+        undone, one entry per deal, the largest value first, each with its receipts. This is
+        what the seller reviews. `maintenance` is every other change in the same window,
+        counted once and never listed.
+
+        The completed changes of the window are read once. The changes a deal entry shows are
+        taken out of that population, so a change is in `deals` or in `maintenance.count`, never
+        in both. The read runs under the reader's own access: a deal the reader may not open is
+        not named and not counted, an amount a field mask withholds is absent, and a message the
+        reader may not read is neither shown as a source nor counted.
+
+        A source that could not be read is named in `sources_unavailable`. The read is then
+        partial and says so; it is never an empty answer.
+      responses:
+        '200':
+          description: What was done for the reader.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HomeDone' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /home/call-outcomes:
+    post:
+      tags: [Brief]
+      operationId: recordCallOutcome
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent logs the call with log_activity, moves the task with update_record and closes with advance_deal
+      summary: Record how a call on a Home row ended, in one write.
+      description: |
+        One press on Home's outcome list. The write logs one call, moves the one open task of the
+        row and changes the deal or lead, all in one transaction, and answers the changed row so
+        the screen needs no second read. It builds no Home. Send the same `Idempotency-Key` on a
+        retry and it makes one call.
+
+        `no_answer` and `voicemail` count an unreached attempt. The next attempt is four working
+        hours after the first, and on the next working day after the second and every later
+        one, on the reader's own working hours. The third unreached attempt sets
+        `propose_email`. When the buyer named a window and the next attempt would fall after it,
+        the next attempt is 20 minutes before the window ends, and never sooner than 15 minutes
+        from now. When that is not possible `window_cannot_be_met` is true and the task keeps the
+        ordinary time for the seller to change.
+
+        `call_back_later`, `meeting_booked` and `follow_up_set` need `at`. With
+        `at_has_time` true the moment is the agreed time and may not lie in the past. With it
+        false `at` names a day, read in the reader's zone, and the task is due at the end of that
+        day. A moment that is missing or in the past answers 422 `invalid_time`. `follow_up_set`
+        needs `text`, the action agreed, and puts it on the existing task. It creates a task only
+        when the row has none.
+
+        `wrong_contact` needs `contact_id`, and the contact must work at the company of the deal or
+        lead. The chosen contact replaces the contact link of the task, and the call is logged on
+        that contact.
+
+        The server finds the row's open task itself, in the same transaction, from the standing Home
+        draws. A `task_id` that is not that task answers 422 `not_current_task`. Only the seller who
+        owns the deal, or the assignee of the task, may record. A caller who is neither answers 403.
+        With no `task_id` the write uses that task, answers 422 `task_required` when the row has
+        open tasks that Home does not cite, and makes a task only when the row has none.
+
+        `meeting_booked` on a lead with `open_deal` true also turns the lead into a contact with a deal,
+        through the lead qualification, in the same transaction. The lead leaves Leads, the contact
+        is the one the lead holds or a new one, and the deal carries the meeting task. A retry with the
+        same `Idempotency-Key` answers the first result again, as long as the caller can still see the
+        retired lead and the contact and deal it became. A press under a new key finds the lead archived,
+        answers 409 and makes no second contact or deal. That outcome has no undo: its undo answers
+        `nothing_to_undo`.
+
+        `not_interested` on a lead closes it with `reason_id` as its reason and `text` as the optional note. On a deal it only proposes:
+        without `confirmed` it writes nothing and answers `status: confirmation_needed` with
+        `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
+        `text` as the reason and completes the task.
+
+        The answer holds `receipt`. Send its `call_id` to `POST /home/call-outcomes/undo` to take the
+        outcome back.
+
+        An archived deal or lead answers `409 record_archived`. So does an archived `task_id` or
+        `contact_id` that belongs to that row. One that does not belong to the row answers the same
+        422 as a live one.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecordCallOutcomeRequest' }
+      responses:
+        '200':
+          description: The outcome, or the proposal that needs a confirmation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CallOutcomeResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the deal or lead is archived, or so is the task or contact it names
+            on that row.
+          headers:
+            Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/RetryLater' }
+  /home/call-outcomes/undo:
+    post:
+      tags: [Brief]
+      operationId: undoCallOutcome
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent archives the call with archive_record and restores the rest with update_record and advance_deal
+      summary: Take a recorded call outcome back and recompute the row from today's facts.
+      description: |
+        Takes the call back by its id. The server keeps what the outcome changed on the call itself and
+        checks that the caller is the seller who recorded it. It puts back only what is exactly as the
+        outcome left it: the task at the version the outcome wrote, the deal while the close it wrote
+        is its newest stage move, the lead at the version the close wrote. Whatever a colleague or a
+        later outcome changed stays. A call that is already taken back, or that was never an outcome,
+        answers `nothing_to_undo` with the current row and writes nothing. A call of another seller
+        answers 404.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UndoCallOutcomeRequest' }
+      responses:
+        '200':
+          description: The row after the undo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CallOutcomeResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/IdempotencyKeyRefused' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/RetryLater' }
   /worklist/pins:
     put:
       tags: [Brief]
@@ -40080,7 +40349,7 @@ paths:
                 file: { type: string, format: binary }
                 reuse_identical:
                   type: boolean
-                  description: 'When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy.'
+                  description: 'When true, a live file with the same bytes and agreement that this record already holds is answered with 200 instead of storing a copy. On a deal, contact, company or project, that is any file its Documents list shows the caller, a file of a linked message included.'
                 hold_for_chat_capture:
                   type: boolean
                   description: |
@@ -40093,7 +40362,7 @@ paths:
                     after upload.
       responses:
         '200':
-          description: The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`.
+          description: The identical file the record already held, which may belong to a linked message rather than the record. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`.
           headers:
             Location: { schema: { type: string } }
           content:
@@ -40370,7 +40639,7 @@ paths:
           description: The status.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/DealStatusCard' }
+              schema: { $ref: '#/components/schemas/DealStatusReading' }
         '400':
           description: The conditional recommendation parameters are invalid or facts_only is missing.
           content:
@@ -40398,6 +40667,10 @@ paths:
         One set-aside per reader and deal: a second one replaces the first, because the card
         shows one move. Reading the deal is the license to set its move aside; an id the
         caller cannot read answers 404, the same as one that does not exist.
+
+        A `reason` is taken only for the advice the deal's Home row gives now, named by that
+        row's `recommendation_id`. Any other fingerprint with a reason answers 409, so a screen
+        that went stale never stores a reason for advice nobody sees.
       requestBody:
         required: true
         content:
@@ -40408,6 +40681,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
     delete:
       tags: [Deals]
@@ -52211,6 +52485,7 @@ components:
         lastPolledAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.' }
         lastUpdateAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent poll that brought an update. }
         pollingStopped: { type: boolean, readOnly: true, description: 'Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider.' }
+        failedEvents: { type: boolean, readOnly: true, description: 'Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider. Absent from every answer but `listChannelConnections`.' }
         legalEntityId:
           type: string
           format: uuid
@@ -52251,7 +52526,8 @@ components:
         webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
-        lastErrorClass: { type: [string, 'null'], readOnly: true, description: Class of a processing failure or retained failed work. Later success does not hide retained failed events. }
+        lastErrorClass: { type: [string, 'null'], readOnly: true, description: 'Class of the account''s failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work.' }
+        failedEvents: { type: boolean, readOnly: true, description: 'Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry.' }
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Events naming this Official Account and app that its saved OA secret key did not sign, since `refusedSince`. Nothing of them was kept for this account; an event no saved key signs is answered `403`. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong OA secret key. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this Official Account. }
@@ -52408,7 +52684,8 @@ components:
         canAskColleagues: { type: [boolean, 'null'], readOnly: true, description: Whether Telegram granted the bot reply permission. Unknown when the provider supplied no rights. Does not enable customer replies from Margince. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent admitted business event. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent successfully processed business event. }
-        lastErrorClass: { type: [string, 'null'], readOnly: true, description: Class of a processing failure or retained failed work. }
+        lastErrorClass: { type: [string, 'null'], readOnly: true, description: 'Class of the account''s failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work.' }
+        failedEvents: { type: boolean, readOnly: true, description: 'Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry.' }
         id: { type: string, format: uuid }
         accountId:
           type: string
@@ -52488,7 +52765,8 @@ components:
         webhookUrl: { type: string, format: uri, readOnly: true, description: Configured public webhook URL. Absent until the operator configures a public API origin. }
         lastReceivedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent authenticated event accepted for processing. }
         lastProcessedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent event processed successfully. This does not attest a complete capture interval. }
-        lastErrorClass: { type: [string, 'null'], readOnly: true, description: Class of a processing failure or retained failed work. Later success does not hide retained failed events. }
+        lastErrorClass: { type: [string, 'null'], readOnly: true, description: 'Class of the account''s failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work.' }
+        failedEvents: { type: boolean, readOnly: true, description: 'Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry.' }
         refusedDeliveries: { type: integer, minimum: 0, readOnly: true, description: 'Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded.' }
         refusedSince: { type: [string, 'null'], format: date-time, readOnly: true, description: First recorded refusal counted in `refusedDeliveries`. }
         lastRefusedAt: { type: [string, 'null'], format: date-time, readOnly: true, description: Most recent recorded refusal naming this number. }
@@ -54285,7 +54563,7 @@ components:
         than the notice kinds: a reader who muted "an automation fired" has not muted "somebody
         is waiting on your approval", so the choice is made per class and every kind the product
         raises is placed in one of them.
-      enum: [automation, lead_sla, approval_pending, website_lead, meeting_booking, capture, coach, system, project_health]
+      enum: [automation, lead_sla, approval_pending, website_lead, customer_chat, meeting_booking, capture, coach, system, project_health]
       x-extensible-enum: true
     NotificationDelivery:
       type: string
@@ -55555,6 +55833,11 @@ components:
           readOnly: true
           description: >-
             When something last happened with this contact: the newest `occurred_at` at or before now of an activity linked to it, so a booked meeting counts once it starts. A task never counts, whoever filed it, and neither does a canceled or no-show meeting. It is maintained on the activity write as `deal.last_activity_at` is (a read accelerator that a rebuild must reproduce). NULL until the first linked activity. Sortable (DM-VOCAB-1).
+        open_task_count: { type: integer, readOnly: true, description: 'Open tasks linked to this contact that the caller may open. Filled on `listContacts` only, as the next-task fields below are; absent for a caller with no `activity:read`.' }
+        next_task_subject: { type: string, readOnly: true, description: 'Subject of the earliest open task linked to this contact that the caller may open, read as the same field on a lead row is. Never names a task the caller cannot open.' }
+        next_task_due_at: { type: string, format: date-time, readOnly: true, description: 'Due time of that task, absent when it has none; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.' }
+        next_task_due_has_time: { type: boolean, readOnly: true, description: 'True when next_task_due_at names a time of day; false when the next task is due on a date with no time.' }
+        next_task_due_intent: { allOf: [{ $ref: '#/components/schemas/IntentTime' }], readOnly: true, description: 'The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.' }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         archived_at: { type: [string, 'null'], format: date-time }
@@ -56381,6 +56664,26 @@ components:
             each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or
             without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on
             `listCompanies` and `getCompany`; write responses omit it.
+        open_pipeline_minor_base:
+          type: integer
+          format: int64
+          readOnly: true
+          description: >-
+            What this account's open deals are worth in the installation's base currency: the
+            same sum, from the same view, as the `open_pipeline` row of `computed_fields` on
+            `getCompany`. `0` when the account has no open deal. Absent, with
+            `open_pipeline_partial` true, when open deals exist and none could be priced or the
+            sum does not fit: the total cannot be stated. Absent together with
+            `open_pipeline_partial` when the caller may not read it: no `deal:read` or
+            `computed_field:read`, or a masked deal amount or currency. Sent on `listCompanies` only.
+        open_pipeline_partial:
+          type: boolean
+          readOnly: true
+          description: >-
+            True when `open_pipeline_minor_base` leaves out an open deal that could not be priced
+            or cannot be stated, so it is a floor and not the whole pipeline. False means the sum
+            covers every open deal. Absent when the caller may not read the pipeline, as
+            described on `open_pipeline_minor_base`.
         source: { type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it.' }
         source_system: { type: [string, 'null'], readOnly: true, description: 'The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
@@ -59803,10 +60106,17 @@ components:
 
     DismissDealMoveRequest:
       type: object
-      description: The move to set aside, named by the fingerprint the card served it with.
+      description: The advice to set aside, named by the fingerprint the card or the Home row served it with.
       required: [fingerprint]
       properties:
         fingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+        reason:
+          type: string
+          enum: [wrong_contact, already_done, too_early, not_a_request]
+          description: >-
+            Why the advice was not right, from the Home row's "Not right" link. Absent for the card's
+            "Not now". It is stored with the fingerprint and counted per reason in
+            `margince_home_not_right_reasons`.
       additionalProperties: false
 
     MeetingBrief:
@@ -61329,6 +61639,79 @@ components:
             60-day no-touch views (REPORT-PARAM-2) are the same finding filtered: a deal at
             61 days cannot appear on one surface and not the other.
 
+    DealStatusReading:
+      type: object
+      description: |
+        What `GET /deals/{id}/status` answers: every field of the stored card (see
+        `DealStatusCard`), and beside them `home_row`, the row Home shows for the same
+        deal. The row is not part of the stored card, so it has no place on that schema.
+        The card's fields are spelled out here, not pulled in with allOf, so a client
+        and the contract diff see the response as a strict superset of the card.
+      required: [deal_id, story, generated_at, generated_by]
+      properties:
+        mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
+        deal_id: { type: string, format: uuid }
+        story:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardSection' }]
+          description: |
+            What has happened and where that leaves things, in the order it
+            happened. The section a reader with no memory of the deal starts at.
+        blocker:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardSection' }]
+          description: |
+            What is actually holding the deal up, named as a thing somebody can
+            act on: an unsent mail, an unanswered objection, a decision-maker
+            who has never replied. Absent when nothing is holding it up. "Time
+            has passed" is not a blocker.
+        buyer:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardSection' }]
+          description: |
+            What the buyer wants, read from what they have said. What they are
+            optimizing for, what they have not objected to, what they asked for
+            and never got. Absent when the buyer has said too little to read.
+        verdict:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardVerdict' }]
+          description: |
+            Whether this deal is real, and what that judgment rests on.
+            Includes being willing to say it looks dead.
+        next:
+          allOf: [{ $ref: '#/components/schemas/DealStatusCardMove' }]
+          description: The one move to make, with the verb to perform it.
+        request_basis:
+          allOf: [{ $ref: '#/components/schemas/WorkEvidenceBasis' }]
+          description: Current request evidence supporting reply_to; absent for historical review.
+        reply_to:
+          type: [string, 'null']
+          format: uuid
+          description: |
+            A confirmed current inbound request on this deal, admitted by the
+            request owner's responsibility, settlement and currency rules, that
+            is still owed your company's reply. Absent for historical or unconfirmed
+            review, and while `our_reply` is present. Its absence makes no
+            claim about whether an unrecorded reply exists.
+        our_reply:
+          allOf: [{ $ref: '#/components/schemas/RequestReply' }]
+          description: |
+            The current request on this deal that your company replied to, while that reply is the newest
+            message on its thread. The card then says your company replied instead of saying the buyer
+            waits, and offers to mark the reminder done.
+        evidence:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceEvidence' }]
+          description: |
+            The facts the advice and the deal overview state side by side: the follow-up that
+            exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+            Read fresh with every read of the card, so it is never older than the records.
+        generated_at: { type: string, format: date-time }
+        generated_by: { $ref: '#/components/schemas/WrittenBy' }
+        home_row:
+          allOf: [{ $ref: '#/components/schemas/HomeDealRow' }]
+          description: |
+            The row Home shows for this deal, built by the same code: the same state,
+            sentence, source, due time, action and task id. Absent for a deal that is not
+            open or that the reader may not read. The overview heads with it in place of the
+            card's own verdict line.
+      additionalProperties: false
+
     DealStatusCard:
       type: object
       description: |
@@ -61392,8 +61775,109 @@ components:
             The current request on this deal that your company replied to, while that reply is the newest
             message on its thread. The card then says your company replied instead of saying the buyer
             waits, and offers to mark the reminder done.
+        evidence:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceEvidence' }]
+          description: |
+            The facts the advice and the deal overview state side by side: the follow-up that
+            exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+            Read fresh with every read of the card, so it is never older than the records.
         generated_at: { type: string, format: date-time }
         generated_by: { $ref: '#/components/schemas/WrittenBy' }
+      additionalProperties: false
+
+    DealAdviceEvidence:
+      type: object
+      description: |
+        What the records hold about a deal's next step, kept apart so no one fact stands in for
+        another. A review Margince set, a step the buyer agreed and a booked meeting are three
+        facts. An absent field means the records show none, within the mail that was captured.
+      properties:
+        review:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceTask' }]
+          description: |
+            The open review the product filed on this deal. The advice opens or updates it and
+            offers no second follow-up while it exists.
+        next_steps:
+          type: array
+          items: { $ref: '#/components/schemas/DealAdviceTask' }
+          description: Open tasks that a colleague set or the buyer agreed, soonest first.
+        last_held_meeting:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceMeeting' }]
+          description: The newest meeting that took place, with the time it was held and the time it was filed.
+        next_meeting:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceMeeting' }]
+          description: The soonest meeting that is still booked.
+        last_exchange:
+          allOf: [{ $ref: '#/components/schemas/DealAdviceExchange' }]
+          description: The newest exchange that counts as contact, and which side wrote it.
+        proposals:
+          type: array
+          items: { $ref: '#/components/schemas/DealAdviceProposal' }
+          description: Files the seller sent by mail on this deal that the reader may see, newest first.
+      additionalProperties: false
+
+    DealAdviceTask:
+      type: object
+      required: [task_id, origin]
+      properties:
+        task_id: { type: string, format: uuid }
+        subject: { type: [string, 'null'] }
+        due_at: { type: [string, 'null'], format: date-time }
+        due_has_time: { type: boolean }
+        due_intent: { $ref: '#/components/schemas/IntentTime' }
+        assigned_to_you:
+          type: boolean
+          description: Whether the reader holds the task. Absent when nobody holds it.
+        assignee_name:
+          type: string
+          description: Who holds the task when it is another seat. Absent when the reader holds it or nobody does.
+        origin:
+          type: string
+          enum: [margince, buyer_agreed, own]
+          x-extensible-enum: true
+          description: |
+            Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
+            a commitment made with the buyer. `own` is a reminder the seller set for themselves.
+      additionalProperties: false
+
+    DealAdviceMeeting:
+      type: object
+      required: [activity_id, at, at_precision]
+      properties:
+        activity_id: { type: string, format: uuid }
+        subject: { type: [string, 'null'] }
+        at: { type: string, format: date-time, description: 'When the meeting starts, or started.' }
+        at_precision: { $ref: '#/components/schemas/OccurredPrecision' }
+        filed_at:
+          type: string
+          format: date-time
+          description: When the meeting was filed on the deal, which may be later than when it took place.
+      additionalProperties: false
+
+    DealAdviceExchange:
+      type: object
+      required: [activity_id, kind, at, at_precision]
+      properties:
+        activity_id: { type: string, format: uuid }
+        kind: { type: string, description: 'The activity kind: email, call, meeting or message.' }
+        written_by:
+          type: string
+          enum: [ours, theirs]
+          x-extensible-enum: true
+          description: Which side wrote the exchange, read from its author. Absent when the record does not say.
+        at: { type: string, format: date-time }
+        at_precision: { $ref: '#/components/schemas/OccurredPrecision' }
+      additionalProperties: false
+
+    DealAdviceProposal:
+      type: object
+      required: [attachment_id, activity_id, filename, sent_at, sent_precision]
+      properties:
+        attachment_id: { type: string, format: uuid }
+        activity_id: { type: string, format: uuid, description: The mail the file went out with. }
+        filename: { type: string }
+        sent_at: { type: string, format: date-time }
+        sent_precision: { $ref: '#/components/schemas/OccurredPrecision' }
       additionalProperties: false
 
     DealStatusCardVerdict:
@@ -64187,6 +64671,28 @@ components:
             read leaves it absent. Absent or empty means none.
         fx_rate_to_base: { type: [string, 'null'], description: 'Native→base, frozen at close (null while open). Decimal-as-string to avoid float rounding of the 10-dp rate.' }
         fx_rate_date: { type: [string, 'null'], format: date }
+        amount_base_minor:
+          type: integer
+          format: int64
+          readOnly: true
+          description: >-
+            `amount_minor` in the installation's base currency, in minor units of
+            `amount_base_currency`. Filled on list reads only. It is the figure the Value sort
+            orders by, read at the same instant: a closed deal reads the amount frozen at close, an
+            open one the latest rate on or before today. A deal already in the base currency
+            carries its own amount. Absent when the deal has no amount, no rate converts its
+            currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+        amount_base_currency: { type: string, readOnly: true, pattern: '^[A-Z]{3}$', description: 'The installation''s base currency, present exactly when `amount_base_minor` is.' }
+        amount_base_rate_date:
+          type: string
+          format: date
+          readOnly: true
+          description: >-
+            The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was
+            frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate
+            on or before today. Absent
+            for a deal in the base currency, where nothing was converted, and whenever
+            `amount_base_minor` is absent.
         pipeline_id: { type: [string, 'null'], format: uuid, description: 'The deal''s pipeline. A zero/placeholder UUID here is forbidden (dangling FK).' }
         stage_id: { type: [string, 'null'], format: uuid, description: 'The deal''s current stage; must belong to pipeline_id.' }
         company_id: { type: [string, 'null'], format: uuid, description: 'Primary company; never a raw lead. Null when the caller may not read that company, in which case `masked_fields` names it.' }
@@ -68690,6 +69196,13 @@ components:
           description: >-
             Who the mail is from, named as the caller may see them: a contact's name only when the
             caller may see that contact. Absent when capture recorded no sender.
+        direction:
+          type: [string, 'null']
+          enum: [null, inbound, outbound]
+          x-extensible-enum: true
+          description: >-
+            Which way the mail went. An outbound mail with no `sender` was sent by the team from an
+            account that names no member, such as a shared chat account; a client names the team.
 
     AddAttachmentLinkRequest:
       type: object
@@ -80034,7 +80547,7 @@ components:
       additionalProperties: false
       required: [destination, available]
       properties:
-        destination: {type: string, enum: [diagnostics, connections, models, search, updates, configuration, regional, legal_entities, company_profile, disclosures], x-extensible-enum: true, description: 'Where the finding is acted on. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.'}
+        destination: {type: string, enum: [diagnostics, connections, models, search, updates, configuration, regional, legal_entities, company_profile, disclosures, messaging_accounts], x-extensible-enum: true, description: 'Where the finding is acted on. `messaging_accounts` is the Integrations part that lists the messaging accounts. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.'}
         available: {type: boolean}
         reason: {type: string}
 
@@ -90782,6 +91295,662 @@ components:
           minimum: 0
           description: 'Eligible cards of this category; a grouped card counts once.'
 
+    HomeDeals:
+      type: object
+      description: |
+        The first paint of Home: the reader's deals as finished rows, the other work, today's
+        meetings, the header values, the counts and the state of each section.
+      required: [as_of, header, counts, deals, leads, other_work, meetings, system, sections]
+      properties:
+        as_of: { type: string, format: date-time, description: 'The instant this answer was read.' }
+        brief_generated_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the reader's newest brief run was generated. A row is new since the brief when its event is later. Null when the reader has no brief run.
+        header: { $ref: '#/components/schemas/HomeDealsHeader' }
+        counts: { $ref: '#/components/schemas/HomeDealsCounts' }
+        deals:
+          type: array
+          description: Every open deal of the reader, in the order Home shows them. No row is cut.
+          items: { $ref: '#/components/schemas/HomeDealRow' }
+        leads: { $ref: '#/components/schemas/HomeLeads' }
+        other_work:
+          type: array
+          description: Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows.
+          items: { $ref: '#/components/schemas/WorklistItem' }
+        meetings:
+          type: array
+          description: The meetings of the reader's day, for the right column, as Worklist rows.
+          items: { $ref: '#/components/schemas/WorklistItem' }
+        system: { $ref: '#/components/schemas/HomeSystemIssues' }
+        sections: { $ref: '#/components/schemas/HomeDealsSections' }
+        work_next:
+          type: array
+          maxItems: 3
+          description: >-
+            Up to three deals to work next, listed only when no deal needs the reader now: no Act now, Suggested or
+            Review row that counts for today. They stand outside every count. A Suggested deal is never here,
+            because it is a full row. A deal whose buyer wrote or was written to in the last week is never here.
+            Empty is a valid answer.
+          items: { $ref: '#/components/schemas/HomeWorkNext' }
+    HomeWorkNext:
+      type: object
+      required: [id, name, reason]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        company: { type: [string, 'null'] }
+        reason: { type: string, description: 'One sentence in the reader''s language that says why this deal is worth the time.' }
+    HomeDealRows:
+      type: object
+      description: The Home rows of the deals a reader asked for.
+      required: [as_of, deals]
+      properties:
+        as_of: { type: string, format: date-time, description: 'The instant this answer was read.' }
+        deals:
+          type: array
+          description: One finished row per open, readable deal asked for, in the order Home would list them.
+          items: { $ref: '#/components/schemas/HomeDealRow' }
+    HomeDone:
+      type: object
+      description: |
+        What Margince did for the reader: the changes to the reader's own deals first, every
+        other change as one count.
+      required: [as_of, since, base_currency, deals_total, truncated, deals, maintenance, sources_unavailable]
+      properties:
+        as_of: { type: string, format: date-time, description: 'The instant this answer was read.' }
+        since: { type: string, format: date-time, description: 'Where the window of completed changes starts: the reader''s last brief, or the last day.' }
+        base_currency: { type: string, description: 'The currency of every `value_base_minor`.' }
+        deals_total:
+          type: integer
+          minimum: 0
+          description: Deals with a change the reader can still review. Never cut, even when `deals` is.
+        truncated: { type: boolean, description: 'True when more deals have changes than `deals` lists.' }
+        deals:
+          type: array
+          description: One entry per deal, the largest value first.
+          items: { $ref: '#/components/schemas/HomeDoneDeal' }
+        maintenance: { $ref: '#/components/schemas/HomeDoneMaintenance' }
+        sources_unavailable:
+          type: array
+          description: Sources this read could not include. Each makes the answer partial.
+          items: { $ref: '#/components/schemas/WorklistSourceUnavailable' }
+    HomeDoneDeal:
+      description: One deal with the changes Margince made to it, and the receipts that tell each one.
+      allOf:
+        - $ref: '#/components/schemas/MarginceChangeBundle'
+        - type: object
+          required: [receipts, unloaded]
+          properties:
+            receipts:
+              type: array
+              description: The receipts of this deal's listed changes that the window holds, newest first.
+              items: { $ref: '#/components/schemas/Receipt' }
+            unloaded:
+              type: integer
+              minimum: 0
+              description: Listed changes of this deal that have no receipt in the window. They are still in `audit_log_ids`.
+    HomeDoneMaintenance:
+      type: object
+      description: The changes in the window that are not on a deal entry above, as one number.
+      required: [count, is_floor]
+      properties:
+        count: { type: integer, minimum: 0, description: 'Receipt lines of the window outside `deals`. Retention and lookups are among them.' }
+        is_floor: { type: boolean, description: 'True when the read stopped at its bound or a source was cut. The real number is at least `count`.' }
+    HomeSystemIssues:
+      type: object
+      description: |
+        What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+        capture and booking issues of their own connections and pages. A reader who holds
+        `job_health` read also gets the workspace rows: colleagues' and shared mailboxes, the
+        workspace's messaging accounts that wait for an admin, colleagues' booking pages and AI
+        runs, and automation failures. `counts.system_issues`
+        is the length of `issues`.
+      required: [visible, issues, state]
+      properties:
+        visible:
+          type: boolean
+          description: Always true. Every reader can have a capture or booking issue of their own.
+        issues:
+          type: array
+          description: One entry per issue. The reader's own come in the day's order, then colleagues' workspace issues.
+          items: { $ref: '#/components/schemas/HomeSystemIssue' }
+        state:
+          description: '`partial` names the sources that did not answer in `failed_sources`. An empty list with `partial` or `failed` is not a clear System tab.'
+          allOf:
+            - $ref: '#/components/schemas/HomeSectionState'
+    HomeSystemIssue:
+      type: object
+      required: [id, kind, occurrences, fix]
+      properties:
+        id: { type: string, description: 'The id of the day row behind this issue.' }
+        kind:
+          type: string
+          enum: [capture, booking, ai_work, automation, messaging, other]
+          x-extensible-enum: true
+          description: What stopped. The client writes its sentence from this value.
+        title:
+          type: [string, 'null']
+          description: 'The name of the thing that stopped: the mailbox, the booking page, the task, the rule. Null when its source gives none.'
+        occurred_at:
+          type: [string, 'null']
+          format: date-time
+          description: When it started to fail or failed last. Null for a state with no start, such as a disconnected mailbox.
+        occurrences:
+          type: integer
+          minimum: 1
+          description: How many alike failures this issue stands for.
+        messaging: { $ref: '#/components/schemas/HomeSystemMessaging' }
+        fix: { $ref: '#/components/schemas/HomeSystemFix' }
+    HomeSystemMessaging:
+      type: [object, 'null']
+      description: >-
+        The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts
+        it under. Null for every other kind.
+      required: [provider, concern]
+      properties:
+        provider: { $ref: '#/components/schemas/ProviderRef' }
+        concern:
+          type: string
+          enum: [token_refused, stopped, permission_missing, deliveries_refused, filing_failed, awaiting_approval, polling_stopped]
+          x-extensible-enum: true
+    HomeSystemFix:
+      type: object
+      description: Where the issue is fixed.
+      required: [screen]
+      properties:
+        screen:
+          type: string
+          enum: [capture_settings, booking_settings, ai_activity, automation, messaging_accounts, system_health]
+          x-extensible-enum: true
+        record_id:
+          type: [string, 'null']
+          format: uuid
+          description: The connection, page or rule to open on that screen. Null when the screen has no single record.
+    HomeDealsHeader:
+      type: object
+      required: [open_deals, amount_total_minor, currency, masked_amounts_left_out, unpriced_deals]
+      properties:
+        open_deals: { type: integer, minimum: 0 }
+        amount_total_minor:
+          type: integer
+          format: int64
+          description: The sum of the amounts the reader may see, in minor units of `currency`, each converted to the base currency first.
+        currency: { type: string, description: 'The base currency code.' }
+        masked_amounts_left_out: { type: boolean, description: 'True when at least one deal amount was masked from the reader and is not in the sum.' }
+        unpriced_deals: { type: integer, minimum: 0, description: 'Deals whose amount is visible but has no rate into the base currency, or no currency. They are left out of the sum, never added as zero.' }
+    HomeDealsCounts:
+      type: object
+      description: Every count is computed once, from the rows of this answer.
+      required: [deals_need_you, suggested, open_deals, leads_need_you, other_things, system_issues, work_through, new_since_brief, by_state]
+      properties:
+        deals_need_you: { type: integer, minimum: 0, description: 'Deals in Act now plus deals in Review that count for today. A deal with no permitted channel is left out.' }
+        suggested: { type: integer, minimum: 0, description: 'Deals in Suggested that count for today, counted on their own.' }
+        open_deals: { type: integer, minimum: 0 }
+        leads_need_you: { type: integer, minimum: 0, description: 'Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`.' }
+        other_things: { type: integer, minimum: 0, description: 'Other work that is due today. Work due on a later day and system issues are not in it.' }
+        system_issues: { type: integer, minimum: 0, description: 'The length of `system.issues`. Zero for a reader who may not see System health.' }
+        work_through:
+          type: integer
+          minimum: 0
+          description: Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read.
+        new_since_brief: { type: integer, minimum: 0 }
+        by_state: { $ref: '#/components/schemas/HomeDealsStateCounts' }
+    HomeDealsStateCounts:
+      type: object
+      required: [act_now, suggested, review, scheduled, waiting]
+      properties:
+        act_now: { type: integer, minimum: 0 }
+        suggested: { type: integer, minimum: 0 }
+        review: { type: integer, minimum: 0 }
+        scheduled: { type: integer, minimum: 0 }
+        waiting: { type: integer, minimum: 0 }
+    HomeDealsSections:
+      type: object
+      required: [deals, leads, other_work, meetings]
+      properties:
+        deals: { $ref: '#/components/schemas/HomeSectionState' }
+        leads: { $ref: '#/components/schemas/HomeSectionState' }
+        other_work: { $ref: '#/components/schemas/HomeSectionState' }
+        meetings: { $ref: '#/components/schemas/HomeSectionState' }
+    HomeSectionState:
+      type: object
+      required: [state]
+      properties:
+        state:
+          type: string
+          enum: [loaded, partial, failed]
+          description: '`partial` names the sources that failed in `failed_sources`. `failed` means the section could not be built.'
+          x-extensible-enum: true
+        failed_sources:
+          type: array
+          items: { type: string }
+        last_good_check_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the failed source last answered, where this read knows it.
+        empty_reason:
+          type: [string, 'null']
+          enum: [nothing_due, work_outside_today, source_unreadable]
+          x-extensible-enum: true
+          description: Why an empty section is empty. Null when the section holds rows.
+    CallOutcomeItem:
+      type: object
+      description: The deal or lead a call outcome is about.
+      required: [kind, id]
+      properties:
+        kind: { type: string, enum: [deal, lead], x-extensible-enum: true }
+        id: { type: string, format: uuid, x-names-record: [archiveDeal, disqualifyLead] }
+    RecordCallOutcomeRequest:
+      type: object
+      additionalProperties: false
+      required: [item, outcome]
+      properties:
+        item: { $ref: '#/components/schemas/CallOutcomeItem' }
+        task_id:
+          type: [string, 'null']
+          format: uuid
+          x-names-record: archiveActivity
+          description: >-
+            The open task Home shows for the row. The server reads that task itself and refuses another one.
+            Left out, the write uses that task, and makes a task only when the row has no open task at all.
+        outcome:
+          type: string
+          enum: [no_answer, voicemail, call_back_later, wrong_contact, meeting_booked, follow_up_set, not_interested]
+        at:
+          type: [string, 'null']
+          format: date-time
+          description: The agreed time or day. Needed by `call_back_later`, `meeting_booked` and `follow_up_set`.
+        at_has_time:
+          type: boolean
+          description: True when `at` names a time of day. False when it names a day, read in the reader's zone.
+        text:
+          type: [string, 'null']
+          maxLength: 2000
+          description: What was agreed (`follow_up_set`), or the reason (`not_interested`), or a note on any other outcome.
+        contact_id:
+          type: [string, 'null']
+          format: uuid
+          x-names-record: archiveContact
+          description: The right contact for `wrong_contact`. On the other outcomes the contact the call was with.
+        buyer_window_ends_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the window the buyer named ends. Only `no_answer` and `voicemail` read it.
+        confirmed:
+          type: boolean
+          description: True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it.
+        reason_id:
+          type: [string, 'null']
+          format: uuid
+          x-names-record: false
+          description: >-
+            An active lead disqualify reason, from `GET /lead-disqualify-reasons`. `not_interested` on a lead
+            needs it and answers 422 `required` without it. An unknown or retired reason answers 422.
+        open_deal:
+          type: boolean
+          description: >-
+            Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same
+            write, as the lead qualification does. Agents never reach this write.
+    CallOutcomeReceipt:
+      type: object
+      description: >-
+        The name of the logged call. The server keeps what the outcome changed on that call,
+        so an undo names only the call and nothing the screen sends can widen it.
+      required: [call_id, item, outcome]
+      properties:
+        call_id: { type: string, format: uuid, x-names-record: archiveActivity }
+        item: { $ref: '#/components/schemas/CallOutcomeItem' }
+        outcome: { type: string, enum: [no_answer, voicemail, call_back_later, wrong_contact, meeting_booked, follow_up_set, not_interested], x-extensible-enum: true }
+    UndoCallOutcomeRequest:
+      type: object
+      additionalProperties: false
+      required: [call_id]
+      properties:
+        call_id:
+          type: string
+          format: uuid
+          x-names-record: archiveActivity
+          description: The call the outcome logged. Only the seller who recorded the outcome can take it back, once, and only what nobody has changed since.
+    CallOutcomeResult:
+      type: object
+      required: [status, item, attempts, propose_email, window_cannot_be_met]
+      properties:
+        status: { type: string, enum: [recorded, confirmation_needed, undone, nothing_to_undo], x-extensible-enum: true }
+        item: { $ref: '#/components/schemas/CallOutcomeItem' }
+        deal:
+          description: The changed deal as GET /home/deals shows it. Its `rank` is 0, because the place in the day's order is the screen's to keep. Null for a lead.
+          allOf: [{ $ref: '#/components/schemas/HomeDealRow' }]
+        lead:
+          description: The lead after the outcome. Null for a deal.
+          allOf: [{ $ref: '#/components/schemas/Lead' }]
+        attempts: { type: integer, minimum: 0, description: 'Unreached calls counted on the task after this write.' }
+        next_attempt_at: { type: [string, 'null'], format: date-time }
+        next_attempt_has_time: { type: boolean }
+        propose_email: { type: boolean, description: True from the third unreached attempt. }
+        window_cannot_be_met: { type: boolean }
+        close_proposal:
+          type: [object, 'null']
+          required: [reason]
+          properties:
+            reason: { type: string }
+        opened:
+          type: [object, 'null']
+          description: The contact and the deal a lead became, when the write was asked to open one.
+          required: [contact_id, deal_id]
+          properties:
+            contact_id: { type: string, format: uuid }
+            deal_id: { type: string, format: uuid }
+        receipt:
+          allOf: [{ $ref: '#/components/schemas/CallOutcomeReceipt' }]
+    HomeDealRow:
+      type: object
+      description: One open deal as a finished row. Nothing in it needs a second request.
+      required: [id, name, state, rank, reader_role, sentence, source, more_requests, more_requests_at_least, mail_coverage_partial, new_since_brief, counts_for_today]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        company:
+          type: [object, 'null']
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        stage_label: { type: [string, 'null'] }
+        amount:
+          description: The deal amount. Null with `amount_masked` true when the reader may not see it.
+          allOf: [{ $ref: '#/components/schemas/Money' }]
+        amount_masked: { type: boolean }
+        state:
+          type: string
+          enum: [act_now, suggested, review, scheduled, waiting]
+          x-extensible-enum: true
+        rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the whole list, from 0.' }
+        reader_role:
+          type: string
+          enum: [deal_owner, account_owner, both, viewer]
+          x-extensible-enum: true
+          description: '`viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.'
+        sentence: { $ref: '#/components/schemas/HomeDealSentence' }
+        source: { $ref: '#/components/schemas/HomeDealSource' }
+        due:
+          allOf: [{ $ref: '#/components/schemas/HomeDealDue' }]
+        more_requests: { type: integer, minimum: 0, description: 'The open requests beyond the cited one that the reader may open.' }
+        more_requests_at_least: { type: boolean }
+        action:
+          description: The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted.
+          allOf: [{ $ref: '#/components/schemas/HomeDealAction' }]
+        contact:
+          allOf: [{ $ref: '#/components/schemas/HomeDealContact' }]
+        mail_coverage_partial: { type: boolean, description: 'True when mail capture of this deal is partial, which is never read as silence of the buyer.' }
+        unchanged_since_brief:
+          type: boolean
+          description: True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
+        colleague: { $ref: '#/components/schemas/HomeDealColleague' }
+        score_band:
+          type: [string, 'null']
+          enum: [hot, warm, cool]
+          x-extensible-enum: true
+          description: Null until the overnight score is stored for deals.
+        new_since_brief: { type: boolean }
+        counts_for_today: { type: boolean, description: 'False for a deal whose contact may be neither called nor mailed.' }
+        recommendation_id:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{64}$'
+          description: >-
+            Names the advice this row gives: its state and the passages it rests on. Send it to
+            `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when
+            new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse.
+        soft_signal:
+          description: >-
+            The newest softer readiness signal on this deal, such as a question about the invoice address, the contract terms or the buyer's procurement.
+            It lifts the row among rows of the same state and names the message. It never sets a date and
+            never puts a deal in Act now. Absent when the deal has none, or when the row already says
+            the buyer shows readiness.
+          allOf: [{ $ref: '#/components/schemas/HomeDealSoftSignal' }]
+        not_right:
+          description: Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere.
+          allOf: [{ $ref: '#/components/schemas/HomeDealNotRight' }]
+    HomeDealSoftSignal:
+      type: object
+      description: A softer readiness signal the buyer gave, named with the message it came from.
+      required: [kind, ref]
+      properties:
+        kind:
+          type: string
+          enum: [invoice_address_asked, start_date_asked, contract_terms_asked, procurement_asked]
+          x-extensible-enum: true
+        ref: { $ref: '#/components/schemas/AttentionSubject' }
+    HomeDealNotRight:
+      type: object
+      required: [reason, recommendation_id]
+      properties:
+        reason: { type: string, enum: [wrong_contact, already_done, too_early, not_a_request], x-extensible-enum: true }
+        recommendation_id: { type: string, pattern: '^[0-9a-f]{64}$', description: 'The advice that was set aside. Send it to the restore route to take the mark back.' }
+    HomeLeads:
+      type: object
+      description: |
+        The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+        which every seat that may take a lead sees. Someone who is also a contact on an open
+        deal of the reader is on that deal's row and not here. Leads that owe an action today are
+        `rows`, never cut. The rest are one `folded` line.
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          description: 'Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.'
+          items: { $ref: '#/components/schemas/HomeLeadRow' }
+        folded:
+          description: The leads with no action due today. Absent when there are none.
+          allOf: [{ $ref: '#/components/schemas/HomeLeadsFolded' }]
+        waiting:
+          type: array
+          description: |
+            Leads the reader answered today that have not written back since. Their first-reply
+            deadline is met, so they owe no action and are not in `rows` or `folded`. A lead
+            returns to `rows` when it writes again or when its next attempt is due. Absent when there are none.
+          items: { $ref: '#/components/schemas/HomeLeadWaiting' }
+    HomeLeadWaiting:
+      type: object
+      required: [id, name, replied_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        company: { type: [string, 'null'] }
+        replied_at: { type: string, format: date-time, description: 'When the newest reply left.' }
+    HomeLeadsFolded:
+      type: object
+      required: [count]
+      properties:
+        count: { type: integer, minimum: 1 }
+        next_due_at: { type: [string, 'null'], format: date-time, description: 'The earliest open task among them. Null when none has one.' }
+    HomeLeadRow:
+      type: object
+      description: One open lead as a finished row.
+      required: [id, version, name, state, rank, unassigned, new_since_brief, score, source, channels, action]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, format: int64, description: 'The lead version, sent as `If-Match` when the reader takes an unassigned lead.' }
+        name: { type: string }
+        company: { type: [string, 'null'] }
+        state:
+          type: string
+          enum: [reply_due, answered, attempt_due]
+          x-extensible-enum: true
+          description: '`reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.'
+        rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the section, from 0.' }
+        unassigned: { type: boolean, description: 'True for an unassigned lead whose first reply is overdue. The reader may take it.' }
+        new_since_brief: { type: boolean }
+        score: { type: integer, minimum: 0, maximum: 100, description: 'The lead score. The screen reads the band from it.' }
+        source:
+          type: object
+          required: [channel]
+          properties:
+            channel: { type: string, description: 'The channel the lead arrived by.' }
+            origin: { type: [string, 'null'], description: 'The label of the lead origin, when one is set.' }
+        reply:
+          description: The first-reply clock. Null once the lead has been answered or when no target is set.
+          allOf: [{ $ref: '#/components/schemas/HomeLeadReply' }]
+        next_attempt:
+          description: The earliest open task of the lead.
+          allOf: [{ $ref: '#/components/schemas/HomeLeadAttempt' }]
+        channels: { $ref: '#/components/schemas/HomeLeadChannels' }
+        action: { $ref: '#/components/schemas/HomeLeadAction' }
+    HomeLeadReply:
+      type: object
+      required: [sla_deadline_at, state]
+      properties:
+        sla_deadline_at: { type: string, format: date-time, description: 'When the first reply falls due.' }
+        state: { type: string, enum: [within_target, at_risk, breached], x-extensible-enum: true }
+    HomeLeadAttempt:
+      type: object
+      required: [at, has_time]
+      properties:
+        at: { type: [string, 'null'], format: date-time }
+        has_time: { type: boolean }
+        subject: { type: [string, 'null'] }
+    HomeLeadChannels:
+      type: object
+      description: Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
+      required: [email, call]
+      properties:
+        email: { type: boolean }
+        call: { type: boolean }
+        phone:
+          type: string
+          description: The lead's number as it is stored, for the row to show beside the call control. Left out when the lead has none or the reader's field mask withholds it.
+    HomeLeadAction:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [email, call, open_lead], x-extensible-enum: true, description: 'The one main action. `open_lead` when neither means is on file.' }
+    HomeDealSentence:
+      type: object
+      required: [text, made_by, made_at]
+      properties:
+        text: { type: string }
+        made_by: { type: string, enum: [rule, model], x-extensible-enum: true }
+        made_at: { type: string, format: date-time }
+    HomeDealSource:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [request, task, meeting, follow_up, readiness, review, exchange, none]
+          x-extensible-enum: true
+        party:
+          allOf: [{ $ref: '#/components/schemas/HomeDealParty' }]
+        at: { type: [string, 'null'], format: date-time }
+        activity_kind:
+          type: [string, 'null']
+          description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'
+        is_reply:
+          type: boolean
+          description: 'True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail''s thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote.'
+        booked_at:
+          type: [string, 'null']
+          format: date-time
+          description: 'When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.'
+        ref:
+          description: The record that opens the cited passage. Null when the reader may not open it.
+          allOf: [{ $ref: '#/components/schemas/AttentionSubject' }]
+    HomeDealParty:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    HomeDealDue:
+      type: object
+      required: [at, has_time, owner]
+      properties:
+        at: { type: string, format: date-time }
+        has_time: { type: boolean }
+        owner:
+          type: string
+          enum: [buyer, seller, margince]
+          x-extensible-enum: true
+          description: Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+        window_passed:
+          type: boolean
+          description: 'True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline.'
+    HomeDealAction:
+      type: object
+      required: [kind, label]
+      properties:
+        kind:
+          type: string
+          enum: [call, email, open_task, create_task, open_meeting_brief, bring_in_manager]
+          x-extensible-enum: true
+        label:
+          type: object
+          description: The button label in parts, so the screen sets it in the reader's language.
+          required: [verb]
+          properties:
+            verb: { type: string }
+            object: { type: [string, 'null'] }
+        task_id:
+          type: [string, 'null']
+          format: uuid
+          description: The existing task the action opens or completes. The action never creates a second one.
+    HomeDealContact:
+      type: object
+      required: [id, name, has_phone, has_email, call, email, missing]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        time_zone:
+          type: [string, 'null']
+          description: >-
+            The contact's time zone as an IANA name. It is read from the contact's address country, else from the
+            country of the contact's current employer, and only when that country lies in one zone. Null when the
+            record names no such country, which the screen says.
+        has_phone: { type: boolean }
+        phone:
+          type: string
+          description: >-
+            The contact's main number as it is stored, for the row to show beside the call control. Left out when the
+            contact has none or the reader's field mask withholds the number, while `has_phone` keeps its meaning.
+        has_email: { type: boolean }
+        call: { $ref: '#/components/schemas/HomeChannelPermission' }
+        email: { $ref: '#/components/schemas/HomeChannelPermission' }
+        missing:
+          type: array
+          description: What stops the contact from being reached, as codes, for example `no_phone`, `phone_blocked`.
+          items: { type: string }
+    HomeChannelPermission:
+      type: object
+      required: [permitted, verdict, consent_recorded]
+      properties:
+        permitted: { type: boolean, description: 'True when the channel is not blocked and the means exist.' }
+        verdict: { type: string, enum: [allowed, blocked, unknown], x-extensible-enum: true }
+        reason_code: { type: [string, 'null'] }
+        consent_recorded: { type: boolean, description: 'False when the verdict is unknown, so the row can say that no consent is recorded.' }
+    HomeDealColleague:
+      type: object
+      properties:
+        answering:
+          description: Set when the reader is not the deal owner. This colleague answers the signal and the reader's row has no button.
+          allOf: [{ $ref: '#/components/schemas/HomeDealParty' }]
+        last_contact:
+          allOf: [{ $ref: '#/components/schemas/HomeColleagueContact' }]
+        holder:
+          description: A colleague who holds a newer exchange on the deal that the reader may not open. Name and time only, never the content.
+          allOf: [{ $ref: '#/components/schemas/HomeColleagueHolder' }]
+    HomeColleagueContact:
+      type: object
+      required: [by, kind, at]
+      properties:
+        by: { $ref: '#/components/schemas/HomeDealParty' }
+        kind: { type: string }
+        at: { type: string, format: date-time }
+    HomeColleagueHolder:
+      type: object
+      required: [by, at]
+      properties:
+        by: { $ref: '#/components/schemas/HomeDealParty' }
+        at: { type: string, format: date-time }
     Worklist:
       type: object
       description: |
@@ -90789,8 +91958,7 @@ components:
         cannot compare the position of one lane with another to work out that an item
         several screens down matters more.
 
-        `sources_unavailable` carries the same completeness guarantee `/attention`'s `lanes_omitted`
-        does, widened: a source the caller may not read is named as `withheld`, and one
+        `sources_unavailable` carries a completeness guarantee: a source the caller may not read is named as `withheld`, and one
         that failed to answer is named as `failed`. Both keep the summary from claiming a
         clear day it did not actually see.
 
@@ -90841,11 +92009,10 @@ components:
         as_of: { type: string, format: date-time, description: 'The instant every source below was read at.' }
         served_stale:
           type: boolean
+          deprecated: true
           description: |
-            True when this answer is Home's kept answer past its five-minute freshness,
-            or older than the reader's own latest write, served while the server reads it again. It still holds every access rule the
-            fresh read would apply. A client asks again a few seconds later for the fresh
-            answer. Absent or false means the answer is fresh.
+            Deprecated. Home no longer keeps answers, so this is always false. A client may
+            ignore it.
         scope:
           type: string
           enum: [mine, unassigned, team, all]

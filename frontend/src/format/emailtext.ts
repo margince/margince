@@ -89,6 +89,10 @@ const SIGN_OFF_PREFIXES = [
   "many thanks",
   "thanks and regards",
   "diese e-mail wurde von avast",
+  "this email and any attachments are confidential",
+  "this e-mail and any attachments are confidential",
+  "confidentiality notice",
+  "diese e-mail enthält vertrauliche",
 ];
 
 // Mobile-client boilerplate. Matched against the WHOLE line rather than as a

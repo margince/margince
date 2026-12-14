@@ -20,6 +20,7 @@ import {
   type Warning,
 } from "../types";
 import { ABSENT, compactMoney, day } from "../values";
+import { inSentence, say, sayCount, type WordKey } from "../words";
 import "../view.css";
 
 /** render draws the card, keeping the reader's place across a redraw. */
@@ -33,7 +34,7 @@ function draw(
 ): void {
   root.replaceChildren();
   if (call.refusal !== null) {
-    root.appendChild(refusalPanel("Nothing to show", call.refusal));
+    root.appendChild(refusalPanel(say("mcpApps.nothingToShow"), call.refusal));
     return;
   }
   const answer = asRecord(data);
@@ -46,9 +47,11 @@ function draw(
   } else if (Array.isArray(answer.data)) {
     root.appendChild(findingsCard(answer));
   } else if (Array.isArray(answer.sources)) {
-    root.appendChild(sourcesCard(answer));
+    root.appendChild(
+      sourcesCard(answer) ?? refusalPanel(say("mcpApps.nothingToShow"), null),
+    );
   } else {
-    root.appendChild(refusalPanel("Nothing to show", null));
+    root.appendChild(refusalPanel(say("mcpApps.nothingToShow"), null));
   }
 }
 
@@ -74,25 +77,38 @@ function readingsCard(answer: Record<string, unknown>): HTMLElement {
   const currency = answer.base_currency;
   const amount = (key: string) => asFiniteNumber(answer[key]) ?? 0;
   const shown = (key: string) => compactMoney(answer[key], currency);
-  const period = `${day(answer.period_start)} to ${day(answer.period_end)}`;
-  const card = panel("The forecast", { level: "h1", action: badge(period) });
+  const from = day(answer.period_start);
+  const to = day(answer.period_end);
+  const period = say("mcpApps.fc.period", { from, to });
+  const card = panel(say("mcpApps.fc.title"), {
+    level: "h1",
+    action: badge(period),
+  });
   const body = panelBody();
   const eligible = asFiniteNumber(answer.eligible_count) ?? 0;
   const priced = asFiniteNumber(answer.priced_count) ?? 0;
   body.appendChild(
     hero({
       figure: shown("weighted_minor"),
-      caption: "weighted",
-      sentence: `${shown("won_minor")} is won and ${shown("open_minor")} is still open, across ${eligible} ${eligible === 1 ? "deal" : "deals"}.`,
+      caption: say("mcpApps.fc.weighted"),
+      sentence: say("mcpApps.fc.sentence", {
+        won: shown("won_minor"),
+        open: shown("open_minor"),
+        deals: sayCount("mcpApps.dealCount", eligible),
+      }),
       picture: bars([
-        { label: "Won", value: amount("won_minor"), shown: shown("won_minor") },
         {
-          label: "Likely",
+          label: say("reporting.movement.won"),
+          value: amount("won_minor"),
+          shown: shown("won_minor"),
+        },
+        {
+          label: say("mcpApps.fc.likely"),
           value: amount("evidence_minor"),
           shown: shown("evidence_minor"),
         },
         {
-          label: "Open",
+          label: say("mcpApps.fc.open"),
           value: amount("open_minor"),
           shown: shown("open_minor"),
         },
@@ -100,13 +116,7 @@ function readingsCard(answer: Record<string, unknown>): HTMLElement {
     }),
   );
   if (answer.scope_limited === true) {
-    body.appendChild(
-      el(
-        "p",
-        "readings-floor",
-        "Deals you cannot open are left out of these totals.",
-      ),
-    );
+    body.appendChild(el("p", "readings-floor", say("mcpApps.fc.scopeLimited")));
   }
   const note = asText(answer.coverage_note);
   if (note !== "") body.appendChild(el("p", "readings-floor", note));
@@ -115,14 +125,16 @@ function readingsCard(answer: Record<string, unknown>): HTMLElement {
       el(
         "p",
         "readings-floor",
-        `${eligible - priced} of ${eligible} deals have no amount yet.`,
+        sayCount("mcpApps.fc.noAmount", eligible - priced, {
+          total: eligible,
+        }),
       ),
     );
   }
   body.appendChild(
-    rowAction("What moved it", () =>
+    rowAction(say("mcpApps.fc.whatMoved"), () =>
       askAssistant(
-        `What moved my forecast for ${period}? Read the movement between its last two snapshots and name the deals behind it.`,
+        `What moved my forecast for ${from} to ${to}? Read the movement between its last two snapshots and name the deals behind it.`,
       ),
     ),
   );
@@ -134,37 +146,37 @@ function readingsCard(answer: Record<string, unknown>): HTMLElement {
 function bucketLabel(name: string): string {
   switch (name) {
     case "new":
-      return "New deals";
+      return say("reporting.movement.new");
     case "pulled_in":
-      return "Pulled into the period";
+      return say("reporting.movement.pulled_in");
     case "pushed_out":
-      return "Pushed out of the period";
+      return say("reporting.movement.pushed_out");
     case "amount":
-      return "Value changes";
+      return say("reporting.movement.amount");
     case "category":
-      return "Forecast category changes";
+      return say("reporting.movement.category");
     case "stage_weight":
-      return "Stage weight changes";
+      return say("reporting.movement.stage_weight");
     case "excluded":
-      return "Left out after review";
+      return say("mcpApps.fc.excluded");
     case "reinstated":
-      return "Counted again after review";
+      return say("mcpApps.fc.reinstated");
     case "not_checked":
-      return "Not checked";
+      return say("mcpApps.fc.notChecked");
     case "won":
-      return "Won";
+      return say("reporting.movement.won");
     case "lost":
-      return "Lost";
+      return say("reporting.movement.lost");
     case "reopened_or_archived":
-      return "Reopened or archived";
+      return say("reporting.movement.reopened_or_archived");
     case "fx":
-      return "Exchange rate changes";
+      return say("reporting.movement.fx");
     case "definition":
-      return "Definition changes";
+      return say("reporting.movement.definition");
     case "model":
-      return "Model re-scoring";
+      return say("reporting.movement.model");
     default:
-      return "Other changes";
+      return say("mcpApps.fc.otherChanges");
   }
 }
 
@@ -191,9 +203,9 @@ function movementCard(answer: Record<string, unknown>): HTMLElement {
     .filter((b) => b.amount !== 0 || b.deals > 0)
     .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
   const moved = asList(answer.deals).length;
-  const card = panel("What moved the forecast", {
+  const card = panel(say("mcpApps.fc.changes"), {
     level: "h1",
-    action: badge(`${moved} ${moved === 1 ? "deal" : "deals"}`),
+    action: badge(sayCount("mcpApps.dealCount", moved)),
   });
   const body = panelBody();
   const [largest] = buckets;
@@ -203,16 +215,19 @@ function movementCard(answer: Record<string, unknown>): HTMLElement {
         opening === 0
           ? String(moved)
           : signedPercent(closing - opening, opening),
-      caption: opening === 0 ? "deals moved" : "since the opening snapshot",
+      caption:
+        opening === 0
+          ? say("mcpApps.fc.dealsMoved")
+          : say("mcpApps.fc.sinceOpening"),
       sentence:
         largest === undefined
-          ? "Nothing moved between the two snapshots."
-          : `${largest.label} moved it most.`,
+          ? say("mcpApps.fc.unchanged")
+          : say("mcpApps.fc.mostMoved", { label: largest.label }),
       ...(buckets.length > 0
         ? {
             picture: bars(
               buckets.map((b) => ({
-                label: `${b.label} (${b.deals} ${b.deals === 1 ? "deal" : "deals"})`,
+                label: `${b.label} (${sayCount("mcpApps.dealCount", b.deals)})`,
                 value: b.amount,
                 shown:
                   opening === 0
@@ -226,7 +241,7 @@ function movementCard(answer: Record<string, unknown>): HTMLElement {
   );
   if (moved > 0) {
     body.appendChild(
-      rowAction("Name the deals", () =>
+      rowAction(say("mcpApps.fc.nameDeals"), () =>
         askAssistant(
           "Name the deals that moved my forecast between these two snapshots, biggest change first, with a link to each.",
         ),
@@ -245,101 +260,136 @@ function checksCard(answer: Record<string, unknown>): HTMLElement {
   const verdict = readinessWords(asText(answer.readiness));
   const freshness = asRecord(answer.freshness);
   const stale = asText(freshness.state) === "out_of_date";
-  const card = panel("The forecast’s inputs", {
+  const card = panel(say("mcpApps.fc.inputs"), {
     level: "h1",
     action: stale
-      ? badge("Out of date", "warning")
+      ? badge(say("mcpApps.fc.outOfDate"), "warning")
       : badge(verdict.label, verdict.tone),
   });
-  const body = panelBody();
   const deals = asFiniteNumber(answer.eligible_deals);
   const changed = asFiniteNumber(freshness.changed_deals) ?? 0;
-  const sentence = stale
-    ? `Records changed after the last check read them${changed > 0 ? ` (${changed} ${changed === 1 ? "deal" : "deals"})` : ""}, so its result, ${verdict.label.toLowerCase()}, may no longer hold.`
-    : verdict.sentence;
-  body.appendChild(
-    el(
-      "p",
-      "intro",
-      deals === null
-        ? sentence
-        : `${sentence} The check read ${deals} ${deals === 1 ? "deal" : "deals"}.`,
-    ),
-  );
-  card.appendChild(body);
+  const sentences = [
+    stale
+      ? say("mcpApps.fc.stale", {
+          changed:
+            changed > 0 ? ` (${sayCount("mcpApps.dealCount", changed)})` : "",
+          verdict: inSentence(verdict.label),
+        })
+      : verdict.sentence,
+    deals === null ? undefined : sayCount("mcpApps.fc.checkRead", deals),
+  ].filter((sentence) => sentence !== undefined && sentence !== "");
+  if (sentences.length > 0) {
+    const body = panelBody();
+    body.appendChild(el("p", "intro", sentences.join(" ")));
+    card.appendChild(body);
+  }
   return card;
 }
 
 function readinessWords(readiness: string): {
   label: string;
   tone: "success" | "warning" | "danger" | "default";
-  sentence: string;
+  sentence?: string;
 } {
   switch (readiness) {
     case "ready":
-      return {
-        label: "Ready",
-        tone: "success",
-        sentence: "Every check passed.",
-      };
+      return { label: say("mcpApps.fc.ready"), tone: "success" };
     case "ready_with_exceptions":
-      return {
-        label: "Ready, with exceptions",
-        tone: "warning",
-        sentence: "The checks passed, with a few deals to look at.",
-      };
+      return { label: say("mcpApps.fc.readyExceptions"), tone: "warning" };
     case "needs_review":
-      return {
-        label: "Needs review",
-        tone: "danger",
-        sentence: "Some inputs need a look before the forecast is called.",
-      };
+      return { label: say("mcpApps.fc.needsReview"), tone: "danger" };
     default:
       return {
-        label: "Not checked",
+        label: say("mcpApps.fc.notChecked"),
         tone: "default",
-        sentence: "The checks could not finish, so nobody could look yet.",
+        sentence: say("mcpApps.fc.incomplete"),
       };
   }
 }
 
 /** words turns a stored name such as stage_weight into reading words. */
 function words(name: string): string {
-  const text = name.replaceAll("_", " ");
+  return upperFirst(name.replaceAll("_", " "));
+}
+
+function upperFirst(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The app's own words for the check types, severities, sources and source
+ *  states the server names. A value not listed reads through `words`. */
+const FINDING_TYPE: Readonly<Record<string, WordKey>> = {
+  unlinked_signal: "review.unlinkedSignal",
+  close_past: "review.closePast",
+  close_unconfirmed: "review.closeUnconfirmed",
+  close_pushed: "review.closePushed",
+  amount_vs_offer: "review.amountVsOffer",
+  amount_vs_contract: "review.amountVsContract",
+  no_next_step: "review.noNextStep",
+  no_economic_buyer: "review.noEconomicBuyer",
+  buyer_silent: "review.buyerSilent",
+  commit_unpriced: "review.commitUnpriced",
+  stage_exit_unmet: "review.stageExitUnmet",
+  forecast_call_moved: "review.forecastCallMoved",
+  duplicate_motion: "review.duplicateMotion",
+};
+const SEVERITY: Readonly<Record<string, WordKey>> = {
+  low: "review.severityLow",
+  medium: "review.severityMedium",
+  high: "review.severityHigh",
+};
+const SOURCE: Readonly<Record<string, WordKey>> = {
+  mail: "review.source.mail",
+  calendar: "review.source.calendar",
+  documents: "review.source.documents",
+  contracts: "review.source.contracts",
+  offers: "review.source.offers",
+  incumbent: "review.source.incumbent",
+};
+const SOURCE_STATE: Readonly<Record<string, WordKey>> = {
+  checked: "analytics.covChecked",
+  stale: "analytics.covStale",
+  unavailable: "analytics.covUnavailable",
+  permission_limited: "analytics.covPermissionLimited",
+  not_connected: "analytics.covNotConnected",
+};
+
+function known(table: Readonly<Record<string, WordKey>>, wire: string): string {
+  const key = Object.hasOwn(table, wire) ? table[wire] : undefined;
+  return key === undefined ? words(wire) : say(key);
 }
 
 /** findingsCard lists what the inputs still need, most material first. */
 function findingsCard(answer: Record<string, unknown>): HTMLElement {
   const findings = asList(answer.data).map(asRecord);
-  const card = panel("What the inputs still need", {
+  const card = panel(say("mcpApps.fc.items"), {
     level: "h1",
-    action: badge(
-      `${findings.length} ${findings.length === 1 ? "finding" : "findings"}`,
-    ),
+    action: badge(sayCount("mcpApps.fc.finding", findings.length)),
   });
+  if (findings.length === 0) return card;
   const body = panelBody();
-  if (findings.length === 0) {
-    body.appendChild(el("p", "intro", "Nothing is open on the inputs."));
-    card.appendChild(body);
-    return card;
-  }
   const list = el("ul", "context-lines");
   for (const finding of findings.slice(0, 5)) {
     const item = el("li", "context-line");
-    const money =
-      asFiniteNumber(finding.affected_minor) === null
-        ? ""
-        : `, ${compactMoney(finding.affected_minor, finding.currency)} at stake`;
+    const severity = known(SEVERITY, asText(finding.severity));
     item.append(
-      el("p", "context-line-text", words(asText(finding.type))),
-      el("p", "meta", `${words(asText(finding.severity))}${money}`),
+      el("p", "context-line-text", known(FINDING_TYPE, asText(finding.type))),
+      el(
+        "p",
+        "meta",
+        asFiniteNumber(finding.affected_minor) === null
+          ? severity
+          : say("mcpApps.fc.atStake", {
+              severity,
+              amount: compactMoney(finding.affected_minor, finding.currency),
+            }),
+      ),
     );
     list.appendChild(item);
   }
   body.appendChild(list);
   body.appendChild(
-    rowAction("Walk me through them", () =>
+    rowAction(say("mcpApps.fc.walk"), () =>
       askAssistant(
         "Walk me through what my forecast’s inputs still need, most material first, and what to fix.",
       ),
@@ -350,30 +400,32 @@ function findingsCard(answer: Record<string, unknown>): HTMLElement {
 }
 
 /** sourcesCard says which sources the last check read, and how far. */
-function sourcesCard(answer: Record<string, unknown>): HTMLElement {
+function sourcesCard(answer: Record<string, unknown>): HTMLElement | null {
   const sources = asList(answer.sources).map(asRecord);
-  const card = panel("What the check read", {
+  const asOf = day(answer.as_of);
+  if (sources.length === 0 && asOf === ABSENT) return null;
+  const card = panel(say("mcpApps.fc.sources"), {
     level: "h1",
-    action: badge(day(answer.as_of)),
+    action: badge(asOf),
   });
+  if (sources.length === 0) return card;
   const body = panelBody();
-  if (sources.length === 0) {
-    body.appendChild(el("p", "intro", "The check read no source yet."));
-    card.appendChild(body);
-    return card;
-  }
   const list = el("ul", "context-lines");
   for (const source of sources) {
     const through = day(source.checked_through);
     const item = el("li", "context-line");
     item.append(
-      el("p", "context-line-text", words(asText(source.source))),
+      el(
+        "p",
+        "context-line-text",
+        upperFirst(known(SOURCE, asText(source.source))),
+      ),
       el(
         "p",
         "meta",
         asText(source.state) === "checked" && through !== ABSENT
-          ? `Checked through ${through}`
-          : words(asText(source.state)),
+          ? say("mcpApps.fc.checkedThrough", { date: through })
+          : known(SOURCE_STATE, asText(source.state)),
       ),
     );
     list.appendChild(item);

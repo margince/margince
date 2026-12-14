@@ -29,6 +29,7 @@ import {
 } from "./meeting-availability-rules";
 import { dayLabelKey, narrowing, useWorkingHours, WEEK } from "./working-hours";
 import "./meeting-cards.css";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 
 type Profile = components["schemas"]["SchedulingProfile"];
 type WorkingHours = components["schemas"]["WorkingHours"];
@@ -342,6 +343,7 @@ function useSaveAvailability(
       if (profile) {
         onRulesSaved(rulesOf(profile));
         client.setQueryData(["scheduling-profile"], profile);
+        void invalidateHealthAffecting(client);
         await client.invalidateQueries({ queryKey: ["reliable-availability"] });
       }
     },

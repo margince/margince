@@ -230,13 +230,6 @@ function navEntry(page: SettingsPage): NavLevelEntry {
   return {
     id: page.id,
     labelKey: `settings.tab.${page.id}`,
-    // One line under the page's heading, saying what the label cannot: which
-    // state it changes and whose. Composed from the id like the label above it,
-    // and NOT cast — the field's own MessageKey type is what narrows the
-    // template literal, so a page whose `.sub` key is missing from the catalogs
-    // is a compile error rather than a subtitle that silently translates to
-    // nothing.
-    subKey: `settings.page.${page.id}.sub`,
     // Whose state the page changes, from the catalog's own `scope` rather than a
     // second table: the catalog already declares it for every page, and it had
     // no reader until now. Same MessageKey narrowing as the subtitle above — a
@@ -291,7 +284,6 @@ export function useSettingsSection(route: Route): NavSection {
       {
         id: SETTINGS_HOME_ID,
         labelKey: "settings.home",
-        subKey: "settings.home.sub",
         icon: House,
         // Addresses the LEVEL — `#/settings`, not `#/settings/home`.
         level: true,

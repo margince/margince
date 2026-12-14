@@ -52,9 +52,14 @@ type failingTx struct{ pgx.Tx }
 
 func (failingTx) QueryRow(context.Context, string, ...any) pgx.Row { return failingRow{} }
 
-// Begin refuses the savepoint the read opens first.
+// Begin refuses a plain savepoint.
 func (failingTx) Begin(context.Context) (pgx.Tx, error) {
 	return nil, errors.New("statement refused")
+}
+
+// SendBatch refuses the batch that opens the degradable lane of the read.
+func (failingTx) SendBatch(_ context.Context, b *pgx.Batch) pgx.BatchResults {
+	return pgx.FailedBatchResults(b, errors.New("statement refused"))
 }
 
 type failingRow struct{}

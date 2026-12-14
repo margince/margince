@@ -34,11 +34,6 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "device",
   },
-  pageAsideCollapsed: {
-    name: "margince.pageAside.collapsed",
-    area: "local",
-    lifetime: "device",
-  },
   // One answer for every record kind: this reader keeps More details open or shut.
   recordMoreDetailsOpen: {
     name: "margince.recordDetails.moreOpen",
@@ -142,6 +137,13 @@ export const STORAGE_KEYS = {
   // no record of a run, so this browser keeps the last one.
   lastBulkUndo: {
     name: "margince.changes.lastBulkUndo",
+    area: "local",
+    lifetime: "seat",
+  },
+  // The call outcomes this seller recorded on Home today and may still take back.
+  // The server keeps the undo receipt on the call, so this holds only the names.
+  homeCallOutcomes: {
+    name: "margince.home.callOutcomes",
     area: "local",
     lifetime: "seat",
   },

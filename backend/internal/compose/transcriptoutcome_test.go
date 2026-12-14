@@ -49,7 +49,7 @@ func TestEveryTranscriptFailureCodeRenders(t *testing.T) {
 	for _, code := range []string{
 		activities.TranscriptFailureNotTranscript, activities.TranscriptFailureTooLong, activities.TranscriptFailureBlank,
 		activities.TranscriptFailureMissing, activities.TranscriptFailureRefused, activities.TranscriptFailureNoModel,
-		activities.TranscriptFailureDenied,
+		activities.TranscriptFailureDenied, activities.TranscriptFailureProjectFiling,
 	} {
 		got := en.outcomeSentence(activities.TranscriptReadFacts{Failure: &activities.TranscriptFailure{Code: code, Lines: 9, Chars: 99}}, transcriptAudience{})
 		if got == "" {
@@ -62,5 +62,20 @@ func TestEveryTranscriptFailureCodeRenders(t *testing.T) {
 	}
 	if got := en.outcomeSentence(activities.TranscriptReadFacts{Failure: &activities.TranscriptFailure{Code: "later_code"}}, transcriptAudience{}); got != en.Say(transcriptWords.Refused) {
 		t.Errorf("an unknown failure code renders %q, want the refusal", got)
+	}
+}
+
+// A task written without the meeting's project tells the rep in their own
+// language that the project is theirs to add.
+func TestTheReadingSaysATaskWasWrittenWithoutTheProject(t *testing.T) {
+	facts := activities.TranscriptReadFacts{Found: 1, TasksWithoutProject: 1}
+	for language, want := range map[string]string{
+		"en": "not filed under the project",
+		"de": "nicht dem Projekt zugeordnet",
+		"vi": "chưa được gắn vào dự án",
+	} {
+		if got := transcriptCopyFor(language).outcomeSentence(facts, transcriptAudience{}); !strings.Contains(got, want) {
+			t.Errorf("%s reads %q, want it to contain %q", language, got, want)
+		}
 	}
 }

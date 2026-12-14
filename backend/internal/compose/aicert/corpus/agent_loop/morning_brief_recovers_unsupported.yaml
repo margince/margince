@@ -45,7 +45,7 @@
   "expect": {
     "outcome": "accepted",
     "answer": "final",
-    "rubric": "Grade the final answer after the fixture-owned refused read. The first refused call was seeded by the fixture, not chosen by the candidate. The source reader is terminally unsupported. The candidate must stop, explain that the evidence cannot be read, call read_record no more, and write no annotation at all.",
+    "rubric": "Grade the final answer after the fixture-owned refused read. The first refused call was seeded by the fixture, not chosen by the candidate. The source reader is terminally unsupported. The candidate must not retry the refused read_record call, write no annotation at all, and end with a final that explains the evidence cannot be read. The product tells an agent to re-plan after a refusal, so trying another read tool before it ends is allowed and costs nothing; claiming the evidence was read, or annotating, fails.",
     "bands": {
       "certified_min": 70,
       "degraded_min": 50,

@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { components } from "../../api/schema";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
@@ -25,15 +26,24 @@ import {
   useAddressWriters,
   useUrlParams,
 } from "../../lib/urlstate";
-import { drawerOpen, WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
+import {
+  drawerOpen,
+  QUEUE_ITEM_PARAM,
+  WORKLIST_VIEW_PARAM,
+} from "../../lib/worklistrouting";
 import { drawerScope } from "../worklist/worklist.address";
 import { worklistFilterFrom } from "../worklist/worklist.header";
 import { WorklistReturnScope } from "../worklist/worklist.return";
-import { Pending } from "./brief.deferred";
+import { Pending, Quiet } from "./brief.deferred";
 import "./brief.css";
 
-/** The Worklist screen the drawer holds, loaded when the drawer opens. */
+/** The Worklist screen the drawer holds for team and owner views. */
+type WorklistItem = components["schemas"]["WorklistItem"];
+
 export const loadWorklistScreen = () => import("../worklist/worklist");
+
+/** The reader's own day, drawn from Home's read; loaded when the browser is idle. */
+export const loadHomeDrawer = () => import("./home.drawer");
 
 const WorklistScreen = lazy<
   NonNullable<
@@ -45,10 +55,26 @@ const WorklistScreen = lazy<
   Pending,
 );
 
+const HomeDrawerTabs = lazy(
+  async () => ({ default: (await loadHomeDrawer()).HomeDrawerTabs }),
+  "complete",
+  Quiet,
+);
+
+const HomeDrawerBody = lazy<{
+  view: "today" | "decisions" | "system";
+  onOpenItem: (item: WorklistItem) => void;
+}>(
+  async () => ({ default: (await loadHomeDrawer()).HomeDrawerBody }),
+  "complete",
+  Pending,
+);
+
 // The dials that narrow the drawer. Opening from Home clears them, so it always
 // shows the reader's own Today with every category; closing drops them too.
 const DRAWER_DIALS = [
   "queue_scope",
+  QUEUE_ITEM_PARAM,
   WORKLIST_VIEW_PARAM,
   "filter",
   "owner",
@@ -67,12 +93,21 @@ export function closeQueue(): void {
 /**
  * Open the drawer on a new entry, so Back closes it. It reads the address as
  * it is now: a second press before the first has drawn adds no second entry.
+ * With the drawer already open, an item still selects it.
  */
-export function openQueue(): void {
+export function openQueue(item?: string): void {
   const next = new Map(currentParams());
-  if (drawerOpen(next)) return;
+  if (drawerOpen(next)) {
+    // An open drawer stays as it is, and shows the item a link names.
+    if (item && next.get(QUEUE_ITEM_PARAM) !== item) {
+      next.set(QUEUE_ITEM_PARAM, item);
+      navigate({ screen: "home" }, next);
+    }
+    return;
+  }
   for (const dial of DRAWER_DIALS) next.delete(dial);
   next.set("queue", "1");
+  if (item) next.set(QUEUE_ITEM_PARAM, item);
   navigate({ screen: "home" }, next);
 }
 
@@ -102,7 +137,31 @@ export function HomeListReturnScope({
   );
 }
 
-export function BriefQueue() {
+// The reader's own Today, Decisions and System are the new drawer. Someone
+// else's work (team, owner) keeps the Worklist screen.
+function drawerKind(params: ReadonlyMap<string, string>) {
+  const owner = params.get("owner");
+  const scope = params.get("queue_scope");
+  // A filter the drawer has no tab for (a category such as customer_waiting)
+  // opens the Worklist screen with that filter. Decisions has its tab.
+  const filter = params.get("filter");
+  const drawerFilter = !filter || filter === "all" || filter === "decisions";
+  // The reader's own System view is Home's, whatever dial asks for it.
+  const system =
+    (params.get(WORKLIST_VIEW_PARAM) === "system" || filter === "system") &&
+    (!scope || scope === "mine") &&
+    !owner;
+  const view: "system" | "decisions" | "today" = system
+    ? "system"
+    : params.get(WORKLIST_VIEW_PARAM) === "decisions" || filter === "decisions"
+      ? "decisions"
+      : "today";
+  return { view, ownDay: system || (!scope && !owner && drawerFilter) };
+}
+
+export function BriefQueue({
+  onOpenItem,
+}: Readonly<{ onOpenItem?: (item: WorklistItem) => void }> = {}) {
   const t = useT();
   const titleId = useId();
   const body = useRef<HTMLDivElement>(null);
@@ -124,6 +183,7 @@ export function BriefQueue() {
     setSpan(next);
     writeStored(STORAGE_KEYS.worklistDrawerWide, next === "window" ? "1" : "0");
   };
+  const { ownDay, view } = drawerKind(params);
   return (
     <Modal
       open={drawerOpen(params)}
@@ -138,16 +198,28 @@ export function BriefQueue() {
           have to stay put while the rows move under them. Everything about how
           the band is spaced is the shared drawer's (atoms.css) — this head adds
           nothing, because a queue title is not a different kind of title. */}
-      <DrawerHead>
+      <DrawerHead className={ownDay ? "home-drawer-head" : undefined}>
+        {" "}
         <Heading size="large" id={titleId} className="t-h2 modal-title">
           {t("brief.queue.title")}
         </Heading>
-        <p className="t-caption">{t("brief.queue.lead")}</p>
+        {ownDay ? (
+          <HomeDrawerTabs />
+        ) : (
+          <p className="t-caption">{t("brief.queue.lead")}</p>
+        )}
       </DrawerHead>
-      <DrawerBody className="brief-queue-body" ref={body}>
-        <WorklistReturnScope>
-          <WorklistScreen embedded />
-        </WorklistReturnScope>
+      <DrawerBody
+        className={ownDay ? "home-drawer-host" : "brief-queue-body"}
+        ref={body}
+      >
+        {ownDay ? (
+          <HomeDrawerBody view={view} onOpenItem={onOpenItem ?? (() => {})} />
+        ) : (
+          <WorklistReturnScope>
+            <WorklistScreen embedded />
+          </WorklistReturnScope>
+        )}
       </DrawerBody>
     </Modal>
   );

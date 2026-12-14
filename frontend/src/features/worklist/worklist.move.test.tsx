@@ -247,6 +247,9 @@ describe("a waiting message whose prepared move is the reply", () => {
   it("offers one control and not two", async () => {
     aWaitingRow();
     await screen.findByText(/retrofit/);
+    await screen.findByRole("button", {
+      name: en["worklist.verb.draft_reply_now"],
+    });
 
     // The whole SET of marked controls, not a sample. Asserting only that the
     // draft button exists stays green with the second one still beside it,

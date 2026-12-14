@@ -65,7 +65,7 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	if err != nil {
 		return nil, err
 	}
-	return collectDealActivityLists(ctx, tx, rows, in.Columns, listClock(in), limit)
+	return collectDealActivityLists(ctx, tx, rows, in, limit)
 }
 
 func readableDealBatchSQL(ctx context.Context, dealIDs []ids.UUID, arg func(any) int) (string, error) {
@@ -77,7 +77,7 @@ func readableDealBatchSQL(ctx context.Context, dealIDs []ids.UUID, arg func(any)
 	return where, err
 }
 
-func collectDealActivityLists(ctx context.Context, tx pgx.Tx, rows pgx.Rows, columns CustomColumns, asOf time.Time, limit int) (map[ids.UUID]DealActivityList, error) {
+func collectDealActivityLists(ctx context.Context, tx pgx.Tx, rows pgx.Rows, in ListActivitiesInput, limit int) (map[ids.UUID]DealActivityList, error) {
 	defer rows.Close()
 	byDeal := map[ids.UUID][]ids.UUID{}
 	positions := map[ids.UUID]int{}
@@ -99,7 +99,13 @@ func collectDealActivityLists(ctx context.Context, tx pgx.Tx, rows pgx.Rows, col
 		return nil, err
 	}
 	rows.Close()
-	if err := FinishActivityRows(ctx, tx, columns, unique, asOf); err != nil {
+	var err error
+	if in.FactsAndCreatorsOnly {
+		err = finishCreatedFacts(ctx, tx, unique, listClock(in))
+	} else {
+		err = FinishActivityRows(ctx, tx, in.Columns, unique, listClock(in))
+	}
+	if err != nil {
 		return nil, err
 	}
 	out := make(map[ids.UUID]DealActivityList, len(byDeal))
@@ -111,6 +117,15 @@ func collectDealActivityLists(ctx context.Context, tx pgx.Tx, rows pgx.Rows, col
 		out[dealID] = page
 	}
 	return out, nil
+}
+
+// finishCreatedFacts fills rows with the mail facts and the creators and
+// nothing else, for a reader that decides from who wrote a row.
+func finishCreatedFacts(ctx context.Context, tx pgx.Tx, rows []crmcontracts.Activity, asOf time.Time) error {
+	if err := WithEmailRowFacts(ctx, tx, rows, asOf); err != nil {
+		return err
+	}
+	return WithCreators(ctx, tx, rows)
 }
 
 // LockDealActivitiesTx holds every activity linked to the deal until tx ends.

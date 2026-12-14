@@ -29,7 +29,7 @@ import (
 
 // unsourcedInstrumentCeiling is today's count, with no headroom. Lower it in
 // the change that gives a waived instrument its source.
-const unsourcedInstrumentCeiling = 7
+const unsourcedInstrumentCeiling = 6
 
 func TestNoMessagingInstrumentJoinsTheUnsourcedWaivers(t *testing.T) {
 	t.Parallel()

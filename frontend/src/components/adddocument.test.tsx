@@ -863,7 +863,7 @@ describe("adding a document from the account", () => {
 
     // The refusal names the limit, and NOTHING went over the wire: refusing
     // after a 3 MB round trip is the cost this check exists to avoid.
-    expect(screen.getByText(/exceeds 3 MB/)).toBeTruthy();
+    expect(screen.getByText(/Maximum size is 3 MB/)).toBeTruthy();
     expect(uploads(calls)).toHaveLength(0);
   });
 

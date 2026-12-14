@@ -22,10 +22,7 @@ import {
   notPolledReason,
   polledRecently,
 } from "./connectors.businesshealth";
-import {
-  useCheckAgain,
-  useTelegramSetupCheck,
-} from "./connectors.telegramsetup";
+import { useTelegramSetupCheck } from "./connectors.telegramsetup";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 type Team = components["schemas"]["Team"];
@@ -212,10 +209,9 @@ function BotStep({
 
 function CheckAgain({ check }: Readonly<{ check: SetupCheck }>) {
   const t = useT();
-  const checkAgain = useCheckAgain(check);
   return (
-    <Button pending={check.isFetching} onClick={checkAgain}>
-      {t("connectors.telegramSetup.checkAgain")}
+    <Button pending={check.isFetching} onClick={() => void check.refetch()}>
+      {t("connectors.check.again")}
     </Button>
   );
 }

@@ -43,8 +43,8 @@ func selectOne(ctx context.Context, t *testing.T, tx pgx.Tx) {
 	}
 }
 
-// A lane's savepoint goes in one exchange ahead of its first statement, and its
-// close rides on the next statement after it. A lane that sends nothing sends
+// A lane's savepoint rides with its first statement when the connection parsed
+// that statement before. Its close rides on the next statement after it. A lane that sends nothing sends
 // none of them.
 func TestALanesSessionStatementsRideOnTheExchangesAroundIt(t *testing.T) {
 	t.Parallel()
@@ -69,8 +69,8 @@ func TestALanesSessionStatementsRideOnTheExchangesAroundIt(t *testing.T) {
 			selectOne(ctx, t, tx)
 		})
 		// Open is three statements and close two, around the lane's own read.
-		if lane.Exchanges != 3 || lane.Statements != 7 {
-			t.Errorf("a one-read lane and one read after it sent %d statements in %d exchanges, want 7 in 3", lane.Statements, lane.Exchanges)
+		if lane.Exchanges != 2 || lane.Statements != 7 {
+			t.Errorf("a one-read lane and one read after it sent %d statements in %d exchanges, want 7 in 2", lane.Statements, lane.Exchanges)
 		}
 	})
 }

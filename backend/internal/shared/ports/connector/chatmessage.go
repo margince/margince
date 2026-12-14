@@ -189,6 +189,9 @@ type ChatMessage struct {
 	// Downloads is what became of the files the source fetched for the message.
 	// Nil when it fetched none.
 	Downloads *ChatDownloads
+	// SentAutomatically is an outbound message the provider says no one
+	// typed, such as an away or greeting message. It answers nobody.
+	SentAutomatically bool
 }
 
 // ChatDownloads tells an account's failed downloads apart from the files a

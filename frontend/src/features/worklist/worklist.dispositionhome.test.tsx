@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// Setting a row aside on Home: it leaves the cached day at once.
+// Setting a row aside on Home: it leaves the cached read at once.
 
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { components } from "../../api/schema";
-import { homeDayOptions } from "../../lib/worklistday";
+import { homeDealsKeyFor } from "../../lib/homedeals";
+import { useSetDisposition } from "../../lib/worklistwrites";
 import { taskRow } from "../../testing/brief.fixtures";
-import { useSetDisposition } from "./worklist.writes";
+import { homeDeals } from "../../testing/home.fixtures";
 
 afterEach(() => {
   cleanup();
@@ -19,22 +19,23 @@ afterEach(() => {
 });
 
 describe("Hide on a Home row", () => {
-  it("takes the row off the cached Home day and marks the day,", async () => {
+  it("takes the row off the cached Home read and its count,", async () => {
     const client = new QueryClient({
       defaultOptions: { mutations: { retry: false } },
     });
-    const key = homeDayOptions().queryKey;
-    client.setQueryData(key, {
-      pages: [
-        {
-          queue: [
-            { ...taskRow("mail-1", "Reply"), source: "awaiting_reply" },
-            { ...taskRow("mail-2", "Reply"), source: "awaiting_reply" },
-          ],
-        } as components["schemas"]["Worklist"],
-      ],
-      pageParams: [undefined],
-    });
+    const key = homeDealsKeyFor("seat-a");
+    // Home is edited for the signed-in seat only.
+    client.setQueryData(["me"], { user: { id: "seat-a" } });
+    client.setQueryData(
+      key,
+      homeDeals(
+        [],
+        [
+          { ...taskRow("mail-1", "Reply"), source: "awaiting_reply" },
+          { ...taskRow("mail-2", "Reply"), source: "awaiting_reply" },
+        ],
+      ),
+    );
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(null, { status: 204 })),
@@ -51,10 +52,8 @@ describe("Hide on a Home row", () => {
         disposition: "dismissed" as never,
       }),
     );
-    const page = client.getQueryData<{
-      pages: { queue: { id: string }[]; served_stale?: boolean }[];
-    }>(key)?.pages[0];
-    expect(page?.queue.map((row) => row.id)).toEqual(["mail-2"]);
-    expect(page?.served_stale).toBe(true);
+    const home = client.getQueryData<ReturnType<typeof homeDeals>>(key);
+    expect(home?.other_work.map((row) => row.id)).toEqual(["mail-2"]);
+    expect(home?.counts.other_things).toBe(1);
   });
 });

@@ -141,20 +141,6 @@
 .brief-morning > .brief-main {
   gap: var(--space-12);
 }
-/* Held while the day is read, one line high. It is as wide as the shortest
-   agenda ("1 lead"), so it never starts a line the sentence would not. */
-.glance-sentence-pending {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: top;
-  min-block-size: 1lh;
-}
-/* The same line, empty, where the read settled on no sentence. It sets the
-   sentence's font so that 1lh is the height the skeleton held. */
-.glance-sentence-hold {
-  min-block-size: 1lh;
-  font: var(--fontBodyLarge);
-}
 /* A section's name on this page is a quiet label over its rows, not a title:
    the greeting is the page's one headline and the card in hand its second. */
 .t-eyebrow.brief-section-label,
@@ -410,10 +396,6 @@
   margin: 0;
 }
 
-.brief-wrap > .record-details-toggle {
-  margin-left: auto;
-}
-
 /* ── The queue drawer ────────────────────────────────────────────────────── */
 /* The queue is EMBEDDED here, so it must not also pay the page gutter: the
    drawer body already spaces its content, and the worklist's own page wrapper
@@ -646,6 +628,18 @@
   .rail-count-go {
     min-height: max(var(--controlHeight), 44px);
   }
+
+  /* A meeting's title is drawn as text and pressed through a 44px layer. */
+  .rail-schedule-what > .btn.btn-link {
+    position: relative;
+  }
+
+  .rail-schedule-what > .btn.btn-link::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
 }
 
 .magic-line-basis {
@@ -668,23 +662,9 @@
   flex-direction: column;
   gap: var(--space-6);
 }
-/* Done for you: one card per deal under a band like Needs you. A card's
-   changes run down one line of steps, newest first, and its verbs close it.
-   Only the open card shows its steps. */
-.brief-done {
-  gap: var(--space-3);
-}
-.brief-done-band {
-  border-color: var(--aiMed);
-  background: var(--bgNoticeAi);
-}
-.brief-morning .brief-done-band > .t-eyebrow,
-.brief-done-band > .t-eyebrow {
-  color: var(--aiText);
-}
-.brief-done-band > .brief-first-count {
-  color: var(--aiText);
-}
+/* Done for you: one card per deal. A card's changes run down one line of
+   steps, newest first, and its verbs close it. Only the open card shows its
+   steps. */
 .brief-done-deals,
 .brief-done-changes {
   display: grid;
@@ -703,9 +683,53 @@
   padding: 0;
   border: 0;
 }
+/* The deal's name heads the card in its own column, and the summary takes the
+   rest of the line as the toggle. The open body runs under both (`cqi`). A
+   narrow card puts the summary under the name. */
+.brief-done-deal {
+  container-type: inline-size;
+}
+.brief-done-fold-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr);
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+@container (max-width: 32rem) {
+  .brief-done-fold-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .brief-done-fold > .disclosure-summary {
   align-items: start;
   font-weight: var(--fontWeightRegular);
+}
+.brief-done-fold > .disclosure-body {
+  inline-size: 100cqi;
+  margin-inline-start: calc(
+    100% -
+    100cqi
+  ); /* ds:ignore the open steps run under the name, which sits beside the fold */
+}
+.brief-done-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+}
+.brief-done-meta > .brief-done-latest {
+  margin-inline-start: auto;
+}
+@media (pointer: coarse) {
+  .brief-done-name .entity-link {
+    position: relative;
+  }
+  .brief-done-name .entity-link::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
 }
 .brief-done-head {
   display: grid;
@@ -888,19 +912,19 @@
   margin-inline-start: 0;
 }
 
-/* The embedded receipt's caveat body stays out of the grid when it has none. */
-.brief-done > .panel-body:empty {
+/* The embedded receipt's caveat body stays out of the list when it has none. */
+.brief-done .overviewcard-body > .panel-body:empty {
   display: none;
 }
 
-.brief-payments-customer {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  overflow-wrap: anywhere;
+.brief-payments-totals {
+  padding-block-end: var(--space-3);
+}
+.brief-payments-totals > p {
+  margin: 0;
 }
 .brief-payments-total {
-  font: var(--fontHeadingSmall);
+  font: var(--fontPlateFigure);
 }
 
 /* ── A decision waiting, as a Home task card ──────────────────────────────

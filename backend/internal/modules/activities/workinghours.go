@@ -15,10 +15,10 @@ package activities
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/workweek"
 )
 
 // WorkingHours is when one host is bookable, as minutes past midnight on the
@@ -59,14 +59,7 @@ func fallbackWorkingHours() WorkingHours {
 
 // works reports whether a local instant falls on a day this host works.
 func (h WorkingHours) works(at time.Time) bool {
-	weekday := int(at.Weekday())
-	if weekday == 0 {
-		// Go counts Sunday as 0; ISO-8601, which the setting speaks, counts it
-		// as 7. Converting here rather than storing Go's numbering keeps the
-		// wire and the database reading as the standard says.
-		weekday = 7
-	}
-	return slices.Contains(h.Days, weekday)
+	return workweek.Includes(h.Days, at)
 }
 
 // covers reports whether a candidate slot lies inside one working day.

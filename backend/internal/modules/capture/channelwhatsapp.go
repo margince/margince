@@ -169,7 +169,9 @@ func (s *ChannelStore) ChangeWhatsAppVisibility(ctx context.Context, id ids.UUID
 // checked with. It is what the unauthenticated webhook route reads, so it exists
 // only for that route and never reaches a response body.
 type WhatsAppEndpoint struct {
-	ConnectionID  ids.UUID
+	ConnectionID ids.UUID
+	// SeatID names the number's replies in comms; nil until it is approved.
+	SeatID        *ids.UUID
 	PhoneNumberID string
 	// WABAID is the WhatsApp Business Account the number belongs to.
 	WABAID      string
@@ -200,7 +202,7 @@ func (e *WhatsAppEdge) LiveEndpoints(ctx context.Context) ([]WhatsAppEndpoint, e
 	out := make([]WhatsAppEndpoint, 0, len(live))
 	for _, l := range live {
 		out = append(out, WhatsAppEndpoint{
-			ConnectionID: l.ConnectionID, PhoneNumberID: l.Account, WABAID: l.Channel,
+			ConnectionID: l.ConnectionID, SeatID: l.SeatID, PhoneNumberID: l.Account, WABAID: l.Channel,
 			AppSecret: l.Secrets.AppSecret, VerifyToken: l.Secrets.VerifyToken,
 		})
 	}

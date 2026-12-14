@@ -435,16 +435,18 @@ describe("drafting to a contact", () => {
     await user.click(draftButton());
 
     await waitFor(() =>
-      expect(screen.getByText(/AI drafting is unavailable/i)).toBeTruthy(),
+      expect(
+        screen.getByText(englishCopy["compose.draftUnavailable"]),
+      ).toBeTruthy(),
     );
     expect(
       sent.some((call) => call.key === "POST /contacts/c-1/draft-email"),
     ).toBe(true);
   });
 
-  // An origin with no route says THAT, and does not blame the deployment. A
-  // project has no draft-email endpoint to reach.
-  it("says drafting is not offered here for an origin with no route", async () => {
+  // An origin with no route does not blame the deployment either. A project
+  // has no draft-email endpoint to reach.
+  it("blames no model and draws no note for an origin with no route", async () => {
     const user = userEvent.setup();
     const sent = stubRoutes();
     render(
@@ -460,12 +462,13 @@ describe("drafting to a contact", () => {
 
     await user.click(draftButton());
 
-    await waitFor(() =>
-      expect(screen.getByText(/not available on this page/i)).toBeTruthy(),
-    );
-    // No claim about the model, because nothing was asked of it.
-    expect(screen.queryByText(/model is not configured/i)).toBeNull();
+    // No claim about the model, because nothing was asked of it, and no
+    // paragraph about the page: the composer stays open for manual writing.
+    expect(
+      screen.queryByText(englishCopy["compose.draftUnavailable"]),
+    ).toBeNull();
     expect(sent.some((call) => call.key.includes("/draft-email"))).toBe(false);
+    expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
   });
 });
 

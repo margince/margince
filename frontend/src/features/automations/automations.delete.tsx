@@ -8,6 +8,7 @@ import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useT } from "../../i18n";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 
 type Automation = components["schemas"]["Automation"];
@@ -46,8 +47,7 @@ export function DeleteAutomationAction({
       deleted.current = true;
       setAsking(false);
     },
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["automations"] }),
+    onSettled: () => invalidateHealthAffecting(queryClient, ["automations"]),
   });
 
   return (

@@ -57,7 +57,7 @@ export function CompanyTaskRows({
   if (state === "unavailable") {
     return (
       <PanelBody>
-        <p className="surfacestate-withheld">{t("co.section.unavailable")}</p>
+        <p className="surfacestate-withheld">{t("state.unavailable")}</p>
       </PanelBody>
     );
   }

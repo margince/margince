@@ -125,8 +125,6 @@ src/features/automations/connected-agents.tsx 2
 src/features/automations/extension-access.tsx 1
 src/features/automations/extension-governance.tsx 2
 src/features/brief/brief.doneforyou.deal.tsx 2
-src/features/brief/brief.feed.tsx 2
-src/features/brief/brief.glance.tsx 1
 src/features/brief/brief.plan.tsx 1
 src/features/brief/brief.schedule.tsx 1
 src/features/brief/brief.teamweeklyagenda.tsx 2
@@ -282,8 +280,6 @@ src/features/settings/webforms.tsx 3
 src/features/settings/webhooks.deliveries.tsx 1
 src/features/settings/webhooks.stories.tsx 4
 src/features/settings/webhooks.tsx 5
-src/features/sign-in/magic.approval.tsx 1
-src/features/sign-in/magic.done.tsx 1
 src/features/sign-in/sign-in-methods.tsx 1
 src/features/voice-knowledge/activitydrawer.parties.tsx 3
 src/features/voice-knowledge/activitydrawer.tsx 2

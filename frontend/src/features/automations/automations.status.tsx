@@ -6,6 +6,7 @@ import { CellStack } from "../../design-system/cellstack";
 import { ErrorLine } from "../../design-system/errorline";
 import { Switch } from "../../design-system/switch";
 import { useT } from "../../i18n";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 import { problemMessageOf } from "../../lib/problem";
 import { RulePausedReason, RuleSetByAgent } from "./automations.lists";
 import { patchAutomation } from "./automations.patch";
@@ -25,8 +26,7 @@ export function AutomationStatus({
   const flip = useMutation({
     mutationFn: patchAutomation,
     onSuccess: () => setReviewing(false),
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: ["automations"] }),
+    onSettled: () => invalidateHealthAffecting(queryClient, ["automations"]),
   });
   const enabled = automation.status === "enabled";
   return (

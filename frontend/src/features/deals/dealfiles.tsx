@@ -129,28 +129,33 @@ export function DealFiles({
           open={adding}
           onClose={() => setAdding(false)}
         />
-        <PanelBody>
-          <div ref={listRegion} tabIndex={-1}>
-            <SurfaceState
-              loadingLabel={t("files.title")}
-              state={state}
-              emptyLabel={t("files.empty")}
-              detail={
-                state === "failed"
-                  ? { onRetry: () => void query.refetch() }
-                  : undefined
-              }
-            >
-              <FilesGrid
-                dealId={dealId}
-                files={files}
-                mayWrite={mayWrite}
-                focusLanding={focusLanding}
-                onOpenEmail={onOpenEmail}
-              />
-            </SurfaceState>
-          </div>
-        </PanelBody>
+        {/* One element across every state, so the focus a removed row hands
+            back lands on it even when the read goes empty. A successful empty
+            read draws no body under it. */}
+        <div ref={listRegion} tabIndex={-1}>
+          {state !== "empty" && (
+            <PanelBody>
+              <SurfaceState
+                loadingLabel={t("files.title")}
+                state={state}
+                emptyLabel={t("files.title")}
+                detail={
+                  state === "failed"
+                    ? { onRetry: () => void query.refetch() }
+                    : undefined
+                }
+              >
+                <FilesGrid
+                  dealId={dealId}
+                  files={files}
+                  mayWrite={mayWrite}
+                  focusLanding={focusLanding}
+                  onOpenEmail={onOpenEmail}
+                />
+              </SurfaceState>
+            </PanelBody>
+          )}
+        </div>
       </Panel>
     </>
   );

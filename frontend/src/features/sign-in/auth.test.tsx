@@ -41,26 +41,25 @@ afterEach(() => {
 });
 
 describe("AuthScreen login", () => {
-  it("introduces Margince in two sentences and claims nothing else", async () => {
+  it("names the screen with the form title and says nothing else about itself", async () => {
     stubApi({ password: true, password_reset: false }, () => ok(200));
     render(<AuthScreen onAuthed={vi.fn()} />);
 
-    // The greeting is TYPED (ADR-0076 Decision 5), so the visible layer holds a
-    // partial string for the first second and there are three nodes carrying it.
-    // Assert on the `.sr-only` one: it is what a screen reader is handed, it is
-    // complete on the first render, and reading the visible layer instead would
-    // be asserting on a race.
+    // The identity region holds no words: the form's own title is the page's
+    // one h1, and the sub-line under it is visible.
+    const headings = await screen.findAllByRole("heading", { level: 1 });
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      englishCopy["auth.loginTitle"],
+    ]);
     expect(
-      screen.getByText(englishCopy["auth.coreGreeting"], {
-        selector: ".sr-only",
-      }),
-    ).toBeTruthy();
-    expect(screen.getByText(englishCopy["auth.corePurpose"])).toBeTruthy();
-    // What the region no longer says, asserted because each was removed on
-    // purpose and a silent return would be a change nobody asked for: the
-    // disclosure kicker that named the region, the send promise, the handover,
-    // and the installation's own AI posture — which this screen showed to
-    // anybody who could load it.
+      screen
+        .getByText(englishCopy["auth.loginSub"])
+        .classList.contains("sr-only"),
+    ).toBe(false);
+    // Each of these was removed: the greeting and its purpose line,
+    // the disclosure kicker, the send promise, the handover and the AI posture.
+    expect(document.querySelector(".auth-statement")).toBeNull();
+    expect(document.querySelector(".auth-purpose")).toBeNull();
     expect(screen.queryByText("Margince · AI system")).toBeNull();
     expect(screen.queryByText(/never send an email or message/)).toBeNull();
     expect(screen.queryByText(/really you/)).toBeNull();
@@ -633,6 +632,40 @@ describe("AuthScreen forgot password", () => {
     ).toBeTruthy();
     expect(String(calls[0]?.url)).toContain("/v1/auth/forgot-password");
   });
+
+  it("moves focus to the new form's title on each switch", async () => {
+    const user = userEvent.setup();
+    stubApi({ password: true, password_reset: true }, () => ok(202));
+    render(<AuthScreen onAuthed={vi.fn()} />);
+
+    await user.click(await screen.findByText(englishCopy["auth.forgotLink"]));
+    const forgot = await screen.findByRole("heading", {
+      level: 1,
+      name: englishCopy["auth.forgotTitle"],
+    });
+    expect(document.activeElement).toBe(forgot);
+
+    await user.type(screen.getByLabelText("Email"), "ada@example.com{enter}");
+    const sent = await screen.findByRole("heading", {
+      level: 1,
+      name: englishCopy["auth.forgotSentTitle"],
+    });
+    expect(document.activeElement).toBe(sent);
+  });
+
+  it("keeps one h1, the form title, when the form switches", async () => {
+    stubApi({ password: true, password_reset: true }, () => ok(202));
+    render(<AuthScreen onAuthed={vi.fn()} />);
+
+    await userEvent.click(
+      await screen.findByText(englishCopy["auth.forgotLink"]),
+    );
+
+    const headings = await screen.findAllByRole("heading", { level: 1 });
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      englishCopy["auth.forgotTitle"],
+    ]);
+  });
 });
 
 // Every password field on this surface, DERIVED from the rendered form rather
@@ -770,13 +803,25 @@ describe("AvailabilityScreen", () => {
     );
     const onRetry = vi.fn();
     render(<AvailabilityScreen kind="connection" onRetry={onRetry} />);
-    expect(screen.getByText(englishCopy["auth.connectionTitle"])).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: englishCopy["auth.connectionTitle"],
+      }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalled();
     cleanup();
 
     render(<AvailabilityScreen kind="installation" onRetry={vi.fn()} />);
-    expect(screen.getByText(englishCopy["auth.unavailableTitle"])).toBeTruthy();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: englishCopy["auth.unavailableTitle"],
+      }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     // No credential fields: this is not a login problem.
     expect(screen.queryByLabelText("Email")).toBeNull();
   });

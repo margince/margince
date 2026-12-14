@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/platform/config"
@@ -89,6 +90,9 @@ func WithVault(cfg *config.Config, vault keyvault.Vault, log *slog.Logger) *conf
 	return cfg.WithSealer(vaultSealer(vault, log))
 }
 
+// sealedSettingReplaced names a replaced sealed setting in the credential queue and its log lines.
+const sealedSettingReplaced = "sealed setting replaced"
+
 func vaultSealer(vault keyvault.Vault, log *slog.Logger) config.Sealer {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
@@ -102,8 +106,11 @@ func vaultSealer(vault keyvault.Vault, log *slog.Logger) config.Sealer {
 			secret, err := vault.Get(ctx, company, keyvault.Ref(ref))
 			return string(secret), err
 		},
+		Queue: func(ctx context.Context, tx pgx.Tx, ref string) error {
+			return keyvault.Retire(ctx, tx, keyvault.Ref(ref), sealedSettingReplaced)
+		},
 		Retire: func(ctx context.Context, company ids.WorkspaceID, ref string) {
-			keyvault.DeleteDetached(ctx, vault, log, company.UUID, keyvault.Ref(ref), "sealed setting replaced")
+			keyvault.DeleteDetached(ctx, vault, log, company.UUID, keyvault.Ref(ref), sealedSettingReplaced)
 		},
 	}
 }
@@ -136,3 +143,13 @@ func StoredSettings() []config.Any {
 
 // storedDefinitions are the rows of the stored settings, for the settings catalog.
 func storedDefinitions() []settings.Definition { return unsetConfig().StoredDefinitions() }
+
+// metricsGate is who may read /metrics. The token comes from --metrics-token.
+// With no token every scrape is refused unless open is set, because the
+// exposition names routes and job telemetry. The token is checked over plain
+// HTTP, so it holds only across a trusted hop (gateMetrics). open is set by
+// WithOpenMetrics from --metrics-access=open.
+type metricsGate struct {
+	metricsToken string
+	metricsOpen  bool
+}

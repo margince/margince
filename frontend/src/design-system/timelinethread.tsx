@@ -1,7 +1,7 @@
 import { Lock, Send } from "lucide-react";
 import { useId, useState } from "react";
 import { formatNumber } from "../format/format";
-import { type Locale, translatePlural, useLocale, useT } from "../i18n";
+import { translatePlural, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { Avatar, Badge, Button } from "./atoms";
 import {
@@ -14,7 +14,6 @@ import {
   troubleReason,
 } from "./emailentry";
 import { isFilePlaceholder, MessageFiles } from "./messagefiles";
-import { type ContactOn, withWhom } from "./participants";
 import { type Visibility, VisibilityBadge } from "./visibility";
 import "./composed.css";
 
@@ -36,6 +35,11 @@ import {
   threadSides,
 } from "./timelineentry";
 import { TimelineBody } from "./timelinetext";
+import {
+  otherSideOf,
+  threadHeading,
+  threadParticipants,
+} from "./timelinethreadheading";
 import { entryDay, entryTimeOfDay, TimelineWhen } from "./timelinewhen";
 import "./timeline.css";
 import "./timelinebody.css";
@@ -45,18 +49,6 @@ import "./timelinebody.css";
 // it is the one they came for.
 const THREAD_OPEN_MEMBERS = 1;
 
-// Who was on the other side of a message, for the row's lead line and the
-// thread's participant list. The server's own counterparty comes first (it is
-// the row model EmailEntry draws), then the resolved link names. Never for a
-// withheld row: the name beside a message a reader may not open is the thing
-// the audience limited. EmailEntry and TimelineRow both drop it there.
-function otherSideOf(entry: TimelineEntry): string | undefined {
-  if (entry.withheld) {
-    return undefined;
-  }
-  return entry.emailSummary?.counterparty?.trim() || entry.counterparts;
-}
-
 // The server's summary of every member that has one, for the files the whole
 // conversation carried. A chat member has none and adds nothing.
 function memberSummaries(
@@ -65,39 +57,6 @@ function memberSummaries(
   return entries.flatMap((entry) =>
     entry.emailSummary ? [entry.emailSummary] : [],
   );
-}
-
-// The same contacts one at a time, for a set and for a face. The adapter's
-// when it had any; otherwise the one phrase the row shows, the best name there
-// is and its own key. Nothing on a withheld row, as above.
-function otherSide(entry: TimelineEntry): readonly ContactOn[] {
-  if (entry.withheld) {
-    return [];
-  }
-  if (entry.counterpartContacts?.length) {
-    return entry.counterpartContacts;
-  }
-  const who = otherSideOf(entry);
-  return who ? [{ key: who, name: who }] : [];
-}
-
-// Who a thread was with, as one phrase: the other side's names, each once,
-// joined once at the end. Joining per message and then collecting the
-// phrases listed one contact under two spellings. Our own seats are not
-// listed. Every thread on this record is with us, and a name that appears
-// on all of them tells a reader nothing.
-function threadParticipants(
-  entries: readonly TimelineEntry[],
-  t: ReturnType<typeof useT>,
-  locale: Locale,
-): string | undefined {
-  const names = new Set<string>();
-  for (const entry of entries) {
-    for (const contact of otherSide(entry)) {
-      names.add(contact.name);
-    }
-  }
-  return withWhom([...names], t, locale);
 }
 
 // Our message's verb per delivery state, named and bare. A withheld row keeps
@@ -398,13 +357,8 @@ export function ThreadRow({
   const [carrier] = carriers;
   const filesAreOnOneShownMessage =
     carriers.length === 1 && carrier !== undefined && shown.includes(carrier);
-  // The subject, from a member whose words the reader may read. A thread every
-  // member of which is withheld says so where its subject would go.
-  const titled = group.entries.find((entry) => !entry.withheld);
-  const subject = titled?.title;
-  // A conversation with no subject is titled by its words. The message under
-  // the title then says only who and when, not the same words again.
-  const wordsAreTitle = titled !== undefined && !titled.subject?.trim();
+  const { subject, chatTitle, titledByWords, source, sourceInTitle } =
+    threadHeading(group.entries, newest, participants, t);
   const rowDay = entryDay(newest, locale, zone);
   return (
     <li
@@ -431,8 +385,10 @@ export function ThreadRow({
         )}
         <span className="tl-head">
           <span className="tl-head-part">{groupCountLabel(group, locale)}</span>
-          {participants && <span className="tl-head-part">{participants}</span>}
-          <SourceWords provenance={newest.provenance} />
+          {participants && !chatTitle && (
+            <span className="tl-head-part">{participants}</span>
+          )}
+          {!sourceInTitle && <SourceWords provenance={source} />}
           <ThreadSides entries={group.entries} />
           {/* Whose move the conversation waits on, read off its newest
               message; never on the members inside. */}
@@ -457,7 +413,7 @@ export function ThreadRow({
                 zone={zone}
                 rowDay={rowDay}
                 threadChannel={newest.channel}
-                showWords={!(wordsAreTitle && entry === titled)}
+                showWords={entry !== titledByWords}
               />
             </li>
           ))}

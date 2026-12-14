@@ -169,8 +169,6 @@ export const RefusedAsDropped: Story = {
       await canvas.findByLabelText(englishCopy["knowledge.upload.label"]),
       [new File([], "empty.md", { type: "text/markdown" })],
     );
-    await canvas.findByText(
-      "empty.md: The file is empty, so there is nothing to add. Choose a file that has content.",
-    );
+    await canvas.findByText("empty.md: File empty. Choose another file.");
   },
 };

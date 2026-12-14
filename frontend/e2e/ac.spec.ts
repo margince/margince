@@ -232,67 +232,41 @@ test.describe("§3.8: 390px mobile", () => {
   test("AC-WORKLIST-SDR-01: the first primary action is above the fold at 390x844", async ({
     page,
   }) => {
-    await page.goto("/#/worklist");
+    // The queue drawer is the worklist now. A row opens the focus panel, and
+    // the panel's main verb is what a rep presses to act. That verb is what is
+    // measured, after the row is opened and with no scroll in between.
+    await page.goto("/#/home?queue=1");
     await page.waitForLoadState("networkidle");
-    await expect(page.locator(".worklist-list li").first()).toBeVisible();
+    await settleAnimations(page);
+    const first = page.locator(".home-queue li button.home-q").first();
+    await expect(first).toBeVisible();
+    await first.click();
+    const main = page.locator(".home-focus .home-focus-go .home-main").first();
+    await expect(main).toBeVisible();
+    await settleAnimations(page);
 
-    const reach = await page.evaluate(() => {
-      const row = document.querySelector(".worklist-list li");
-      if (!row) {
-        return null;
-      }
-      // THE PRIMARY ACTION, which is the one that resolves the work — not
-      // merely the first control the row happens to lay out.
-      //
-      // Taking the first match was wrong in the way that matters: on an
-      // approval row the first control is the evidence link ("Details zur Freigabe"),
-      // which sits well above the Accept and Reject buttons that actually
-      // answer the row. The test passed while the verb a rep presses was still
-      // below the fold — a measurement of the wrong control is a green that
-      // means nothing.
-      //
-      // `btn-primary` is how the queue marks the one accent verb. An inline
-      // decision offers several equal answers and draws none. There the
-      // lowest control is measured, because a row works only when the reader
-      // can reach all of it.
-      //
-      // Read off the ROW, never from a list of the containers it groups its
-      // verbs into. A selector naming those is a claim about which groups
-      // exist, and a renamed group leaves it matching nothing: this case then
-      // reports "the first row drew no action to measure" for a row that draws
-      // four, which is under-recognition and reads exactly like a pass. The
-      // rank is excluded because it opens the pane rather than answering the
-      // work; a title link is not a `.btn` and is not a verb.
-      const controls = Array.from(
-        row.querySelectorAll("button:not(.worklist-rank-select), a.btn"),
-      ).filter((element) => element.getBoundingClientRect().height > 0);
-      if (controls.length === 0) {
-        return null;
-      }
-      const primary =
-        controls.find((element) => element.classList.contains("btn-primary")) ??
-        controls.reduce((lowest, element) =>
-          element.getBoundingClientRect().bottom >
-          lowest.getBoundingClientRect().bottom
-            ? element
-            : lowest,
-        );
+    // Nothing may have scrolled to bring the verb into view. That covers the
+    // page and the focus panel, the box that scrolls inside the drawer.
+    const reach = await main.evaluate((element) => {
+      const panel = element.closest(".home-focus");
+      const box = element.getBoundingClientRect();
       return {
-        bottom: primary.getBoundingClientRect().bottom,
+        top: box.top,
+        bottom: box.bottom,
         fold: window.innerHeight,
-        label: (primary.textContent ?? "").trim(),
+        pageScroll: window.scrollY,
+        panelScroll: panel?.scrollTop ?? -1,
+        label: (element.textContent ?? "").trim(),
       };
     });
-
-    // A day whose first row carries no verb at all is not this test's subject,
-    // and passing vacuously on one would hide exactly the regression it exists
-    // to catch — so it fails rather than skips.
-    expect(reach, "the first row drew no action to measure").not.toBeNull();
-    const seen = reach as { bottom: number; fold: number; label: string };
+    expect(reach.pageScroll).toBe(0);
+    expect(reach.panelScroll).toBe(0);
+    expect(reach.fold).toBe(844);
     expect(
-      seen.bottom,
-      `"${seen.label}" ends ${Math.round(seen.bottom)}px down a ${seen.fold}px screen`,
-    ).toBeLessThanOrEqual(seen.fold);
+      reach.bottom,
+      `"${reach.label}" ends ${Math.round(reach.bottom)}px down a ${reach.fold}px screen`,
+    ).toBeLessThanOrEqual(reach.fold);
+    expect(reach.top).toBeGreaterThan(0);
   });
 
   // The drawer itself, on the screen size it was built for.
@@ -305,14 +279,19 @@ test.describe("§3.8: 390px mobile", () => {
   }) => {
     await page.goto("/#/home?queue=1&queue_view=decisions");
     await page.waitForLoadState("networkidle");
-    await expect(page.locator(".worklist-list li").first()).toBeVisible();
+    await expect(page.locator(".home-queue li").first()).toBeVisible();
 
     // Nothing to answer until it is opened: the queue draws no verdict button.
     await expect(
       page.getByRole("button", { name: "E-Mail freigeben", exact: true }),
     ).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Entscheiden" }).first().click();
+    // The queue row opens the panel, and the panel's Prüfen opens the decision.
+    await page.locator(".home-queue li button.home-q").first().click();
+    await page
+      .getByRole("dialog")
+      .getByRole("link", { name: /^Prüfen/ })
+      .click();
 
     const decision = page.getByRole("dialog", {
       name: "Deine Entscheidung",
@@ -411,7 +390,7 @@ test.describe("§3.8: 390px mobile", () => {
     test("the day's queue is workable with a thumb at 390px", async ({
       page,
     }) => {
-      await page.goto("/#/home?queue=1&queue_view=decisions");
+      await page.goto("/#/home?queue=1");
       await page.waitForLoadState("networkidle");
       await settleAnimations(page);
       await expect(
@@ -429,7 +408,7 @@ test.describe("§3.8: 390px mobile", () => {
       // longer verb.
       const narrow = await page.evaluate(() => {
         const floor = 390 / 2;
-        return Array.from(document.querySelectorAll(".worklist-row-text"))
+        return Array.from(document.querySelectorAll(".home-q-line"))
           .map((element) => ({
             width: element.getBoundingClientRect().width,
             text: (element.textContent ?? "").slice(0, 40),
@@ -451,11 +430,19 @@ test.describe("§3.8: 390px mobile", () => {
       // Visible controls only: the page carries collapsed panels whose buttons
       // lay out at zero height, and those are not targets a thumb can miss.
       const targets = await page.evaluate(() => {
-        const census = (scopes: readonly string[]) => {
+        const census = (
+          scopes: readonly string[],
+          extra: readonly string[] = [],
+        ) => {
           const found = scopes.flatMap((scope) =>
             Array.from(
               document.querySelectorAll(
-                `${scope} button, ${scope} a.btn, ${scope} .link-button`,
+                [
+                  `${scope} button`,
+                  `${scope} a.btn`,
+                  `${scope} .link-button`,
+                  ...extra.map((selector) => `${scope} ${selector}`),
+                ].join(", "),
               ),
             ),
           );
@@ -502,9 +489,15 @@ test.describe("§3.8: 390px mobile", () => {
           };
         };
         return {
-          top: census([".hz-head", ".hz-card"]),
-          queue: census([".worklist-list"]),
-          main: census([".main"]),
+          top: census([".home-top"]),
+          queue: census([".home-queue"]),
+          // Every control in Home's main region and its rail. That means the
+          // row titles (links and buttons), each row's verb and the head's
+          // buttons. It also means the Pipeline link and the meeting titles.
+          main: census(
+            [".home-main", ".home-rail", ".home-tools"],
+            [".home-row-title"],
+          ),
         };
       });
 
@@ -615,7 +608,7 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
         await expect(
           page.getByRole("heading", {
             level: 1,
-            name: "Das ist Margince.",
+            name: "Bei Margince anmelden",
           }),
         ).toBeVisible();
         const overflow = await page.evaluate(
@@ -654,33 +647,16 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
         expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
       });
 
-      // The region shows all of itself: not one of its rows may be dropped or
-      // clipped to fit (ADR-0076 Decision 6, and two earlier implementations
-      // dropped rows with `display: none`). Presence AND rendered height,
-      // because a node that is CSS-visible inside a container hiding its
-      // overflow still passes `toBeVisible` while measuring nothing — which is
-      // exactly how the copy came to be cut off at a narrow width once already.
-      //
-      // Named ROW BY ROW rather than counted: the copy is one paragraph in one
-      // voice, so a row missing from the middle of it is a sentence the system
-      // stopped saying, and a count would pass on any two elements.
-      //
-      // Two rows, since the surface stopped making claims about itself: the
-      // greeting and the one line about what the product is for. The kicker,
-      // the send promise and the handover line were removed with the AI
-      // posture readout they belonged to.
-      const identityRows = [".auth-statement", ".auth-purpose"];
-
+      // The region shows all of itself: the Core is not dropped or clipped to
+      // fit (ADR-0076 Decision 6). Presence and rendered height, because a node
+      // that is CSS-visible inside a container hiding its overflow still passes
+      // `toBeVisible` while measuring nothing.
       test("shows the identity region whole", async ({ page }) => {
         await page.goto("/");
-        await expect(page.locator(".auth-identity")).toBeVisible();
-        for (const row of identityRows) {
-          const line = page.locator(row);
-          await expect(line).toHaveCount(1);
-          await expect(line).toBeVisible();
-          const box = await line.boundingBox();
-          expect(box?.height ?? 0).toBeGreaterThan(0);
-        }
+        const region = page.locator(".auth-identity-col");
+        await expect(region).toBeVisible();
+        const box = await region.boundingBox();
+        expect(box?.height ?? 0).toBeGreaterThan(0);
         // The class, not the tag: `RaillessFrame` already wraps every
         // rail-less screen in a `<main>`, so the task region is a `<div>` —
         // a second `<main>` here would be an invalid, duplicate landmark.
@@ -702,13 +678,13 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: "Das ist Margince.",
+          name: "Bei Margince anmelden",
         }),
       ).toBeAttached();
       // The class, not the tag: see the note beside the other `.auth-task`
       // locator above — one `<main>` per screen, and it belongs to the frame.
       const task = page.locator(".auth-task");
-      const identity = page.locator(".auth-identity");
+      const identity = page.locator(".auth-identity-col");
       await expect(task).toBeVisible();
       await expect(identity).toBeVisible();
       const taskBox = await task.boundingBox();
@@ -716,7 +692,7 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
       expect(identityBox?.y ?? 0).toBeLessThan(taskBox?.y ?? 0);
       const order = await page.evaluate(() => {
         const first = document.querySelector(".auth-task");
-        const second = document.querySelector(".auth-identity");
+        const second = document.querySelector(".auth-identity-col");
         return first && second
           ? (first.compareDocumentPosition(second) &
               Node.DOCUMENT_POSITION_FOLLOWING) !==
@@ -727,28 +703,17 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
     });
   }
 
-  // §12: one h1, and it is the GREETING. What this surface is ABOUT is the
-  // system introducing itself; whichever of the four outcomes the frame is
-  // carrying is a section under that name, so the sign-in card's own title is an
-  // h2 — and `.sr-only`, because the greeting next to it has already said what
-  // the page is. Both halves are asserted: a view that promotes its card back to
-  // h1 leaves two, and one that drops the card's title leaves the form unnamed.
-  //
-  // The accessible NAME, not the text: the greeting is typed, so two of its
-  // three layers are `aria-hidden` copies — one holding the final height open,
-  // one carrying the partial string — and `textContent` would read all three.
-  test("has exactly one h1, and it is the greeting", { tag: "@smoke" }, async ({
-    page,
-  }) => {
+  // One h1, and it is the form's own title. The identity region holds no
+  // words, so whichever of the four outcomes the frame is carrying names the
+  // page itself.
+  test("has exactly one h1, and it is the form title", {
+    tag: "@smoke",
+  }, async ({ page }) => {
     await page.goto("/");
-    const headings = page.getByRole("heading", { level: 1 });
-    await expect(headings).toHaveCount(1);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Das ist Margince." }),
-    ).toBeAttached();
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Bei Margince anmelden" }),
-    ).toBeAttached();
+      page.getByRole("heading", { level: 1, name: "Bei Margince anmelden" }),
+    ).toBeVisible();
   });
 
   // §19: no control whose flow does not exist — and the reason this passes has
@@ -821,7 +786,7 @@ test.describe("ADR-0076: the unauthenticated surface", () => {
     // The rail-less surface has no shell to check for; its own h1 is the proof
     // the screen rendered, and the block above already asserts that.
     await expect(
-      page.getByRole("heading", { level: 1, name: "Das ist Margince." }),
+      page.getByRole("heading", { level: 1, name: "Bei Margince anmelden" }),
     ).toBeVisible();
     await settleAnimations(page);
     await expectNoAaViolations(page, "login");

@@ -183,11 +183,14 @@ export default defineConfig({
   // name — so both views would be permanently unadvertised in every dev stack.
   plugins: [
     preloadEntries([...entries.startup, ...entries.analyticsPreparation]),
-    // The faces both sign-in and Home draw: body and labels in Geist, headings in Outfit.
+    // The faces both sign-in and Home draw. Body and labels are Geist and
+    // headings are Outfit. Home's own sentences are Newsreader at the one
+    // weight in use.
     startupStyles(entries.startup, [
       "geist-latin-400-normal.woff2",
       "geist-latin-500-normal.woff2",
       "outfit-latin-700-normal.woff2",
+      "newsreader-latin-400-normal.woff2",
     ]),
     bootstrap.plugin,
     analyticsPreparation.plugin,
@@ -196,7 +199,7 @@ export default defineConfig({
     home.plugin,
     // Home's chunk is what a cold load on Home waits for. Settings' shell is
     // what every settings page waits for; each page's code loads on its own.
-    chunkBudgets({ home: 820_000, settings: 51_500 }),
+    chunkBudgets({ home: 575_000, settings: 51_500 }),
     react(),
     tailwindcss(),
     // The Material files say 48px; without dimensions the glyph's `size` prop decides.

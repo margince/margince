@@ -36,9 +36,17 @@ export function isLiveWorkRead(key: QueryKey): boolean {
   );
 }
 
-// Home's day is read when it opens, again once its answer is this old, and at
-// once after the reader acts on it (invalidateHandledChange). Each read
-// assembles the reader's whole day on the server; Home is not a live board.
+/** "Done for you": the handled changes, read on mount and on change only. */
+export function isHandledRead(key: QueryKey): boolean {
+  return (
+    key[0] === worklistKey[0] &&
+    (key[1] === "handled" || (key[1] === "home" && key[2] === "done"))
+  );
+}
+
+// The board's rows are read when they open, again once their answer is this old,
+// and at once after the reader acts (invalidateHandledChange). Home's own read
+// follows sooner while its tab is visible (HOME_FOLLOW_MS in homedeals.ts).
 export const HOME_DAY_FRESH_MS = 5 * 60_000;
 
 // Home's day: the worklist it opens on, the brief and the receipt. Each costs

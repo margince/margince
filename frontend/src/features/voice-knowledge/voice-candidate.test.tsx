@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import { candidateVersion } from "../../testing/voice-candidate";
 import { CandidateBanner } from "./voice-versions";
 
@@ -131,9 +132,7 @@ describe("reviewing a candidate voice", () => {
     ).toBeTruthy();
     expect(screen.getByText(/Direct, concrete/)).toBeTruthy();
     // And the fact that nothing is written in it yet.
-    expect(
-      screen.getByText(/It is not used for drafts until you select it/),
-    ).toBeTruthy();
+    expect(screen.getByText(en["voice.candidate.whatItIs"])).toBeTruthy();
   });
 
   // The evaluator writes for an operator reading a log. "median voice score

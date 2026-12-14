@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useEffectEvent, useState } from "react";
 import { api } from "../api/client";
 import type { components, operations } from "../api/schema";
 import { startOfDayInZone } from "../format/timezone";
-import { timelineBaseKey } from "../lib/activitykeys";
+import { timelineBaseKey, timelineReadKeys } from "../lib/activitykeys";
 import type { EntityKind } from "../lib/entity";
 import type { MessengerProvider } from "../lib/messagingproviders";
 import { unwrap } from "../lib/problem";
@@ -246,6 +246,13 @@ export function useRecordTimeline(
   const activities = on
     ? [...(seed?.data ?? []), ...fetched.flatMap((page) => page.data)]
     : [];
+  useSettlePendingDeliveries(
+    entityType,
+    id,
+    activities.some(awaitsDelivery),
+    Boolean(seed),
+    query,
+  );
   // Before the first Load more there is no fetched page to ask, so the seed
   // answers for the edge; the query's own flag is false while it holds no data.
   const hasNextPage =
@@ -263,4 +270,60 @@ export function useRecordTimeline(
     isError: query.isError,
     refetch: () => (on ? query.refetch() : undefined),
   };
+}
+
+/** How often a timeline showing a message still waiting to send reads again. */
+export const PENDING_DELIVERY_POLL_MS = 3_000;
+
+// The send answers before the worker delivers, so a message is drawn waiting
+// until a read sees it settle. Forty reads cover two minutes; a delivery still
+// waiting after that is deferred, and the minute-long record poll takes over.
+const PENDING_DELIVERY_POLLS = 40;
+
+function awaitsDelivery(activity: Activity): boolean {
+  const delivery =
+    activity.email_summary?.delivery ?? activity.message_delivery;
+  return delivery?.state === "pending";
+}
+
+function useSettlePendingDeliveries(
+  entityType: EntityKind,
+  id: string,
+  pending: boolean,
+  seeded: boolean,
+  continued: Readonly<{
+    data?: Readonly<{ pages: readonly unknown[] }>;
+    refetch: (options: { cancelRefetch: boolean }) => Promise<unknown>;
+  }>,
+) {
+  const queryClient = useQueryClient();
+  // A read slower than the poll finishes rather than restarting on every tick.
+  const settle = useEffectEvent(() => {
+    for (const queryKey of timelineReadKeys(entityType, id)) {
+      void queryClient.invalidateQueries(
+        { queryKey },
+        { cancelRefetch: false },
+      );
+    }
+    // A seeded read stays disabled, so invalidation skips the pages Load more
+    // fetched; they are read again by hand.
+    if (seeded && continued.data?.pages.length) {
+      void continued.refetch({ cancelRefetch: false });
+    }
+  });
+  useEffect(() => {
+    if (!pending) {
+      return;
+    }
+    let polls = 0;
+    const timer = setInterval(() => {
+      polls += 1;
+      if (polls > PENDING_DELIVERY_POLLS) {
+        clearInterval(timer);
+        return;
+      }
+      settle();
+    }, PENDING_DELIVERY_POLL_MS);
+    return () => clearInterval(timer);
+  }, [pending]);
 }

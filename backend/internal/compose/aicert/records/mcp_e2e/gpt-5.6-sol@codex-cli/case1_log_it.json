@@ -13,49 +13,29 @@
   "self_judged": false,
   "stamp": {
     "scenario": "7d0dded48877cc77",
-    "tools": "7ef7f3caef42e255",
-    "instructions": "d707a123fe53827f",
+    "tools": "687278bec6f896d5",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "aa66c929ba42ef19f95fafeacc2474255696c429",
-    "ran_at": "2026-11-26T04:27:11Z",
-    "graded_commit": "aa66c929ba42ef19f95fafeacc2474255696c429",
-    "graded_at": "2026-11-26T04:27:11Z"
+    "commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "ran_at": "2026-12-11T14:34:53Z",
+    "graded_commit": "6765aeac45f3c50190faa52447bb2a9c9fc9cda9",
+    "graded_at": "2026-12-11T14:34:53Z"
   },
   "usage": {
-    "input_tokens": 89342,
-    "output_tokens": 9301,
+    "input_tokens": 95847,
+    "output_tokens": 8662,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 1091584,
+    "cache_read_input_tokens": 985344,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
   },
   "tools_by_run": [
-    {
-      "passed": true,
-      "tools": [
-        "catch_me_up_on",
-        "change_activities",
-        "create_record",
-        "describe_record_fields",
-        "find_records",
-        "log_activity",
-        "read_context",
-        "read_record",
-        "read_workspace",
-        "resolve_entities",
-        "whoami"
-      ],
-      "refused": [
-        "change_activities",
-        "find_records"
-      ]
-    },
     {
       "passed": true,
       "tools": [
@@ -67,11 +47,33 @@
         "read_workspace",
         "resolve_entities",
         "search_records",
+        "update_record",
         "whoami"
       ],
       "refused": [
         "change_activities",
         "find_records"
+      ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "catch_me_up_on",
+        "change_activities",
+        "create_record",
+        "describe_record_fields",
+        "find_records",
+        "list_pipelines",
+        "log_activity",
+        "read_context",
+        "read_record",
+        "read_workspace",
+        "resolve_entities",
+        "update_record",
+        "whoami"
+      ],
+      "refused": [
+        "change_activities"
       ]
     }
   ],
@@ -79,17 +81,17 @@
     "runs": 2,
     "calls": {
       "median": 13.5,
-      "min": 12,
-      "max": 15
+      "min": 13,
+      "max": 14
     },
     "refused": {
-      "median": 5,
-      "min": 5,
+      "median": 3,
+      "min": 1,
       "max": 5
     },
     "retries": {
-      "median": 5,
-      "min": 5,
+      "median": 3,
+      "min": 1,
       "max": 5
     },
     "client_refused": {
@@ -98,14 +100,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 590463,
-      "min": 511679,
-      "max": 669247
+      "median": 540595.5,
+      "min": 504094,
+      "max": 577097
     },
     "output_tokens": {
-      "median": 4650.5,
-      "min": 4592,
-      "max": 4709
+      "median": 4331,
+      "min": 4318,
+      "max": 4344
     }
   }
 }

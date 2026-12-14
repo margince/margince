@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectReadable } from "../readable.testkit";
+import { speak } from "../words.testkit";
 import { createFollowupsFixture } from "./fixture";
 
 const calls: { tool: string; args: Record<string, unknown> }[] = [];
@@ -83,7 +84,7 @@ describe("the duplicate card", () => {
       "+49301234567",
     ]);
     expect(root.querySelector(".intro")?.textContent).toBe(
-      "Anna Meyer looks like a record already on file.",
+      "Anna Meyer: possible duplicate",
     );
   });
 
@@ -105,14 +106,10 @@ describe("the duplicate card", () => {
   it("settles on a merge and keeps the settled state when the host redelivers the result", async () => {
     const root = mount();
     await press(root, "Merge into the existing record");
-    expect(root.textContent).toContain(
-      "Merged into the record already on file.",
-    );
+    expect(root.textContent).toContain("Records merged");
     expect(labels(root)).toEqual([]);
     render(root, createFollowupsFixture.data, []);
-    expect(root.textContent).toContain(
-      "Merged into the record already on file.",
-    );
+    expect(root.textContent).toContain("Records merged");
   });
 
   it("dismisses the pair and offers an undo that re-opens it", async () => {
@@ -125,7 +122,7 @@ describe("the duplicate card", () => {
         decision: "not_the_same",
       },
     });
-    expect(root.textContent).toContain("Marked as not the same.");
+    expect(root.textContent).toContain("Kept both records");
     await press(root, "Undo");
     expect(calls[1]).toEqual({
       tool: "resolve_duplicates",
@@ -468,5 +465,33 @@ describe("a create with nothing to decide", () => {
     expect(root.querySelector(".intro")?.textContent).toBe(
       "Ask the assistant why.",
     );
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("the duplicate card in the host's language", () => {
+  it("draws German and keeps the merge call and the chat request unchanged", async () => {
+    speak("de");
+    const root = mount();
+    expect(
+      [...root.querySelectorAll("thead th")].map((n) => n.textContent),
+    ).toEqual(["", "Neuer Datensatz", "Bereits vorhanden"]);
+    expect(root.querySelector(".intro")?.textContent).toBe(
+      "Anna Meyer: mögliches Duplikat",
+    );
+    await press(root, "Mit vorhandenem Datensatz zusammenführen");
+    expect(calls[0]?.tool).toBe("resolve_duplicates");
+    expect(root.textContent).toContain("Datensätze zusammengeführt");
+  });
+
+  it("asks the assistant in English when the host will not run tools", async () => {
+    speak("vi");
+    proxies = false;
+    const root = mount();
+    await press(root, "Nhờ trợ lý quyết định");
+    expect(asked[0]).toMatch(/^Merge the contact /);
   });
 });

@@ -94,7 +94,6 @@ export function ConnectionOutcomesCard() {
       <SettingList bleed="settings" testId="connection-outcomes">
         <OutcomeRow
           label={t("senders.title")}
-          description={t("senders.sub")}
           query={senders}
           count={counts.senders}
           unit="connectionOutcomes.senders"
@@ -138,11 +137,7 @@ export function ConnectionOutcomesCard() {
           onClose={close}
           returnFocusTo={backTo("senders")}
         >
-          {senders.data.data.length === 0 ? (
-            <EmptyState>{t("senders.emptyBody")}</EmptyState>
-          ) : (
-            <SenderCorrections />
-          )}
+          <SenderCorrections />
         </OutcomeDrawer>
       )}
       {open === "waiting" && waiting.data && (
@@ -191,7 +186,7 @@ function OutcomeRow({
   onView,
 }: Readonly<{
   label: string;
-  description: string;
+  description?: string;
   query: Pick<UseQueryResult, "isPending" | "isError" | "error" | "refetch">;
   count: number | undefined;
   unit: PluralBase;

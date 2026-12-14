@@ -76,7 +76,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 ## deal
 
-54 columns · primary key `(id)` · referenced by 32 foreign keys
+62 columns · primary key `(id)` · referenced by 33 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -118,6 +118,14 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 | `source_author_name` | `text` |  |  |
 | `source_id` | `text` |  | At most 128 characters. |
 | `stage_id` | `uuid` | yes | The deal's current stage; must belong to pipeline_id. |
+| `standing` | `jsonb` |  |  |
+| `standing_boundary_at` | `timestamp with time zone` |  |  |
+| `standing_computed_at` | `timestamp with time zone` |  |  |
+| `standing_due_at` | `timestamp with time zone` |  |  |
+| `standing_due_has_time` | `boolean` |  |  |
+| `standing_event_at` | `timestamp with time zone` |  |  |
+| `standing_state` | `text` |  |  |
+| `standing_version` | `integer` |  |  |
 | `status` | `text`, default `'open'::text` | yes | One of `open`, `won`, `lost`. |
 | `wait_until` | `date` |  | 'Customer asked your company to wait until' date; suppresses the stalled flag but not the overdue close-date flag. |
 | `win_probability_override` | `smallint` |  |  |
@@ -198,6 +206,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `idx_deal_lost_reason_note_key`: `btree (md5(lower(btrim(lost_reason)))) WHERE (lost_reason IS NOT NULL)`
 - `idx_deal_merged_into`: `btree (merged_into_id) WHERE (merged_into_id IS NOT NULL)`
 - `idx_deal_name_trgm`: `gin (f_fold_apostrophes(lower(name)) gin_trgm_ops)`
+- `idx_deal_open_standing_by_owner`: `btree (owner_id, standing_state) WHERE ((status = 'open') AND (archived_at IS NULL))`
 - `idx_deal_owner`: `btree (owner_id) WHERE (archived_at IS NULL)`
 - `idx_deal_partner`: `btree (partner_company_id) WHERE ((partner_company_id IS NOT NULL) AND (archived_at IS NULL))`
 - `idx_deal_partner_attribution`: `btree (partner_attribution) WHERE ((partner_attribution IS NOT NULL) AND (archived_at IS NULL))`
@@ -207,6 +216,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `idx_deal_search`: `gin (search_tsv)`
 - `idx_deal_stage`: `btree (stage_id) WHERE (archived_at IS NULL)`
 - `idx_deal_stalled`: `btree (last_activity_at) WHERE ((status = 'open') AND (archived_at IS NULL))`
+- `idx_deal_standing_boundary`: `btree (standing_boundary_at) WHERE ((status = 'open') AND (archived_at IS NULL) AND (standing_boundary_at IS NOT NULL))`
 - `uq_deal_source`: `unique, btree (source_system, source_id) WHERE ((source_system IS NOT NULL) AND (source_id IS NOT NULL))`
 
 **Triggers**
@@ -214,6 +224,8 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `deal_last_activity`: `AFTER UPDATE OF company_id FOR EACH ROW WHEN ((old.company_id IS DISTINCT FROM new.company_id)) EXECUTE FUNCTION trg_deal_last_activity()`
 - `deal_owner_id_retirement_guard`: `BEFORE INSERT OR UPDATE FOR EACH ROW WHEN (((new.owner_id IS NOT NULL) AND (new.archived_at IS NULL))) EXECUTE FUNCTION refuse_retired_member_work('owner_id')`
 - `deal_source_channel`: `BEFORE UPDATE FOR EACH ROW WHEN ((new.source <> ALL (ARRAY['api', 'automation', 'capture', 'import', 'manual', 'webform']))) EXECUTE FUNCTION move_source_onto_its_channel()`
+- `home_day_version_deal`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_deal()`
+- `home_day_version_fence_deal_owner`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_deal_owner`: `AFTER UPDATE FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()`
 - `source_change_is_remembered`: `AFTER UPDATE FOR EACH ROW WHEN ((old.source IS DISTINCT FROM new.source)) EXECUTE FUNCTION remember_a_triggered_source_change()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"name": 120, "source": 20000, "status": 20000, "priority": 20000, "captured_by": 20000, "description": 20000, "lost_reason": 2000, "source_system": 20000, "commercial_mode": 20000, "lost_reason_code": 2000, "commercial_motion": 20000, "lost_reason_basis": 2000, "acquisition_source": 20000, "partner_attribution": 20000, "win_probability_set_by": 20000, "won_without_contract_detail": 20000, "won_without_contract_reason": 2000}')) EXECUTE FUNCTION refuse_oversized_text('{"acquisition_source":20000,"captured_by":20000,"commercial_mode":20000,"commercial_motion":20000,"description":20000,"lost_reason":2000,"lost_reason_basis":2000,"lost_reason_code":2000,"name":120,"partner_attribution":20000,"priority":20000,"source":20000,"source_system":20000,"status":20000,"win_probability_set_by":20000,"won_without_contract_detail":20000,"won_without_contract_reason":2000}')`
@@ -814,6 +826,10 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 - `fx_rate_current_pair_day`: `unique, btree (from_currency, to_currency, rate_date) WHERE (superseded_at IS NULL)`
 - `fx_rate_pkey`: `unique, btree (id)`
 
+**Triggers**
+
+- `home_day_version_fx_rate`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+
 ## legal_review
 
 17 columns · primary key `(id)` · referenced by 1 foreign key
@@ -1222,6 +1238,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 **Triggers**
 
+- `home_day_version_stage`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"name": 120, "semantic": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"name":120,"semantic":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"name": 120, "semantic": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"name":120,"semantic":20000}')`
 - `trg_stage_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`

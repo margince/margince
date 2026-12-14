@@ -25,6 +25,11 @@ function spelledOut(raw: string): string {
   return humanizeToken(raw.replace(/^clock:/, ""));
 }
 
+/** True for the three list triggers, which fire from the list's periodic check. */
+export function isListTrigger(trigger: string): boolean {
+  return trigger === "list.evaluated";
+}
+
 /** The trigger in words, or undefined for one newer than this client. */
 export function knownTriggerLabel(
   trigger: string,

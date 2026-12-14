@@ -16,11 +16,12 @@ import { Callout } from "../../design-system/callout";
 import { Heading } from "../../design-system/heading";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
-import { statusLabel, statusTone } from "../../lib/connector-status";
+import { statusTone } from "../../lib/connector-status";
 import { blankRequired, problemMessageOf, unwrap } from "../../lib/problem";
 import "../../design-system/querystates.css";
 import { BOT_COPY, type BotProvider } from "./botcopy";
 import { CHANNEL_CONNECTIONS_KEY } from "./channelconfiguration";
+import { messagingStatusLabel } from "./connectors.botstatus";
 import {
   addCachedConnection,
   updateCachedConnection,
@@ -207,7 +208,7 @@ export function BotConnectForm({
             </p>
             <div>
               <Badge tone={statusTone(resolved.status)}>
-                {t(statusLabel(resolved.status))}
+                {t(messagingStatusLabel(resolved.status))}
               </Badge>
             </div>
           </div>
@@ -246,7 +247,7 @@ export function BotConnectForm({
             {connection && (
               <div>
                 <Badge tone={statusTone(connection.status)}>
-                  {t(statusLabel(connection.status))}
+                  {t(messagingStatusLabel(connection.status))}
                 </Badge>
               </div>
             )}

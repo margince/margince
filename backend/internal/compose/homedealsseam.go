@@ -1,0 +1,343 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+// The deal rows of GET /home/deals. One transaction, joined to the read's
+// snapshot, and a fixed number of statements however many deals the reader
+// owns. The stored standing is read through its one reader, which checks every
+// cited record against the actual reader.
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/dayrule"
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/compose/mailcoverage"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/consent"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// homeOptionalBudget is how long one statement of an optional part may run.
+const homeOptionalBudget = 4 * time.Second
+
+// homeDealSource binds Home's deal rows to the modules that own the facts.
+type homeDealSource struct {
+	pool     *pgxpool.Pool
+	deals    *deals.Store
+	stored   *dealstatus.StoredStandings
+	coverage mailcoverage.Reader
+	names    attentionNames
+	now      func() time.Time
+}
+
+var _ attention.HomeDealSource = homeDealSource{}
+
+func newHomeDealSource(pool *pgxpool.Pool, now func() time.Time) homeDealSource {
+	db := InstallationDB(pool)
+	dealStore := deals.NewStore(db, DealsInstallation())
+	return homeDealSource{
+		pool: pool, deals: dealStore,
+		// Reading takes neither the rules nor the owner's seat, only the store.
+		stored:   dealstatus.NewStoredStandings(nil, dealStore, nil),
+		coverage: mailCaptureCoverageReader(db), names: newAttentionNames(db), now: now,
+	}
+}
+
+// homeFacts is everything the rows are built from, read before any row is made.
+type homeFacts struct {
+	reader   ids.UUID
+	now      time.Time
+	loc      *time.Location
+	language string
+	deals    []deals.HomeDeal
+	stored   map[ids.UUID]dealstatus.StoredRead
+	sources  map[ids.UUID]activities.HomeSource
+	// withheld is when the source a standing rests on happened, by deal, when
+	// the reader may not open it. Nil when that read failed.
+	withheld map[ids.UUID]time.Time
+	// asked is the colleague with an open review of a deal's hidden mail, by deal.
+	asked    map[ids.UUID]activities.HomeHolder
+	contacts map[ids.UUID]contacts.HomeContact
+	guards   map[ids.UUID]consent.ChannelGuards
+	touches  map[ids.UUID]crmcontracts.Activity
+	// lastExchange is when the newest call, mail or meeting happened on each
+	// deal, by anyone and in either direction. Nil when that read failed.
+	lastExchange map[ids.UUID]time.Time
+	users        map[ids.UUID]string
+	brief        *time.Time
+	// sent is the last morning email the relay accepted, with the advice it
+	// named for each deal. Nil when there was none.
+	sent *briefs.SubmittedMail
+	// marks are the reader's set-asides by deal, which hold a "Not right".
+	marks   map[ids.UUID]dealstatus.SetAsideMark
+	partial bool
+}
+
+// HomeDeals reads every open deal the reader owns or whose account they own.
+func (h homeDealSource) HomeDeals(ctx context.Context) (attention.HomeDealsRead, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID.IsZero() {
+		return attention.HomeDealsRead{}, auth.RequireMember(ctx)
+	}
+	var out attention.HomeDealsRead
+	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
+		var err error
+		out, err = h.read(ctx, tx, actor.UserID, nil)
+		return err
+	})
+	return out, err
+}
+
+// HomeRow is the row Home shows for one deal, built by the same code as every
+// row of HomeDeals. It is for any reader who may read the deal. The reader who
+// does not own the deal sees who answers it and gets no action. A deal that is
+// not open, or that the reader may not read, answers nil.
+func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontracts.HomeDealRow, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID.IsZero() {
+		return nil, auth.RequireMember(ctx)
+	}
+	var out attention.HomeDealsRead
+	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
+		var err error
+		out, err = h.read(ctx, tx, actor.UserID, []ids.UUID{dealID})
+		return err
+	})
+	if err != nil || len(out.Rows) == 0 {
+		return nil, err
+	}
+	return &out.Rows[0], nil
+}
+
+// HomeRows is the Home row of each open deal named in dealIDs that the reader
+// may read. The same code builds it as every row of HomeDeals. The statements
+// it costs do not depend on how many deals are named. A deal the reader may not
+// read is left out. A masked amount stays masked, as on Home.
+func (h homeDealSource) HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID.IsZero() {
+		return nil, auth.RequireMember(ctx)
+	}
+	if len(dealIDs) == 0 {
+		return []crmcontracts.HomeDealRow{}, nil
+	}
+	var out attention.HomeDealsRead
+	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
+		var err error
+		out, err = h.read(ctx, tx, actor.UserID, dealIDs)
+		return err
+	})
+	return out.Rows, err
+}
+
+// read builds the rows of the reader's deals, or of the deals named in only.
+func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, only []ids.UUID) (attention.HomeDealsRead, error) {
+	f, base, failed, err := h.facts(ctx, tx, reader, only, false)
+	if err != nil {
+		return attention.HomeDealsRead{}, err
+	}
+	rows, total, masked, unpriced := buildHomeRows(f)
+	var workNext []crmcontracts.HomeWorkNext
+	if only == nil {
+		workNext = h.workNext(ctx, tx, f, rows, &failed)
+	}
+	return attention.HomeDealsRead{
+		Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
+		BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
+	}, nil
+}
+
+// RowTx reads the one deal's row as the list shows it, in the caller's
+// transaction. It answers nil for a deal the reader does not list. The row's
+// rank is 0. The reader's screen keeps the place in the whole list.
+// It leaves out three parts that need the whole list or the reader's brief.
+// They are the new-since-brief flag, the partial mail coverage flag and the
+// colleague's newest touch. The screen keeps those of the row it already holds.
+func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (*crmcontracts.HomeDealRow, error) {
+	f, _, _, err := h.facts(ctx, tx, reader, []ids.UUID{deal}, true)
+	if err != nil || len(f.deals) == 0 {
+		return nil, err
+	}
+	row := homeRowOf(f, f.deals[0])
+	return &row, nil
+}
+
+// facts reads everything the rows are built from: every deal the reader lists,
+// or only those named. Lean leaves out the parts RowTx does not show.
+func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, only []ids.UUID, lean bool) (homeFacts, string, []string, error) {
+	f := homeFacts{reader: reader, now: h.now().UTC()}
+	base, err := identity.BaseCurrencyOf(ctx, tx)
+	if err != nil {
+		return f, "", nil, err
+	}
+	if f.loc, err = dayrule.Zone(ctx, tx, occurredday.Personal, reader); err != nil {
+		return f, "", nil, err
+	}
+	f.language = string(identity.ReaderLanguageForRecord(ctx, tx))
+	if f.deals, err = h.listHomeDeals(ctx, tx, reader, base, only); err != nil {
+		return f, "", nil, err
+	}
+	dealIDs := make([]ids.UUID, 0, len(f.deals))
+	for _, d := range f.deals {
+		dealIDs = append(dealIDs, d.ID)
+	}
+	if len(dealIDs) > 0 {
+		if f.stored, err = h.stored.ReadWithTimesAsTx(ctx, tx, dealIDs); err != nil {
+			return f, "", nil, err
+		}
+	}
+	var failed []string
+	h.readOptional(ctx, tx, dealIDs, &f, &failed, lean)
+	return f, base, failed, nil
+}
+
+func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, base string, only []ids.UUID) ([]deals.HomeDeal, error) {
+	if only == nil {
+		return h.deals.HomeDealsTx(ctx, tx, reader, base)
+	}
+	return h.deals.HomeDealsByIDTx(ctx, tx, reader, base, only)
+}
+
+// readOptional reads what makes a row richer. Each part runs in its own
+// savepoint, so one that fails costs its own fields and no deal row.
+func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, f *homeFacts, failed *[]string, lean bool) {
+	part := func(name string, fn func() error) {
+		err := database.WithDegradableRead(ctx, homeOptionalBudget, func(context.Context) error { return fn() })
+		if err != nil {
+			slog.WarnContext(ctx, "a part of the Home deal rows failed", "part", name, "error", err)
+			*failed = append(*failed, name)
+		}
+	}
+	if !lean {
+		part("brief", func() (err error) {
+			var read briefs.HomeBrief
+			read, err = briefs.HomeBriefTx(ctx, tx, f.reader, f.now)
+			f.brief, f.sent = read.GeneratedAt, read.Sent
+			return err
+		})
+		part("mail_coverage", func() error {
+			state := mailcoverage.Read(ctx, h.coverage, nil, f.now).State
+			f.partial = state == crmcontracts.MailCaptureCoverageStatePartial ||
+				state == crmcontracts.MailCaptureCoverageStateUnavailable
+			return nil
+		})
+	}
+	if len(dealIDs) == 0 {
+		return
+	}
+	part("sources", func() (err error) {
+		f.sources, err = activities.HomeSourcesTx(ctx, tx, homeCited(*f))
+		return err
+	})
+	part("holders", func() (err error) {
+		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {
+			return err
+		}
+		if f.asked, err = activities.HomeReviewHoldersTx(ctx, tx, dealIDs, f.reader); err != nil {
+			return err
+		}
+		f.marks, err = dealstatus.SetAsideMarksTx(ctx, tx, dealIDs)
+		return err
+	})
+	if !lean {
+		part("colleague_contact", func() (err error) {
+			f.touches, f.lastExchange, err = h.colleagueTouches(ctx, tx, dealIDs, f.now, f.reader)
+			return err
+		})
+	}
+	part("contacts", func() (err error) {
+		f.contacts, err = contacts.HomeContactsTx(ctx, tx, homeContactsNamed(*f))
+		return err
+	})
+	part("consent", func() (err error) {
+		f.guards, err = consent.ContactChannelGuardsTx(ctx, tx, homeKeysOf(f.contacts), f.now)
+		return err
+	})
+	part("names", func() (err error) {
+		f.users, err = h.names.Labels(ctx, entityUser, homePartiesNamed(*f))
+		return err
+	})
+}
+
+// colleagueTouches reads each deal's newest exchange written by somebody else,
+// among the reader's three newest interactions on it.
+func (h homeDealSource) colleagueTouches(
+	ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time, reader ids.UUID,
+) (map[ids.UUID]crmcontracts.Activity, map[ids.UUID]time.Time, error) {
+	limit := 3
+	lists, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
+		Kinds: []string{
+			string(crmcontracts.ActivityKindCall), string(crmcontracts.ActivityKindEmail), string(crmcontracts.ActivityKindMeeting),
+		},
+		InteractionsAsOf: &now, Limit: &limit, FactsAndCreatorsOnly: true,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	out := map[ids.UUID]crmcontracts.Activity{}
+	newest := map[ids.UUID]time.Time{}
+	for id, list := range lists {
+		for _, a := range list.Activities {
+			if a.OccurredAt.After(newest[id]) {
+				newest[id] = a.OccurredAt
+			}
+		}
+		for _, a := range list.Activities {
+			if by, ok := homeColleagueBy(a, reader); ok && by != reader {
+				out[id] = a
+				break
+			}
+		}
+	}
+	return out, newest, nil
+}
+
+// CurrentTaskTx is the task Home's row of the deal cites now. That is the task
+// the stored standing shows at this moment. Failing that, it is the dated task
+// a Suggested or Review state holds back. It answers false when the row cites
+// no task. It reads
+// the same stored standing, at the same moment and in the same zone, as the row.
+func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, deal ids.UUID) (ids.UUID, bool, error) {
+	loc, err := dayrule.Zone(ctx, tx, occurredday.Personal, reader)
+	if err != nil {
+		return ids.UUID{}, false, err
+	}
+	stored, err := h.stored.ReadWithTimesAsTx(ctx, tx, []ids.UUID{deal})
+	if err != nil {
+		return ids.UUID{}, false, err
+	}
+	read, ok := stored[deal]
+	if !ok {
+		return ids.UUID{}, false, nil
+	}
+	shown := dealstatus.StateAt(h.now().UTC(), loc, read.Stored)
+	if isTaskSource(shown.Source) {
+		return shown.Source.ActivityID, true, nil
+	}
+	if p := read.Pending; p != nil && p.Source.ActivityID != nil && (shown.State == dealstatus.StateSuggested || shown.State == dealstatus.StateReview) &&
+		(p.Source.Kind == dealstatus.SourceTask || p.Source.Kind == dealstatus.SourceFollowUp) {
+		return *p.Source.ActivityID, true, nil
+	}
+	return ids.UUID{}, false, nil
+}
+
+func isTaskSource(s dealstatus.Source) bool {
+	return !s.ActivityID.IsZero() && (s.Kind == dealstatus.SourceTask || s.Kind == dealstatus.SourceFollowUp)
+}

@@ -117,6 +117,10 @@ func TestMessengerRechecksLiveAuthorityBeforeSendingWithAnOldSession(t *testing.
 	if _, err := vault.Get(ctx, ids.From[ids.WorkspaceKind](e.WS), keyvault.Ref(credentialRef)); !errors.Is(err, keyvault.ErrNotFound) {
 		t.Fatalf("departed member secret survived: %v", err)
 	}
+	// The departure queued the credential in its own transaction, so a reap that never runs leaves it to the sweep.
+	if queued := e.WsScalar(t, "SELECT EXISTS(SELECT 1 FROM vault_secret_retired WHERE ref=@ref)::text", pgx.StrictNamedArgs{"ref": credentialRef}); queued != "true" {
+		t.Fatal("the departure did not queue the member's credential for the vault sweep")
+	}
 	assertReactivatedMemberNeedsNewGrant(ctx, t, e, members, admin, store)
 }
 

@@ -80,7 +80,6 @@ export function MemberTeamsField({
         }
         noMatch={t("users.teamsNoMatch")}
         doneLabel={t("users.teamsDone")}
-        empty={t("users.teamsEmpty")}
         removeLabel={(item) => t("users.teamsRemove", { team: item.label })}
         create={{
           label: (name) => t("users.teamsCreate", { name }),

@@ -373,6 +373,10 @@ export function readMenus(file: string, text: string): MenuReading {
  */
 export const WORDS_ONLY = new Map<string, string>([
   [
+    "src/features/brief/home.notright.tsx",
+    "the Not right menu lists reasons to pick, not verbs",
+  ],
+  [
     "src/components/taskreminder.tsx",
     "the reminder chip's lines are times to pick, not verbs",
   ],

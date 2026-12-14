@@ -450,9 +450,8 @@
 
 /* ===== the identity region ============================================== */
 /* Second child in the DOM; first thing on screen. Holds no controls and no
-   copy the task depends on, which is what stops it competing with the form. */
-/* The identity COLUMN: a wrapper with no role that centres the Core and the
-   aside as one cluster. The aside inside it is the region — see auth-core.tsx. */
+   words, which is what stops it competing with the form. */
+/* The identity COLUMN: a wrapper with no role that centres the Core. */
 .auth-identity-col {
   order: 1;
   min-width: 0;
@@ -488,105 +487,6 @@
   /* The one thing here that gets its own arrival rather than sharing the
      copy's stagger: it is the subject, so it is what a reader meets first. */
   animation: auth-rise 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-/* The region itself: words only — the greeting and the one line under it, held
-   together as one cluster beneath the Core.
-
-   Rows by content, and only the rows there are: two explicit rows were left
-   behind when the region stopped carrying the kicker, the promise and the
-   handover, and the second one added a gap's worth of empty space under the
-   copy with nothing in it. */
-.auth-identity {
-  min-width: 0;
-  display: grid;
-  grid-auto-rows: auto;
-  justify-items: center;
-  gap: var(--space-4);
-}
-/* A slightly wider measure goes with the display-size greeting, so a longer
-   translation still gets room to wrap before it does. */
-.auth-identity-copy {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 560px;
-}
-/* The staggered reveal (motion budget, ADR-0076 Decision 5).
-   Each row is COMPLETE TEXT fading up, not text being assembled: only the
-   greeting is typed, and the line under it must already be readable. 110 ms
-   between them, so the eye gets an order to read in rather than both arriving
-   at once — at 80 ms the stagger was there in the code and invisible on the
-   screen, which is the worst of both. The last row lands at 110 + 700 = 810 ms,
-   inside the same budget the typed greeting spends. */
-.auth-statement,
-.auth-purpose {
-  animation: auth-rise 0.7s cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-.auth-statement {
-  animation-delay: 0ms;
-}
-.auth-purpose {
-  animation-delay: 110ms;
-}
-/* (b) the greeting, in the first contact: the system saying its own name, and
-   the page's h1 — the subject of this surface is the system introducing itself,
-   and the form under it is a section of that. Its type is the heading token the
-   component carries, so nothing here sets a face or a size; what is left is the
-   positioning the typed layers need and the ink. */
-.auth-statement {
-  position: relative;
-  /* No margin of its own: a heading's surrounding space belongs to the passage
-     it opens. */
-  color: var(--textPrimary);
-}
-/* ZERO layout shift while typing. The ghost is the full sentence rendered
-   invisibly, so the paragraph is already its final height on the first frame and
-   the purpose line below it never moves. `visibility: hidden` rather than
-   `opacity: 0`, because the ghost must not be paintable at all. */
-.auth-statement-ghost {
-  visibility: hidden;
-}
-.auth-statement-live {
-  position: absolute;
-  inset: 0;
-}
-.auth-caret {
-  display: inline-block;
-  width: 2px;
-  height: 0.85em;
-  margin-left: var(--space-1);
-  vertical-align: -0.08em;
-  background: var(--accent);
-  animation: auth-caret 1s steps(1) infinite;
-}
-@keyframes auth-caret {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-/* The purpose line: what the greeting is a preamble to, and the sentence a
-   reader who reads exactly one line here should get. Set above body size and
-   tight under the greeting, because the two are one thought. */
-.auth-purpose {
-  margin-top: var(--space-3);
-  /* A measure short enough that this line wraps under the greeting rather than
-     running past it, and centred as a BOX, not only as text: `text-align`
-     centres the words inside the box, and a narrowed block still sits at the
-     start of its container. */
-  max-width: 30ch;
-  margin-inline: auto;
-  font-family: var(--fontFamilyHeading);
-  color: var(--textPrimary);
-  /* `balance`, not `pretty`: this is a short centred line under a centred
-     greeting, so what matters is that its two or three lines come out near the
-     same length rather than that its LAST line avoids a runt. Ragged halves
-     under a centred heading read as a mistake in the layout. */
-  text-wrap: balance;
 }
 /* ===== the wordmark ===================================================== */
 /* The ONE thing that is placed against the page rather than inside the column:
@@ -656,7 +556,7 @@
  * same thing for a different reason — cannot lose a specificity argument to it.
  */
 .auth-surface[data-auth-intro="done"]
-  :is(.auth-task-in, .auth-identity-col .core, .auth-statement, .auth-purpose) {
+  :is(.auth-task-in, .auth-identity-col .core) {
   animation: none;
 }
 
@@ -664,21 +564,7 @@
   /* The end state, not nothing: both regions arrive in place rather than
      arriving at all. */
   .auth-task-in,
-  .auth-identity-col .core,
-  .auth-statement,
-  .auth-purpose {
+  .auth-identity-col .core {
     animation: none;
-  }
-  /* The caret is a cursor, not a state. With the text complete on the first
-     render there is nothing left to type, so a blinking caret would be claiming
-     otherwise. */
-  .auth-caret {
-    display: none;
-  }
-}
-
-@media (forced-colors: active) {
-  .auth-identity {
-    forced-color-adjust: auto;
   }
 }

@@ -451,7 +451,7 @@ describe("the links a reader has shared", () => {
     expect(drawer.textContent).not.toContain(GONE_TEAM);
   });
 
-  it("says so when no link is open", async () => {
+  it("lists no link, and keeps the explanation, when none is open", async () => {
     serve(
       { "GET /forecast/shares": () => json({ data: [] }) },
       FORECAST_CREATE,
@@ -465,7 +465,14 @@ describe("the links a reader has shared", () => {
       }),
     );
 
-    expect(await screen.findByText(/You have no open links/)).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["analytics.share.listIntro"]),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["analytics.share.revoke"],
+      }),
+    ).toBeNull();
   });
 
   it("closes the chosen link after asking, and keeps the drawer open", async () => {
@@ -587,7 +594,7 @@ describe("the links a reader has shared", () => {
         name: englishCopy["analytics.share.listOpen"],
       }),
     );
-    await screen.findByText(/You have no open links/);
+    await screen.findByText(englishCopy["analytics.share.listIntro"]);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 

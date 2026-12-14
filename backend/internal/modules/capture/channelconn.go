@@ -67,8 +67,8 @@ const (
 	// — another consumer holds this bot's updates. The due-scan stops selecting
 	// the row, so this is what actually parks it.
 	channelStatusError = "error"
-	// channelStatusReauthRequired: Telegram refused the sealed token. The admin
-	// re-pastes it (ReplaceToken); nothing else can recover from here.
+	// channelStatusReauthRequired: Telegram refused the sealed token. A new
+	// token (ReplaceToken) or a setup check Telegram accepts recovers it.
 	channelStatusReauthRequired = "reauth_required"
 )
 
@@ -119,6 +119,9 @@ type ChannelConnection struct {
 	LastUpdateAt *time.Time
 	// LegalEntityID is the entity the connection speaks for (storekit.ChannelEntitySQL).
 	LegalEntityID *ids.UUID
+	// FailedEvents reports a Telegram bot's own messages that failed to file
+	// since capture last resumed. Only List reads it; nil elsewhere.
+	FailedEvents *bool
 }
 
 // pollStoppedAfter is four missed ticks of the thirty-second telegram_poll_sweep
@@ -273,15 +276,10 @@ func (s *ChannelStore) Connect(ctx context.Context, req ConnectRequest) (Channel
 	}
 	row, err := s.insertConnected(ctx, req.Provider, address, bot, refs)
 	if err != nil {
-		if channelAuthorityRefused(err) {
-			s.destroyDetached(ctx, ws, "channel-connect-authority-refused", refs.token, refs.events)
-			return ChannelConnection{}, err
-		}
-		// A lost race for a unique index GUARANTEES no row persisted, so the
-		// just-sealed refs are safe to destroy. Any other error leaves the commit
-		// outcome ambiguous, and deleting then could strand a live credential.
+		// No row names the refs just sealed. Discard keeps them when the
+		// commit's outcome is unknown.
+		s.discardUnnamed(ctx, err, ws, "channel-connect-refused", refs.token, refs.events)
 		if constraint, unique := storekit.UniqueViolation(err); unique {
-			s.destroyDetached(ctx, ws, "channel-connect-lost-race", refs.token, refs.events)
 			return ChannelConnection{}, channelUniquenessRefusal(constraint)
 		}
 		return ChannelConnection{}, err
@@ -457,11 +455,14 @@ func channelAuditImage(c ChannelConnection) map[string]any {
 	}
 }
 
-func scanChannelConnection(r pgx.Row) (ChannelConnection, error) {
+func scanChannelConnection(r pgx.Row, extra ...any) (ChannelConnection, error) {
 	var c ChannelConnection
 	var address *string
-	err := r.Scan(&c.ID, &c.Provider, &c.ChannelID, &c.ChannelLabel, &address,
-		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt, &c.LegalEntityID)
+	targets := []any{
+		&c.ID, &c.Provider, &c.ChannelID, &c.ChannelLabel, &address,
+		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt, &c.LegalEntityID,
+	}
+	err := r.Scan(append(targets, extra...)...)
 	if address != nil {
 		c.Address = *address
 	}

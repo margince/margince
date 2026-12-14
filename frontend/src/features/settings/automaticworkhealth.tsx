@@ -319,7 +319,6 @@ export function AutomaticWorkHealthCard() {
   return (
     <HealthCard
       title={t("settings.automaticWork")}
-      sub={t("settings.automaticWorkSub")}
       withheld={t("automaticWork.adminOnly")}
       canSee={canSee}
       query={query}

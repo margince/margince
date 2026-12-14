@@ -91,7 +91,7 @@ func NewTranscriptProposer(
 ) *TranscriptProposer {
 	return &TranscriptProposer{
 		pool: pool, brain: brain, dispatch: NewCommitmentDispatcher(pool, approval),
-		messages: activities.NewStore(InstallationDB(pool)),
+		messages: activities.NewStore(InstallationDB(pool)).WithRecordZone(installationZoneTx).WithWorkingHours(workingHoursResolver(pool)),
 		now:      now, log: log,
 	}
 }

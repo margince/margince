@@ -85,19 +85,19 @@ it("says so when a named recipient has nowhere to send the invoice", () => {
 });
 
 it("distinguishes nobody named from not allowed to see", () => {
-  const { unmount } = render(
+  const { unmount, container } = render(
     <BillingContactsPanel contacts={[]} companyId={COMPANY} />,
   );
-  // Empty is a real answer about the account and says so, because a paying
-  // customer with no recipient on file is a gap somebody should close.
-  expect(screen.getByText(/No billing contacts yet/)).toBeTruthy();
+  // Empty is a real answer about the account: the head stays with its verb and
+  // no body is drawn under it.
+  expect(screen.getByText(englishCopy["billing.title"])).toBeTruthy();
+  expect(container.querySelector(".panel-body")).toBeNull();
   unmount();
 
   // Undefined means the server withheld the section. The panel does not
   // appear at all — claiming "nobody is named" here would be a statement this
   // reader has no standing to make.
   render(<BillingContactsPanel contacts={undefined} companyId={COMPANY} />);
-  expect(screen.queryByText(/No billing contacts yet/)).toBeNull();
   expect(screen.queryByText(englishCopy["billing.title"])).toBeNull();
 });
 

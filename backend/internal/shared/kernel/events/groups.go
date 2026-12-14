@@ -102,11 +102,25 @@ func Groups() []Group {
 		// an activity lands on it. Its own group: a model call per activity
 		// must never hold up the evidence ledger beside it.
 		{Name: "cg:standing-line", Streams: forEntities(activityStreamEntity), Types: StandingLineTypes},
+		// The model's sentence under a deal on Home, rewritten when the evidence it
+		// was written from changes. Its own group: a model call per deal must never
+		// hold up the standing or the evidence ledger beside it.
+		// No Types: which events count is the homeadvice package's table, which this
+		// package cannot read.
+		{Name: "cg:home-advice", Streams: forEntities(dealStreamEntity, activityStreamEntity)},
 		{Name: "cg:stage-evidence", Streams: forEntities(dealStreamEntity, activityStreamEntity), Types: StageEvidenceTypes},
 		// Seating on a deal whom its records name. Its own group because
 		// it writes stakeholders and assignments, and a backlog elsewhere must
 		// not leave a deal looking single-threaded.
 		{Name: "cg:deal-seats", Streams: forEntities(dealStreamEntity, activityStreamEntity), Types: DealSeatsTypes},
+		// Keeping each open deal's stored standing current.
+		// Its own group: a recompute reads many tables, and a backlog behind it
+		// must not hold up the seats or the evidence ledger.
+		// Six streams. The deal one carries offers, contracts and rooms.
+		// Signals ride the capture one.
+		// Retention and time zone events ride the contact one.
+		// The identity one carries an owner's seat, role and teams.
+		{Name: "cg:deal-standing", Streams: forEntities(dealStreamEntity, activityStreamEntity, companyStreamEntity, captureStreamEntity, contactStreamEntity, identityStreamEntity), Types: DealStandingTypes},
 		// How each proposed stage move was received, counted on the ledger the
 		// launch gate reads. The APPROVAL stream, because a verdict rides
 		// there — including `expired`, the window closing on a card nobody

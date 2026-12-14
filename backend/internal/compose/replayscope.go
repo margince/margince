@@ -38,6 +38,9 @@ type replayTarget struct {
 	idPath      string // dotted path to the record id inside the recorded body
 	pathParam   string // …or the route parameter naming its parent record, for a projection whose body omits it
 	rowNote     string // why the body carries no row-scoped record
+	// retired says the recorded body shows the route archived its own primary
+	// record, so the replay probes that record for scope, not for life.
+	retired func(body string) bool
 	// altTable is the table to probe when the recorded body carries altMarker,
 	// for a route that answers more than one record shape. A send answers its
 	// ACTIVITY when it went now and its SCHEDULED SEND when it will go later
@@ -327,6 +330,17 @@ var replayableOperations = map[string]replayTarget{
 	"POST /v1/offers/{id}/regenerate": {object: objectOffer, table: tableDeal, idPath: dealIDField},
 	"POST /v1/offers/{id}/send":       {object: objectOffer, table: tableDeal, idPath: dealIDField},
 	"POST /v1/offers/{id}/render":     {object: objectOffer, table: tableDeal, idPath: dealIDField},
+	// A call outcome names its item by kind and id. A lead it closed or promoted is probed for scope only.
+	"POST /v1/home/call-outcomes": {
+		objectNote: "the outcome is gated per write by the activity, deal and lead stores; the answer names the item by kind",
+		tableField: "item.kind", idPath: "item.id", retired: leadLeftWithOutcome,
+		companions: []companionRef{{table: tableContact, idPath: "opened.contact_id"}, {table: tableDeal, idPath: "opened.deal_id"}},
+	},
+	"POST /v1/home/call-outcomes/undo": {
+		objectNote: "the undo is gated per write by the activity, deal and lead stores; the answer names the item by kind",
+		tableField: "item.kind", idPath: "item.id",
+		companions: []companionRef{{table: tableContact, idPath: "opened.contact_id"}, {table: tableDeal, idPath: "opened.deal_id"}},
+	},
 	"POST /v1/record-grants": {
 		objectNote: "sharing is gated by the manage-sharing permission, which is not an entry in policy.coreObjects",
 		tableField: "record_type", idPath: "record_id",

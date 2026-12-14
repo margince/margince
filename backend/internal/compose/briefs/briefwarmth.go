@@ -19,7 +19,6 @@ import (
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -95,7 +94,7 @@ func seatEvidenceBound(ctx context.Context) (args []any, clause string, admitted
 func (e *BriefEngine) resolveWarmth(
 	ctx context.Context, now time.Time,
 	facts map[ids.UUID]briefDealFacts, stakeholders map[ids.UUID][]ids.UUID,
-) (readable bool, err error) {
+) (bool, error) {
 	// Asked UP FRONT, the way the seat edge is, and not inferred from the first
 	// refusal. A caller with no contact grant whose candidate deals happen to
 	// carry no stakeholders never reaches the read at all — so a run that
@@ -109,32 +108,33 @@ func (e *BriefEngine) resolveWarmth(
 		}
 		return false, err
 	}
-	readable = true
-	cache := map[ids.UUID]contacts.RelationshipStrength{}
+	// One read for every stakeholder of every deal, in one transaction. A
+	// contact outside the row scope is absent from the answer and scores as
+	// none, which is what the single read's not-found did.
+	var all []ids.ContactID
+	seen := map[ids.UUID]bool{}
+	for _, stakeholderIDs := range stakeholders {
+		for _, contactID := range stakeholderIDs {
+			if !seen[contactID] {
+				seen[contactID] = true
+				all = append(all, ids.From[ids.ContactKind](contactID))
+			}
+		}
+	}
+	strengths, err := e.strength.StrengthsWithEvidence(ctx, all, now)
+	switch {
+	case errors.Is(err, apperrors.ErrPermissionDenied):
+		// The grant was checked above, so this is the seam refusing for a
+		// reason of its own. Every contact answers the same way, so the factor
+		// has nothing to read for the whole run.
+		return false, nil
+	case err != nil:
+		return false, err
+	}
 	for dealID, stakeholderIDs := range stakeholders {
 		f := facts[dealID]
 		for _, contactID := range stakeholderIDs {
-			st, ok := cache[contactID]
-			if !ok {
-				var err error
-				st, err = e.strength.ContactStrength(ctx, ids.From[ids.ContactKind](contactID), now)
-				switch {
-				case errors.Is(err, apperrors.ErrNotFound):
-					// Outside this caller's row scope: no strength to disclose,
-					// and the queue is still ranked on what they may know.
-					st = contacts.RelationshipStrength{}
-				case errors.Is(err, apperrors.ErrPermissionDenied):
-					// The grant was checked above, so this is the seam refusing
-					// for a reason of its own. Still not one deal scoring low:
-					// every contact answers the same way, so the factor has
-					// nothing to read for the whole run.
-					readable = false
-					st = contacts.RelationshipStrength{}
-				case err != nil:
-					return false, err
-				}
-				cache[contactID] = st
-			}
+			st := strengths[ids.From[ids.ContactKind](contactID)]
 			if st.Strength > f.warmthStrength {
 				f.warmthStrength = st.Strength
 				f.warmthEvidence = make([]ids.UUID, len(st.ContributingIDs))
@@ -145,5 +145,5 @@ func (e *BriefEngine) resolveWarmth(
 		}
 		facts[dealID] = f
 	}
-	return readable, nil
+	return true, nil
 }

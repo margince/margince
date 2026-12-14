@@ -161,11 +161,11 @@ async function answerOf(
 }
 
 /**
- * Holds every answer to the day's read until `release`, so a click can be
+ * Holds every answer to Home's read until `release`, so a click can be
  * made while the refetch is still on the wire. The server does its work at
  * once; only the answer waits.
  */
-export async function holdWorklist(
+export async function holdHomeRead(
   page: Page,
   intercepted?: (request: Request) => void,
 ) {
@@ -178,7 +178,7 @@ export async function holdWorklist(
     open = resolve;
   });
   const answering: Promise<void>[] = [];
-  const matches = (url: URL) => readOf(url, "GET") === "worklist";
+  const matches = (url: URL) => readOf(url, "GET") === "deals";
   const hold = (route: Route) => {
     const answer = (async () => {
       if (route.request().method() !== "GET") return route.continue();
@@ -234,7 +234,8 @@ export async function journeyMarks(
   return out;
 }
 
-export const GLANCE = '[data-testid="brief-glance"]';
+/** The top of Home, which names the reader. */
+export const HOME_TOP = ".home-top";
 
 /**
  * Samples the screen every frame until `stop`. A moment the day left the
@@ -263,7 +264,7 @@ export function watchScreen(page: Page, day: string, greeting: string | null) {
         },
       };
     },
-    { day, glance: GLANCE, greeting },
+    { day, glance: HOME_TOP, greeting },
   );
 }
 
@@ -307,7 +308,7 @@ export function probeClick(page: Page, target: string, answer: string) {
 }
 
 /** The spans of the day's refetches that started at or after `from`. */
-export function worklistFetches(page: Page, from: number) {
+export function homeFetches(page: Page, from: number) {
   return page.evaluate(
     (from) =>
       performance
@@ -315,7 +316,7 @@ export function worklistFetches(page: Page, from: number) {
         .filter(
           (entry) =>
             entry.startTime >= from &&
-            new URL(entry.name).pathname === "/v1/worklist",
+            new URL(entry.name).pathname === "/v1/home/deals",
         )
         .map((entry) => ({
           start: entry.startTime,

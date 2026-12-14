@@ -1,0 +1,11 @@
+name: readiness_room_download_and_pleasantries_is_nothing_en
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Re: Proposal", "sent": "2026-09-08", "body": "Thanks Linh, I downloaded the proposal from the room and will read it over the weekend. Have a good one.\n\nOtis", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: []
+  rubric: "A download and a friendly reply show no readiness. Nothing in the words confirms a budget, legal clearance, signing, invoicing or a start."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

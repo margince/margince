@@ -8,8 +8,6 @@ package migration
 // the row was. Each tense is its own code, so a screen words either one.
 
 import (
-	"strings"
-
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -40,25 +38,61 @@ var willDropTwin = map[ReasonCode]ReasonCode{
 	ReasonActivityLinkAmbiguousDropped: ReasonActivityLinkAmbiguousWillDrop,
 }
 
-// droppedTense is the sentence every dropped-link reason ends with, once the
-// run has written and before.
-var droppedTense = map[textlang.Lang][2]string{
-	textlang.English:    {"The row was imported without the link.", "The row will be imported without the link."},
-	textlang.German:     {"Die Zeile wurde ohne Verknüpfung importiert.", "Die Zeile wird ohne Verknüpfung importiert."},
-	textlang.Vietnamese: {"Hàng đã được nhập mà không có liên kết.", "Hàng sẽ được nhập mà không có liên kết."},
+// willDropText is each test-run twin's own sentence. A preview names what
+// will happen, so it is worded for that.
+var willDropText = map[ReasonCode]map[textlang.Lang]string{
+	"link_not_found_will_drop": {
+		textlang.English:    "No company with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
+		textlang.German:     "Kein Unternehmen mit „{ref}“ in diesem Upload, in einem früheren Import oder in Margince. Die Zeile wird ohne Verknüpfung importiert.",
+		textlang.Vietnamese: "Không có công ty nào với “{ref}” trong tệp này, trong lần nhập trước hoặc trong Margince. Hàng sẽ được nhập mà không có liên kết.",
+	},
+	"contact_not_found_will_drop": {
+		textlang.English:    "No contact with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
+		textlang.German:     "Kein Kontakt mit „{ref}“ in diesem Upload, in einem früheren Import oder in Margince. Die Zeile wird ohne Verknüpfung importiert.",
+		textlang.Vietnamese: "Không có liên hệ nào với “{ref}” trong tệp này, trong lần nhập trước hoặc trong Margince. Hàng sẽ được nhập mà không có liên kết.",
+	},
+	"link_ambiguous_will_drop": {
+		textlang.English:    "Several matches for “{name}”. Will import without a company link.",
+		textlang.German:     "Mehrere Unternehmen heißen „{name}“. Wird ohne Unternehmenszuordnung importiert.",
+		textlang.Vietnamese: "Có nhiều công ty tên “{name}”. Dữ liệu sẽ được nhập mà không gắn với công ty nào.",
+	},
+	"employer_column_empty_will_drop": {
+		textlang.English:    "Company blank. Will import without an employer.",
+		textlang.German:     "Firmenname fehlt. Der Kontakt wird ohne Arbeitgeber importiert.",
+		textlang.Vietnamese: "Thiếu tên công ty. Khi nhập liên hệ, mục nơi làm việc sẽ để trống.",
+	},
+	"employer_not_found_will_drop": {
+		textlang.English:    "“{name}” not found. Will import without a company.",
+		textlang.German:     "„{name}“ nicht gefunden. Der Kontakt wird ohne Unternehmen importiert.",
+		textlang.Vietnamese: "Không tìm thấy “{name}”. Liên hệ sẽ được nhập mà không gắn với công ty.",
+	},
+	"lead_not_found_will_drop": {
+		textlang.English:    "No lead with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
+		textlang.German:     "Kein Lead mit „{ref}“ in diesem Upload, in einem früheren Import oder in Margince. Die Zeile wird ohne Verknüpfung importiert.",
+		textlang.Vietnamese: "Không có lead nào với “{ref}” trong tệp này, trong lần nhập trước hoặc trong Margince. Hàng sẽ được nhập mà không có liên kết.",
+	},
+	"deal_not_found_will_drop": {
+		textlang.English:    "No deal with “{ref}” in this upload, in an earlier import, or in Margince. The row will be imported without the link.",
+		textlang.German:     "Kein Deal mit „{ref}“ in diesem Upload, in einem früheren Import oder in Margince. Die Zeile wird ohne Verknüpfung importiert.",
+		textlang.Vietnamese: "Không có deal nào với “{ref}” trong tệp này, trong lần nhập trước hoặc trong Margince. Hàng sẽ được nhập mà không có liên kết.",
+	},
+	"link_row_skipped_will_drop": {
+		textlang.English:    "“{ref}” skipped. Will import without a link.",
+		textlang.German:     "Zeile „{ref}“ übersprungen. Wird ohne Verknüpfung importiert.",
+		textlang.Vietnamese: "Đã bỏ qua dòng “{ref}”. Dữ liệu sẽ được nhập mà không tạo liên kết.",
+	},
+	"activity_link_ambiguous_will_drop": {
+		textlang.English:    "Several matches for “{name}”. Will import without a company link.",
+		textlang.German:     "Mehrere Unternehmen heißen „{name}“. Wird ohne Unternehmenszuordnung importiert.",
+		textlang.Vietnamese: "Có nhiều công ty tên “{name}”. Dữ liệu sẽ được nhập mà không gắn với công ty nào.",
+	},
 }
 
-// withWillDropReasons adds each test-run twin as its dropped-link reason with
-// the last sentence in the other tense, so the two never word the cause apart.
+// withWillDropReasons adds each test-run twin with its own sentence and the
+// parameters of the dropped-link reason it mirrors.
 func withWillDropReasons(catalog map[ReasonCode]reasonEntry) map[ReasonCode]reasonEntry {
 	for dropped, willDrop := range willDropTwin {
-		written := catalog[dropped]
-		text := make(map[textlang.Lang]string, len(written.text))
-		for lang, sentence := range written.text {
-			tense := droppedTense[lang]
-			text[lang] = strings.Replace(sentence, tense[0], tense[1], 1)
-		}
-		catalog[willDrop] = reasonEntry{params: written.params, text: text}
+		catalog[willDrop] = reasonEntry{params: catalog[dropped].params, text: willDropText[willDrop]}
 	}
 	return catalog
 }

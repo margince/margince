@@ -266,7 +266,9 @@ const SYNTHETIC_AUDIT_FIELD_LABELS = new Map<string, MessageKey>([
   ["narrowing_reason", "history.field.narrowing_reason"],
   ["next_step", "lead.nextTask"],
   ["next_step_due_at", "history.field.next_step_due_at"],
+  ["owed_ask", "history.field.owed_ask"],
   ["owed_verdict", "history.field.owed_verdict"],
+  ["owed_verdict_at", "history.field.owed_verdict_at"],
   ["owed_verdict_ruleset", "history.field.owed_verdict_ruleset"],
   [
     "participant_addresses_not_lowercase",

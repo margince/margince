@@ -5,7 +5,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { Button } from "../../../design-system/atoms";
-import { useLocale, useT } from "../../../i18n";
+import { useT } from "../../../i18n";
 import {
   useCan,
   useCanWrite,
@@ -202,7 +202,6 @@ function useRestore(
   dispatch: Dispatch<ConversationEvent>,
   routeConnect: boolean,
 ) {
-  const { locale } = useLocale();
   const { navigateReplacing } = useAddressWriters();
   const { company: existing, described } = useInstallationDescribed(true);
   const mayDescribe = useHoldsAdminRole();
@@ -285,7 +284,6 @@ function useRestore(
       voice: voice.data ?? null,
       read: persistedRead.data ?? null,
       routeConnect,
-      locale,
     });
     if (plan.kind === "complete") {
       // Replacing, not pushing. This is the app's OTHER automatic navigator,
@@ -323,7 +321,6 @@ function useRestore(
     voice.data,
     persistedRead.data,
     routeConnect,
-    locale,
     dispatch,
     navigateReplacing,
   ]);

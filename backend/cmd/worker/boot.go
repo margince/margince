@@ -237,6 +237,7 @@ func startEventLanes(laneCtx context.Context, background *sync.WaitGroup, cfg wo
 		return lanes, err
 	}
 	startDealSeats(laneCtx, pool, rdb, lanes.background, logger, stdout)
+	startDealStanding(laneCtx, pool, rdb, lanes.background, logger, stdout)
 	if err := startStandingLineTrigger(laneCtx, pool, rdb,
 		modelPath.Summarize != nil, lanes.background, logger, stdout); err != nil {
 		return lanes, err

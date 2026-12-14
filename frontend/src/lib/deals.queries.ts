@@ -77,12 +77,21 @@ export const PIPELINE_PARAM = "pipeline_id";
 
 export const VIEW_PARAM = "view";
 
+// The board's cuts by Home's row: the state Home put the deal in, and the kind
+// of its main action. They narrow the cards the board holds and are no filter
+// the server reads.
+export const BOARD_STATE_PARAM = "state";
+
+export const BOARD_NEXT_PARAM = "next";
+
 // This screen's own dials, held out of the list's parameter space by the codec's
 // shared pair rather than by copies kept here. A copy can drift, and then a list
 // sends its drawing choice to the server as a filter.
 export const DEAL_SCREEN_DIALS: readonly string[] = [
   PIPELINE_PARAM,
   VIEW_PARAM,
+  BOARD_STATE_PARAM,
+  BOARD_NEXT_PARAM,
 ];
 
 // The board's owner dials as the server reads them. The deals and the

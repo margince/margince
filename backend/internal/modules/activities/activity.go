@@ -193,6 +193,8 @@ type LogActivityInput struct {
 	// reader who may not read the subject and body, and both destructive
 	// paths — retention and noise redaction — null it with the rest of the text.
 	Raw *map[string]any
+	// productRaw is set only by WithProductRaw, for a write whose raw field holds a reserved key.
+	productRaw bool
 	// DurationSeconds is how long a meeting or call lasted; the mapping
 	// refuses it on any other kind.
 	DurationSeconds *int
@@ -309,7 +311,7 @@ func (s *Store) logActivityAndReadTranscript(
 		return replay, false, err
 	}
 	if err := s.checkTaskRecommendation(ctx, tx, &in); err != nil {
-		return crmcontracts.Activity{}, false, err
+		return s.existingTaskOn(ctx, tx, err)
 	}
 	if err := refuseOwnThreadKeys(in); err != nil {
 		return crmcontracts.Activity{}, false, err
@@ -351,6 +353,7 @@ func (s *Store) logActivityAndReadTranscript(
 		if err := s.passTaskWork(ctx, tx, out); err != nil {
 			return out, created, err
 		}
+		s.endAttemptsOnReplyTx(ctx, tx, out)
 	}
 	if in.recordsMeeting != nil && created && in.recordedMeetingWritable && owesOutcome(recorded) {
 		marked, err := markRecordedMeetingHeld(ctx, tx, recorded, out, in)

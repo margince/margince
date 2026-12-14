@@ -228,9 +228,9 @@ func recordUploadedAttachment(ctx context.Context, tx pgx.Tx, in AttachmentInput
 	return readAttachment(ctx, tx, id)
 }
 
-// identicalAttachment is the oldest live file with these bytes filed straight
-// on the record and against the same agreement. Every such row is visible to a
-// caller who may see the record, and that is asked again here.
+// identicalAttachment is the oldest live file with these bytes against the same
+// agreement. With reuse it is one the record's Documents shows the caller, or one
+// filed on it. Without, it is only a captured file of mail a mailbox took over.
 func (s *Store) identicalAttachment(ctx context.Context, in AttachmentInput, checksum string, size int64, reuse bool) (crmcontracts.Attachment, bool, error) {
 	var held crmcontracts.Attachment
 	found := false
@@ -246,6 +246,9 @@ func (s *Store) identicalAttachment(ctx context.Context, in AttachmentInput, che
 }
 
 func identicalUploadTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, checksum string, size int64, reuse bool) (crmcontracts.Attachment, bool, error) {
+	if reuse && listsDocuments(in.EntityType) {
+		return identicalListedTx(ctx, tx, in, checksum, size)
+	}
 	if !reuse {
 		taken, err := AssertedMailTakenOverTx(ctx, tx, ids.From[ids.ActivityKind](in.EntityID), "", false)
 		if err != nil || !taken {
@@ -266,6 +269,33 @@ func identicalUploadTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, check
 	}
 	if err != nil {
 		return crmcontracts.Attachment{}, false, fmt.Errorf("find an identical file on the record: %w", err)
+	}
+	held, err := readAttachment(ctx, tx, id)
+	return held, err == nil, err
+}
+
+// identicalListedTx is the oldest file with these bytes that the record's
+// Documents already lists to this reader. That list holds the record's chats'
+// and mails' files too, so a file a customer sent is not stored a second time.
+func identicalListedTx(ctx context.Context, tx pgx.Tx, in AttachmentInput, checksum string, size int64) (crmcontracts.Attachment, bool, error) {
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	where, err := listedDocumentsClause(ctx, in.EntityType, in.EntityID, arg)
+	if err != nil {
+		return crmcontracts.Attachment{}, false, err
+	}
+	query := sprintf(`SELECT at.id FROM attachment at
+		 WHERE %s AND NOT at.bytes_withheld AND at.checksum = $%d AND at.byte_size = $%d
+		   AND at.contract_id IS NOT DISTINCT FROM $%d
+		 ORDER BY at.created_at, at.id LIMIT 1`,
+		where, arg(checksum), arg(size), arg(in.ContractID))
+	var id ids.UUID
+	err = tx.QueryRow(ctx, query, args...).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return crmcontracts.Attachment{}, false, nil
+	}
+	if err != nil {
+		return crmcontracts.Attachment{}, false, fmt.Errorf("find an identical file in the record's documents: %w", err)
 	}
 	held, err := readAttachment(ctx, tx, id)
 	return held, err == nil, err

@@ -56,12 +56,10 @@ afterEach(async () => {
 
 describe("the reads of a member held on onboarding", () => {
   const SIDE_READS = [
-    "/brief",
-    "/worklist/handled",
+    "/home/deals",
     "/analytics/context",
     "/notices",
     "/scheduled-sends",
-    "/magic",
   ];
 
   beforeEach(() => {

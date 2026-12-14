@@ -257,3 +257,25 @@ func TestAFirstWordThatNamesNobodyIsNoNameWhateverFollowsIt(t *testing.T) {
 		}
 	}
 }
+
+// A short note in lower case carries too few function words to place, so the
+// reader's language stands in for it. A correct German answer must still pass
+// the name check, and an invented name must still fail it.
+func TestPolishReadsAnUnplacedGermanNoteInTheLanguageOfItsAnswer(t *testing.T) {
+	in := InputFor(Ask{
+		Envelope: EnvelopeNote, Verb: VerbPolish, Reader: textlang.English,
+		Subject: "telefonat Herr Lindqvist",
+		Body:    "hat gesagt budget kommt erst Q1, will aber angebot 2026-118 bis freitag nochmal sehen. rückruf am 20.11. um 14 uhr",
+	})
+	if in.Detected {
+		t.Fatal("the note was placed, so this test no longer covers an unplaced one")
+	}
+	accepted := Reply{Subject: "Telefonat mit Herrn Lindqvist", Body: "Herr Lindqvist hat mitgeteilt, dass das Budget erst in Q1 zur Verfügung steht. Er möchte das Angebot 2026-118 bis Freitag noch einmal sehen. Rückruf am 20.11. um 14 Uhr."}
+	if err := Check(in, accepted); err != nil {
+		t.Errorf("a correct German rewrite of a German note was refused: %v", err)
+	}
+	invented := Reply{Subject: accepted.Subject, Body: "Herr Lindqvist hat mitgeteilt, dass das Budget erst in Q1 kommt. Mallory ruft am 20.11. um 14 Uhr zurück."}
+	if err := Check(in, invented); err == nil {
+		t.Error("a German rewrite that adds a name was accepted")
+	}
+}

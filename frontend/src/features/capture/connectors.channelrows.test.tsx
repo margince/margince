@@ -26,7 +26,8 @@ import {
 } from "./connectors.channelrows";
 
 const accountsKey = ["business-accounts", "whatsapp"] as const;
-const refusal = "The provider is not answering right now.";
+// The code's own reason shows, never the server's English detail.
+const refusal = en["connectors.problem.providerRejected"];
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -90,7 +91,7 @@ function refused() {
       status: 502,
       code: "channel_provider_rejected",
       title: "Bad Gateway",
-      detail: refusal,
+      detail: "The provider is not answering right now.",
     },
     502,
   );

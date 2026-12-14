@@ -72,6 +72,7 @@ BENCH_BACKLOG_DB_NAME        ?= margince_bench_backlog
 BENCH_HOME_DB_NAME           ?= margince_bench_home
 BENCH_GROWTH_DB_NAME         ?= margince_bench_growth
 BENCH_GROWTH_TIMEOUT         ?= 60m
+BENCH_HOME_COST_DB_NAME      ?= margince_bench_home_cost
 export MARGINCE_TEST_APP_DSN ?= postgres://margince_app:margince_app_dev@localhost:$(TEST_PG_PORT)/$(TEST_DB_NAME)
 export MARGINCE_TEST_REDIS    ?= localhost:$(TEST_REDIS_PORT)
 # Blobstore (MinIO) — the integration lane fails loudly without it, never
@@ -171,7 +172,7 @@ TEST_SHUFFLE_NOTE = $(if $(TEST_SHUFFLE_SEED),@echo "$@: test order -shuffle=$(T
 
 .DEFAULT_GOAL := help
 
-.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln vendor-live tools tools-go hooks
+.PHONY: preflight-gates mcp-inaccessible perfdoc config-gen extdoc-gen extdoc-check messaging-rules-drift policy-refresh help check check-static build fetch-test-deps compile-integration test test-cached test-uncached test-v test-cover test-integration e2e-siteread e2e-ai e2e-ai-report e2e-agent-loop e2e-ai-restamp ai-probe ai-eval test-db-up test-it test-roles test-integration-serial lint lint-base lint-strict lint-untagged lint-modules lint-tool arch-lint vet gen gen-workflow mcp-apps-vocab drift generators-twice composition check-composition test-extensions db-up db-init db-wait seed-reset seed-dev-db migrate migrate-up migrate-down run psql redis-cli tidy dev infra-down infra-logs infra-reset clean vuln tools tools-go hooks
 
 help: ## List targets with their descriptions (the default goal)
 	@grep -hE '^[a-zA-Z][a-zA-Z0-9_-]*:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -825,6 +826,15 @@ bench-growth: composition ## Home's reads as the mail grows a year per step, wit
 	  $(GO) test -tags "integration bench" -run "^TestHomeGrowth$$" -count=1 -v -timeout $(BENCH_GROWTH_TIMEOUT) ./internal/compose/integration; st=$$?; \
 	  cd .. && db_admin drop-db --name $(BENCH_GROWTH_DB_NAME) >/dev/null || st=1; exit $$st'
 
+# The parts of the planned Home read, timed without the kept Home answer for
+# three sellers on the mid-market daily corpus. It records nothing and gates
+# nothing, and leaves its database behind: drop it with `db_admin drop-db`.
+# MARGINCE_BENCH_DAILY_SCALE sizes the corpus, 1 being the published tier.
+home-read-cost: composition ## Cost of the planned Home read's parts for sellers with 2, 30 and 300 deals on the mid-market corpus; no gate (needs db-up; leaves margince_bench_home_cost)
+	@$(GOWORK_COMPOSED) bash -c 'cd .. && source scripts/lib-testdb.sh && $(BENCH_DSNS) parse_test_dsn && bench_db $(BENCH_HOME_COST_DB_NAME) && cd backend || exit; \
+	  $(BENCH_DSN_ENV) \
+	  $(GO) test -tags "integration bench" -run "^TestHomeReadCost$$" -count=1 -v -timeout 180m ./internal/compose/integration'
+
 # The read plans Postgres picks only at volume. Each test has a twin in the
 # integration lane that holds the same bounds on a small seed with scans turned
 # off. Each package runs on a throwaway clone, as test-it does.
@@ -1149,11 +1159,6 @@ GOVULNCHECK_VERSION ?= v1.7.0
 GOVULNCHECK ?= $(call resolve-gate-tool,govulncheck,golang\.org/x/vuln,$(GOVULNCHECK_VERSION),golang.org/x/vuln/cmd/govulncheck)
 vuln: ## Scan dependencies for known vulnerabilities (govulncheck)
 	$(GOVULNCHECK) ./...
-
-# -v because the scheduled lane reads the VENDOR_LIVE line, and go test hides a
-# passing test's output without it. The key comes from MARGINCE_SURFE_LIVE_KEY.
-vendor-live: ## Read Surfe's credit balance through the production adapter (network; needs MARGINCE_SURFE_LIVE_KEY; fails without it)
-	$(GO) test -count=1 -v -tags vendorlive ./internal/modules/integrations/surfe/ -run TestSurfeLiveCreditRead
 
 # Fresh-machine bootstrap. golangci-lint is the one gate binary `make check`
 # runs from an install rather than a pinned `go run`; the lint target

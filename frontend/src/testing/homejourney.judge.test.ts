@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { MAX_RETRIES } from "../app/queryclient";
+import { dealRow, homeDeals } from "./home.fixtures";
 import {
   type Answer,
   budgetSamples,
@@ -26,19 +27,15 @@ import {
   vitalsP95,
   vitalsQuantile,
   vitalsReasons,
-  withheldSources,
 } from "./homejourney.judge";
-import { BUSY_NIGHT } from "./magic.fixtures";
-import { day, row } from "./worklist.testkit";
 
 const READER = "reader-1";
 const WORK = expectationFrom("work");
 const NONE = expectationFrom("none");
-const FOCUS = { items: [], total: 0, urgent_remaining: 0 };
-const busyDay = day({
-  queue: [row({ id: "task-1" })],
-  focus: { items: [row({ id: "task-1" })], total: 1, urgent_remaining: 0 },
-});
+const busyDay = homeDeals(
+  [dealRow("a", "act_now"), dealRow("s", "suggested")],
+  [],
+);
 
 function answer(over: Partial<Answer> & Pick<Answer, "read">): Answer {
   return { journey: "load-1", status: 200, body: {}, ...over };
@@ -47,22 +44,16 @@ function answer(over: Partial<Answer> & Pick<Answer, "read">): Answer {
 /** A healthy answer for every Home read, with `over` replacing its read's. */
 function healthy(...over: Answer[]): Answer[] {
   const base: Answer[] = [
-    answer({ read: "worklist", body: busyDay }),
-    answer({ read: "handled", body: { receipts: [] } }),
-    answer({ read: "brief", status: 204, body: undefined }),
-    answer({ read: "magic", body: BUSY_NIGHT }),
+    answer({ read: "deals", body: busyDay }),
     answer({ read: "me", body: { user: { id: READER } } }),
   ];
   return base.map((a) => over.find((o) => o.read === a.read) ?? a);
 }
 
 describe("expectationFrom", () => {
-  it("reads a comma list and refuses a word it does not know", () => {
-    expect(expectationFrom("work, brief")).toEqual({
-      work: true,
-      brief: true,
-      handled: false,
-    });
+  it("reads work or none and refuses a word it does not know", () => {
+    expect(expectationFrom("work")).toEqual({ work: true });
+    expect(expectationFrom("none")).toEqual({ work: false });
     expect(() => expectationFrom("work,briefs")).toThrow(/briefs/);
     expect(() => expectationFrom("none,work")).toThrow(/none/);
   });
@@ -71,19 +62,15 @@ describe("expectationFrom", () => {
 describe("readOf", () => {
   const at = (path: string) => new URL(`http://localhost${path}`);
 
-  it("names only the reads Home's first page makes", () => {
+  it("names only the reads Home's first paint makes", () => {
+    expect(readOf(at("/v1/home/deals"), "GET")).toBe("deals");
+    expect(readOf(at("/v1/me"), "GET")).toBe("me");
+    expect(readOf(at("/v1/home/deals"), "POST")).toBe(undefined);
     expect(readOf(at("/v1/worklist?scope=mine&filter=all"), "GET")).toBe(
-      "worklist",
-    );
-    expect(readOf(at("/v1/worklist?scope=team&filter=all"), "GET")).toBe(
       undefined,
     );
-    expect(readOf(at("/v1/worklist?owner=u&filter=all"), "GET")).toBe(
-      undefined,
-    );
-    expect(readOf(at("/v1/worklist/handled?cursor=c"), "GET")).toBe(undefined);
-    expect(readOf(at("/v1/brief"), "POST")).toBe(undefined);
-    expect(readOf(at("/v1/magic?limit=100"), "GET")).toBe("magic");
+    expect(readOf(at("/v1/magic"), "GET")).toBe(undefined);
+    expect(readOf(at("/v1/brief"), "GET")).toBe(undefined);
   });
 });
 
@@ -93,81 +80,85 @@ describe("degradedReasons", () => {
   });
 
   it("names a read that never answered", () => {
-    const answers = healthy().filter((a) => a.read !== "magic");
+    const answers = healthy().filter((a) => a.read !== "deals");
     expect(degradedReasons(answers, WORK, READER)).toEqual([
-      "magic: no answer",
+      "deals: no answer",
     ]);
   });
 
-  it("names a malformed body and a partial day", () => {
-    const answers = healthy(
-      answer({ read: "worklist", body: { scope: "mine", queue: [] } }),
-      answer({ read: "magic", body: undefined }),
-    );
-    expect(degradedReasons(answers, WORK, READER)).toEqual([
-      "worklist: answered a partial day",
-      "magic: answered 200 with no JSON body",
-    ]);
+  it("names a malformed body and a missing one", () => {
+    expect(
+      degradedReasons(
+        healthy(answer({ read: "deals", body: { deals: [] } })),
+        WORK,
+        READER,
+      ),
+    ).toEqual(["deals: answered a partial day"]);
+    expect(
+      degradedReasons(
+        healthy(answer({ read: "deals", body: undefined })),
+        WORK,
+        READER,
+      ),
+    ).toEqual(["deals: answered 200 with no JSON body"]);
   });
 
   it("keeps a failed first answer against the page after a good retry", () => {
     const answers = [
       ...healthy(),
       answer({
-        read: "worklist",
+        read: "deals",
         status: 503,
         body: { code: "service_unavailable" },
       }),
     ];
     expect(degradedReasons(answers, WORK, READER)).toEqual([
-      "worklist: answered 503",
+      "deals: answered 503",
     ]);
   });
 
-  it("names a failed source on the day and on the receipt", () => {
-    const failed = [{ source: "email", reason: "failed" as const }];
-    const answers = healthy(
+  it("names a section that was not read in full", () => {
+    const partial = healthy(
       answer({
-        read: "worklist",
-        body: { ...busyDay, sources_unavailable: failed },
-      }),
-      answer({
-        read: "magic",
-        body: { ...BUSY_NIGHT, sources_unavailable: failed },
+        read: "deals",
+        body: {
+          ...busyDay,
+          sections: {
+            ...busyDay.sections,
+            other_work: { state: "partial", failed_sources: ["tasks"] },
+          },
+        },
       }),
     );
-    expect(degradedReasons(answers, WORK, READER)).toEqual([
-      "worklist: source email failed",
-      "magic: source email failed",
+    expect(degradedReasons(partial, WORK, READER)).toEqual([
+      "deals: the other_work section was partial (tasks)",
+    ]);
+  });
+
+  it("fails an answer whose counts do not add up to the button", () => {
+    const off = healthy(
+      answer({
+        read: "deals",
+        body: {
+          ...busyDay,
+          counts: {
+            ...busyDay.counts,
+            work_through: busyDay.counts.work_through + 1,
+          },
+        },
+      }),
+    );
+    expect(degradedReasons(off, WORK, READER)).toEqual([
+      "deals: the counts do not add up to the number on the Work through button",
     ]);
   });
 
   it("reads an empty day as degraded only for a reader who has work", () => {
-    const empty = healthy(
-      answer({ read: "worklist", body: day({ focus: FOCUS }) }),
-    );
+    const empty = healthy(answer({ read: "deals", body: homeDeals() }));
     expect(degradedReasons(empty, WORK, READER)).toEqual([
-      "worklist: no focus item for a reader who has work",
+      "deals: no rows for a reader who has work",
     ]);
     expect(degradedReasons(empty, NONE, READER)).toEqual([]);
-  });
-
-  it("accepts Home's Focus when the full queue is omitted", () => {
-    const home = healthy(
-      answer({ read: "worklist", body: day({ focus: busyDay.focus }) }),
-    );
-    expect(degradedReasons(home, WORK, READER)).toEqual([]);
-  });
-
-  it("rejects a Home answer with no Focus field", () => {
-    const { focus: _focus, ...missing } = busyDay;
-    expect(
-      degradedReasons(
-        healthy(answer({ read: "worklist", body: missing })),
-        WORK,
-        READER,
-      ),
-    ).toContain("worklist: no focus to lead with");
   });
 
   it("names a session answered for somebody else", () => {
@@ -177,26 +168,6 @@ describe("degradedReasons", () => {
     expect(degradedReasons(answers, WORK, READER)).toEqual([
       "me: answered for another reader",
     ]);
-  });
-
-  it("requires a brief once the reader is expected to have one", () => {
-    expect(
-      degradedReasons(healthy(), expectationFrom("work,brief"), READER),
-    ).toEqual(["brief: answered 204"]);
-  });
-
-  it("lists a withheld source without counting it against the page", () => {
-    const withheld = healthy(
-      answer({
-        read: "worklist",
-        body: {
-          ...busyDay,
-          sources_unavailable: [{ source: "deal", reason: "withheld" }],
-        },
-      }),
-    );
-    expect(degradedReasons(withheld, WORK, READER)).toEqual([]);
-    expect(withheldSources(withheld)).toEqual(["worklist:deal"]);
   });
 });
 
@@ -248,8 +219,7 @@ describe("outcomes and budgets", () => {
   const journey = (outcome: Journey["outcome"], useful?: number): Journey => ({
     outcome,
     times: useful === undefined ? {} : { useful },
-    reasons: outcome === "complete" ? [] : ["worklist: answered 503"],
-    withheld: [],
+    reasons: outcome === "complete" ? [] : ["deals: answered 503"],
   });
 
   it("never reads a journey with gaps as complete", () => {
@@ -282,7 +252,7 @@ describe("outcomes and budgets", () => {
       ["complete", 1],
       ["degraded", 2],
     ]);
-    expect([...reasons]).toEqual([["worklist: answered 503", 2]]);
+    expect([...reasons]).toEqual([["deals: answered 503", 2]]);
   });
 });
 
@@ -294,22 +264,22 @@ describe("RequestLedger", () => {
   it("charges a retry to the journey of the request it repeats", () => {
     const ledger = new RequestLedger();
     ledger.begin("refresh-1");
-    const first = ledger.started("worklist");
-    ledger.finished("worklist", first, 503);
+    const first = ledger.started("deals");
+    ledger.finished("deals", first, 503);
     expect(ledger.busy("refresh-1")).toBe(true);
     ledger.begin("refresh-2");
-    const retry = ledger.started("worklist");
+    const retry = ledger.started("deals");
     expect(retry).toBe("refresh-1");
-    ledger.finished("worklist", retry, 200);
+    ledger.finished("deals", retry, 200);
     expect(ledger.busy("refresh-1")).toBe(false);
-    expect(ledger.started("worklist")).toBe("refresh-2");
+    expect(ledger.started("deals")).toBe("refresh-2");
   });
 
   it("stops waiting once the client has spent its retries", () => {
     const ledger = new RequestLedger();
     ledger.begin("load-1");
     for (let attempt = 0; attempt <= QUERY_RETRIES; attempt++) {
-      ledger.finished("magic", ledger.started("magic"), 500);
+      ledger.finished("deals", ledger.started("deals"), 500);
     }
     expect(ledger.busy("load-1")).toBe(false);
   });
@@ -317,15 +287,15 @@ describe("RequestLedger", () => {
   it("expects no retry after a refusal or a lost connection", () => {
     const ledger = new RequestLedger();
     ledger.begin("load-1");
-    ledger.finished("brief", ledger.started("brief"), 404);
-    ledger.finished("handled", ledger.started("handled"), null);
+    ledger.finished("deals", ledger.started("deals"), 404);
+    ledger.finished("me", ledger.started("me"), null);
     expect(ledger.busy("load-1")).toBe(false);
   });
 
   it("gives up on a retry that never came when released", () => {
     const ledger = new RequestLedger();
     ledger.begin("load-1");
-    ledger.finished("magic", ledger.started("magic"), 501);
+    ledger.finished("deals", ledger.started("deals"), 501);
     ledger.release("load-1");
     expect(ledger.busy("load-1")).toBe(false);
   });

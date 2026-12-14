@@ -288,3 +288,14 @@ func TestGermanStyleFailsEachMechanicalBreak(t *testing.T) {
 		t.Errorf("a sentence opening with Sie as they failed: %v %s", s.errors, s.fatal)
 	}
 }
+
+func TestTheCensusHoldsMemberGermanToDuAndLetsAnOutsiderTableOptOut(t *testing.T) {
+	t.Parallel()
+	table := map[string]langcopy.Phrase{"formal": {En: "Open it.", De: "Öffnen Sie dazu Ihre Liste.", Vi: "Mở danh sách."}}
+	if s := run(func(r reporter) { Census(r, table) }); !strings.Contains(strings.Join(s.errors, " ")+s.fatal, "de.formal") {
+		t.Errorf("member German in Sie passed the census: %v %s", s.errors, s.fatal)
+	}
+	if s := run(func(r reporter) { Census(r, table, Outsider("a question put to the buyer")) }); strings.Contains(strings.Join(s.errors, " ")+s.fatal, "de.formal") {
+		t.Errorf("an outsider table was held to du: %v %s", s.errors, s.fatal)
+	}
+}

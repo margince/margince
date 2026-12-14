@@ -6,8 +6,13 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/button";
+import {
+  CopyableRow,
+  useClipboardCopy,
+} from "../../design-system/clipboardcopy";
 import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { QueryStates } from "../../design-system/querystates";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import type { Toast } from "../../design-system/toast";
 import { useT } from "../../i18n";
@@ -97,15 +102,10 @@ function ChatIdentityRow({
   const waiting =
     !confirmed && (code !== null || identity?.expires_at !== undefined);
   const failure = start.error ?? remove.error;
-  let description =
-    confirmed && network === "zalo"
-      ? t("account.chatZaloSubmissionHelp")
-      : t("account.chatHelp", { network: name });
-  if (code !== null && !confirmed) {
-    description = t("account.chatCode", { network: name, code });
-  } else if (waiting) {
-    description = t("account.chatWaiting", { network: name });
-  }
+  const shownCode = confirmed ? null : code;
+  const description = t(describe(network, confirmed, shownCode, waiting), {
+    network: name,
+  });
   const verb = confirmed || waiting ? remove : start;
   return (
     <SettingRow
@@ -120,6 +120,7 @@ function ChatIdentityRow({
       }
       control={
         <div className="form-stack">
+          {shownCode !== null && <ChatCode code={shownCode} />}
           {confirmed || waiting ? (
             <Button
               variant="ghost"
@@ -151,11 +152,43 @@ function ChatIdentityRow({
   );
 }
 
-/** One row per chat network: confirm your own account, or remove it. */
+/** What the row asks of the account holder now: send the code, wait for it, or what
+ *  a confirmed account allows. */
+function describe(
+  network: Network,
+  confirmed: boolean,
+  shownCode: string | null,
+  waiting: boolean,
+): MessageKey {
+  if (shownCode !== null) return "account.chatCode";
+  if (waiting) return "account.chatWaiting";
+  return confirmed && network === "zalo"
+    ? "account.chatZaloSubmissionHelp"
+    : "account.chatHelp";
+}
+
+/** The one-time code, copied rather than typed so a misread letter cannot
+ *  spend the ten minutes. */
+function ChatCode({ code }: Readonly<{ code: string }>) {
+  const t = useT();
+  const copy = useClipboardCopy(code, {
+    copy: t("account.chatCodeCopy"),
+    copied: t("account.chatCodeCopied"),
+    remedy: t("account.chatCodeCopyFailed"),
+  });
+  return (
+    <CopyableRow text={code} label={t("account.chatCodeLabel")} copy={copy} />
+  );
+}
+
+/** One row per chat network: confirm your own account, or remove it. Until
+ *  the accounts are read, no row offers a verb it may not have. A failed
+ *  refresh keeps the rows, so a code being confirmed stays on screen. */
 export function ChatIdentityRows({ toast }: Readonly<{ toast: Toast }>) {
+  const t = useT();
   const query = useChatIdentities();
   return (
-    <>
+    <QueryStates query={query} pendingLabel={t("account.chatGroup")} keep>
       {NETWORKS.map((entry) => (
         <ChatIdentityRow
           key={entry.network}
@@ -164,7 +197,7 @@ export function ChatIdentityRows({ toast }: Readonly<{ toast: Toast }>) {
           toast={toast}
         />
       ))}
-    </>
+    </QueryStates>
   );
 }
 

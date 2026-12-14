@@ -6,9 +6,11 @@ import type { components } from "../api/schema";
 import type { Deal, MorningBrief } from "../features/brief/brief.queries";
 import { LocaleProvider } from "../i18n";
 import type { Receipt } from "../lib/handled";
+import type { HomeDoneDeal } from "../lib/homedone";
 import { receiptAuditId } from "../lib/receiptstate";
 import { readingsDay } from "./brief.fixtures";
 import { noCustomerPayments } from "./customerpayments.fixtures";
+import { homeDeals } from "./home.fixtures";
 import { meFixture, READS_RECORDS } from "./mefixture";
 
 // Brief's suites share one harness, because they share one screen.
@@ -98,6 +100,10 @@ const DEFAULTS: Routes = {
   // empty page carries no `readings` and no `counts`, and a screen reading a
   // required field off it fails in a way no server could produce.
   "GET /worklist": () => jsonResponse(readingsDay({}, [])),
+  // Home's one read; a case that cares about a row answers it itself.
+  "GET /home/deals": () => jsonResponse(homeDeals()),
+  // Done for you: a quiet night has no changes.
+  "GET /home/done": () => jsonResponse(homeDoneFor([])),
   "GET /worklist/handled": () =>
     jsonResponse({
       as_of: "2026-09-13T08:00:00Z",
@@ -201,48 +207,39 @@ function activityRoute(route: string): string {
  * is only staged if nothing was sent, and no rendering can prove that.
  */
 /**
- * The pending summary a server sends beside these receipts. It holds one bundle
- * per changed deal naming its corrections, so a fixture's list and count agree
- * as the server's do.
+ * The read behind Done for you for these receipts: one entry per changed deal,
+ * with the receipts of its changes, as the server sends them.
  */
-export function pendingSummaryFor(receipts: readonly Receipt[]) {
-  const bundles = new Map<
-    string,
-    { name: string; audits: string[]; at: string }
-  >();
+export function homeDoneFor(receipts: readonly Receipt[]) {
+  const deals = new Map<string, HomeDoneDeal>();
   for (const receipt of receipts) {
     const audit = receiptAuditId(receipt);
     if (receipt.subject?.type !== "deal" || audit === undefined) continue;
-    const bundle = bundles.get(receipt.subject.id) ?? {
-      name: receipt.subject.label ?? "",
-      audits: [],
-      at: receipt.occurred_at,
+    const deal = deals.get(receipt.subject.id) ?? {
+      deal_id: receipt.subject.id,
+      deal_name: receipt.subject.label ?? "",
+      version: 1,
+      audit_log_ids: [],
+      undoable_audit_log_ids: [],
+      kinds: [],
+      latest_at: receipt.occurred_at,
+      receipts: [],
+      unloaded: 0,
     };
-    bundle.audits.push(audit);
-    bundles.set(receipt.subject.id, bundle);
+    deal.audit_log_ids.push(audit);
+    deal.undoable_audit_log_ids?.push(audit);
+    deal.receipts.push(receipt);
+    deals.set(receipt.subject.id, deal);
   }
   return {
-    as_of: "2026-09-13T08:00:00Z",
-    deals: bundles.size,
-    undoable_deals: bundles.size,
-    closed: 0,
-    redated: 0,
-    revalued: 0,
-    probabilities: 0,
-    moved: 0,
-    opened: 0,
-    revived: 0,
+    as_of: receipts[0]?.occurred_at ?? "2026-09-13T08:00:00Z",
+    since: "2026-09-12T08:00:00Z",
     base_currency: "EUR",
-    bundles: [...bundles].map(([dealId, bundle]) => ({
-      deal_id: dealId,
-      deal_name: bundle.name,
-      version: 1,
-      audit_log_ids: bundle.audits,
-      undoable_audit_log_ids: bundle.audits,
-      kinds: [],
-      latest_at: bundle.at,
-    })),
+    deals_total: deals.size,
     truncated: false,
+    deals: [...deals.values()],
+    maintenance: { count: 0, is_floor: false },
+    sources_unavailable: [],
   };
 }
 

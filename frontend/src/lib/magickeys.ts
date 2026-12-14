@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { MessageKey } from "../i18n/en";
-import { undoRefusalKey } from "./historyundo";
 
 // The client half of a mirror: this registry, `en.ts` and the keys the receipt
 // service emits name exactly the same sentences, and a gate in the backend
@@ -204,31 +203,4 @@ export function magicConsequenceKey(key: string): MessageKey | null {
 /** The actor-name key this build carries, or null for one it predates. */
 export function magicByKey(key: string): MessageKey | null {
   return BYS.get(key) ?? null;
-}
-
-// The two refusals this surface mints for itself: a lane whose rows never
-// changed anything, and a build with no undo evaluator wired. Every other
-// reason a line carries is the record history's own vocabulary, which already
-// has words — so this reaches for that map instead of keeping a second copy of
-// eleven sentences that would drift the first time one was reworded.
-const MAGIC_UNDO_REASONS: Readonly<Record<string, MessageKey | undefined>> = {
-  no_completed_change: "magic.undoReason.noCompletedChange",
-  undo_not_evaluated: "magic.undoReason.notEvaluated",
-};
-
-// Refusals about the reader, not the change. A receipt says what happened to
-// the reader's work; that they may not write it is no news on every row.
-const READER_REFUSALS: ReadonlySet<string> = new Set([
-  "not_writable_by_caller",
-  "restore_archiver_required",
-]);
-
-/** Why this line cannot be taken back, in words, or null for a reason this build has none for or does not say. */
-export function magicUndoReasonKey(
-  reason: string | undefined,
-): MessageKey | null {
-  if (!reason || READER_REFUSALS.has(reason)) {
-    return null;
-  }
-  return undoRefusalKey(reason) ?? MAGIC_UNDO_REASONS[reason] ?? null;
 }

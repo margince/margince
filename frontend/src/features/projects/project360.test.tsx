@@ -2,11 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
-  render as rtlRender,
   screen,
   waitFor,
   within,
@@ -14,9 +12,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { jsonResponse } from "../../testing/company.fixtures";
+import { render as hostedRender } from "../../testing/compose.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { project, project360 } from "../../testing/projects.fixtures";
 import { RecordShell } from "../../testing/recordshell.testkit";
@@ -45,16 +43,7 @@ function lastOf(nodes: HTMLElement[]): HTMLElement {
 }
 
 function render(ui: ReactNode) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return rtlRender(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <RecordShell>{ui}</RecordShell>
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
+  return hostedRender(<RecordShell>{ui}</RecordShell>);
 }
 
 describe("ProjectScreen", () => {
@@ -121,9 +110,7 @@ describe("ProjectScreen", () => {
       screen.getByRole("button", { name: "Phase one licence" }),
     ).toBeTruthy();
     expect(screen.getByText("Since 1 Jun · Me opened it")).toBeTruthy();
-    expect(
-      screen.getByText(/No contract is filed under this project/),
-    ).toBeTruthy();
+    expect(screen.getByText(en["project.contracts.empty"])).toBeTruthy();
     expect(
       screen.queryByText(en["project.openTasks"], { selector: "h2, h3" }),
     ).toBeNull();
@@ -131,9 +118,7 @@ describe("ProjectScreen", () => {
     // Nothing else: the stakeholders, the files, the health log and the
     // chronology open from the menus, not from the Overview.
     expect(screen.queryByText("Anna Weber")).toBeNull();
-    expect(
-      screen.queryByText(/No file is attached to this project/),
-    ).toBeNull();
+    expect(screen.queryByText(en["project.documents.empty"])).toBeNull();
     expect(screen.queryByText("Delivery health")).toBeNull();
     expect(
       screen.queryByRole("region", { name: en["record.timeline"] }),
@@ -220,7 +205,7 @@ describe("ProjectScreen", () => {
       name: en["project.documents.title"],
     });
     expect(
-      within(drawer).getByText(/No file is attached to this project/),
+      within(drawer).getByText(en["project.documents.empty"]),
     ).toBeTruthy();
     await user.click(
       within(drawer).getByRole("button", { name: en["docs.add.action"] }),
@@ -270,9 +255,7 @@ describe("ProjectScreen", () => {
     expect(
       within(drawer).getByRole("region", { name: en["record.timeline"] }),
     ).toBeTruthy();
-    expect(
-      within(drawer).getByText(/Nothing is filed under this project yet/),
-    ).toBeTruthy();
+    expect(within(drawer).getByText(en["project.timeline.empty"])).toBeTruthy();
   });
 
   it("offers File under and Reply on a timeline row", async () => {
@@ -315,7 +298,9 @@ describe("ProjectScreen", () => {
       selector: ".tl-title",
     });
 
-    expect(within(drawer).getByRole("button", { name: "Reply" })).toBeTruthy();
+    expect(
+      await within(drawer).findByRole("button", { name: "Reply" }),
+    ).toBeTruthy();
     await user.click(
       within(drawer).getByRole("button", {
         name: "More actions for Kickoff agenda",
@@ -355,9 +340,7 @@ describe("ProjectScreen", () => {
       .getByText(en["project.wonDealValue"])
       .closest(".stat-card");
     expect(won?.textContent).toContain(en["record.notShown"]);
-    expect(
-      screen.queryByText(/No contract is filed under this project/),
-    ).toBeNull();
+    expect(screen.queryByText(en["project.contracts.empty"])).toBeNull();
     expect(screen.queryByTestId("project-coverage")).toBeNull();
     expect(screen.queryByTestId("project-coverage-withheld")).toBeNull();
     expect(screen.getAllByTestId("project-company-withheld")).toHaveLength(1);

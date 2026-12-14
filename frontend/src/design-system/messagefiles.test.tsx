@@ -54,6 +54,25 @@ describe("a chat message's files", () => {
     },
   );
 
+  it("shows no time on a voice note until the browser reads its length", () => {
+    show({ id: "v9", filename: "voice.ogg", content_type: "application/ogg" });
+    const player = document.querySelector("audio");
+    if (!player) throw new Error("no player");
+    expect(player.classList).toContain("message-file-audio-lengthless");
+    const lengthOf = (seconds: number) => {
+      Object.defineProperty(player, "duration", {
+        value: seconds,
+        configurable: true,
+      });
+    };
+    lengthOf(Number.POSITIVE_INFINITY);
+    fireEvent.loadedMetadata(player);
+    expect(player.classList).toContain("message-file-audio-lengthless");
+    lengthOf(4.2);
+    fireEvent.durationChange(player);
+    expect(player.classList).not.toContain("message-file-audio-lengthless");
+  });
+
   it("offers a voice note no browser can start as a file to save", () => {
     show({ id: "v2", filename: "Voice.amr", content_type: "audio/amr" });
     expect(document.querySelector("audio")).toBeNull();

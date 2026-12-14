@@ -40,9 +40,9 @@ func weeklyCoverageLines(line writeLine) {
 		"{value} (teilweise)",
 		"{value} (một phần)")
 	line(func(c *Copy) *string { return &c.WeeklyBeforeHistory },
-		"This week falls before the first records, so it has no figures to report.",
-		"Für diese Woche gibt es keine Zahlen, da sie vor den ersten Datensätzen liegt.",
-		"Tuần này nằm trước thời điểm có dữ liệu đầu tiên nên không có số liệu để báo cáo.")
+		"No records this far back",
+		"Für diese Woche gibt es keine Daten.",
+		"Tuần này nằm trước thời điểm có dữ liệu.")
 	line(func(c *Copy) *string { return &c.WeeklyUnavailable },
 		"Unavailable",
 		"Nicht verfügbar",

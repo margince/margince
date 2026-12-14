@@ -1,65 +1,26 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import type { components } from "../../api/schema";
 import { useWritingVerbOffered } from "../../components/activitygate";
 import { Button } from "../../design-system/atoms";
 import { useT } from "../../i18n";
-import { ComposeModal } from "./compose";
+import { lazy } from "../../i18n/lazy";
+import type { ChannelReplyProps } from "../../lib/channelreply";
 import { useChannelReachable } from "./composereachability";
 import type { RelinkKind } from "./composerelink";
 import { InvitationAnswer } from "./invitationanswer";
 import { rowAnswer } from "./rowanswer";
 
-type Activity = components["schemas"]["Activity"];
+// The composer loads when the reader presses Reply, not with the row.
+const ComposeModal = lazy(async () => ({
+  default: (await import("./compose")).ComposeModal,
+}));
+
 type EmailTarget = components["schemas"]["ActivityEmailTarget"];
 type BusinessReply = components["schemas"]["ActivityBusinessReply"];
 
-type ReplyActionProps = Readonly<{
-  activityId: string;
-  kind: Activity["kind"];
-  /** Where a new email about this row goes (`email_target`). */
-  emailTarget?: EmailTarget;
-  channelProvider?: string;
-  entityType: RelinkKind;
-  entityId: string;
-  contactId?: string;
-  /** The contact whose page draws the row: the reply files under it. */
-  contact?: { readonly attachable?: boolean };
-  // Told when the message actually went, for a caller whose own view the send
-  // changes. ComposeModal invalidates the RECORD timelines it knows about; a
-  // surface listing the unanswered — the worklist's waiting lane — is not one
-  // of them, so without this its row keeps saying nobody has replied and keeps
-  // offering to reply again.
-  onSent?: () => void;
-  // The row's content is not this reader's to see. The verb still works —
-  // writing to the contact is not reading their mail — but it is not a REPLY,
-  // and calling it one claims access to the message being answered.
-  contentWithheld?: boolean;
-  /**
-   * This reply is the move a rule PREPARED. The button is indigo because the
-   * press has the model write: the composer drafts on open from `intent`.
-   * `label` is the caller's, since the word belongs to the ranking surface.
-   *
-   * Absent on the timelines, which mount the plain reply: nothing proposed
-   * those, a reader simply opened a conversation and chose to answer it.
-   */
-  prepared?: { label: string; intent: string };
-  /**
-   * The row is a calendar invitation the reader can still answer
-   * (`email_summary.calendar_invitation`). It asks for an RSVP, so the answers
-   * stand where the reply would, and `onSent` hears an answer.
-   */
-  invitation?: components["schemas"]["EmailCalendarInvitation"];
-  /**
-   * The row answers a linked business account's chat (`business_reply`). The
-   * reply goes to its `anchor_id` as the account, and a refusal draws Reply
-   * disabled with its reason rather than hiding it.
-   */
-  businessReply?: BusinessReply;
-}>;
-
 // An invitation asks for an RSVP, so its answers stand where the reply would,
 // and `onSent` hears an answer. Every reply surface passes through here.
-export function ChannelReplyAction(props: ReplyActionProps) {
+export function ChannelReplyAction(props: ChannelReplyProps) {
   const { invitation, contentWithheld, activityId, onSent, businessReply } =
     props;
   if (invitation && !contentWithheld) {
@@ -94,7 +55,7 @@ function RefusedBusinessReply({
   contact,
 }: Readonly<{
   refusal: NonNullable<BusinessReply["refusal"]>;
-  contact: ReplyActionProps["contact"];
+  contact: ChannelReplyProps["contact"];
 }>) {
   const t = useT();
   if (!useWritingVerbOffered("draft_reply", contact)) return null;
@@ -123,7 +84,7 @@ function ReplyAction({
   prepared,
   onSent,
   businessReply,
-}: ReplyActionProps) {
+}: ChannelReplyProps) {
   const t = useT();
   // `null` until the verb is first pressed; the drawer stays mounted from then
   // on, which is what lets it animate out rather than vanish. `seq` counts the
@@ -182,45 +143,39 @@ function ReplyAction({
           )}
       </Button>
       {reply !== null && (
-        <ComposeModal
-          key={reply.seq}
-          // No anchor when the content is withheld, which is what makes the
-          // dialog match the button. `Write email` is an ACCOUNT-STARTED send
-          // — ComposeModal's own word for one with no prior message to anchor
-          // to — and handing it the withheld activity made it behave like a
-          // reply that could not read what it was replying to: `THIS
-          // CONVERSATION` re-rendered the row the reader had just been told
-          // was not theirs, above a To field useReplyRecipient could resolve
-          // nobody into.
-          {...composerRecord({
-            activityId: withheld ? undefined : activityId,
-            entityType,
-            entityId,
-            contactId,
-            company,
-          })}
-          // `email`, not the withheld row's own kind. ComposeModal reads
-          // `message` as a CHANNEL reply and posts to send-message, which
-          // needs the conversation it answers — and the anchor is exactly
-          // what is withheld here. Passing the original kind left the
-          // button's own Send throwing "a channel reply needs the
-          // conversation it answers": the dialog opened and could not send.
-          //
-          // Email is not a fallback, it is what the button says. `Write
-          // email` is an account-started send, the same shape the composer
-          // uses when there is no prior message at all.
-          kind={withheld || company ? "email" : kind}
-          // WHY THIS ONE IS BEING ANSWERED, where the caller knows. The drawer
-          // reads the thread for itself; what it cannot read is the judgement
-          // that put this message in front of a rep, and that judgement is what
-          // the steer field is for.
-          intent={proposed?.intent}
-          draftOnOpen={proposed !== undefined}
-          open={reply.open}
-          onClose={() => setReply({ ...reply, open: false })}
-          onSent={onSent}
-          openedFrom={reply.from}
-        />
+        <Suspense fallback={null}>
+          <ComposeModal
+            key={reply.seq}
+            // No anchor when the content is withheld, so the dialog matches the
+            // button. `Write email` is an account-started send with no prior
+            // message to anchor to. Given the withheld activity, it acted as a
+            // reply that could not read its original. It showed the row the
+            // reader was told was not theirs.
+            {...composerRecord({
+              activityId: withheld ? undefined : activityId,
+              entityType,
+              entityId,
+              contactId,
+              company,
+            })}
+            // `email`, not the withheld row's own kind. ComposeModal reads
+            // `message` as a channel reply and posts to send-message, which
+            // needs the conversation it answers. That anchor is withheld here.
+            // The original kind made Send throw "a channel reply needs the
+            // conversation it answers". Email is what the button says.
+            kind={withheld || company ? "email" : kind}
+            // Why this one is being answered, where the caller knows. The drawer
+            // reads the thread itself. It cannot read the judgement that put
+            // this message in front of a rep, which is what the steer field
+            // is for.
+            intent={proposed?.intent}
+            draftOnOpen={proposed !== undefined}
+            open={reply.open}
+            onClose={() => setReply({ ...reply, open: false })}
+            onSent={onSent}
+            openedFrom={reply.from}
+          />
+        </Suspense>
       )}
     </>
   );

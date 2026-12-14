@@ -118,6 +118,7 @@ var rowScopedResponses = map[string]expectedTarget{
 	"OwnershipRequest":  {tableField: "record_type", idPath: "record_id"},
 	"EditAccessRequest": {tableField: "record_type", idPath: "record_id"},
 	"OwnershipOffer":    {tableField: "record_type", idPath: "record_id"},
+	"CallOutcomeResult": {tableField: "item.kind", idPath: "item.id"},
 	// A health assessment has no owner column: its visibility IS the project it
 	// judges, which the body names as project_id. Probed rather than waved
 	// through, because a replay hands back how a delivery is going — something
@@ -332,7 +333,11 @@ func schemaRecordFields(t *testing.T, schema string) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	for field, format := range contractSchemaProperties(t)[schema] {
-		table, named := companionRecordFields[field]
+		_, last, _ := strings.Cut(field, ".")
+		if last == "" {
+			last = field
+		}
+		table, named := companionRecordFields[last]
 		if named && format == "uuid" {
 			out[field] = table
 		}
@@ -463,6 +468,10 @@ func mappedReplayScope(t *testing.T) map[string]expectedTarget {
 			name, _ := kv.Key.(*ast.Ident)
 			if name != nil && name.Name == "companions" {
 				entry.companions = companionRefs(t, route, kv.Value, constants)
+				continue
+			}
+			if name != nil && name.Name == "retired" {
+				// A func value, not a string: it only picks the probe a replay runs.
 				continue
 			}
 			text := stringLiteral(t, kv.Value, constants)
@@ -646,6 +655,9 @@ func contractSchemaProperties(t *testing.T) map[string]map[string]string {
 					Items  struct {
 						Ref string `yaml:"$ref"`
 					} `yaml:"items"`
+					Properties map[string]struct {
+						Format string `yaml:"format"`
+					} `yaml:"properties"`
 				} `yaml:"properties"`
 			} `yaml:"schemas"`
 		} `yaml:"components"`
@@ -662,6 +674,9 @@ func contractSchemaProperties(t *testing.T) map[string]map[string]string {
 		fields := map[string]string{}
 		for field, property := range schema.Properties {
 			fields[field] = property.Format
+			for inner, nested := range property.Properties {
+				fields[field+"."+inner] = nested.Format
+			}
 			if item, ok := strings.CutPrefix(property.Items.Ref, "#/components/schemas/"); ok {
 				fields[field] = arrayOfSchema + item
 			}

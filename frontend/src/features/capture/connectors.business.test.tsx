@@ -569,7 +569,7 @@ describe("business account setup", () => {
     });
     const user = userEvent.setup({ delay: null });
     expect(
-      await screen.findByText(en["connectors.statusReauth"]),
+      await screen.findByText(en["connectors.business.attention"]),
     ).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", {
@@ -692,6 +692,30 @@ it("shows the plain setup guide for an account whose credentials were refused", 
   );
   expect(await screen.findByRole("dialog")).toBeInTheDocument();
   expect(globalThis.location.hash).not.toContain("add_step");
+});
+
+// A panel has one primary: the first refused account's fix. The next refused
+// account offers the same verb without the fill.
+it("fills only the first refused account's Replace credentials", async () => {
+  const refused = {
+    status: "reauth_required",
+    readerTeamId: team.id,
+    mailVisibility: "held",
+    webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
+  };
+  mount("whatsapp", {
+    accounts: [
+      { ...refused, id: "first", displayPhoneNumber: "+49 170 1234567" },
+      { ...refused, id: "second", displayPhoneNumber: "+49 170 7654321" },
+    ],
+  });
+  const fixes = await screen.findAllByRole("button", {
+    name: en["connectors.business.replaceCredentials"],
+  });
+  expect(fixes.map((fix) => fix.classList.contains("btn-primary"))).toEqual([
+    true,
+    false,
+  ]);
 });
 
 // A reader who may not connect cannot open the guided steps, so the setup

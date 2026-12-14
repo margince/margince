@@ -15,10 +15,10 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 246.0 KB |
+| Tool catalog | 246.4 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64383 |
-| Largest tool | `read_details` (15.9 KB) |
+| Approx. wire tokens | 64490 |
+| Largest tool | `read_details` (16.2 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
 Those are the bytes on the wire: they carry each tool's output schema and the
@@ -33,10 +33,10 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
-| Descriptions (incl. governance clause) | 51.3 KB | 20% | Yes, every step |
-| Input schemas | 150.5 KB | 61% | Yes, every step |
+| Descriptions (incl. governance clause) | 51.5 KB | 20% | Yes, every step |
+| Input schemas | 150.7 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **201.8 KB** | **82%** | **the recurring cost** |
+| **Description + input schema** | **202.3 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -95,7 +95,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_approval`](#read_approval) | Read one staged action in full | yes | [`ui://margince/approval.html`](#approval_view) | 153 |
 | [`read_attention`](#read_attention) | See what needs attention | yes | [`ui://margince/attention.html`](#attention_view) | 368 |
 | [`read_context`](#read_context) | Get the story so far | yes | [`ui://margince/context.html`](#context_view) | 412 |
-| [`read_details`](#read_details) | Read a record's panels and the day's lists | yes |  | 4792 |
+| [`read_details`](#read_details) | Read a record's panels and the day's lists | yes |  | 4831 |
 | [`read_forecast`](#read_forecast) | Read the forecast and how it moved | yes | [`ui://margince/forecast.html`](#forecast_view) | 978 |
 | [`read_import`](#read_import) | Read an import run or the import format | yes |  | 235 |
 | [`read_lists`](#read_lists) | Find and read lists | yes |  | 796 |
@@ -107,7 +107,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_view`](#read_view) | Read a view | yes |  | 1949 |
 | [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3011 |
 | [`resolve_duplicates`](#resolve_duplicates) | Merge two records or dismiss a flagged pair |  |  | 617 |
-| [`run_research`](#run_research) | Run AI work for your user |  |  | 1481 |
+| [`run_research`](#run_research) | Run AI work for your user |  |  | 1495 |
 | [`schedule_meeting`](#schedule_meeting) | Invite to a meeting |  |  | 526 |
 | [`send_outbound`](#send_outbound) | Send a message |  |  | 1679 |
 | [`update_record`](#update_record) | Update a record |  | [`ui://margince/update.html`](#update_view) | 692 |
@@ -7010,7 +7010,9 @@ the app draws it, for the records the user may open. Without the enrich scope, a
 growth fit not written yet answers its plain form from the records, marked deterministic;
 run_research writes one. A message the engine refused and held is sent anyway only by the user, in
 the app: show them the review and its warning. Use read_context for the story so far on a record,
-read_attention for what needs the user now, and read_record for a record's own fields.
+read_attention for what needs the user now, and read_record for a record's own fields. channel_link
+names a record's chat channel and carries none of its messages: run_research files one as a note
+from its number alone, and reads it itself.
 ```
 
 <details><summary>Input schema</summary>
@@ -7139,23 +7141,12 @@ read_attention for what needs the user now, and read_record for a record's own f
       ],
       "type": "string"
     },
-    "anchor_id": {
-      "description": "mail_draft only",
-      "format": "uuid",
-      "type": "string"
-    },
-    "anchor_type": {
-      "description": "mail_draft only",
-      "enum": [
-        "activity",
-        "forward",
-        "contact",
-        "company",
-        "deal",
-        "lead",
-        "project"
-      ],
-      "type": "string"
+    "change_kind": {
+      "description": "deal_margince_changes only",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
     },
     "contact_id": {
       "description": "meeting_proposals only",
@@ -7211,6 +7202,14 @@ read_attention for what needs the user now, and read_record for a record's own f
       "description": "company_contracts, contact_overrides, deal_suggestions, field_history, lead_score, legal_reviews, magic, magic_line_records, my_linkedin_reach, notices only",
       "type": "integer"
     },
+    "note_activity_id": {
+      "description": "deal_margince_changes only",
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "type": "array"
+    },
     "project_id": {
       "description": "company_brief only",
       "format": "uuid",
@@ -7223,6 +7222,16 @@ read_attention for what needs the user now, and read_record for a record's own f
     "request_body": {
       "description": "ai_budget_preview, ai_routing_preview, ai_task_overrides_preview, automation_preview, backfill_preview, filter_preview, mail_deal_repair_preview, notice_source_preview, voice_source_preview, website_inquiry_preview only: The chosen action's request body; read_workspace topic actions lists its shape",
       "type": "object"
+    },
+    "since": {
+      "description": "magic, magic_line_records, team_margince_changes only",
+      "format": "date-time",
+      "type": "string"
+    },
+    "stage_history_id": {
+      "description": "deal_margince_changes only",
+      "format": "uuid",
+      "type": "string"
     },
     "state": {
       "description": "job_health_history only",
@@ -10035,16 +10044,17 @@ when you name source_id or contact_id, unless preview is true.)
 Run AI work for the user: ask about a company, refresh a company's brief, dossier, growth fit or
 scan or a contact's brief, research a contact, make today's morning brief, ask a knowledge corpus,
 write the sales review's assessment, propose a report or filter from a description, draft an
-introduction, regenerate an offer, propose a deal's roles, talk through a site read, read a photo of
-business cards into proposals, build the user's voice, preview the Home repair, buy a contact's
-details from the data provider, rebuild the search index, or bring in old mail. Each call spends AI
-budget, and research asks an outside provider, so the passport needs the enrich scope. Read the
-panel first through read_details; run this only when it is out of date. Ask the user first before
-buying a contact's details, and before rebuilding the search index for the whole company. Buying
-needs a daily limit and a healthy connection, skips a contact already looked up, and buys a priced
-detail only when you name its category. Use read_details to read a panel, and enrich to fill a
-company's fields from its website. (Ask the user first for the actions enrich_contact_from_provider,
-start_backfill, start_search_reindex; requires passport scope "enrich".)
+introduction, file a message from a record's chat channel as a note, regenerate an offer, propose a
+deal's roles, talk through a site read, read a photo of business cards into proposals, build the
+user's voice, preview the Home repair, buy a contact's details from the data provider, rebuild the
+search index, or bring in old mail. Each call spends AI budget, and research asks an outside
+provider, so the passport needs the enrich scope. Read the panel first through read_details; run
+this only when it is out of date. Ask the user first before buying a contact's details, and before
+rebuilding the search index for the whole company. Buying needs a daily limit and a healthy
+connection, skips a contact already looked up, and buys a priced detail only when you name its
+category. Use read_details to read a panel, and enrich to fill a company's fields from its website.
+(Ask the user first for the actions enrich_contact_from_provider, start_backfill,
+start_search_reindex; requires passport scope "enrich".)
 ```
 
 <details><summary>Input schema</summary>

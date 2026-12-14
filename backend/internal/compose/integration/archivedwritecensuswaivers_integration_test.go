@@ -328,6 +328,7 @@ var answersAsLiveOnArchived = gatekit.Waive(map[string]string{
 	"saveMailDraft body attachment_ids → deleteAttachment answers 200":                           "it accepts the write on the archived record; #14519 decides 409 record_archived or a reason to keep it",
 	"saveReportingReportDraft body selection.product_id → archiveProduct answers 200 and writes": "it accepts the write on the archived record; #14519 decides 409 record_archived or a reason to keep it",
 	"suppressContact path id → archiveContact answers 204 and writes":                            "a suppression records an objection, which must hold for an archived contact too",
+	"undoCallOutcome body call_id → archiveActivity answers 200":                                 "taking back an outcome is a retraction: an archived call is one already taken back, so it answers nothing_to_undo and writes nothing",
 	"undoMarginceChanges body items[].deal_id → archiveDeal answers 200":                         "it accepts the write on the archived record; #14519 decides 409 record_archived or a reason to keep it",
 	"updateReportingReport body selection.product_id → archiveProduct answers 200 and writes":    "it accepts the write on the archived record; #14519 decides 409 record_archived or a reason to keep it",
 	"updateSignal body evidence[].source_id → archiveActivity answers 200 and writes":            "it accepts the write on the archived record; #14519 decides 409 record_archived or a reason to keep it",

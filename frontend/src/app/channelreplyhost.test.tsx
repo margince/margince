@@ -136,7 +136,7 @@ describe("the shell's Reply to a chat message", () => {
       "1",
     );
     serveShell();
-    window.location.hash = "#/worklist";
+    window.location.hash = "#/worklist/unassigned";
     renderApp();
     const reply = await screen.findByRole(
       "button",

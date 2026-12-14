@@ -393,7 +393,7 @@ it("refuses a file over the installation limit before anything is logged", async
   );
   expect(
     screen.getByText(
-      "scan.pdf was not added. The file exceeds 1 MB, the limit on this installation. Choose a smaller file.",
+      "scan.pdf was not added. File too large. Maximum size is 1 MB.",
     ),
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Remove scan\.pdf/ })).toBeNull();
@@ -422,7 +422,7 @@ it("names each dropped file the server would refuse, before anything is logged",
   ).toBeTruthy();
   expect(
     screen.getByText(
-      "blank.pdf was not added. The file is empty, so there is nothing to add. Choose a file that has content.",
+      "blank.pdf was not added. File empty. Choose another file.",
     ),
   ).toBeTruthy();
   expect(

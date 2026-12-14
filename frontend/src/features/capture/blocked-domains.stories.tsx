@@ -124,7 +124,7 @@ export const RowVerb: Story = {
     // state: the rows have loaded
     const canvas = within(canvasElement);
     await canvas.findByRole("button", { name: "Ask again, pwc.example" });
-    await canvas.findByRole("button", { name: "Allow, mckinsey.example" });
+    await canvas.findByRole("button", { name: "Refuse, mckinsey.example" });
   },
 };
 

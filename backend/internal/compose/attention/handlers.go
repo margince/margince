@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/margince/margince/backend/internal/compose/homecache"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,9 +21,6 @@ import (
 // to live.
 type Handlers struct {
 	svc *Service
-	// home serves the first page of a reader's worklist while it holds; nil
-	// reads every page fresh.
-	home *homecache.Cache
 }
 
 // NewHandlers binds the route to the assembler.
@@ -32,7 +28,8 @@ func NewHandlers(svc *Service) Handlers { return Handlers{svc: svc} }
 
 // GetAttention answers the day: what needs deciding, what is planned, and what
 // already ran. A deal suggestion waits on its company owner, so this read shows
-// the reader only their own.
+// the reader only their own. The route is deprecated; it forwards to the same
+// assembly it always read, now without a kept answer.
 func (h Handlers) GetAttention(w http.ResponseWriter, r *http.Request) {
 	out, err := h.svc.withReadersSuggestions().Assemble(r.Context())
 	if err != nil {
@@ -218,10 +215,7 @@ func (h Handlers) GetWorklist(w http.ResponseWriter, r *http.Request, params crm
 	if params.Shape != nil && *params.Shape == crmcontracts.GetWorklistParamsShapeHome {
 		svc = svc.ShapedForHome()
 	}
-	out, err := h.worklistAnswer(r.Context(), svc, worklistQuestion{
-		view: view, scope: scope, filter: filter, owner: owner, limit: limit, token: token,
-		omitRelationships: svc.omitDecay, home: svc.homeShape,
-	})
+	out, err := svc.WorklistView(r.Context(), view, scope, filter, owner, limit, token)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return

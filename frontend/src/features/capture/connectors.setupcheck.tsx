@@ -16,6 +16,7 @@ export function SetupCheckDialog<Result>({
   queryKey,
   run,
   facts,
+  intro,
   note,
   onClose,
 }: Readonly<{
@@ -26,6 +27,8 @@ export function SetupCheckDialog<Result>({
   run: () => Promise<Result>;
   /** What the provider confirmed. */
   facts: (result: Result) => ReactNode;
+  /** What the check does, said before its answer. */
+  intro?: ReactNode;
   note?: ReactNode;
   onClose: () => void;
 }>) {
@@ -48,6 +51,7 @@ export function SetupCheckDialog<Result>({
         {t("connectors.check.title", { name })}
       </Heading>
       <div className="form-stack">
+        {intro && <p>{intro}</p>}
         {check.isFetching && <p>{checking}</p>}
         {check.data !== undefined && !check.isError && facts(check.data)}
         <ErrorLine error={check.isError && check.error} />
@@ -56,9 +60,7 @@ export function SetupCheckDialog<Result>({
           <Button
             pending={check.isFetching}
             busyLabel={checking}
-            onClick={() => {
-              void check.refetch();
-            }}
+            onClick={() => void check.refetch()}
           >
             {t("connectors.check.again")}
           </Button>

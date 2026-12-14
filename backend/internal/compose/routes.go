@@ -80,8 +80,6 @@ func contractAPI(srv Server, pool *pgxpool.Pool, identitySvc *identity.Service) 
 	// never recorded as "the" response for a key (the approved retry is
 	// the same request under the same key).
 	return contractRouter(srv,
-		// Innermost, so it sees the handler's own status.
-		forgetHomeOnWrite(srv.homeCache, srv.log),
 		agentGate(registry, srv.extensions, staging, provider, provider, importsFor(&srv), tagSeam(pool), leadDisqualifier{store: newContactsStore(InstallationDB(pool))}, sendStore(pool, srv.send), gate),
 		idempotency(pool, replayProbes(staging.svc, contracts.NewStore(InstallationDB(pool), ContractFreezeRate(pool), ContractTimezone()), dealrooms.NewStore(InstallationDB(pool)), deals.NewStore(InstallationDB(pool), DealsInstallation()), srv.reportMetrics, InstallationDB(pool)), schedulingReplayRestore(sendStore(pool, srv.send))),
 		// Outermost, so the measurement covers the admission gate and the
@@ -197,6 +195,8 @@ func operationalMux(srv Server, pool *pgxpool.Pool, log *slog.Logger, identitySv
 			jobMetricsSection(srv.extensions.declaredJobs(), func(ctx context.Context) (jobs.Snapshot, error) { return jobs.Stats(ctx, pool) }),
 			backfillFleetSection(backfillFleetReader(pool)),
 			threadBacklogSection(threadBacklogReader(pool)),
+			holderReviewSection(pool),
+			notRightSection(pool),
 		),
 	})))
 	// The anonymous public edges sit between the session middleware (which

@@ -25,6 +25,10 @@ export type FilterPill<Value extends string> = {
   // The count is a floor, drawn "25+". Without the mark a floor reads as a
   // total, which is a wrong number rather than a bounded one.
   floor?: boolean;
+  // A small mark before the label that carries the cut's colour, so a bar
+  // drawn in the same colours can be read through the pills. The caller's
+  // stylesheet paints it by this value; absent draws no mark.
+  mark?: string;
 };
 
 /**
@@ -71,6 +75,13 @@ export function FilterPills<Value extends string>({
           aria-pressed={pill.value === value}
           onClick={() => onChange(pill.value)}
         >
+          {pill.mark && (
+            <i
+              className="filterpill-mark"
+              data-mark={pill.mark}
+              aria-hidden="true"
+            />
+          )}
           {pill.label}
           {pill.count !== undefined && (
             <span className="t-num">

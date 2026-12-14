@@ -34,6 +34,7 @@ import { unwrap } from "../../lib/problem";
 import { searchByEntity } from "../../lib/relationshipcandidates";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
+import { useMarkRowsDone } from "../../lib/worklistdone";
 import {
   confirmEffect,
   type DomainQuestionContext,
@@ -41,7 +42,6 @@ import {
   domainQuestionReason,
   suggestionBasis,
 } from "./worklist.domaincopy";
-import { useMarkRowsDone } from "./worklist.donequeries";
 import { worklistKey } from "./worklist.queries";
 import "./worklist.domainreview.css";
 

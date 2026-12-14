@@ -61,6 +61,7 @@ import {
 } from "./leads.companydials";
 import { LEAD_IDENTITY_CREATE_FIELDS } from "./leads.form";
 import "./leads.css";
+import { LEAD_HOT_MIN_SCORE, LEAD_SCORE_BANDS } from "../../lib/leadscorebands";
 import { useViewerZone } from "../../lib/viewerzone";
 import { leadPartnerCreateFields, useLeadPartnerOptions } from "./leadpartner";
 import {
@@ -75,20 +76,11 @@ export type Lead = components["schemas"]["Lead"];
 
 const leadStatusFilterOptions = LEAD_STATUS_FILTER_OPTIONS;
 
-// The score bands a reader triages by. `min_score` is a floor, so each band
-// names the bottom of a range, not a bucket. "60+" and "80+" overlap, because
-// that is what the parameter means.
-const LEAD_SCORE_BANDS = [
-  { value: "80", label: "lead.filterScoreHot" },
-  { value: "60", label: "lead.filterScoreWarm" },
-  { value: "40", label: "lead.filterScoreCool" },
-] as const;
-
 // A status is a lifecycle the Status filter and the board's columns already
 // cut by, so it is a quick filter rather than a tab. A quick filter whose dial
 // the list does not offer (Due soon, without a response target) is not drawn.
 const LEAD_QUICK_FILTERS: readonly QuickFilterSpec[] = [
-  { label: "lead.quickHot", filters: { min_score: "80" } },
+  { label: "lead.quickHot", filters: { min_score: LEAD_HOT_MIN_SCORE } },
   { label: leadStatusLabel("new"), filters: { status: "new" } },
   { label: "lead.sla.atRisk", filters: { sla_state: "at_risk" } },
 ];

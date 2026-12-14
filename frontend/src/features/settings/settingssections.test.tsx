@@ -42,6 +42,12 @@ type NotOffered = Readonly<{
   why: "empty-state" | "grant" | "record-filter";
 }>;
 
+// A page with one named action and no heading has no section to read.
+// Search offers the action's own label instead. Keyed by page.
+const ACTION_NAMED: Partial<Record<SettingsPageId, MessageKey>> = {
+  reset: "settings.resetDataButton",
+};
+
 // Keyed by page, or by `page/tab` for a name one tab draws.
 const DRAWN_NOT_OFFERED: Readonly<Record<string, readonly NotOffered[]>> = {
   members: [{ key: "users.search", why: "record-filter" }],
@@ -229,8 +235,17 @@ async function expectTabDraws(
     // A tab that drew no panel at all crashed or never loaded.
     expect(view.container.querySelector(".panel"), address).not.toBeNull();
     expect(view.container.querySelector("[aria-busy=true]")).toBeNull();
+    const action = ACTION_NAMED[page];
+    const drawn = drawnNames(view.container);
+    if (action !== undefined) {
+      expect(
+        screen.queryByRole("button", { name: t(action) }),
+        address,
+      ).not.toBeNull();
+      drawn.add(t(action));
+    }
     // Sorted lists rather than sets, so a failure names the odd one out.
-    expect([...drawnNames(view.container)].sort(stable), address).toEqual(
+    expect([...drawn].sort(stable), address).toEqual(
       [
         ...new Set([
           ...drawnSections(page, tab),

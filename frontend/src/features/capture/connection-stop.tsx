@@ -15,6 +15,7 @@ import type { MessageKey } from "../../i18n/en";
 import type { ConnectAccountInput } from "../../lib/connect-account";
 import type { Service } from "../../lib/connect-flow-draft";
 import { mailboxParams } from "../../lib/connectors";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 import { problemMessageOf, throwProblem } from "../../lib/problem";
 
 // Disconnecting an account, or some of its services, behind one confirm.
@@ -174,7 +175,7 @@ function useDisconnectServices() {
         }
       }
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["connectors"] }),
+    onSettled: () => invalidateHealthAffecting(qc, ["connectors"]),
   });
 }
 

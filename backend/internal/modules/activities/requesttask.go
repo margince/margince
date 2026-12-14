@@ -228,10 +228,11 @@ func readRequestFiling(ctx context.Context, tx pgx.Tx, message ids.UUID, seat pr
 	return filed, nil
 }
 
-// requesterLinks keeps the links to the contacts who sent the request. A
-// sender filed under no contact the assignee can see leaves the reminder on
-// the other records instead, so it still sits on a page; a message that never
-// recorded its sender keeps every link, which is all it can say.
+// requesterLinks keeps the links to the contacts who sent the request. It also
+// keeps the deals the request is filed on, so the deal's task read finds it.
+// Contacts who did not send it are left out. A sender filed under no contact
+// the assignee can see leaves the reminder on the other records. So it still
+// sits on a page. A message that never recorded its sender keeps every link.
 func requesterLinks(filed requestFiling) []ActivityLinkInput {
 	all, requesters, records := []ActivityLinkInput{}, []ActivityLinkInput{}, []ActivityLinkInput{}
 	for _, link := range filed.links {
@@ -247,6 +248,11 @@ func requesterLinks(filed requestFiling) []ActivityLinkInput {
 	case !filed.senderKnown:
 		return all
 	case len(requesters) > 0:
+		for _, record := range records {
+			if record.EntityType == linkEntityDeal {
+				requesters = append(requesters, record)
+			}
+		}
 		return requesters
 	default:
 		return records

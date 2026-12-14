@@ -534,7 +534,9 @@ describe("RolesSettings", () => {
     );
     expect(calls).toEqual([]);
     const confirm = within(
-      await screen.findByRole("dialog", { name: /Restore shipped grants for/ }),
+      await screen.findByRole("dialog", {
+        name: /Restore default permissions for/,
+      }),
     );
     expect(confirm.getByText(en["roles.restoreGrantsBody"])).toBeTruthy();
     await user.click(

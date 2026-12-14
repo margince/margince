@@ -29,8 +29,7 @@ import (
 func settleEvidence(ctx context.Context, tx pgx.Tx, request activities.RepliedRequest,
 	asOf time.Time,
 ) ([]threadMessage, error) {
-	messages, err := conversationRows(ctx, tx, request.RequestID, request.CounterpartyEmail, asOf,
-		nil, settleEvidenceFetch)
+	messages, err := requestEvidenceHead(ctx, tx, request, asOf)
 	// The request leads the evidence or nothing is judged: narrowed since the
 	// candidate read, it is gone from the window, and the first reply would be
 	// read as the ask.
@@ -138,4 +137,24 @@ func windowKeeping(messages []threadMessage, keep ids.UUID, size int) []threadMe
 		}
 	}
 	return out
+}
+
+// requestEvidenceHead is the request and the messages of its own conversation.
+// A mail request reads its thread. A request the buyer made aloud has no thread.
+// Its ask, as the transcript stated it, leads as the buyer's first message, and
+// the buyer's later mail follows. The prompt reads both as it reads a thread.
+func requestEvidenceHead(ctx context.Context, tx pgx.Tx, request activities.RepliedRequest, asOf time.Time) ([]threadMessage, error) {
+	spoken, isSpoken, err := activities.SpokenConversationTx(ctx, tx, request.RequestID, asOf, extractBodyLimit, settleEvidenceFetch)
+	if err != nil {
+		return nil, err
+	}
+	if !isSpoken {
+		return conversationRows(ctx, tx, request.RequestID, request.CounterpartyEmail, asOf, nil, settleEvidenceFetch)
+	}
+	inbound := string(crmcontracts.ActivityDirectionInbound)
+	out := []threadMessage{{ID: request.RequestID, Direction: inbound, Subject: spoken.Subject, Body: spoken.Ask, At: spoken.At}}
+	for _, reply := range spoken.Replies {
+		out = append(out, threadMessage{ID: reply.ID, Direction: inbound, Subject: reply.Subject, Body: reply.Body, At: reply.At, Incomplete: reply.Incomplete})
+	}
+	return out, nil
 }

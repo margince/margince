@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // slaNowKey carries the instant SLA state, response stamps and the age of
@@ -221,6 +222,13 @@ func recordFirstResponseTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, at
 	return set, err
 }
 
+// CallMeetsFirstReply says whether a call that ended this way answers a lead.
+// It is the rule for any call that counts as contact: a call with no outcome,
+// a reached call and a put-through call. Voicemail, no answer and call back later do not.
+func CallMeetsFirstReply(callOutcome string) bool {
+	return relstrength.CallOutcomeCounts(callOutcome)
+}
+
 // isFirstResponseActivity decides whether a captured activity is a genuine
 // response (formulas §18.1) rather than a cold-outbound auto-touch: a
 // human's outbound always is; an agent's counts only when the lead had
@@ -231,6 +239,9 @@ func recordFirstResponseTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, at
 // stepper shows as Contacted must not go on to breach the first-response
 // target as if nobody had answered.
 func isFirstResponseActivity(t leadResponseTouch) bool {
+	if t.kind == touchCall && !CallMeetsFirstReply(t.callOutcome) {
+		return false
+	}
 	if humanLoggedNote(t) {
 		return true
 	}

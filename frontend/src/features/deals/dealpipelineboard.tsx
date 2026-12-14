@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useIsFetching } from "@tanstack/react-query";
 import { type ComponentProps, useEffect, useId, useRef, useState } from "react";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { AppLink } from "../../design-system/applink";
@@ -15,9 +14,11 @@ import {
 import { useOwnToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import type { HomeDealRow } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useReadsOnly } from "../../lib/setasidewords";
 import { useWriteTo } from "../../lib/writeto";
+import { BoardHomeRow } from "./dealboard.homerow";
 import { DealCardMenu } from "./dealcardmenu";
 import { dealMailAside } from "./dealmailaside";
 import type { Deal, Stage } from "./deals";
@@ -33,8 +34,14 @@ import { DealStatusCardPanel } from "./dealstatus";
 
 type DealPipelineBoardProps = Omit<
   ComponentProps<typeof PipelineBoard>,
-  "mailAside" | "cardActions"
+  "mailAside" | "cardActions" | "recommendation"
 > & {
+  /**
+   * Home's row of each deal, by id. A card whose row is here says what Home
+   * says and draws no warning of its own. A card without one keeps its own
+   * warning. Absent, every card does.
+   */
+  homeRows?: ReadonlyMap<string, HomeDealRow>;
   /** What each card's "…" menu acts on; absent, the cards draw no menu. */
   menu?: Readonly<{
     deals: readonly Deal[];
@@ -42,11 +49,17 @@ type DealPipelineBoardProps = Omit<
     stages: readonly Stage[];
     /** Answers whether the move was saved. */
     onAdvance: (dealId: string, stageId: string) => Promise<boolean>;
+    /**
+     * Whether a read of the columns these cards come from still runs, taken
+     * from the same read result as the cards. Absent, none does.
+     */
+    reading?: boolean;
   }>;
 };
 
 export function DealPipelineBoard({
   menu,
+  homeRows,
   ...props
 }: Readonly<DealPipelineBoardProps>) {
   // Null when the reader has no mailbox the product can send from: the card
@@ -70,7 +83,7 @@ export function DealPipelineBoard({
     onAddTask:
       canFileTask && !deal.archived ? () => setTaskFor(deal.id) : undefined,
   });
-  const followMove = useFocusFollowsMove();
+  const followMove = useFocusFollowsMove(menu?.reading ?? false);
   const copyRefusal = useOwnToast();
   const records = new Map(menu?.deals.map((deal) => [deal.id, deal]));
   const cardActions = (deal: BoardDeal): DealCardActions => {
@@ -101,6 +114,13 @@ export function DealPipelineBoard({
         {...props}
         mailAside={dealMailAside}
         cardActions={cardActions}
+        recommendation={
+          homeRows &&
+          ((deal: BoardDeal) => {
+            const row = homeRows.get(deal.id);
+            return row ? <BoardHomeRow row={row} /> : null;
+          })
+        }
       />
       <DealSummaryDrawer
         summary={summary}
@@ -125,11 +145,11 @@ type SavedMove = Readonly<{ dealId: string; to: string }>;
 
 // A saved move redraws the card in its new column, which drops the focus its
 // old menu trigger held. Focus follows it there, unless the reader moved on.
-function useFocusFollowsMove() {
+function useFocusFollowsMove(reading: boolean) {
   const moving = useRef<SavedMove | null>(null);
-  // Waits while the board's deal reads run. A card they leave undrawn, by a
-  // filter or past a loaded page, is not followed later.
-  const reading = useIsFetching({ queryKey: ["deals"] }) > 0;
+  // Waits while the column reads run. A card they leave undrawn, by a filter or
+  // past a loaded page, is not followed later. `reading` comes with the cards:
+  // a separate fetch count can reach zero a render before the cards it read.
   useEffect(() => {
     const move = moving.current;
     if (move === null) {

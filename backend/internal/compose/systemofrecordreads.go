@@ -66,6 +66,7 @@ func (s *Server) wireSystemOfRecordReads(pool *pgxpool.Pool) {
 		transfers: newOwnershipTransfers(pool),
 		Requests:  editaccess.New(InstallationDB(pool), NewApprovalsService(InstallationDB(pool))),
 	}
+	s.homeOutcomeHandlers = newHomeOutcomeHandlers(pool, time.Now)
 	s.dealCommitmentHandlers = newDealCommitmentHandlers(pool, time.Now)
 	s.promiseTakeOverHandlers = newPromiseTakeOverHandlers(pool)
 	// The importer maps only core columns (see importTargets for why custom

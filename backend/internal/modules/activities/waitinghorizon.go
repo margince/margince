@@ -271,3 +271,9 @@ func horizonOrDefault(days int) int {
 	}
 	return min(days, waitingHorizonCeilingDays)
 }
+
+// WaitingHorizonDaysTx is the horizon a current request ages out at, as the
+// queue reads it. A caller that stores a time a request stops counting uses it.
+func WaitingHorizonDaysTx(ctx context.Context, tx pgx.Tx, asOf time.Time) (int, error) {
+	return waitingHorizonAt(ctx, tx, asOf)
+}

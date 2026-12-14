@@ -91,6 +91,11 @@ describe("asksWhy", () => {
     expect(asksWhy(undefined)).toBe(true);
   });
 
+  it("asks nothing while the answered message is read, unless the check needs a reason", () => {
+    expect(asksWhy(undefined, false, true)).toBe(false);
+    expect(asksWhy(undefined, true, true)).toBe(true);
+  });
+
   it("asks when the anchor is our own outbound mail", () => {
     expect(asksWhy({ kind: "email", direction: "outbound" })).toBe(true);
   });

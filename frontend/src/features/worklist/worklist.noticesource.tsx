@@ -7,16 +7,15 @@
 // notice about one no address. It opens in the drawer for its kind instead.
 
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, Suspense, useState } from "react";
+import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { useTaskUpdate } from "../../components/taskactions";
+import { lazy } from "../../i18n/lazy";
 import { TASK_QUEUE_KEY } from "../../lib/activitykeys";
 import { useActivity } from "../../lib/activityread";
 import { useCanWrite } from "../../lib/capability";
 import { useViewerZone } from "../../lib/viewerzone";
 import { rowHref } from "../../lib/worklistcopy";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
-import { OpenActivityDrawer } from "../voice-knowledge/activitydrawer";
-import { TaskDetailModal } from "./taskdetailmodal";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 import { WorklistWhy } from "./worklist.why";
 
@@ -46,6 +45,24 @@ export function rowSourceUnavailable(item: WorklistItem): boolean {
   );
 }
 
+// The drawers load when the reader opens a row's source, not with the row.
+const TaskDetailModal = lazy(async () => ({
+  default: (await import("./taskdetailmodal")).TaskDetailModal,
+}));
+const OpenEmailDrawer = lazyWhenAsked(
+  async () => ({
+    default: (await import("../mail/openemaildrawer")).OpenEmailDrawer,
+  }),
+  (props) => Boolean(props.activityId),
+);
+const OpenActivityDrawer = lazyWhenAsked(
+  async () => ({
+    default: (await import("../voice-knowledge/activitydrawer"))
+      .OpenActivityDrawer,
+  }),
+  (props) => Boolean(props.activityId),
+);
+
 /** Open the current activity read beside the queue, keeping its filters and scroll position. */
 export function useRowSource(item: WorklistItem): Readonly<{
   open?: () => void;
@@ -61,21 +78,25 @@ export function useRowSource(item: WorklistItem): Readonly<{
     // Mounted only while open, so a closed drawer keeps no read that refetches
     // on every window focus, once for each row a reader ever opened.
     drawer:
-      opened === null ? null : item.source === "task" ? (
-        <OpenTaskSource
-          activityId={opened}
-          item={item}
-          onClose={() => setOpened(null)}
-        />
-      ) : (
-        <SourceDrawer
-          activityId={opened}
-          item={item}
-          onClose={() => setOpened(null)}
-          onReplySent={() =>
-            void client.invalidateQueries({ queryKey: worklistKey })
-          }
-        />
+      opened === null ? null : (
+        <Suspense fallback={null}>
+          {item.source === "task" ? (
+            <OpenTaskSource
+              activityId={opened}
+              item={item}
+              onClose={() => setOpened(null)}
+            />
+          ) : (
+            <SourceDrawer
+              activityId={opened}
+              item={item}
+              onClose={() => setOpened(null)}
+              onReplySent={() =>
+                void client.invalidateQueries({ queryKey: worklistKey })
+              }
+            />
+          )}
+        </Suspense>
       ),
   };
 }

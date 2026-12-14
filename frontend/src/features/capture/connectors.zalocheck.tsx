@@ -50,7 +50,7 @@ export function ZaloCheckDialog({
 export function ZaloSetupChecked({ setup }: Readonly<{ setup: ZaloSetup }>) {
   const t = useT();
   return (
-    <Checklist>
+    <Checklist label={t("connectors.zalo.check.label")}>
       <ChecklistStep
         state="done"
         title={t(

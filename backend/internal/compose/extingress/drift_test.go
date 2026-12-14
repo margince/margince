@@ -134,6 +134,8 @@ var waivedActivityFields = gatekit.Waive(map[string]string{
 	"BodyCompleteness": "zero, stored as complete, is the right answer for a unit, for the reason HasCalendarPart's is: the " +
 		"fact comes from the core's MIME walk over a raw RFC822 message, and a unit hands over text it " +
 		"already read",
+	"sentAutomatically": "false is the right answer for a unit: only a chat connector reads the provider's own " +
+		"mark that a message was sent by itself, and a unit lands no chat messages",
 	"SentByColleague": "zero is the right answer for a unit. The sink sets it itself, from a From address " +
 		"that exactly matches a seat; a unit stating it would name a colleague as the author of a message " +
 		"the core never checked against its seats",

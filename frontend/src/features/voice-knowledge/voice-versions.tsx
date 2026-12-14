@@ -14,7 +14,6 @@ import { ErrorLine } from "../../design-system/errorline";
 import { PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { useLastSubject } from "../../design-system/presence";
 import { QueryGate } from "../../design-system/querystates";
-import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber, identifierNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
@@ -277,17 +276,7 @@ export function VoiceHistory({
       <QueryGate query={versions} pendingLabel={t("voice.history.label")}>
         {(loaded) => {
           const allVersions = loadedVersions(loaded.pages);
-          return allVersions.length === 0 ? (
-            <PanelBody>
-              <SurfaceState
-                state="empty"
-                emptyLabel={t("voice.history.empty")}
-                loadingLabel={t("voice.history.label")}
-              >
-                {null}
-              </SurfaceState>
-            </PanelBody>
-          ) : (
+          return allVersions.length === 0 ? null : (
             <>
               <DataTable
                 bleed
@@ -385,9 +374,7 @@ export function VoiceChangeLog({ profileId }: Readonly<{ profileId: string }>) {
   return (
     <QueryGate query={deltas} pendingLabel={t("voice.history.deltasLabel")}>
       {(page) =>
-        allDeltas.length === 0 ? (
-          <p>{t("voice.history.deltasEmpty")}</p>
-        ) : (
+        allDeltas.length === 0 ? null : (
           <div className="form-stack">
             <DataTable
               fold

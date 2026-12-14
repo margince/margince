@@ -13,6 +13,9 @@ import { healthScope } from "../../lib/healthscopekey";
 import { problemFieldErrorsOf, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 
+/** How long the tab must be hidden before the payments are read again. */
+export const PAYMENTS_AWAY_MS = 5 * 60_000;
+
 export function useCustomerPayments(enabled: boolean) {
   const client = useQueryClient();
   const me = useMe();
@@ -39,18 +42,30 @@ export function useCustomerPayments(enabled: boolean) {
     getNextPageParam: (last) =>
       last.page.has_more ? (last.page.next_cursor ?? undefined) : undefined,
   });
-  useEffect(
-    () =>
-      focusManager.subscribe((focused) => {
-        if (focused && enabled && allowed && scope !== undefined) {
-          void client.resetQueries({
-            queryKey: ["customer-payments", scope],
-            exact: true,
-          });
-        }
-      }),
-    [client, enabled, allowed, scope],
-  );
+  // The payments are read again only when the reader comes back from a tab
+  // hidden for longer than PAYMENTS_AWAY_MS. A quick switch keeps the list.
+  useEffect(() => {
+    let hiddenAt: number | undefined;
+    return focusManager.subscribe((focused) => {
+      if (!focused) {
+        hiddenAt = Date.now();
+        return;
+      }
+      const away = hiddenAt === undefined ? 0 : Date.now() - hiddenAt;
+      hiddenAt = undefined;
+      if (
+        away > PAYMENTS_AWAY_MS &&
+        enabled &&
+        allowed &&
+        scope !== undefined
+      ) {
+        void client.resetQueries({
+          queryKey: ["customer-payments", scope],
+          exact: true,
+        });
+      }
+    });
+  }, [client, enabled, allowed, scope]);
   const pages = query.data?.pages;
   const latest = pages?.at(-1);
   // A cursor from a previous source or invoice order cannot be retried.

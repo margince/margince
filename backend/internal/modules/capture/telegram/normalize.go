@@ -129,6 +129,9 @@ type telegramMessage struct {
 	ReplyToMessage *struct {
 		MessageID int64 `json:"message_id"`
 	} `json:"reply_to_message"`
+	// IsFromOffline is Telegram's mark on an away, greeting or scheduled
+	// message the business account sent without anyone typing it.
+	IsFromOffline bool `json:"is_from_offline"`
 	telegramMedia
 }
 
@@ -341,6 +344,7 @@ func chatMessageOf(msg *telegramMessage, updateID int64, link *BusinessLink) (co
 		chat.Counterparty.UserID = chat.ConversationID
 		if fmt.Sprintf("%d", msg.From.ID) == link.AccountID {
 			chat.Direction = connector.DirectionOutbound
+			chat.SentAutomatically = msg.IsFromOffline
 			chat.Forward = nil
 			chat.Counterparty.DisplayName = chatDisplayName(msg.Chat)
 			chat.Counterparty.Username = msg.Chat.Username

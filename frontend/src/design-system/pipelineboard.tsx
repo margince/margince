@@ -456,6 +456,7 @@ export function PipelineBoard<Record extends BoardRecord>(
             onOpen={props.onOpen}
             mailAside={props.mailAside}
             actions={props.cardActions?.(deal)}
+            recommendation={props.recommendation}
             showOwner={showOwner}
           />
         );

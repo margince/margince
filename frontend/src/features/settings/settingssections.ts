@@ -100,6 +100,7 @@ export const SETTINGS_SECTIONS = {
     "delivery.panelTitle",
     "notifications.class.approval_pending.label",
     "notifications.class.website_lead.label",
+    "notifications.class.customer_chat.label",
     "notifications.class.meeting_booking.label",
     "notifications.class.project_health.label",
     "notifications.class.coach.label",
@@ -425,7 +426,7 @@ export const SETTINGS_SECTIONS = {
   },
   configuration: ["configuration.title"],
   extensions: [],
-  reset: ["settings.dangerZone", "settings.resetDataLabel"],
+  reset: ["settings.resetDataButton"],
   about: [],
 } as const satisfies Record<
   SettingsPageId,
