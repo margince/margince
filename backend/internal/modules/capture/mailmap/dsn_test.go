@@ -50,7 +50,7 @@ func hardBounceFixture() []byte {
 }
 
 func TestParseBounceReadsAHardBounce(t *testing.T) {
-	report, ok := ParseBounce(hardBounceFixture())
+	report, ok := ParseBounce(hardBounceFixture(), BounceAuthority{})
 	if !ok {
 		t.Fatal("a permanent-failure DSN was not read as a bounce")
 	}
@@ -90,7 +90,7 @@ func TestParseBounceReadsATemporaryFailureAsSoft(t *testing.T) {
 		"--B2--",
 		"",
 	)
-	report, ok := ParseBounce(raw)
+	report, ok := ParseBounce(raw, BounceAuthority{})
 	if !ok {
 		t.Fatal("a temporary-failure DSN was not read as a bounce")
 	}
@@ -124,13 +124,13 @@ func TestParseBounceIgnoresADelayNotice(t *testing.T) {
 		"--B3--",
 		"",
 	)
-	if _, ok := ParseBounce(raw); ok {
+	if _, ok := ParseBounce(raw, BounceAuthority{}); ok {
 		t.Error("a delay notice was read as a bounce")
 	}
 }
 
 func TestParseBounceIgnoresOrdinaryMail(t *testing.T) {
-	if _, ok := ParseBounce(inboundFixture()); ok {
+	if _, ok := ParseBounce(inboundFixture(), BounceAuthority{}); ok {
 		t.Error("an ordinary message was read as a bounce")
 	}
 }
@@ -147,13 +147,13 @@ func (r *recordingBounceSink) RecordBounce(_ context.Context, report connector.B
 
 func TestRecordIfBounceHandsTheReportToTheSink(t *testing.T) {
 	sink := &recordingBounceSink{}
-	if err := RecordIfBounce(context.Background(), hardBounceFixture(), sink); err != nil {
+	if err := RecordIfBounce(context.Background(), hardBounceFixture(), sink, BounceAuthority{}); err != nil {
 		t.Fatalf("RecordIfBounce: %v", err)
 	}
 	if len(sink.reports) != 1 || sink.reports[0].MessageID != "sent-42@myco.com" {
 		t.Errorf("sink got %+v, want the one hard-bounce report", sink.reports)
 	}
-	if err := RecordIfBounce(context.Background(), inboundFixture(), sink); err != nil {
+	if err := RecordIfBounce(context.Background(), inboundFixture(), sink, BounceAuthority{}); err != nil {
 		t.Fatalf("RecordIfBounce on ordinary mail: %v", err)
 	}
 	if len(sink.reports) != 1 {
@@ -165,12 +165,12 @@ func TestRecordIfBounceHandsTheReportToTheSink(t *testing.T) {
 // dropped exactly as before. A sink error propagates — losing a bounce
 // silently is the invisibility this path exists to end.
 func TestRecordIfBounceNilSinkAndSinkError(t *testing.T) {
-	if err := RecordIfBounce(context.Background(), hardBounceFixture(), nil); err != nil {
+	if err := RecordIfBounce(context.Background(), hardBounceFixture(), nil, BounceAuthority{}); err != nil {
 		t.Fatalf("nil sink: %v", err)
 	}
 	refusal := errors.New("comms is unreachable")
 	sink := &recordingBounceSink{err: refusal}
-	if err := RecordIfBounce(context.Background(), hardBounceFixture(), sink); !errors.Is(err, refusal) {
+	if err := RecordIfBounce(context.Background(), hardBounceFixture(), sink, BounceAuthority{}); !errors.Is(err, refusal) {
 		t.Errorf("sink error = %v, want it propagated", err)
 	}
 }
@@ -216,7 +216,7 @@ func bounceFromAnOrdinaryDomainFixture() []byte {
 // workspace simply never learned about — the address stayed on the list and the
 // next send failed the same way.
 func TestParseBounceReadsAReportFromAnOrdinaryDomain(t *testing.T) {
-	report, ok := ParseBounce(bounceFromAnOrdinaryDomainFixture())
+	report, ok := ParseBounce(bounceFromAnOrdinaryDomainFixture(), BounceAuthority{})
 	if !ok {
 		t.Fatal("a well-formed delivery report was not read as one because of its From — " +
 			"the sender convention is not what RFC 3464 defines a report by")
@@ -245,5 +245,58 @@ func TestADeliveryReportIsDroppedWhoeverSentIt(t *testing.T) {
 	}
 	if reason != "delivery report" {
 		t.Errorf("it was dropped as %q; the shape is what recognised it", reason)
+	}
+}
+
+// gmailAuthority is what the Gmail connector lets the reader believe.
+var gmailAuthority = BounceAuthority{Server: "mx.google.com", ReportingDomains: []string{"googlemail.com"}}
+
+// A report's author is proven only by a server the transport vouches for. The
+// author must be the provider's own mail system or the failed address's own
+// domain. Any other author, a transport that names no server, or a failed DMARC
+// leaves the report as a recipient's say-so.
+func TestParseBounceProvesOnlyAnAuthorWhoCanSpeakForTheFailure(t *testing.T) {
+	cases := []struct {
+		name      string
+		authority BounceAuthority
+		results   string
+		want      bool
+	}{
+		{
+			"the provider's own mail system", gmailAuthority,
+			"Authentication-Results: mx.google.com; dkim=pass header.i=@googlemail.com; dmarc=pass (p=NONE) header.from=googlemail.com", true,
+		},
+		{
+			"the failed address's own domain", gmailAuthority,
+			"Authentication-Results: mx.google.com; dmarc=pass header.from=customer.example", true,
+		},
+		{
+			"a domain of anybody else", gmailAuthority,
+			"Authentication-Results: mx.google.com; dmarc=pass header.from=attacker.example", false,
+		},
+		{
+			"a failed DMARC for the provider's domain", gmailAuthority,
+			"Authentication-Results: mx.google.com; dmarc=fail header.from=googlemail.com", false,
+		},
+		{
+			"a header from another server", gmailAuthority,
+			"Authentication-Results: mx.elsewhere.example; dmarc=pass header.from=googlemail.com", false,
+		},
+		{
+			"a transport that vouches for no server",
+			BounceAuthority{},
+			"Authentication-Results: mx.google.com; dmarc=pass header.from=googlemail.com", false,
+		},
+		{"no result at all", gmailAuthority, "X-Note: none", false},
+	}
+	for _, tc := range cases {
+		raw := append([]byte(tc.results+"\r\n"), hardBounceFixture()...)
+		report, ok := ParseBounce(raw, tc.authority)
+		if !ok {
+			t.Fatalf("%s: the report was not read", tc.name)
+		}
+		if report.AuthorProven != tc.want {
+			t.Errorf("%s: AuthorProven = %v, want %v", tc.name, report.AuthorProven, tc.want)
+		}
 	}
 }

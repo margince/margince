@@ -35,6 +35,12 @@ type BounceReport struct {
 	// carried none. External text: bounded and treated as data by every
 	// consumer.
 	Reason string
+	// AuthorProven is true when the receiving server authenticated the report's
+	// author as the failed address's own mail system or as the mailbox's own
+	// provider. Only they can speak for that failure. Any other author is a
+	// recipient's say-so, and a recipient may name another recipient of the
+	// same message.
+	AuthorProven bool
 }
 
 // BounceSink records a bounce against the outbound message it names. A mail
