@@ -455,7 +455,6 @@ const (
 	// Raised by 66 for the first-write case of a readiness message already filed on two open deals.
 	// Raised by 45 for the withheld deal owner and the waiting sentence's newest exchange.
 	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
-	// Raised by 5 for the warm Home read before an expiring grant starts its clock.
 	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
 	composeRootTestLines = 373_765
 )
