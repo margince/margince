@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -52,7 +54,9 @@ func (s *ChannelStore) CheckTelegramBotSetup(ctx context.Context, id ids.UUID) (
 	if err != nil || !setup.TokenAccepted {
 		return setup, err
 	}
-	return setup, s.forgetCredentialFailure(ctx, id, classAuth)
+	return setup, s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return forgetCredentialFailureAtTx(ctx, tx, id, &current.Version, classAuth)
+	})
 }
 
 // askTelegramAboutBot reads getMe and then getWebhookInfo. A token revoked

@@ -8,7 +8,7 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { HomeDeals } from "../../lib/homedeals";
 import { useHomeDeals } from "../../lib/homedeals";
-import { labelFor } from "../../lib/labelfor";
+import { labelFor, valueFor } from "../../lib/labelfor";
 import { useSectionView } from "./home.currency";
 import { HomeRow } from "./home.row";
 import { useSystemFixHref } from "./home.systemfix";
@@ -51,16 +51,18 @@ function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
   const kind = t(labelFor(KIND_WORD, issue.kind));
   const title = issue.title ?? kind;
   const messaging = issue.messaging;
+  const provider =
+    messaging && valueFor(PROVIDER_WORD, messaging.provider, undefined);
+  const concern =
+    messaging && valueFor(CONCERN_SENTENCE, messaging.concern, undefined);
   return (
     <HomeRow
       mark="other"
       title={title}
-      context={
-        messaging ? t(labelFor(PROVIDER_WORD, messaging.provider)) : kind
-      }
+      context={provider ? t(provider) : kind}
       sentence={
-        messaging
-          ? t(labelFor(CONCERN_SENTENCE, messaging.concern))
+        concern
+          ? t(concern)
           : plural("worklist.batch.system_incident", issue.occurrences, {
               cause: title,
               count: formatNumber(issue.occurrences, locale),

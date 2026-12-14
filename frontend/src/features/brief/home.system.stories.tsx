@@ -134,11 +134,10 @@ const messagingIssues: HomeDeals["system"]["issues"] = [
 ];
 
 export const MessagingAccounts: Story = {
-  render: systemStory({
-    visible: true,
-    state: { state: "loaded" },
-    issues: messagingIssues,
-  }),
+  render: systemStory(
+    { visible: true, state: { state: "loaded" }, issues: messagingIssues },
+    { channel_connection: ["read", "update"] },
+  ),
 };
 
 export const MessagingAccountsDark: Story = {

@@ -309,27 +309,32 @@ INSERT INTO capture_sync_state (connection_id, last_success_at, last_synced_at, 
 }
 
 // forgetCredentialFailureTx clears classes from the seats that read through
-// connection, its own and its business links', once the provider took the credential.
+// connection, its own and its business links', once the provider took the
+// credential. A refused permission stays while a question of its row still
+// fails, as it does after a success in RecordChatResultTx.
 func forgetCredentialFailureTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, classes ...errorClass) error {
+	return forgetCredentialFailureAtTx(ctx, tx, connection, nil, classes...)
+}
+
+// forgetCredentialFailureAtTx is forgetCredentialFailureTx for a check that read
+// the credential at version: a credential replaced since then keeps its verdict.
+func forgetCredentialFailureAtTx(ctx context.Context, tx pgx.Tx, connection ids.UUID, version *int64, classes ...errorClass) error {
 	names := make([]string, len(classes))
 	for i, class := range classes {
 		names[i] = string(class)
 	}
 	_, err := tx.Exec(ctx, `UPDATE capture_sync_state SET last_error_class=NULL, failing_since=NULL
- WHERE last_error_class = ANY(@classes) AND connection_id IN (
- SELECT seat_id FROM channel_connection
- WHERE (id=@id OR parent_connection_id=@id) AND seat_id IS NOT NULL AND archived_at IS NULL)`,
-		pgx.NamedArgs{"id": connection, "classes": names})
+ FROM channel_connection
+ WHERE capture_sync_state.connection_id = channel_connection.seat_id
+ AND (channel_connection.id=@id OR channel_connection.parent_connection_id=@id) AND channel_connection.archived_at IS NULL
+ AND capture_sync_state.last_error_class = ANY(@classes)
+ AND (capture_sync_state.last_error_class <> '`+string(classForbidden)+`' OR NOT `+failedQuestionSQL+`)
+ AND (@version::bigint IS NULL OR EXISTS (SELECT 1 FROM channel_connection checked WHERE checked.id=@id AND checked.version=@version))`,
+		pgx.NamedArgs{"id": connection, "classes": names, "version": version})
 	if err != nil {
 		return fmt.Errorf("capture: clearing the refused credential of channel connection %s: %w", connection, err)
 	}
 	return nil
-}
-
-// forgetCredentialFailure is forgetCredentialFailureTx for a check that read
-// the account with its credential outside a transaction.
-func (s *ChannelStore) forgetCredentialFailure(ctx context.Context, connection ids.UUID, classes ...errorClass) error {
-	return s.db.Tx(ctx, func(tx pgx.Tx) error { return forgetCredentialFailureTx(ctx, tx, connection, classes...) })
 }
 
 func markChatCredentialRejectedTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {

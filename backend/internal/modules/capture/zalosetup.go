@@ -200,9 +200,6 @@ func (s *ChannelStore) CheckZaloSetup(ctx context.Context, id ids.UUID) (ZaloSet
 	if err != nil {
 		return ZaloSetup{}, err
 	}
-	if err := s.forgetCredentialFailure(ctx, id, classAuth, classForbidden); err != nil {
-		return ZaloSetup{}, err
-	}
 	return ZaloSetup{OA: oa, ExpiresAt: done.expiresAt, Renewed: done.renewed}, nil
 }
 
