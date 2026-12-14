@@ -39567,6 +39567,13 @@ export interface components {
             readonly hidden_contact_holders?: components["schemas"]["HiddenRecordHolder"][];
             /** @description How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it. */
             readonly open_deal_count?: number;
+            /**
+             * Format: int64
+             * @description What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Null when open deals exist and none could be priced, or the sum does not fit; `open_pipeline_partial` is then true. Absent on every read but `listCompanies`, and absent for a role without `deal:read` or `computed_field:read`, or whose deal amount or currency is masked.
+             */
+            readonly open_pipeline_minor_base?: number | null;
+            /** @description True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Present and absent on the same rows as `open_pipeline_minor_base`. */
+            readonly open_pipeline_partial?: boolean;
             /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it. */
             source: string;
             /** @description The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none. */

@@ -44670,8 +44670,14 @@ type Company struct {
 	MergedIntoId *openapi_types.UUID `json:"merged_into_id,omitempty"`
 
 	// OpenDealCount How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it.
-	OpenDealCount *int                `json:"open_deal_count,omitempty" minimum:"0"`
-	OwnerId       *openapi_types.UUID `json:"owner_id,omitempty"`
+	OpenDealCount *int `json:"open_deal_count,omitempty" minimum:"0"`
+
+	// OpenPipelineMinorBase What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Null when open deals exist and none could be priced, or the sum does not fit; `open_pipeline_partial` is then true. Absent on every read but `listCompanies`, and absent for a role without `deal:read` or `computed_field:read`, or whose deal amount or currency is masked.
+	OpenPipelineMinorBase *int64 `json:"open_pipeline_minor_base,omitempty"`
+
+	// OpenPipelinePartial True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Present and absent on the same rows as `open_pipeline_minor_base`.
+	OpenPipelinePartial *bool               `json:"open_pipeline_partial,omitempty"`
+	OwnerId             *openapi_types.UUID `json:"owner_id,omitempty"`
 
 	// ParentCompanyId Single-level hierarchy FK; no cycles.
 	ParentCompanyId *openapi_types.UUID `json:"parent_company_id,omitempty"`
@@ -95331,6 +95337,22 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 		delete(object, "open_deal_count")
 	}
 
+	if raw, found := object["open_pipeline_minor_base"]; found {
+		err = json.Unmarshal(raw, &a.OpenPipelineMinorBase)
+		if err != nil {
+			return fmt.Errorf("error reading 'open_pipeline_minor_base': %w", err)
+		}
+		delete(object, "open_pipeline_minor_base")
+	}
+
+	if raw, found := object["open_pipeline_partial"]; found {
+		err = json.Unmarshal(raw, &a.OpenPipelinePartial)
+		if err != nil {
+			return fmt.Errorf("error reading 'open_pipeline_partial': %w", err)
+		}
+		delete(object, "open_pipeline_partial")
+	}
+
 	if raw, found := object["owner_id"]; found {
 		err = json.Unmarshal(raw, &a.OwnerId)
 		if err != nil {
@@ -95686,6 +95708,20 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["open_deal_count"], err = json.Marshal(a.OpenDealCount)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'open_deal_count': %w", err)
+		}
+	}
+
+	if a.OpenPipelineMinorBase != nil {
+		object["open_pipeline_minor_base"], err = json.Marshal(a.OpenPipelineMinorBase)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'open_pipeline_minor_base': %w", err)
+		}
+	}
+
+	if a.OpenPipelinePartial != nil {
+		object["open_pipeline_partial"], err = json.Marshal(a.OpenPipelinePartial)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'open_pipeline_partial': %w", err)
 		}
 	}
 

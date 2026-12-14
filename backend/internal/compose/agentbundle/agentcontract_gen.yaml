@@ -34542,6 +34542,17 @@ components:
           minimum: 0
           description: >-
             How many open, live deals belong to this account, counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums. The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read`. Present on `listCompanies` and `getCompany`; write responses omit it.
+        open_pipeline_minor_base:
+          type: [integer, 'null']
+          format: int64
+          readOnly: true
+          description: >-
+            What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Null when open deals exist and none could be priced, or the sum does not fit; `open_pipeline_partial` is then true. Absent on every read but `listCompanies`, and absent for a role without `deal:read` or `computed_field:read`, or whose deal amount or currency is masked.
+        open_pipeline_partial:
+          type: boolean
+          readOnly: true
+          description: >-
+            True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Present and absent on the same rows as `open_pipeline_minor_base`.
         source: {type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it.'}
         source_system: {type: [string, 'null'], readOnly: true, description: 'The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.'}
         captured_by: {type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.'}
