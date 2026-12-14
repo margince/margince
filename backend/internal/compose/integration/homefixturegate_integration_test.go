@@ -125,6 +125,11 @@ func sameOnTheSellersClock(t *testing.T, shape string, ref, far crmcontracts.Hom
 			t.Errorf("%s: the buyer's window differs on the seller's clock", shape)
 		}
 	}
+	// A task is cited by the time it was written, which is the wall clock of
+	// the run and not a time of the fixture, so it moves with no zone.
+	if ref.Source.Kind == crmcontracts.HomeDealSourceKindTask {
+		return
+	}
 	if (ref.Source.At == nil) != (far.Source.At == nil) || (ref.Source.At != nil && !far.Source.At.Equal(ref.Source.At.Add(shift))) {
 		t.Errorf("%s cites %v on the seller's clock, want %v moved by %s", shape, far.Source.At, ref.Source.At, shift)
 	}
