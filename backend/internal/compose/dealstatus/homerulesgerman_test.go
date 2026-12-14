@@ -21,7 +21,7 @@ func TestEveryHomeRuleSentenceIsWrittenInEveryShippedLanguage(t *testing.T) {
 	rules := reflect.ValueOf(homeWords)
 	for i := range rules.NumField() {
 		name := rules.Type().Field(i).Name
-		phrase, ok := rules.Field(i).Interface().(langcopy.Phrase)
+		phrase, ok := reflect.TypeAssert[langcopy.Phrase](rules.Field(i))
 		if !ok {
 			t.Fatalf("%s is not a phrase", name)
 		}
@@ -49,7 +49,7 @@ func TestDealAdviceGermanSpeaksToTheSellerAsDu(t *testing.T) {
 		rules := reflect.ValueOf(table)
 		for i := range rules.NumField() {
 			name := rules.Type().Field(i).Name
-			phrase, ok := rules.Field(i).Interface().(langcopy.Phrase)
+			phrase, ok := reflect.TypeAssert[langcopy.Phrase](rules.Field(i))
 			if !ok {
 				t.Fatalf("%s is not a phrase", name)
 			}
@@ -103,7 +103,10 @@ func TestEveryDealAdvicePhraseHoldsNoEnglishWord(t *testing.T) {
 	for _, table := range []any{statusWords, managerWords, homeWords} {
 		rules := reflect.ValueOf(table)
 		for i := range rules.NumField() {
-			phrase := rules.Field(i).Interface().(langcopy.Phrase)
+			phrase, ok := reflect.TypeAssert[langcopy.Phrase](rules.Field(i))
+			if !ok {
+				t.Fatalf("%s is not a phrase", rules.Type().Field(i).Name)
+			}
 			if words := langcopytest.EnglishWordsIn(phrase.De); len(words) > 0 {
 				t.Errorf("%s: %q holds the English %v", rules.Type().Field(i).Name, phrase.De, words)
 			}
