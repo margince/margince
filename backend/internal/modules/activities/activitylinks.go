@@ -405,11 +405,34 @@ func (e *InvalidLinkTypeError) FieldFault() (field, code, message string) {
 // of them is an agent principal, and having a contact in the loop is the whole
 // distinction being drawn.
 func refuseAnUnattendedFiling(ctx context.Context) error {
-	actor, ok := principal.Actor(ctx)
-	if !ok || actor.Type != principal.PrincipalAgent {
+	if !actsUnattended(ctx) {
 		return nil
 	}
 	return &UnattendedProjectFilingError{}
+}
+
+// actsUnattended is the one test of who the project-filing refusal is for.
+func actsUnattended(ctx context.Context) bool {
+	actor, ok := principal.Actor(ctx)
+	return ok && actor.Type == principal.PrincipalAgent
+}
+
+// WithoutUnattendedProjectFilings splits links into those the caller may file
+// a new activity under and the project links it may not, so a background job
+// writes the rest and leaves the project to a person. A person at the same
+// call keeps every link.
+func WithoutUnattendedProjectFilings(ctx context.Context, links []ActivityLinkInput) (kept, held []ActivityLinkInput) {
+	if !actsUnattended(ctx) {
+		return links, nil
+	}
+	for _, link := range links {
+		if link.EntityType == linkEntityProject {
+			held = append(held, link)
+			continue
+		}
+		kept = append(kept, link)
+	}
+	return kept, held
 }
 
 // UnattendedProjectFilingError refuses an agent filing a NEW activity under a
