@@ -17,7 +17,7 @@ import { GroupedTimelineList } from "./timeline";
 import { groupChronology } from "./timelinegroups";
 
 type Activity = components["schemas"]["Activity"];
-type ActivityPage = components["schemas"]["ActivityPage"];
+type ActivityPage = components["schemas"]["ActivityListResponse"];
 type DeliveryState = NonNullable<Activity["message_delivery"]>["state"];
 
 const ZONE = "Asia/Ho_Chi_Minh";
