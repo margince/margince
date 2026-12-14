@@ -81,7 +81,7 @@ func autoReplyMail(headers ...string) []byte {
 
 func TestAnOutOfOfficeReplyIsReportedWithItsReturnDay(t *testing.T) {
 	sink := &autoSink{}
-	if err := RecordIfBounce(context.Background(), autoReplyMail("Auto-Submitted: auto-replied"), sink); err != nil {
+	if err := RecordIfBounce(context.Background(), autoReplyMail("Auto-Submitted: auto-replied"), sink, BounceAuthority{}); err != nil {
 		t.Fatal(err)
 	}
 	if len(sink.bounces) != 0 || len(sink.replies) != 1 {
@@ -95,14 +95,14 @@ func TestAnOutOfOfficeReplyIsReportedWithItsReturnDay(t *testing.T) {
 
 func TestOrdinaryMailAndASinkWithoutAutoRepliesReportNothing(t *testing.T) {
 	sink := &autoSink{}
-	if err := RecordIfBounce(context.Background(), autoReplyMail(), sink); err != nil {
+	if err := RecordIfBounce(context.Background(), autoReplyMail(), sink, BounceAuthority{}); err != nil {
 		t.Fatal(err)
 	}
 	if len(sink.replies) != 0 {
 		t.Fatalf("a mail with no auto-reply header was reported: %+v", sink.replies)
 	}
 	var bounceOnly connector.BounceSink = bounceOnlySink{}
-	if err := RecordIfBounce(context.Background(), autoReplyMail("Auto-Submitted: auto-replied"), bounceOnly); err != nil {
+	if err := RecordIfBounce(context.Background(), autoReplyMail("Auto-Submitted: auto-replied"), bounceOnly, BounceAuthority{}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -127,7 +127,7 @@ func TestAForgedOrUnauthenticatedAutoReplyIsNotReported(t *testing.T) {
 	for name, raw := range cases {
 		t.Run(name, func(t *testing.T) {
 			sink := &autoSink{}
-			if err := RecordIfBounce(context.Background(), raw, sink); err != nil {
+			if err := RecordIfBounce(context.Background(), raw, sink, BounceAuthority{}); err != nil {
 				t.Fatal(err)
 			}
 			if len(sink.replies) != 0 {
@@ -137,7 +137,7 @@ func TestAForgedOrUnauthenticatedAutoReplyIsNotReported(t *testing.T) {
 	}
 	sink := &autoSink{}
 	good := autoReplyMail("Auto-Submitted: auto-replied", "Authentication-Results: mx.myco.com; dmarc=pass header.from=buyer.example")
-	if err := RecordIfBounce(context.Background(), good, sink); err != nil || len(sink.replies) != 1 {
+	if err := RecordIfBounce(context.Background(), good, sink, BounceAuthority{}); err != nil || len(sink.replies) != 1 {
 		t.Fatalf("an authenticated reply answering our mail: %v, %d reports", err, len(sink.replies))
 	}
 }
