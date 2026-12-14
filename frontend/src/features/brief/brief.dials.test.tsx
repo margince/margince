@@ -13,6 +13,7 @@ import {
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import type { Worklist } from "../worklist/worklist.queries";
 import { BriefScreen } from "./brief";
+import "../../testing/homepieces";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./brief.deferred")>()),

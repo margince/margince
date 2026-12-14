@@ -9,6 +9,7 @@ import { meFixture, READS_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 import { agendaRows } from "./brief.teamweeklyagenda";
 import type { TeamWeeklyReview, TeamWeekReach } from "./teamweekly.queries";
+import "../../testing/homepieces";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./brief.deferred")>()),
