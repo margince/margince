@@ -33,8 +33,8 @@ import { HomeDealDetail } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeDraft } from "./home.draft";
 import { kindWord } from "./home.kind";
+import { LeadFocus } from "./home.leadfocus";
 import { NotRight } from "./home.notright";
-import { HomeNumber } from "./home.number";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import { HomeOutcome } from "./home.outcome";
@@ -47,15 +47,6 @@ import type { LiveEntry, Pinned } from "./home.pinned";
 import { HomePinnedFocus } from "./home.pinnedfocus";
 import type { Commitment, QueueEntry } from "./home.queue";
 import { DealClocks } from "./homedealclocks";
-import { LeadAction } from "./homeleadaction";
-import {
-  leadDueText,
-  leadHref,
-  leadSentence,
-  leadSourceText,
-  replyOverdue,
-} from "./homeleadrow";
-import { LeadScoreMark } from "./leadscoremark";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -80,8 +71,8 @@ type Props = Readonly<{
 
 /**
  * The selected item: who and what, the sentence Margince wrote, its source, the
- * main action. The draft and the outcome panel keep their place under it, so a
- * row settled elsewhere changes the text above them and not what was typed.
+ * main action. The draft and the outcome panel keep their place under it. A
+ * row settled elsewhere then changes the text above them, not what was typed.
  */
 export function HomeFocus({
   entry,
@@ -100,14 +91,7 @@ export function HomeFocus({
   const outcome = target ?? (entry && outcomeTarget(entry, t));
   return (
     <div className="home-focus-body">
-      <button
-        type="button"
-        className="link-button home-focus-back"
-        onClick={onBack}
-      >
-        <ChevronLeft aria-hidden="true" />
-        {t("home.drawer.queue")}
-      </button>
+      <BackToQueue onBack={onBack} />
       {settled && (
         <HomePinnedFocus pinned={settled.pinned} live={settled.live} />
       )}
@@ -136,6 +120,21 @@ export function HomeFocus({
         />
       )}
     </div>
+  );
+}
+
+/** On a phone the queue and the item are two steps, and this goes one back. */
+function BackToQueue({ onBack }: Readonly<{ onBack: () => void }>) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      className="link-button home-focus-back"
+      onClick={onBack}
+    >
+      <ChevronLeft aria-hidden="true" />
+      {t("home.drawer.queue")}
+    </button>
   );
 }
 
@@ -209,17 +208,9 @@ export function HomeTaskViewFocus({
   activityId,
   onBack,
 }: Readonly<{ activityId: string; onBack: () => void }>) {
-  const t = useT();
   return (
     <div className="home-focus-body">
-      <button
-        type="button"
-        className="link-button home-focus-back"
-        onClick={onBack}
-      >
-        <ChevronLeft aria-hidden="true" />
-        {t("home.drawer.queue")}
-      </button>
+      <BackToQueue onBack={onBack} />
       <HomeTaskPane activityId={activityId} />
     </div>
   );
@@ -230,17 +221,9 @@ export function HomeViewFocus({
   row,
   onBack,
 }: Readonly<{ row: HomeDealRow; onBack: () => void }>) {
-  const t = useT();
   return (
     <div className="home-focus-body">
-      <button
-        type="button"
-        className="link-button home-focus-back"
-        onClick={onBack}
-      >
-        <ChevronLeft aria-hidden="true" />
-        {t("home.drawer.queue")}
-      </button>
+      <BackToQueue onBack={onBack} />
       <HomeDealDetail row={row} />
     </div>
   );
@@ -363,67 +346,6 @@ function SoftSignalLine({ row }: Readonly<{ row: HomeDealRow }>) {
     <p className="home-focus-source t-caption">
       {href ? <AppLink href={href}>{text}</AppLink> : text}
     </p>
-  );
-}
-
-function LeadFocus({
-  entry,
-  onDial,
-}: Readonly<{
-  entry: Extract<QueueEntry, { kind: "lead" }>;
-  onDial: () => void;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const { lead } = entry;
-  const due = leadDueText(lead, { t, locale, zone, now });
-  const calls = lead.action.kind === "call";
-  return (
-    <>
-      <div className="home-focus-meta">
-        <span className="home-focus-who">
-          {lead.company}
-          {lead.unassigned && (
-            <span className="home-row-new">{t("home.lead.unassigned")}</span>
-          )}
-          {lead.new_since_brief && (
-            <span className="home-row-new">{t("home.row.new")}</span>
-          )}
-        </span>
-        {due && (
-          <span data-urgent={replyOverdue(lead, now) ? "" : undefined}>
-            {due}
-          </span>
-        )}
-      </div>
-      <div className="home-focus-title">
-        <Heading size="large" as="h2" tabIndex={-1}>
-          {lead.name}
-        </Heading>
-        <LeadScoreMark score={lead.score} />
-      </div>
-      <p className="home-focus-say">{leadSentence(lead, t)}</p>
-      <p className="home-focus-source t-caption">
-        <AppLink href={leadHref(lead)}>{leadSourceText(lead, t)}</AppLink>
-      </p>
-      <div className="home-focus-go">
-        {/* An unassigned lead is taken first, which LeadAction does. */}
-        <HomeDial
-          phone={calls && !lead.unassigned ? lead.channels.phone : undefined}
-          label={t("home.action.call", { name: lead.name })}
-          record={{ entityType: "lead", entityId: lead.id }}
-          onDial={onDial}
-          otherwise={
-            <>
-              <LeadAction row={lead} className="home-main" />
-              {calls && <HomeNumber phone={lead.channels.phone} />}
-            </>
-          }
-        />
-      </div>
-    </>
   );
 }
 

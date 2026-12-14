@@ -11,7 +11,6 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ChannelReplyHost } from "../../app/channelreplyhost";
 import {
   messageText,
   writeMessage,
@@ -26,6 +25,7 @@ import {
 } from "../../testing/brief.testkit";
 import {
   activity202,
+  ChannelReplyHost,
   installComposeClock,
   NO_VOICE_PROFILE,
 } from "../../testing/compose.testkit";

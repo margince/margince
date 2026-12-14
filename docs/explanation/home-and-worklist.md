@@ -546,15 +546,15 @@ The single "Done for you" read needs backend work. It is not part of this work.
 
 ### A call or a mail in the panel
 
-A deal or lead whose action is a call shows a `tel:` link with the number beside it (`home.dial.tsx`). The press dials and records nothing. Without a number the panel shows the link to the record. An unassigned lead is taken first.
+A deal or lead whose action is a call shows a `tel:` link with the number beside it (`home.dial.tsx`). The press dials and records nothing. Without a number the panel shows the link to the record. A lead with no owner is taken first.
 
-A deal whose action is a mail shows the mail itself (`home.draft.tsx`). It is the app's composer, drawn in the panel through its `pane` option. It keeps its recipients, copies, files, saved draft and refusals. Only the Send button sends. Enter starts a new line, and Cmd+Enter or Ctrl+Enter does nothing there.
+A deal whose action is a mail shows the mail itself (`home.draft.tsx`). It is the app's composer, drawn in the panel through its `pane` option. It keeps its recipients, copies, files, saved draft and refusals. Only the Send button sends. `Enter` starts a new line, and `Cmd+Enter` or `Ctrl+Enter` does nothing there.
 
 - A row that cites an email answers that email. Any other row starts a conversation with the deal's contact.
 - After Send the deal leaves the queue and the day's list gets a line marked "Sent", which has no Undo. Home is then read again. A deal with another open request stays in the queue.
 - When no answer comes to a Send, the composer asks again with the same `Idempotency-Key`. The server answers with the first result, so no second mail leaves. Until then the words are locked and the row reads "Checking whether this was sent".
 
-The panel stays on its buyer from the press on the number, or from the moment the draft shows (`home.pinned.ts`). It lets go when an outcome is recorded, the mail is sent, or the seller picks another row or closes the drawer. If the row is settled elsewhere meanwhile, the panel keeps the name and the request and says what the row reads now. The outcome is still recorded on that buyer. A call is kept in the browser tab for one hour, so a page that loads again after the phone app shows the same buyer.
+The panel stays on its buyer from the press on the number, or from the moment the draft shows (`home.pinned.ts`). It lets go when an outcome is recorded, the mail is sent, or the seller picks another row or closes the drawer. If the row is settled elsewhere in that time, the panel keeps the name and the request and says what the row reads now. The outcome is still recorded on that buyer. A call is kept in the browser tab for one hour, so a page that loads again after the phone app shows the same buyer.
 
 ## Recording a call outcome
 

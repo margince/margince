@@ -33,11 +33,12 @@ const ComposeWindow = lazy(async () => ({
 /**
  * The composer, as every surface opens it. Inside the app's shell it hands
  * itself to the dock, so the message outlives the page that opened it.
- * Anywhere else (a story, a test) it draws in place.
+ * In its opener's panel, and anywhere without a dock (a story, a test), it draws
+ * in place.
  */
 export function ComposeModal(props: ComposeProps) {
   const dock = useContext(ComposeDockContext);
-  if (props.pane) {
+  if (!dock || props.pane) {
     // Its words are kept on the server too, so leaving the page asks nothing.
     return (
       <BesidePage>
@@ -45,13 +46,6 @@ export function ComposeModal(props: ComposeProps) {
           <ComposeWindow {...props} />
         </Suspense>
       </BesidePage>
-    );
-  }
-  if (!dock) {
-    return (
-      <Suspense fallback={null}>
-        <ComposeWindow {...props} />
-      </Suspense>
     );
   }
   return <DockedLauncher dock={dock} props={props} />;

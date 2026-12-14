@@ -2552,6 +2552,7 @@
   "sendPermission.reason.claimContradictsFact": "The contact reason given does not match this thread.",
   "sendPermission.reason.other": "This message cannot be sent as it stands.",
   "compose.send": "Send",
+  "compose.threadFailed": "The message could not be loaded. Select Retry in the thread.",
   "tasks.complete": "Done",
   "tasks.completeNamed": "Mark {subject} done",
   "tasks.snooze": "Snooze 1 day",

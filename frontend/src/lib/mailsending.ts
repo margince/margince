@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // A mail on its way, told by the record it was written from. The send is a
-// mutation in the shared cache, so it outlives the panel that started it and a
-// row elsewhere on the screen can say how it stands.
+// mutation in the shared cache, so it outlives the panel that started it. A row
+// elsewhere on the screen can then say how it stands.
 
 import { useMutationState } from "@tanstack/react-query";
 import { problemCodeOf, problemStatus } from "./problem";

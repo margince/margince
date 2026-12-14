@@ -2552,6 +2552,7 @@
   "sendPermission.reason.claimContradictsFact": "Lý do liên hệ đã chọn không khớp với chuỗi thư này.",
   "sendPermission.reason.other": "Không thể gửi tin nhắn này ở dạng hiện tại.",
   "compose.send": "Gửi",
+  "compose.threadFailed": "Không thể tải tin nhắn. Chọn Thử lại trong chuỗi thư.",
   "tasks.complete": "Xong",
   "tasks.completeNamed": "Đánh dấu hoàn thành: {subject}",
   "tasks.snooze": "Tạm hoãn 1 ngày",

@@ -12,7 +12,6 @@ import {
   useState,
 } from "react";
 import type { components } from "../../api/schema";
-import { useSettledValue } from "../../design-system/debouncedsearch";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -33,25 +32,14 @@ import {
   QUEUE_ITEM_PARAM,
   WORKLIST_VIEW_PARAM,
 } from "../../lib/worklistrouting";
-import {
-  HomeFocus,
-  HomeNothingDue,
-  HomeTaskViewFocus,
-  HomeViewFocus,
-} from "./home.focus";
-import { everySourceAnswered } from "./home.model";
 import { useAnnounceOutcome } from "./home.outcome.announce";
 import { HomeOutcomeLog } from "./home.outcome.receipt";
-import { liveEntry, type Pinned, requestOf, useLeaveCall } from "./home.pinned";
+import { useLeaveCall } from "./home.pinned";
 import { type PinnedPanel, usePinnedPanel } from "./home.pinnedpanel";
-import {
-  buildQueue,
-  isDecision,
-  nextCommitment,
-  type QueueEntry,
-} from "./home.queue";
+import { buildQueue, isDecision, type QueueEntry } from "./home.queue";
 import { HomeQueueList } from "./home.queuelist";
 import { HomeSystem } from "./home.system";
+import { FocusPane } from "./home.workpane";
 import "./home.drawer.css";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -200,9 +188,9 @@ function unlistedView(
 }
 
 /**
- * The selected row. A row that leaves the queue hands the selection to the row
- * that took its place, so the next call is already in front of the seller. While
- * the panel is held on a row that left, no other row is selected.
+ * The selected row. When a row leaves the queue, the row that took its place is
+ * selected, so the next call is in front of the seller. While the panel is held
+ * on a row that left, no other row is selected.
  */
 function useSelection(
   shown: readonly QueueEntry[],
@@ -393,120 +381,5 @@ function HomeQueue({
         </p>
       </div>
     </div>
-  );
-}
-
-function FocusPane({
-  viewed,
-  viewedTask,
-  selected,
-  panel,
-  held,
-  onSent,
-  data,
-  queue,
-  now,
-  onBack,
-  onOpenTask,
-  onOpenItem,
-}: Readonly<{
-  panel: PinnedPanel;
-  held: Pinned | null;
-  onSent: () => void;
-  viewed: HomeDealRow | undefined;
-  viewedTask: string | undefined;
-  onOpenTask: (id: string) => void;
-  selected: QueueEntry | undefined;
-  data: HomeDeals | undefined;
-  queue: readonly QueueEntry[];
-  now: number;
-  onBack: () => void;
-  onOpenItem: (item: WorklistItem) => void;
-}>) {
-  // Rows passed with the arrow keys ask the model for nothing.
-  const mailReady = useSettledValue(held?.key) === held?.key;
-  if (viewedTask) {
-    return <HomeTaskViewFocus activityId={viewedTask} onBack={onBack} />;
-  }
-  if (viewed) return <HomeViewFocus row={viewed} onBack={onBack} />;
-  return (
-    <WorkPane
-      selected={selected}
-      panel={panel}
-      held={held}
-      mailReady={mailReady}
-      onSent={onSent}
-      data={data}
-      queue={queue}
-      now={now}
-      onBack={onBack}
-      onOpenTask={onOpenTask}
-      onOpenItem={onOpenItem}
-    />
-  );
-}
-
-type WorkProps = Readonly<{
-  panel: PinnedPanel;
-  onSent: () => void;
-  held: Pinned | null;
-  onOpenTask: (id: string) => void;
-  selected: QueueEntry | undefined;
-  data: HomeDeals | undefined;
-  queue: readonly QueueEntry[];
-  now: number;
-  onBack: () => void;
-  onOpenItem: (item: WorklistItem) => void;
-}>;
-
-/** What a held panel has to say about its row: nothing while the request still stands. */
-function settledOf(data: HomeDeals | undefined, held: Pinned | null) {
-  if (!held || !data) return undefined;
-  const live = liveEntry(data, held.key);
-  return live && requestOf(live) === held.request
-    ? undefined
-    : { pinned: held, live };
-}
-
-/** The row to work on: the one the panel is held on, else the selected one. */
-function WorkPane({
-  selected,
-  panel,
-  held,
-  mailReady,
-  onSent,
-  data,
-  queue,
-  now,
-  onBack,
-  onOpenTask,
-  onOpenItem,
-}: WorkProps & Readonly<{ mailReady: boolean }>) {
-  const live = held ? liveEntry(data, held.key) : undefined;
-  const entry = held ? live : selected;
-  if (!entry && !held) {
-    return (
-      <HomeNothingDue
-        next={nextCommitment(data, queue, now)}
-        answered={data ? everySourceAnswered(data.sections) : false}
-      />
-    );
-  }
-  return (
-    <HomeFocus
-      entry={entry}
-      settled={settledOf(data, held)}
-      target={held && !panel.mail ? held.target : undefined}
-      mail={held && mailReady ? panel.mail : undefined}
-      answered={entry !== undefined && panel.isAnswered(entry)}
-      onDial={() => {
-        if (entry && entry.kind !== "other") panel.startCall(entry);
-      }}
-      onDone={panel.leave}
-      onSent={onSent}
-      onBack={onBack}
-      onOpenTask={onOpenTask}
-      onOpenItem={onOpenItem}
-    />
   );
 }

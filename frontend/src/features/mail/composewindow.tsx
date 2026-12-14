@@ -18,6 +18,7 @@ import { useDealChoice } from "./composedeal";
 import { useDraftRecipient } from "./composedealrecipient";
 import { type ComposeFields, useComposeFields } from "./composefields";
 import { useComposeRecords } from "./composefiling";
+import { ComposeFoot } from "./composefoot";
 import { useInlineReview, useOverrideExplanation } from "./composeinlinereview";
 import { groundingOf } from "./composelinks";
 import { useMeeting } from "./composemeeting";
@@ -49,7 +50,6 @@ import { ComposeHead } from "./compose.head";
 import {
   ComposeAbout,
   ComposeBody,
-  ComposeFoot,
   ComposeFrame,
   ReplyQuote,
 } from "./compose.parts";

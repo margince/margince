@@ -27199,7 +27199,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.drawer.adviceUpdated.news":
     "{name} hat sich um {time} gemeldet. Empfehlung aktualisiert.",
   "home.drawer.adviceUpdated.buyer": "Der Kunde",
-  "home.pinned.gone": "Das steht nicht mehr auf Ihrer Liste.",
+  "home.pinned.gone": "Das steht nicht mehr auf deiner Liste.",
   "home.pinned.changed": "Inzwischen hat sich etwas geändert: {now}",
   "home.draft.sendReply": "Antwort senden",
   "home.draft.title": "Entwurf von Margince",

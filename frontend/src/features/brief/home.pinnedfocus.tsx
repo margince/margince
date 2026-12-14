@@ -48,7 +48,7 @@ export function HomePinnedFocus({
             : t("home.pinned.gone")}
         </p>
         {notes.map((note) => (
-          <p key={note.text} className="home-focus-source t-caption">
+          <p key={note.text} className="t-caption">
             {note.text}
           </p>
         ))}

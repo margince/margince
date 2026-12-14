@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The call or the draft the drawer's panel stays on. It is kept from the press
-// on the number, or from the draft being shown, until an outcome is recorded,
-// the mail is sent or the seller leaves. A read of Home that drops or reorders
+// The call or the draft the drawer's panel stays on. It starts with the press on
+// the number, or once the draft shows. It ends when an outcome is recorded, the
+// mail is sent or the seller leaves. A read of Home that drops or reorders
 // the row in between never puts another buyer into the panel.
 
 import { useState } from "react";

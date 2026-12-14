@@ -60,8 +60,8 @@ export function useSendHolds(
   review: Readonly<{ sending: boolean; pending: boolean }>,
 ) {
   const mails = useMailsOut();
-  // Any composer on this record waits: a second one has a key of its own, so its
-  // Send could let a second mail out while the first is still asked after.
+  // Any composer on this record waits. A second one has a key of its own, so its
+  // Send could let another mail out while the first is still asked after.
   const out = mails.get(entityId);
   const away = out !== undefined;
   const checking = out === "checking";
