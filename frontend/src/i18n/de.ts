@@ -27245,6 +27245,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.outcome.logged": "Heute festgehalten",
   "home.outcome.loggedLine": "{outcome}: {name}",
   "home.outcome.undo": "Rückgängig",
+  "home.outcome.announce": "{outcome}: {name}. Als Nächstes: {next}.",
+  "home.outcome.announceLast":
+    "{outcome}: {name}. Jetzt ist nichts mehr fällig.",
   "home.outcome.undoFor": "{outcome} rückgängig, {name}",
   "home.outcome.earlier_one": "Heute festgehalten: {count} weitere",
   "home.outcome.earlier_other": "Heute festgehalten: {count} weitere",

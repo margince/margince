@@ -121,6 +121,8 @@
 
 .home-chip {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   padding-inline: var(--space-2);
   border-radius: var(--r-full);
   background: var(--accentLight);
@@ -164,6 +166,26 @@
   gap: var(--space-2);
   justify-items: start;
   margin-top: var(--space-6);
+}
+
+/* The call control and the number beside it, which is plain text to copy. */
+.home-focus-call {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.home-focus-number {
+  user-select: text;
+  color: var(--textSecondary);
+}
+
+/* A phone dials from the control and has no use for the digits. */
+@media (max-width: 720px), (pointer: coarse) {
+  .home-focus-number {
+    display: none;
+  }
 }
 
 /* The one main action of the panel stands taller than the rest. */

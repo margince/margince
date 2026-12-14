@@ -63,7 +63,6 @@ function both(
         systemIssues={data?.counts.system_issues ?? 0}
         section={data?.sections.other_work}
         read={read}
-        onOpen={() => {}}
       />
     </div>
   );

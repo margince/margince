@@ -26,7 +26,11 @@ import {
   useAddressWriters,
   useUrlParams,
 } from "../../lib/urlstate";
-import { drawerOpen, WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
+import {
+  drawerOpen,
+  QUEUE_ITEM_PARAM,
+  WORKLIST_VIEW_PARAM,
+} from "../../lib/worklistrouting";
 import { drawerScope } from "../worklist/worklist.address";
 import { worklistFilterFrom } from "../worklist/worklist.header";
 import { WorklistReturnScope } from "../worklist/worklist.return";
@@ -70,6 +74,7 @@ const HomeDrawerBody = lazy<{
 // shows the reader's own Today with every category; closing drops them too.
 const DRAWER_DIALS = [
   "queue_scope",
+  QUEUE_ITEM_PARAM,
   WORKLIST_VIEW_PARAM,
   "filter",
   "owner",
@@ -89,11 +94,12 @@ export function closeQueue(): void {
  * Open the drawer on a new entry, so Back closes it. It reads the address as
  * it is now: a second press before the first has drawn adds no second entry.
  */
-export function openQueue(): void {
+export function openQueue(item?: string): void {
   const next = new Map(currentParams());
   if (drawerOpen(next)) return;
   for (const dial of DRAWER_DIALS) next.delete(dial);
   next.set("queue", "1");
+  if (item) next.set(QUEUE_ITEM_PARAM, item);
   navigate({ screen: "home" }, next);
 }
 

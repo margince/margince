@@ -26526,6 +26526,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.outcome.logged": "Đã ghi hôm nay",
   "home.outcome.loggedLine": "{name}: {outcome}",
   "home.outcome.undo": "Hoàn tác",
+  "home.outcome.announce": "{outcome}: {name}. Tiếp theo: {next}.",
+  "home.outcome.announceLast":
+    "{outcome}: {name}. Hiện không còn việc nào đến hạn.",
   "home.outcome.undoFor": "Hoàn tác {outcome}, {name}",
   "home.outcome.earlier_one": "Đã ghi hôm nay: còn {count} mục",
   "home.outcome.earlier_other": "Đã ghi hôm nay: còn {count} mục",

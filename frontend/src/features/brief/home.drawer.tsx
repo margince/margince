@@ -7,14 +7,26 @@ import { RecordTabs } from "../../design-system/recordtabs";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { useHomeDeals } from "../../lib/homedeals";
+import {
+  type HomeDealRow,
+  type HomeDeals,
+  useHomeDeals,
+} from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { TASK_PARAM } from "../../lib/taskreminders";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import {
+  replaceDial,
+  useAddressWriters,
+  useUrlParams,
+} from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
-import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
-import { HomeFocus, HomeNothingDue } from "./home.focus";
+import {
+  QUEUE_ITEM_PARAM,
+  WORKLIST_VIEW_PARAM,
+} from "../../lib/worklistrouting";
+import { HomeFocus, HomeNothingDue, HomeViewFocus } from "./home.focus";
 import { everySourceAnswered } from "./home.model";
+import { useAnnounceOutcome } from "./home.outcome.announce";
 import { HomeOutcomeLog } from "./home.outcome.receipt";
 import {
   buildQueue,
@@ -117,6 +129,21 @@ export function HomeDrawerBody({
   return <HomeQueue view={view} onOpenItem={onOpenItem} />;
 }
 
+/**
+ * The entry a Home row that opened the drawer named in the address. It is read
+ * once and then taken off the address. It is a row of the queue (selected, on
+ * the item's step) or a deal that waits (shown read only, no queue row marked).
+ */
+function useAskedEntry(shown: readonly QueueEntry[]) {
+  const [params] = useUrlParams();
+  const { replaceDial: replace } = useAddressWriters();
+  const [asked] = useState(() => params.get(QUEUE_ITEM_PARAM) ?? null);
+  useEffect(() => {
+    if (asked !== null) replace(QUEUE_ITEM_PARAM, undefined);
+  }, [asked, replace]);
+  return { asked, inQueue: shown.some((entry) => entry.key === asked) };
+}
+
 function HomeQueue({
   view,
   onOpenItem,
@@ -129,8 +156,18 @@ function HomeQueue({
   const { locale } = useLocale();
   const { data, queue, now } = useQueue();
   const shown = view === "decisions" ? queue.filter(isDecision) : queue;
-  const [picked, setPicked] = useState<string | null>(null);
-  const [step, setStep] = useState<"queue" | "detail">("queue");
+  const { asked, inQueue } = useAskedEntry(shown);
+  const [picked, setPicked] = useState<string | null>(inQueue ? asked : null);
+  const [viewKey, setViewKey] = useState<string | null>(
+    asked !== null && !inQueue ? asked : null,
+  );
+  const [step, setStep] = useState<"queue" | "detail">(
+    asked !== null ? "detail" : "queue",
+  );
+  const viewed =
+    viewKey === null || shown.some((e) => e.key === viewKey)
+      ? undefined
+      : data?.deals.find((deal) => `deal:${deal.id}` === viewKey);
   const root = useRef<HTMLDivElement>(null);
   // A row that leaves the queue hands the selection to the row that took its
   // place. The next call is then already in front of the seller.
@@ -156,6 +193,7 @@ function HomeQueue({
       const next = shown[at + step];
       if (!next) return;
       event.preventDefault();
+      setViewKey(null);
       setPicked(next.key);
       requestAnimationFrame(() =>
         root.current
@@ -166,36 +204,49 @@ function HomeQueue({
     document.addEventListener("keydown", move);
     return () => document.removeEventListener("keydown", move);
   }, [shown, selected]);
+  useAnnounceOutcome(shown, selected, root);
+  // On a phone the queue is hidden while the item shows, and a hidden list
+  // forgets its place. Back puts the place and the selected row's focus back.
+  const queueTop = useRef(0);
+  const queueEl = () => root.current?.querySelector<HTMLElement>(".home-queue");
   const open = (entry: QueueEntry) => {
+    queueTop.current = queueEl()?.scrollTop ?? 0;
+    setViewKey(null);
     setPicked(entry.key);
     setStep("detail");
+  };
+  const back = () => {
+    setStep("queue");
+    requestAnimationFrame(() => {
+      const list = queueEl();
+      if (list) list.scrollTop = queueTop.current;
+      list
+        ?.querySelector<HTMLElement>('[aria-current="true"]')
+        ?.focus({ preventScroll: true });
+    });
   };
   return (
     <div
       ref={root}
       className="home-drawer"
-      data-step={selected ? step : "detail"}
+      data-step={selected || viewed ? step : "detail"}
     >
       <HomeQueueList
         entries={shown}
-        selectedKey={selected?.key}
+        selectedKey={viewed ? undefined : selected?.key}
         onPick={open}
         now={now}
       />
       <div className="home-focus">
-        {selected ? (
-          <HomeFocus
-            entry={selected}
-            onBack={() => setStep("queue")}
-            onOpenTask={(id) => replaceDial(TASK_PARAM, id)}
-            onOpenItem={onOpenItem}
-          />
-        ) : (
-          <HomeNothingDue
-            next={nextCommitment(data, queue, now)}
-            answered={data ? everySourceAnswered(data.sections) : false}
-          />
-        )}
+        <FocusPane
+          viewed={viewed}
+          selected={selected}
+          data={data}
+          queue={queue}
+          now={now}
+          onBack={back}
+          onOpenItem={onOpenItem}
+        />
         <HomeOutcomeLog />
         <p className="home-drawer-foot t-caption">
           <span>
@@ -213,5 +264,41 @@ function HomeQueue({
         </p>
       </div>
     </div>
+  );
+}
+
+function FocusPane({
+  viewed,
+  selected,
+  data,
+  queue,
+  now,
+  onBack,
+  onOpenItem,
+}: Readonly<{
+  viewed: HomeDealRow | undefined;
+  selected: QueueEntry | undefined;
+  data: HomeDeals | undefined;
+  queue: readonly QueueEntry[];
+  now: number;
+  onBack: () => void;
+  onOpenItem: (item: WorklistItem) => void;
+}>) {
+  if (viewed) return <HomeViewFocus row={viewed} onBack={onBack} />;
+  if (!selected) {
+    return (
+      <HomeNothingDue
+        next={nextCommitment(data, queue, now)}
+        answered={data ? everySourceAnswered(data.sections) : false}
+      />
+    );
+  }
+  return (
+    <HomeFocus
+      entry={selected}
+      onBack={onBack}
+      onOpenTask={(id) => replaceDial(TASK_PARAM, id)}
+      onOpenItem={onOpenItem}
+    />
   );
 }

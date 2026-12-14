@@ -146,6 +146,85 @@ it("moves in the queue with the arrow keys, but not inside a text field", async 
   await waitFor(() => expect(heading()).toContain("Deal a"));
 });
 
+it("leaves the arrow keys alone in a text area inside the drawer and on the page once the drawer is closed", async () => {
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  const area = document.createElement("textarea");
+  queue.closest(".home-drawer")?.appendChild(area);
+  area.focus();
+  fireEvent.keyDown(area, { key: "ArrowDown" });
+  expect(heading()).toContain("Deal a");
+  area.remove();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const before = window.location.hash;
+  const event = new KeyboardEvent("keydown", {
+    key: "ArrowDown",
+    bubbles: true,
+    cancelable: true,
+  });
+  document.body.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+  expect(window.location.hash).toBe(before);
+});
+
+it("returns focus to the opener after the drawer is closed with its own button", async () => {
+  answer(homeDeals([dealRow("a", "act_now")]));
+  render(<BriefScreen />);
+  const { user, button } = await openDrawer(1);
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: /^Close/ }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(button));
+});
+
+it("keeps the same buyer in the panel when Home is read again and the order changes", async () => {
+  let flipped = false;
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals(
+          flipped
+            ? [
+                dealRow("b", "act_now", { rank: 1, ...due(5) }),
+                dealRow("a", "act_now", { rank: 2, ...due(20) }),
+              ]
+            : [
+                dealRow("a", "act_now", { rank: 1, ...due(10) }),
+                dealRow("b", "act_now", { rank: 2, ...due(20) }),
+              ],
+        ),
+      ),
+  });
+  const { client } = render(<BriefScreen />);
+  const { user } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(heading()).toContain("Deal b"));
+  flipped = true;
+  await act(() => client.invalidateQueries());
+  await waitFor(() =>
+    expect(
+      titles(screen.getByRole("list", { name: en["brief.queue.title"] })),
+    ).toEqual(["Deal b", "Deal a"]),
+  );
+  expect(heading()).toContain("Deal b");
+});
+
 it("sends nothing and finishes nothing when Enter is pressed on the panel's controls", async () => {
   const calls = answer(homeDeals([], [task("t1", "Send the contract")]));
   render(<BriefScreen />);

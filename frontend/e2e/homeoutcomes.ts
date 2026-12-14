@@ -1,0 +1,185 @@
+import type { Page } from "@playwright/test";
+import type { HomeDealRow, HomeDeals } from "../src/lib/homedeals";
+import { leadRow } from "../src/testing/home.fixtures";
+import { homeWalkDeals } from "./mockapi/home";
+import { mockApi } from "./seed";
+
+/**
+ * A Home whose queue is six deals, each with a call as its action, and a
+ * `POST /home/call-outcomes` that takes the deal off the day the way the
+ * server does. The Home walk's own fixture has two deals with a call, which is
+ * too few to finish five items one after the other.
+ */
+const [first] = homeWalkDeals.deals;
+
+const buyers = [
+  ["Nordwind pilot", "Nordwind Logistik", "Mira Vogel"],
+  ["Kessler lenses", "Kessler Optik", "Paul Kessler"],
+  ["Peltier audit", "Peltier", "Felix Peltier"],
+  ["Ostra rollout", "Ostra GmbH", "Nora Ostra"],
+  ["Lindt retrofit", "Lindt Werke", "Jan Lindt"],
+  ["Bergmann tooling", "Bergmann", "Eva Bergmann"],
+] as const;
+
+export const callDeals: HomeDealRow[] = buyers.map(
+  ([name, company, person], at) => ({
+    ...first,
+    id: `00000000-0000-4000-8000-00000000000${at + 1}`,
+    name,
+    company: { id: `c-${at}`, name: company },
+    rank: at + 1,
+    state: "act_now",
+    due: undefined,
+    contact: {
+      ...first.contact,
+      id: `p-${at}`,
+      name: person,
+      has_phone: true,
+    } as HomeDealRow["contact"],
+    action: { kind: "call", label: { verb: "Call", object: person } },
+    new_since_brief: false,
+  }),
+);
+
+/** `count` call deals, the names tell apart only at their end. */
+export function manyDeals(
+  count: number,
+  stem = "Verlängerung Rahmenvertrag",
+): HomeDealRow[] {
+  return Array.from({ length: count }, (_, at) => ({
+    ...first,
+    id: `00000000-0000-4000-8000-${String(at + 1).padStart(12, "0")}`,
+    name: `${stem} Nordwind Logistik Süddeutschland Werk ${at + 1}`,
+    company: {
+      id: `c-${at}`,
+      name: `Nordwind Logistik Süddeutschland GmbH ${at + 1}`,
+    },
+    rank: at + 1,
+    state: "act_now",
+    due: undefined,
+    contact: {
+      ...first.contact,
+      id: `p-${at}`,
+      name: `Kontakt ${at + 1}`,
+    } as HomeDealRow["contact"],
+    action: {
+      kind: "call",
+      label: { verb: "Call", object: `Kontakt ${at + 1}` },
+    },
+    new_since_brief: false,
+  }));
+}
+
+export type OutcomeFake = { recorded: string[]; undone: string[] };
+
+/** Opens the product's Home on the six call deals. Returns what the fake was asked. */
+export async function mockCallHome(
+  page: Page,
+  options: { deals?: HomeDealRow[]; leads?: HomeDeals["leads"]["rows"] } = {},
+): Promise<OutcomeFake> {
+  await mockApi(page, { homeWalk: true });
+  const all = options.deals ?? callDeals;
+  const open = [...all];
+  const calls = new Map<string, string>();
+  const seen: OutcomeFake = { recorded: [], undone: [] };
+  const body = (): HomeDeals => ({
+    ...homeWalkDeals,
+    deals: open,
+    other_work: [],
+    leads: { rows: options.leads ?? [] },
+    counts: {
+      ...homeWalkDeals.counts,
+      deals_need_you: open.length,
+      suggested: 0,
+      other_things: 0,
+      system_issues: 0,
+      leads_need_you: options.leads?.length ?? 0,
+      work_through: open.length + (options.leads?.length ?? 0),
+    },
+  });
+  await page.route(/\/v1\/contacts\/p-\d+$/, (route) =>
+    route.fulfill({
+      json: {
+        id: route.request().url().split("/").pop(),
+        name: "Mira Vogel",
+        phones: [{ phone: "+49 30 1234567", is_primary: true, kind: "work" }],
+        writable: true,
+        version: 1,
+      },
+    }),
+  );
+  await page.route(/\/v1\/onboarding\/state/, (route) =>
+    route.fulfill({ json: { step: "complete" } }),
+  );
+  await page.route(/\/v1\/home\/deals(\?.*)?$/, (route) =>
+    route.fulfill({ json: body() }),
+  );
+  await page.route(/\/v1\/home\/call-outcomes\/undo$/, async (route) => {
+    const { call_id: callId } = route.request().postDataJSON();
+    seen.undone.push(callId);
+    const id = calls.get(callId) ?? "";
+    const back = all.find((row) => row.id === id);
+    if (back && !open.includes(back)) {
+      open.push(back);
+      open.sort((a, b) => a.rank - b.rank);
+    }
+    await route.fulfill({
+      json: {
+        status: "undone",
+        item: { kind: "deal", id },
+        deal: back,
+        attempts: 0,
+        propose_email: false,
+        window_cannot_be_met: false,
+      },
+    });
+  });
+  await page.route(/\/v1\/home\/call-outcomes$/, async (route) => {
+    const entry = route.request().postDataJSON();
+    const at = open.findIndex((row) => row.id === entry.item.id);
+    if (at >= 0) open.splice(at, 1);
+    seen.recorded.push(entry.item.id);
+    const callId = `00000000-0000-4000-9000-00000000000${seen.recorded.length}`;
+    calls.set(callId, entry.item.id);
+    await route.fulfill({
+      json: {
+        status: "recorded",
+        item: entry.item,
+        attempts: 1,
+        propose_email: false,
+        window_cannot_be_met: false,
+        receipt: {
+          call_id: callId,
+          item: entry.item,
+          outcome: entry.outcome,
+        },
+      },
+    });
+  });
+  return seen;
+}
+
+/** Three lead rows, one in each band of the score mark. */
+export const scoredLeads = [
+  leadRow("l-hot", {
+    name: "Hanna Hot",
+    company: "Hotwerk",
+    score: 90,
+    rank: 1,
+    reply: { state: "within_target", sla_deadline_at: "2026-12-11T14:00:00Z" },
+  }),
+  leadRow("l-warm", {
+    name: "Willi Warm",
+    company: "Warmbau",
+    score: 65,
+    rank: 2,
+    reply: { state: "within_target", sla_deadline_at: "2026-12-11T14:00:00Z" },
+  }),
+  leadRow("l-cool", {
+    name: "Carla Cool",
+    company: "Coolfab",
+    score: 45,
+    rank: 3,
+    reply: { state: "within_target", sla_deadline_at: "2026-12-11T14:00:00Z" },
+  }),
+];

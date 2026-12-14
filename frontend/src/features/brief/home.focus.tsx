@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import type { components } from "../../api/schema";
 import { DealAction } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
+import { primaryPhone } from "../../format/contacturi";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
+import { contactQuery } from "../../lib/contact.queries";
 import {
   actionText,
   amountOf,
@@ -23,6 +26,7 @@ import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
+import { HomeDealDetail } from "./home.detail";
 import { kindWord } from "./home.kind";
 import { NotRight } from "./home.notright";
 import { useWhen } from "./home.otherdue";
@@ -70,6 +74,27 @@ export function HomeFocus({ entry, onBack, onOpenTask, onOpenItem }: Props) {
       {entry.kind === "other" && (
         <OtherFocus entry={entry} onOpenItem={onOpenItem} />
       )}
+    </div>
+  );
+}
+
+/** A waiting or scheduled deal opened from its Home row: its read-only detail, no action. */
+export function HomeViewFocus({
+  row,
+  onBack,
+}: Readonly<{ row: HomeDealRow; onBack: () => void }>) {
+  const t = useT();
+  return (
+    <div className="home-focus-body">
+      <button
+        type="button"
+        className="link-button home-focus-back"
+        onClick={onBack}
+      >
+        <ChevronLeft aria-hidden="true" />
+        {t("home.drawer.queue")}
+      </button>
+      <HomeDealDetail row={row} />
     </div>
   );
 }
@@ -143,12 +168,17 @@ function DealFocus({
       ))}
       <SoftSignalLine row={deal} />
       <div className="home-focus-go">
-        <DealAction
-          row={deal}
-          className="home-main"
-          onOpen={() => undefined}
-          onOpenTask={onOpenTask}
-        />
+        <div className="home-focus-call">
+          <DealAction
+            row={deal}
+            className="home-main"
+            onOpen={() => undefined}
+            onOpenTask={onOpenTask}
+          />
+          {deal.action?.kind === "call" && deal.contact?.call.permitted && (
+            <ContactNumber contactId={deal.contact.id} />
+          )}
+        </div>
         <DealClocks row={deal} />
         {held && <p className="home-row-held">{held}</p>}
         <NotRight row={deal} />
@@ -158,6 +188,18 @@ function DealFocus({
       )}
     </>
   );
+}
+
+/**
+ * The buyer's number as text beside the call control, to read out or copy where
+ * the computer has no phone app. A phone dials from the control, so the number
+ * is not drawn there (home.drawer.css).
+ */
+function ContactNumber({ contactId }: Readonly<{ contactId: string }>) {
+  const { data } = useQuery(contactQuery(contactId));
+  const number = primaryPhone(data?.phones)?.phone;
+  if (!number) return null;
+  return <span className="home-focus-number t-num">{number}</span>;
 }
 
 /** The softer signal the buyer gave, said once and linked to its message. */
@@ -202,7 +244,7 @@ function LeadFocus({
         )}
       </div>
       <div className="home-focus-title">
-        <Heading size="large" as="h2">
+        <Heading size="large" as="h2" tabIndex={-1}>
           {lead.name}
         </Heading>
         <LeadScoreMark score={lead.score} />
@@ -258,7 +300,7 @@ function OtherFocus({
         {due && <span data-urgent={item.overdue ? "" : undefined}>{due}</span>}
       </div>
       <div className="home-focus-title">
-        <Heading size="large" as="h2">
+        <Heading size="large" as="h2" tabIndex={-1}>
           {itemTitle(item, t, locale)}
         </Heading>
       </div>

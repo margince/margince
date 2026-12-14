@@ -1,0 +1,112 @@
+import { expect, type Page, test } from "@playwright/test";
+import { manyDeals, mockCallHome } from "./homeoutcomes";
+
+/**
+ * Home on a phone (#14869): 390 x 844 with a touch screen. The sections stack,
+ * nothing scrolls sideways, the drawer is the whole screen, the queue and the
+ * item are two steps, and the neighbouring outcomes are apart.
+ */
+
+test.use({
+  locale: "en-US",
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+});
+
+const deals = manyDeals(14);
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
+  await mockCallHome(page, { deals });
+  await page.goto("/");
+  await page.locator(".home-row").first().waitFor();
+});
+
+const sideways = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+
+test("the sections stack, the right column follows, nothing scrolls sideways", async ({
+  page,
+}) => {
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  const main = await page.locator(".home-main").boundingBox();
+  const rail = await page.locator(".home-rail").boundingBox();
+  expect(rail?.y).toBeGreaterThanOrEqual(
+    (main?.y ?? 0) + (main?.height ?? 0) - 1,
+  );
+  expect(rail?.x).toBeLessThan(40);
+});
+
+async function openDrawer(page: Page) {
+  await page.getByRole("button", { name: /^Work through/ }).tap();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.locator(".home-q").first()).toBeVisible();
+  return drawer;
+}
+
+test("the drawer fills the screen and the queue and the item are two steps", async ({
+  page,
+}) => {
+  const drawer = await openDrawer(page);
+  const box = await drawer.boundingBox();
+  expect(Math.round(box?.width ?? 0)).toBe(390);
+  expect(box?.height).toBe(844);
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await expect(drawer.locator(".home-focus")).toBeHidden();
+  await drawer.locator(".home-q").nth(2).tap();
+  await expect(drawer.locator(".home-queue")).toBeHidden();
+  await expect(
+    drawer.getByRole("heading", { level: 2, name: /Werk 3$/ }),
+  ).toBeVisible();
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+});
+
+test("Back keeps the selected row and the place in the queue", async ({
+  page,
+}) => {
+  const drawer = await openDrawer(page);
+  const queue = drawer.locator(".home-queue");
+  await queue.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const before = await queue.evaluate((el) => el.scrollTop);
+  expect(before).toBeGreaterThan(100);
+  await drawer.locator(".home-q").last().tap();
+  await drawer.getByRole("button", { name: "Queue" }).tap();
+  await expect(queue).toBeVisible();
+  await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
+    "Werk 14",
+  );
+  await expect(drawer.locator(".home-q[aria-current='true']")).toBeFocused();
+  const after = await queue.evaluate((el) => el.scrollTop);
+  expect(Math.abs(after - before)).toBeLessThan(2);
+});
+
+test("neighbouring outcomes are separated and each is a 44-pixel target", async ({
+  page,
+}) => {
+  const drawer = await openDrawer(page);
+  await drawer.locator(".home-q").first().tap();
+  const buttons = drawer.locator(".home-outcome-group [data-outcome]");
+  await expect(buttons.first()).toBeVisible();
+  const boxes = await buttons.evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    }),
+  );
+  expect(boxes.length).toBeGreaterThan(3);
+  for (const b of boxes) expect(b.h).toBeGreaterThanOrEqual(44);
+  for (const [i, a] of boxes.entries()) {
+    for (const b of boxes.slice(i + 1)) {
+      const apartX = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
+      const apartY = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h));
+      expect(Math.max(apartX, apartY)).toBeGreaterThanOrEqual(4);
+    }
+  }
+});

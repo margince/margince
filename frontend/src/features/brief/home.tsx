@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect, useState } from "react";
-import type { components } from "../../api/schema";
 import { useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { CustomerPaymentsCard } from "./brief.payments";
@@ -17,8 +16,6 @@ import {
   HomeTop,
 } from "./home.top";
 import "./home.css";
-
-type WorklistItem = components["schemas"]["WorklistItem"];
 
 /**
  * Whether the browser has had a quiet moment after Home's first paint. The
@@ -49,7 +46,6 @@ export function HomeScreen({
   dials,
   firstName,
   doneForYou,
-  onOpenItem,
   onOpenTask,
   onOpenMeeting,
 }: Readonly<{
@@ -58,7 +54,6 @@ export function HomeScreen({
   firstName: string | null;
   /** The "Done for you" block, mounted after the first paint. */
   doneForYou: ReactNode;
-  onOpenItem: (item: WorklistItem) => void;
   onOpenTask: (activityId: string) => void;
   onOpenMeeting: (activityId: string) => void;
 }>) {
@@ -102,7 +97,6 @@ export function HomeScreen({
               systemIssues={data?.counts.system_issues ?? 0}
               section={data?.sections.other_work}
               read={read}
-              onOpen={onOpenItem}
             />
           </div>
         </div>

@@ -53,12 +53,7 @@ export function BriefScreen() {
       <LinkedApprovalDrawer />
       <div className="brief-frame arrive-stack">
         {morning ? (
-          <HomeMorning
-            dials={dials}
-            firstName={firstName}
-            update={update}
-            onOpenItem={setItem}
-          />
+          <HomeMorning dials={dials} firstName={firstName} update={update} />
         ) : (
           <>
             <BriefGlance
@@ -98,12 +93,10 @@ function HomeMorning({
   dials,
   firstName,
   update,
-  onOpenItem,
 }: Readonly<{
   dials: ReactNode;
   firstName: string | null;
   update: ReturnType<typeof useTaskUpdate>;
-  onOpenItem: (item: WorklistItem) => void;
 }>) {
   const [taskId, setTaskId] = useState<string | null>(null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
@@ -127,7 +120,6 @@ function HomeMorning({
         dials={dials}
         firstName={firstName}
         doneForYou={<DoneBlock />}
-        onOpenItem={onOpenItem}
         onOpenTask={setTaskId}
         onOpenMeeting={setMeetingId}
       />
