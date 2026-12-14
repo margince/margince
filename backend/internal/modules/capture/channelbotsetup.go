@@ -60,7 +60,7 @@ func (s *ChannelStore) CheckTelegramBotSetup(ctx context.Context, id ids.UUID) (
 		var status string
 		err := tx.QueryRow(ctx, `SELECT status FROM channel_connection
  WHERE id=@id AND version=@version AND archived_at IS NULL FOR UPDATE`,
-			pgx.NamedArgs{"id": id, "version": current.Version}).Scan(&status)
+			pgx.NamedArgs{"id": id, sqlArgVersion: current.Version}).Scan(&status)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
