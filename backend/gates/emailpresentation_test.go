@@ -121,6 +121,7 @@ var emailPassthroughs = gatekit.Waive(map[string]string{
 	"lib/worklistemailrow.ts":                    "asks whether a worklist row carries an email summary, to decide whether the message names the row; it draws no part of the message",
 	"design-system/activitytimeline.tsx":         "maps an Activity onto a TimelineEntry, email_summary included, for timeline.tsx to draw; it builds the entry and renders nothing",
 	"design-system/timelinethreadheading.ts":     "reads an email summary's counterparty to name who a thread was with, the same name timelinethread.tsx draws on the row; it draws no part of the message",
+	"design-system/recordtimeline.ts":            "reads an email summary's delivery state to read the timeline again while a send is still pending; it draws no part of the message",
 	"design-system/timelineentry.tsx":            "declares the TimelineEntry shape, its emailSummary field included, and small row parts that read no message; timeline.tsx and timelinethread.tsx draw the message",
 	"lib/channelreply.tsx":                       "declares the reply action's props, an email summary's calendar_invitation among them, which the reply action answers with an RSVP; it draws no part of the message",
 	"features/records/timelineactions.tsx":       "hands a timeline row's calendar_invitation to the reply action, which offers an RSVP; it draws no part of the message",

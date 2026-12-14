@@ -72,11 +72,13 @@ func (s *Store) ListDealDocuments(
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
 		deal := arg(dealID)
-		listed := listedDocumentsClause
+		var membership string
+		var err error
 		if in.IncludeHidden {
-			listed = visibleDocumentsClause
+			membership, err = visibleDocumentsClause(ctx, holderDeal, dealID, arg)
+		} else {
+			membership, err = listedDocumentsClause(ctx, holderDeal, dealID, arg)
 		}
-		membership, err := listed(ctx, holderDeal, dealID, arg)
 		if err != nil {
 			return err
 		}

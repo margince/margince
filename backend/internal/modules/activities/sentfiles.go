@@ -41,19 +41,19 @@ func fileSentUploadsTx(ctx context.Context, tx pgx.Tx, message ids.ActivityID, f
 		carried = append(carried, file.AttachmentID)
 	}
 	rows, err := tx.Query(ctx, `SELECT at.id FROM attachment at
-		 CROSS JOIN LATERAL (SELECT at.content_type, at.byte_size, at.declared_type, at.filename, @message::uuid AS entity_id) moved
+		 CROSS JOIN LATERAL (SELECT at.content_type, at.byte_size, at.declared_type, at.filename, @sent_message::uuid AS entity_id) moved
 		 WHERE at.id = ANY(@carried) AND at.archived_at IS NULL AND at.entity_type <> @activity_entity
 		   AND at.source = @upload AND at.category = @unsorted AND at.captured_by = @sender
 		   AND at.title IS NULL AND NOT at.pinned AND at.contract_id IS NULL AND at.supersedes_id IS NULL
 		   AND EXISTS (SELECT 1 FROM activity_link l
-		        WHERE l.activity_id = @message AND l.entity_type = at.entity_type
+		        WHERE l.activity_id = @sent_message AND l.entity_type = at.entity_type
 		          AND at.entity_id = coalesce(l.contact_id, l.company_id, l.deal_id, l.lead_id, l.project_id))
 		   AND NOT EXISTS (SELECT 1 FROM attachment newer WHERE newer.supersedes_id = at.id)
 		   AND NOT EXISTS (SELECT 1 FROM deal_room_document d WHERE d.attachment_id = at.id)
 		   AND NOT EXISTS (SELECT 1 FROM deal_room_thread d WHERE d.attachment_id = at.id)
 		   AND `+storekit.ListedMailFileSQL("moved")+`
 		 ORDER BY at.id FOR UPDATE OF at`, pgx.StrictNamedArgs{
-		"carried": carried, "message": message, "activity_entity": linkEntityActivity,
+		"carried": carried, "sent_message": message, "activity_entity": linkEntityActivity,
 		"upload": attachmentSource, "unsorted": categoryOther, "sender": sender,
 	})
 	if err != nil {
