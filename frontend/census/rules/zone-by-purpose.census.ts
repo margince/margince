@@ -72,6 +72,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "A deal clock names two places: the seller in Bangkok and the buyer in Berlin, so two named zones show both clocks.",
   },
   {
+    file: "features/brief/home.signals.stories.tsx",
+    why: "Draws a deal clock that names two places: the buyer in Bangkok and the seller in Berlin, so two named zones show both clocks.",
+  },
+  {
     file: "features/brief/dealclockwords.test.ts",
     why: "A deal clock names two places: the seller in Bangkok and the buyer in Berlin, so two named zones show both clocks.",
   },
