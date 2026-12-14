@@ -67,18 +67,27 @@ func queueFinishedHistoryFileTx(ctx context.Context, tx pgx.Tx, backfillID ids.U
 // locks their ledger rows against the reaper's claim, and refuses a file the
 // reaper already condemned, so a started run never loses its source.
 func adoptHistoryFileTx(ctx context.Context, tx pgx.Tx, source json.RawMessage) error {
-	var src struct {
-		File string `json:"file"`
+	keys, err := historySourceKeys(source)
+	if err != nil {
+		return err
 	}
-	if err := json.Unmarshal(source, &src); err != nil {
-		return fmt.Errorf("capture: unreadable file source: %w", err)
-	}
-	for _, key := range historyFileKeys(src.File) {
+	for _, key := range keys {
 		if err := storedobjects.RecordTx(ctx, tx, storedobjects.KindHistoryFile, key); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// historySourceKeys names the stored keys a run's source reads.
+func historySourceKeys(source json.RawMessage) ([]string, error) {
+	var src struct {
+		File string `json:"file"`
+	}
+	if err := json.Unmarshal(source, &src); err != nil {
+		return nil, fmt.Errorf("capture: unreadable file source: %w", err)
+	}
+	return historyFileKeys(src.File), nil
 }
 
 // historyFileKeys is a stored file's key and its index, which sits beside it.
