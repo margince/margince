@@ -22,9 +22,9 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
 import { openQueue } from "./brief.queue";
 import { HOME_DAY_TIMING } from "./elementtiming";
-import { commitmentWords } from "./home.focus";
 import { greetingText } from "./home.greeting";
 import { everySourceAnswered, sentenceCounts } from "./home.model";
+import { commitmentWords } from "./home.nothingdue";
 import { useWhen } from "./home.otherdue";
 import { nextCommitment } from "./home.queue";
 

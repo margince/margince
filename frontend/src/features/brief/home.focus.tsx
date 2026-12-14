@@ -21,7 +21,6 @@ import {
   isUrgent,
   sourceText,
   stateWord,
-  whenText,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -45,7 +44,7 @@ import {
 } from "./home.outcome.write";
 import type { LiveEntry, Pinned } from "./home.pinned";
 import { HomePinnedFocus } from "./home.pinnedfocus";
-import type { Commitment, QueueEntry } from "./home.queue";
+import type { QueueEntry } from "./home.queue";
 import { DealClocks } from "./homedealclocks";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -434,71 +433,5 @@ function OtherFocus({
     <HomeTaskPane activityId={item.id} item={item} />
   ) : (
     <OtherItemFocus entry={entry} onOpenItem={onOpenItem} />
-  );
-}
-
-type Words = Parameters<typeof whenText>[2];
-
-/** The title and the time of the next commitment. */
-export function commitmentWords(
-  next: Commitment,
-  words: Words,
-  whenOther: (item: WorklistItem, now: number) => string | undefined,
-): Readonly<{ title: string; when: string }> {
-  const { deal, item, lead } = next;
-  if (lead) {
-    const attempt = lead.next_attempt;
-    return {
-      title: lead.name,
-      when: attempt?.at ? whenText(attempt.at, attempt.has_time, words) : "",
-    };
-  }
-  if (next.folded) {
-    return {
-      title: words.t("home.leads.title"),
-      when: whenText(next.folded, true, words),
-    };
-  }
-  if (deal) {
-    const due = deal.due;
-    return {
-      title: deal.name,
-      when: due ? whenText(due.at, due.has_time, words) : "",
-    };
-  }
-  if (!item) return { title: "", when: "" };
-  return {
-    title: itemTitle(item, words.t, words.locale),
-    when: whenOther(item, words.now) ?? "",
-  };
-}
-
-/** An empty queue says what comes next, and says "all clear" only when every source answered. */
-export function HomeNothingDue({
-  next,
-  answered,
-}: Readonly<{ next: Commitment | undefined; answered: boolean }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const whenOther = useWhen();
-  const words = next
-    ? commitmentWords(next, { t, locale, zone, now }, whenOther)
-    : null;
-  return (
-    <div className="home-focus-empty">
-      <Heading size="large" as="h2">
-        {answered && !next
-          ? t("home.drawer.allClear")
-          : t("home.drawer.nothingNow")}
-      </Heading>
-      {words && (
-        <p className="home-focus-say">{t("home.drawer.next", words)}</p>
-      )}
-      {!answered && (
-        <p className="home-focus-say">{t("home.sentence.unread")}</p>
-      )}
-    </div>
   );
 }

@@ -4,13 +4,9 @@
 import type { components } from "../../api/schema";
 import { useSettledValue } from "../../design-system/debouncedsearch";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import {
-  HomeFocus,
-  HomeNothingDue,
-  HomeTaskViewFocus,
-  HomeViewFocus,
-} from "./home.focus";
+import { HomeFocus, HomeTaskViewFocus, HomeViewFocus } from "./home.focus";
 import { everySourceAnswered } from "./home.model";
+import { HomeNothingDue } from "./home.nothingdue";
 import { liveEntry, type Pinned, requestOf } from "./home.pinned";
 import type { PinnedPanel } from "./home.pinnedpanel";
 import { nextCommitment, type QueueEntry } from "./home.queue";

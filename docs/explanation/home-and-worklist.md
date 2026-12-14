@@ -515,46 +515,11 @@ The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist'
 
 Home has three parts.
 
-- The top has the reader's name, one sentence that counts deals and other work, and one button, `Work through N`. Each count in the sentence links to its section.
+- The top has the reader's name, one sentence that counts deals and other work, and one button, `Work through N`. It opens the [Worklist drawer](worklist-drawer.md). Each count in the sentence links to its section.
 - The Deals section has a bar with one segment per deal, the state filters, and one row per deal. Rows in `Act now`, `Suggested` and `Review` are full rows with one action. Rows in `Scheduled` and `Waiting` are one line and open a read-only detail.
 - The Other work section holds tasks, decisions and meetings that belong to no open deal. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
 Every section shows one of the five displays through `SurfaceState`. They are loading, current, last checked, partly available and confirmed empty. The last good check is shown with the time. A partly available section names the failed sources. The count sentence never says "all clear" while a section could not be read.
-
-## The Worklist drawer
-
-`Work through N` opens the Worklist drawer on the day Home already holds. The drawer makes no request of its own. Its queue is built from the `GET /home/deals` answer in `frontend/src/features/brief/home.queue.ts`.
-
-- The queue lists the deals in `Act now`, `Suggested` and `Review` that count for today, and the other work due today. Entries with a deadline come first, earliest first. Entries without one follow in Home's order. Waiting and scheduled deals are not in it. A row shows no money.
-- The focus panel (`home.focus.tsx`) shows the chosen entry. It has the sentence, the source line, notes from colleagues and one action. The deal action is the same component the Home row uses (`homedealaction.tsx` in `frontend/src/components/`). A call and a mail have controls of their own, described below.
-- The tabs are Today, Decisions and, when the read counts system issues, System. Decisions is a cut of the queue. The address dial is `queue_view`.
-- The up and down keys move the chosen entry, except inside a text field. They act only while the drawer is the top dialog. Escape closes the drawer and focus returns to the button that opened it. On a phone the queue and the panel are two steps.
-- An empty queue says "Nothing due now" and names the next commitment. It says "All clear for today" only when every source answered.
-- The press on the button sets the mark `home:drawer-press`. The mark `home:drawer` follows after the first frame. The timing check confirms that the gap is under 100 ms and that no `/home/deals` or `/worklist` read runs.
-
-The team and owner views and the System tab still show the Worklist screen inside the drawer. Their addresses are `queue_scope`, `owner` and the redirect from `#/worklist/<owner>`. The Home read has neither those views nor a list of system issues.
-
-The reader's own drawer shows no `Optional reconnections`. They are in the full Worklist. The foot link "The full Worklist" sets `queue_scope=mine`, which opens the Worklist screen for the reader's own day. Their panel sits there. An address with a `filter` that the drawer has no tab for opens that same screen with the filter. One example is `filter=customer_waiting`.
-
-Decisions is the Worklist's own category (`lib/worklistviews.ts`), so every decision source is in the tab.
-
-In the panel, other work has the verbs of its Home row. They are `Review` for an approval, `Done` for a task, `Open`, `Snooze` and `Dismiss`, as its dispositions allow. All of them go through the shared write in `lib/worklistputdown.ts`. `Open` shows the item's detail, where a reply or a meeting outcome is done today.
-
-A task can be the action of a deal. When the task is done, the deal leaves the queue and the counts until the next read.
-
-The single "Done for you" read needs backend work. It is not part of this work.
-
-### A call or a mail in the panel
-
-A deal or lead whose action is a call shows a `tel:` link with the number beside it (`home.dial.tsx`). The press dials and records nothing. Without a number the panel shows the link to the record. A lead with no owner is taken first.
-
-A deal whose action is a mail shows the mail itself (`home.draft.tsx`). It is the app's composer, drawn in the panel through its `pane` option. It keeps its recipients, copies, files, saved draft and refusals. Only the Send button sends. `Enter` starts a new line, and `Cmd+Enter` or `Ctrl+Enter` does nothing there.
-
-- A row that cites an email answers that email. Any other row starts a conversation with the deal's contact.
-- After Send the deal leaves the queue and the day's list gets a line marked "Sent", which has no Undo. Home is then read again. A deal with another open request stays in the queue.
-- When no answer comes to a Send, the composer asks again with the same `Idempotency-Key`. The server answers with the first result, so no second mail leaves. Until then the words are locked and the row reads "Checking whether this was sent".
-
-The panel stays on its buyer from the press on the number, or from the moment the draft shows (`home.pinned.ts`). It lets go when an outcome is recorded, the mail is sent, or the seller picks another row or closes the drawer. If the row is settled elsewhere in that time, the panel keeps the name and the request and says what the row reads now. The outcome is still recorded on that buyer. A call is kept in the browser tab for one hour, so a page that loads again after the phone app shows the same buyer.
 
 ## Recording a call outcome
 
