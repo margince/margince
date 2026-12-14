@@ -10,6 +10,11 @@ import type { EditSeed } from "./schedulededit";
 
 type Activity = components["schemas"]["Activity"];
 
+/** The words of a composer drawn in its opener's panel. */
+export type ComposePane = Readonly<{ title: string; send: string }>;
+
+export type SentHow = "sent" | "scheduled";
+
 /** What a surface hands the composer: where it writes from, and what to. */
 export type ComposeProps = Readonly<{
   // Absent means an ACCOUNT-STARTED send: a new conversation (ADR-0087).
@@ -74,10 +79,16 @@ export type ComposeProps = Readonly<{
   edit?: EditSeed;
   open: boolean;
   onClose: () => void;
+  /**
+   * Draws the composer in the opener's own panel instead of the dock, with the
+   * opener's words on it. Only the Send button sends there: Cmd/Ctrl+Enter does
+   * not. A send nobody answered is asked after until its result is known.
+   */
+  pane?: ComposePane;
   // A message left this composer, sent now or scheduled. Called before the
   // close, and only then. A caller whose reading of the record depends on what
   // was sent re-asks on this, not on a cancel that changed nothing.
-  onSent?: () => void;
+  onSent?: (how: SentHow) => void;
   /** The control the reader pressed, which gets focus back on close. */
   openedFrom?: HTMLElement;
 }>;

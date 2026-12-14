@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { SetupCheckDialog } from "../../components/setupcheck";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ChoiceList } from "../../design-system/choicelist";
@@ -15,7 +16,6 @@ import {
   type WhatsAppNumber,
   type WhatsAppSetup,
 } from "./connectors.businessapi";
-import { SetupCheckDialog } from "./connectors.setupcheck";
 
 /** Finds the numbers of the account with Meta and lets the admin pick one,
  *  so the phone number id is never typed. */

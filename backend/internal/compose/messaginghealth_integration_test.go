@@ -43,9 +43,11 @@ func TestSystemHealthNamesEachMessagingAccountThatNeedsAnAdmin(t *testing.T) {
 		t.Fatal("the number's error is counted before any of its work ran out of retries")
 	}
 	discardWhatsAppWork(t, e, number)
+	e.WsExec(t, `INSERT INTO channel_connection (provider, account_id, channel_id, channel_label, credential_ref, status, connected_by, token_expires_at)
+ VALUES ('whatsapp', 'signup-fixture', 'waba-fixture', 'Sales line', 'sealed-fixture', 'connected', $1, now() + interval '10 days')`, e.AdminUser)
 
 	got := messagingFindings(t, e)
-	for _, code := range []string{"messaging_token_refused", "messaging_stopped", "messaging_filing_failed", "messaging_polling_stopped"} {
+	for _, code := range []string{"messaging_token_refused", "messaging_stopped", "messaging_filing_failed", "messaging_polling_stopped", "messaging_token_expiring"} {
 		f, ok := got[code]
 		if !ok || f.Count == nil || *f.Count != 1 {
 			t.Errorf("%s: %+v, want one account", code, f)

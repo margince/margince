@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { useBeforeUnload, useUnsavedGuard } from "../../components/unsaved";
 import type { MessageKey } from "../../i18n/en";
 import { connectivityNow, subscribeConnectivity } from "../../lib/connectivity";
 import { ProblemError, problemCodeOf } from "../../lib/problem";
 import type {
+  MailDraft,
   SaveAsk,
   SavedDraftAnchor,
   SavedDraftFields,
@@ -71,12 +72,44 @@ function useOnReconnect(active: boolean, onReconnect: () => void) {
   }, [active]);
 }
 
+/**
+ * Keeps the newest words of a composer that goes away, as one in a panel does
+ * with its panel. A write still out is waited for, and its version is the one
+ * the newest words are written over.
+ */
+function useKeepOnUnmount(
+  input: Readonly<{
+    unkept: boolean;
+    save: DraftSave;
+    askOf: () => SaveAsk | null;
+  }>,
+) {
+  const onUnmount = useRef<() => void>(() => {});
+  useEffect(() => {
+    onUnmount.current = () => {
+      const { save } = input;
+      const ask = input.unkept ? input.askOf() : null;
+      if (!ask) return;
+      const out = save.isPending ? save.latest.current : null;
+      if (!out) save.mutate(ask);
+      else
+        out.then(
+          ({ version }) => save.mutate({ ...ask, version }),
+          () => save.mutate(ask),
+        );
+    };
+  });
+  useEffect(() => () => onUnmount.current(), []);
+}
+
 type DraftSave = Readonly<{
   isPending: boolean;
   isError: boolean;
   error: unknown;
   variables: SaveAsk | undefined;
   mutate: (ask: SaveAsk) => void;
+  /** The last write's answer, for words typed while it was out. */
+  latest: RefObject<Promise<MailDraft> | null>;
 }>;
 
 /** What the composer hands the hook that keeps its draft. */
@@ -98,7 +131,7 @@ export type DraftKeeper = Readonly<{
 
 // A version conflict is no refusal to retry: it waits for the reader's choice
 // of which words win.
-export function saveOutcome(save: DraftSave) {
+export function saveOutcome(save: Omit<DraftSave, "latest">) {
   const failed = save.isError && problemCodeOf(save.error) !== "version_skew";
   // A quiet save failed under the reader's hand, so a close still owes them
   // one try before it may discard the words.
@@ -143,6 +176,15 @@ export function useKeptDraft(keeper: DraftKeeper, sending: boolean) {
     leave: writable,
     key: onScreen,
     save: save.mutate,
+    askOf: () => keeper.askOf(true),
+  });
+  useKeepOnUnmount({
+    unkept:
+      keeper.unsaved &&
+      !keeper.conflicted &&
+      !sending &&
+      !(save.isPending && tried === onScreen),
+    save,
     askOf: () => keeper.askOf(true),
   });
   useOnReconnect(

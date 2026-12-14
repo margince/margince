@@ -509,40 +509,20 @@ deal dependency. Existing tasks and waiting replies remove duplicate suggestions
 
 ## The new Home screen
 
-Home draws from one read, `GET /home/deals`. It answers the deals that need the reader and the other work due today. It also carries today's meetings, the header values and the counts.
+Home draws from one read, `GET /home/deals`. It answers the deals that need the reader, the open leads and the other work due today. It also carries today's meetings, the header values and the counts.
 
 The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist's own key, so a write that refreshes the Worklist refreshes Home too. The screen is in `frontend/src/features/brief/home.*`.
 
-Home has three parts.
+Home has four parts.
 
-- The top has the reader's name, one sentence that counts deals and other work, and one button, `Work through N`. Each count in the sentence links to its section.
+- The top has the reader's name, one sentence that counts deals, leads and other work, and one button, `Work through N`. It opens the [Worklist drawer](worklist-drawer.md). Each count in the sentence links to its section.
 - The Deals section has a bar with one segment per deal, the state filters, and one row per deal. Rows in `Act now`, `Suggested` and `Review` are full rows with one action. Rows in `Scheduled` and `Waiting` are one line and open a read-only detail.
+- The Leads section (`home.leads.tsx`) lists the open leads the reader holds, and leads nobody holds whose first reply is late. A lead with nothing due today folds into one line. The due column shows the time left to reply, or the day of the next call. A lead whose address is a contact on a deal row shows under that deal only.
 - The Other work section holds tasks, decisions and meetings that belong to no open deal. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
+A press on the title or the action of a row opens the drawer on it, for a deal, a lead or a task (`openQueue`). A row in `Scheduled` or `Waiting` opens a read-only detail. Labels and rule sentences come from the English, German or Vietnamese catalog, and the model's sentence shows only in the reader's language. On a phone the sections stack, the right column follows, and a row shows no money or score mark. The drawer fills the screen, and the queue and the panel are two steps.
+
 Every section shows one of the five displays through `SurfaceState`. They are loading, current, last checked, partly available and confirmed empty. The last good check is shown with the time. A partly available section names the failed sources. The count sentence never says "all clear" while a section could not be read.
-
-## The Worklist drawer
-
-`Work through N` opens the Worklist drawer on the day Home already holds. The drawer makes no request of its own. Its queue is built from the `GET /home/deals` answer in `frontend/src/features/brief/home.queue.ts`.
-
-- The queue lists the deals in `Act now`, `Suggested` and `Review` that count for today, and the other work due today. Entries with a deadline come first, earliest first. Entries without one follow in Home's order. Waiting and scheduled deals are not in it. A row shows no money.
-- The focus panel (`home.focus.tsx`) shows the chosen entry. It has the sentence, the source line, notes from colleagues and one action. The deal action is the same component the Home row uses (`homedealaction.tsx` in `frontend/src/components/`). Further actions in the panel belong to #14864.
-- The tabs are Today, Decisions and, when the read counts system issues, System. Decisions is a cut of the queue. The address dial is `queue_view`.
-- The up and down keys move the chosen entry, except inside a text field. They act only while the drawer is the top dialog. Escape closes the drawer and focus returns to the button that opened it. On a phone the queue and the panel are two steps.
-- An empty queue says "Nothing due now" and names the next commitment. It says "All clear for today" only when every source answered.
-- The press on the button sets the mark `home:drawer-press`. The mark `home:drawer` follows after the first frame. The timing check confirms that the gap is under 100 ms and that no `/home/deals` or `/worklist` read runs.
-
-The team and owner views and the System tab still show the Worklist screen inside the drawer. Their addresses are `queue_scope`, `owner` and the redirect from `#/worklist/<owner>`. The Home read has neither those views nor a list of system issues.
-
-The reader's own drawer shows no `Optional reconnections`. They are in the full Worklist. The foot link "The full Worklist" sets `queue_scope=mine`, which opens the Worklist screen for the reader's own day. Their panel sits there. An address with a `filter` that the drawer has no tab for opens that same screen with the filter. One example is `filter=customer_waiting`.
-
-Decisions is the Worklist's own category (`lib/worklistviews.ts`), so every decision source is in the tab.
-
-In the panel, other work has the verbs of its Home row. They are `Review` for an approval, `Done` for a task, `Open`, `Snooze` and `Dismiss`, as its dispositions allow. All of them go through the shared write in `lib/worklistputdown.ts`. `Open` shows the item's detail, where a reply or a meeting outcome is done today.
-
-A task can be the action of a deal. When the task is done, the deal leaves the queue and the counts until the next read.
-
-The single "Done for you" read needs backend work. It is not part of this work.
 
 ## Recording a call outcome
 
@@ -560,3 +540,60 @@ The single "Done for you" read needs backend work. It is not part of this work.
 - `POST /home/call-outcomes/undo` takes the call id. It checks the seller and archives the call, which uses the receipt up. Then it puts back the task, the contact, the deal or the lead. It does so only where each is as the outcome left it, to the version. A second undo answers `nothing_to_undo`. The row it answers is read from the facts as they are.
 - A task with a time of day that the seller set for later today stays Scheduled until that time. A task with only a date acts for its whole day.
 
+## The advice follows new buyer activity
+
+An open Home follows a new mail, call or meeting within about a minute. The page reads `GET /home/deals` every 60 seconds while its tab is visible. It reads again when the tab gets focus, and at the next due time.
+
+Each seller has one day version. It adds up the rows of that seller in `home_day_version` and all rows in `home_day_version_everyone`. Triggers raise a row in the same transaction as every write that can change that Home. A writer raises only the row of its own database backend, so two writers never wait on each other. An hourly job (`home_day_version_compact`) folds the rows of connections that have ended into one base row, and the total stays the same. The read answers it as the `ETag` (`HomeVersion` in `backend/internal/compose/homeversion.go`).
+
+The tag holds the reader's user id, the counter, the time the reader's next grant ends and a ten-minute step of the clock. Two sellers never share a tag. The browser sends the tag back as `If-None-Match` by itself. The answer and the 304 both say `Cache-Control: private, no-cache` and `Vary: Cookie, Authorization`.
+
+When the tag has not changed, the answer is 304 and nothing is built. A quiet open Home costs one statement a minute.
+
+Whose counter moves:
+
+- A deal moves its owner and the owner of its account, old and new. A change of account owner moves both owners and the owners of the account's open deals.
+- An activity moves the seller it is assigned to and the owners of the deals and leads it is filed on. Filing it on a deal or lead, or taking it off, does the same.
+- A lead moves its owner. A lead with no owner moves the human members of the live teams, who are the seats Home offers it to.
+- A contact, its email or its phone moves the owners of the deals and leads it is filed on. A dismissal or a stored sentence moves its seller.
+- A change of language, zone or working hours moves that seller. A change of display name moves every seller.
+- Each of these moves every seller: a team, a team member, a role, a field mask, a record grant and a consent. So does a stage, an exchange rate or an installation setting.
+
+A grant that runs out writes nothing, so the tag holds the time the reader's next grant ends. When that time passes, a held tag no longer matches. The clock step covers what no trigger raises: system issues, approvals, and a due time that only passes. Each reaches an open Home within ten minutes (`homeVersionBackstop`).
+
+The gate `TestEveryTableHomeReadsRaisesTheDayVersion` reads the SQL of the files that build Home's rows. It fails when a table named there has no `home_day_version` trigger.
+
+What counts as buyer activity has one owner, `relstrength.BuyerActivitySQL`. It is an exchange that a human wrote and the seller did not send. Mail the seller sent, mail from a system and a call nobody answered are noise. Noise does not move a deal in the brief.
+
+It does not bring a dismissed deal back and does not lift a snooze.
+
+- A reply that says the buyer is away does not reach the timeline. It moves one planned next call attempt to the return day when four things hold. It answers a mail we sent to that address. The domain passes DMARC where a result exists.
+- The return date is within 30 days and still ahead. The attempt is one of the seller who sent the mail. It was made before the reply was sent. It is filed on the deal or lead of that mail.
+- The task title then says "Out of office until the date, next try moved". The move never fails the capture. When two sellers could own the work, nothing moves.
+- A bounce flags the address through the existing stop on hard bounces. Neither moves a deal to Review or Act now.
+- A reply from the buyer ends a waiting state only when it answers mail we sent. It must share the thread of that mail and come from the address the mail went to. Then it closes the planned call attempt of the seller who sent it, for that buyer and that deal or lead. Mail logged by hand with no thread closes nothing. The attempt count starts again, because it counts the calls of one task.
+- A buyer who books a slot on the public booking page proves only that they know an address. The booking settles no request. The row shows "Booked by the buyer" and the time.
+- The source line names the mail, call or meeting with its time, such as "Mail from the buyer, today 10:40".
+- A buyer time window that has passed says so and offers a new time. This follows the clock and needs no write.
+- In the drawer, a read may change both the evidence and the advice of the open deal. One line above the advice then says what happened, such as "Mira replied at 10:40. Advice updated." It says replied only when the source has `is_reply`. Otherwise it says wrote. The draft of the seller stays.
+- New buyer activity may move a deal into Act now or Review from a state that asked for no action. The deal owner then gets one notice of kind `buyer_activity`. It is raised where the standing is stored, in `compose/dealstanding`.
+- The notice rests on the activity the new standing cites. That activity must be buyer activity and current by its own time, so a backfilled mail raises nothing. The owner's seat decides what it may rest on.
+- The `DedupeKey` is the deal and that activity. A second capture or a rewrite of the same mail raises nothing. The notice follows the setting of the owner for the `system` class. Leads do not raise it yet.
+
+## The sentence under a deal
+
+Each row has a sentence. The fixed rules write it first, and `sentence.made_by` says `rule`. When the model has written one for the deal's owner and it still holds, `made_by` is `model`.
+
+- The table `deal_advice` holds one sentence per deal and owner. It keeps the text and the cited activity ids. It also keeps every activity the model was shown, the language and the time. The last parts are a fingerprint of the evidence, the key of the input and the id of the model call. It has no audit row and no event, and only `generatedsummary` writes it.
+- The fingerprint is one SQL text, `generatedsummary.DealAdviceFingerprintSQL`. It covers the stored standing, each cited activity at its version, and the count and last change of the other activities on the deal. Tasks are left out. The writer and Home use the same text.
+- Home reads it in the statement that reads the deal's standing (`ReadStandingsTx`), joined on the reader. That adds no statement. Only the deal's owner gets it.
+- Home shows it when the fingerprint is current and the language is the reader's. The row must be in the state it was written for, and the row's owner must be the deal's owner and the reader. The reader must be able to open every activity the model was shown, not only the cited ones. That is checked on every read.
+- Otherwise Home shows the rule sentence. A mail captured before any job ran shows the rules at once.
+- The consumer `cg:home-advice` queues one job `home_advice_rewrite` per changed deal. Only one job per deal waits at a time. The table in `compose/homeadvice/changes.go` says which events count, with a reason for each type. A test fails on a deal or activity event type with no decision.
+- The job works out the standing again and reads the cited activities as the owner's seat. It asks the model only when the evidence, the prompt, the routing or the language changed. It uses the `summarize` task of the status line with the record kind `deal`. The prompt and the certification cases are the status line's.
+
+The model is called at most once per deal in five minutes (`dealstatus.ModelCallFloor`). The deal card and this job share that floor through `generatedsummary.LastModelCallTx`. A change inside the window shows the rule sentence and snoozes the job to the window's end. A change during a run runs it once more after the floor.
+
+A call that fails or gives no sentence is stamped, so the floor counts it. The nightly job `home_advice_catchup` queues the same job for open deals whose sentence is out of date, at most 500 a night. That means no sentence, an old fingerprint, another prompt or routing, or another language. The rewrite then skips the model when it would be shown what it was shown before. It calls no model. A night with no changes makes no call.
+
+Leads have no sentence on their row, so the table holds deals only. Erasing a contact deletes every sentence that may quote it. An archived or merged deal does the same.

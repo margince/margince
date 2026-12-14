@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessmedia.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.channelrows.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go backend/internal/modules/capture/healthmessaging.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessrow.tsx frontend/src/features/capture/connectors.businessmedia.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.channelrows.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go backend/internal/modules/capture/healthmessaging.go frontend/src/features/brief/home.system.tsx -->
 # Fix business messaging
 
 A saved business account needs provider setup and a running worker before messages reach **History**. Receiving an event and filing it are separate facts; neither proves that every message was sent to Margince.
@@ -58,15 +58,20 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 ### What does System health say about messaging accounts?
 <!-- opens: settings/system-health -->
 **System health** lists each kind of messaging account problem an admin must fix, with how many accounts have it. An account counts once, under the cause its row shows:
-- **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials. Choose **Replace credentials** on the account's row, or **Replace token** on a Telegram bot's row; **Retry failed events** cannot fix this.
+- **Messaging accounts whose credentials the provider refused**: the provider refused the saved token or credentials. Choose **Replace credentials** on the account's row, or **Replace token** on a Telegram bot's row; **Retry failed events** cannot fix this. A WhatsApp number whose **Meta access ended** counts here too; choose **Connect with Meta again** on its row.
 - **Messaging accounts that stopped receiving messages**: the account stopped, for example because another program reads the Telegram bot.
 - **Messaging accounts missing a permission they need**: the provider, or a role in Margince, refused a permission the account needs. For WhatsApp that is often `whatsapp_business_messaging` for questions to colleagues; grant it in the provider's app settings.
 - **Messaging accounts whose deliveries fail the signature check**: see **Deliveries refused** above.
 - **Messaging accounts with unfiled messages**: some events reached Margince and failed after their retries, or a question to a colleague could not be sent. Choose **Retry failed events** on the account's row. A paused account is not counted here, because it offers no retry.
 - **Messaging accounts waiting for an admin’s approval**.
 - **Telegram bots that stopped checking for messages**: the bot has not checked for messages for a while, which most often means the background worker stopped.
+- **WhatsApp numbers whose Meta access ends soon**: Meta ends the number's access within two weeks, and it works until then. Choose **Connect with Meta again** on its row; see [What if Meta ends a number's access?](connecting-whatsapp-and-zalo.md#what-if-meta-ends-a-numbers-access).
 
 Each one's button, **Open Messaging accounts**, opens **Settings → Integrations → Messaging accounts**. The account's row there says why and what fixes it. Once fixed, the warning goes at the next check.
+
+New credentials or a new bot token end a refused credential and a missing permission at once. A **Check setup** the provider accepts ends a refused credential too. On a WhatsApp number it also ends a missing permission; on a Telegram bot or a Zalo OA it does not. A missing permission also ends once the account files a message again. It stays while a question to a colleague still fails on it. A Telegram bot whose token is refused counts once, not once more for each business chat it serves.
+
+On **Home**, the **System** card names a workspace account's channel, such as WhatsApp or Zalo OA, and the cause above. Its **Fix** opens **Messaging accounts** at that account's row. For a reader who may not change messaging accounts, it opens **System health** instead. An account you connected yourself shows once: as your own capture issue while its capture also fails, and its **Fix** then opens **Settings → Connections**.
 Also called: messaging health, chat account warning, System health messaging.
 
 ### How do I replace expired credentials?
@@ -131,7 +136,7 @@ Also called: new BotFather token, change Telegram bot, relink business account.
 
 ### How do I check the Telegram bot's setup?
 <!-- opens: settings/integrations -->
-To check the company's Telegram bot, an admin opens **Settings → Integrations → Messaging accounts** and chooses **Check setup** in the **…** menu on the **Telegram bot** row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on. When the row shows **Needs attention** because another program reads the bot, the check names that first, with the same fix as the row.
+To check the company's Telegram bot, an admin opens **Settings → Integrations → Messaging accounts** and chooses **Check setup** in the **…** menu on the **Telegram bot** row. Margince asks Telegram and clears no webhook or waiting update. When Telegram accepts the token, a refused token ends, and a bot stopped by that refusal checks for messages again. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on. When the row shows **Needs attention** because another program reads the bot, the check names that first, with the same fix as the row.
 
 **Check setup** on a Telegram Business account's row runs the same check of its bot. **Setup guide** there opens **Add customer channel** at the Telegram Business steps, which check the bot first. A role that may not add and change channels gets the owner's steps in Telegram instead, with no bot check.
 

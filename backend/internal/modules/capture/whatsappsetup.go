@@ -40,6 +40,9 @@ type WhatsAppSetup struct {
 	SubscribedNow bool
 	// Platform is one of the Platform values: where Meta lists the number.
 	Platform string
+	// Renewed says a signup gave a connected number its token, in place of
+	// connecting the number anew.
+	Renewed bool
 	// app is the Meta app the token was issued for.
 	app string
 }
@@ -82,6 +85,15 @@ const (
 	SetupAccountReceivedElsewhere = "whatsapp_account_received_elsewhere"
 	// SetupAccountTakenOver: a live account's events now go to another installation.
 	SetupAccountTakenOver = "whatsapp_account_taken_over"
+	// SetupEchoesOff: a Coexistence number whose app does not take the replies
+	// typed in the WhatsApp Business app.
+	SetupEchoesOff = "whatsapp_echoes_off"
+	// SetupNumberOnOwnApp: Connect with Meta again picked a number whose stored
+	// app secret is not the Meta app's, which only Replace credentials renews.
+	SetupNumberOnOwnApp = "whatsapp_number_on_own_app"
+	// SetupSelectionChanged: the number's connection is not the one the signup
+	// picker listed, because another admin connected or disconnected it since.
+	SetupSelectionChanged = "whatsapp_selection_changed"
 )
 
 // WhatsAppSetupError is a setup step Meta refused. Code is one of the Setup
@@ -171,6 +183,7 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webh
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
 	// Two checks of one number never overlap, and a check that lost its lease records nothing.
+	// The lease keeps a pool slot through Meta's calls; on a two-connection pool a form that will not wait answers busy.
 	var conn WhatsAppConnection
 	var setup WhatsAppSetup
 	held, err := s.db.WithWorkLease(ctx, "capture:whatsapp_check", id, slog.Default(), func(owned context.Context) error {
@@ -229,7 +242,30 @@ func (s *ChannelStore) checkWhatsAppWith(ctx context.Context, id ids.UUID, conn 
 			err = &tokenAcceptedError{takenOver}
 		}
 	}
+	if err == nil && setup.Platform == PlatformCoexistence {
+		if echoesOff := s.refuseEchoesOff(ctx, whatsapp.SignupApp{ID: setup.app, Secret: events.AppSecret}); echoesOff != nil {
+			err = &tokenAcceptedError{echoesOff}
+		}
+	}
 	return setup, err
+}
+
+// refuseEchoesOff refuses a Coexistence number whose app does not take the
+// replies staff type in the WhatsApp Business app. They would never reach
+// History, and nothing else tells the admin so.
+func (s *ChannelStore) refuseEchoesOff(ctx context.Context, app whatsapp.SignupApp) error {
+	echoes, err := s.whatsappGraph.AppSendsEchoes(ctx, app)
+	if errors.Is(err, whatsapp.ErrAuth) {
+		// The read signs with the app's ID and secret, never the number's token.
+		return &WhatsAppSetupError{Code: SetupAppSecretMismatch, cause: err}
+	}
+	if err != nil {
+		return setupFailure(err)
+	}
+	if !echoes {
+		return &WhatsAppSetupError{Code: SetupEchoesOff}
+	}
+	return nil
 }
 
 // refuseAccountTakenOver refuses a live account whose events Meta sends to

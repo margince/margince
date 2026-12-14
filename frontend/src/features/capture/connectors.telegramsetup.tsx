@@ -4,6 +4,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { SetupCheckDialog } from "../../components/setupcheck";
 import { Button } from "../../design-system/atoms";
 import {
   Checklist,
@@ -16,7 +17,6 @@ import { type PluralBase, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { CHANNEL_CONNECTIONS_KEY } from "./channelconfiguration";
-import { SetupCheckDialog } from "./connectors.setupcheck";
 
 type TelegramBotSetup = components["schemas"]["TelegramBotSetup"];
 
@@ -129,28 +129,30 @@ async function checkTelegramSetup(id: string): Promise<TelegramBotSetup> {
   );
 }
 
-/** Asks Telegram about a connected bot. The check changes nothing, so a
+/** Asks Telegram about the bot, then reads the bots once it has answered: a
+ *  token Telegram accepts ends the row's refusal, and the row says so. */
+function useRunTelegramSetupCheck(id: string): () => Promise<TelegramBotSetup> {
+  const qc = useQueryClient();
+  return async () => {
+    try {
+      return await checkTelegramSetup(id);
+    } finally {
+      void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
+    }
+  };
+}
+
+/** Asks Telegram about a connected bot. The check reads no messages, so a
  *  mount runs it and `refetch` repeats it. */
 export function useTelegramSetupCheck(connectionId: string) {
+  const run = useRunTelegramSetupCheck(connectionId);
   return useQuery({
     queryKey: telegramSetupKey(connectionId),
-    queryFn: () => checkTelegramSetup(connectionId),
+    queryFn: run,
     gcTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
   });
-}
-
-/** Asks Telegram again, and reads the bots again: whether Margince polls a bot
- *  is on its row, not in the check. */
-export function useCheckAgain(
-  check: Pick<ReturnType<typeof useTelegramSetupCheck>, "refetch">,
-): () => void {
-  const qc = useQueryClient();
-  return () => {
-    void check.refetch();
-    void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
-  };
 }
 
 type SetupReading = Readonly<{
@@ -199,7 +201,6 @@ export function TelegramSetupChecklist({
 }: SetupReading &
   Readonly<{ check: ReturnType<typeof useTelegramSetupCheck> }>) {
   const t = useT();
-  const checkAgain = useCheckAgain(check);
   return (
     <>
       {check.isFetching && <p>{t("connectors.telegramSetup.checking")}</p>}
@@ -208,7 +209,7 @@ export function TelegramSetupChecklist({
       )}
       <ErrorLine error={!check.isFetching && check.isError && check.error} />
       <div>
-        <Button pending={check.isFetching} onClick={checkAgain}>
+        <Button pending={check.isFetching} onClick={() => void check.refetch()}>
           {t("connectors.check.again")}
         </Button>
       </div>
@@ -216,7 +217,7 @@ export function TelegramSetupChecklist({
   );
 }
 
-/** Asks Telegram about a connected bot. The check changes nothing, so opening
+/** Asks Telegram about a connected bot. The check reads no messages, so opening
  *  the dialog runs it and Check again repeats it. */
 export function TelegramSetupDialog({
   connectionId,
@@ -228,18 +229,15 @@ export function TelegramSetupDialog({
     onClose: () => void;
   }>) {
   const t = useT();
-  const qc = useQueryClient();
+  const run = useRunTelegramSetupCheck(connectionId);
   return (
     <SetupCheckDialog
       name={`@${reading.username}`}
       checking={t("connectors.telegramSetup.checking")}
       queryKey={telegramSetupKey(connectionId)}
-      run={() => checkTelegramSetup(connectionId)}
+      run={run}
       intro={t("connectors.telegramSetup.changesNothing")}
       facts={(setup) => <TelegramSetupSteps setup={setup} {...reading} />}
-      onAgain={() => {
-        void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
-      }}
       onClose={onClose}
     />
   );

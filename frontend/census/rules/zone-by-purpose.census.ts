@@ -68,6 +68,14 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/brief/home.advicechange.test.tsx",
+    why: "A change line states a clock time in a given zone: UTC makes the expected wall clock exact.",
+  },
+  {
+    file: "lib/homewindow.test.ts",
+    why: "A window is cut at the reader's midnight: UTC makes the expected instants exact.",
+  },
+  {
     file: "features/brief/home.signals.test.tsx",
     why: "A deal clock names two places: the seller in Bangkok and the buyer in Berlin, so two named zones show both clocks.",
   },
@@ -631,6 +639,10 @@ const pinnedZones: { file: string; why: string }[] = [
   {
     file: "design-system/recordtimeline.test.tsx",
     why: "The timeline's from/to filter cuts a picked day at the INSTALLATION's boundaries; asserting that against the fallback would agree with itself whichever zone the code read, so the suite names a zone that is not the fallback.",
+  },
+  {
+    file: "design-system/recordtimeline.delivery.test.tsx",
+    why: "The timeline list takes the zone it draws times in; this suite asserts a reply's delivery state and how often the timeline is read again, so it hands over a named zone to satisfy the signature and the zone carries none of the claim.",
   },
   {
     file: "components/recordlist.test.tsx",

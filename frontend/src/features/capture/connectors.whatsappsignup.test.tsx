@@ -15,6 +15,7 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { BusinessAccountsPanel } from "./connectors.business";
+import { SAFE_NUMBER_GUIDE } from "./connectors.whatsappsignup";
 
 const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
 const support = { id: "018f3a1b-0000-7000-8000-0000000000e2", name: "Support" };
@@ -42,6 +43,8 @@ function mount(
     landing?: string;
     seatTeam?: string;
     expired?: boolean;
+    /** The list shows the number connected, but another admin disconnects it. */
+    disconnectedMeanwhile?: boolean;
   } = {},
 ) {
   globalThis.location.hash = options.landing
@@ -90,13 +93,28 @@ function mount(
           404,
         );
       if (path.endsWith("/signup/numbers"))
-        return json({ data: [{ wabaId: "w1", number }] });
+        return json({
+          data: [
+            options.disconnectedMeanwhile && writes.length === 0
+              ? { wabaId: "w1", number, connectionId: "c9" }
+              : { wabaId: "w1", number },
+          ],
+        });
       if (path.endsWith("/channel-connections/whatsapp"))
         return json({ data: writes.length > 0 ? [connected] : [] });
       if (request.method === "GET") return json({ data: [] });
       const body = (await request.json()) as { readerTeamId?: string };
       writes.push({ path, body });
       if (path.endsWith("/signup")) return json({ authorize_url: dialog });
+      if (options.disconnectedMeanwhile && writes.length === 1)
+        return json(
+          {
+            status: 409,
+            code: "whatsapp_selection_changed",
+            title: "Conflict",
+          },
+          409,
+        );
       if (options.seatTeam && body.readerTeamId !== options.seatTeam)
         return json(
           {
@@ -200,6 +218,45 @@ describe("connecting WhatsApp with Meta", () => {
     ]);
   });
 
+  it("warns what each kind of number costs before the admin leaves for Meta", async () => {
+    mount({ configId: "cfg" });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("button", { name: setUpNumber }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["connectors.whatsapp.signup"],
+      }),
+    );
+    const start = within(
+      screen.getByRole("dialog", {
+        name: en["connectors.whatsapp.signupTitle"],
+      }),
+    );
+    expect(
+      start.getByText(en["connectors.whatsapp.signupStandardWarning"]),
+    ).toBeVisible();
+    expect(
+      start.getByRole("link", {
+        name: new RegExp(en["connectors.whatsapp.signupSafeNumber"]),
+      }),
+    ).toHaveAttribute("href", SAFE_NUMBER_GUIDE);
+
+    await user.click(
+      start.getByRole("radio", {
+        name: new RegExp(en["connectors.whatsapp.signupCoexistence"]),
+      }),
+    );
+    expect(
+      start.getByText(en["connectors.whatsapp.signupCoexistenceWarning"]),
+    ).toBeVisible();
+    expect(
+      start.getByText(en["connectors.whatsapp.signupCoexistenceFiled"]),
+    ).toBeVisible();
+    expect(
+      start.queryByText(en["connectors.whatsapp.signupStandardWarning"]),
+    ).not.toBeInTheDocument();
+  });
+
   it("connects the number picked after Meta's login and goes on to the test message", async () => {
     const writes = mount({ configId: "cfg", landing: "ready" });
     const user = userEvent.setup({ delay: null });
@@ -257,6 +314,44 @@ describe("connecting WhatsApp with Meta", () => {
       { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
       { wabaId: "w1", phoneNumberId: "p1", readerTeamId: support.id },
     ]);
+  });
+
+  it("lists the numbers again when another admin disconnected the picked one, and asks for its readers", async () => {
+    const writes = mount({
+      configId: "cfg",
+      landing: "ready",
+      disconnectedMeanwhile: true,
+    });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.signupConnect"],
+      }),
+    );
+    expect(
+      await screen.findByText(
+        en["connectors.business.refused.selectionChanged"],
+      ),
+    ).toBeVisible();
+    await pickOption(
+      user,
+      await screen.findByRole("combobox", {
+        name: en["sharedMailboxes.readerTeam"],
+      }),
+      "Sales desk",
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.signupConnect"],
+      }),
+    );
+    await waitFor(() =>
+      expect(writes.map((write) => write.body)).toEqual([
+        { wabaId: "w1", phoneNumberId: "p1", renewsConnectionId: "c9" },
+        { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
+      ]),
+    );
   });
 
   it("offers Connect with Meta again beside the expiry once the login it held is gone", async () => {
@@ -348,6 +443,18 @@ describe("connecting WhatsApp with Meta", () => {
       expect(await screen.findByText(en[key])).toBeVisible();
       expect(writes).toHaveLength(0);
       expect(trailState(en["addChannel.step.connect"])).toBe("current");
+    },
+  );
+
+  // Meta's own screens stop these two; each message names the way past it.
+  it.each([
+    ["denied", "Tech Provider"],
+    ["no_account", "Edit Settings"],
+  ] as const)(
+    "names the way past Meta's screen when the signup lands on %s",
+    async (landing, step) => {
+      mount({ configId: "cfg", landing });
+      expect(await screen.findByText(new RegExp(step))).toBeVisible();
     },
   );
 });

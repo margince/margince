@@ -14,6 +14,11 @@ import { fileListKeys } from "../../lib/attachmentkeys";
 import { asksWhy, contextFor } from "../../lib/compose-context";
 import { useNoMailboxConnected } from "../../lib/connectors";
 import {
+  mailSendKey,
+  sendCheckDelay,
+  sendStillUnknown,
+} from "../../lib/mailsending";
+import {
   isVersionSkewOf,
   problemMessageOf,
   problemStatus,
@@ -24,6 +29,7 @@ import type { ChosenFile } from "./composeattachments";
 import type { ComposeFields } from "./composefields";
 import { composedLinks, type SendGrounding } from "./composelinks";
 import type { Meeting } from "./composemeeting";
+import type { SentHow } from "./composeprops";
 import { refusalOf } from "./composerefusal";
 import type { RelinkKind } from "./composerelink";
 import type { useSavedDraft } from "./composesaveddraft";
@@ -145,6 +151,7 @@ export function useComposeSend({
   savedDraft,
   meeting,
   replaces,
+  checksUnknown = false,
   onSent,
   onClose,
 }: Readonly<{
@@ -172,7 +179,9 @@ export function useComposeSend({
   meeting?: Meeting;
   /** The scheduled message this send replaces, when the composer is editing one. */
   replaces?: string;
-  onSent?: () => void;
+  /** Asks again what became of a send nobody answered, until it is known. */
+  checksUnknown?: boolean;
+  onSent?: (how: SentHow) => void;
   onClose: () => void;
 }>) {
   const t = useT();
@@ -182,7 +191,7 @@ export function useComposeSend({
   useReasonForAnchor(answering, fields);
   // What every sent message does next, whichever door sent it: the draft is
   // spent, the timeline reads again, and the composer closes.
-  const finishSent = () => {
+  const finishSent = (how: SentHow) => {
     savedDraft.sent();
     const changed = [
       ...entityTimelineKeys(entityType, entityId),
@@ -197,12 +206,14 @@ export function useComposeSend({
     if (replaces) {
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
     }
-    onSent?.();
+    onSent?.(how);
     onClose();
   };
   const sendKeys = useRef(intentKeys());
   const send = useMutation({
-    mutationKey: ["email", entityId],
+    mutationKey: mailSendKey(entityId),
+    retry: checksUnknown ? sendStillUnknown : false,
+    retryDelay: sendCheckDelay,
     // The grounding is the variable, so a stale closure cannot file the mail
     // under a project the picker no longer shows.
     mutationFn: async (request: SendRequest): Promise<SendOutcome> => {
@@ -215,7 +226,12 @@ export function useComposeSend({
       // Only a real 2xx is a send. openapi-fetch reports a falsy `error` for a
       // bodiless gateway 5xx, which must not close the modal as sent.
       if (!response.ok) {
-        throwProblem(error || { title: t("compose.actionFailed") });
+        throwProblem(
+          error || {
+            title: t("compose.actionFailed"),
+            status: response.status,
+          },
+        );
       }
       return {
         sent: true as const,
@@ -240,14 +256,14 @@ export function useComposeSend({
           },
         });
       }
-      finishSent();
+      finishSent(result.scheduled ? "scheduled" : "sent");
     },
   });
   // Clearing the refusal and draft after staging stops a resend of the held message.
   const directSent = (outcome: DirectSendOutcome) => {
     send.reset();
     toast.show(t(directSendOutcomeKey(outcome)));
-    finishSent();
+    finishSent(outcome === "scheduled" ? "scheduled" : "sent");
   };
 
   // A refusal keeps the form open under copy naming the next move, without

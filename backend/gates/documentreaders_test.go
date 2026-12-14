@@ -10,8 +10,8 @@ package gates
 // shows on every record the mail is linked to, and no reader keeps a stamp of its own.
 //
 // What it sees: every function in that package that names attachmentColumns
-// and spells a LIMIT, which is a list read. It must call documentMembership
-// (directly or through dealDocumentMembership) or be named below.
+// and spells a LIMIT, which is a list read. It must call documentMembership,
+// listedDocumentsClause or visibleDocumentsClause, or be named below.
 //
 // What it cannot see: a list built from fragments that never name
 // attachmentColumns.
@@ -54,8 +54,8 @@ func TestEveryAttachmentListReadUsesTheDocumentMembership(t *testing.T) {
 				switch n := node.(type) {
 				case *ast.Ident:
 					namesColumns = namesColumns || n.Name == "attachmentColumns"
-					usesMembership = usesMembership || n.Name == "documentMembership" || n.Name == "dealDocumentMembership" ||
-						n.Name == "listedDocumentsClause"
+					usesMembership = usesMembership || n.Name == "documentMembership" || n.Name == "listedDocumentsClause" ||
+						n.Name == "visibleDocumentsClause"
 				case *ast.BasicLit:
 					if text, err := strconv.Unquote(n.Value); err == nil && n.Kind == token.STRING {
 						limits = limits || strings.Contains(text, "LIMIT")

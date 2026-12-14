@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useEffect, useRef } from "react";
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
 import { isUrgent, stateWord, whenText } from "../../lib/homedealrow";
+import { useMailsOut } from "../../lib/mailsending";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
@@ -33,7 +35,7 @@ function isEntryUrgent(entry: QueueEntry, now: number): boolean {
   return entry.item.overdue === true;
 }
 
-function entryTitle(
+export function entryTitle(
   entry: QueueEntry,
   t: ReturnType<typeof useT>,
   locale: ReturnType<typeof useLocale>["locale"],
@@ -75,13 +77,25 @@ export function HomeQueueList({
   const zone = useViewerZone();
   const whenOther = useWhen();
   const words = { t, locale, zone, now };
+  const mails = useMailsOut();
+  const list = useRef<HTMLUListElement>(null);
+  // A row selected from outside the list is brought into view.
+  useEffect(() => {
+    if (selectedKey === undefined) return;
+    list.current
+      ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(selectedKey)}"]`)
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedKey]);
   return (
-    <ul className="home-queue" aria-label={t("brief.queue.title")}>
+    <ul ref={list} className="home-queue" aria-label={t("brief.queue.title")}>
       {entries.map((entry) => {
         const when = deadline(entry, words, whenOther);
         const urgent = isEntryUrgent(entry, now);
         const title = entryTitle(entry, t, locale);
-        const about = entryAbout(entry, t);
+        const about =
+          entry.kind === "deal" && mails.get(entry.deal.id) === "checking"
+            ? t("compose.checkingSent")
+            : entryAbout(entry, t);
         return (
           <li key={entry.key}>
             <button

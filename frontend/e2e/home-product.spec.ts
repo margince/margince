@@ -1,19 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
 import { type HomeWalkAdapter, homeWalk } from "./homewalk";
+import {
+  browserLocale,
+  type HomeLocale,
+  homeLocales,
+  say,
+  walkWords,
+} from "./homewords";
 import { mockApi } from "./seed";
 
 /**
- * The Home walk (#14857) against the product (#14862). The adapter maps the
- * walk's parts onto the real Home DOM and the mock API serves the dummy's seven
- * deals. Only the steps whose parts exist in this version run. The others wait
- * for the parts they need:
- *   W1, W5  the Leads section and the Numbers card
- *   W4      the buyer's quoted words in the read-only detail
- *   W7, W9 to W15, W17 to W19  the actions inside the panel (#14864)
- *
- * The drawer steps W6, W8, W16, W20 and W21 run here with the product's own
- * data. The day has no leads, so the queue has six rows. The panel holds no
- * Outcome group, quoted words or phone number yet. W23 runs as written.
+ * The Home walk (#14857) against the product (#14862), in English and German.
+ * Labels come from the catalogs the screen reads (homewords.ts). Deal sentences
+ * stay as the mock wrote them. Steps whose parts are missing wait for them:
+ * W1, W5 (Numbers card), W4 (quoted words), W7, W15 (#14866), W9 to W14 and
+ * W17 to W19. The day has no leads, so the queue has six rows.
  */
 
 const exactly = (text: string) =>
@@ -57,8 +58,6 @@ const productAdapter: HomeWalkAdapter = {
 
 const inScope = new Set(["W2", "W3", "W23"]);
 
-test.use({ locale: "en-US" });
-
 const queueOrder = [
   "Nordwind pilot",
   "Send the follow-up to Anna Weber",
@@ -70,23 +69,29 @@ const queueOrder = [
 
 const desktop = { width: 1440, height: 900 };
 
-async function openDrawer(page: Page) {
+const workThrough = (locale: HomeLocale) =>
+  say(locale, "home.workThrough_other", { count: 6 });
+
+async function openDrawer(page: Page, locale: HomeLocale) {
   await productAdapter.open(page, desktop);
   await page
-    .getByRole("button", { name: "Work through 6", exact: true })
+    .getByRole("button", { name: workThrough(locale), exact: true })
     .click();
   const drawer = productAdapter.drawer(page);
   await expect(drawer).toBeInViewport();
   return drawer;
 }
 
-const productSteps: Record<string, (page: Page) => Promise<void>> = {
-  async W6(page) {
-    const drawer = await openDrawer(page);
+const productSteps: Record<
+  string,
+  (page: Page, locale: HomeLocale) => Promise<void>
+> = {
+  async W6(page, locale) {
+    const drawer = await openDrawer(page, locale);
     for (const [name, count] of [
-      ["Today", 6],
-      ["Decisions", 1],
-      ["System", 1],
+      [say(locale, "worklist.view.today"), 6],
+      [say(locale, "worklist.view.decisions"), 1],
+      [say(locale, "worklist.view.system"), 1],
     ] as const) {
       await expect(
         drawer.getByRole("button", {
@@ -109,24 +114,32 @@ const productSteps: Record<string, (page: Page) => Promise<void>> = {
     await expect(queue.first()).toContainText("11:00");
     await expect(queue.first()).not.toContainText("€");
   },
-  async W8(page) {
-    const drawer = await openDrawer(page);
+  async W8(page, locale) {
+    const drawer = await openDrawer(page, locale);
     const detail = productAdapter.detail(drawer);
     await expect(
       detail.getByRole("heading", { name: "Nordwind pilot" }),
     ).toBeVisible();
-    await expect(detail).toContainText("Act now");
-    await expect(detail).toContainText("Mira asked: before 11:00");
+    await expect(detail).toContainText(say(locale, "home.state.act_now"));
+    await expect(detail).toContainText(
+      say(locale, "home.due.buyer", {
+        name: "Mira",
+        when: say(locale, "home.due.before", { when: "11:00" }),
+      }),
+    );
     await expect(detail).toContainText(
       "Mira Vogel asked for a call before 11:00.",
     );
-    await expect(detail).toContainText("Request from Mira Vogel · today 08:40");
-    await expect(detail.getByRole("link", { name: /^Call Mira/ })).toHaveCount(
-      1,
+    await expect(detail).toContainText(
+      say(locale, "home.source.request", { name: "Mira Vogel" }),
     );
+    await expect(detail).toContainText("08:40");
+    await expect(
+      detail.getByRole("link", { name: walkWords(locale).call("Mira") }),
+    ).toHaveCount(1);
   },
-  async W16(page) {
-    const drawer = await openDrawer(page);
+  async W16(page, locale) {
+    const drawer = await openDrawer(page, locale);
     await productAdapter
       .queue(drawer)
       .filter({ hasText: "Peltier audit" })
@@ -135,36 +148,43 @@ const productSteps: Record<string, (page: Page) => Promise<void>> = {
     await expect(
       detail.getByRole("heading", { name: "Peltier audit" }),
     ).toBeVisible();
-    await expect(detail).toContainText("Suggested");
-    await expect(detail).toContainText("Exchange with Felix Peltier");
-    await expect(detail.getByRole("link", { name: /^Call Felix/ })).toHaveCount(
-      1,
+    await expect(detail).toContainText(say(locale, "home.state.suggested"));
+    await expect(detail).toContainText(
+      say(locale, "home.source.exchange", { name: "Felix Peltier" }),
     );
+    await expect(
+      detail.getByRole("link", { name: walkWords(locale).call("Felix") }),
+    ).toHaveCount(1);
   },
-  async W20(page) {
+  async W20(page, locale) {
     await productAdapter.open(page, desktop);
     await page
       .locator(".home-row")
       .filter({ hasText: "Send the follow-up to Anna Weber" })
-      .getByText("Review", { exact: true })
+      .getByText(say(locale, "home.other.review"), { exact: true })
       .click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.getByRole("button", { name: "Show", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: say(locale, "home.other.showSystem"),
+        exact: true,
+      })
+      .click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: "Work through 6", exact: true }),
+      page.getByRole("button", { name: workThrough(locale), exact: true }),
     ).toBeVisible();
   },
-  async W21(page) {
+  async W21(page, locale) {
     const opener = page.getByRole("button", {
-      name: "Work through 6",
+      name: workThrough(locale),
       exact: true,
     });
-    const drawer = await openDrawer(page);
+    const drawer = await openDrawer(page, locale);
     const detail = productAdapter.detail(drawer);
     const shows = (title: string) =>
       expect(detail.getByRole("heading", { name: title })).toBeVisible();
@@ -181,20 +201,28 @@ const productSteps: Record<string, (page: Page) => Promise<void>> = {
   },
 };
 
-test.describe("Home product walk", () => {
-  test.beforeEach(async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
-    await mockApi(page, { homeWalk: true });
+for (const locale of homeLocales) {
+  test.describe(`Home product walk, ${locale}`, () => {
+    test.use({ locale: browserLocale[locale] });
+    const adapter: HomeWalkAdapter = {
+      ...productAdapter,
+      words: walkWords(locale),
+    };
+
+    test.beforeEach(async ({ page }) => {
+      await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
+      await mockApi(page, { homeWalk: true, homeWalkLocale: locale });
+    });
+    for (const step of homeWalk.filter((s) => inScope.has(s.id))) {
+      test(`${step.id} ${step.kind}: ${step.title}`, async ({ page }, info) => {
+        await step.run(page, adapter, info);
+      });
+    }
+    for (const [id, run] of Object.entries(productSteps)) {
+      const step = homeWalk.find((s) => s.id === id);
+      test(`${id} ${step?.kind}: ${step?.title}`, async ({ page }) => {
+        await run(page, locale);
+      });
+    }
   });
-  for (const step of homeWalk.filter((s) => inScope.has(s.id))) {
-    test(`${step.id} ${step.kind}: ${step.title}`, async ({ page }, info) => {
-      await step.run(page, productAdapter, info);
-    });
-  }
-  for (const [id, run] of Object.entries(productSteps)) {
-    const step = homeWalk.find((s) => s.id === id);
-    test(`${id} ${step?.kind}: ${step?.title}`, async ({ page }) => {
-      await run(page);
-    });
-  }
-});
+}

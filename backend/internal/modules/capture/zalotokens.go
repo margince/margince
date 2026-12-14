@@ -82,7 +82,8 @@ func (r *ZaloRenewer) RenewWorkspace(ctx context.Context, workspace ids.UUID) er
 	}
 	var errs error
 	for _, id := range live {
-		if _, err := r.renewOne(ctx, workspace, id, renewWhenDue); err != nil {
+		// Each renewal is its own operation, so its audit row and event share an id.
+		if _, err := r.renewOne(principal.WithCorrelationID(ctx, ids.NewV7()), workspace, id, renewWhenDue); err != nil {
 			errs = errors.Join(errs, fmt.Errorf("capture: renewing zalo connection %s: %w", id, err))
 		}
 	}
@@ -323,9 +324,9 @@ func (r *ZaloRenewer) storeRenewedPair(ctx context.Context, tx pgx.Tx, ws ids.Wo
 }
 
 // recordZaloPairTx keeps when the access token of a pair just sealed expires.
-// It marks the pair renewed now and clears the last refusal. Every writer of a
-// renewed pair calls it in the transaction that names the pair. So the row's
-// times never describe a pair it no longer holds.
+// It marks the pair renewed now and clears the last refusal, the row's and its
+// seat's. Every writer of a renewed pair calls it in the transaction that names
+// the pair. So the row's times never describe a pair it no longer holds.
 func recordZaloPairTx(ctx context.Context, tx pgx.Tx, id ids.UUID, pair zaloTokens) error {
 	tag, err := tx.Exec(ctx, `UPDATE channel_connection SET token_expires_at = $2, token_renewed_at = now(), token_renewal_refusal = NULL
 		 WHERE id = $1 AND archived_at IS NULL`,
@@ -336,7 +337,7 @@ func recordZaloPairTx(ctx context.Context, tx pgx.Tx, id ids.UUID, pair zaloToke
 	if tag.RowsAffected() != 1 {
 		return apperrors.ErrNotFound
 	}
-	return nil
+	return forgetCredentialFailureTx(ctx, tx, id, classAuth)
 }
 
 // unsealZalo reads one sealed JSON value through the open transaction, so the

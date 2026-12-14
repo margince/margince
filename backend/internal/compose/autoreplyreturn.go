@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+// An out-of-office reply is a fact about the buyer's calendar. The next call
+// attempt the seller planned for that buyer moves to the day they are back.
+// The reply never reaches the timeline, so no deal goes to Review or Act now.
+//
+// It acts only on a reply that answers mail we sent to that address. It is best
+// effort: a failed move must never block the capture of mail.
+
+import (
+	"context"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+)
+
+var _ connector.AutoReplySink = commsBounceSink{}
+
+// movedNote is what a moved attempt's title says, so the row shows why.
+const movedNote = " · Out of office until "
+
+func (b commsBounceSink) now() time.Time {
+	if b.clock == nil {
+		return time.Now()
+	}
+	return b.clock()
+}
+
+// RecordAutoReply moves the next planned attempt of the seller who sent the answered mail
+// to the return day. It never returns an error: a failure is logged.
+func (b commsBounceSink) RecordAutoReply(ctx context.Context, report connector.AutoReplyReport) error {
+	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
+		return nil //nolint:nilerr // a seat that cannot write moves nothing
+	}
+	if !report.ReturnsOn.After(b.now()) {
+		return nil
+	}
+	sent, ours, err := b.tasks.SentMailTo(ctx, report.Answers, report.From)
+	if err != nil {
+		slog.WarnContext(ctx, "an out-of-office reply could not be checked against our sent mail", "error", err)
+		return nil
+	}
+	if !ours {
+		return nil
+	}
+	attempts, err := b.tasks.PlannedAttemptsWith(ctx, sent, report.From, report.ReturnsOn, report.SentAt)
+	if err != nil {
+		slog.WarnContext(ctx, "the planned attempts of an out-of-office sender could not be read", "error", err)
+		return nil
+	}
+	note := movedNote + report.ReturnsOn.Format("2 Jan 2006") + ", next try moved"
+	for _, attempt := range attempts {
+		subject := strings.TrimSpace(strings.SplitN(attempt.Subject, movedNote, 2)[0]) + note
+		in := activities.UpdateActivityInput{
+			Subject: &subject, DueAt: &report.ReturnsOn, DueHasTime: new(false), IfVersion: new(attempt.Version),
+		}
+		if _, err := b.tasks.UpdateActivity(ctx, attempt.ID, in); err != nil {
+			slog.WarnContext(ctx, "a planned attempt could not be moved to the day the buyer is back", "attempt", attempt.ID, "error", err)
+		}
+	}
+	return nil
+}

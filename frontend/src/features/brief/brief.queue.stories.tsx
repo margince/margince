@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
+import type { components } from "../../api/schema";
 import type { HomeDeals } from "../../lib/homedeals";
 import { announceAddressChanged } from "../../lib/router";
 import { removeStored, STORAGE_KEYS, writeStored } from "../../lib/storage";
@@ -20,22 +21,43 @@ const ONE_TASK = homeDeals(
   [taskRow("t1", "Send the promised rollout comparison")],
 );
 
+// A selected task opens in the drawer, which reads the task itself.
+function openTask(row: HomeDeals["other_work"][number]) {
+  const task: components["schemas"]["Activity"] = {
+    id: row.id,
+    kind: "task",
+    is_done: false,
+    writable: true,
+    subject: row.title,
+    occurred_at: "2026-08-31T07:00:00Z",
+    occurred_precision: "instant",
+    source: "manual",
+    captured_by: "human:u-1",
+    created_at: "2026-08-31T07:00:00Z",
+    updated_at: "2026-08-31T07:00:00Z",
+    offers_email: false,
+    version: 1,
+  };
+  return [`GET /activities/${row.id}`, () => jsonResponse(task)] as const;
+}
+
 function QueueFrame({ day }: Readonly<{ day?: HomeDeals }>) {
+  // In render, not in an effect: a child's effects run before this frame's, and
+  // the drawer asks for GET /me on its first mount.
+  installFetchStub({
+    "GET /me": meRoute({}),
+    "GET /home/deals": () => jsonResponse(day ?? ONE_TASK),
+    ...Object.fromEntries((day ?? ONE_TASK).other_work.map(openTask)),
+  });
   useEffect(() => {
     const before = window.location.hash;
-    installFetchStub({
-      "GET /me": meRoute({}),
-      "GET /home/deals": () => jsonResponse(day ?? ONE_TASK),
-    });
     window.location.hash = "#/home?queue=1";
     announceAddressChanged();
     return () => {
       window.location.hash = before;
       announceAddressChanged();
     };
-    // The stub is installed inside the effect, so a frame that swapped its
-    // fixture would otherwise keep serving the first one.
-  }, [day]);
+  }, []);
   return (
     <StoryProviders>
       <BriefQueue />

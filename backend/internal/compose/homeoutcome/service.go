@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/calloutcome"
+	"github.com/margince/margince/backend/internal/compose/dayrule"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -136,7 +137,7 @@ func (o Service) Record(ctx context.Context, in callOutcomeInput) (crmcontracts.
 		return out, err
 	}
 	err := database.WithWriteTx(ctx, o.pool, func(ctx context.Context) error {
-		ctx = o.withBaseLanguage(ctx)
+		ctx = o.withOncePerWrite(ctx)
 		run := &outcomeRun{o: o, in: in, user: actor.UserID, now: o.now().UTC()}
 		var err error
 		out, err = run.record(ctx)
@@ -301,16 +302,18 @@ func (o Service) archivedContact(ctx context.Context, id ids.UUID) error {
 	return out
 }
 
-// withBaseLanguage reads the base language once for the whole write. The
-// standing recompute and the row read each ask for it, and each ask would
-// otherwise open a savepoint of its own.
-func (o Service) withBaseLanguage(ctx context.Context) context.Context {
-	bound := ctx
-	if err := database.WithTx(ctx, o.pool, func(tx pgx.Tx) error {
-		bound = identity.WithBaseLanguageResolved(ctx, tx)
+// withOncePerWrite reads the base language once for the whole write, and binds
+// a memo so each member's zone is read once. The standing recompute, the
+// current-task read and the row read each ask for both, and no step of the
+// write changes either.
+func (o Service) withOncePerWrite(ctx context.Context) context.Context {
+	memo := dayrule.WithZonesOncePerRead(ctx)
+	bound := memo
+	if err := database.WithTx(memo, o.pool, func(tx pgx.Tx) error {
+		bound = identity.WithBaseLanguageResolved(memo, tx)
 		return nil
 	}); err != nil {
-		return ctx
+		return memo
 	}
 	return bound
 }

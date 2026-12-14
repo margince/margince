@@ -946,6 +946,7 @@ var Declared = map[string][]string{
 	"POST /v1/installation/agent-clients":                                      {},
 	"POST /v1/installation/agent-clients/{id}/secret":                          {},
 	"POST /v1/installation/license/check":                                      {},
+	"POST /v1/installation/oauth-apps/meta/check":                              {},
 	"POST /v1/intro-requests/{id}/cancel":                                      {},
 	"POST /v1/intro-requests/{id}/complete":                                    {},
 	"POST /v1/intro-requests/{id}/decision":                                    {},

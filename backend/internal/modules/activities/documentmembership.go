@@ -41,16 +41,21 @@ func listsDocuments(kind string) bool {
 // Each member row passes its own parent's gate, and a deal leaves out the
 // files hidden from it.
 func listedDocumentsClause(ctx context.Context, holder string, id ids.UUID, arg func(any) int) (string, error) {
+	where, err := visibleDocumentsClause(ctx, holder, id, arg)
+	if err != nil || holder != holderDeal {
+		return where, err
+	}
+	return where + " AND NOT " + hiddenFromDeal(arg(id)), nil
+}
+
+// visibleDocumentsClause is listedDocumentsClause with a deal's hidden files
+// kept, for the reads that show or unhide them.
+func visibleDocumentsClause(ctx context.Context, holder string, id ids.UUID, arg func(any) int) (string, error) {
 	visible, err := visibleParentClause(ctx, arg)
 	if err != nil {
 		return "", err
 	}
-	pos := arg(id)
-	where := documentMembership(holder, pos) + " AND " + visible
-	if holder == holderDeal {
-		where += " AND NOT " + hiddenFromDeal(pos)
-	}
-	return where, nil
+	return documentMembership(holder, arg(id)) + " AND " + visible, nil
 }
 
 // mailFileIDs is the ids of the live, listed files of live mails that satisfy

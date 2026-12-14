@@ -19103,8 +19103,9 @@ paths:
         short-lived cookie that only this admin's session can use. Every return, the ones that
         connect nothing included, goes back to the Messaging accounts page with `whatsapp_signup`
         naming what happened: `ready`; `expired` (the state ran out or does not verify);
-        `other_browser` (this browser did not start the signup); `denied` (the admin canceled
-        Meta's login); `no_code`; `no_access` (the admin may no longer connect channels);
+        `other_browser` (this browser did not start the signup); `denied` (Meta's login returned an
+        `error`, as when the admin cancels it or Meta stops it; the log line holds Meta's `error`,
+        `error_reason` and `error_description`); `no_code`; `no_access` (the admin may no longer connect channels);
         `read_only_seat`; `no_app` (no Meta app with an Embedded Signup configuration id);
         `code_refused` (the code ran out or was used); `app_refused` (Meta refused the Meta app's
         secret, redirect address or token); `meta_unreachable`; `no_account` (the login granted no
@@ -19113,6 +19114,8 @@ paths:
         - { name: state, in: query, required: true, schema: { type: string, maxLength: 8192 } }
         - { name: code, in: query, schema: { type: string, maxLength: 8192 } }
         - { name: error, in: query, schema: { type: string, maxLength: 256 } }
+        - { name: error_reason, in: query, schema: { type: string, maxLength: 256 } }
+        - { name: error_description, in: query, schema: { type: string, maxLength: 2048 } }
       responses:
         '302': { description: Return to the Messaging accounts page with the signup result. }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -19180,12 +19183,29 @@ paths:
         removed again and the error names the step, so a failed signup never looks like a working
         number; start the signup again. A connected number clears the pending signup. Admin only,
         in a signed-in session.
+
+        A number that is connected already (its `connectionId` in the signup's number list) is
+        renewed in place and answered `200`: the same connection gets the signup's token, the Meta
+        app's secret and the token's `tokenExpiresAt`, and its seat, readers and filed messages stay.
+        Meta is asked first, so a refused renewal leaves the number on its old token. A renewal
+        never registers the number and needs no `readerTeamId`. It names the connection in
+        `renewsConnectionId`, and needs both create and update on `channel_connection`. When the
+        number's connection is no longer the one the request names, as when another admin
+        connected or disconnected it after the list loaded, the answer is `409` with
+        `code: whatsapp_selection_changed` and nothing changes; list the numbers again. A number
+        whose stored app secret is not the Meta app's is not renewed: the answer is `409` with
+        `code: whatsapp_number_on_own_app`, and Replace credentials renews it.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/CompleteWhatsAppSignupRequest' }
       responses:
+        '200':
+          description: A connected number renewed with the signup's token, and what Meta confirmed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhatsAppConnectionCreated' }
         '201':
           description: The connection and what Meta confirmed.
           content:
@@ -19201,7 +19221,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '502':
-          description: 'Meta could not be reached or did not confirm a step. Nothing stays connected; retry.'
+          description: 'Meta could not be reached or did not confirm a step. A new number does not stay connected, and a renewed one keeps its old token. Retry.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -19234,7 +19254,11 @@ paths:
         A refusal answers `422` or `502` with a `code`: those of the number lookup,
         `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
         `override_callback_uri` names another address, another installation's later signup took the
-        account over, and the check answers `409` with `code: whatsapp_account_taken_over`.
+        account over, and the check answers `409` with `code: whatsapp_account_taken_over`. A
+        Coexistence number whose Meta app does not take the webhook field `smb_message_echoes`
+        answers `422` with `code: whatsapp_echoes_off`, because replies typed in the WhatsApp
+        Business app would never reach Margince. The app's fields are read from
+        `GET /{app-id}/subscriptions` with the app's own token.
       responses:
         '200':
           description: What Meta confirmed.
@@ -27644,6 +27668,50 @@ paths:
           description: >-
             This installation has no key vault, so there is no sealed secret to remove. The
             remedy is the operator's (the vault root key), not anything the caller sent.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /installation/oauth-apps/meta/check:
+    post:
+      tags: [Identity]
+      operationId: checkMetaApp
+      security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Check the stored Meta app with Meta before the first signup (admin/ops).
+      description: |
+        Reads the stored Meta app back from Meta, one line per check. `app_secret`: Meta grants
+        an app token for the app id and app secret (`GET /oauth/access_token` with
+        `grant_type=client_credentials`), so the two belong to one app; the token then reads the
+        app's `name` (`GET /{app-id}`). `webhook_messages` and `webhook_smb_message_echoes`: the
+        app's own subscription for WhatsApp Business Accounts (`GET /{app-id}/subscriptions`)
+        holds the field. A missing `messages` fails; a missing `smb_message_echoes` is a warning,
+        because only a Coexistence number needs it. `signup_configuration`: no Graph read returns
+        an Embedded Signup configuration or the return address, so Meta's login dialog judges
+        them at the first signup, and the line always answers `at_first_signup`.
+
+        A line Meta did not answer for is `not_run`, as are the lines a failed `app_secret`
+        leaves without a token: the check still answers `200`, so a save followed by a check
+        reads as saved. Nothing is written; the secret is never part of the answer.
+
+        Gated on `capture_settings` update, like the write. Human session only.
+      responses:
+        '200':
+          description: What Meta said about the stored app.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetaAppCheckResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409':
+          description: No Meta app is stored; set one up first.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: >-
+            This installation has no key vault to open the secret from, or this process has no
+            Graph client. The remedy is the operator's, not anything the caller sent.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -47960,6 +48028,34 @@ components:
           format: uri
           description: The absolute URL to register, exactly as it must be pasted.
 
+    MetaAppCheckResult:
+      type: object
+      required: [lines]
+      description: 'What Meta said about the stored Meta app, one line per check in the order an admin reads them. Each check reads Meta again; nothing is remembered between checks.'
+      properties:
+        appName:
+          type: [string, 'null']
+          description: The app's name as Meta returns it. Absent when the `app_secret` line did not pass or Meta did not answer the read.
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/MetaAppCheckLine' }
+    MetaAppCheckLine:
+      type: object
+      required: [check, result]
+      properties:
+        check:
+          type: string
+          enum: [app_secret, webhook_messages, webhook_smb_message_echoes, signup_configuration]
+          x-extensible-enum: true
+          description: Which check the line is about.
+        result:
+          type: string
+          enum: [passed, failed, warning, not_run, at_first_signup]
+          x-extensible-enum: true
+          description: >-
+            `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed.
+            `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an
+            earlier line failed. `at_first_signup`: no Graph read returns the value.
     ConnectorAppInput:
       type: object
       additionalProperties: false
@@ -52792,6 +52888,8 @@ components:
           enum: [held, shared, null]
           x-extensible-enum: true
           description: What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
+        tokenExpiresAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Meta stops accepting the number''s access token, as Meta''s `debug_token` answered at the Embedded Signup that gave it: the earlier of the token''s own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.' }
+        tokenWarnsAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.' }
     WhatsAppConnectionListResponse:
       type: object
       required: [data]
@@ -52867,6 +52965,7 @@ components:
       properties:
         wabaId: { type: string, description: The WhatsApp Business Account the number belongs to. }
         number: { $ref: '#/components/schemas/WhatsAppPhoneNumber' }
+        connectionId: { type: string, format: uuid, description: 'The live connection of this number, when it is connected already. Connecting it renews that connection in place.' }
     WhatsAppSignupNumberList:
       type: object
       required: [data]
@@ -52875,11 +52974,12 @@ components:
     CompleteWhatsAppSignupRequest:
       type: object
       additionalProperties: false
-      required: [wabaId, phoneNumberId, readerTeamId]
+      required: [wabaId, phoneNumberId]
       properties:
         wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
         phoneNumberId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
-        readerTeamId: { type: string, format: uuid, description: The team that reads the number's messages., x-names-record: false }
+        readerTeamId: { type: string, format: uuid, description: 'The team that reads the number''s messages. Required for a number not yet connected; a renewal keeps the readers it has.', x-names-record: false }
+        renewsConnectionId: { type: string, format: uuid, description: 'The `connectionId` the number list gave this number, sent to renew that connection. Left out for a number the list showed as not connected.', x-names-record: false }
     WhatsAppSetupResult:
       type: object
       required: [subscribedNow, number, platform]
@@ -55833,6 +55933,11 @@ components:
           readOnly: true
           description: >-
             When something last happened with this contact: the newest `occurred_at` at or before now of an activity linked to it, so a booked meeting counts once it starts. A task never counts, whoever filed it, and neither does a canceled or no-show meeting. It is maintained on the activity write as `deal.last_activity_at` is (a read accelerator that a rebuild must reproduce). NULL until the first linked activity. Sortable (DM-VOCAB-1).
+        open_task_count: { type: integer, readOnly: true, description: 'Open tasks linked to this contact that the caller may open. Filled on `listContacts` only, as the next-task fields below are; absent for a caller with no `activity:read`.' }
+        next_task_subject: { type: string, readOnly: true, description: 'Subject of the earliest open task linked to this contact that the caller may open, read as the same field on a lead row is. Never names a task the caller cannot open.' }
+        next_task_due_at: { type: string, format: date-time, readOnly: true, description: 'Due time of that task, absent when it has none; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.' }
+        next_task_due_has_time: { type: boolean, readOnly: true, description: 'True when next_task_due_at names a time of day; false when the next task is due on a date with no time.' }
+        next_task_due_intent: { allOf: [{ $ref: '#/components/schemas/IntentTime' }], readOnly: true, description: 'The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.' }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         archived_at: { type: [string, 'null'], format: date-time }
@@ -56659,6 +56764,26 @@ components:
             each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or
             without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on
             `listCompanies` and `getCompany`; write responses omit it.
+        open_pipeline_minor_base:
+          type: integer
+          format: int64
+          readOnly: true
+          description: >-
+            What this account's open deals are worth in the installation's base currency: the
+            same sum, from the same view, as the `open_pipeline` row of `computed_fields` on
+            `getCompany`. `0` when the account has no open deal. Absent, with
+            `open_pipeline_partial` true, when open deals exist and none could be priced or the
+            sum does not fit: the total cannot be stated. Absent together with
+            `open_pipeline_partial` when the caller may not read it: no `deal:read` or
+            `computed_field:read`, or a masked deal amount or currency. Sent on `listCompanies` only.
+        open_pipeline_partial:
+          type: boolean
+          readOnly: true
+          description: >-
+            True when `open_pipeline_minor_base` leaves out an open deal that could not be priced
+            or cannot be stated, so it is a floor and not the whole pipeline. False means the sum
+            covers every open deal. Absent when the caller may not read the pipeline, as
+            described on `open_pipeline_minor_base`.
         source: { type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it.' }
         source_system: { type: [string, 'null'], readOnly: true, description: 'The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
@@ -56718,6 +56843,15 @@ components:
           allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
           readOnly: true
           description: How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null.
+        dormancy:
+          allOf: [{ $ref: '#/components/schemas/DormancyRung' }]
+          readOnly: true
+          description: |
+            The account's rung on the dormancy ladder today, read from the stored `last_activity_at` by
+            the window the `dormancy` filter of `listCompanies` uses, so a row and that filter always
+            agree. Sent on the rows of a company list (`listCompanies`, and the tools that list
+            companies), never on a single-company read. The company page reads
+            `state_strip.dormancy`, which also counts a later message its reader may open.
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         archived_at: { type: [string, 'null'], format: date-time }
@@ -64637,6 +64771,28 @@ components:
             read leaves it absent. Absent or empty means none.
         fx_rate_to_base: { type: [string, 'null'], description: 'Native→base, frozen at close (null while open). Decimal-as-string to avoid float rounding of the 10-dp rate.' }
         fx_rate_date: { type: [string, 'null'], format: date }
+        amount_base_minor:
+          type: integer
+          format: int64
+          readOnly: true
+          description: >-
+            `amount_minor` in the installation's base currency, in minor units of
+            `amount_base_currency`. Filled on list reads only. It is the figure the Value sort
+            orders by, read at the same instant: a closed deal reads the amount frozen at close, an
+            open one the latest rate on or before today. A deal already in the base currency
+            carries its own amount. Absent when the deal has no amount, no rate converts its
+            currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+        amount_base_currency: { type: string, readOnly: true, pattern: '^[A-Z]{3}$', description: 'The installation''s base currency, present exactly when `amount_base_minor` is.' }
+        amount_base_rate_date:
+          type: string
+          format: date
+          readOnly: true
+          description: >-
+            The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was
+            frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate
+            on or before today. Absent
+            for a deal in the base currency, where nothing was converted, and whenever
+            `amount_base_minor` is absent.
         pipeline_id: { type: [string, 'null'], format: uuid, description: 'The deal''s pipeline. A zero/placeholder UUID here is forbidden (dangling FK).' }
         stage_id: { type: [string, 'null'], format: uuid, description: 'The deal''s current stage; must belong to pipeline_id.' }
         company_id: { type: [string, 'null'], format: uuid, description: 'Primary company; never a raw lead. Null when the caller may not read that company, in which case `masked_fields` names it.' }
@@ -91370,7 +91526,7 @@ components:
         id: { type: string, description: 'The id of the day row behind this issue.' }
         kind:
           type: string
-          enum: [capture, booking, ai_work, automation, other]
+          enum: [capture, booking, ai_work, automation, messaging, other]
           x-extensible-enum: true
           description: What stopped. The client writes its sentence from this value.
         title:
@@ -91384,7 +91540,20 @@ components:
           type: integer
           minimum: 1
           description: How many alike failures this issue stands for.
+        messaging: { $ref: '#/components/schemas/HomeSystemMessaging' }
         fix: { $ref: '#/components/schemas/HomeSystemFix' }
+    HomeSystemMessaging:
+      type: [object, 'null']
+      description: >-
+        The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts
+        it under. Null for every other kind.
+      required: [provider, concern]
+      properties:
+        provider: { $ref: '#/components/schemas/ProviderRef' }
+        concern:
+          type: string
+          enum: [token_refused, token_expiring, stopped, permission_missing, deliveries_refused, filing_failed, awaiting_approval, polling_stopped]
+          x-extensible-enum: true
     HomeSystemFix:
       type: object
       description: Where the issue is fixed.
@@ -91392,7 +91561,7 @@ components:
       properties:
         screen:
           type: string
-          enum: [capture_settings, booking_settings, ai_activity, automation, system_health]
+          enum: [capture_settings, booking_settings, ai_activity, automation, messaging_accounts, system_health]
           x-extensible-enum: true
         record_id:
           type: [string, 'null']
@@ -91747,6 +91916,9 @@ components:
       properties:
         email: { type: boolean }
         call: { type: boolean }
+        phone:
+          type: string
+          description: The lead's number as it is stored, for the row to show beside the call control. Left out when the lead has none or the reader's field mask withholds it.
     HomeLeadAction:
       type: object
       required: [kind]
@@ -91770,6 +91942,16 @@ components:
         party:
           allOf: [{ $ref: '#/components/schemas/HomeDealParty' }]
         at: { type: [string, 'null'], format: date-time }
+        activity_kind:
+          type: [string, 'null']
+          description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'
+        is_reply:
+          type: boolean
+          description: 'True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail''s thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote.'
+        booked_at:
+          type: [string, 'null']
+          format: date-time
+          description: 'When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.'
         ref:
           description: The record that opens the cited passage. Null when the reader may not open it.
           allOf: [{ $ref: '#/components/schemas/AttentionSubject' }]
@@ -91790,6 +91972,9 @@ components:
           enum: [buyer, seller, margince]
           x-extensible-enum: true
           description: Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+        window_passed:
+          type: boolean
+          description: 'True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline.'
     HomeDealAction:
       type: object
       required: [kind, label]
@@ -91822,6 +92007,11 @@ components:
             country of the contact's current employer, and only when that country lies in one zone. Null when the
             record names no such country, which the screen says.
         has_phone: { type: boolean }
+        phone:
+          type: string
+          description: >-
+            The contact's main number as it is stored, for the row to show beside the call control. Left out when the
+            contact has none or the reader's field mask withholds the number, while `has_phone` keeps its meaning.
         has_email: { type: boolean }
         call: { $ref: '#/components/schemas/HomeChannelPermission' }
         email: { $ref: '#/components/schemas/HomeChannelPermission' }

@@ -9,7 +9,8 @@ import {
 } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { useBelowDesktop, usePhoneViewport } from "../lib/viewport";
-import { type PageRange, rangeText } from "./listsurface";
+import type { PageRange } from "./listhead";
+import { rangeText } from "./listsurface";
 import { PAGE_SIZES, PAGER_SLOTS, pagerSlots } from "./listtable.paging";
 import { Select } from "./select";
 

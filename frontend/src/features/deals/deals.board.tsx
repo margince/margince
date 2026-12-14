@@ -3,7 +3,7 @@ import { useSuggestionGhosts } from "../../components/dealsuggestion";
 import { rosterOwnerNaming } from "../../components/entityref";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
-import { CountLine } from "../../design-system/listsurface";
+import { TallyLine } from "../../design-system/listhead";
 import type {
   BoardColumn,
   BoardDeal,
@@ -16,7 +16,7 @@ import {
 } from "../../design-system/querystates";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
-import { translatePlural, useLocale, useT } from "../../i18n";
+import { translate, translatePlural, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
   type DealFilters,
@@ -117,10 +117,9 @@ export function BoardHeadCount({
       (read) => read.hasNextPage || read.isError || read.loadMoreError !== null,
     );
   return loadedOnly ? (
-    <CountLine
-      first={1}
-      last={count}
+    <TallyLine
       total={count}
+      unit={translate(locale, "unit.deals")}
       more
       scope={pipeline.name}
     />
@@ -263,6 +262,7 @@ export function DealBoardBody({
                 deals: loadedDeals,
                 stages: inPositionOrder(effectivePipeline.stages ?? []),
                 onAdvance: requestAdvance,
+                reading: stageColumns.reading,
               }}
             />
           </>

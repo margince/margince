@@ -159,10 +159,9 @@ export const MenuOpen: Story = {
   },
 };
 
-// A contact this reader may not change: the rows stay and each points at the
-// page's one sentence about why, which is the half a dimmed control cannot
-// say. The activity verbs are unaffected — logging and mail carry gates of
-// their own.
+// A contact this reader may not change. The verbs that write the record are
+// left out of the menu, and the page's one sentence says why. Logging and mail
+// carry gates of their own, so the activity verbs stay.
 export const RefusedWrites: Story = {
   render: () => {
     installFetchStub(ROUTES);
@@ -184,9 +183,7 @@ export const RefusedWrites: Story = {
     await userEvent.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    await waitFor(() =>
-      expect(screen.getByTestId("archive-record")).toBeVisible(),
-    );
+    await screen.findByRole("button", { name: en["log.addTask"] });
   },
 };
 

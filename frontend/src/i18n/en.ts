@@ -2666,6 +2666,7 @@ export const en = {
   "systemJob.stage_evidence_read": "Deal stage evidence read",
   "systemJob.stage_evidence_reread": "Deal stage evidence reread",
   "systemJob.standing_line": "How it stands check",
+  "systemJob.home_advice": "Home sentence",
   "systemJob.suppression_journal_worker": "Erasure journal export",
   "systemJob.stored_object_reap_worker": "File storage cleanup",
   "systemJob.technical_backfill": "Technical lookup backlog",
@@ -3374,7 +3375,6 @@ export const en = {
   "board.lostCount_other": "{count} deals lost",
   "deal.card.moreContacts_one": "1 more contact",
   "deal.card.moreContacts_other": "{count} more contacts",
-  "deals.viewAttention": "Needs attention",
   "board.ratesOn": "Exchange rates {date}",
   "coverage.noRate_one": "{count} deal has no exchange rate{currencies}",
   "coverage.noRate_other": "{count} deals have no exchange rate{currencies}",
@@ -3985,9 +3985,28 @@ export const en = {
 
   "list.headActions": "More actions",
   "list.search": "Search",
+  "list.searchUnit": "Search {unit}",
   "list.searchFor": "Search for “{query}”",
   "list.filterSuggestionsFailed": "Filter suggestions did not load.",
   "list.showArchived": "Show archived",
+  "list.quickFilters": "Quick filters",
+  "list.moreViews": "Views",
+  "list.filterGroupOther": "Other",
+  "table.count_one": "{count} result",
+  "table.count_other": "{count} {unit}",
+  "table.countLoaded_one": "{count} loaded",
+  "table.countLoaded_other": "{count} loaded",
+  "bulk.moreVerbs": "More",
+  "contacts.searchHint": "Search name, job title or email",
+  "companies.searchHint": "Search name, industry or domain",
+  "lead.searchHint": "Search name, company or email",
+  "deals.searchHint": "Search name or description",
+  "project.searchHint": "Search name or project key",
+  "deals.filterGroupPipeline": "Pipeline",
+  "deals.filterGroupOwnership": "Ownership",
+  "deals.filterGroupAccount": "Account",
+  "deals.filterGroupOrigin": "Origin",
+  "list.archivedShown": "Archived shown",
   "list.viewToggleOn": "On",
   "list.viewToggleOff": "Off",
   "list.viewMenu": "View",
@@ -4002,7 +4021,6 @@ export const en = {
   "scrollSentinel.stalled": "Could not load more results.",
   "scrollSentinel.more": "More items are available.",
   "list.viewAll": "All",
-  "list.viewHot": "Hot",
 
   // The list surface (design-system/listtable.tsx). Without a server total the
   // range says "loaded": the rows in hand are the only figure the client knows.
@@ -4067,6 +4085,14 @@ export const en = {
   "list.unowned": "Unassigned",
   "list.created": "Created",
   "list.lastActivity": "Last activity",
+  "list.signal": "Signal",
+  "list.signal.neverTouched": "Never touched",
+  "list.signal.quiet": "Quiet {age}",
+  "list.signal.touched": "Touched {age} ago",
+  "list.signal.touchedJustNow": "Touched just now",
+  "list.signal.touchedToday": "Touched today",
+  "list.signal.replyDue": "Reply due in {age}",
+  "list.signal.replyOverdue": "Reply overdue {age}",
   "list.filterOwnerMe": "You",
   "list.filterOwnerAll": "Any owner",
   "list.ownerDeactivated": "{name} (deactivated)",
@@ -4108,7 +4134,8 @@ export const en = {
   "list.viewCustomers": "Customers",
   "list.viewProspects": "Prospects",
   "company.filterLifecycleAll": "Any lifecycle",
-  "company.filterLifecycleDelivering": "Onboarding, live or customer",
+  "company.filterLifecycleDelivering":
+    "Customers (onboarding, live or customer)",
   "company.filterIndustryAll": "Any industry",
   "company.industry": "Industry",
   "company.employees": "Employees",
@@ -4303,6 +4330,7 @@ export const en = {
   "company.lifecycle.disqualified": "Disqualified",
   "company.relType.customer": "Customer",
   "company.relType.partner": "Partner",
+  "company.quickPartners": "Partners",
   "company.relType.supplier": "Supplier",
   "company.relType.investor": "Investor",
   "company.relType.portfolio_company": "Portfolio company",
@@ -6348,6 +6376,7 @@ export const en = {
   "lead.score": "Score",
   "lead.status": "Status",
   "lead.nextTask": "Next step",
+  "lead.signalSort": "Next step due",
   "lead.openTaskCount_one": "{count} open task",
   "lead.openTaskCount_other": "{count} open tasks",
   "lead.noNextTask": "No next step",
@@ -6685,11 +6714,8 @@ export const en = {
   "list.showAll": "Show all",
   "list.filterRefusedRemove": "Remove {dial}",
   "lead.assignedAway": "{names} assigned to {owner}. No longer in Mine.",
-  "lead.viewNew": "New",
-  "lead.viewNewUnassigned": "New and unassigned",
   "lead.viewUnassigned": "Unassigned",
-  "lead.viewContacted": "Contacted",
-  "lead.viewEngaged": "Engaged",
+  "lead.quickHot": "Hot",
   "lead.ladder": "Lead status",
   "lead.ladder.automatic": "{label} · set automatically",
   "lead.ladder.byHand": "{label} · set manually",
@@ -6743,7 +6769,9 @@ export const en = {
   "deals.billingTotalNeeded":
     "Enter the total and currency before choosing billing.",
   "deals.amount": "Total we bill over the whole contract",
-  "deals.lastSignal": "Last signal",
+  "deals.amountColumn": "Contract total",
+  "deals.amountBase": "About {amount}",
+  "deals.amountBaseRate": "Converted at the rate of {day}",
   "deals.lastSignalNone": "no signal yet",
   "deals.lastMailNone": "no email yet",
   "deals.stage": "Stage",
@@ -7336,7 +7364,7 @@ export const en = {
   "deals.pipeline": "Pipeline",
   "deals.countInPipeline_one": "{count} deal in {pipeline}",
   "deals.countInPipeline_other": "{count} deals in {pipeline}",
-  "deals.filterStalled": "Stalled only",
+  "deals.filterStalled": "Stalled",
   // Both reasons say "loaded only" rather than naming the sum alone: with no
   // server aggregate the column's figure is the cards LOADED, and the board
   // pages on demand, so that number grows as the reader presses Load more.
@@ -7365,6 +7393,7 @@ export const en = {
   "deals.totalsNoRangeFilter":
     "Loaded deals only. The stage totals cannot narrow by close date, value, currency, country or a probability range other than a band, so none is shown.",
   "deals.filterCloseDate": "Close date",
+  "deals.closeBeforeToday": "Before today",
   "deals.filterCloseDateAll": "Any close date",
   "deals.filterValue": "Total we bill over the whole contract",
   "deals.filterValueAll": "Any value",
@@ -7402,6 +7431,8 @@ export const en = {
   "deals.filterStageAll": "All stages",
   "deals.filterCompanyAll": "All companies",
   "deals.filterStalledAll": "All deals",
+  "deals.quickOverdue": "Overdue",
+  "deals.quickClosingThisMonth": "Closing this month",
   "deals.filterPartnerAll": "All sources",
   "deals.unit": "deals",
   "deals.bulkStage": "Move to stage",
@@ -7498,7 +7529,6 @@ export const en = {
   "bulk.reason.no_change_untagged": "Does not have this tag",
   "bulk.reason.no_change_undo": "Not part of the change you are undoing",
   "bulk.tag": "Tag",
-  "bulk.tagPick": "Pick a tag",
   "bulk.addTag": "Add tag",
   "bulk.removeTag": "Remove tag",
   "bulk.titleAddTag": "Tag selected {unit} with {tag}?",
@@ -8882,6 +8912,8 @@ export const en = {
   "compose.filedUnder": "Filed under",
   "compose.discardMessage": "Delete draft",
   "compose.draftSaving": "Saving…",
+  "compose.checkingSent": "Checking whether this was sent",
+  "compose.editDraft": "Edit draft",
   "compose.earlierThreads_one": "{count} earlier thread",
   "compose.earlierThreads_other": "{count} earlier threads",
   "compose.earlierThreadsAtLeast_one": "{count}+ earlier threads",
@@ -12048,6 +12080,9 @@ export const en = {
   "jobs.kind.deal_standing_due_sweep": "Deal standing clock check",
   "jobs.kind.deal_standing_backfill": "Deal standing backfill",
   "jobs.kind.standing_line_check": "How it stands check",
+  "jobs.kind.home_advice_rewrite": "Home sentence rewrite",
+  "jobs.kind.home_advice_catchup": "Home sentence catch-up",
+  "jobs.kind.home_day_version_compact": "Home counter cleanup",
   "jobs.kind.stored_object_reap": "File storage cleanup",
   "jobs.kind.suppression_journal_export": "Erasure journal export",
   "jobs.kind.tag_scout": "Tag suggestions",
@@ -14009,11 +14044,18 @@ export const en = {
   "connectors.whatsapp.signupKind": "The number",
   "connectors.whatsapp.signupStandard": "A number for the Cloud API",
   "connectors.whatsapp.signupStandardHelp":
-    "A new number, or one not in use in a WhatsApp app. Margince registers it with Meta.",
+    "A new number, or one not in use in any WhatsApp app. Margince registers it with Meta.",
   "connectors.whatsapp.signupCoexistence":
     "A number in the WhatsApp Business app",
   "connectors.whatsapp.signupCoexistenceHelp":
-    "The number stays in use in the app on the phone. Margince does not register it again.",
+    "Recommended for a company number. It keeps working in the app, and you scan a QR code there.",
+  "connectors.whatsapp.signupStandardWarning":
+    "If this number is in WhatsApp on a phone, WhatsApp stops working there.",
+  "connectors.whatsapp.signupCoexistenceWarning":
+    "Regular WhatsApp cannot do this. Move the number to WhatsApp Business first.",
+  "connectors.whatsapp.signupCoexistenceFiled":
+    "While it is connected, new messages on this number are filed in Margince, also in existing private chats. Older messages are not imported.",
+  "connectors.whatsapp.signupSafeNumber": "Which number is safe to connect",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
@@ -14021,14 +14063,25 @@ export const en = {
     "Meta’s login for these numbers has run out. Connect with Meta again to pick a number.",
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
+  "connectors.whatsapp.signupConnectedNumber": "Connected",
+  "connectors.whatsapp.signupRenews":
+    "This number is connected already, so this renews its Meta access. Its readers and messages stay.",
+  "connectors.whatsapp.reconnect": "Connect with Meta again",
+  "connectors.whatsapp.accessEnding": "Meta access ends soon",
+  "connectors.whatsapp.accessEnded": "Meta access ended",
+  "connectors.whatsapp.accessEndingReason":
+    "Meta ends this number’s access on {date}. Connect with Meta again before then and pick this number, so it keeps working.",
+  "connectors.whatsapp.accessEndedReason":
+    "Meta ended this number’s access on {date}. Replies and setup checks fail until you connect with Meta again and pick this number.",
+  "connectors.whatsapp.accessUntil": "Meta access until {date}",
   "connectors.whatsapp.signupStateExpired":
-    "The signup ran out after ten minutes, or Margince could not verify Meta’s return. Nothing was connected. Start Connect with Meta again. If Meta asks you to create a business account or verify a number, have that ready first.",
+    "The signup ran out after ten minutes, or Meta’s return could not be verified, so nothing was connected. Start Connect with Meta again.",
   "connectors.whatsapp.signupOtherBrowser":
-    "Margince could not match Meta’s return to a signup this browser started: Meta came back to another browser, a second signup started here since, or the browser blocks cookies. Nothing was connected. Allow cookies for Margince, start Connect with Meta once, and finish it in the same browser.",
+    "Meta’s return matched no signup this browser started, so nothing was connected. Allow cookies for Margince, then start and finish Connect with Meta once in this browser.",
   "connectors.whatsapp.signupAppRefused":
-    "Meta refused the signup for a reason other than an expired code. Nothing was connected, and a new attempt most likely fails the same way. Common causes are a wrong app secret in Meta app for WhatsApp, a callback address missing from the app’s Valid OAuth Redirect URIs, or a token another Meta app issued. Whoever runs Margince finds Meta’s reason in the server log.",
+    "Meta refused the signup, so nothing was connected and a retry likely fails too. Check the secret and redirect address of Meta app for WhatsApp, and Meta’s reason in the server log.",
   "connectors.whatsapp.signupDenied":
-    "The Meta login was canceled. Nothing was connected.",
+    "The Meta login was canceled or stopped, and nothing was connected. If Meta said the app cannot onboard customers, the app’s business must first onboard as a Tech Provider.",
   "connectors.whatsapp.signupFailed":
     "Margince could not finish the signup. Nothing was connected. Start Connect with Meta again. If it fails again, ask your system operator to find the cause in the server log.",
   "connectors.whatsapp.signupNoCode":
@@ -14044,7 +14097,7 @@ export const en = {
   "connectors.whatsapp.signupMetaUnreachable":
     "Meta could not be reached. Nothing was connected. Start Connect with Meta again in a minute.",
   "connectors.whatsapp.signupNoAccount":
-    "The Meta login gave Margince no WhatsApp Business Account. Nothing was connected. Start Connect with Meta again, and in Meta’s window pick the business account and allow access to it.",
+    "Meta’s login gave Margince no WhatsApp Business Account, so nothing was connected. Try again, and on Meta’s “previously linked” screen choose Edit Settings to pick it.",
   "connectors.whatsapp.platformCloudApi":
     "Platform: Cloud API. Meta lists this number for the Cloud API.",
   "connectors.whatsapp.platformCoexistence":
@@ -14112,6 +14165,12 @@ export const en = {
     "Meta refused the request. Check the account ID and the token’s permissions, then try again.",
   "connectors.business.refused.twoStepPinSet":
     "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
+  "connectors.business.refused.echoesOff":
+    "The Meta app’s webhook does not subscribe to smb_message_echoes, so replies typed in the WhatsApp Business app are missed. Subscribe it in the App Dashboard, then check again.",
+  "connectors.business.refused.numberOnOwnApp":
+    "This number’s app secret is not the Meta app’s, so Connect with Meta cannot renew it. Use Replace credentials on its row.",
+  "connectors.business.refused.selectionChanged":
+    "Another admin changed this number after the list loaded. Pick it again from the refreshed list.",
   "connectors.business.refused.zaloOAMismatch":
     "This token pair is not for this Official Account, and nothing was saved. Zalo may have used up its refresh token: create a new pair in the Zalo developer console.",
   "connectors.business.refused.zaloGrantRefused":
@@ -14274,9 +14333,13 @@ export const en = {
     "Messaging accounts waiting for an admin’s approval",
   "health.code.messaging_polling_stopped":
     "Telegram bots that stopped checking for messages",
+  "health.code.messaging_token_expiring":
+    "WhatsApp numbers whose Meta access ends soon",
   "health.recovery.messaging":
     "Open Messaging accounts under Settings → Integrations. The account’s row names the cause and its fix.",
   "health.openMessagingAccounts": "Open Messaging accounts",
+  "health.effect.messagingExpiring":
+    "These numbers still work. Once Meta ends their access, replies fail until an admin connects with Meta again.",
   "health.effect.messaging":
     "Customer messages on these accounts may be missing from the CRM until an admin fixes the account.",
   "health.messagingNext":
@@ -14295,7 +14358,7 @@ export const en = {
   "connectors.telegramSetup.label": "What Telegram says about this bot",
   "connectors.telegramSetup.checking": "Checking with Telegram…",
   "connectors.telegramSetup.changesNothing":
-    "The check only asks Telegram. It reads no messages and changes nothing.",
+    "The check only asks Telegram and reads no messages. If Telegram accepts the token, a refused token ends.",
   "connectors.telegramSetup.tokenOk":
     "Telegram accepts the token of @{username}",
   "connectors.telegramSetup.tokenRefused": "Telegram refused the token",
@@ -26309,24 +26372,70 @@ export const en = {
   "oauthApp.unlock.whatsapp": "Connect with Meta",
   "oauthApp.drawer.meta.title": "Set up the Meta app",
   "oauthApp.drawer.meta.intro":
-    "Register the app in Meta, then store its app ID, app secret and Embedded Signup configuration ID here.",
+    "Register the app in Meta, then store its App ID, App secret and Configuration ID here.",
   "oauthApp.drawer.meta.value":
     "Businesses connect their own WhatsApp numbers to {company} by logging in to Meta through this app. A number entered by hand does not need it.",
   "oauthApp.drawer.meta.redirects":
-    "In Facebook Login for Business, add every callback address below to Valid OAuth Redirect URIs.",
-  "oauthApp.drawer.meta.step1Title": "Create a Meta business app",
+    "In “Facebook Login for Business” → “Settings”, turn on “Client OAuth login”, “Web OAuth login” and “Use Strict Mode for redirect URIs”. Then add the address below to “Valid OAuth Redirect URIs”.",
+  "oauthApp.drawer.meta.step1Title": "Create the app",
   "oauthApp.drawer.meta.step1Body":
-    "Add the WhatsApp and Facebook Login for Business products. Keep the app ID and app secret from App settings → Basic.",
+    "Choose the app type “Business” and the use case “Connect with customers through WhatsApp”. Keep the App ID and App secret from “App settings” → “Basic”.",
   "oauthApp.drawer.meta.step1Link": "Open the Meta App Dashboard",
   "oauthApp.drawer.meta.signupTitle":
-    "Create the Embedded Signup configuration",
+    "Create the configuration from a template",
   "oauthApp.drawer.meta.signupBody":
-    "In Facebook Login for Business → Configurations, create a WhatsApp Embedded Signup configuration with whatsapp_business_management and whatsapp_business_messaging. Keep its configuration ID. Before other businesses can log in, Meta’s app review must approve both permissions.",
+    "In “Facebook Login for Business” → “Configurations”, choose “Create from template” and pick “WhatsApp Embedded Signup Configuration With 60 Expiration Token”. A “General” configuration does not work, and its type cannot be changed later. The token it issues lasts 60 days.",
   "oauthApp.drawer.meta.pasteBody":
-    "Paste the app ID, the app secret and the configuration ID. The secret is sealed after saving.",
+    "The App ID and App secret are in “App settings” → “Basic”, the Configuration ID in “Configurations”. The App secret is sealed after saving.",
   "oauthApp.configId": "Configuration ID",
   "oauthApp.configIdHint":
     "The ID of the Embedded Signup configuration in Facebook Login for Business.",
+  "oauthApp.drawer.meta.beforeTitle": "Before you start",
+  "oauthApp.drawer.meta.beforeBody":
+    "The business that owns the app must be verified, onboarded as a Tech Provider, and approved in App Review for whatsapp_business_management and whatsapp_business_messaging. Onboarding as a Tech Provider cannot be undone. Until Meta approves, only users with a role on the app can test Connect with Meta.",
+  "oauthApp.drawer.meta.beforeLink": "Open Meta’s Tech Provider guide",
+  "oauthApp.drawer.meta.loginTitle": "Turn on the login settings",
+  "oauthApp.drawer.meta.webhookTitle": "Subscribe the webhook fields",
+  "oauthApp.drawer.meta.webhookBody":
+    "In “Use cases” → “Customize” → “Configuration”, subscribe the fields messages and smb_message_echoes. Each signup sends a business’s events to this installation, but Meta sends only the fields the app subscribes. Numbers in the WhatsApp Business app need smb_message_echoes for replies typed in the app.",
+  "oauthApp.drawer.meta.pasteTitle": "Paste the app’s IDs and secret",
+  "oauthApp.drawer.meta.checkTitle": "Check the app with Meta",
+  "oauthApp.drawer.meta.checkBody":
+    "Runs as soon as the app is saved: Meta confirms the App ID, the App secret and the webhook fields.",
+  "oauthApp.appId": "App ID",
+  "oauthApp.appSecret": "App secret",
+  "oauthApp.appIdLine": "App ID {clientId}",
+  "oauthApp.meta.replace": "Replace App ID and secret",
+  "oauthApp.redirect.signup_return": "Connect with Meta return",
+  "oauthApp.metaCheck.run": "Check Meta app",
+  "oauthApp.metaCheck.checking": "Asking Meta…",
+  "oauthApp.metaCheck.notAsked": "Margince could not ask Meta",
+  "oauthApp.metaCheck.label": "What Meta confirmed",
+  "oauthApp.metaCheck.pairPassed": "App ID and App secret belong together",
+  "oauthApp.metaCheck.pairFailed":
+    "The App secret does not belong to this App ID",
+  "oauthApp.metaCheck.pairFailedHelp":
+    "Copy both from “App settings” → “Basic” of one app, then save again.",
+  "oauthApp.metaCheck.pairUnchecked": "App ID and App secret",
+  "oauthApp.metaCheck.appName": "App name: “{name}”",
+  "oauthApp.metaCheck.messages": "Webhook field: messages",
+  "oauthApp.metaCheck.messagesFailed": "Webhook field missing: messages",
+  "oauthApp.metaCheck.messagesFailedHelp":
+    "No customer message reaches Margince without it. Subscribe it in the app’s webhook configuration.",
+  "oauthApp.metaCheck.echoes": "Webhook field: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarning":
+    "Webhook field missing: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarningHelp":
+    "Numbers in the WhatsApp Business app need it, or replies typed in the app are missed.",
+  "oauthApp.metaCheck.signup": "Configuration ID and return address",
+  "oauthApp.metaCheck.signupHelp":
+    "Meta does not let these be read. They are checked at the first signup.",
+  "oauthApp.metaCheck.notRunHelp":
+    "Meta did not answer. The app is saved; check again in a minute.",
+  "oauthApp.metaCheck.failed": "Failed",
+  "oauthApp.metaCheck.warning": "Warning",
+  "oauthApp.metaCheck.notRun": "Not run",
+  "oauthApp.metaCheck.atSignup": "At first signup",
   "oauthApp.redirect.messenger_connect": "Messenger account",
   "messenger.disconnect": "Disconnect my account",
   "messenger.disconnectTitle": "Disconnect this messaging account?",
@@ -26511,12 +26620,21 @@ export const en = {
   "home.due.before": "before {when}",
   "home.due.buyer": "{name} asked: {when}",
   "home.due.buyerAnon": "The buyer asked: {when}",
+  "home.due.windowPassed": "{name}’s window ended: {when}",
+  "home.due.windowPassedAnon": "The buyer’s window ended: {when}",
   "home.due.seller": "Your follow-up: {when}",
   "home.due.margince": "Margince checks again: {when}",
   "home.source.request": "Request from {name}",
   "home.source.requestAnon": "Request",
   "home.source.exchange": "Exchange with {name}",
   "home.source.exchangeAnon": "Exchange",
+  "home.source.mailFrom": "Mail from {name}",
+  "home.source.mailFromAnon": "Mail from the buyer",
+  "home.source.callWith": "Call with {name}",
+  "home.source.callWithAnon": "Call with the buyer",
+  "home.source.meetingWith": "Meeting with {name}",
+  "home.source.meetingWithAnon": "Meeting with the buyer",
+  "home.source.bookedByBuyer": "Booked by the buyer",
   "home.source.task": "Task",
   "home.source.meeting": "Meeting",
   "home.source.followUp": "Follow-up",
@@ -26527,6 +26645,9 @@ export const en = {
   "home.colleague.contacted": "Contacted by {name} {when}",
   "home.colleague.holder": "{name} holds a newer exchange, {when}",
   "home.colleague.answering": "{name} is answering",
+  "home.colleague.owner": "{name}’s deal",
+  "home.colleague.ownerUnnamed": "A colleague’s deal",
+  "home.colleague.unowned": "No owner yet",
   "home.note.mailPartial": "Mail is captured in part",
   "home.held.noChannel": "No permitted channel for {name}",
   "home.held.noChannelAnon": "No permitted channel",
@@ -26536,6 +26657,8 @@ export const en = {
   "home.action.callNobody": "Call",
   "home.action.email": "Write to {name}",
   "home.action.emailNobody": "Write",
+  "home.action.newTime": "Offer {name} a new time",
+  "home.action.newTimeNobody": "Offer a new time",
   "home.action.openTask": "Open task",
   "home.action.createTask": "Plan a task",
   "home.action.openBrief": "Open brief",
@@ -26639,6 +26762,27 @@ export const en = {
   "home.system.kind.ai_work": "AI work",
   "home.system.kind.automation": "Automation",
   "home.system.kind.other": "Other",
+  "home.system.kind.messaging": "Messaging account",
+  "home.system.provider.whatsapp": "WhatsApp",
+  "home.system.provider.zalo_oa": "Zalo OA",
+  "home.system.provider.telegram": "Telegram bot",
+  "home.system.provider.telegram_business": "Telegram Business",
+  "home.system.messaging.token_refused":
+    "The provider refused the saved credentials. Replace them on the account’s row.",
+  "home.system.messaging.token_expiring":
+    "Meta ends this number’s access within two weeks. Choose Connect with Meta again on its row.",
+  "home.system.messaging.stopped":
+    "It stopped receiving messages. Check its setup on the account’s row.",
+  "home.system.messaging.permission_missing":
+    "A permission it needs is missing. Grant it, then check its setup on the account’s row.",
+  "home.system.messaging.deliveries_refused":
+    "Its deliveries fail the signature check. Check the secret that signs them on the account’s row.",
+  "home.system.messaging.filing_failed":
+    "Some messages were not filed. Retry failed events on the account’s row.",
+  "home.system.messaging.awaiting_approval":
+    "It waits for an admin’s approval on the account’s row.",
+  "home.system.messaging.polling_stopped":
+    "The bot stopped checking for messages. Check its setup on the bot’s row.",
   "home.sentence.deals_one": "{count} deal needs you",
   "home.sentence.deals_other": "{count} deals need you",
   "home.sentence.leads_one": "{count} lead needs you",
@@ -26663,6 +26807,15 @@ export const en = {
   "home.drawer.allClear": "All clear for today",
   "home.drawer.nothingNow": "Nothing due now",
   "home.drawer.next": "Next: {title}, {when}.",
+  "home.drawer.adviceUpdated.replied":
+    "{name} replied at {time}. Advice updated.",
+  "home.drawer.adviceUpdated.news":
+    "{name} got in touch at {time}. Advice updated.",
+  "home.drawer.adviceUpdated.buyer": "The buyer",
+  "home.pinned.gone": "This is no longer on your list.",
+  "home.pinned.changed": "This changed in the meantime: {now}",
+  "home.draft.sendReply": "Send reply",
+  "home.draft.title": "Margince draft",
   "home.meta.prepared": "Prepared at {time}",
   "home.meta.newSince_one": "{count} new since",
   "home.meta.newSince_other": "{count} new since",
@@ -26675,6 +26828,7 @@ export const en = {
   "home.outcome.meetingBooked": "Meeting booked",
   "home.outcome.followUp": "Follow-up set",
   "home.outcome.notInterested": "Not interested",
+  "home.outcome.sent": "Sent",
   "home.outcome.back": "Back",
   "home.outcome.day": "Day",
   "home.outcome.time": "Time",
@@ -26705,6 +26859,8 @@ export const en = {
   "home.outcome.logged": "Logged today",
   "home.outcome.loggedLine": "{outcome}: {name}",
   "home.outcome.undo": "Undo",
+  "home.outcome.announce": "{outcome}: {name}. Next: {next}.",
+  "home.outcome.announceLast": "{outcome}: {name}. Nothing else is due now.",
   "home.outcome.undoFor": "Undo {outcome}, {name}",
   "home.outcome.earlier_one": "Logged today: {count} more",
   "home.outcome.earlier_other": "Logged today: {count} more",

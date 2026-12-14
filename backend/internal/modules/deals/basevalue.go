@@ -60,12 +60,31 @@ func BaseValueAtSQL(asOfSQL, ratesAtSQL, baseSQL, alias string) string {
 		                           WHERE dd.currency = %[3]s.currency), 2)))::bigint
 		        ELSE NULL
 		      END
-		      FROM fx_rate fr
+		      %[4]s)
+	END`, asOfSQL, baseSQL, alias, latestRateSQL(asOfSQL, ratesAtSQL, baseSQL, alias))
+}
+
+// latestRateSQL is the rate lookup the base value and its rate day both read:
+// the newest day on or before the installation's day. It is the tail of a
+// subselect that names fr.rate or fr.rate_date.
+func latestRateSQL(asOfSQL, ratesAtSQL, baseSQL, alias string) string {
+	return fmt.Sprintf(`FROM fx_rate fr
 		      WHERE fr.from_currency = %[3]s.currency AND fr.to_currency = %[2]s
 		        AND fr.rate_date <= %[4]s
 		        AND %[5]s
-		      ORDER BY fr.rate_date DESC LIMIT 1)
-	END`, asOfSQL, baseSQL, alias, occurredday.TodaySQL(asOfSQL), RateVersionSQL("fr", ratesAtSQL))
+		      ORDER BY fr.rate_date DESC LIMIT 1`,
+		asOfSQL, baseSQL, alias, occurredday.TodaySQL(asOfSQL), RateVersionSQL("fr", ratesAtSQL))
+}
+
+// BaseRateDaySQL is the day of the rate behind BaseValueSQL's figure.
+// A closed deal answers the day its rate was frozen on. An open one answers the
+// rate-sheet day. A deal in the base currency, or with no amount, answers NULL.
+func BaseRateDaySQL(asOfSQL, baseSQL, alias string) string {
+	return fmt.Sprintf(`CASE
+		WHEN %[3]s.amount_minor IS NULL OR %[3]s.currency IS NULL OR %[3]s.currency = %[2]s THEN NULL
+		WHEN %[3]s.amount_minor_base IS NOT NULL THEN %[3]s.fx_rate_date
+		ELSE (SELECT fr.rate_date %[4]s)
+	END`, asOfSQL, baseSQL, alias, latestRateSQL(asOfSQL, "", baseSQL, alias))
 }
 
 // RateVersionSQL keeps the one version of each rate-sheet day that was current

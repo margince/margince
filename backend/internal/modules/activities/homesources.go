@@ -30,6 +30,13 @@ type HomeSource struct {
 	AuthorID *ids.UUID
 	// ContactID is the first contact the activity is filed under.
 	ContactID *ids.UUID
+	// BookedByBuyer is true for a meeting the buyer booked through the public
+	// booking page, and CreatedAt is when the booking was made.
+	BookedByBuyer bool
+	CreatedAt     time.Time
+	// IsReply is true for a buyer mail that answers mail we sent. It shares the
+	// thread of that mail and comes from the address it went to.
+	IsReply bool
 }
 
 // HomeSourcesTx reads the outline of each activity the reader may open.
@@ -55,7 +62,10 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	}
 	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
 			(SELECT l.contact_id FROM activity_link l WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL
-			  ORDER BY l.created_at, l.id LIMIT 1)
+			  ORDER BY l.created_at, l.id LIMIT 1),
+			(a.kind = 'meeting' AND a.captured_by = '`+publicBookingActor+`'), a.created_at,
+			(a.kind IN ('email', 'message') AND COALESCE(a.direction, '') = 'inbound'
+			  AND EXISTS (SELECT 1 FROM activity o WHERE `+answersOurMailSQL("a", "o")+`))
 		FROM activity a WHERE `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the outline of the activities a row cites: %w", err)
@@ -63,7 +73,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	defer rows.Close()
 	for rows.Next() {
 		var s HomeSource
-		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.ContactID); err != nil {
+		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
 			return nil, err
 		}
 		out[s.ID] = s

@@ -3,11 +3,13 @@
 
 import { CalendarDays, LogIn, Mail, MessagesSquare } from "lucide-react";
 import { useId, useState } from "react";
+import { MetaAppCheckLines } from "../../components/meta-app-check";
 import {
   OAuthAppDrawer,
   RedirectAddressesDialog,
   RemoveOAuthAppDialog,
 } from "../../components/oauth-app-drawer";
+import { SetupCheckDialog } from "../../components/setupcheck";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { IconAction } from "../../design-system/iconaction";
@@ -22,10 +24,12 @@ import {
   statusTone,
 } from "../../design-system/statusbadge";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { useCompanyPhrase } from "../../lib/company-phrase";
 import { labelFor } from "../../lib/labelfor";
 import {
+  checkMetaApp,
   useOAuthApp,
   type Vendor,
   vendorAppState,
@@ -42,21 +46,25 @@ const rowCopy = {
     for: "oauthApp.slack.for",
     setUp: "oauthApp.slack.setUp",
     unlockMail: "oauthApp.unlock.slack",
+    replace: "oauthApp.menu.replace",
   },
   google: {
     for: "oauthApp.google.for",
     setUp: "oauthApp.google.setUp",
     unlockMail: "oauthApp.unlock.gmail",
+    replace: "oauthApp.menu.replace",
   },
   microsoft: {
     for: "oauthApp.microsoft.for",
     setUp: "oauthApp.microsoft.setUp",
     unlockMail: "oauthApp.unlock.outlook",
+    replace: "oauthApp.menu.replace",
   },
   meta: {
     for: "oauthApp.meta.for",
     setUp: "oauthApp.meta.setUp",
     unlockMail: "oauthApp.unlock.whatsapp",
+    replace: "oauthApp.meta.replace",
   },
 } as const;
 
@@ -138,11 +146,21 @@ export function OAuthAppsCard() {
   );
 }
 
-// Where the client id came from, said with it.
+// Where the client id came from, said with it. Meta calls its id the App ID,
+// and no installation's configuration supplies a Meta app.
 const CLIENT_LINE = {
   stored: "oauthApp.clientLine",
   environment: "oauthApp.clientLineEnv",
 } as const;
+
+function clientLine(
+  provider: Vendor,
+  origin: keyof typeof CLIENT_LINE,
+): MessageKey {
+  return provider === "meta"
+    ? "oauthApp.appIdLine"
+    : labelFor(CLIENT_LINE, origin);
+}
 
 // The directory an app is limited to, then what the app unlocks for everyone.
 function AppFacts({
@@ -172,7 +190,7 @@ function AppFacts({
   );
 }
 
-type Opened = "setup" | "redirects" | "remove" | null;
+type Opened = "setup" | "redirects" | "remove" | "check" | null;
 
 export function OAuthProviderRow({
   provider,
@@ -203,7 +221,7 @@ export function OAuthProviderRow({
               account={
                 origin === "none"
                   ? t(copy.for)
-                  : t(labelFor(CLIENT_LINE, origin), {
+                  : t(clientLine(provider, origin), {
                       clientId: status.client_id,
                     })
               }
@@ -235,12 +253,22 @@ export function OAuthProviderRow({
                     >
                       {t("oauthApp.menu.showRedirects")}
                     </Button>
+                    {provider === "meta" && (
+                      <Button
+                        action="review"
+                        aria-haspopup="dialog"
+                        reasonId={refusedBy}
+                        onClick={() => setOpened("check")}
+                      >
+                        {t("oauthApp.metaCheck.run")}
+                      </Button>
+                    )}
                     <Button
                       action="credentials"
                       reasonId={refusedBy}
                       onClick={() => setOpened("setup")}
                     >
-                      {t("oauthApp.menu.replace")}
+                      {t(copy.replace)}
                     </Button>
                     <Button
                       action="remove"
@@ -278,6 +306,16 @@ export function OAuthProviderRow({
         open={opened === "redirects"}
         onClose={close}
       />
+      {opened === "check" && (
+        <SetupCheckDialog
+          name={name}
+          checking={t("oauthApp.metaCheck.checking")}
+          queryKey={["meta-app-check", "menu"]}
+          run={checkMetaApp}
+          facts={(check) => <MetaAppCheckLines check={check} />}
+          onClose={close}
+        />
+      )}
       <RemoveOAuthAppDialog
         provider={provider}
         open={opened === "remove"}

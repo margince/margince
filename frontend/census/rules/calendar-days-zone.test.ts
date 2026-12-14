@@ -56,6 +56,7 @@ describe("the calendar-days-zone rule", () => {
       "src/features/x.ts:1: calendarDaysBetween without a real zone",
       "format/format.ts:formatDuration: the elapsed-span exemption covers no floor any more",
       "format/now.ts:formatElapsed: the elapsed-span exemption covers no floor any more",
+      "lib/rowsignal.ts:spanAge: the elapsed-span exemption covers no floor any more",
     ]);
   });
 });

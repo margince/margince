@@ -20,6 +20,9 @@ import { meFixture } from "./mefixture";
 // The composer's "why are you writing?" dial is found by name, not by role
 // alone. To, Cc and Bcc are comboboxes too, so a bare role query matches four
 // controls and every readiness wait has to say which.
+/** Serves the composer to a screen that opens it through the shell. */
+export { ChannelReplyHost };
+
 export const WHY_ASK = "Reason for contact";
 
 export const DISCLOSURE = { name: "AI-assisted draft" };

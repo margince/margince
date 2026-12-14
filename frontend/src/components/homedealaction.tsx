@@ -28,15 +28,34 @@ export function DealAction({
   onOpen,
   onOpenTask,
   className,
+  onPress,
 }: Readonly<{
   row: HomeDealRow;
   onOpen: () => void;
   onOpenTask: (taskId: string) => void;
   className?: string;
+  /** Home's row: the press opens the drawer on this deal, whatever the action is. */
+  onPress?: () => void;
 }>) {
   const t = useT();
   const label = actionText(row, t);
   if (!row.action || !label) return null;
+  if (onPress) {
+    return (
+      <Button
+        variant="primary"
+        className={className}
+        aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
+        onClick={() => {
+          onOpen();
+          onPress();
+        }}
+      >
+        <ActionIcon kind={row.action.kind} />
+        {label}
+      </Button>
+    );
+  }
   if (row.action.kind === "open_task" && row.action.task_id) {
     const taskId = row.action.task_id;
     return (

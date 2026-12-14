@@ -167,8 +167,8 @@ export function readLedger(text: string): Ledger {
 // The sum of the ledger's counts. It may only fall: a module that names its
 // jobs lowers its line and this number in the same change. That change also
 // rewrites the line directly below this one (pinned-count.ts says why).
-// Moved by the Home reads that dropped the per-reader cache.
-export const JOBLESS_BADGES = 488;
+// Moved by the list rows that carry one live signal each.
+export const JOBLESS_BADGES = 485;
 
 // More sites than a module's pin fail, even when another module lost one.
 // Fewer ask for the pin to come down, so the slack cannot be spent again.

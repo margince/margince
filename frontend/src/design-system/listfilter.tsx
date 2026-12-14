@@ -95,21 +95,26 @@ export function FilterStep({
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        {narrowed.map((chip) => {
+        {narrowed.map((chip, index) => {
           const value = chosen[chip.key] ?? "";
+          const heading =
+            chip.group !== undefined &&
+            chip.group !== narrowed[index - 1]?.group;
           return (
-            <ValueRow
-              key={chip.key}
-              label={chip.label}
-              value={
-                value
-                  ? appliedLabel(chip, value, labelFor(chip.key, value))
-                  : undefined
-              }
-              changed={value !== ""}
-              data-filter-row={chip.key}
-              onClick={() => enter(chip.key)}
-            />
+            <Fragment key={chip.key}>
+              {heading && <p className="lt-fgroup t-caption">{chip.group}</p>}
+              <ValueRow
+                label={chip.label}
+                value={
+                  value
+                    ? appliedLabel(chip, value, labelFor(chip.key, value))
+                    : undefined
+                }
+                changed={value !== ""}
+                data-filter-row={chip.key}
+                onClick={() => enter(chip.key)}
+              />
+            </Fragment>
           );
         })}
       </ViewStep>
@@ -224,6 +229,36 @@ export function FilterRow({
   const valueLabel = appliedLabel(chip, value, pickedLabel);
   const { ref, trigger, tip } =
     useTruncationTooltip<HTMLButtonElement>(valueLabel);
+  const more = (
+    <MenuSegment
+      host={menuHost}
+      open={openSegment === "menu"}
+      head={chip.label}
+      align="right"
+      trigger={
+        <button
+          type="button"
+          className="lt-frow-more"
+          aria-label={t("table.filterMore", { filter: chip.label })}
+          aria-expanded={openSegment === "menu"}
+          onClick={() => onToggleSegment("menu")}
+        >
+          <MoreVertical size={14} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      }
+    >
+      <DeleteFilter onDelete={onDelete} />
+    </MenuSegment>
+  );
+  // A flag has one value, its own name, so "Stalled is Stalled" says it once.
+  if (chip.flag) {
+    return (
+      <fieldset className="lt-frow lt-frow-flag" aria-label={chip.label}>
+        <span className="lt-frow-attr">{chip.label}</span>
+        {more}
+      </fieldset>
+    );
+  }
   return (
     <fieldset className="lt-frow" aria-label={`${chip.label}: ${valueLabel}`}>
       <span className="lt-frow-attr">{chip.label}</span>
@@ -254,25 +289,7 @@ export function FilterRow({
       >
         <ChipValueList chip={chip} value={value} onPick={onPick} />
       </MenuSegment>
-      <MenuSegment
-        host={menuHost}
-        open={openSegment === "menu"}
-        head={chip.label}
-        align="right"
-        trigger={
-          <button
-            type="button"
-            className="lt-frow-more"
-            aria-label={t("table.filterMore", { filter: chip.label })}
-            aria-expanded={openSegment === "menu"}
-            onClick={() => onToggleSegment("menu")}
-          >
-            <MoreVertical size={14} strokeWidth={1.8} aria-hidden="true" />
-          </button>
-        }
-      >
-        <DeleteFilter onDelete={onDelete} />
-      </MenuSegment>
+      {more}
     </fieldset>
   );
 }

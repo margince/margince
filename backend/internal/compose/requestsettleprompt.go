@@ -58,7 +58,7 @@ Our messages list the files actually attached. Saying "attached" with no attache
 A reply that DEFERS — "thanks, I will check", "let me come back to you", "I will clarify with the team and get back" — is still_owed: it names a next move of ours and does not make it.
 A reply too bare to defer OR deliver is unsure, not still_owed. "Ok." to "please send the documents" might mean they went in the same breath and might mean the ask was merely seen; a deferral says which, and a bare token does not. The line is whether OUR words name a next move of ours: if they do, still_owed; if they are too thin to say, unsure.
 A calendar acceptance settles a scheduling request: agreeing a time IS the answer to "when can we talk".
-Declining settles it too. So does handing it to a colleague by name: the ask has left our desk either way, and a reader owed nothing should not be told they owe something.
+Declining settles it too. So does the same correspondent withdrawing or cancelling their own request ("never mind", "please do not send the offer"): nothing is left to do. So does handing it to a colleague by name: the ask has left our desk either way, and a reader owed nothing should not be told they owe something.
 If they wrote again after our reply repeating or re-asking, it is still_owed.
 Where a request asked two things and we answered one, it is still_owed.
 

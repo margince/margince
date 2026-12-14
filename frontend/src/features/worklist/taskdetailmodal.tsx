@@ -2,7 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ComponentProps } from "react";
-import { TaskDetailDialog } from "../../components/taskactions";
+import {
+  TaskDetailDialog,
+  TaskDetailPanel,
+} from "../../components/taskactions";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
 import { OpenActivityDrawer } from "../voice-knowledge/activitydrawer";
@@ -19,6 +22,25 @@ export function TaskDetailModal({
   const openerFor = useSourceOpener();
   return (
     <TaskDetailDialog
+      {...props}
+      openerFor={openerFor}
+      why={item && <WorklistWhy item={item} groundsShown plain />}
+    />
+  );
+}
+
+/**
+ * A task shown where it is read, in a panel with no window around it: Home's
+ * drawer puts it beside the queue. The bands are the host's.
+ */
+export function TaskDetailPane({
+  item,
+  ...props
+}: Omit<ComponentProps<typeof TaskDetailPanel>, "openerFor" | "why"> &
+  Readonly<{ item?: WorklistItem }>) {
+  const openerFor = useSourceOpener();
+  return (
+    <TaskDetailPanel
       {...props}
       openerFor={openerFor}
       why={item && <WorklistWhy item={item} groundsShown plain />}

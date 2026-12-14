@@ -54,7 +54,7 @@ export function CloseAsk({
 
 /**
  * Today's recorded outcomes: the newest with what happened next, the rest
- * behind one control. Each has Undo, which takes that one call back.
+ * behind one control. Each call has Undo, which takes that one back.
  */
 export function HomeOutcomeLog() {
   const t = useT();
@@ -115,7 +115,7 @@ export function OutcomeReceipt({
         >
           {t("home.outcome.openedDeal")}
         </AppLink>
-      ) : (
+      ) : entry.outcome === "sent" ? null : (
         <Button
           variant="link"
           className="home-outcome-tap"

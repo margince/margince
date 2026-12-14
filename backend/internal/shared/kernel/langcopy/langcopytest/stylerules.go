@@ -21,6 +21,8 @@ const (
 	ruleEnSpelling    = "en.spelling"
 	ruleEnAmpersand   = "en.ampersand"
 
+	ruleDeFormal = "de.formal"
+
 	ruleViToneOpen        = "vi.tone-open"
 	ruleViToneClosed      = "vi.tone-closed"
 	ruleViDash            = "vi.dash"
@@ -53,6 +55,10 @@ const besideEnglish, alone = true, false
 var (
 	englishLostDeal = regexp.MustCompile(`(?i)\b(?:lost|loss)\b`)
 	englishDeal     = regexp.MustCompile(`(?i)\bdeals?\b`)
+
+	// pluralIhr is a sentence opening Ihr that means "you all" beside a verb that
+	// takes it, as in "Ihr habt euch getroffen". It is not the formal address.
+	pluralIhr = regexp.MustCompile(`\bIhr\s+(?:habt|trefft|seid|wart|könnt|müsst|wollt|sollt|hattet)\b`)
 
 	braced = regexp.MustCompile(`\{[^}]*\}`)
 	// formal and siblings port the census's pinned formal pattern, whose
@@ -102,6 +108,12 @@ func erase(pattern *regexp.Regexp, text string) string {
 }
 
 var styleRules = []styleRule{
+	{
+		ruleDeFormal, textlang.German, "addresses the reader as Sie; German member copy says du", alone,
+		func(_ sources, text, _ string) bool {
+			return formalAddress.MatchString(pluralIhr.ReplaceAllString(text, " "))
+		},
+	},
 	// ui-copy-style.md fails the marks the Vietnamese census fails, wider than
 	// the English catalog gate's em and en dash.
 	{
@@ -222,6 +234,7 @@ func styleEntry(r Register) phraseCheck {
 		t.Helper()
 		judge(t, r, textlang.English, name, p.En, p.En)
 		judge(t, r, textlang.Vietnamese, name, p.Vi, p.En)
+		judge(t, r, textlang.German, name, p.De, p.En)
 	}
 }
 

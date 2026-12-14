@@ -2,10 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Fragment, type ReactNode, useState } from "react";
-import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
+import { type ReactNode, useState } from "react";
+import { isTeam } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
-import { Button } from "../../design-system/atoms";
 import {
   Panel,
   PanelBody,
@@ -13,16 +12,11 @@ import {
   usePanelFocusAfterWrite,
 } from "../../design-system/panel";
 import { ProviderMark } from "../../design-system/provider-mark";
-import { ProviderList, ProviderRow } from "../../design-system/providerrow";
+import { ProviderList } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import { formatRelativeTime } from "../../format/relativetime";
-import { useLocale, usePlural, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
+import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { labelFor } from "../../lib/labelfor";
-import { useViewerZone } from "../../lib/viewerzone";
 import {
   AddChannelDialog,
   useFlowHeldBy,
@@ -43,47 +37,30 @@ import {
   BusinessReadersDialog,
   DisconnectAccountDialog,
 } from "./connectors.businessdialogs";
+import { retainsFailedWork } from "./connectors.businesshealth";
 import {
-  businessAccountProgressLines,
-  businessAccountState,
-  colleagueBatchReasons,
-  credentialRefusal,
-  deliveriesRefused,
-  mediaFailureReason,
-  refusalReason,
-  retainsFailedWork,
-  tokenRenewalTimes,
-} from "./connectors.businesshealth";
-import { FailedMediaNote } from "./connectors.businessmedia";
-import {
-  type CheckDialog,
   PROVIDER_CARD,
   PROVIDER_CHANNEL,
   PROVIDER_CHECK,
   PROVIDER_REAUTH,
 } from "./connectors.businessproviders";
+import { BusinessAccountRow, needsCredentials } from "./connectors.businessrow";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import {
-  CaptureButton,
-  type CaptureToggle,
   ChannelSetUpRow,
   ChannelUnavailableRow,
   ChannelWithheldPanel,
   dropCachedConnection,
-  useCaptureFocus,
   useCaptureToggle,
-  useConnectionWriting,
 } from "./connectors.channelrows";
 import {
   ConversationHandlingDialog,
-  handlingGap,
   type PlanAccount,
   planOpener,
-  useHandlingLine,
-  withHandling,
 } from "./connectors.conversationhandling";
+import { metaAccess } from "./connectors.metaaccess";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
-import { MessagingRowMenu } from "./connectors.rowmenu";
+import { useWhatsAppSignupReady } from "./connectors.whatsappsignup";
 
 /** One provider's customer channel as a card: its accounts as rows, or the row
  *  that sets the first one up. `children` are rows after them, for the company app
@@ -130,6 +107,9 @@ function BusinessAccountsBody({
   const canConnect = useCanWrite("channel_connection", "create");
   const canChange = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
+  // Connect with Meta again renews a number through the signup a connect runs.
+  const reconnects =
+    useWhatsAppSignupReady() && provider === "whatsapp" && canConnect;
   const now = useNow(60_000);
   const queryKey = businessAccountsKey(provider);
   const query = useBusinessAccounts(provider, { refetchInterval: 15000 });
@@ -214,8 +194,13 @@ function BusinessAccountsBody({
                   account={account}
                   fixPrimary={
                     account ===
-                    accounts.find((a) => manages(a) && needsCredentials(a))
+                    accounts.find(
+                      (a) =>
+                        manages(a) &&
+                        (needsCredentials(a) || metaAccess(a, now) === "ended"),
+                    )
                   }
+                  reconnect={canManage && reconnects}
                   mark={mark}
                   now={now}
                   capture={canManage ? capture : undefined}
@@ -314,187 +299,4 @@ function BusinessAccountsBody({
       />
     </>
   );
-}
-
-// Refused deliveries and refused credentials are both fixed by new credentials.
-// A refused credential is fixed only by new ones, so Replace credentials leads.
-function needsCredentials(account: BusinessAccount): boolean {
-  return (
-    deliveriesRefused(account) ||
-    account.status === "reauth_required" ||
-    account.lastErrorClass === "auth"
-  );
-}
-
-function BusinessAccountRow({
-  account,
-  mark,
-  now,
-  capture,
-  teamName,
-  onReaders,
-  onPlan,
-  onDisconnect,
-  onSetup,
-  Check,
-  refusalCopy,
-  reauthCopy,
-  canManage,
-  onRetry,
-  retryOutcome,
-  onCredentials,
-  fixPrimary,
-}: Readonly<{
-  account: BusinessAccount;
-  mark: ReactNode;
-  /** The panel's clock, so one timer serves every row. */
-  now: number;
-  /** Present when this reader may pause and resume the account's capture. */
-  capture?: CaptureToggle;
-  teamName: string;
-  onReaders?: () => void;
-  /** Opens the account's conversation handling. */
-  onPlan?: () => void;
-  onDisconnect?: () => void;
-  onSetup: () => void;
-  /** Check setup, which asks the provider about the account again, when the
-   *  provider offers it for this account. */
-  Check?: CheckDialog;
-  refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
-  /** Why the provider refused the credentials, where it says more than the
-   *  plain advice to renew access. */
-  reauthCopy?: MessageKey;
-  canManage: boolean;
-  onRetry?: () => void;
-  retryOutcome: ReactNode;
-  onCredentials?: () => void;
-  /** The panel's first broken row draws its fix as the primary. */
-  fixPrimary: boolean;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const plural = usePlural();
-  const date = (instant: string) => formatDateTime(instant, locale, zone);
-  const count = (value: number) => formatNumber(value, locale);
-  const health = {
-    now,
-    refusal: refusalReason(account, refusalCopy, plural, count, date),
-    renewal: credentialRefusal(account, t, reauthCopy),
-    after: colleagueBatchReasons(account, plural, count),
-    times: tokenRenewalTimes(
-      account,
-      t,
-      date,
-      (instant) => formatRelativeTime(instant, locale, new Date(now)),
-      now,
-    ),
-  };
-  const mediaFailure = mediaFailureReason(account, plural, count, date);
-  const status = businessAccountState(account, health);
-  const writing = useConnectionWriting(account.id);
-  const credentialsFirst = onCredentials && needsCredentials(account);
-  const capturing = account.captureEnabled !== false;
-  const menuLabel = t("table.rowActions", { name: account.name });
-  const { row: captureRow, focus: captureFocus } = useCaptureFocus(
-    capturing,
-    menuLabel,
-  );
-  const [checking, setChecking] = useState(false);
-  const handling = useHandlingLine(account.id, onPlan !== undefined);
-  let action: ReactNode;
-  if (credentialsFirst) {
-    action = (
-      <Button
-        aria-haspopup="dialog"
-        variant={fixPrimary ? "primary" : undefined}
-        onClick={onCredentials}
-      >
-        {t("connectors.business.replaceCredentials")}
-      </Button>
-    );
-  } else if (capture && !capturing) {
-    action = (
-      <CaptureButton
-        toggle={capture}
-        id={account.id}
-        enabled
-        focus={captureFocus}
-      />
-    );
-  }
-  return (
-    <div ref={captureRow}>
-      <ProviderRow
-        mark={mark}
-        name={account.name}
-        status={{ tone: status.tone, label: t(status.label) }}
-        facts={withHandling(
-          t("sharedMailboxes.readBy", {
-            team: teamName,
-            visibility: t(
-              labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
-            ),
-          }),
-          handling.fact,
-        )}
-        reason={progressReason([
-          ...businessAccountProgressLines(account, t, date, health),
-          ...handlingGap(account.status, handling),
-        ])}
-        action={action}
-        menu={
-          <MessagingRowMenu
-            label={menuLabel}
-            pending={writing}
-            onReaders={onReaders}
-            onPlan={onPlan}
-            onCredentials={credentialsFirst ? undefined : onCredentials}
-            capture={
-              // Resume is the row's action unless credentials hold that place.
-              capture &&
-              (capturing || credentialsFirst) && (
-                <CaptureButton
-                  toggle={capture}
-                  id={account.id}
-                  enabled={!capturing}
-                  focus={captureFocus}
-                />
-              )
-            }
-            check={
-              Check && canManage
-                ? {
-                    label: "connectors.whatsapp.checkSetup",
-                    open: () => setChecking(true),
-                  }
-                : undefined
-            }
-            onSetup={onSetup}
-            onRetry={onRetry}
-            onDisconnect={onDisconnect}
-          />
-        }
-      >
-        {checking && Check && (
-          <Check account={account} onClose={() => setChecking(false)} />
-        )}
-        <FailedMediaNote
-          sentence={mediaFailure}
-          latest={account.lastFailedMediaActivityId}
-        />
-        {retryOutcome}
-      </ProviderRow>
-    </div>
-  );
-}
-
-/** The row's reason, with its times on a line of their own under it. */
-export function progressReason(lines: readonly string[]): ReactNode {
-  return lines.map((line, index) => (
-    <Fragment key={line}>
-      {index > 0 && <br />}
-      {line}
-    </Fragment>
-  ));
 }

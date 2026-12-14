@@ -13,6 +13,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import { ChannelReplyProvider } from "../../lib/channelreply";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { hideHomeRows } from "../../lib/homerows";
 import { readingsDay } from "../../testing/brief.fixtures";
@@ -146,15 +147,107 @@ it("moves in the queue with the arrow keys, but not inside a text field", async 
   await waitFor(() => expect(heading()).toContain("Deal a"));
 });
 
-it("sends nothing and finishes nothing when Enter is pressed on the panel's controls", async () => {
-  const calls = answer(homeDeals([], [task("t1", "Send the contract")]));
+it("leaves the arrow keys alone in a text area inside the drawer and on the page once the drawer is closed", async () => {
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  const area = document.createElement("textarea");
+  queue.closest(".home-drawer")?.appendChild(area);
+  area.focus();
+  fireEvent.keyDown(area, { key: "ArrowDown" });
+  expect(heading()).toContain("Deal a");
+  area.remove();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const before = window.location.hash;
+  const event = new KeyboardEvent("keydown", {
+    key: "ArrowDown",
+    bubbles: true,
+    cancelable: true,
+  });
+  document.body.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+  expect(window.location.hash).toBe(before);
+});
+
+it("returns focus to the opener after the drawer is closed with its own button", async () => {
+  answer(homeDeals([dealRow("a", "act_now")]));
+  render(<BriefScreen />);
+  const { user, button } = await openDrawer(1);
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: /^Close/ }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(button));
+});
+
+it("keeps the same buyer in the panel when Home is read again and the order changes", async () => {
+  let flipped = false;
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals(
+          flipped
+            ? [
+                dealRow("b", "act_now", { rank: 1, ...due(5) }),
+                dealRow("a", "act_now", { rank: 2, ...due(20) }),
+              ]
+            : [
+                dealRow("a", "act_now", { rank: 1, ...due(10) }),
+                dealRow("b", "act_now", { rank: 2, ...due(20) }),
+              ],
+        ),
+      ),
+  });
+  const { client } = render(<BriefScreen />);
+  const { user } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(heading()).toContain("Deal b"));
+  flipped = true;
+  await act(() => client.invalidateQueries());
+  await waitFor(() =>
+    expect(
+      titles(screen.getByRole("list", { name: en["brief.queue.title"] })),
+    ).toEqual(["Deal b", "Deal a"]),
+  );
+  expect(heading()).toContain("Deal b");
+});
+
+it("sends nothing and finishes nothing when Enter is pressed in a task's view", async () => {
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([], [task("t1", "Send the contract")])),
+    "GET /activities/t1": () =>
+      jsonResponse({
+        id: "t1",
+        kind: "task",
+        subject: "Send the contract",
+        occurred_at: "2026-09-13T08:00:00Z",
+        is_done: false,
+        version: 1,
+        links: [],
+      }),
+  });
   render(<BriefScreen />);
   const { user } = await openDrawer(1);
   const open = await waitFor(() => {
     const main = screen
       .getByRole("dialog")
-      .querySelector<HTMLElement>(".home-main");
-    if (!main) throw new Error("the panel has no main action");
+      .querySelector<HTMLElement>(".home-task h2");
+    if (!main) throw new Error("the panel has no task view");
     return main;
   });
   open.focus();
@@ -345,13 +438,12 @@ it("offers the row's own verbs in the panel and puts a row down through the shar
   const { user, queue } = await openDrawer(2);
   const panel = () => document.querySelector(".home-focus") as HTMLElement;
   expect(
-    within(panel()).getByRole("button", { name: /Snooze: Send the quote/ }),
-  ).toBeTruthy();
-  expect(
-    within(panel()).getByRole("button", { name: /Dismiss: Send the quote/ }),
+    await within(panel()).findByRole("button", {
+      name: /Dismiss: Send the quote/,
+    }),
   ).toBeTruthy();
   await user.click(
-    within(panel()).getByRole("button", { name: /Snooze: Send the quote/ }),
+    within(panel()).getByRole("button", { name: /Dismiss: Send the quote/ }),
   );
   await waitFor(() =>
     expect(
@@ -470,4 +562,89 @@ it("draws the reader's own System view from Home's read, with or without queue_s
     await screen.findByText("Discovery calls failed 2 times"),
   ).toBeTruthy();
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
+});
+
+it("selects the row of the deal a link names, also when the queue is read after the link opens", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:b";
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => {
+    const current = queue.querySelector('[aria-current="true"]');
+    expect(current?.getAttribute("data-key")).toBe("deal:b");
+  });
+  expect(queue.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+});
+
+it("shows a waiting deal opened from Home as the selected row without counting it", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:w";
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("w", "waiting", { rank: 2 }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => {
+    const current = queue.querySelector('[aria-current="true"]');
+    expect(current?.getAttribute("data-key")).toBe("deal:w");
+  });
+  expect(titles(queue)).toEqual(["Deal w", "Deal a"]);
+  expect(screen.getByRole("button", { name: "Work through 1" })).toBeTruthy();
+});
+
+it("lists the reader's own deals before a colleague's, whatever their deadlines", async () => {
+  answer(
+    homeDeals([
+      dealRow("c", "act_now", { rank: 1, reader_role: "viewer", ...due(5) }),
+      dealRow("a", "act_now", { rank: 2, ...due(30) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { queue } = await openDrawer(2);
+  expect(titles(queue)).toEqual(["Deal a", "Deal c"]);
+});
+
+it("starts no draft for the first deal while the deal a link names is still arriving", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:b";
+  const mailed = (id: string, minutes: number) =>
+    dealRow(id, "act_now", {
+      rank: id === "a" ? 1 : 2,
+      ...due(minutes),
+      action: { kind: "email", label: { verb: "Reply" } },
+    } as Partial<HomeDealRow>);
+  answer(homeDeals([mailed("a", 10), mailed("b", 20)]));
+  const composed: string[] = [];
+  const composer = {
+    reply: () => null,
+    relink: () => null,
+    compose: (props: { entityId: string }) => {
+      composed.push(props.entityId);
+      return <span>hosted composer</span>;
+    },
+  };
+  render(
+    <ChannelReplyProvider composer={composer}>
+      <BriefScreen />
+    </ChannelReplyProvider>,
+  );
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => {
+    const current = queue.querySelector('[aria-current="true"]');
+    expect(current?.getAttribute("data-key")).toBe("deal:b");
+  });
+  await waitFor(() => expect(composed).toContain("b"));
+  expect(composed).not.toContain("a");
 });
