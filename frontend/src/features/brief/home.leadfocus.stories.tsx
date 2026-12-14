@@ -17,8 +17,8 @@ import type { HomeLeadRow } from "./homeleadrow";
 import "./home.css";
 import "./home.drawer.css";
 
-// A lead in the Worklist drawer's focus panel: what it asked for, by when the
-// first reply is owed, and its call or its next step.
+// A lead in the Worklist drawer's focus panel. It shows what the lead asked for,
+// when the first reply is owed, and its call or next step.
 
 const soon = new Date(Date.now() + 42 * 60_000).toISOString();
 const late = new Date(Date.now() - 61 * 60_000).toISOString();

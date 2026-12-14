@@ -17,8 +17,8 @@ import {
 } from "../../testing/sendpermission.testkit";
 import { jsonResponse } from "../../testing/story-utils";
 
-// The composer's foot in its opener's panel: one Send with the opener's word and
-// no schedule menu, and what it says while a send's fate is unknown.
+// The composer's foot in its opener's panel, with one Send and no schedule menu.
+// The stories also show what it says while a send's fate is unknown.
 
 const PREVIEW = `POST /activities/${PANE_MESSAGE}/send-email:preview`;
 const SEND = `POST /activities/${PANE_MESSAGE}/send-email`;

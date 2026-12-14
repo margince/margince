@@ -15,10 +15,9 @@ import {
   StoryProviders,
 } from "./story-utils";
 
-// The composer drawn in its opener's panel, as the Worklist drawer draws it for a
-// deal whose next step is a mail: a reply to the buyer's last message, drafted
-// from the row's sentence as it opens. The stories beside the panel, its foot
-// and Home's draft all write from this one record.
+// The composer drawn in its opener's panel, as the Worklist drawer draws it. It
+// replies to the buyer's last message, drafted from the row's sentence. The
+// stories for the panel, its foot and Home's draft share this one record.
 
 /** Serves the composer to a surface that opens it through the shell. */
 export { ChannelReplyHost } from "../app/channelreplyhost";

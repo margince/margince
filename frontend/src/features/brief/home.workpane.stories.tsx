@@ -27,8 +27,8 @@ import { FocusPane } from "./home.workpane";
 import "./home.css";
 import "./home.drawer.css";
 
-// The Worklist drawer's focus side: the row to work on, a task or deal the
-// reader opened from elsewhere, or what comes next when nothing is due. The
+// The Worklist drawer's focus side. It shows the row to work on, a task or deal
+// opened from elsewhere, or what comes next when nothing is due. The
 // frame wires the panel to the queue the way the drawer does.
 
 const NOW = Date.now();

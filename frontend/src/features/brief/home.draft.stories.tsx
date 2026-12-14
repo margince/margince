@@ -18,8 +18,8 @@ import { jsonResponse, StoryProviders } from "../../testing/story-utils";
 import { HomeDraft } from "./home.draft";
 import "./home.drawer.css";
 
-// The mail of a Worklist row whose next step is an email: the shell's composer,
-// drawn in the drawer's focus panel and drafted from the row's sentence.
+// The mail of a Worklist row whose next step is an email. The drawer's focus
+// panel draws the shell's composer, drafted from the row's sentence.
 
 const CONTACT = {
   id: PANE_CONTACT,
