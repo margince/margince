@@ -40,6 +40,9 @@ type WhatsAppSetup struct {
 	SubscribedNow bool
 	// Platform is one of the Platform values: where Meta lists the number.
 	Platform string
+	// Renewed says a signup gave a connected number its token, in place of
+	// connecting the number anew.
+	Renewed bool
 	// app is the Meta app the token was issued for.
 	app string
 }

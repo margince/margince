@@ -34,7 +34,8 @@ const whatsappRow = "provider = '" + whatsapp.Provider + "' AND account_id IS NO
 
 var whatsappColumns = `id, channel_id, account_id, channel_label, status, created_at, seat_id,
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns + chatEchoColumn
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns + chatEchoColumn + `,
+	token_expires_at`
 
 // verifyTokenBytes is the size of the random verify token before encoding.
 const verifyTokenBytes = 32
@@ -54,12 +55,18 @@ type WhatsAppConnection struct {
 	Visibility *string
 	ChatHealth
 	ChatEcho
+	// TokenExpiresAt is when Meta ends the access token; nil for one that
+	// never ends, as a token pasted by hand.
+	TokenExpiresAt *time.Time
 }
 
-// ConnectWhatsAppRequest is what the admin pastes from Meta.
+// ConnectWhatsAppRequest is what the admin pastes from Meta, or what an
+// Embedded Signup gave.
 type ConnectWhatsAppRequest struct {
 	WABAID, PhoneNumberID, DisplayPhone string
 	AccessToken, AppSecret              string
+	// TokenExpiresAt is when Meta ends AccessToken; nil for never.
+	TokenExpiresAt *time.Time
 	// ReaderTeam reads the number's messages. The number's seat starts held.
 	ReaderTeam ids.UUID
 }
@@ -81,18 +88,19 @@ type whatsappSecrets struct {
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
 	var c WhatsAppConnection
-	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, append(c.scanTargets(), &c.LastEchoAt)...)...)
+	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, append(c.scanTargets(), &c.LastEchoAt, &c.TokenExpiresAt)...)...)
 	return c, err
 }
 
 func whatsappAuditImage(c WhatsAppConnection) map[string]any {
 	return map[string]any{
-		detailProvider:    whatsapp.Provider,
-		"waba_id":         c.WABAID,
-		"phone_number_id": c.PhoneNumberID,
-		"display_phone":   c.DisplayPhone,
-		columnStatus:      c.Status,
-		"seat_id":         c.SeatID,
+		detailProvider:     whatsapp.Provider,
+		"waba_id":          c.WABAID,
+		"phone_number_id":  c.PhoneNumberID,
+		"display_phone":    c.DisplayPhone,
+		columnStatus:       c.Status,
+		"seat_id":          c.SeatID,
+		"token_expires_at": c.TokenExpiresAt,
 	}
 }
 
@@ -113,6 +121,9 @@ func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppR
 		ReaderTeam: req.ReaderTeam, Token: req.AccessToken, Events: string(secrets), Noun: "phone number",
 		Required: req.required(),
 	}, func(tx pgx.Tx, id ids.UUID) (map[string]any, error) {
+		if err := recordWhatsAppTokenExpiryTx(ctx, tx, id, req.TokenExpiresAt); err != nil {
+			return nil, err
+		}
 		var err error
 		out, err = readWhatsApp(ctx, tx, id)
 		return whatsappAuditImage(out), err

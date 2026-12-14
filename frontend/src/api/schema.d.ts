@@ -12341,6 +12341,12 @@ export interface paths {
          *     removed again and the error names the step, so a failed signup never looks like a working
          *     number; start the signup again. A connected number clears the pending signup. Admin only,
          *     in a signed-in session.
+         *
+         *     A number that is connected already (its `connectionId` in the signup's number list) is
+         *     renewed in place and answered `200`: the same connection gets the signup's token, the Meta
+         *     app's secret and the token's `tokenExpiresAt`, and its seat, readers and filed messages stay.
+         *     Meta is asked first, so a refused renewal leaves the number on its old token. A renewal
+         *     never registers the number and needs no `readerTeamId`.
          */
         post: operations["completeWhatsAppSignup"];
         delete?: never;
@@ -36649,6 +36655,16 @@ export interface components {
              * @enum {string|null}
              */
             mailVisibility?: "held" | "shared" | null;
+            /**
+             * Format: date-time
+             * @description When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+             */
+            readonly tokenExpiresAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.
+             */
+            readonly tokenWarnsAt?: string | null;
         };
         WhatsAppConnectionListResponse: {
             data: components["schemas"]["WhatsAppConnection"][];
@@ -36707,6 +36723,11 @@ export interface components {
             /** @description The WhatsApp Business Account the number belongs to. */
             wabaId: string;
             number: components["schemas"]["WhatsAppPhoneNumber"];
+            /**
+             * Format: uuid
+             * @description The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+             */
+            connectionId?: string;
         };
         WhatsAppSignupNumberList: {
             data: components["schemas"]["WhatsAppSignupNumber"][];
@@ -36716,9 +36737,9 @@ export interface components {
             phoneNumberId: string;
             /**
              * Format: uuid
-             * @description The team that reads the number's messages.
+             * @description The team that reads the number's messages. Required for a number not yet connected; a renewal keeps the readers it has.
              */
-            readerTeamId: string;
+            readerTeamId?: string;
         };
         /** @description What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`. */
         WhatsAppSetupResult: {
@@ -91957,6 +91978,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description A connected number renewed with the signup's token, and what Meta confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConnectionCreated"];
+                };
+            };
             /** @description The connection and what Meta confirmed. */
             201: {
                 headers: {

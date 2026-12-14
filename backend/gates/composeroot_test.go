@@ -416,7 +416,8 @@ const (
 	// Raised by 68 for the Home System issues case of a messaging account.
 	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
 	// Raised by 310 for the Home signal row cases and the advice identity cases.
-	composeRootTestLines = 372_238
+	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
+	composeRootTestLines = 372_240
 )
 
 // A read under these floors stopped early or read the wrong place, and would

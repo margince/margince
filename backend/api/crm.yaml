@@ -19180,12 +19180,23 @@ paths:
         removed again and the error names the step, so a failed signup never looks like a working
         number; start the signup again. A connected number clears the pending signup. Admin only,
         in a signed-in session.
+
+        A number that is connected already (its `connectionId` in the signup's number list) is
+        renewed in place and answered `200`: the same connection gets the signup's token, the Meta
+        app's secret and the token's `tokenExpiresAt`, and its seat, readers and filed messages stay.
+        Meta is asked first, so a refused renewal leaves the number on its old token. A renewal
+        never registers the number and needs no `readerTeamId`.
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: '#/components/schemas/CompleteWhatsAppSignupRequest' }
       responses:
+        '200':
+          description: A connected number renewed with the signup's token, and what Meta confirmed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhatsAppConnectionCreated' }
         '201':
           description: The connection and what Meta confirmed.
           content:
@@ -52792,6 +52803,8 @@ components:
           enum: [held, shared, null]
           x-extensible-enum: true
           description: What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
+        tokenExpiresAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When Meta stops accepting the number''s access token, as Meta''s `debug_token` answered at the Embedded Signup that gave it: the earlier of the token''s own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.' }
+        tokenWarnsAt: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.' }
     WhatsAppConnectionListResponse:
       type: object
       required: [data]
@@ -52867,6 +52880,7 @@ components:
       properties:
         wabaId: { type: string, description: The WhatsApp Business Account the number belongs to. }
         number: { $ref: '#/components/schemas/WhatsAppPhoneNumber' }
+        connectionId: { type: string, format: uuid, description: 'The live connection of this number, when it is connected already. Connecting it renews that connection in place.' }
     WhatsAppSignupNumberList:
       type: object
       required: [data]
@@ -52875,11 +52889,11 @@ components:
     CompleteWhatsAppSignupRequest:
       type: object
       additionalProperties: false
-      required: [wabaId, phoneNumberId, readerTeamId]
+      required: [wabaId, phoneNumberId]
       properties:
         wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
         phoneNumberId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$', x-names-record: false }
-        readerTeamId: { type: string, format: uuid, description: The team that reads the number's messages., x-names-record: false }
+        readerTeamId: { type: string, format: uuid, description: 'The team that reads the number''s messages. Required for a number not yet connected; a renewal keeps the readers it has.', x-names-record: false }
     WhatsAppSetupResult:
       type: object
       required: [subscribedNow, number, platform]
