@@ -48,7 +48,9 @@ func TestChatThreadsRefuseWhatTheDoorChecksBeforeTheChat(t *testing.T) {
 	if _, err := (extensionCore{unit: "chat-noauth"}).ChatThreads().List(context.Background(), chatQuery); err == nil {
 		t.Error("a core with no authority listed threads")
 	}
-	if _, err := chatCore("chat-neg").ChatThreads().List(asSystem(), extension.ChatThreadQuery{ReadPage: extension.ReadPage{Limit: -1}}); !errors.Is(err, extension.ErrInvalid) {
+	paging := extension.ReadPage{Limit: -1}
+	negative := extension.ChatThreadQuery{ReadPage: paging}
+	if _, err := chatCore("chat-neg").ChatThreads().List(asSystem(), negative); !errors.Is(err, extension.ErrInvalid) {
 		t.Errorf("a negative limit answered %v, want ErrInvalid", err)
 	}
 	if _, err := chatCore("chat-nogrant").ChatThreads().List(context.Background(), chatQuery); err == nil {
