@@ -81,7 +81,7 @@ test("Back keeps the selected row and the place in the queue", async ({
   await drawer
     .locator(".home-q")
     .last()
-    .evaluate((row) => row.click());
+    .evaluate((row) => (row as HTMLElement).click());
   await drawer.getByRole("button", { name: "Queue" }).tap();
   await expect(queue).toBeVisible();
   await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
