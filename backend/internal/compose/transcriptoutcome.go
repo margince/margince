@@ -28,9 +28,12 @@ import (
 type transcriptStaging struct {
 	proposals []activities.TranscriptProposal
 	tasks     map[ids.UUID]int
-	known     map[ids.UUID]int
-	watched   int
-	withheld  map[CommitmentOutcome]int
+	// withoutProject counts the written tasks that left out the meeting's
+	// project link.
+	withoutProject int
+	known          map[ids.UUID]int
+	watched        int
+	withheld       map[CommitmentOutcome]int
 }
 
 func newTranscriptStaging() transcriptStaging {
@@ -49,7 +52,7 @@ func (s transcriptStaging) approvalIDs() []ids.UUID {
 // facts is the staging as the run record keeps it. found is how many promises
 // the reading kept before the rule sorted them.
 func (s transcriptStaging) facts(found int) *activities.TranscriptReadFacts {
-	out := &activities.TranscriptReadFacts{Found: found, Watched: s.watched, Proposals: s.proposals}
+	out := &activities.TranscriptReadFacts{Found: found, Watched: s.watched, Proposals: s.proposals, TasksWithoutProject: s.withoutProject}
 	out.Tasks = seatCounts(s.tasks)
 	out.Known = seatCounts(s.known)
 	for _, reason := range slices.Sorted(maps.Keys(s.withheld)) {
@@ -113,6 +116,9 @@ func (said transcriptCopy) outcomeSentence(facts activities.TranscriptReadFacts,
 		return said.failureSentence(*facts.Failure)
 	}
 	details := said.taskPhrases(facts.Tasks, who)
+	if facts.TasksWithoutProject > 0 {
+		details = append(details, said.count(facts.TasksWithoutProject, transcriptWords.NoProjectOne, transcriptWords.NoProject))
+	}
 	if facts.Watched > 0 {
 		details = append(details, said.count(facts.Watched, transcriptWords.WatchedOne, transcriptWords.Watched))
 	}
@@ -233,6 +239,8 @@ func (said transcriptCopy) failureSentence(failure activities.TranscriptFailure)
 		return said.Say(transcriptWords.Unfinished)
 	case activities.TranscriptFailureDenied:
 		return said.Say(transcriptWords.Denied)
+	case activities.TranscriptFailureProjectFiling:
+		return said.Say(transcriptWords.ProjectRefused)
 	default:
 		return said.Say(transcriptWords.Refused)
 	}

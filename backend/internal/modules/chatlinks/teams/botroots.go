@@ -60,7 +60,13 @@ func (b *Bot) Roots(ctx context.Context, id string, since time.Time, cursor stri
 		if !complete {
 			revision += ":" + since.UTC().Format(time.RFC3339Nano)
 		}
-		out.Roots = append(out.Roots, chatwire.RootRef{ID: row.ID, Revision: revision, UpdatedAt: activity, Deleted: row.Deleted != nil})
+		// A body too long to render leaves the preview empty, so discovery of the
+		// other roots goes on.
+		text, _ := row.normalized()
+		out.Roots = append(out.Roots, chatwire.RootRef{
+			ID: row.ID, Revision: revision, UpdatedAt: activity, Deleted: row.Deleted != nil,
+			Subject: string(row.Subject), Text: text.Text, Replies: len(row.Replies), MoreReplies: !complete,
+		})
 	}
 	return out, nil
 }
@@ -141,7 +147,7 @@ func (b *Bot) threadSnapshot(ctx context.Context, id, root string, authors map[s
 			name = author.Name
 		}
 		out.Deleted = out.Deleted || row.ID == root && item.Deleted
-		out.Messages = append(out.Messages, chatwire.Message{NativeID: item.ID, ChannelID: id, RootID: root, TS: item.ID, ThreadTS: root, Text: item.Text, PostedAt: item.At, EditedAt: row.Modified, Deleted: item.Deleted, IsBot: row.From.Application.ID != "", UserName: name, UserEmail: author.Email})
+		out.Messages = append(out.Messages, chatwire.Message{Subject: string(row.Subject), NativeID: item.ID, ChannelID: id, RootID: root, TS: item.ID, ThreadTS: root, Text: item.Text, PostedAt: item.At, EditedAt: row.Modified, Deleted: item.Deleted, IsBot: row.From.Application.ID != "", UserName: name, UserEmail: author.Email})
 	}
 	return out, nil
 }

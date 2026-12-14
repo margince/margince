@@ -67534,7 +67534,7 @@ export interface components {
             counts_for_today: boolean;
             /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
             recommendation_id?: string | null;
-            /** @description The newest softer readiness signal on this deal, such as a question about the invoice address. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness. */
+            /** @description The newest softer readiness signal on this deal, such as a question about the invoice address, the contract terms or the buyer's procurement. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness. */
             soft_signal?: components["schemas"]["HomeDealSoftSignal"];
             /** @description Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere. */
             not_right?: components["schemas"]["HomeDealNotRight"];
@@ -67542,7 +67542,7 @@ export interface components {
         /** @description A softer readiness signal the buyer gave, named with the message it came from. */
         HomeDealSoftSignal: {
             /** @enum {string} */
-            kind: "invoice_address_asked" | "start_date_asked";
+            kind: "invoice_address_asked" | "start_date_asked" | "contract_terms_asked" | "procurement_asked";
             ref: components["schemas"]["AttentionSubject"];
         };
         HomeDealNotRight: {

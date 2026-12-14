@@ -91647,7 +91647,7 @@ components:
             new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse.
         soft_signal:
           description: >-
-            The newest softer readiness signal on this deal, such as a question about the invoice address.
+            The newest softer readiness signal on this deal, such as a question about the invoice address, the contract terms or the buyer's procurement.
             It lifts the row among rows of the same state and names the message. It never sets a date and
             never puts a deal in Act now. Absent when the deal has none, or when the row already says
             the buyer shows readiness.
@@ -91662,7 +91662,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [invoice_address_asked, start_date_asked]
+          enum: [invoice_address_asked, start_date_asked, contract_terms_asked, procurement_asked]
           x-extensible-enum: true
         ref: { $ref: '#/components/schemas/AttentionSubject' }
     HomeDealNotRight:

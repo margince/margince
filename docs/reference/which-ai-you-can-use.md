@@ -29,7 +29,7 @@ Also called: which model should I use, best model, recommended model, which LLM,
 | Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 21 | 0 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 38 |
 
-[68 of these 266 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
+[71 of these 266 grades](ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
 
 ### What does a grade of a Margince AI feature mean?
 A grade of a Margince AI feature says how often it was right. **Ready** means right in at least 90 of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over what it makes. **Not reliable yet** means wrong too often: leave it off. **Not measured** means nobody has tested that feature on that model yet.
@@ -59,7 +59,7 @@ Also called: which AI tool works with Margince, Claude, Codex, Gemini, ChatGPT, 
 |---|---|---:|---|
 | `claude-sonnet-5-5` | Claude Code CLI | 87 of 87 (2 not yet run) | 🟢 Yes |
 | `claude-sonnet-5-5` | Claude Agent SDK | 2 of 2 (87 not yet run) | ⚪ Not enough tested yet |
-| `gemini-4-hydrogen-medium` | Antigravity CLI | 85 of 87 (2 not yet run) | 🟡 Mostly |
+| `gemini-4-hydrogen-medium` | Antigravity CLI | 86 of 87 (2 not yet run) | 🟡 Mostly |
 | `gpt-5.6-sol` | Codex CLI | 84 of 88 (1 not yet run) | 🟡 Mostly |
 
 ### Can I use an AI assistant that is not in the table?
@@ -69,7 +69,7 @@ Also called: untested assistant, another AI tool, my own agent.
 The job by job results are in [Your AI assistant: test results](mcp-tool-coverage.md).
 
 ### What did you test, and what not?
-For Margince AI we wrote 365 test cases. Each one is an example with a known right answer, in one of the 64 places in the product where a feature calls a model. For your AI assistant, we wrote 89 everyday jobs on a test company. The table counts the jobs each assistant has run, and a job not run yet is not counted as failed. A model setup or an assistant missing from the tables above is not tested yet.
+For Margince AI we wrote 374 test cases. Each one is an example with a known right answer, in one of the 64 places in the product where a feature calls a model. For your AI assistant, we wrote 89 everyday jobs on a test company. The table counts the jobs each assistant has run, and a job not run yet is not counted as failed. A model setup or an assistant missing from the tables above is not tested yet.
 Also called: how is the AI tested, test coverage, certification.
 
 ## Where to go next
