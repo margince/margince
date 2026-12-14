@@ -13,7 +13,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { de } from "../../i18n/de";
 import { en } from "../../i18n/en";
@@ -24,6 +24,7 @@ import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { meFixture } from "../../testing/mefixture";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
 import { BriefScreen } from "./brief";
+import { loadHomeDrawer } from "./brief.queue";
 import { ChangeRow } from "./brief.doneforyou.change";
 import { HomeRow } from "./home.row";
 
@@ -95,6 +96,11 @@ function expectNoEnglish(root: HTMLElement) {
     expect(text, `English sentence ${sentence}`).not.toContain(sentence);
   }
 }
+
+// The drawer is its own chunk; a first load on a busy runner outlasts one waiter.
+beforeAll(async () => {
+  await loadHomeDrawer();
+});
 
 it("shows a German seller no English sentence on Home or in the drawer, except the buyer's own words", async () => {
   stubApi({
