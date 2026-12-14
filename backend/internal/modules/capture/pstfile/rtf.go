@@ -87,13 +87,24 @@ var rtfSkipped = map[string]bool{
 type rtfState struct {
 	skip, htmlrtf, tag bool
 	uc                 int
+	font               int // selected font number plus one; 0 means the default font
+}
+
+// rtfCharsetCP maps the \fcharset values of the RTF specification to Windows
+// code pages. A charset not listed here (ANSI is 0) keeps the document code page.
+var rtfCharsetCP = map[int]int{
+	77: 10000, 128: 932, 129: 949, 134: 936, 136: 950, 161: 1253, 162: 1254, 163: 1258,
+	177: 1255, 178: 1256, 186: 1257, 204: 1251, 222: 874, 238: 1250,
 }
 
 // rtfReader holds the state of one RTF to text conversion.
 type rtfReader struct {
 	b        []byte
 	i        int
-	cpid     int
+	cpid     int         // document code page: \ansicpg when written, else the message's
+	fonts    map[int]int // code page per font number, from \fcharset in the font table
+	deff     int         // default font number plus one, from \deff
+	tblFont  int         // font being defined while reading the font table
 	fromHTML bool
 	out      strings.Builder
 	pend     []byte // 8-bit characters waiting for their code page
@@ -118,9 +129,24 @@ func rtfText(b []byte, cpid int) (string, bool) {
 
 func (r *rtfReader) flush() {
 	if len(r.pend) > 0 {
-		r.out.WriteString(decode8(r.pend, r.cpid))
+		r.out.WriteString(decode8(r.pend, r.codePage()))
 		r.pend = r.pend[:0]
 	}
+}
+
+// codePage is the one that decodes 8-bit characters at this point. HTML
+// source inside an htmltag group uses the document code page, whatever font is selected.
+func (r *rtfReader) codePage() int { return r.codePageOf(r.cur) }
+
+func (r *rtfReader) codePageOf(st rtfState) int {
+	font := st.font
+	if font == 0 {
+		font = r.deff
+	}
+	if cp := r.fonts[font-1]; cp != 0 && !st.tag {
+		return cp
+	}
+	return r.cpid
 }
 
 // shown reports whether text here belongs to the result.
@@ -146,6 +172,9 @@ func (r *rtfReader) step(c byte) bool {
 		r.stack = append(r.stack, r.cur)
 	case '}':
 		if n := len(r.stack); n > 0 {
+			if r.codePageOf(r.stack[n-1]) != r.codePage() {
+				r.flush()
+			}
 			r.cur, r.stack = r.stack[n-1], r.stack[:n-1]
 		}
 	case '\r', '\n':
@@ -174,6 +203,7 @@ func (r *rtfReader) control(c byte) {
 		// An ignorable destination is kept only as HTML source.
 		rest := r.b[r.i+1:]
 		if r.fromHTML && len(rest) > 8 && string(rest[:8]) == "\\htmltag" {
+			r.flush()
 			r.cur.tag = true
 		} else {
 			r.cur.skip = true
@@ -225,6 +255,26 @@ func (r *rtfReader) apply(word string, num int, hasNum bool) {
 		r.cur.htmlrtf = !hasNum || num != 0
 	case word == "uc":
 		r.cur.uc = num
+	case word == "ansicpg" && hasNum && num > 0:
+		r.flush()
+		r.cpid = num
+	case word == "fcharset" && hasNum && r.cur.skip:
+		if r.fonts == nil {
+			r.fonts = map[int]int{}
+		}
+		r.fonts[r.tblFont] = rtfCharsetCP[num]
+	case word == "f" && hasNum:
+		if r.cur.skip {
+			r.tblFont = num
+		} else {
+			r.flush()
+			r.cur.font = num + 1
+		}
+	case word == "deff" && hasNum:
+		r.deff = num + 1
+	case word == "plain":
+		r.flush()
+		r.cur.font = 0
 	case word == "u" && hasNum:
 		r.unicode(num)
 	case rtfSkipped[strings.ToLower(word)] && (!r.fromHTML || !r.cur.tag):
