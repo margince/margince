@@ -2434,13 +2434,13 @@ public.bulk_operation.undone_by uuid gen=- def=-
 public.bulk_operation.verb text NOT NULL gen=- def=-
 public.bulk_operation_pkey CREATE UNIQUE INDEX bulk_operation_pkey ON public.bulk_operation USING btree (id)
 public.bump_home_day_version(sellers uuid[]) secdef=false cfg=- acl=- 
-    INSERT INTO home_day_version (seller_id)
-    SELECT DISTINCT s FROM unnest(sellers) AS s WHERE s IS NOT NULL
-    ON CONFLICT (seller_id) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now()
+    INSERT INTO home_day_version (seller_id, backend)
+    SELECT DISTINCT s, pg_backend_pid() FROM unnest(sellers) AS s WHERE s IS NOT NULL
+    ON CONFLICT (seller_id, backend) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now()
 
 public.bump_home_day_version_all() secdef=false cfg=- acl=- 
-    INSERT INTO home_day_version (seller_id) SELECT id FROM app_user
-    ON CONFLICT (seller_id) DO UPDATE SET version = home_day_version.version + 1, bumped_at = now()
+    INSERT INTO home_day_version_everyone (backend) VALUES (pg_backend_pid())
+    ON CONFLICT (backend) DO UPDATE SET version = home_day_version_everyone.version + 1, bumped_at = now()
 
 public.capture_alias_refused acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.capture_alias_refused.capture_alias_refused_pkey PRIMARY KEY (user_id, value)
@@ -7191,8 +7191,9 @@ public.guard_instruction_wording_correction() secdef=false cfg=- acl=- BEGIN
   RETURN NEW;
 END;
 public.home_day_version acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.home_day_version.backend integer NOT NULL gen=- def=-
 public.home_day_version.bumped_at timestamp with time zone NOT NULL gen=- def=now()
-public.home_day_version.home_day_version_pkey PRIMARY KEY (seller_id)
+public.home_day_version.home_day_version_pkey PRIMARY KEY (seller_id, backend)
 public.home_day_version.home_day_version_positive CHECK (((version >= 1) AND (version <= '9007199254740991'::bigint)))
 public.home_day_version.home_day_version_seller_id_fkey FOREIGN KEY (seller_id) REFERENCES app_user(id) ON UPDATE RESTRICT ON DELETE CASCADE
 public.home_day_version.seller_id uuid NOT NULL gen=- def=-
@@ -7247,11 +7248,18 @@ BEGIN
     PERFORM bump_home_day_version(ARRAY[COALESCE(NEW.user_id, OLD.user_id)]);
     RETURN NULL;
 END 
+public.home_day_version_everyone acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.home_day_version_everyone() secdef=false cfg=- acl=- 
 BEGIN
     PERFORM bump_home_day_version_all();
     RETURN NULL;
 END 
+public.home_day_version_everyone.backend integer NOT NULL gen=- def=-
+public.home_day_version_everyone.bumped_at timestamp with time zone NOT NULL gen=- def=now()
+public.home_day_version_everyone.home_day_version_everyone_pkey PRIMARY KEY (backend)
+public.home_day_version_everyone.home_day_version_everyone_positive CHECK (((version >= 1) AND (version <= '9007199254740991'::bigint)))
+public.home_day_version_everyone.version bigint NOT NULL gen=- def=1
+public.home_day_version_everyone_pkey CREATE UNIQUE INDEX home_day_version_everyone_pkey ON public.home_day_version_everyone USING btree (backend)
 public.home_day_version_filed_on(act uuid) secdef=false cfg=- acl=- 
     SELECT COALESCE(array_agg(o), '{}') FROM (
         SELECT d.owner_id AS o FROM activity_link l JOIN deal d ON d.id = l.deal_id WHERE l.activity_id = act
@@ -7329,7 +7337,7 @@ public.home_day_version_owners_of_deal(deal uuid) secdef=false cfg=- acl=-
         UNION SELECT c.owner_id FROM deal d JOIN company c ON c.id = d.company_id WHERE d.id = deal
     ) s
 
-public.home_day_version_pkey CREATE UNIQUE INDEX home_day_version_pkey ON public.home_day_version USING btree (seller_id)
+public.home_day_version_pkey CREATE UNIQUE INDEX home_day_version_pkey ON public.home_day_version USING btree (seller_id, backend)
 public.home_day_version_sdr_seats() secdef=false cfg=- acl=- 
     SELECT COALESCE(array_agg(DISTINCT tm.user_id), '{}')
       FROM team_membership tm

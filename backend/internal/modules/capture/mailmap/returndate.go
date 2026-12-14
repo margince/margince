@@ -69,21 +69,27 @@ func ReturnDate(text string, sentAt time.Time) (time.Time, bool) {
 	return best, !best.IsZero()
 }
 
+// dayNamed is the date a text names. An unwritten year is the next time that
+// day comes round. It is false for a day that does not exist.
+func dayNamed(sentAt time.Time, y, m, d int, year string) (time.Time, bool) {
+	if m < 1 || m > 12 || d < 1 || d > 31 {
+		return time.Time{}, false
+	}
+	if year != "" {
+		y, _ = strconv.Atoi(year)
+	}
+	day := time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC)
+	sent := sentAt.UTC()
+	if year == "" && day.Before(time.Date(sent.Year(), sent.Month(), sent.Day(), 0, 0, 0, 0, time.UTC)) {
+		day = day.AddDate(1, 0, 0)
+	}
+	return day, day.Month() == time.Month(m)
+}
+
 func datesIn(text string, sentAt time.Time) []foundDate {
 	var out []foundDate
 	add := func(at int, y, m, d int, year string) {
-		if m < 1 || m > 12 || d < 1 || d > 31 {
-			return
-		}
-		if year != "" {
-			y, _ = strconv.Atoi(year)
-		}
-		day := time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC)
-		// An unwritten year is the next time that day comes round.
-		if year == "" && day.Before(time.Date(sentAt.UTC().Year(), sentAt.UTC().Month(), sentAt.UTC().Day(), 0, 0, 0, 0, time.UTC)) {
-			day = day.AddDate(1, 0, 0)
-		}
-		if day.Month() == time.Month(m) {
+		if day, ok := dayNamed(sentAt, y, m, d, year); ok {
 			out = append(out, foundDate{at: at, day: day})
 		}
 	}

@@ -5,9 +5,9 @@
 // of the deal it is showing. The seller's draft is not touched by it.
 
 import { useState } from "react";
-import { formatTimeOfDay } from "../format/format";
-import type { Locale, Translator } from "../i18n";
-import type { HomeDealRow } from "./homedeals";
+import { formatTimeOfDay } from "../../format/format";
+import type { Locale, Translator } from "../../i18n";
+import type { HomeDealRow } from "../../lib/homedeals";
 
 // What the row cites and says. A change of both is news; a reworded sentence
 // on the same evidence is not.

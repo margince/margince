@@ -26,7 +26,7 @@ import (
 const miraAddress = "mira@buyer.example"
 
 // seedAttempt files an open task for the contact that a call nobody answered planned.
-func seedAttempt(t *testing.T, e *integration.Env, assignee, contact ids.UUID, due time.Time, unanswered bool, links ...ids.UUID) ids.UUID {
+func seedAttempt(t *testing.T, assignee, contact ids.UUID, due time.Time, unanswered bool, links ...ids.UUID) ids.UUID {
 	t.Helper()
 	owner := integration.OwnerConn(t)
 	task := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, due_at, due_has_time, assignee_id, is_done, occurred_at, source, captured_by)
@@ -45,20 +45,19 @@ func seedAttempt(t *testing.T, e *integration.Env, assignee, contact ids.UUID, d
 
 // seedSentMail files a mail of ours that a seat sent to the address. It carries
 // the Message-ID a reply would name, and is filed on the contact and the deals.
-func seedSentMail(t *testing.T, sender ids.UUID, messageID, to string, contact ids.UUID, deals ...ids.UUID) ids.UUID {
+func seedSentMail(t *testing.T, sender ids.UUID, messageID string, contact ids.UUID, deals ...ids.UUID) {
 	t.Helper()
 	owner := integration.OwnerConn(t)
 	mail := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction, counterparty_email)
-		VALUES ($1, 'email', 'Hello', now(), 'manual', 'human:x', 'outbound', '`+to+`')`)
+		VALUES ($1, 'email', 'Hello', now(), 'manual', 'human:x', 'outbound', '`+miraAddress+`')`)
 	integration.LinkActivity(t, owner, mail, "contact", contact)
 	for _, deal := range deals {
 		integration.LinkActivity(t, owner, mail, "deal", deal)
 	}
 	if _, err := owner.Exec(context.Background(), `INSERT INTO comms_outbound (activity_id, user_id, provider, message_id, recipients, subject, body, consent_purpose)
-		VALUES ($1, $2, 'gmail', $3, to_jsonb(ARRAY[$4::text]), 'Hello', 'Hello', 'transactional')`, mail, sender, messageID, to); err != nil {
+		VALUES ($1, $2, 'gmail', $3, to_jsonb(ARRAY[$4::text]), 'Hello', 'Hello', 'transactional')`, mail, sender, messageID, miraAddress); err != nil {
 		t.Fatal(err)
 	}
-	return mail
 }
 
 func dueOf(t *testing.T, id ids.UUID) (time.Time, bool) {
@@ -76,10 +75,10 @@ func connectorOf(e *integration.Env) context.Context {
 	return e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 }
 
-func seedMira(t *testing.T, e *integration.Env, name string) ids.UUID {
+func seedMira(t *testing.T, e *integration.Env) ids.UUID {
 	t.Helper()
 	mira, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
-		FullName: name, Source: "manual",
+		FullName: "Mira Buyer", Source: "manual",
 		Emails: []contacts.ContactEmailInput{{Email: miraAddress, EmailType: "work", IsPrimary: true}},
 	})
 	if err != nil {
@@ -96,18 +95,18 @@ func replyOf(t *testing.T, back time.Time, answers ...string) connector.AutoRepl
 func TestAnOutOfOfficeReplyMovesThePlannedAttemptToTheReturnDay(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	mira := seedMira(t, e, "Mira Buyer")
+	mira := seedMira(t, e)
 	other, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{FullName: "Other Buyer", Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	tomorrow := clocktest.Now(t).UTC().Add(24 * time.Hour).Truncate(time.Hour)
 	back := clocktest.Now(t).UTC().AddDate(0, 0, 14).Truncate(24 * time.Hour)
-	seedSentMail(t, e.Rep1, "sent1@myco.test", miraAddress, mira)
-	planned := seedAttempt(t, e, e.Rep1, mira, tomorrow, true)
-	later := seedAttempt(t, e, e.Rep1, mira, tomorrow.Add(time.Hour), true)
-	plain := seedAttempt(t, e, e.Rep1, mira, tomorrow, false)
-	others := seedAttempt(t, e, e.Rep1, ids.UUID(other.Id), tomorrow, true)
+	seedSentMail(t, e.Rep1, "sent1@myco.test", mira)
+	planned := seedAttempt(t, e.Rep1, mira, tomorrow, true)
+	later := seedAttempt(t, e.Rep1, mira, tomorrow.Add(time.Hour), true)
+	plain := seedAttempt(t, e.Rep1, mira, tomorrow, false)
+	others := seedAttempt(t, e.Rep1, ids.UUID(other.Id), tomorrow, true)
 
 	sink := newBounceSink(e.Pool, nil)
 	if err := sink.RecordAutoReply(connectorOf(e), replyOf(t, back, "forged@nowhere")); err != nil {
@@ -120,14 +119,14 @@ func TestAnOutOfOfficeReplyMovesThePlannedAttemptToTheReturnDay(t *testing.T) {
 		RoleKeys: []string{"viewer"}, RowScope: principal.RowScopeTeam,
 		Objects: map[string]principal.ObjectGrant{"activity": {Read: true}},
 	})
-	real := replyOf(t, back, "sent1@myco.test")
-	if err := sink.RecordAutoReply(readOnly, real); err != nil {
+	answer := replyOf(t, back, "sent1@myco.test")
+	if err := sink.RecordAutoReply(readOnly, answer); err != nil {
 		t.Fatalf("a seat that cannot write failed the capture: %v", err)
 	}
 	if at, _ := dueOf(t, planned); !at.Equal(tomorrow) {
 		t.Fatalf("a seat that cannot write moved the attempt to %v", at)
 	}
-	if err := sink.RecordAutoReply(connectorOf(e), real); err != nil {
+	if err := sink.RecordAutoReply(connectorOf(e), answer); err != nil {
 		t.Fatalf("recording the out-of-office reply: %v", err)
 	}
 	if subject := e.WsScalar(t, `SELECT subject FROM activity WHERE id = $1`, planned); !strings.Contains(subject, "Out of office until") {
@@ -149,7 +148,7 @@ func TestAnOutOfOfficeReplyMovesThePlannedAttemptToTheReturnDay(t *testing.T) {
 		t.Fatalf("the out-of-office reply left %d mail rows on the timeline", n)
 	}
 	subject := e.WsScalar(t, `SELECT subject FROM activity WHERE id = $1`, planned)
-	if err := sink.RecordAutoReply(connectorOf(e), real); err != nil {
+	if err := sink.RecordAutoReply(connectorOf(e), answer); err != nil {
 		t.Fatal(err)
 	}
 	if again := e.WsScalar(t, `SELECT subject FROM activity WHERE id = $1`, planned); again != subject {
@@ -160,12 +159,12 @@ func TestAnOutOfOfficeReplyMovesThePlannedAttemptToTheReturnDay(t *testing.T) {
 func TestAStaleOutOfOfficeReplyMovesNothing(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	mira := seedMira(t, e, "Mira Buyer")
+	mira := seedMira(t, e)
 	now := clocktest.Now(t).UTC()
 	tomorrow := now.Add(24 * time.Hour).Truncate(time.Hour)
 	back := now.AddDate(0, 0, 14).Truncate(24 * time.Hour)
-	seedSentMail(t, e.Rep1, "sent3@myco.test", miraAddress, mira)
-	planned := seedAttempt(t, e, e.Rep1, mira, tomorrow, true)
+	seedSentMail(t, e.Rep1, "sent3@myco.test", mira)
+	planned := seedAttempt(t, e.Rep1, mira, tomorrow, true)
 	sink := newBounceSink(e.Pool, nil)
 
 	delayed := replyOf(t, now.Add(-24*time.Hour), "sent3@myco.test")
@@ -188,15 +187,15 @@ func TestAStaleOutOfOfficeReplyMovesNothing(t *testing.T) {
 func TestAnOutOfOfficeReplyMovesOnlyTheAttemptOfTheDealItsMailWasFiledOn(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	mira := seedMira(t, e, "Mira Buyer")
+	mira := seedMira(t, e)
 	pipeline, open, _ := integration.DealFixture(t, e)
 	dealA := e.SeedDeal(t, "Deal A", pipeline, open, &e.Rep1)
 	dealB := e.SeedDeal(t, "Deal B", pipeline, open, &e.Rep1)
 	tomorrow := clocktest.Now(t).UTC().Add(24 * time.Hour).Truncate(time.Hour)
 	back := clocktest.Now(t).UTC().AddDate(0, 0, 14).Truncate(24 * time.Hour)
-	seedSentMail(t, e.Rep1, "sent4@myco.test", miraAddress, mira, dealA)
-	onA := seedAttempt(t, e, e.Rep1, mira, tomorrow, true, dealA)
-	onB := seedAttempt(t, e, e.Rep1, mira, tomorrow, true, dealB)
+	seedSentMail(t, e.Rep1, "sent4@myco.test", mira, dealA)
+	onA := seedAttempt(t, e.Rep1, mira, tomorrow, true, dealA)
+	onB := seedAttempt(t, e.Rep1, mira, tomorrow, true, dealB)
 	if err := newBounceSink(e.Pool, nil).RecordAutoReply(connectorOf(e), replyOf(t, back, "sent4@myco.test")); err != nil {
 		t.Fatal(err)
 	}
@@ -211,14 +210,14 @@ func TestAnOutOfOfficeReplyMovesOnlyTheAttemptOfTheDealItsMailWasFiledOn(t *test
 func TestASharedMailboxMovesOnlyTheSendersAttempt(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	mira := seedMira(t, e, "Mira Buyer")
+	mira := seedMira(t, e)
 	tomorrow := clocktest.Now(t).UTC().Add(24 * time.Hour).Truncate(time.Hour)
 	back := clocktest.Now(t).UTC().AddDate(0, 0, 14).Truncate(24 * time.Hour)
 	sink := newBounceSink(e.Pool, nil)
 
-	seedSentMail(t, e.Rep2, "sent5@myco.test", miraAddress, mira)
-	theirs := seedAttempt(t, e, e.Rep2, mira, tomorrow, true)
-	mine := seedAttempt(t, e, e.Rep1, mira, tomorrow, true)
+	seedSentMail(t, e.Rep2, "sent5@myco.test", mira)
+	theirs := seedAttempt(t, e.Rep2, mira, tomorrow, true)
+	mine := seedAttempt(t, e.Rep1, mira, tomorrow, true)
 	if err := sink.RecordAutoReply(connectorOf(e), replyOf(t, back, "sent5@myco.test")); err != nil {
 		t.Fatal(err)
 	}
@@ -233,11 +232,11 @@ func TestASharedMailboxMovesOnlyTheSendersAttempt(t *testing.T) {
 func TestAMoveTheStoreRefusesDoesNotFailTheCapture(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	mira := seedMira(t, e, "Mira Buyer")
+	mira := seedMira(t, e)
 	soon := clocktest.Now(t).UTC().Add(24 * time.Hour).Truncate(time.Hour)
 	back := clocktest.Now(t).UTC().AddDate(0, 0, 14).Truncate(24 * time.Hour)
-	seedSentMail(t, e.Rep1, "sent2@myco.test", miraAddress, mira)
-	first := seedAttempt(t, e, e.Rep1, mira, soon, true)
+	seedSentMail(t, e.Rep1, "sent2@myco.test", mira)
+	first := seedAttempt(t, e.Rep1, mira, soon, true)
 	owner := integration.OwnerConn(t)
 	for _, ddl := range []string{
 		`CREATE FUNCTION refuse_the_move() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'version skew'; END $$`,

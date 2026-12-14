@@ -60,6 +60,7 @@ func (b *BuyerNotices) OnMove(ctx, seat context.Context, tx pgx.Tx, move dealsta
 	}
 	savepoint, err := tx.Begin(ctx)
 	if err != nil {
+		b.log.WarnContext(ctx, "a buyer notice could not open its savepoint", "deal", move.Deal, "error", err)
 		return nil
 	}
 	if err := b.raise(ctx, seat, savepoint, move); err != nil {

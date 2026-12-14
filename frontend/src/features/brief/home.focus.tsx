@@ -8,7 +8,6 @@ import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
-import { adviceChangeLine, useAdviceChange } from "../../lib/homeadvicechange";
 import {
   actionText,
   amountOf,
@@ -23,6 +22,7 @@ import {
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
+import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
 import { kindWord } from "./home.kind";
 import { NotRight } from "./home.notright";
 import { useWhen } from "./home.otherdue";

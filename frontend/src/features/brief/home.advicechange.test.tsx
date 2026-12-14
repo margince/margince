@@ -4,12 +4,12 @@
 
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { dealRow } from "../../testing/home.fixtures";
 import {
   adviceChanged,
   adviceChangeLine,
   useAdviceChange,
-} from "../../lib/homeadvicechange";
-import { dealRow } from "../../testing/home.fixtures";
+} from "./home.advicechange";
 
 const before = dealRow("a", "act_now", {
   source: {

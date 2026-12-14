@@ -77,6 +77,10 @@ const (
 	// Raised by 3 for Home's work-next list, its not-right gauge and their seam, which bind private composition readers.
 	// Raised by 1 for the chat thread door, which binds the unit's own transaction and read allowance.
 	// Raised by 2 for the Home sentence's rewrite job and the Home version read, which bind the unexported Home deals source.
+<<<<<<< HEAD
+=======
+	// Raised by 1 for the Home sentence catch-up schedule.
+>>>>>>> 057d438099 (Rebase fixes: ceilings, regenerated catalog and docs, census moves, lint)
 	composeRootProductionFiles = 1_427
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
@@ -127,8 +131,13 @@ const (
 	// drives the unexported workspace health wiring.
 	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
 	// Raised by 1 for the cases of a transcript read under a project, which drive the unexported worker.
+<<<<<<< HEAD
 	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
 	composeRootTestFiles = 1_966
+=======
+	// Raised by 1 for the Home day-version HTTP tests.
+	composeRootTestFiles = 1_965
+>>>>>>> 057d438099 (Rebase fixes: ceilings, regenerated catalog and docs, census moves, lint)
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -319,7 +328,12 @@ const (
 	// Raised by 1 for the contract import that names the closed lead statuses in the replay check.
 	// Raised by 95 production lines for the chat thread door, its runtime binding and its first-page read accounting.
 	// Raised by 166 for the Home sentence's rewrite and catch-up jobs and the Home version read.
+<<<<<<< HEAD
 	composeRootProductionLines = 237_611
+=======
+	// Raised by 107 for the Home sentence jobs, the shared model-call floor and the Home version read.
+	composeRootProductionLines = 237_623
+>>>>>>> 057d438099 (Rebase fixes: ceilings, regenerated catalog and docs, census moves, lint)
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -434,14 +448,19 @@ const (
 	// Raised by 52 for the out-of-office reply cases: a forged and a read-only seat move nothing.
 	// Raised by 94 for the out-of-office cases: a forged reply, a read-only seat and a version conflict.
 	// Raised by 183 for the out-of-office cases: a forged reply, a stale one, a shared mailbox and a refused move.
+<<<<<<< HEAD
 	composeRootTestLines = 373_390
+=======
+	// Raised by 94 for the Home day-version tests: concurrent writers, a narrowed role and an expiring grant.
+	composeRootTestLines = 373_282
+>>>>>>> 057d438099 (Rebase fixes: ceilings, regenerated catalog and docs, census moves, lint)
 )
 
 // A read under these floors stopped early or read the wrong place, and would
 // pass every ceiling. They sit near 90% of the package; lower them with the
 // ceilings when code moves out.
 const (
-	composeRootFloorFiles = 2_960
+	composeRootFloorFiles = 2960
 	composeRootFloorLines = 530_000
 )
 

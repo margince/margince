@@ -7,12 +7,14 @@ package integration_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/margince/margince/backend/internal/compose"
@@ -162,12 +164,12 @@ func TestTwoWritersRaisingTheSameSellersInOppositeOrderBothCommit(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = first.Rollback(ctx) }()
+	defer rollBack(ctx, t, first)
 	second, err := e.Pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = second.Rollback(ctx) }()
+	defer rollBack(ctx, t, second)
 
 	before := dayVersions{e: e, seats: map[string]ids.UUID{"rep1": e.Rep1, "rep2": e.Rep2}}.read(t)
 	steps := []struct {
@@ -200,5 +202,14 @@ func TestTwoWritersRaisingTheSameSellersInOppositeOrderBothCommit(t *testing.T) 
 		if after[name] == before[name] {
 			t.Errorf("%s: the version did not move after two writers raised it", name)
 		}
+	}
+}
+
+// rollBack ends a transaction a test left open. A transaction already
+// committed is not an error.
+func rollBack(ctx context.Context, t *testing.T, tx pgx.Tx) {
+	t.Helper()
+	if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+		t.Errorf("rolling back: %v", err)
 	}
 }
