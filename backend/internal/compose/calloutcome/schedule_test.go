@@ -214,3 +214,21 @@ func TestAdmitEntryTakesTodayAsADayAfterWorkHoursHavePassed(t *testing.T) {
 		t.Fatalf("yesterday: got %v, want ErrInvalidTime", err)
 	}
 }
+
+func TestNextAttemptNeverFallsInsideAWindowOnADayTheSellerDoesNotWork(t *testing.T) {
+	t.Parallel()
+	hours := weekdays(t, 9*60)
+	now := at(t, "2026-12-11 16:00")
+	end := at(t, "2026-12-12 11:00")
+	asked := end
+	got, err := NextAttempt(now, 1, hours, &end)
+	if err != nil {
+		t.Fatalf("next attempt: %v", err)
+	}
+	if want := at(t, "2026-12-14 12:00"); !got.At.Equal(want) || !got.WindowCannotBeMet {
+		t.Fatalf("next attempt %v (window missed %v), want Monday %v with the window missed", got.At, got.WindowCannotBeMet, want)
+	}
+	if !end.Equal(asked) {
+		t.Fatalf("the buyer's window end moved from %v to %v", asked, end)
+	}
+}

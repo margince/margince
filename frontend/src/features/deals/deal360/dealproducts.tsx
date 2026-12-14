@@ -131,7 +131,7 @@ export function DealProductsCard({
             />
           )
         }
-        empty={linesMode ? t("deal.lines.empty") : t("deal.products.empty")}
+        empty={linesMode ? undefined : t("deal.products.empty")}
         foot={state && linesMode ? <DealLinesTotal state={state} /> : undefined}
       >
         {state && linesMode
@@ -408,11 +408,9 @@ export function DealProductsEditor({
           {t("deal.products.changedWhileEditing")}
         </p>
       )}
-      <p className="t-body">
-        {fromOffer
-          ? t("deal.products.replacesOffer")
-          : t("deal.products.intro")}
-      </p>
+      {fromOffer && (
+        <p className="t-body">{t("deal.products.replacesOffer")}</p>
+      )}
       {list.length === 0 && (
         <p className="t-caption">{t("deal.products.emptyTakesOffer")}</p>
       )}

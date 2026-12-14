@@ -56,6 +56,10 @@ func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontra
 		if !ok || receipt.Actor != actor.UserID.String() {
 			return apperrors.ErrNotFound
 		}
+		if receipt.OpensDeal {
+			out, err = o.opensDealAnswer(ctx, actor.UserID, receipt)
+			return err
+		}
 		if err := o.callMatchesReceipt(ctx, call, receipt); err != nil {
 			return err
 		}
@@ -64,6 +68,13 @@ func (o Service) Undo(ctx context.Context, callID openapi_types.UUID) (crmcontra
 		return err
 	})
 	return out, err
+}
+
+// opensDealAnswer is the answer to the undo of an outcome that opened a deal.
+// The contact and the deal stay, so nothing is taken back and nothing is written.
+func (o Service) opensDealAnswer(ctx context.Context, user ids.UUID, receipt storedReceipt) (crmcontracts.CallOutcomeResult, error) {
+	res := crmcontracts.CallOutcomeResult{Item: receipt.Item, Status: crmcontracts.CallOutcomeResultStatusNothingToUndo}
+	return res, o.readItem(ctx, user, &res, false)
 }
 
 // callMatchesReceipt checks the call against what its receipt claims. The call
@@ -109,6 +120,9 @@ func (u *undoRun) undo(ctx context.Context, call crmcontracts.Activity) (crmcont
 	if err := u.reopenItem(ctx); err != nil {
 		return res, err
 	}
+	if err := u.releaseFirstResponse(ctx); err != nil {
+		return res, err
+	}
 	if err := u.restoreContact(ctx); err != nil {
 		return res, err
 	}
@@ -116,6 +130,20 @@ func (u *undoRun) undo(ctx context.Context, call crmcontracts.Activity) (crmcont
 		return res, err
 	}
 	return res, u.readBack(ctx, &res, true)
+}
+
+// releaseFirstResponse takes back the first reply the outcome stamped, unless a
+// remaining touch answers the lead. A lead that stayed closed is not touched.
+func (u *undoRun) releaseFirstResponse(ctx context.Context) error {
+	if !u.receipt.StampedFirstResponse || u.receipt.Item.Kind != crmcontracts.CallOutcomeItemKindLead {
+		return nil
+	}
+	id := ids.From[ids.LeadKind](ids.UUID(u.receipt.Item.Id))
+	lead, err := u.o.contacts.GetLead(ctx, id, storekit.IncludeArchived)
+	if err != nil || lead.ArchivedAt != nil {
+		return err
+	}
+	return u.o.contacts.ReleaseFirstResponse(ctx, id, u.o.now().UTC())
 }
 
 // readBack counts the attempts as they stand and reads the item's row.

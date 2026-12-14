@@ -110,9 +110,7 @@ describe("ProjectScreen", () => {
       screen.getByRole("button", { name: "Phase one licence" }),
     ).toBeTruthy();
     expect(screen.getByText("Since 1 Jun · Me opened it")).toBeTruthy();
-    expect(
-      screen.getByText(/No contract is filed under this project/),
-    ).toBeTruthy();
+    expect(screen.getByText(en["project.contracts.empty"])).toBeTruthy();
     expect(
       screen.queryByText(en["project.openTasks"], { selector: "h2, h3" }),
     ).toBeNull();
@@ -120,9 +118,7 @@ describe("ProjectScreen", () => {
     // Nothing else: the stakeholders, the files, the health log and the
     // chronology open from the menus, not from the Overview.
     expect(screen.queryByText("Anna Weber")).toBeNull();
-    expect(
-      screen.queryByText(/No file is attached to this project/),
-    ).toBeNull();
+    expect(screen.queryByText(en["project.documents.empty"])).toBeNull();
     expect(screen.queryByText("Delivery health")).toBeNull();
     expect(
       screen.queryByRole("region", { name: en["record.timeline"] }),
@@ -209,7 +205,7 @@ describe("ProjectScreen", () => {
       name: en["project.documents.title"],
     });
     expect(
-      within(drawer).getByText(/No file is attached to this project/),
+      within(drawer).getByText(en["project.documents.empty"]),
     ).toBeTruthy();
     await user.click(
       within(drawer).getByRole("button", { name: en["docs.add.action"] }),
@@ -259,9 +255,7 @@ describe("ProjectScreen", () => {
     expect(
       within(drawer).getByRole("region", { name: en["record.timeline"] }),
     ).toBeTruthy();
-    expect(
-      within(drawer).getByText(/Nothing is filed under this project yet/),
-    ).toBeTruthy();
+    expect(within(drawer).getByText(en["project.timeline.empty"])).toBeTruthy();
   });
 
   it("offers File under and Reply on a timeline row", async () => {
@@ -346,9 +340,7 @@ describe("ProjectScreen", () => {
       .getByText(en["project.wonDealValue"])
       .closest(".stat-card");
     expect(won?.textContent).toContain(en["record.notShown"]);
-    expect(
-      screen.queryByText(/No contract is filed under this project/),
-    ).toBeNull();
+    expect(screen.queryByText(en["project.contracts.empty"])).toBeNull();
     expect(screen.queryByTestId("project-coverage")).toBeNull();
     expect(screen.queryByTestId("project-coverage-withheld")).toBeNull();
     expect(screen.getAllByTestId("project-company-withheld")).toHaveLength(1);

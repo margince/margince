@@ -12,6 +12,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
@@ -92,7 +93,7 @@ func TestActNowAndReviewAreSeparatedFromTheSuggestionAndTheRestIsCounted(t *test
 func submitted(rows ...crmcontracts.HomeDealRow) *briefs.SubmittedMail {
 	last := &briefs.SubmittedMail{At: morningNow.Add(-24 * time.Hour), Decisions: map[string]string{}}
 	for _, row := range rows {
-		last.Decisions[row.Id.String()] = homeAdviceFingerprint(row)
+		last.Decisions[row.Id.String()] = dealstatus.AdviceDecision(row)
 	}
 	return last
 }

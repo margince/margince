@@ -15,7 +15,7 @@ To create a Deal Room in Margince, open the deal, choose its **Deal Room** tab a
 1. Open **Deals** in the sidebar and open the deal.
 2. Choose the **Deal Room** tab.
 3. Click **Open a Deal Room**.
-4. Enter the **Room title**: "The heading the buyer sees. You can change it later." It starts as the deal's name.
+4. Enter the **Room title**: buyers see this title. It starts as the deal's name.
 5. Click **Open**. The room is live at once; there is no step to publish it.
 A deal holds one room at a time. Without the Create permission on Deal Rooms the button is not shown.
 Also called: buyer portal, data room, customer portal, microsite.
@@ -47,7 +47,7 @@ After that, the buyer stays signed in on that browser for 7 days.
 Also called: invite a customer, give the client access, send the room link.
 
 ### Is the deal room link emailed to the buyer?
-Whether Margince emails a Deal Room link depends on your installation: "The link is shown for you to copy. If a mail relay is configured, it is also emailed, but delivery is not guaranteed."
+Whether Margince emails a Deal Room link depends on your installation: "Copy the link to share it. Email delivery is not guaranteed."
 When nothing was sent, the screen says "The link was not mailed. Copy it and send it yourself." Copying the link and sending it yourself is the normal way.
 
 The invite waits for the mail server for at most 10 seconds.
@@ -121,7 +121,7 @@ Also called: which rooms has this buyer been invited to, remove someone who left
 
 ### How do I see what the buyer sees?
 To see a Deal Room as the buyer does in Margince, open the deal's **Deal Room** tab and click **View as buyer**.
-It opens the real buyer page in a new tab as a read-only preview: "This is the buyer’s view. You can read everything but change nothing."
+It opens the real buyer page in a new tab as a read-only preview under the banner "Buyer preview · Read only".
 A preview is never counted as the buyer's engagement.
 Also called: preview the room, buyer view.
 

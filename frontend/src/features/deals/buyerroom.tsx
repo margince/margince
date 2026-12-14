@@ -286,34 +286,33 @@ const ACCESS_TITLE: Record<"paused" | "expired", MessageKey> = {
   expired: "buyer.expiredTitle",
 };
 
-// Why this reader may not write in the conversation, in the order that binds
-// first: a preview never writes, a room that is not open takes nothing more, a
-// read-only seat may only read. Undefined when they may.
+// Why this reader may not write, in the order that binds first. A preview
+// never writes, a room that is not open takes nothing more, and a read-only
+// seat may only read. Undefined is the only answer that admits a write. The
+// optional message is what to tell the reader; a preview has none.
 //
-// The access test names the ONE state that admits a write rather than the
-// states that refuse one. `BuyerRoomAccess` is a plain string on the wire, not
-// a union, so a fifth state added on the server reaches this untouched —
-// listing the refusals would let it arrive writable, the wrong way for a write
-// gate to be wrong. `paused` and `expired` do not reach this code today
-// (RoomView answers them first), and this does not rely on that.
+// The access test names the one state that admits a write. `BuyerRoomAccess`
+// is a plain string on the wire, so a new server state must arrive refused.
+type ConversationRefusal = Readonly<{ message?: string }>;
+
 function conversationRefusal(
   view: BuyerRoomView,
   t: ReturnType<typeof useT>,
-): string | undefined {
+): ConversationRefusal | undefined {
   if (view.preview) {
-    return t("buyer.previewReadOnly");
+    return {};
   }
   if (view.access === "closed") {
-    return t("buyer.closed");
+    return { message: t("buyer.closed") };
   }
   if (view.access !== "live") {
     // Any other non-live state, including one this build has never heard of.
     // `buyer.closedNote` rather than `buyer.closed`: "this room is closed" is
     // a claim, and it is false for a paused room.
-    return t("buyer.closedNote");
+    return { message: t("buyer.closedNote") };
   }
   if (view.participant.capability === "view") {
-    return t("buyer.readOnly");
+    return { message: t("buyer.readOnly") };
   }
   return undefined;
 }
@@ -325,9 +324,7 @@ function conversationRefusal(
 function PreviewBanner() {
   const t = useT();
   return (
-    <Callout tone="info" kind="standing" title={t("room.previewBannerTitle")}>
-      {t("room.previewBanner")}
-    </Callout>
+    <Callout tone="info" kind="standing" title={t("room.previewBannerTitle")} />
   );
 }
 
@@ -344,11 +341,8 @@ function RoomView({
 }>) {
   const t = useT();
   const steward = stewardLabel(view.steward_name, t);
-  // Whether this reader may write is the ANSWER to `conversationRefusal`, not
-  // a second opinion beside it: a reader given a reason may not write, and one
-  // who may write has no reason to show. Spelled apart the two drifted, and a
-  // preview seat carrying `comment` would have been handed a live composer —
-  // which does not arise today only because every preview seat is read-only.
+  // Writing is allowed only when `conversationRefusal` answers nothing. It is
+  // never inferred from a visible message, since a preview has none.
   const writeRefusal = conversationRefusal(view, t);
   if (view.access === "paused" || view.access === "expired") {
     return (
@@ -398,7 +392,7 @@ function RoomView({
             participantId={participantId}
             onSessionLost={onSessionLost}
             mayWrite={writeRefusal === undefined}
-            refusal={writeRefusal}
+            refusalMessage={writeRefusal?.message}
           />
         </div>
         <aside className="buyer-side">

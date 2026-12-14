@@ -23,10 +23,13 @@ import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
+import { NotRight } from "./home.notright";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import { HomeOutcome } from "./home.outcome";
+import { dealTarget, leadTarget } from "./home.outcome.write";
 import type { Commitment, QueueEntry } from "./home.queue";
+import { DealClocks } from "./homedealclocks";
 import { LeadAction } from "./homeleadaction";
 import {
   leadDueText,
@@ -101,6 +104,9 @@ function DealFocus({
           {deal.new_since_brief && (
             <span className="home-row-new">{t("home.row.new")}</span>
           )}
+          {deal.unchanged_since_brief && (
+            <span className="home-row-new">{t("home.row.unchanged")}</span>
+          )}
         </span>
         {due && (
           <span data-urgent={isUrgent(deal, now) ? "" : undefined}>{due}</span>
@@ -125,6 +131,7 @@ function DealFocus({
           {note.text}
         </p>
       ))}
+      <SoftSignalLine row={deal} />
       <div className="home-focus-go">
         <DealAction
           row={deal}
@@ -132,10 +139,28 @@ function DealFocus({
           onOpen={() => undefined}
           onOpenTask={onOpenTask}
         />
+        <DealClocks row={deal} />
         {held && <p className="home-row-held">{held}</p>}
+        <NotRight row={deal} />
       </div>
-      {canRecordOutcome(deal, t) && <HomeOutcome key={deal.id} deal={deal} />}
+      {canRecordOutcome(deal, t) && (
+        <HomeOutcome key={deal.id} target={dealTarget(deal)} />
+      )}
     </>
+  );
+}
+
+/** The softer signal the buyer gave, said once and linked to its message. */
+function SoftSignalLine({ row }: Readonly<{ row: HomeDealRow }>) {
+  const t = useT();
+  const soft = row.soft_signal;
+  if (!soft) return null;
+  const text = t(`home.soft.${soft.kind}`);
+  const href = subjectHref({ subject: soft.ref });
+  return (
+    <p className="home-focus-source t-caption">
+      {href ? <AppLink href={href}>{text}</AppLink> : text}
+    </p>
   );
 }
 
@@ -179,6 +204,9 @@ function LeadFocus({
       <div className="home-focus-go">
         <LeadAction row={lead} className="home-main" />
       </div>
+      {lead.action.kind === "call" && !lead.unassigned && (
+        <HomeOutcome key={lead.id} target={leadTarget(lead)} />
+      )}
     </>
   );
 }
@@ -238,12 +266,25 @@ function OtherFocus({
 type Words = Parameters<typeof whenText>[2];
 
 /** The title and the time of the next commitment. */
-function commitmentWords(
+export function commitmentWords(
   next: Commitment,
   words: Words,
   whenOther: (item: WorklistItem, now: number) => string | undefined,
 ): Readonly<{ title: string; when: string }> {
-  const { deal, item } = next;
+  const { deal, item, lead } = next;
+  if (lead) {
+    const attempt = lead.next_attempt;
+    return {
+      title: lead.name,
+      when: attempt?.at ? whenText(attempt.at, attempt.has_time, words) : "",
+    };
+  }
+  if (next.folded) {
+    return {
+      title: words.t("home.leads.title"),
+      when: whenText(next.folded, true, words),
+    };
+  }
   if (deal) {
     const due = deal.due;
     return {

@@ -30,11 +30,12 @@ func newHomeOutcomeHandlers(pool *pgxpool.Pool, now func() time.Time) homeOutcom
 func newHomeOutcomeService(pool *pgxpool.Pool, now func() time.Time) homeoutcome.Service {
 	db := InstallationDB(pool)
 	passes := newDealStandingPasses(pool, slog.Default())
+	dealStore := deals.NewStore(db, DealsInstallation())
 	return homeoutcome.New(homeoutcome.Deps{
 		Pool:       pool,
 		Activities: activities.NewStore(db).WithClock(now).WithRecordZone(installationZoneTx),
-		Deals:      deals.NewStore(db, DealsInstallation()),
-		Contacts:   newContactsStore(db).WithFieldCatalog(customfields.NewService(pool, nil)),
+		Deals:      dealStore,
+		Contacts:   newContactsStore(db).WithFieldCatalog(customfields.NewService(pool, nil)).WithDealOpener(leadDealOpener{deals: dealStore}),
 		Rows:       newHomeDealSource(pool, now),
 		Restand: func(ctx context.Context, deal ids.UUID) error {
 			return passes.RecomputeOne(principal.SystemActing(ctx, dealStandingActor), deal)

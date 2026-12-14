@@ -94,9 +94,12 @@ export type Commitment = Readonly<{
   at: string;
   deal?: HomeDealRow;
   item?: WorklistItem;
+  lead?: HomeLeadRow;
+  /** When the earliest task among the leads that owe nothing today comes due. */
+  folded?: string;
 }>;
 
-/** The nearest commitment outside the queue: a waiting or scheduled deal, or later work. */
+/** The nearest commitment outside the queue: a waiting or scheduled deal, a lead's next attempt, or later work. */
 export function nextCommitment(
   data: HomeDeals | undefined,
   queue: readonly QueueEntry[],
@@ -113,6 +116,13 @@ export function nextCommitment(
     if (inQueue.has(rowKey(item)) || !item.due_at) continue;
     coming.push({ item, at: item.due_at });
   }
+  for (const lead of data.leads.rows) {
+    const at = lead.next_attempt?.at;
+    if (inQueue.has(`lead:${lead.id}`) || !at) continue;
+    coming.push({ lead, at });
+  }
+  const folded = data.leads.folded?.next_due_at;
+  if (folded) coming.push({ folded, at: folded });
   return coming
     .filter((c) => Date.parse(c.at) > now)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];

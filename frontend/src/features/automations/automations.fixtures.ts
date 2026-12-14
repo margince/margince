@@ -127,8 +127,7 @@ export const AUTOMATION_CATALOG: CatalogEntry[] = [
     key: "route_lead",
     group: "inquiries",
     name: "Route new lead to a task",
-    description:
-      "Creates a follow-up task the moment a new lead is captured, so every lead gets a first next step.",
+    description: "Create a follow-up task for each new lead",
     trigger: "lead.created",
     action: "create_task",
     tier: "auto_execute",
@@ -166,7 +165,7 @@ export const AUTOMATION_CATALOG: CatalogEntry[] = [
     group: "meetings",
     name: "Draft a follow-up after a meeting",
     description:
-      "Drafts a follow-up once a customer meeting is held and has usable notes. The draft waits for a colleague and is never sent by the rule.",
+      "After a customer meeting, draft a follow-up from the notes. Nothing is sent automatically.",
     trigger: "activity.captured",
     action: "draft_email",
     tier: "confirmation_required",

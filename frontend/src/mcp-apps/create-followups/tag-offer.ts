@@ -10,6 +10,7 @@ import { askAssistant, callServerTool, canCallTools } from "../actions";
 import { el } from "../bridge";
 import { button, panel, panelBody } from "../parts";
 import { asRecord, asText } from "../types";
+import { say } from "../words";
 
 /** The record types a tag can sit on; the offer is not drawn for any other. */
 const TAGGABLE = new Set(["contact", "company", "deal", "lead", "project"]);
@@ -78,10 +79,10 @@ export function tagOfferPanel(
     states.set(record.record_id, next);
     again();
   };
-  const card = panel("Tag this record?", { level: "h2" });
+  const card = panel(say("mcpApps.tag.title"), { level: "h2" });
   const body = panelBody();
   body.append(
-    el("p", "intro", `Tag it “${offer.name}”?`),
+    el("p", "intro", say("mcpApps.tag.ask", { name: offer.name })),
     choices(offer, record, state, set),
   );
   card.appendChild(body);
@@ -95,11 +96,11 @@ function choices(
   set: (next: State) => void,
 ): HTMLElement {
   if (state.phase === "unknown") return line(state.reason ?? "");
-  if (state.phase === "declined") return line("Not tagged.");
+  if (state.phase === "declined") return line(say("mcpApps.tag.notTagged"));
   if (state.phase === "applied") {
     const row = line(
-      `Tagged “${offer.name}”.`,
-      button("Undo", "ghost", () => void undo(state, record, set)),
+      say("mcpApps.tag.tagged", { name: offer.name }),
+      button(say("mcpApps.undo"), "ghost", () => void undo(state, record, set)),
     );
     if (state.reason !== undefined)
       row.appendChild(el("p", "refusal", state.reason));
@@ -109,17 +110,13 @@ function choices(
   const known = state.tagID !== "";
   if (!known && !offer.mayCreate) {
     row.appendChild(
-      el(
-        "p",
-        "refusal",
-        `The company has no tag called “${offer.name}”, and your seat cannot add one.`,
-      ),
+      el("p", "refusal", say("mcpApps.tag.noTag", { name: offer.name })),
     );
     return row;
   }
   if (!canCallTools()) {
     row.appendChild(
-      button("Ask the assistant to tag it", "primary", () =>
+      button(say("mcpApps.tag.askToTag"), "primary", () =>
         askAssistant(
           `Tag the ${record.record_type} ${record.record_id} “${offer.name}”${known ? "" : ", adding the tag first"}.`,
         ),
@@ -130,13 +127,13 @@ function choices(
   const busy = state.phase === "busy";
   row.append(
     button(
-      known ? "Tag it" : "Create and add the tag",
+      known ? say("mcpApps.tag.tagIt") : say("mcpApps.tag.createAdd"),
       "primary",
       () => void accept(offer, record, state, set),
       busy,
     ),
     button(
-      "No thanks",
+      say("mcpApps.tag.decline"),
       "ghost",
       () => set({ ...state, phase: "declined" }),
       busy,

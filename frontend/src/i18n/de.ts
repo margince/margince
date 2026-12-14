@@ -663,9 +663,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "approval.read.proposed": "Angabe auf der Website",
   "approval.read.source": "Quellseite",
   "approval.read.quote": "Quellzitat",
-  "approval.read.retained": "Menschliche Angabe bleibt erhalten",
+  "approval.read.retained": "Manuelle Angabe beibehalten",
   "approval.read.effect":
-    "Übernimmt die angezeigten Unternehmensfelder und Belege. Menschlich bestätigte Belege bleiben unverändert; vorhandene Feldwerte bleiben wie angezeigt erhalten.",
+    "Übernimmt die angezeigten Felder und Belege. Manuell hinterlegte Belege und als beibehalten markierte Werte bleiben unverändert.",
   "approval.merge.value.suppressed": "Ausgeblendet",
   "approval.merge.value.corrected": "Korrigiert",
   "approval.merge.value.confirmed": "Bestätigt",
@@ -953,7 +953,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "approval.preview.mergeTags":
     "Das Quell-Tag auf den gezeigten Datensätzen durch das verbleibende Tag ersetzen. Wenn beide Tags vorhanden sind, nur die doppelte Quell-Zuordnung entfernen. Das Quell-Tag archivieren und seinen Namen zur erneuten Verwendung freigeben; er bleibt nicht als Alias erhalten.",
   "approval.preview.partnerTierUnset":
-    "Margenstufe: nicht gesetzt. Ein Mensch legt sie im Partner-Tab des Unternehmens fest.",
+    "Margenstufe nicht festgelegt. Im Unternehmen auf dem Tab „Partner“ festlegen.",
   "approval.preview.mergeTagSource": "Zu entfernendes Tag",
   "approval.preview.mergeTagTarget": "Verbleibendes Tag",
   "approval.preview.mergeTagMove": "Datensatz, der das verbleibende Tag erhält",
@@ -988,7 +988,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "approval.preview.importScopeUnavailable":
     "Dieser Importvorschlag enthält keine vollständigen Änderungen je Zeile. Öffne Datenimport und prüfe die Quelle und den Testlauf, bevor du den Import startest.",
   "approval.preview.machineAddress":
-    "Die Freigabe kann nicht ausgeführt werden: Die Adresse gehört zu einem Versandsystem, nicht zu einem Menschen.",
+    "Anfragen automatischer Absendeadressen lassen sich nicht freigeben.",
   "approval.preview.confirmationOnly":
     "Diese Bestätigung erfassen und den wartenden Automatisierungslauf abschließen. Es wird keine Datensatzänderung und kein Nachrichtenversand freigegeben.",
   "approval.preview.confirmationQuestion": "Zu bestätigende Frage",
@@ -3528,8 +3528,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.mail.receivedOn": "Erhalten am {date}",
   "deal.mail.none": "Noch keine E-Mail zu diesem Deal",
   "deal.mail.viewAll": "Alle Aktivitäten anzeigen",
-  "deal.closesProvisional":
-    "vorläufiges Abschlussdatum, von keinem Menschen bestätigt",
+  "deal.closesProvisional": "Abschlussdatum noch nicht bestätigt",
   "record.notShown": "Nicht angezeigt",
   "reading.restricted": "Eingeschränkt",
   "format.notForecast": "Nicht prognostiziert",
@@ -3723,8 +3722,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "rollup.accounts": "Einbezogene Unternehmen",
   "rollup.excluded_one": "{count} verborgenes Unternehmen ausgeschlossen",
   "rollup.excluded_other": "{count} verborgene Unternehmen ausgeschlossen",
-  "rollup.fxUnavailable":
-    "Die Summe kann nicht berechnet werden, da ein Wechselkurs fehlt.",
+  "rollup.fxUnavailable": "Für die Summe fehlt der Wechselkurs.",
   "rollup.computedAt": "Berechnet am {when}",
   "rollup.wonIn": "Gewonnen in {period}",
   "rollup.quarterOf": "Q{quarter} {year}",
@@ -4712,13 +4710,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.card.title": "Deal Room",
   "room.card.contacts": "{invited} eingeladen · {active} angemeldet",
   "room.card.lastSeen": "Zuletzt von der Käuferseite gesehen: {when}",
-  "room.create.sub":
-    "Eine Seite, auf der die Käuferseite geteilte Dokumente per Link öffnet und bespricht.",
   "room.create.open": "Deal Room eröffnen",
   "room.create.confirm": "Eröffnen",
   "room.create.titleLabel": "Titel des Raums",
-  "room.create.titleHint":
-    "Die Überschrift, die die Käuferseite sieht. Du kannst die Überschrift später ändern.",
+  "room.create.titleHint": "Diesen Titel sieht der Kunde.",
   "room.create.defaultTitle": "{deal}",
   "room.create.copyLabel": "Von Raum kopieren",
   "room.create.copySearch": "Räume nach Titel suchen",
@@ -4806,10 +4801,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "access.emailLabel": "E-Mail",
   "access.capabilityLegend": "Berechtigungen",
   "access.inviteNote":
-    "Der Link wird dir zum Kopieren angezeigt. Ist ein Mail-Relay eingerichtet, wird der Link zusätzlich per E-Mail gesendet. Die Zustellung ist aber nicht garantiert.",
+    "Kopiere den Link zum Weitergeben. Die Einladung per E-Mail kommt möglicherweise nicht an.",
   "access.issued.title": "Link für {name}",
-  "access.issued.mailed":
-    "An {email} gesendet. Du kannst den Link unten auch kopieren.",
+  "access.issued.mailed": "An {email} gesendet",
   "access.issued.notMailed":
     "Der Link wurde nicht per E-Mail gesendet. Kopiere den Link und sende ihn selbst.",
   "access.issued.mailedTitle": "Einladungs-E-Mail zum Versand vorgemerkt",
@@ -4821,8 +4815,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "access.issued.oneTime":
     "Persönlicher Einmallink. Der Link funktioniert einmal, auf einem Gerät. Jede Person braucht eine eigene Einladung.",
   "access.issueLinkTitle": "Neuen Link für {name} ausstellen",
-  "access.issueLinkBody":
-    "Der bisherige Link funktioniert dann nicht mehr. Der neue Link wird dir zum Kopieren angezeigt.",
+  "access.issueLinkBody": "Der bisherige Link wird sofort ungültig.",
   "access.revokeTitle": "Zugang für {name} entziehen?",
   "access.neverSignedIn": "nie angemeldet",
   "access.revokeBody":
@@ -4849,16 +4842,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.pulse.strengthTail_one": ", die einzige Kontaktperson",
   "co.pulse.strengthTail_other": ", eine von {count} Kontaktpersonen",
   "co.pulse.unowned": "Nicht zugewiesen",
-  "co.partial":
-    "Diese Seite ist möglicherweise unvollständig, da einige Bereiche nicht geladen werden konnten.",
+  "co.partial": "Einige Bereiche konnten nicht geladen werden.",
   "evidence.explain": "Herkunft von „{value}“",
   "evidence.explainBeside": "{label}: Herkunft von „{value}“",
   "evidence.fromMeeting": "Aus einem Termin am {date}",
   "evidence.fullHistory": "Vollständiger Verlauf",
   "billing.title": "Rechnungskontakte",
   "billing.contactTitle": "Rechnungsrollen",
-  "billing.none":
-    "Noch keine Rechnungskontakte. Füge den Kontakt hinzu, an den Rechnungen adressiert werden.",
   "billing.noEmail": "Keine E-Mail hinterlegt",
   "billing.role.recipient": "Rechnungsempfang",
   "billing.role.approver": "Rechnungsfreigabe",
@@ -5098,8 +5088,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.products.edit": "Produkte festlegen",
   "deal.products.editTitle": "Produkte dieses Deals festlegen",
   "deal.products.save": "Produkte speichern",
-  "deal.products.intro":
-    "Produktberichte zählen diesen Deal unter den hier aufgeführten Produkten.",
   "deal.products.replacesOffer":
     "Diese Produkte stammen aus dem angenommenen Angebot. Speichern ersetzt sie, und ein später angenommenes Angebot lässt deine Liste unverändert.",
   "deal.products.amount": "Betrag für {name}",
@@ -5110,8 +5098,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Jemand hat die Produkte dieses Deals gespeichert, während du sie bearbeitet hast. Die Liste zeigt jetzt diese Fassung; nimm deine Änderung erneut vor und speichere.",
   "deal.products.fromOffer": "Aus dem Angebot",
   "deal.products.setByHand": "Selbst festgelegt",
-  "deal.lines.empty":
-    "Noch keine Produkte. Füge ein Produkt oder eine eigene Position hinzu, um den Deal zu bepreisen.",
   "deal.lines.edit": "Produkte bearbeiten",
   "deal.lines.start": "Aus Produkten bepreisen",
   "deal.lines.notWritable": "Du kannst die Produkte dieses Deals nicht ändern.",
@@ -5204,7 +5190,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "offer.fromDeal.title": "Aus den Produkten des Deals erstellt",
   "offer.fromDeal.stale": "Der Deal hat sich seit diesem Angebot geändert",
   "offer.fromDeal.body":
-    "Ändere die Produkte im Deal. Die Positionen des Angebots folgen erst, wenn du den Entwurf aktualisierst.",
+    "Aktualisiere den Angebotsentwurf, um die Änderungen zu übernehmen.",
   "offer.fromDeal.revise":
     "Ein gesendetes Angebot bleibt, wie es war. Erstelle eine neue Fassung, um die neuen Bedingungen anzubieten.",
   "offer.fromDeal.editDeal": "Produkte des Deals bearbeiten",
@@ -5334,8 +5320,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.dossier.title": "Unternehmensüberblick",
   "co.dossier.unavailable":
     "Der Überblick konnte nicht geladen werden. Der Unternehmensdatensatz ist unverändert.",
-  "co.dossier.empty":
-    "Zu diesem Unternehmen ist noch nichts erfasst. Analysiere die Website des Unternehmens oder vervollständige das Profil unten.",
   "co.dossier.stale": "Zuletzt vor über einem Monat gelesen",
   "co.dossier.rewrite": "Neu erzeugen",
   "co.dossier.rewriting": "Wird neu erzeugt…",
@@ -5522,8 +5506,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.ask.q.whats_changed": "Was hat sich zuletzt geändert?",
   "co.ask.nothing":
     "Keiner der Datensätze, auf die du Zugriff hast, beantwortet diese Frage.",
-  "co.ask.failed":
-    "Die Frage konnte nicht beantwortet werden. Bitte versuche es erneut.",
+  "co.ask.failed": "Frage konnte nicht beantwortet werden.",
   "co.suggest.kind.no_reply": "Keine Antwort erfasst",
   "co.suggest.kind.stalled_deal": "Stockender Deal",
   "co.suggest.kind.no_next_step": "Kein nächster Schritt",
@@ -5544,10 +5527,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.setAside.forMe": "Nur für dich ausblenden",
   "record.setAside.forMeHint": "Nur für dich ausgeblendet",
   "co.suggest.byline": "Margince schlägt vor",
-  "co.suggest.dismissFailed":
-    "Der Vorschlag konnte nicht ausgeblendet werden. Bitte versuche es erneut.",
-  "co.suggest.addTaskFailed":
-    "Der nächste Schritt konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  "co.suggest.dismissFailed": "Vorschlag ließ sich nicht ausblenden.",
+  "co.suggest.addTaskFailed": "Nächster Schritt nicht gespeichert.",
   "co.suggest.commitment.overdueCount": "{count} überfällig",
   "co.suggest.commitment.openCount": "{count} offen",
   "co.suggest.commitment.overdueAtLeast": "{count}+ überfällig",
@@ -6164,8 +6145,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.intro.functionAny": "Jeder Bereich",
   "co.intro.write": "Nachricht entwerfen",
   "co.intro.writing": "Wird geschrieben…",
-  "co.intro.fromTemplate":
-    "Aus einer Vorlage geschrieben. In dieser Installation ist kein Modell eingerichtet.",
   "co.intro.agent": "Antwortentwurf",
   "co.intro.subject": "Betreff",
   "co.intro.body": "Nachricht",
@@ -6185,7 +6164,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.contacts.board.suggestWrote_other":
     "{count} Rollen aus Nachrichten zugewiesen",
   "co.contacts.board.suggestUnavailable":
-    "Rollenvorschläge brauchen ein Modell, und in dieser Installation ist keines eingerichtet.",
+    "Für Rollenvorschläge fehlt ein KI-Modell.",
   "co.contacts.board.suggestNothing":
     "Aus den Nachrichten geht nicht hervor, wer kauft.",
   "co.contacts.board.suggestRefused_one":
@@ -6257,34 +6236,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.vat.askNow": "Beim Register prüfen",
   "co.vat.askAgain": "Erneut prüfen",
   "co.vat.askingBusy": "Wird beim Register geprüft…",
-  "co.vat.asking":
-    "Die USt-ID wird beim Register geprüft. Das Ergebnis erscheint hier, sobald das Register antwortet.",
+  "co.vat.asking": "USt-ID wird geprüft …",
   "co.tech.title": "Technologie",
-  "co.tech.sub":
-    "Was dieses Unternehmen öffentlich einsetzt, gelesen aus DNS-Einträgen, Zertifikaten und Startseite.",
   "co.tech.mail": "E-Mail",
   "co.tech.web": "Website-Technologie",
   "co.tech.services": "Dienste",
   "co.tech.hosting": "Hosting",
-  "co.tech.empty":
-    "Noch keine technischen Daten. Die Daten werden automatisch ergänzt und aktualisiert, sobald die Website des Unternehmens analysiert wird.",
   "co.tech.laneFailed":
     "{lane} hat nicht geantwortet. Das vorherige Ergebnis ist unverändert.",
   "co.tech.laneRefused": "Die Website hat die Analyse blockiert.",
   "co.tech.laneFailedFirst":
     "{lane} hat nicht geantwortet, daher liegt noch kein Ergebnis vor.",
-  "co.tech.notSetUp":
-    "Hier wird nichts gelesen, da technische Abfragen in dieser Installation nicht eingerichtet sind.",
-  "co.tech.laneNotSetUp":
-    "Für {lane} ist in dieser Installation keine Abfrage eingerichtet.",
+  "co.tech.notSetUp": "Technische Abfrage nicht eingerichtet",
+  "co.tech.laneNotSetUp": "{lane} ist nicht eingerichtet.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Zertifikate",
   "co.tech.lane.homepage": "Startseite",
   "signal.kind.technical_change": "Technologiewechsel",
   "co.factField.quantified_outcome": "Ergebnis",
   "co.facts.title": "Fakten zum Unternehmen",
-  "co.facts.empty":
-    "Noch keine Fakten. Analysiere die Website oder ergänze, was du weißt.",
   "co.facts.add": "Fakt hinzufügen",
   "co.facts.addField": "Typ des Fakts",
   "co.facts.addValue": "Wert",
@@ -6499,8 +6469,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "leadOrigins.builtin.website": "Website",
   "leadOrigins.builtin.cold_outreach": "Kaltakquise",
   "leadOrigins.builtin.other": "Sonstiges",
-  "leadOrigins.sub":
-    "Woher der Lead kam. Wird im Formular „Neuer Lead“, in Filtern und in der Bewertung verwendet.",
   "leadOrigins.notAdded": "Herkunft nicht hinzugefügt",
   "leadOrigins.duplicate":
     "Eine Herkunft mit diesem Namen oder Schlüssel gibt es schon. Wähle einen anderen Namen.",
@@ -6562,8 +6530,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "leadReasons.builtin.no_interest": "Kein Interesse",
   "leadReasons.builtin.not_reachable": "Nicht erreichbar",
   "leadReasons.builtin.duplicate_or_spam": "Dublette oder Spam",
-  "leadReasons.sub":
-    "Was Vertriebsmitarbeitende beim Disqualifizieren eines Leads wählen. Der Grund steht am Lead und lässt sich filtern.",
   "leadReasons.inUse_one":
     "{count} Lead hat diesen Grund. Deaktiviere den Grund stattdessen.",
   "leadReasons.inUse_other":
@@ -6652,8 +6618,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.band.hot": "Heiß",
   "lead.band.warm": "Warm",
   "lead.band.cool": "Kühl",
-  "lead.rail.deal.empty":
-    "Noch kein Deal. Beim Qualifizieren dieses Leads kann einer entstehen.",
+  "lead.rail.deal.empty": "Noch kein Deal.",
   "lead.rail.project.title": "Projekt",
   "lead.rail.project.empty": "Noch kein Projekt.",
   "lead.product": "Produkt",
@@ -6775,8 +6740,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.signalSuperseded": "Zuvor {value}, ersetzt durch {source}",
   "lead.signalAutomaticSource": "eine automatisierte Quelle",
   "lead.signalReason": "Beleg",
-  "lead.signalReasonHint":
-    "Pflichtfeld. Sage, woher du das weißt. Wird mit dem Score gespeichert.",
   "lead.signalNoEvidence": "Kein Beleg erfasst",
   "lead.signalSave": "Zum Score hinzufügen",
   "lead.signal.web_traffic": "Website-Traffic",
@@ -6980,7 +6943,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.strip.close.inDays_other": "in {days} Tagen",
   "deal.strip.close.overdue_one": "{days} Tag überfällig",
   "deal.strip.close.overdue_other": "{days} Tage überfällig",
-  "deal.strip.close.provisional": "vorläufig, von keinem Menschen bestätigt",
+  "deal.strip.close.provisional": "Unbestätigt",
   "deal.strip.close.waiting": "die Käuferseite bat, bis {date} zu warten",
   "deal.standing.dims": "Einschätzungen zum Deal",
   "deal.standing.momentum.activeSub": "letzte Aktivität {date}",
@@ -7300,8 +7263,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "outcomeReview.add": "Rückblick hinzufügen",
   "outcomeReview.save": "Rückblick speichern",
   "outcomeReview.empty": "Noch kein Rückblick geschrieben",
-  "outcomeReview.emptyDetail":
-    "Halte die Gründe für dieses Ergebnis fest, solange sie frisch sind.",
   "outcomeReview.earlier": "Aus einem früheren Abschluss",
   "outcomeReview.earlierMark": "früherer Abschluss",
   "outcomeReview.outcomeWon": "Gewonnen",
@@ -7312,8 +7273,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "deal.closedAmountKept":
     "Ein gewonnener oder verlorener Deal behält seinen Preis. Öffne ihn zuerst wieder, um ihn zu entfernen.",
-  "deal.arrFromOffer":
-    "Der erwartete ARR stammt aus dem angenommenen Angebot und wird hier nicht bearbeitet.",
+  "deal.arrFromOffer": "ARR laut angenommenem Angebot",
   "deal.brief": "Deal-Bericht",
   "deal.briefHint": "Bedarf des Kunden, Umfang und angestrebtes Ergebnis.",
   "deal.briefMore": "Mehr lesen",
@@ -7747,8 +7707,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "offer.diffChanged_other": "{count} Positionen geändert",
   "offer.renderPdf": "PDF erzeugen",
   "offer.viewPdf": "PDF anzeigen",
-  "offer.pdfUnavailable":
-    "Die PDF-Erzeugung ist auf dieser Installation nicht verfügbar.",
+  "offer.pdfUnavailable": "PDF-Export nicht eingerichtet",
 
   "decision.approveEdited": "Bearbeitet freigeben",
   "decision.reject": "Ablehnen",
@@ -8191,7 +8150,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deepread.failure.unreadable":
     "Die Website hat geantwortet, aber nichts Lesbares geliefert.",
   "deepread.failure.internal":
-    "Margince konnte das Lesen nicht abschließen. Die Ursache liegt bei dieser Installation, nicht bei der Website. Ein Admin findet sie im Serverprotokoll.",
+    "Website-Analyse fehlgeschlagen. Bitte wende dich an die Systemadministration, damit sie das Serverprotokoll prüft.",
   "deepread.failure.stale_reclaim":
     "Das Lesen hat sich nicht mehr gemeldet und wurde beendet.",
   "deepread.pagesSoFar_one": "Bisher {count} Seite analysiert",
@@ -8486,8 +8445,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.spine.today": "Heute",
   "co.spine.lastSpoke": "Letzter Kontakt",
   "co.spine.expectedClose": "Erwarteter Abschluss",
-  "today.failed":
-    "Dieser Abschnitt konnte nicht geladen werden. Der Rest der Seite ist nicht betroffen.",
+  "today.failed": "Dieser Bereich konnte nicht geladen werden.",
   "today.quiet": "Gerade besteht kein Handlungsbedarf.",
   "task.untitled": "Aufgabe ohne Titel",
   "task.assigneeYou": "Du",
@@ -8719,8 +8677,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "docs.view.grid": "Raster",
   "docs.view.list": "Liste",
   "files.title": "Dateien",
-  "files.empty":
-    "Noch keine Dateien an diesem Deal. Lade eine Datei hoch oder verknüpfe eine E-Mail mit Anhang.",
   "files.originUnknown": "unbekannter Absendeadresse",
   "files.originTeam": "deinem Team",
   "files.origin.mail": "Von {who} · {subject}",
@@ -11016,8 +10972,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "agent.ticker.writeNamed.taskNew": "Aufgabe für {name} wird erstellt",
 
   "agents.connected": "Deine Verbindungen",
-  "agents.connectedSub":
-    "Jedes KI-Tool, das du verbunden hast, und was es tun darf.",
   "agents.noneConnected": "Noch kein KI-Tool verbunden.",
   "agents.connectedOn": "Verbunden am {date}",
   "agents.disconnect": "Trennen",
@@ -11043,7 +10997,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Systemadministration aktiviert das in der Konfiguration dieser Installation. Bis dahin funktionieren Passports weiterhin für Skripte.",
   "agentClients.methods.title": "Wie sich MCP-Clients verbinden dürfen",
   "agentClients.methods.sub":
-    "Wenn du einen Weg deaktivierst, sind darüber keine neuen Anmeldungen mehr möglich. Bestehende Verbindungen werden weiterhin erneuert.",
+    "Wenn du diese Methode deaktivierst, sind darüber keine neuen Anmeldungen mehr möglich. Bestehende Verbindungen verlängern sich weiter automatisch.",
   "agentClients.methods.saveFailed": "Die Änderung wurde nicht gespeichert",
   "agentClients.methods.published":
     "Veröffentlichte Identität eines Tools akzeptieren",
@@ -11057,7 +11011,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "agentClients.methods.dynamicSpec":
     "Spezifikation: Dynamic Client Registration (DCR)",
   "agentClients.methods.deploymentOff":
-    "Die Systemadministration hat diesen Weg in der Konfiguration der Installation deaktiviert.",
+    "In der Serverkonfiguration abgeschaltet.",
   "agentClients.methods.admin": "Von Admins registrierte Clients",
   "agentClients.methods.adminHint":
     "Direkt unter „MCP-Clients“ registriert. Das Tool muss das Client-Secret senden.",
@@ -11065,7 +11019,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "agentClients.methods.readOnly": "Nur Admins können das ändern.",
   "agentClients.experiments.title": "Experimente",
   "agentClients.experiments.sub":
-    "Funktionen zum Ausprobieren, die sich ändern oder wegfallen können. Für alle deaktiviert, bis ein Admin sie hier aktiviert.",
+    "Experimentelle Funktionen sind standardmäßig aus und können sich ändern oder wegfallen.",
   "agentClients.experiments.clientCheck": "Tool-Unterstützung prüfen",
   "agentClients.experiments.clientCheckHint":
     "Lässt das KI-Tool eines Admins ein kleines Formular zeigen, um zu prüfen, ob es eines beantworten kann.",
@@ -11091,8 +11045,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "agentClients.experiments.safe":
     "Solange es aktiviert ist, sehen Admins das Tool in jedem KI-Tool, das sie verbinden. Es liest und ändert keine Daten. Deaktiviere es, wenn du fertig bist.",
   "agentClients.title": "MCP-Clients",
-  "agentClients.sub":
-    "Jeder Client, über den sich ein KI-Tool anmeldet, und wie er entstanden ist.",
   "agentClients.empty": "Noch kein MCP-Client.",
   "agentClients.readOnly": "Nur Admins können MCP-Clients ändern.",
   "agentClients.toggleFailed": "Der Client wurde nicht geändert",
@@ -13672,11 +13624,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extUnits.openNamed": "Einstellungen für {name}",
   "extUnits.openApp": "{name} öffnen",
   "extUnits.user.title": "Weitere Konten",
-  "extUnits.user.sub":
-    "Erweiterungen dieser Installation, die sich in deinem Namen anmelden. Jede ist privat, und das Trennen betrifft nur dich.",
+  "extUnits.user.sub": "Das Trennen betrifft nur dein Konto.",
   "extUnits.workspace.title": "Erweiterungen der Installation",
   "extUnits.workspace.sub":
-    "Erweiterungen, die diese Installation mit gemeinsamen Zugangsdaten betreibt. Einstellungen hier gelten für alle Nutzenden.",
+    "Alle verwenden dieselben Zugangsdaten und Einstellungen.",
 
   "connectors.title": "E-Mail und Kalender",
   // Die dauerhafte Nacht-Vollmacht der Nutzerin — eine Frage, gestellt beim
@@ -15906,11 +15857,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.eyebrow": "Deal Room",
   "buyer.closed":
     "Dieser Raum ist geschlossen. Die Inhalte bleiben als Aufzeichnung erhalten.",
-  "room.previewBannerTitle": "Du siehst eine Vorschau dieses Raums",
-  "room.previewBanner":
-    "Das ist die Ansicht der Käuferseite. Du kannst alles lesen, aber nichts ändern.",
-  "buyer.previewReadOnly":
-    "Eine Vorschau ist schreibgeschützt. Schließe diesen Tab, um zur Seite des Deal Rooms zurückzukehren.",
+  "room.previewBannerTitle": "Vorschau aus Kundensicht · Schreibgeschützt",
   "buyer.closedNote": "Dieser Raum ist jetzt schreibgeschützt.",
   "buyer.readOnly": "Sie haben für diesen Raum nur Lesezugriff.",
   "buyer.stewardUnknown": "Ihre Ansprechperson",
@@ -15956,22 +15903,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "roomtab.noneReadOnly":
     "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das den Deal bearbeiten darf, ob es einen eröffnet.",
   "roomtab.documents": "Dokumente",
-  "roomtab.welcomeEmpty":
-    "Noch keine Begrüßung. Mit ihr beginnt, was die Käuferseite liest.",
   "roomtab.setup.title": "Raum vorbereiten",
   "roomtab.setup.text": "Begrüßung schreiben",
-  "roomtab.setup.textHint":
-    "Der erste Absatz, den die Käuferseite beim Öffnen des Raums liest.",
   "roomtab.setup.editText": "Begrüßung schreiben",
   "roomtab.setup.invite": "Käuferseite einladen",
   "roomtab.setup.inviteHint":
-    "Jede eingeladene Adresse bekommt einen eigenen, persönlichen Link.",
+    "Jede eingeladene Person erhält einen eigenen Link.",
   "roomtab.setup.document": "Dokument hinzufügen",
-  "roomtab.setup.documentHint":
-    "Wähle unter Dokumente eine Datei aus dem Deal.",
+  "roomtab.setup.documentHint": "Wähle unter „Dokumente“ eine Datei aus.",
   "roomtab.setup.thread": "Thread beginnen",
-  "roomtab.setup.threadHint":
-    "Stelle unter Unterhaltung eine Frage, die sich in einer Zeile beantworten lässt.",
+  "roomtab.setup.threadHint": "Stelle unter „Unterhaltung“ eine Frage.",
   "roomtab.brief.title": "Zusammenfassung des Raums",
   "roomtab.brief.pending": "Raum wird gelesen…",
   "roomtab.brief.from": "Aus: {sources}",
@@ -16163,8 +16104,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "auto.group.meetings": "Termine",
   "auto.group.lists": "Listen",
   "auto.instances": "Eingerichtete Automatisierungen",
-  "auto.instances.empty":
-    "Noch keine Automatisierungen. Starte eine aus der Vorlagenbibliothek.",
   "auto.use": "Vorlage verwenden",
   "auto.useNamed": "Vorlage verwenden: {name}",
   "auto.modeAuto": "Läuft selbstständig",
@@ -16202,8 +16141,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle zuerst einen Datensatztyp, um seine Datumsfelder anzuzeigen.",
   "auto.dateField.empty":
     "Dieser Datensatztyp hat noch kein Datumsfeld. Füge eines unter {place} hinzu.",
-  "auto.dateField.loadError":
-    "Die Datumsfelder konnten nicht geladen werden. Bitte versuche es erneut.",
+  "auto.listTriggerNote":
+    "Die Liste wird alle 15 Minuten geprüft. Jeder erkannte Ein- oder Austritt löst eine Aktion aus. Wer zwischen zwei Prüfungen hinzukommt und wieder ausscheidet, wird nicht erfasst. Bei mehr als 100 Zu- oder Abgängen auf einmal pausiert die Regel, ohne eine Aktion auszuführen.",
+  "auto.dateField.loadError": "Datumsfelder konnten nicht geladen werden.",
   "auto.enabledFor": "{name} ist aktiv",
   "auto.colLastRun": "Letzter Lauf",
   "auto.colRuns30": "Läufe (30 Tage)",
@@ -16382,7 +16322,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "auto.template.route_lead.name":
     "Für einen neuen Lead eine Aufgabe erstellen",
   "auto.template.route_lead.description":
-    "Erstellt eine Follow-up-Aufgabe, sobald ein neuer Lead erfasst wird. So hat jeder Lead einen ersten nächsten Schritt.",
+    "Für jeden neuen Lead eine Aufgabe zum Nachfassen erstellen",
   "auto.template.check_in_cadence.name":
     "Mit ausgewählten Kunden in Kontakt bleiben",
   "auto.template.check_in_cadence.description":
@@ -16390,7 +16330,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "auto.template.post_meeting_recap.name":
     "Nach einem Termin ein Follow-up entwerfen",
   "auto.template.post_meeting_recap.description":
-    "Entwirft ein Follow-up, sobald ein Kundentermin stattgefunden hat und brauchbare Notizen vorliegen. Der Entwurf wartet auf ein Teammitglied und wird von der Regel nie gesendet.",
+    "Nach einem Kundentermin aus den Notizen einen Follow-up-Entwurf erstellen. Kein automatischer Versand.",
   "auto.template.chat_conversation.name": "Neue Chat-Gespräche verteilen",
   "auto.template.chat_conversation.description":
     "Gibt jedes neue Gespräch eines geschäftlichen Messaging-Kontos mit Fälligkeit an jemanden aus dem Leserkreis, der es übernehmen kann. Ein Gespräch, das niemand übernehmen kann, bleibt nicht zugewiesen und ohne Fälligkeit. Einrichten über die Zeile des Kontos.",
@@ -16409,15 +16349,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "auto.template.list_membership_task.name":
     "Aufgabe erstellen, wenn ein Datensatz in die Liste kommt",
   "auto.template.list_membership_task.description":
-    "Erstellt eine Aufgabe für das gewählte Mitglied, wenn ein Datensatz in die Liste kommt oder sie verlässt. Die Regel wird alle 15 Minuten von der Prüfung der Liste ausgelöst, einmal für jeden Datensatz, der dabei als neu oder entfernt erkannt wird. Ein Datensatz, der zwischen zwei Prüfungen hinzukommt und wieder geht, wird nicht erkannt. Bewegt eine Prüfung mehr als 100 Datensätze, wird die Regel für keinen davon ausgelöst und pausiert sich selbst.",
+    "Bei Ein- oder Austritt eine Aufgabe zuweisen.",
   "auto.template.list_membership_notify.name":
     "Benachrichtigen, wenn sich diese Liste ändert",
   "auto.template.list_membership_notify.description":
-    "Sendet dem Mitglied, dem die Regel gehört, einen Hinweis zu jedem Datensatz, der in die Liste kommt oder sie verlässt. Die Regel wird alle 15 Minuten von der Prüfung der Liste ausgelöst, einmal für jeden Datensatz, der dabei als neu oder entfernt erkannt wird. Ein Datensatz, der zwischen zwei Prüfungen hinzukommt und wieder geht, wird nicht erkannt. Bewegt eine Prüfung mehr als 100 Datensätze, wird die Regel für keinen davon ausgelöst und pausiert sich selbst.",
+    "Bei Ein- oder Austritt die für die Regel zuständige Person benachrichtigen",
   "auto.template.list_membership_shortlist.name":
     "Passende Datensätze in einer Liste speichern",
   "auto.template.list_membership_shortlist.description":
-    "Fügt jeden Datensatz, der in die Liste kommt oder sie verlässt, einer Shortlist desselben Datensatztyps hinzu. Ein Datensatz, der schon darauf steht, bleibt unverändert. Die Regel wird alle 15 Minuten von der Prüfung der Liste ausgelöst, einmal für jeden Datensatz, der dabei als neu oder entfernt erkannt wird. Ein Datensatz, der zwischen zwei Prüfungen hinzukommt und wieder geht, wird nicht erkannt. Bewegt eine Prüfung mehr als 100 Datensätze, wird die Regel für keinen davon ausgelöst und pausiert sich selbst.",
+    "Neuzugänge und Abgänge in eine Shortlist desselben Typs übernehmen. Bestehende Einträge bleiben unverändert.",
   "auto.param.dueInDays": "Fällig nach (Tagen)",
   "auto.param.capPerOwner":
     "Höchstens offene Leads je verantwortlichem Mitglied",
@@ -17469,8 +17409,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "pipeline.reason.triage_near_duplicate":
     "diese Domain wird zurückgehalten statt doppelt erstellt, da sie einer bereits erfassten Domain ähnelt",
   "companyTriage.title": "Herkunft des Unternehmens",
-  "companyTriage.sub":
-    "Geprüfte E-Mail-Domains und das Ergebnis jeder Prüfung.",
   "companyTriage.empty":
     "Dieses Unternehmen wurde nicht aus E-Mails erstellt. Die Zeile Quelle sagt, woher es stammt.",
   "companyTriage.checkedAt": "geprüft {when}",
@@ -18047,14 +17985,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "cf.recordKindHint": "Die Arten stammen aus installierten Erweiterungen.",
   "extAccess.title": "Erweiterungen und Zugriff",
   "extAccess.adminOnly":
-    "Diese Seite erfordert die Berechtigung, Erweiterungen und Rollen der Installation zu lesen. Deiner Rolle fehlt eine davon oder beide.",
-  "extAccess.readOnly":
-    "Deine Rolle kann diese Seite lesen. Um eine Berechtigung zu ändern, ist ein voller Platz nötig.",
+    "Lesezugriff auf Erweiterungen und Rollen erforderlich.",
+  "extAccess.readOnly": "Nur mit Volllizenz lassen sich Rechte ändern.",
   "extAccess.empty": "Es sind keine Erweiterungseinheiten installiert.",
   "extAccess.version": "Version {version}",
   "extAccess.openUnit": "Zu {name} wechseln",
   "extAccess.noPage":
-    "{name} ist in der API installiert, aber diese App-Version hat keine Seite dafür. Die App ist vermutlich älter als der Server.",
+    "Diese Version unterstützt die installierte Erweiterung {name} nicht.",
   "extAccess.brings.heading": "Was diese Einheit hinzufügt",
   "extAccess.brings.objects": "Berechtigungsobjekte",
   "extAccess.brings.routes": "Routen",
@@ -18313,8 +18250,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.brandTitle": "Marke",
   "settings.brandHint":
     "SVG oder transparentes PNG unter 5 MB. Breites Logo: etwa 800 × 240 px. Quadratisches Symbol: 256 × 256 px, für die eingeklappte Seitenleiste, die bis dahin das breite Logo zeigt.",
-  "settings.companySub":
-    "Was Entwürfe, Angebote, Suche und Agenten über dein Unternehmen wissen.",
   "settings.companyTrust":
     "Nur bestätigte Angaben. Website-Text wird nie zu Anweisungen.",
   "settings.companyMarkWide": "Breites Logo",
@@ -18387,7 +18322,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.companyManualKicker": "Manuelle Einrichtung",
   "settings.companyManualTitle": "Grundlagen des Unternehmens",
   "settings.companyManualSub":
-    "Die Website-Analyse ist für diese Installation nicht aktiviert. Diese 3 Antworten ergeben einen nutzbaren Unternehmenskontext, ohne Modellaufruf und ohne externe Anfrage.",
+    "Firmendaten von Hand eingeben. Die Angaben bleiben im System.",
   "settings.companyCreateWorkspace": "Unternehmenskontext erstellen",
   "settings.auditAnyAction": "Alle Aktionen",
   "settings.auditAnyActor": "Alle",
@@ -18401,8 +18336,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "product.title": "Produkte",
   "product.readOnly":
     "Nur Lesezugriff. Deine Rolle darf keine Produkte ändern.",
-  "product.settingsSub":
-    "Einträge der Preisliste, aus denen Angebotspositionen übernommen werden.",
   "product.new": "Neues Produkt",
   "product.edit": "Produkt bearbeiten",
   "product.skuTaken": "Ein anderes Produkt hat diese Artikelnummer bereits.",
@@ -18413,7 +18346,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "product.translations": "Übersetzungen",
   "product.translationsTitle": "{name} in anderen Sprachen",
   "product.translationsHint":
-    "Ein Angebot in einer dieser Sprachen nennt das Produkt so. Eine Position, die schon auf einem Angebot steht, behält ihren Namen.",
+    "In bestehenden Angeboten bleibt der bisherige Produktname stehen.",
   "product.translationsEmpty": "Noch keine anderen Sprachen.",
   "product.translationRemove": "{language} entfernen",
   "product.translationLanguage": "Sprache",
@@ -18537,8 +18470,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiusage.nextMonth": "Nächster Monat",
   "aiusage.decisions.note":
     "Jede Zahl zählt eine Anfrage, gleich wie viele Modelle sie erreicht hat. Bestanden heißt, die Antwort des Entscheidungsmodells galt. Bei einem Fallback hat ein Sprachmodell übernommen.",
-  "aiusage.decisions.empty":
-    "Diesen Monat hat keine Aufgabe das Entscheidungsmodell gefragt.",
+  "aiusage.decisions.empty": "Diesen Monat keine Entscheidungsanfragen",
   "aiusage.decisions.col.asked": "Gefragt",
   "aiusage.decisions.col.passRate": "Bestanden",
   "aiusage.decisions.col.fallbackRate": "Fallback-Quote",
@@ -19846,8 +19778,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Version kann diesen Anbieter nicht testen.",
   "aiProviderKeys.reason.unreachable":
     "Der Anbieter hat nicht geantwortet. Prüfe den Host und das Netzwerk.",
-  "aiRouting.intro":
-    "Jede Stufe ordnet eine Art von Arbeit einem Anbieter und einem Modell zu. Gespeicherte Änderungen gelten innerhalb einer Minute.",
+  "aiRouting.intro": "Änderungen gelten spätestens nach einer Minute.",
   "aiRouting.profileLine":
     "Installationsprofil: {profile}. Das Profil begrenzt, welche Anbieter eine Stufe nutzen kann, und wird von der Systemadministration festgelegt.",
   "aiRouting.profile.eu_hosted":
@@ -19884,8 +19815,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nicht in der veröffentlichten Modellliste von {provider}. Du kannst die ID trotzdem speichern, wenn der Anbieter sie bedient.",
   "aiRouting.median": "Median {ms} ms",
   "aiTasks.title": "KI-Aufgaben",
-  "aiTasks.intro":
-    "Aufgaben, gruppiert nach der Stufe, die sie ausführt. Wähle den Namen einer Aufgabe, um zu sehen, was sie tut, oder öffne eine Zeile, um Denkstufe und Zeitlimits festzulegen.",
   "aiTasks.whatItDoes": "{task}: was die Aufgabe tut",
   "aiTasks.decisionFirst": "Zuerst Entscheidungsmodell",
   "aiTasks.mode.interactive": "Im Vordergrund",
@@ -20023,8 +19952,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureReview.owedCap.refusal":
     "Gib eine ganze Zahl von Nachrichten von 1 bis 2500 ein.",
   "agentConnections.title": "Agent-Verbindungen",
-  "agentConnections.sub":
-    "Wie lange ein Passport für MCP-Verbindungen gültig ist, bevor eine Erneuerung nötig ist. Eine Änderung gilt ab dem nächsten ausgestellten Passport.",
+  "agentConnections.sub": "Gilt erst ab dem nächsten Passport.",
   "agentConnections.adminOnly": "Nur Admins und Operations können das ändern.",
   "agentConnections.ttl.label": "Passport-Laufzeit (Minuten)",
   "agentConnections.ttl.help": "Ganze Minuten, 5 bis 129.600 (90 Tage).",
@@ -20103,7 +20031,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Was Agenten in diesem Zeitfenster schon genutzt haben, zählt weiter. Nichts wird zurückgesetzt.",
   "agentUsage.title": "Agenten-Nutzung nach Mitglied",
   "agentUsage.sub":
-    "Dieses Zeitfenster, summiert über die Passports und Verbindungen jedes Mitglieds. Die Summe zeigt, wie viel genutzt wurde, nie welche Passports es waren oder was sie gelesen haben.",
+    "Nur Summen. Welche Passports was gelesen haben, bleibt verborgen.",
   "agentUsage.withheld":
     "Nur Admins, die Geschäftsleitung und Operations sehen die Agenten-Nutzung.",
   "agentUsage.empty":
@@ -21502,7 +21430,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "consent.invalidTitle":
     "Diese Verbindungsanfrage konnte nicht abgeschlossen werden",
   "consent.invalidBody":
-    "Diese Installation autorisiert die Anfrage in dieser Form nicht. Die App ist hier möglicherweise nicht mehr registriert. Gehe zurück zur App, die du verbinden wolltest, und beginne von vorn.",
+    "Diese Verbindungsanfrage ist ungültig. Starte sie in der anderen App neu.",
   "consent.methodOffTitle": "Dieses KI-Tool kann sich nicht verbinden",
   "consent.methodOffTool": "Tool: {client}",
   "consent.methodOffReturn": "Würde zurückkehren zu: {host}",
@@ -21706,22 +21634,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.intro.channelOther": "Auf anderem Weg",
   "contact.intro.recordSubmit": "Vorstellung erfassen",
   "contact.intro.recordFailed":
-    "Die Vorstellung wurde nicht erfasst. Du musst eines der beiden Teammitglieder sein. Bitte versuche es erneut.",
+    "Vorstellung nicht gespeichert. Nur die beiden beteiligten Teammitglieder können sie eintragen.",
   "contact.intro.recordDuplicate":
     "Diese Vorstellung ist für diese beiden Teammitglieder bereits erfasst.",
   "contact.intro.recordGone":
     "Der Kontakt oder ein Teammitglied wurde nicht gefunden. Lade neu und versuche es erneut.",
   "contact.intro.recordInvalid":
     "Prüfe das Datum: es darf nicht in der Zukunft liegen. Versuche es dann erneut.",
-  "contact.intro.recordFailedGeneric":
-    "Die Vorstellung wurde nicht erfasst. Bitte versuche es erneut.",
+  "contact.intro.recordFailedGeneric": "Vorstellung nicht gespeichert.",
   "contact.intro.recordedBadge": "Nachträglich erfasst",
   "contact.intro.recordedIntroduced": "hat vorgestellt",
   "contact.intro.cancel": "Abbrechen",
   "contact.intro.askAction": "Vorstellung anfragen",
   "contact.intro.reasonLabel": "Grund der Anfrage",
   "contact.intro.reasonHint":
-    "Das liest dein Teammitglied, nicht der Kontakt. Beschreibe, warum sich die Vorstellung lohnt.",
+    "Dein Teammitglied sieht den Grund, die Kontaktperson nicht.",
   "contact.intro.valueLabel": "Nutzen für den Kontakt",
   "contact.intro.valueHint":
     "Warum der Kontakt diese Vorstellung wollen würde.",
@@ -21757,7 +21684,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.intro.answerAcceptHelp": "Du übernimmst die Vorstellung selbst.",
   "contact.intro.answerNameDrop": "Namensnennung erlauben",
   "contact.intro.answerNameDropHelp":
-    "Dein Teammitglied meldet sich direkt bei diesem Kontakt und nennt dich. Das wird nicht als Vorstellung erfasst.",
+    "Wer anfragt, darf sich auf dich berufen. Das zählt nicht als Vorstellung.",
   "contact.intro.answerSuggest": "Jemand anderen vorschlagen",
   "contact.intro.answerSuggestHelp":
     "Nenne die Person im Team, die besser helfen kann.",
@@ -21770,11 +21697,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.intro.answerAction": "Antworten",
   "contact.intro.completeIntroducedAction": "Als vorgestellt markieren",
   "contact.intro.completeNameDroppedAction": "Namensnennung markieren",
-  "contact.intro.completeFailed":
-    "Das Ergebnis konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  "contact.intro.completeFailed": "Ergebnis nicht gespeichert.",
   "contact.intro.withdrawAction": "Zurückziehen",
-  "contact.intro.withdrawFailed":
-    "Die Anfrage konnte nicht zurückgezogen werden. Bitte versuche es erneut.",
+  "contact.intro.withdrawFailed": "Anfrage nicht zurückgezogen.",
   "contact.intro.stateRequested": "Wartet auf Antwort",
   "contact.intro.stateAccepted": "Vorstellung zugesagt",
   "contact.intro.stateNameDropApproved": "Namensnennung erlaubt",
@@ -22295,7 +22220,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "provider.profile.lookingUp": "Anbieter wird abgefragt…",
   "provider.profile.emptyTitle": "Keine Daten für diesen Kontakt gekauft",
   "provider.profile.emptyBody":
-    "Eine Abfrage holt bei {provider} die Angaben, die diese Verbindung kauft, und verbraucht {provider}-Credits. Ergebnisse erscheinen neben dem Datensatz und überschreiben nie Einträge aus dem Team.",
+    "Die Abfrage kostet Credits bei {provider}. Eigene Einträge bleiben erhalten.",
   "provider.profile.emails": "E-Mail-Adressen",
   "provider.profile.emailType.provider": "{type}, laut Anbieter",
   "provider.profile.emailType.requested": "{type}, wie angefragt",
@@ -23089,11 +23014,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "nav.projects": "Projekte",
   "unit.projects": "Projekte",
   "companyProjects.title": "Projekte",
-  "companyProjects.empty":
-    "Noch keine Projekte. Ein Unternehmen erscheint hier, sobald es als Auftraggeber, Partner oder Subunternehmen an einem Projekt beteiligt ist.",
   "projectCompanies.title": "Unternehmen",
-  "projectCompanies.empty":
-    "Noch keine Unternehmen. Ein Projekt kann den Kunden und alle Partner oder Subunternehmen umfassen, die es umsetzen.",
   "projectCompanies.attach": "Unternehmen verknüpfen",
   "projectCompanies.detachTitle": "Unternehmen aus dem Projekt entfernen?",
   "projectCompanies.detachConfirm": "Unternehmen entfernen",
@@ -23173,13 +23094,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "project.history.empty": "Noch kein Phasenwechsel erfasst.",
   "project.history.moved": "{from} → {to}",
   "project.deals.title": "Deals",
-  "project.deals.empty":
-    "Noch kein Deal ist mit diesem Projekt verknüpft. Das Projekt eines Deals wird im Formular des Deals ausgewählt.",
+  "project.deals.empty": "Projekt im Deal verknüpfen.",
   "project.deals.more":
     "Es gibt mehr Deals als angezeigt. Öffne Deals, um alle zu sehen.",
   "project.stakeholders.title": "Stakeholder",
-  "project.stakeholders.empty":
-    "Noch keine Stakeholder. Ein Stakeholder ist ein Kontakt mit einer Rolle in diesem Projekt, zum Beispiel Projektpatenschaft, Projektleitung oder Champion.",
   "project.stakeholders.add": "Stakeholder hinzufügen",
   "project.stakeholders.addConfirm": "Hinzufügen",
   "project.stakeholders.addHint":
@@ -23194,17 +23112,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "project.role.subject_matter_expert": "Fachexpertise",
   "project.contracts.title": "Verträge",
   "project.contracts.empty":
-    "Unter diesem Projekt ist kein Vertrag abgelegt. Ein Vertrag nennt sein Projekt, wenn er erfasst wird.",
+    "Wähle das Projekt beim Erstellen des Vertrags aus.",
   "project.documents.title": "Dokumente",
-  "project.documents.empty":
-    "An diesem Projekt hängt keine Datei. Dateien an den Deals des Projekts bleiben bei den Deals.",
+  "project.documents.empty": "Anhänge aus Deals findest du im jeweiligen Deal.",
   "record.commitments": "Zusagen",
   "project.openTasks": "Offene Aufgaben",
-  "project.commitments.empty":
-    "Unter diesem Projekt ist keine offene Aufgabe abgelegt. Verknüpfte Aufgaben erscheinen hier, die am frühesten fällige zuerst.",
   "project.commitments.overdue": "Überfällig",
   "project.timeline.empty":
-    "Unter diesem Projekt ist noch nichts abgelegt. E-Mails mit dem Kürzel im Betreff und verknüpfte Aktivitäten erscheinen hier.",
+    "Mit dem Projektkürzel im Betreff wird die E-Mail hier abgelegt.",
   "project.advance.title": "Wechsel zu {phase}",
   "project.advance.confirm": "Wechseln",
   "project.advance.close": "Projekt abschließen",
@@ -25252,10 +25167,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiFigures.by.model": "Nach Modell",
   "aiFigures.by.tier": "Nach Stufe",
   "aiFigures.recentCalls": "Letzte Aufrufe",
-  "aiFigures.intro":
-    "Jeder Aufruf über diese Verbindung. Gelesen aus demselben Aufrufprotokoll wie Status und Verlauf.",
-  "aiFigures.intro.broker":
-    "Jeder Aufruf über diese Verbindung und welcher OpenRouter-Host ihn bedient hat. Gelesen aus demselben Aufrufprotokoll wie Status und Verlauf.",
   "aiFigures.openRow":
     "Öffne eine Zeile, um die Aufrufe zu sehen, die dort endeten.",
   "aiFigures.lastWeek": "Letzte 7 Tage",
@@ -25296,7 +25207,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiOpenRouter.privacyDocs": "Datenrichtlinien ↗",
   "aiOpenRouter.routingDocs": "Anbieter-Routing ↗",
   "aiOpenRouter.intro":
-    "Erscheint, weil der Dienst OpenRouter ist. Gilt für jede Stufe dieser Verbindung, und keine Stufe kann es lockern.",
+    "Diese Regeln gelten für alle Stufen der Verbindung. Pro Stufe sind nur strengere Vorgaben möglich.",
   "aiOpenRouter.zdr": "Keine Datenspeicherung",
   "aiOpenRouter.zdr.help": "Nur Hosts, die nichts speichern.",
   "aiOpenRouter.deny": "Hosts ablehnen, die mit Prompts trainieren",
@@ -25334,7 +25245,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiServing.json": "Bereitstellungs-JSON",
   "aiServing.format": "Formatieren",
   "aiServing.example": "Beispiel einfügen",
-  "aiServing.useDefault": "Mitgelieferte Vorgabe nutzen",
+  "aiServing.useDefault": "Standard übernehmen",
   "aiServing.checking": "Wird mit dem Server geprüft…",
   "aiServing.valid": "Gültig",
   "aiServing.shippedDefault": "Mitgelieferte Vorgabe",
@@ -25982,8 +25893,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contactCase.pair.keep": "{name} behalten",
   "contactCase.pair.refused":
     "Du kannst dieses Paar nicht entscheiden. Frage die Verantwortlichen der Kontakte oder einen Admin.",
-  "contactCase.pair.failed":
-    "Das Paar wurde nicht gespeichert. Bitte versuche es erneut.",
+  "contactCase.pair.failed": "Entscheidung nicht gespeichert.",
   "contactCase.notAllowed.ownersOnly":
     "Zusammenführen kann nur, wer für einen dieser Kontakte verantwortlich ist oder alle bearbeiten kann.",
   "contactCase.notAllowed.noAuthority":
@@ -27165,6 +27075,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein anderes Teammitglied hat diesen Lead zuerst übernommen.",
   "home.lead.takeFailed":
     "Der Lead konnte nicht übernommen werden. Versuche es noch einmal.",
+  "home.lead.replySent": "Antwort gesendet, wartet auf Rückmeldung",
   "home.queue.lead": "Lead",
   "home.deals.title": "Deals",
   "home.deals.meta_one": "{count} offener Deal · {total}",
@@ -27180,6 +27091,28 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.deals.filter": "Status",
   "home.deals.all": "Alle",
   "home.deals.nothingNeedsYou": "Heute braucht dich kein Deal.",
+  "home.row.unchanged": "Unverändert",
+  "home.clocks.unknown": "Die Zeitzone der Käuferseite ist nicht bekannt.",
+  "home.notRight.open": "Stimmt nicht",
+  "home.notRight.label": "Sagen, warum dieser Rat nicht stimmt",
+  "home.notRight.reason.wrong_contact": "Falscher Kontakt",
+  "home.notRight.reason.already_done": "Schon erledigt",
+  "home.notRight.reason.too_early": "Zu früh",
+  "home.notRight.reason.not_a_request": "Keine Anfrage",
+  "home.notRight.held":
+    "Als falsch markiert: {reason}. Es kommt zurück, wenn etwas Neues eintrifft.",
+  "home.notRight.done":
+    "Als falsch markiert. Es kommt zurück, wenn etwas Neues eintrifft.",
+  "home.notRight.restored": "Wieder auf Home.",
+  "home.notRight.failed":
+    "Konnte nicht gespeichert werden. Versuche es erneut.",
+  "home.notRight.changed":
+    "Die Empfehlung hat sich geändert. Hier ist die neue.",
+  "home.soft.invoice_address_asked":
+    "Die Käuferseite hat nach der Rechnungsadresse gefragt.",
+  "home.soft.start_date_asked":
+    "Die Käuferseite hat gefragt, wann die Arbeit beginnen kann.",
+  "home.workNext.title": "Als Nächstes bearbeiten",
   "home.deals.noneInState": "Kein Deal in diesem Status.",
   "home.detail.next": "Als Nächstes",
   "home.detail.source": "Quelle",
@@ -27223,6 +27156,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.sentence.suggests_other": "Margince schlägt {count} Anrufe vor.",
   "home.sentence.nothingDue": "Nichts ist fällig.",
   "home.sentence.allClear": "Für heute ist alles erledigt.",
+  "home.sentence.nothingNow":
+    "Gerade ist nichts fällig. Als Nächstes: {title}, {when}.",
   "home.sentence.unread": "Ein Teil von heute konnte nicht gelesen werden.",
   "home.workThrough_one": "{count} abarbeiten",
   "home.workThrough_other": "{count} abarbeiten",
@@ -27257,6 +27192,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Gib einen Tag und eine Uhrzeit an, zum Beispiel 14:00.",
   "home.outcome.needText": "Schreibe, was vereinbart wurde.",
   "home.outcome.needReason": "Schreibe, warum der Kunde kein Interesse hat.",
+  "home.outcome.needLeadReason": "Wähle, warum der Lead geschlossen wird.",
   "home.outcome.needContact": "Wähle den richtigen Kontakt.",
   "home.outcome.noContacts":
     "Bei diesem Unternehmen ist kein anderer Kontakt hinterlegt.",
@@ -27275,10 +27211,232 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.outcome.windowMissed":
     "Das Zeitfenster des Kunden lässt sich nicht einhalten.",
   "home.outcome.writeEmail": "E-Mail schreiben",
+  "home.outcome.openDeal": "Den Lead auch in einen Kontakt mit Deal umwandeln",
+  "home.outcome.openedDeal": "Deal öffnen",
   "home.outcome.logged": "Heute festgehalten",
   "home.outcome.loggedLine": "{outcome}: {name}",
   "home.outcome.undo": "Rückgängig",
   "home.outcome.undoFor": "{outcome} rückgängig, {name}",
   "home.outcome.earlier_one": "Heute festgehalten: {count} weitere",
   "home.outcome.earlier_other": "Heute festgehalten: {count} weitere",
+  "mcpApps.nothingToShow": "Nichts anzuzeigen",
+  "mcpApps.askWhy": "Frage den Assistenten nach dem Grund.",
+  "mcpApps.saved": "Gespeichert",
+  "mcpApps.savedInMargince": "In Margince gespeichert.",
+  "mcpApps.nothingCreated": "Es wurde nichts erstellt",
+  "mcpApps.nothingChanged": "Es wurde nichts geändert",
+  "mcpApps.created": "{noun} erstellt",
+  "mcpApps.updated": "{noun} aktualisiert",
+  "mcpApps.yes": "Ja",
+  "mcpApps.no": "Nein",
+  "mcpApps.nameUnavailable": "Name nicht verfügbar",
+  "mcpApps.setWhenApproved": "Wird bei der Freigabe gesetzt",
+  "mcpApps.undo": "Rückgängig",
+  "mcpApps.askToDecide": "Den Assistenten entscheiden lassen",
+  "mcpApps.approve": "Freigeben",
+  "mcpApps.reject": "Ablehnen",
+  "mcpApps.approved": "Freigegeben",
+  "mcpApps.rejected": "Abgelehnt",
+  "mcpApps.expired": "Abgelaufen",
+  "mcpApps.expiresOn": "Läuft am {date} ab",
+  "mcpApps.expiresInHours_one": "Läuft in {count} Std. ab",
+  "mcpApps.expiresInHours_other": "Läuft in {count} Std. ab",
+  "mcpApps.expiresInMinutes_one": "Läuft in {count} Min. ab",
+  "mcpApps.expiresInMinutes_other": "Läuft in {count} Min. ab",
+  "mcpApps.alsoChanges": "Ändert außerdem",
+  "mcpApps.moreNotShown_one": "{count} weitere nicht angezeigt",
+  "mcpApps.moreNotShown_other": "{count} weitere nicht angezeigt",
+  "mcpApps.proposedBy": "Vorgeschlagen von {who}",
+  "mcpApps.forYou": "{who} für dich",
+  "mcpApps.forName": "{who} für {name}",
+  "mcpApps.proposer.agent": "einem Assistenten",
+  "mcpApps.proposer.connector": "einer verbundenen App",
+  "mcpApps.proposer.human": "einem Teammitglied",
+  "mcpApps.proposer.system": "Margince",
+  "mcpApps.proposer.someone": "jemandem",
+  "mcpApps.rejectedDone": "Abgelehnt. Nichts wurde geändert.",
+  "mcpApps.approvedDone": "Freigegeben.",
+  "mcpApps.approvedAssistant": "Freigegeben. Der Assistent führt es jetzt aus.",
+  "mcpApps.cannotApprove": "Diese Anfrage kann nicht mehr freigegeben werden.",
+  "mcpApps.requestExpired": "Anfrage abgelaufen",
+  "mcpApps.noApproval": "Keine Freigabe anzuzeigen",
+  "mcpApps.noun.contact": "Kontakt",
+  "mcpApps.noun.company": "Unternehmen",
+  "mcpApps.noun.deal": "Deal",
+  "mcpApps.noun.lead": "Lead",
+  "mcpApps.noun.project": "Projekt",
+  "mcpApps.noun.task": "Aufgabe",
+  "mcpApps.noun.call": "Anruf",
+  "mcpApps.noun.email": "E-Mail",
+  "mcpApps.noun.meeting": "Termin",
+  "mcpApps.noun.note": "Notiz",
+  "mcpApps.noun.record": "Datensatz",
+  "mcpApps.dealCount_one": "{count} Deal",
+  "mcpApps.dealCount_other": "{count} Deals",
+  "mcpApps.queue.title": "Offene Freigaben",
+  "mcpApps.queue.loadFailed": "Freigaben konnten nicht geladen werden.",
+  "mcpApps.queue.nextPage": "Nächste Seite",
+  "mcpApps.queue.caption_one": "Entscheidung offen",
+  "mcpApps.queue.caption_other": "Entscheidungen offen",
+  "mcpApps.queue.runsOut_one": "{count} läuft innerhalb von 6 Stunden ab.",
+  "mcpApps.queue.runsOut_other": "{count} laufen innerhalb von 6 Stunden ab.",
+  "mcpApps.queue.byAssistant_one":
+    "{count} von einem Assistenten vorgeschlagen.",
+  "mcpApps.queue.byAssistant_other":
+    "{count} von einem Assistenten vorgeschlagen.",
+  "mcpApps.queue.nothingRunsOut": "Nichts läuft innerhalb von 6 Stunden ab.",
+  "mcpApps.queue.answeredHere": "Hier beantwortet",
+  "mcpApps.queue.runningOut": "Läuft bald ab",
+  "mcpApps.queue.waiting": "Wartend",
+  "mcpApps.queue.together_one":
+    "{count} Änderungen wurden zusammen vorgeschlagen.",
+  "mcpApps.queue.together_other":
+    "{count} Änderungen wurden zusammen vorgeschlagen.",
+  "mcpApps.queue.approveAll_one": "Alle {count} freigeben",
+  "mcpApps.queue.approveAll_other": "Alle {count} freigeben",
+  "mcpApps.ctx.before": "Vor dem Termin",
+  "mcpApps.ctx.prepared": "Vorbereitet",
+  "mcpApps.ctx.outline": "Gerüst",
+  "mcpApps.ctx.openWith": "Einstieg",
+  "mcpApps.ctx.ask": "Fragen",
+  "mcpApps.ctx.mayAsk": "Mögliche Rückfragen",
+  "mcpApps.ctx.risk": "Das Risiko",
+  "mcpApps.ctx.avoid": "Vermeiden: {what}",
+  "mcpApps.ctx.stillOpen": "Noch offen",
+  "mcpApps.ctx.lately": "Zuletzt",
+  "mcpApps.ctx.draft": "Meinen Einstieg entwerfen",
+  "mcpApps.ctx.stillToDo": "Noch zu tun",
+  "mcpApps.ctx.whoKnows": "Wer sie kennt",
+  "mcpApps.ctx.alsoThere": "Auch dabei",
+  "mcpApps.ctx.notInCrm": "Noch nicht im CRM",
+  "mcpApps.ctx.related": "Verknüpft: {what}",
+  "mcpApps.ctx.more": "Weitere",
+  "mcpApps.ctx.history": "Verlauf",
+  "mcpApps.ctx.nextSteps": "Nächste Schritte",
+  "mcpApps.ctx.touch_one": "letzter Kontakt",
+  "mcpApps.ctx.touch_other": "letzte Kontakte",
+  "mcpApps.ctx.nothingToDo": "Hier ist nichts mehr zu erledigen.",
+  "mcpApps.ctx.thingsToDo_one": "Hier ist noch {count} Aufgabe zu erledigen.",
+  "mcpApps.ctx.thingsToDo_other":
+    "Hier sind noch {count} Aufgaben zu erledigen.",
+  "mcpApps.ctx.briefTitle": "Der Morgenbericht von heute",
+  "mcpApps.ctx.emptyBrief": "Heute steht nichts im Morgenbericht",
+  "mcpApps.ctx.toLook": "Anzusehen",
+  "mcpApps.ctx.done": "Erledigt",
+  "mcpApps.ctx.snoozed": "Zurückgestellt",
+  "mcpApps.ctx.dismissed": "Verworfen",
+  "mcpApps.ctx.onBrief": "im Morgenbericht",
+  "mcpApps.ctx.dealToLook_one": "Deal zum Ansehen",
+  "mcpApps.ctx.dealToLook_other": "Deals zum Ansehen",
+  "mcpApps.ctx.ranked":
+    "Sortiert nach Wert des Deals und danach, wie bald er dich braucht.",
+  "mcpApps.ctx.picked_one":
+    "Aus {count} offenem Deal ausgewählt, sortiert nach Wert und Dringlichkeit.",
+  "mcpApps.ctx.picked_other":
+    "Aus {count} offenen Deals ausgewählt, sortiert nach Wert und Dringlichkeit.",
+  "mcpApps.ctx.walk": "Gehe es mit mir durch",
+  "mcpApps.fu.nextSteps": "Nächste Schritte für diesen Datensatz",
+  "mcpApps.fu.possibleDuplicate": "Mögliches Duplikat",
+  "mcpApps.fu.possibleDuplicateNamed": "{name}: mögliches Duplikat",
+  "mcpApps.fu.newRecord": "Neuer Datensatz",
+  "mcpApps.fu.onFile": "Bereits vorhanden",
+  "mcpApps.fu.merged": "Datensätze zusammengeführt",
+  "mcpApps.fu.keptBoth": "Beide Datensätze behalten",
+  "mcpApps.fu.merge": "Mit vorhandenem Datensatz zusammenführen",
+  "mcpApps.fu.notSame": "Nicht dasselbe",
+  "mcpApps.tag.title": "Diesen Datensatz taggen?",
+  "mcpApps.tag.ask": "Mit „{name}“ taggen?",
+  "mcpApps.tag.notTagged": "Nicht getaggt.",
+  "mcpApps.tag.tagged": "Mit „{name}“ getaggt.",
+  "mcpApps.tag.noTag":
+    "Das Unternehmen hat kein Tag „{name}“, und deine Lizenz erlaubt es nicht, eines zu erstellen.",
+  "mcpApps.tag.askToTag": "Den Assistenten bitten, zu taggen",
+  "mcpApps.tag.tagIt": "Taggen",
+  "mcpApps.tag.createAdd": "Tag erstellen und hinzufügen",
+  "mcpApps.tag.decline": "Nein, danke",
+  "mcpApps.fc.title": "Die Prognose",
+  "mcpApps.fc.period": "{from} bis {to}",
+  "mcpApps.fc.weighted": "gewichtet",
+  "mcpApps.fc.sentence": "{won} gewonnen, {open} noch offen, bei {deals}.",
+  "mcpApps.fc.likely": "Wahrscheinlich",
+  "mcpApps.fc.open": "Offen",
+  "mcpApps.fc.scopeLimited":
+    "Deals, die du nicht öffnen kannst, fehlen in diesen Summen.",
+  "mcpApps.fc.noAmount_one":
+    "Bei {count} von {total} Deals fehlt noch der Betrag.",
+  "mcpApps.fc.noAmount_other":
+    "Bei {count} von {total} Deals fehlen noch die Beträge.",
+  "mcpApps.fc.whatMoved": "Was sich bewegt hat",
+  "mcpApps.fc.excluded": "Nach Prüfung ausgeschlossen",
+  "mcpApps.fc.reinstated": "Nach Prüfung wieder gezählt",
+  "mcpApps.fc.notChecked": "Nicht geprüft",
+  "mcpApps.fc.otherChanges": "Sonstige Änderungen",
+  "mcpApps.fc.changes": "Änderungen an der Prognose",
+  "mcpApps.fc.unchanged": "Prognose unverändert",
+  "mcpApps.fc.sinceOpening": "seit dem Ausgangsstand",
+  "mcpApps.fc.mostMoved": "{label} hat am meisten bewegt.",
+  "mcpApps.fc.dealsMoved": "Deals bewegt",
+  "mcpApps.fc.nameDeals": "Deals nennen",
+  "mcpApps.fc.inputs": "Die Grundlagen der Prognose",
+  "mcpApps.fc.outOfDate": "Veraltet",
+  "mcpApps.fc.stale":
+    "Datensätze haben sich geändert, nachdem die letzte Prüfung sie gelesen hat{changed}. Das Ergebnis ({verdict}) gilt womöglich nicht mehr.",
+  "mcpApps.fc.ready": "Bereit",
+  "mcpApps.fc.readyExceptions": "Bereit, mit Ausnahmen",
+  "mcpApps.fc.needsReview": "Prüfung nötig",
+  "mcpApps.fc.incomplete": "Prüfung unvollständig",
+  "mcpApps.fc.checkRead_one": "Die Prüfung hat {count} Deal gelesen.",
+  "mcpApps.fc.checkRead_other": "Die Prüfung hat {count} Deals gelesen.",
+  "mcpApps.fc.items": "Offene Punkte",
+  "mcpApps.fc.finding_one": "{count} Befund",
+  "mcpApps.fc.finding_other": "{count} Befunde",
+  "mcpApps.fc.atStake": "{severity}, {amount} auf dem Spiel",
+  "mcpApps.fc.walk": "Gehe sie mit mir durch",
+  "mcpApps.fc.sources": "Quellen",
+  "mcpApps.fc.checkedThrough": "Geprüft bis {date}",
+  "mcpApps.att.slipTitle": "Diese Woche in Verzug",
+  "mcpApps.att.slipNone": "Diese Woche ist kein Deal in Verzug.",
+  "mcpApps.att.slipCaption": "Deals in Verzug",
+  "mcpApps.att.atStake": "auf dem Spiel",
+  "mcpApps.att.slipping_one": "{count} Deal ist in Verzug.",
+  "mcpApps.att.slipping_other": "{count} Deals sind in Verzug.",
+  "mcpApps.att.quiet_one": "{count} ist ruhig geworden.",
+  "mcpApps.att.quiet_other": "{count} sind ruhig geworden.",
+  "mcpApps.att.unnamedDeal": "Deal ohne Namen",
+  "mcpApps.att.catchMe": "{name}: auf den Stand bringen",
+  "mcpApps.att.riskTitle": "Gefährdete Beziehungen",
+  "mcpApps.att.stopped_one":
+    "Die Prüfung wurde nach {count} Deal beendet, es kann weitere geben.",
+  "mcpApps.att.stopped_other":
+    "Die Prüfung wurde nach {count} Deals beendet, es kann weitere geben.",
+  "mcpApps.att.withheld":
+    "Einige Deals konnten mit deinem Zugriff nicht geprüft werden.",
+  "mcpApps.att.ofDeals_one": "von {count} Deal gefährdet",
+  "mcpApps.att.ofDeals_other": "von {count} Deals gefährdet",
+  "mcpApps.att.riskNone":
+    "Kein offener Deal hängt an einem einzigen Kontakt oder ist ruhig geworden.",
+  "mcpApps.att.riskNoneChecked":
+    "Keiner der geprüften Deals hängt an einem einzigen Kontakt oder ist ruhig geworden.",
+  "mcpApps.att.riskSome":
+    "Diese hängen an einem einzigen Kontakt, oder die Kontakte dazu sind ruhig geworden.",
+  "mcpApps.att.atRisk": "Gefährdet",
+  "mcpApps.att.covered": "Abgedeckt",
+  "mcpApps.att.commitTitle": "Offene Zusagen",
+  "mcpApps.att.commitNone": "Keine offenen Zusagen an Kunden.",
+  "mcpApps.att.overdue": "Überfällig",
+  "mcpApps.att.comingUp": "Demnächst",
+  "mcpApps.att.noDate": "Kein Datum",
+  "mcpApps.att.overdueCaption": "überfällig",
+  "mcpApps.att.allOwned": "Jede Zusage hat jemanden, der sie einhält.",
+  "mcpApps.att.unowned_one": "{count} Zusage hat niemanden, der sie einhält.",
+  "mcpApps.att.unowned_other":
+    "{count} Zusagen haben niemanden, der sie einhält.",
+  "mcpApps.att.open": "offen",
+  "mcpApps.att.aCommitment": "Eine Zusage",
+  "mcpApps.att.nobodyOwns": "Niemand ist zuständig",
+  "mcpApps.att.forAbout": "Für {names}",
+  "mcpApps.att.late": "Zu spät",
+  "mcpApps.att.daysLate_one": "{count} Tag überfällig",
+  "mcpApps.att.daysLate_other": "{count} Tage überfällig",
+  "mcpApps.att.due": "Fällig {date}",
 };

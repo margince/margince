@@ -620,9 +620,9 @@ export const en = {
   "approval.read.proposed": "Website reading",
   "approval.read.source": "Source page",
   "approval.read.quote": "Source quotation",
-  "approval.read.retained": "Human value retained",
+  "approval.read.retained": "Kept the manual entry",
   "approval.read.effect":
-    "Applies the displayed company fields and evidence. Human-owned evidence remains unchanged; existing column values are retained where shown.",
+    "Applies the fields and evidence shown. Manually added evidence and values marked as kept stay unchanged.",
   "approval.merge.value.suppressed": "Suppressed",
   "approval.merge.value.corrected": "Corrected",
   "approval.merge.value.confirmed": "Confirmed",
@@ -901,7 +901,7 @@ export const en = {
   "approval.preview.mergeTags":
     "Replace the source tag on the shown records with the surviving tag. Where both tags are present, remove only the duplicate source assignment. Archive the source tag and release its name for reuse; it is not retained as an alias.",
   "approval.preview.partnerTierUnset":
-    "Margin tier: not set. A human sets it on the company’s Partner tab.",
+    "Margin tier not set. Set it on the company’s Partner tab.",
   "approval.preview.mergeTagSource": "Tag to remove",
   "approval.preview.mergeTagTarget": "Tag to keep",
   "approval.preview.mergeTagMove": "Record that gains the surviving tag",
@@ -935,7 +935,7 @@ export const en = {
   "approval.preview.importScopeUnavailable":
     "This import proposal has no complete row-by-row change set. Open Data import to review the source and test run before starting the import.",
   "approval.preview.machineAddress":
-    "The approval cannot run: the address belongs to a sending system, not a human.",
+    "Approval unavailable for automated senders.",
   "approval.preview.confirmationOnly":
     "Record this confirmation and complete the waiting automation run. No record update or message send is authorized.",
   "approval.preview.confirmationQuestion": "Question to confirm",
@@ -3416,7 +3416,7 @@ export const en = {
   "deal.mail.receivedOn": "Received on {date}",
   "deal.mail.none": "No email on this deal yet",
   "deal.mail.viewAll": "View all activity",
-  "deal.closesProvisional": "provisional close date, not confirmed by a human",
+  "deal.closesProvisional": "Close date unconfirmed",
   "record.notShown": "Not shown",
   "reading.restricted": "Restricted",
   "format.notForecast": "Not forecast",
@@ -3608,8 +3608,7 @@ export const en = {
   "rollup.accounts": "Companies included",
   "rollup.excluded_one": "{count} hidden company excluded",
   "rollup.excluded_other": "{count} hidden companies excluded",
-  "rollup.fxUnavailable":
-    "An exchange rate is missing, so the total cannot be calculated.",
+  "rollup.fxUnavailable": "Total unavailable without an exchange rate.",
   "rollup.computedAt": "Computed at {when}",
   "rollup.wonIn": "Won in {period}",
   "rollup.quarterOf": "Q{quarter} {year}",
@@ -4630,13 +4629,10 @@ export const en = {
   "room.card.title": "Deal Room",
   "room.card.contacts": "{invited} invited · {active} signed in",
   "room.card.lastSeen": "Last seen by a buyer: {when}",
-  "room.create.sub":
-    "A page where the buyer opens shared documents by link and discusses them.",
   "room.create.open": "Open a Deal Room",
   "room.create.confirm": "Open",
   "room.create.titleLabel": "Room title",
-  "room.create.titleHint":
-    "The heading the buyer sees. You can change it later.",
+  "room.create.titleHint": "Buyers see this title.",
   "room.create.defaultTitle": "{deal}",
   "room.create.copyLabel": "Copy from room",
   "room.create.copySearch": "Search rooms by title",
@@ -4726,9 +4722,9 @@ export const en = {
   "access.emailLabel": "Email",
   "access.capabilityLegend": "Permissions",
   "access.inviteNote":
-    "The link is shown for you to copy. If a mail relay is configured, it is also emailed, but delivery is not guaranteed.",
+    "Copy the link to share it. Email delivery is not guaranteed.",
   "access.issued.title": "Link for {name}",
-  "access.issued.mailed": "Sent to {email}. You can also copy it below.",
+  "access.issued.mailed": "Sent to {email}",
   "access.issued.notMailed":
     "The link was not mailed. Copy it and send it yourself.",
   "access.issued.mailedTitle": "Invitation email queued",
@@ -4740,8 +4736,7 @@ export const en = {
   "access.issued.oneTime":
     "Personal, one-time link. It works once, on one device. Each person needs their own invitation.",
   "access.issueLinkTitle": "Issue a new link for {name}",
-  "access.issueLinkBody":
-    "Their current link stops working. The new link is shown for you to copy.",
+  "access.issueLinkBody": "The new link replaces the old one immediately.",
   "access.revokeTitle": "Revoke access for {name}?",
   "access.neverSignedIn": "never signed in",
   "access.revokeBody":
@@ -4771,16 +4766,13 @@ export const en = {
   "co.pulse.strengthTail_one": ", the only contact here",
   "co.pulse.strengthTail_other": ", of {count} contacts here",
   "co.pulse.unowned": "Unassigned",
-  "co.partial":
-    "Some sections could not be loaded, so this page may be incomplete.",
+  "co.partial": "Some sections did not load.",
   "evidence.explain": "Where “{value}” came from",
   "evidence.explainBeside": "{label}: where “{value}” came from",
   "evidence.fromMeeting": "From a meeting on {date}",
   "evidence.fullHistory": "Full history",
   "billing.title": "Billing contacts",
   "billing.contactTitle": "Billing roles",
-  "billing.none":
-    "No billing contacts yet. Add the contact that invoices are addressed to.",
   "billing.noEmail": "No email recorded",
   "billing.role.recipient": "Invoice recipient",
   "billing.role.approver": "Approver",
@@ -5018,8 +5010,6 @@ export const en = {
   "deal.products.edit": "Set products",
   "deal.products.editTitle": "Set the products this deal sells",
   "deal.products.save": "Save products",
-  "deal.products.intro":
-    "Product reports count this deal under the products listed here.",
   "deal.products.replacesOffer":
     "The accepted offer set these products. Saving replaces them, and a later accepted offer leaves your list as it is.",
   "deal.products.amount": "Amount for {name}",
@@ -5030,8 +5020,6 @@ export const en = {
     "Someone saved this deal’s products while you edited them. The list now shows their version; make your change again and save.",
   "deal.products.fromOffer": "From the offer",
   "deal.products.setByHand": "Set by hand",
-  "deal.lines.empty":
-    "No products yet. Add a product or a custom item to price this deal.",
   "deal.lines.edit": "Edit products",
   "deal.lines.start": "Price from products",
   "deal.lines.notWritable": "You cannot change this deal’s products.",
@@ -5117,8 +5105,7 @@ export const en = {
     "Your role does not show this deal’s value, so the offer’s prices are hidden.",
   "offer.fromDeal.title": "Made from the deal’s products",
   "offer.fromDeal.stale": "The deal changed since this offer was created",
-  "offer.fromDeal.body":
-    "Change the products on the deal. The offer’s lines follow only when you refresh the draft.",
+  "offer.fromDeal.body": "Refresh the draft offer to update its items.",
   "offer.fromDeal.revise":
     "A sent offer stays as it was. Regenerate a revision to offer the new terms.",
   "offer.fromDeal.editDeal": "Edit deal products",
@@ -5248,8 +5235,6 @@ export const en = {
   "co.dossier.title": "Company overview",
   "co.dossier.unavailable":
     "Overview could not be loaded. The company record is unchanged.",
-  "co.dossier.empty":
-    "Nothing recorded about this company yet. Read its website, or complete the profile below.",
   "co.dossier.stale": "Last read over a month ago",
   "co.dossier.rewrite": "Regenerate",
   "co.dossier.rewriting": "Regenerating…",
@@ -5435,7 +5420,7 @@ export const en = {
   "co.ask.q.meeting_prep": "Prepare for a meeting",
   "co.ask.q.whats_changed": "What changed recently?",
   "co.ask.nothing": "No records you can access answer that question.",
-  "co.ask.failed": "The question could not be answered. Retry.",
+  "co.ask.failed": "Could not answer this question.",
   "co.suggest.kind.no_reply": "No reply recorded",
   "co.suggest.kind.stalled_deal": "Stalled deal",
   "co.suggest.kind.no_next_step": "No next step",
@@ -5455,10 +5440,10 @@ export const en = {
   "record.setAside.forMe": "Hide for me",
   "record.setAside.forMeHint": "Only hidden for you",
   "co.suggest.byline": "Margince suggests",
-  "co.suggest.dismissFailed": "Suggestion was not dismissed. Retry.",
+  "co.suggest.dismissFailed": "Could not dismiss the suggestion.",
   // Said plainly, because the reader's next move depends on it: a step they
   // believe was written is a step nobody goes looking for again.
-  "co.suggest.addTaskFailed": "Next step was not saved. Retry.",
+  "co.suggest.addTaskFailed": "Next step not saved.",
   "co.suggest.commitment.overdueCount": "{count} overdue",
   "co.suggest.commitment.openCount": "{count} open",
   "co.suggest.commitment.overdueAtLeast": "{count}+ overdue",
@@ -6065,8 +6050,6 @@ export const en = {
   "co.intro.functionAny": "Any function",
   "co.intro.write": "Draft message",
   "co.intro.writing": "Writing…",
-  "co.intro.fromTemplate":
-    "Written from a template. This installation has no model configured.",
   "co.intro.agent": "Reply drafting",
   "co.intro.subject": "Subject",
   "co.intro.body": "Message",
@@ -6085,8 +6068,7 @@ export const en = {
     "{count} role assigned from their messages",
   "co.contacts.board.suggestWrote_other":
     "{count} roles assigned from their messages",
-  "co.contacts.board.suggestUnavailable":
-    "Role suggestions need a model, and this installation has none configured.",
+  "co.contacts.board.suggestUnavailable": "Role suggestions need an AI model.",
   "co.contacts.board.suggestNothing": "Their messages do not show who buys.",
   "co.contacts.board.suggestRefused_one":
     "Nothing was clear enough to record. {count} suggestion was dropped for weak evidence.",
@@ -6157,32 +6139,25 @@ export const en = {
   "co.vat.askNow": "Check with the register",
   "co.vat.askAgain": "Check again",
   "co.vat.askingBusy": "Checking with register…",
-  "co.vat.asking":
-    "Checking with the register. The result appears here when it replies.",
+  "co.vat.asking": "Checking VAT ID…",
   "co.tech.title": "Technology",
-  "co.tech.sub":
-    "What this company publicly runs, read from its DNS records, certificates and homepage.",
   "co.tech.mail": "Mail",
   "co.tech.web": "Website technology",
   "co.tech.services": "Services",
   "co.tech.hosting": "Hosting",
-  "co.tech.empty":
-    "No technical data yet. Filled in and refreshed automatically when the company’s website is read.",
   "co.tech.laneFailed":
     "{lane} did not respond. The previous result is unchanged.",
   "co.tech.laneRefused": "The site blocked the read.",
   "co.tech.laneFailedFirst":
     "{lane} did not respond, so nothing has been read from it yet.",
-  "co.tech.notSetUp":
-    "Technical lookups are not set up on this installation, so nothing is read here.",
-  "co.tech.laneNotSetUp": "{lane} is not set up on this installation.",
+  "co.tech.notSetUp": "Technical lookup is not set up",
+  "co.tech.laneNotSetUp": "{lane} is not set up.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Certificates",
   "co.tech.lane.homepage": "Homepage",
   "signal.kind.technical_change": "Technology change",
   "co.factField.quantified_outcome": "Result",
   "co.facts.title": "Company facts",
-  "co.facts.empty": "No facts yet. Read the website, or add what you know.",
   "co.facts.add": "Add fact",
   "co.facts.addField": "Fact type",
   "co.facts.addValue": "Value",
@@ -6392,8 +6367,6 @@ export const en = {
   "leadOrigins.builtin.website": "Website",
   "leadOrigins.builtin.cold_outreach": "Cold outreach",
   "leadOrigins.builtin.other": "Other",
-  "leadOrigins.sub":
-    "Where the lead came from. Used in the New lead form, in filters and in scoring.",
   "leadOrigins.notAdded": "Origin was not added",
   "leadOrigins.duplicate":
     "An origin with this name or key already exists. Choose another name.",
@@ -6453,8 +6426,6 @@ export const en = {
   "leadReasons.builtin.no_interest": "No interest",
   "leadReasons.builtin.not_reachable": "Not reachable",
   "leadReasons.builtin.duplicate_or_spam": "Duplicate or spam",
-  "leadReasons.sub":
-    "What a rep chooses when disqualifying a lead. The reason shows on the lead and can be filtered.",
   "leadReasons.inUse_one":
     "{count} lead has this reason. Deactivate it instead.",
   "leadReasons.inUse_other":
@@ -6545,7 +6516,7 @@ export const en = {
   "lead.band.hot": "Hot",
   "lead.band.warm": "Warm",
   "lead.band.cool": "Cool",
-  "lead.rail.deal.empty": "No deal yet. Qualifying this lead can open one.",
+  "lead.rail.deal.empty": "No deal yet.",
   "lead.rail.project.title": "Project",
   "lead.rail.project.empty": "No project yet.",
   "lead.product": "Product",
@@ -6661,7 +6632,6 @@ export const en = {
   "lead.signalSuperseded": "Previously {value}, replaced by {source}",
   "lead.signalAutomaticSource": "an automatic source",
   "lead.signalReason": "Evidence",
-  "lead.signalReasonHint": "Required. Say how you know. Stored with the score.",
   "lead.signalNoEvidence": "No evidence recorded",
   "lead.signalSave": "Add to score",
   "lead.signal.web_traffic": "Web traffic",
@@ -6923,7 +6893,7 @@ export const en = {
   "deal.strip.close.inDays_other": "in {days} days",
   "deal.strip.close.overdue_one": "{days} day overdue",
   "deal.strip.close.overdue_other": "{days} days overdue",
-  "deal.strip.close.provisional": "provisional, not confirmed by a human",
+  "deal.strip.close.provisional": "Unconfirmed",
   "deal.strip.close.waiting": "buyer asked to wait until {date}",
   "deal.standing.dims": "Deal readings",
   "deal.standing.momentum.activeSub": "last activity {date}",
@@ -7229,8 +7199,6 @@ export const en = {
   "outcomeReview.add": "Add review",
   "outcomeReview.save": "Save review",
   "outcomeReview.empty": "No review written yet",
-  "outcomeReview.emptyDetail":
-    "Record the reasons for this outcome while they are recent.",
   "outcomeReview.earlier": "From an earlier close",
   "outcomeReview.earlierMark": "earlier close",
   "outcomeReview.outcomeWon": "Won",
@@ -7241,8 +7209,7 @@ export const en = {
 
   "deal.closedAmountKept":
     "A won or lost deal keeps its price. Reopen it first to remove it.",
-  "deal.arrFromOffer":
-    "Expected ARR comes from the accepted offer and is not edited here.",
+  "deal.arrFromOffer": "ARR from accepted offer",
   "deal.brief": "Deal brief",
   "deal.briefHint": "Customer need, scope and intended outcome.",
   "deal.briefMore": "Read more",
@@ -7667,8 +7634,7 @@ export const en = {
   "offer.diffChanged_other": "{count} lines changed",
   "offer.renderPdf": "Render PDF",
   "offer.viewPdf": "View PDF",
-  "offer.pdfUnavailable":
-    "PDF rendering is not available on this installation.",
+  "offer.pdfUnavailable": "PDF export is not set up",
 
   // The queue of staged actions a colleague has to decide. It is a DECISION here
   // and an `approval` on the wire, and those two are the only names it has: it
@@ -8160,7 +8126,7 @@ export const en = {
   "deepread.failure.unreadable":
     "The site answered, but with nothing readable.",
   "deepread.failure.internal":
-    "Margince could not finish the read. The cause is on this installation, not on the site, and an admin finds it in the server log.",
+    "Website check failed. Ask an admin to check the logs.",
   "deepread.failure.stale_reclaim":
     "The read stopped reporting, so it was ended.",
   "deepread.pagesSoFar_one": "{count} page read so far",
@@ -8451,8 +8417,7 @@ export const en = {
   "co.spine.today": "Today",
   "co.spine.lastSpoke": "Last contact",
   "co.spine.expectedClose": "Expected close",
-  "today.failed":
-    "This section did not load. The rest of the page is unaffected.",
+  "today.failed": "Could not load this section.",
   "today.quiet": "Nothing needs attention right now.",
   "task.untitled": "Untitled task",
   "task.assigneeYou": "You",
@@ -8675,8 +8640,6 @@ export const en = {
   "docs.view.grid": "Grid",
   "docs.view.list": "List",
   "files.title": "Files",
-  "files.empty":
-    "No files on this deal yet. Upload a file, or link an email with an attachment.",
   "files.originUnknown": "an unknown sender",
   "files.originTeam": "your team",
   "files.origin.mail": "From {who} · {subject}",
@@ -10951,8 +10914,6 @@ export const en = {
   "agent.ticker.writeNamed.taskNew": "Adding task for {name}",
 
   "agents.connected": "Your connections",
-  "agents.connectedSub":
-    "Each AI tool you connected, and what you allowed it to do.",
   "agents.noneConnected": "No AI tool connected yet.",
   "agents.connectedOn": "Connected {date}",
   "agents.disconnect": "Disconnect",
@@ -10977,7 +10938,7 @@ export const en = {
     "Whoever runs this installation turns this on in its configuration. Until then, passports still work for scripts.",
   "agentClients.methods.title": "How MCP clients may connect",
   "agentClients.methods.sub":
-    "Turning a way off stops new sign-ins through it. Connections that already work keep renewing.",
+    "Turning this off blocks new sign-ins. Existing connections still renew.",
   "agentClients.methods.saveFailed": "The change was not saved",
   "agentClients.methods.published": "Accept a tool’s published identity",
   "agentClients.methods.publishedHint":
@@ -10989,7 +10950,7 @@ export const en = {
     "The older way. Any tool can add itself, so the client list grows over time.",
   "agentClients.methods.dynamicSpec": "Spec: Dynamic Client Registration (DCR)",
   "agentClients.methods.deploymentOff":
-    "Whoever runs this installation turned this off in its configuration.",
+    "Turned off in the server configuration.",
   "agentClients.methods.admin": "Clients an admin registers",
   "agentClients.methods.adminHint":
     "Registered by hand under MCP clients. The tool must send the client secret.",
@@ -10997,7 +10958,7 @@ export const en = {
   "agentClients.methods.readOnly": "Only an admin can change these.",
   "agentClients.experiments.title": "Experiments",
   "agentClients.experiments.sub":
-    "Test features that may change or go away. Off for everyone until an admin turns them on here.",
+    "Experimental features are off by default and may change or disappear.",
   "agentClients.experiments.clientCheck": "Tool support check",
   "agentClients.experiments.clientCheckHint":
     "Lets an admin’s AI tool show a small form, to test whether it can answer one.",
@@ -11023,8 +10984,6 @@ export const en = {
   "agentClients.experiments.safe":
     "While it is on, admins see the tool in every AI tool they connect. It reads and changes no data. Turn it off when you are done.",
   "agentClients.title": "MCP clients",
-  "agentClients.sub":
-    "Each client an AI tool signs in through, and how it came to exist.",
   "agentClients.empty": "No MCP client yet.",
   "agentClients.readOnly": "Only an admin can change MCP clients.",
   "agentClients.toggleFailed": "The client was not changed",
@@ -13537,11 +13496,9 @@ export const en = {
   "extUnits.openNamed": "Settings for {name}",
   "extUnits.openApp": "Open {name}",
   "extUnits.user.title": "Other accounts",
-  "extUnits.user.sub":
-    "Add-ons this installation offers that sign in as you. Each is private to you, and disconnecting one affects only you.",
+  "extUnits.user.sub": "Disconnecting affects only your account.",
   "extUnits.workspace.title": "Installation add-ons",
-  "extUnits.workspace.sub":
-    "Add-ons this installation runs with one shared credential. Settings here apply to all users.",
+  "extUnits.workspace.sub": "Everyone shares this login and its settings.",
 
   // Connected inboxes (Settings → Connections): the "manage in Settings"
   // surface the onboarding copy promises.
@@ -15775,11 +15732,7 @@ export const en = {
     "Access to this room has expired. Contact {steward} if you need it again.",
   "buyer.eyebrow": "Deal Room",
   "buyer.closed": "This room is closed. Its content is kept as a record.",
-  "room.previewBannerTitle": "You are previewing this room",
-  "room.previewBanner":
-    "This is the buyer’s view. You can read everything but change nothing.",
-  "buyer.previewReadOnly":
-    "A preview is read-only. Close this tab to return to the Deal Room page.",
+  "room.previewBannerTitle": "Buyer preview · Read only",
   "buyer.closedNote": "This room is now read-only.",
   "buyer.readOnly": "Your access to this room is read-only.",
   "buyer.stewardUnknown": "your contact",
@@ -15825,20 +15778,15 @@ export const en = {
   "roomtab.noneReadOnly":
     "This deal has no open Deal Room. Ask a colleague who can edit the deal to open one.",
   "roomtab.documents": "Documents",
-  "roomtab.welcomeEmpty":
-    "No welcome message yet. It is the first paragraph a buyer reads.",
   "roomtab.setup.title": "Get the room ready",
   "roomtab.setup.text": "Write a welcome",
-  "roomtab.setup.textHint":
-    "The first paragraph a buyer reads when they open the room.",
   "roomtab.setup.editText": "Write welcome",
   "roomtab.setup.invite": "Invite a buyer",
-  "roomtab.setup.inviteHint": "Each buyer gets a personal link of their own.",
+  "roomtab.setup.inviteHint": "Each buyer gets a separate link.",
   "roomtab.setup.document": "Add a document",
-  "roomtab.setup.documentHint": "Pick a file from the deal under Documents.",
+  "roomtab.setup.documentHint": "Choose a file under Documents.",
   "roomtab.setup.thread": "Start a thread",
-  "roomtab.setup.threadHint":
-    "Under Conversation, ask one thing a buyer can answer in a line.",
+  "roomtab.setup.threadHint": "Ask a question under Conversation.",
   "roomtab.brief.title": "Room brief",
   "roomtab.brief.pending": "Reading the room…",
   "roomtab.brief.from": "From: {sources}",
@@ -16024,8 +15972,6 @@ export const en = {
   "auto.group.meetings": "Meetings",
   "auto.group.lists": "Lists",
   "auto.instances": "Configured automations",
-  "auto.instances.empty":
-    "No automations yet. Start one from the starter library.",
   "auto.use": "Use template",
   "auto.useNamed": "Use template: {name}",
   "auto.modeAuto": "Runs on its own",
@@ -16061,7 +16007,9 @@ export const en = {
     "Choose a record type first to list its date fields.",
   "auto.dateField.empty":
     "This record type has no date field yet. Add one in {place}.",
-  "auto.dateField.loadError": "Could not load date fields. Retry.",
+  "auto.listTriggerNote":
+    "The list is checked every 15 minutes. Each entry or exit triggers one action. Records that join and leave between checks are missed. If more than 100 records change in one check, the rule pauses without acting on them.",
+  "auto.dateField.loadError": "Could not load date fields.",
   "auto.enabledFor": "{name} is enabled",
   "auto.colLastRun": "Last run",
   "auto.colRuns30": "Runs (30 days)",
@@ -16231,14 +16179,14 @@ export const en = {
     "Notifies the deal’s owner when someone else or an automation moves the deal, including closes. The owner’s own moves stay in deal history.",
   "auto.template.route_lead.name": "Route new lead to a task",
   "auto.template.route_lead.description":
-    "Creates a follow-up task the moment a new lead is captured, so every lead gets a first next step.",
+    "Create a follow-up task for each new lead",
   "auto.template.check_in_cadence.name":
     "Keep in touch with selected customers",
   "auto.template.check_in_cadence.description":
     "Creates a task for a customer list member’s owner after the chosen period without genuine contact. An open equivalent reminder prevents another task.",
   "auto.template.post_meeting_recap.name": "Draft a follow-up after a meeting",
   "auto.template.post_meeting_recap.description":
-    "Drafts a follow-up once a customer meeting is held and has usable notes. The draft waits for a colleague and is never sent by the rule.",
+    "After a customer meeting, draft a follow-up from the notes. Nothing is sent automatically.",
   "auto.template.chat_conversation.name": "Hand out new chat conversations",
   "auto.template.chat_conversation.description":
     "Gives each new conversation of a business messaging account to a reader of the account who can take it, with a due date. A conversation nobody can take waits unassigned, with no due date. Set it up from the account’s row.",
@@ -16256,14 +16204,14 @@ export const en = {
   "auto.template.list_membership_task.name":
     "Create a task when someone joins this list",
   "auto.template.list_membership_task.description":
-    "Creates a task for the chosen recipient when a record joins or leaves the list. It fires from the list’s check every 15 minutes, once for each record seen joining or leaving. A record that joins and leaves between two checks is not seen. When one check moves more than 100 records, the rule fires for none of them and pauses itself.",
+    "Assign a task when a record joins or leaves the list.",
   "auto.template.list_membership_notify.name": "Tell me when this list changes",
   "auto.template.list_membership_notify.description":
-    "Sends the rule’s owner a notice for each record that joins or leaves the list. It fires from the list’s check every 15 minutes, once for each record seen joining or leaving. A record that joins and leaves between two checks is not seen. When one check moves more than 100 records, the rule fires for none of them and pauses itself.",
+    "Notify the rule owner when a record joins or leaves the list.",
   "auto.template.list_membership_shortlist.name":
     "Save matching records to a list",
   "auto.template.list_membership_shortlist.description":
-    "Adds each record that joins or leaves the list to a Shortlist of the same record type. A record already on it stays as it is. It fires from the list’s check every 15 minutes, once for each record seen joining or leaving. A record that joins and leaves between two checks is not seen. When one check moves more than 100 records, the rule fires for none of them and pauses itself.",
+    "Add records joining or leaving the list to a Shortlist of the same type. Skip duplicates.",
   "auto.param.dueInDays": "Due after (days)",
   "auto.param.capPerOwner": "Most open leads per owner",
   "auto.lists.direction": "Fires when",
@@ -17278,7 +17226,6 @@ export const en = {
   "pipeline.reason.triage_near_duplicate":
     "this domain looks like one already recorded, so it is held rather than duplicated",
   "companyTriage.title": "Company origin",
-  "companyTriage.sub": "Mail domains checked and the result of each check.",
   "companyTriage.empty":
     "This company was not created from mail. Its Source line says where it came from.",
   "companyTriage.checkedAt": "checked {when}",
@@ -17836,15 +17783,12 @@ export const en = {
   "roles.restoredGrantsToast": "Shipped grants restored for {name}",
   "cf.recordKindHint": "The kinds come from installed extensions.",
   "extAccess.title": "Extensions and access",
-  "extAccess.adminOnly":
-    "This page requires permission to read installation extensions and roles. Your role lacks one or both.",
-  "extAccess.readOnly":
-    "Your role can read this page. Changing a grant requires a full seat.",
+  "extAccess.adminOnly": "Requires read access to extensions and roles.",
+  "extAccess.readOnly": "Changing permissions requires a full seat.",
   "extAccess.empty": "No extension units are installed.",
   "extAccess.version": "Version {version}",
   "extAccess.openUnit": "Go to {name}",
-  "extAccess.noPage":
-    "{name} is installed on the API, but this app build has no page for it. The app is probably older than the server.",
+  "extAccess.noPage": "{name} is installed but unavailable in this version.",
   "extAccess.brings.heading": "What this unit adds",
   "extAccess.brings.objects": "Permission objects",
   "extAccess.brings.routes": "Routes",
@@ -18099,8 +18043,6 @@ export const en = {
     "SVG or transparent PNG under 5 MB. Wide logo: about 800 × 240 px. Square icon: 256 × 256 px, for the collapsed sidebar, which shows the wide logo until one is added.",
   "settings.companyReadOnly":
     "Read-only. Your role cannot change the company profile.",
-  "settings.companySub":
-    "What drafts, offers, search and agents know about your company.",
   "settings.companyTrust":
     "Confirmed statements only. Website text never becomes instructions.",
   "settings.companyMarkWide": "Wide logo",
@@ -18169,7 +18111,7 @@ export const en = {
   "settings.companyManualKicker": "Manual setup",
   "settings.companyManualTitle": "Company essentials",
   "settings.companyManualSub":
-    "Website reading is not enabled for this installation. These 3 answers create usable company context without a model call or external request.",
+    "Enter company details manually. Nothing is sent externally.",
   "settings.companyCreateWorkspace": "Create company context",
   "settings.auditAnyAction": "Any action",
   "settings.auditAnyActor": "Anyone",
@@ -18180,7 +18122,6 @@ export const en = {
     "Paste the full record ID. Use Copy record ID on a row.",
   "settings.auditRangeReversed": "Pick a To date on or after the From date.",
   "product.title": "Products",
-  "product.settingsSub": "Price list entries that offer lines copy from.",
   "product.readOnly": "Read-only. Your role cannot change products.",
   "product.new": "New product",
   "product.edit": "Edit product",
@@ -18191,8 +18132,7 @@ export const en = {
   "product.taxCategoryFilterAll": "All tax categories",
   "product.translations": "Translations",
   "product.translationsTitle": "{name} in other languages",
-  "product.translationsHint":
-    "An offer in one of these languages names the product this way. A line already on an offer keeps the name it was added with.",
+  "product.translationsHint": "Existing offers keep the original product name.",
   "product.translationsEmpty": "No other languages yet.",
   "product.translationRemove": "Remove {language}",
   "product.translationLanguage": "Language",
@@ -18313,7 +18253,7 @@ export const en = {
   "aiusage.nextMonth": "Next month",
   "aiusage.decisions.note":
     "Each figure counts one request, however many models it reached. Pass means the decision model’s answer stood; a fallback went on to a language model.",
-  "aiusage.decisions.empty": "No task asked the decision model this month.",
+  "aiusage.decisions.empty": "No decision requests this month",
   "aiusage.decisions.col.asked": "Asked",
   "aiusage.decisions.col.passRate": "Pass rate",
   "aiusage.decisions.col.fallbackRate": "Fallback rate",
@@ -19575,8 +19515,7 @@ export const en = {
   "aiProviderKeys.reason.notPublished": "This build cannot test this provider.",
   "aiProviderKeys.reason.unreachable":
     "The provider did not respond. Check the host and the network.",
-  "aiRouting.intro":
-    "Each tier binds a class of work to one provider and model; saved changes apply within a minute.",
+  "aiRouting.intro": "Changes take effect within a minute.",
   "aiRouting.profileLine":
     "Installation profile: {profile}. It limits which providers a tier can use and is set by the operator.",
   "aiRouting.profile.eu_hosted":
@@ -19613,8 +19552,6 @@ export const en = {
     "Not in {provider}’s published model list. You can still save it if the provider serves this ID.",
   "aiRouting.median": "Median {ms} ms",
   "aiTasks.title": "AI tasks",
-  "aiTasks.intro":
-    "Tasks grouped by the tier that runs them; select a name for what a task does, or open a row to set its thinking level and timeouts.",
   "aiTasks.whatItDoes": "{task}: what it does",
   "aiTasks.decisionFirst": "Decision model first",
   "aiTasks.mode.interactive": "While the user waits",
@@ -19746,8 +19683,7 @@ export const en = {
   "captureReview.owedCap.refusal":
     "Enter a whole number of messages from 1 to 2500.",
   "agentConnections.title": "Agent connections",
-  "agentConnections.sub":
-    "How long an agent connected over MCP keeps its passport before it renews. A change applies to the next passport issued.",
+  "agentConnections.sub": "Applies to newly issued passports.",
   "agentConnections.adminOnly":
     "Only an administrator or operations user can change this.",
   "agentConnections.ttl.label": "Passport lifetime (minutes)",
@@ -19826,7 +19762,7 @@ export const en = {
     "What agents already used in this window still counts. Nothing resets.",
   "agentUsage.title": "Agent usage by user",
   "agentUsage.sub":
-    "This window, summed over each user’s passports and connections. It shows how much, never which passports or what they read.",
+    "Totals only. Individual passports and what they read stay private.",
   "agentUsage.withheld":
     "Only an administrator, a Management user or an operations user can see agent usage.",
   "agentUsage.empty": "No user has a live passport or connection.",
@@ -21157,7 +21093,7 @@ export const en = {
     "The connection request is no longer valid. Return to the app you were connecting and start again; reloading this page does not help.",
   "consent.invalidTitle": "This connection request could not be completed",
   "consent.invalidBody":
-    "This installation will not authorize the request as it stands; the app may no longer be registered here. Return to the app you were connecting and start again.",
+    "This connection request is invalid. Start again from the other app.",
   "consent.methodOffTitle": "This AI tool cannot connect",
   "consent.methodOffTool": "Tool: {client}",
   "consent.methodOffReturn": "Would return to: {host}",
@@ -21362,22 +21298,20 @@ export const en = {
   "contact.intro.channelOther": "Another way",
   "contact.intro.recordSubmit": "Record introduction",
   "contact.intro.recordFailed":
-    "The introduction was not recorded. You must be one of the two colleagues. Retry.",
+    "Introduction not saved. Only the two colleagues involved can log it.",
   "contact.intro.recordDuplicate":
     "This introduction is already recorded for these two colleagues.",
   "contact.intro.recordGone":
     "The contact or one of the colleagues could not be found. Reload and retry.",
   "contact.intro.recordInvalid":
     "Check the date: it cannot be in the future. Then retry.",
-  "contact.intro.recordFailedGeneric":
-    "The introduction was not recorded. Retry.",
+  "contact.intro.recordFailedGeneric": "Introduction not saved.",
   "contact.intro.recordedBadge": "Recorded after the fact",
   "contact.intro.recordedIntroduced": "introduced",
   "contact.intro.cancel": "Cancel",
   "contact.intro.askAction": "Request introduction",
   "contact.intro.reasonLabel": "Reason for request",
-  "contact.intro.reasonHint":
-    "Your colleague reads this, not the contact. State why the introduction is worth making.",
+  "contact.intro.reasonHint": "Your colleague sees this. The contact does not.",
   "contact.intro.valueLabel": "Value for the contact",
   "contact.intro.valueHint": "Why the contact would want this introduction.",
   "contact.intro.noteLabel": "Forwardable note",
@@ -21411,7 +21345,7 @@ export const en = {
   "contact.intro.answerAcceptHelp": "You make the introduction yourself.",
   "contact.intro.answerNameDrop": "Let them mention you",
   "contact.intro.answerNameDropHelp":
-    "Your colleague contacts this contact directly and mentions you. This is not recorded as an introduction.",
+    "They may mention you by name. This will not count as an introduction.",
   "contact.intro.answerSuggest": "Suggest someone else",
   "contact.intro.answerSuggestHelp":
     "Name the colleague better placed to help.",
@@ -21424,9 +21358,9 @@ export const en = {
   "contact.intro.answerAction": "Answer",
   "contact.intro.completeIntroducedAction": "Mark introduced",
   "contact.intro.completeNameDroppedAction": "Mark name used",
-  "contact.intro.completeFailed": "The outcome was not recorded. Retry.",
+  "contact.intro.completeFailed": "Outcome not saved.",
   "contact.intro.withdrawAction": "Withdraw",
-  "contact.intro.withdrawFailed": "The request was not withdrawn. Retry.",
+  "contact.intro.withdrawFailed": "Could not withdraw the request.",
   "contact.intro.stateRequested": "Awaiting reply",
   "contact.intro.stateAccepted": "Intro agreed",
   "contact.intro.stateNameDropApproved": "Name approved",
@@ -21958,7 +21892,7 @@ export const en = {
   "provider.profile.lookingUp": "Querying the provider…",
   "provider.profile.emptyTitle": "No data purchased for this contact",
   "provider.profile.emptyBody":
-    "A lookup queries {provider} for the details this connection buys and spends {provider} credits. Results appear beside the record and never overwrite colleague entries.",
+    "Uses {provider} credits. Manual entries stay unchanged.",
   "provider.profile.emails": "Email addresses",
   "provider.profile.emailType.provider": "{type}, as labeled by the provider",
   "provider.profile.emailType.requested": "{type}, as requested",
@@ -22751,11 +22685,7 @@ export const en = {
   "nav.projects": "Projects",
   "unit.projects": "projects",
   "companyProjects.title": "Projects",
-  "companyProjects.empty":
-    "No projects yet. A company appears here once it is on a project as client, partner or subcontractor.",
   "projectCompanies.title": "Companies",
-  "projectCompanies.empty":
-    "No companies yet. A project can include the client and any partner or subcontractor delivering it.",
   "projectCompanies.attach": "Attach company",
   "projectCompanies.detachTitle": "Remove company from project?",
   "projectCompanies.detachConfirm": "Remove company",
@@ -22832,12 +22762,9 @@ export const en = {
   "project.history.empty": "No phase change recorded yet.",
   "project.history.moved": "{from} → {to}",
   "project.deals.title": "Deals",
-  "project.deals.empty":
-    "No deal is linked to this project yet. A deal selects its project on its own form.",
+  "project.deals.empty": "Link the project from the deal.",
   "project.deals.more": "More deals exist than shown. Open Deals to see all.",
   "project.stakeholders.title": "Stakeholders",
-  "project.stakeholders.empty":
-    "No stakeholders yet. A stakeholder is a contact with a role on this project, such as sponsor, project lead or champion.",
   "project.stakeholders.add": "Add stakeholder",
   "project.stakeholders.addConfirm": "Add",
   "project.stakeholders.addHint":
@@ -22851,18 +22778,14 @@ export const en = {
   "project.role.delivery_lead": "Delivery lead",
   "project.role.subject_matter_expert": "Subject-matter expert",
   "project.contracts.title": "Contracts",
-  "project.contracts.empty":
-    "No contract is filed under this project. A contract names its project when it is recorded.",
+  "project.contracts.empty": "Choose the project when adding a contract.",
   "project.documents.title": "Documents",
-  "project.documents.empty":
-    "No file is attached to this project. Files attached to its deals stay on the deals.",
+  "project.documents.empty": "Deal attachments stay with the deal.",
   "record.commitments": "Commitments",
   "project.openTasks": "Open tasks",
-  "project.commitments.empty":
-    "No open task is filed under this project. Linked tasks appear here, soonest due first.",
   "project.commitments.overdue": "Overdue",
   "project.timeline.empty":
-    "Nothing is filed under this project yet. Email with the key in its subject and linked activities appear here.",
+    "Include the project key in the email subject to file it here.",
   "project.advance.title": "Move to {phase}",
   "project.advance.confirm": "Move",
   "project.advance.close": "Close project",
@@ -24806,10 +24729,6 @@ export const en = {
   "aiFigures.by.model": "By model",
   "aiFigures.by.tier": "By tier",
   "aiFigures.recentCalls": "Recent calls",
-  "aiFigures.intro":
-    "Every call this connection made. Read from the call record that health and the trace already use.",
-  "aiFigures.intro.broker":
-    "Every call this connection made, and which OpenRouter host served it. Read from the call record that health and the trace already use.",
   "aiFigures.openRow": "Open a row to see the calls that ended there.",
   "aiFigures.lastWeek": "Last 7 days",
   "aiFigures.noHost": "No host answered",
@@ -24849,7 +24768,7 @@ export const en = {
   "aiOpenRouter.privacyDocs": "Data policies ↗",
   "aiOpenRouter.routingDocs": "Provider routing ↗",
   "aiOpenRouter.intro":
-    "Shown because the service is OpenRouter. Applies to every tier on this connection, and no tier can loosen it.",
+    "Applies to all tiers on this connection. Each tier can only tighten the rules.",
   "aiOpenRouter.zdr": "Zero data retention",
   "aiOpenRouter.zdr.help": "Only hosts that keep nothing.",
   "aiOpenRouter.deny": "Refuse hosts that train on prompts",
@@ -24887,7 +24806,7 @@ export const en = {
   "aiServing.json": "Serving JSON",
   "aiServing.format": "Format",
   "aiServing.example": "Insert example",
-  "aiServing.useDefault": "Use shipped default",
+  "aiServing.useDefault": "Use default",
   "aiServing.checking": "Checking with the server…",
   "aiServing.valid": "Valid",
   "aiServing.shippedDefault": "Shipped default",
@@ -25507,7 +25426,7 @@ export const en = {
   "contactCase.pair.keep": "Keep {name}",
   "contactCase.pair.refused":
     "You cannot decide this pair. Ask an owner of these contacts or an administrator.",
-  "contactCase.pair.failed": "The pair was not saved. Retry.",
+  "contactCase.pair.failed": "Could not save your decision.",
   "contactCase.notAllowed.ownersOnly":
     "Only an owner of one of these contacts, or someone who can edit all of them, can merge them.",
   "contactCase.notAllowed.noAuthority":
@@ -26652,6 +26571,7 @@ export const en = {
   "home.lead.takenBy": "{name} took this lead first.",
   "home.lead.takenByColleague": "A colleague took this lead first.",
   "home.lead.takeFailed": "The lead could not be taken. Try again.",
+  "home.lead.replySent": "Reply sent, waiting for an answer",
   "home.queue.lead": "Lead",
   "home.deals.title": "Deals",
   "home.deals.meta_one": "{count} open deal · {total}",
@@ -26667,6 +26587,24 @@ export const en = {
   "home.deals.filter": "State",
   "home.deals.all": "All",
   "home.deals.nothingNeedsYou": "No deal needs you today.",
+  "home.row.unchanged": "Unchanged",
+  "home.clocks.unknown": "The buyer’s time zone is not known.",
+  "home.notRight.open": "Not right",
+  "home.notRight.label": "Say why this advice is not right",
+  "home.notRight.reason.wrong_contact": "Wrong contact",
+  "home.notRight.reason.already_done": "Already done",
+  "home.notRight.reason.too_early": "Too early",
+  "home.notRight.reason.not_a_request": "Not a request",
+  "home.notRight.held":
+    "Marked not right: {reason}. It returns when something new arrives.",
+  "home.notRight.done":
+    "Marked not right. It returns when something new arrives.",
+  "home.notRight.restored": "Back on Home.",
+  "home.notRight.failed": "Could not save. Try again.",
+  "home.notRight.changed": "The advice changed. Here is the new one.",
+  "home.soft.invoice_address_asked": "The buyer asked for the invoice address.",
+  "home.soft.start_date_asked": "The buyer asked when the work can start.",
+  "home.workNext.title": "Work next",
   "home.deals.noneInState": "No deal in this state.",
   "home.detail.next": "Next",
   "home.detail.source": "Source",
@@ -26710,6 +26648,7 @@ export const en = {
   "home.sentence.suggests_other": "Margince suggests {count} calls.",
   "home.sentence.nothingDue": "Nothing is due.",
   "home.sentence.allClear": "All clear for today.",
+  "home.sentence.nothingNow": "Nothing is due now. Next: {title}, {when}.",
   "home.sentence.unread": "Part of today could not be read.",
   "home.workThrough_one": "Work through {count}",
   "home.workThrough_other": "Work through {count}",
@@ -26743,6 +26682,7 @@ export const en = {
   "home.outcome.needTime": "Enter a day and a time, such as 14:00.",
   "home.outcome.needText": "Say what was agreed.",
   "home.outcome.needReason": "Say why the buyer is not interested.",
+  "home.outcome.needLeadReason": "Choose why the lead is closed.",
   "home.outcome.needContact": "Choose the right contact.",
   "home.outcome.noContacts": "No other contact is on file at this company.",
   "home.outcome.failed": "The outcome was not saved. Try again.",
@@ -26756,12 +26696,226 @@ export const en = {
   "home.outcome.proposeEmail": "Three tries without an answer. Write an email.",
   "home.outcome.windowMissed": "The buyer’s window cannot be met.",
   "home.outcome.writeEmail": "Write the email",
+  "home.outcome.openDeal": "Also turn this lead into a contact with a deal",
+  "home.outcome.openedDeal": "Open the deal",
   "home.outcome.logged": "Logged today",
   "home.outcome.loggedLine": "{outcome}: {name}",
   "home.outcome.undo": "Undo",
   "home.outcome.undoFor": "Undo {outcome}, {name}",
   "home.outcome.earlier_one": "Logged today: {count} more",
   "home.outcome.earlier_other": "Logged today: {count} more",
+  "mcpApps.nothingToShow": "Nothing to show",
+  "mcpApps.askWhy": "Ask the assistant why.",
+  "mcpApps.saved": "Saved",
+  "mcpApps.savedInMargince": "Saved in Margince.",
+  "mcpApps.nothingCreated": "Nothing was created",
+  "mcpApps.nothingChanged": "Nothing was changed",
+  "mcpApps.created": "Created {noun}",
+  "mcpApps.updated": "Updated {noun}",
+  "mcpApps.yes": "Yes",
+  "mcpApps.no": "No",
+  "mcpApps.nameUnavailable": "Name not available",
+  "mcpApps.setWhenApproved": "Set when approved",
+  "mcpApps.undo": "Undo",
+  "mcpApps.askToDecide": "Ask the assistant to decide",
+  "mcpApps.approve": "Approve",
+  "mcpApps.reject": "Reject",
+  "mcpApps.approved": "Approved",
+  "mcpApps.rejected": "Rejected",
+  "mcpApps.expired": "Expired",
+  "mcpApps.expiresOn": "Expires {date}",
+  "mcpApps.expiresInHours_one": "Expires in {count} h",
+  "mcpApps.expiresInHours_other": "Expires in {count} h",
+  "mcpApps.expiresInMinutes_one": "Expires in {count} min",
+  "mcpApps.expiresInMinutes_other": "Expires in {count} min",
+  "mcpApps.alsoChanges": "Also changes",
+  "mcpApps.moreNotShown_one": "{count} more not shown",
+  "mcpApps.moreNotShown_other": "{count} more not shown",
+  "mcpApps.proposedBy": "Proposed by {who}",
+  "mcpApps.forYou": "{who} for you",
+  "mcpApps.forName": "{who} for {name}",
+  "mcpApps.proposer.agent": "an assistant",
+  "mcpApps.proposer.connector": "a connected app",
+  "mcpApps.proposer.human": "a colleague",
+  "mcpApps.proposer.system": "Margince",
+  "mcpApps.proposer.someone": "someone",
+  "mcpApps.rejectedDone": "Rejected. Nothing was changed.",
+  "mcpApps.approvedDone": "Approved.",
+  "mcpApps.approvedAssistant": "Approved. The assistant is running it now.",
+  "mcpApps.cannotApprove": "This request can no longer be approved.",
+  "mcpApps.requestExpired": "Request expired",
+  "mcpApps.noApproval": "No approval to show",
+  "mcpApps.noun.contact": "contact",
+  "mcpApps.noun.company": "company",
+  "mcpApps.noun.deal": "deal",
+  "mcpApps.noun.lead": "lead",
+  "mcpApps.noun.project": "project",
+  "mcpApps.noun.task": "task",
+  "mcpApps.noun.call": "call",
+  "mcpApps.noun.email": "email",
+  "mcpApps.noun.meeting": "meeting",
+  "mcpApps.noun.note": "note",
+  "mcpApps.noun.record": "record",
+  "mcpApps.dealCount_one": "{count} deal",
+  "mcpApps.dealCount_other": "{count} deals",
+  "mcpApps.queue.title": "Pending approvals",
+  "mcpApps.queue.loadFailed": "Could not load approvals.",
+  "mcpApps.queue.nextPage": "Next page",
+  "mcpApps.queue.caption_one": "decision waiting",
+  "mcpApps.queue.caption_other": "decisions waiting",
+  "mcpApps.queue.runsOut_one": "{count} runs out within 6 hours.",
+  "mcpApps.queue.runsOut_other": "{count} run out within 6 hours.",
+  "mcpApps.queue.byAssistant_one": "{count} proposed by an assistant.",
+  "mcpApps.queue.byAssistant_other": "{count} proposed by an assistant.",
+  "mcpApps.queue.nothingRunsOut": "Nothing runs out within 6 hours.",
+  "mcpApps.queue.answeredHere": "Answered here",
+  "mcpApps.queue.runningOut": "Running out soon",
+  "mcpApps.queue.waiting": "Waiting",
+  "mcpApps.queue.together_one": "{count} changes were proposed together.",
+  "mcpApps.queue.together_other": "{count} changes were proposed together.",
+  "mcpApps.queue.approveAll_one": "Approve all {count}",
+  "mcpApps.queue.approveAll_other": "Approve all {count}",
+  "mcpApps.ctx.before": "Before the meeting",
+  "mcpApps.ctx.prepared": "Prepared",
+  "mcpApps.ctx.outline": "Outline",
+  "mcpApps.ctx.openWith": "Open with",
+  "mcpApps.ctx.ask": "Ask",
+  "mcpApps.ctx.mayAsk": "They may ask",
+  "mcpApps.ctx.risk": "The risk",
+  "mcpApps.ctx.avoid": "Avoid: {what}",
+  "mcpApps.ctx.stillOpen": "Still open",
+  "mcpApps.ctx.lately": "Lately",
+  "mcpApps.ctx.draft": "Draft my opening",
+  "mcpApps.ctx.stillToDo": "Still to do",
+  "mcpApps.ctx.whoKnows": "Who knows them",
+  "mcpApps.ctx.alsoThere": "Also there",
+  "mcpApps.ctx.notInCrm": "Not yet in the CRM",
+  "mcpApps.ctx.related": "Related {what}",
+  "mcpApps.ctx.more": "More",
+  "mcpApps.ctx.history": "History",
+  "mcpApps.ctx.nextSteps": "Next steps",
+  "mcpApps.ctx.touch_one": "recent touch",
+  "mcpApps.ctx.touch_other": "recent touches",
+  "mcpApps.ctx.nothingToDo": "Nothing is still to do here.",
+  "mcpApps.ctx.thingsToDo_one": "{count} thing is still to do here.",
+  "mcpApps.ctx.thingsToDo_other": "{count} things are still to do here.",
+  "mcpApps.ctx.briefTitle": "This morning’s brief",
+  "mcpApps.ctx.emptyBrief": "Nothing in today’s brief",
+  "mcpApps.ctx.toLook": "To look at",
+  "mcpApps.ctx.done": "Done",
+  "mcpApps.ctx.snoozed": "Snoozed",
+  "mcpApps.ctx.dismissed": "Dismissed",
+  "mcpApps.ctx.onBrief": "on the brief",
+  "mcpApps.ctx.dealToLook_one": "deal to look at",
+  "mcpApps.ctx.dealToLook_other": "deals to look at",
+  "mcpApps.ctx.ranked":
+    "Ranked by what each deal is worth and how soon it needs you.",
+  "mcpApps.ctx.picked_one":
+    "Picked from {count} open deal, ranked by what each is worth and how soon it needs you.",
+  "mcpApps.ctx.picked_other":
+    "Picked from {count} open deals, ranked by what each is worth and how soon it needs you.",
+  "mcpApps.ctx.walk": "Walk me through it",
+  "mcpApps.fu.nextSteps": "Next steps for this record",
+  "mcpApps.fu.possibleDuplicate": "Possible duplicate",
+  "mcpApps.fu.possibleDuplicateNamed": "{name}: possible duplicate",
+  "mcpApps.fu.newRecord": "New record",
+  "mcpApps.fu.onFile": "Already on file",
+  "mcpApps.fu.merged": "Records merged",
+  "mcpApps.fu.keptBoth": "Kept both records",
+  "mcpApps.fu.merge": "Merge into the existing record",
+  "mcpApps.fu.notSame": "Not the same",
+  "mcpApps.tag.title": "Tag this record?",
+  "mcpApps.tag.ask": "Tag it “{name}”?",
+  "mcpApps.tag.notTagged": "Not tagged.",
+  "mcpApps.tag.tagged": "Tagged “{name}”.",
+  "mcpApps.tag.noTag":
+    "The company has no tag called “{name}”, and your seat cannot add one.",
+  "mcpApps.tag.askToTag": "Ask the assistant to tag it",
+  "mcpApps.tag.tagIt": "Tag it",
+  "mcpApps.tag.createAdd": "Create and add the tag",
+  "mcpApps.tag.decline": "No thanks",
+  "mcpApps.fc.title": "The forecast",
+  "mcpApps.fc.period": "{from} to {to}",
+  "mcpApps.fc.weighted": "weighted",
+  "mcpApps.fc.sentence":
+    "{won} is won and {open} is still open, across {deals}.",
+  "mcpApps.fc.likely": "Likely",
+  "mcpApps.fc.open": "Open",
+  "mcpApps.fc.scopeLimited":
+    "Deals you cannot open are left out of these totals.",
+  "mcpApps.fc.noAmount_one": "{count} of {total} deals has no amount yet.",
+  "mcpApps.fc.noAmount_other": "{count} of {total} deals have no amount yet.",
+  "mcpApps.fc.whatMoved": "What moved it",
+  "mcpApps.fc.excluded": "Left out after review",
+  "mcpApps.fc.reinstated": "Counted again after review",
+  "mcpApps.fc.notChecked": "Not checked",
+  "mcpApps.fc.otherChanges": "Other changes",
+  "mcpApps.fc.changes": "Forecast changes",
+  "mcpApps.fc.unchanged": "Forecast unchanged",
+  "mcpApps.fc.sinceOpening": "since the opening snapshot",
+  "mcpApps.fc.mostMoved": "{label} moved it most.",
+  "mcpApps.fc.dealsMoved": "deals moved",
+  "mcpApps.fc.nameDeals": "Name the deals",
+  "mcpApps.fc.inputs": "The forecast’s inputs",
+  "mcpApps.fc.outOfDate": "Out of date",
+  "mcpApps.fc.stale":
+    "Records changed after the last check read them{changed}, so its result, {verdict}, may no longer hold.",
+  "mcpApps.fc.ready": "Ready",
+  "mcpApps.fc.readyExceptions": "Ready, with exceptions",
+  "mcpApps.fc.needsReview": "Needs review",
+  "mcpApps.fc.incomplete": "Check incomplete",
+  "mcpApps.fc.checkRead_one": "The check read {count} deal.",
+  "mcpApps.fc.checkRead_other": "The check read {count} deals.",
+  "mcpApps.fc.items": "Items to review",
+  "mcpApps.fc.finding_one": "{count} finding",
+  "mcpApps.fc.finding_other": "{count} findings",
+  "mcpApps.fc.atStake": "{severity}, {amount} at stake",
+  "mcpApps.fc.walk": "Walk me through them",
+  "mcpApps.fc.sources": "Sources",
+  "mcpApps.fc.checkedThrough": "Checked through {date}",
+  "mcpApps.att.slipTitle": "Slipping this week",
+  "mcpApps.att.slipNone": "No deal is slipping this week.",
+  "mcpApps.att.slipCaption": "deals slipping",
+  "mcpApps.att.atStake": "at stake",
+  "mcpApps.att.slipping_one": "{count} deal is slipping.",
+  "mcpApps.att.slipping_other": "{count} deals are slipping.",
+  "mcpApps.att.quiet_one": "{count} has gone quiet.",
+  "mcpApps.att.quiet_other": "{count} have gone quiet.",
+  "mcpApps.att.unnamedDeal": "Unnamed deal",
+  "mcpApps.att.catchMe": "Catch me up on {name}",
+  "mcpApps.att.riskTitle": "Relationships at risk",
+  "mcpApps.att.stopped_one":
+    "The check stopped after {count} deal, so there may be more.",
+  "mcpApps.att.stopped_other":
+    "The check stopped after {count} deals, so there may be more.",
+  "mcpApps.att.withheld": "Some deals could not be checked with your access.",
+  "mcpApps.att.ofDeals_one": "of {count} deal at risk",
+  "mcpApps.att.ofDeals_other": "of {count} deals at risk",
+  "mcpApps.att.riskNone":
+    "No open deal rests on one contact or has gone quiet.",
+  "mcpApps.att.riskNoneChecked":
+    "None of the deals checked rests on one contact or has gone quiet.",
+  "mcpApps.att.riskSome":
+    "These rest on one contact, or the contacts on them have gone quiet.",
+  "mcpApps.att.atRisk": "At risk",
+  "mcpApps.att.covered": "Covered",
+  "mcpApps.att.commitTitle": "Open commitments",
+  "mcpApps.att.commitNone": "No open commitments to customers.",
+  "mcpApps.att.overdue": "Overdue",
+  "mcpApps.att.comingUp": "Coming up",
+  "mcpApps.att.noDate": "No date",
+  "mcpApps.att.overdueCaption": "overdue",
+  "mcpApps.att.allOwned": "Every commitment has an owner.",
+  "mcpApps.att.unowned_one": "{count} commitment has nobody to keep it.",
+  "mcpApps.att.unowned_other": "{count} commitments have nobody to keep them.",
+  "mcpApps.att.open": "open",
+  "mcpApps.att.aCommitment": "A commitment",
+  "mcpApps.att.nobodyOwns": "Nobody owns this",
+  "mcpApps.att.forAbout": "For {names}",
+  "mcpApps.att.late": "Late",
+  "mcpApps.att.daysLate_one": "{count} day late",
+  "mcpApps.att.daysLate_other": "{count} days late",
+  "mcpApps.att.due": "Due {date}",
 } as const;
 
 export type MessageKey = keyof typeof en;

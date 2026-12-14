@@ -2,11 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { dealRow } from "../../testing/home.fixtures";
+import { dealRow, leadRow } from "../../testing/home.fixtures";
 import { StoryProviders, stubWithSession } from "../../testing/story-utils";
 import { HomeOutcome } from "./home.outcome";
 import { type FormKind, OutcomeForm } from "./home.outcome.forms";
 import { CloseAsk, OutcomeReceipt } from "./home.outcome.receipt";
+import { dealTarget, leadTarget } from "./home.outcome.write";
 import "./home.css";
 import "./home.drawer.css";
 
@@ -37,14 +38,32 @@ const deal = dealRow("a", "act_now", { name: "Kessler lenses" });
 const none = {
   companyId: "co-a",
   contactId: "c1",
-  dealId: "a",
+  item: { kind: "deal" as const, id: "a" },
   pending: false,
   error: null,
   onSend: () => {},
   onCancel: () => {},
 };
 
-export const Panel: Story = { render: () => <HomeOutcome deal={deal} /> };
+export const Panel: Story = {
+  render: () => <HomeOutcome target={dealTarget(deal)} />,
+};
+
+const lead = leadRow("l1", { name: "Pat Prospect", action: { kind: "call" } });
+
+export const LeadPanel: Story = {
+  render: () => <HomeOutcome target={leadTarget(lead)} />,
+};
+
+export const LeadMeetingBooked: Story = {
+  render: () => (
+    <OutcomeForm
+      kind="meeting_booked"
+      {...none}
+      item={{ kind: "lead", id: "l1" }}
+    />
+  ),
+};
 
 const form = (kind: FormKind): Story => ({
   render: () => <OutcomeForm kind={kind} {...none} />,
@@ -77,8 +96,9 @@ export const CloseProposal: Story = {
 
 const logged = {
   call_id: "call-1",
-  deal_id: "a",
-  deal_name: "Kessler lenses",
+  item_kind: "deal",
+  item_id: "a",
+  item_name: "Kessler lenses",
   outcome: "no_answer",
   at: "2026-12-14T09:12:00Z",
   attempts: 2,
@@ -88,6 +108,20 @@ const logged = {
 
 export const LoggedToday: Story = {
   render: () => <OutcomeReceipt entry={logged} full />,
+};
+
+export const OpenedDeal: Story = {
+  render: () => (
+    <OutcomeReceipt
+      entry={{
+        ...logged,
+        item_kind: "lead",
+        item_name: "Pat Prospect",
+        outcome: "meeting_booked",
+        opened_deal_id: "d1",
+      }}
+    />
+  ),
 };
 
 export const ThirdTryProposesEmail: Story = {

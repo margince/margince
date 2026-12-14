@@ -2,8 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { homeWithDeal, homeWithoutDeal } from "../../lib/homerows";
-import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import {
+  homeWithDeal,
+  homeWithoutDeal,
+  homeWithoutLead,
+} from "../../lib/homerows";
+import {
+  dealRow,
+  homeDeals,
+  leadRow,
+  withLeads,
+} from "../../testing/home.fixtures";
 import { agreedMoment, buyerWindowOf } from "./home.outcome.write";
 
 describe("homeWithDeal", () => {
@@ -88,5 +97,19 @@ describe("buyerWindowOf", () => {
     expect(buyerWindowOf({ at, has_time: false, owner: "buyer" })).toBe(
       undefined,
     );
+  });
+});
+
+describe("homeWithoutLead", () => {
+  it("takes the lead off the rows and out of the counts", () => {
+    const home = withLeads(homeDeals(), [leadRow("a"), leadRow("b")]);
+    const next = homeWithoutLead(home, "a");
+    expect(next.leads.rows.map((row) => row.id)).toEqual(["b"]);
+    expect(next.counts).toMatchObject({ leads_need_you: 1, work_through: 1 });
+  });
+
+  it("leaves a lead the read does not hold to the next read", () => {
+    const home = withLeads(homeDeals(), [leadRow("a")]);
+    expect(homeWithoutLead(home, "z")).toBe(home);
   });
 });
