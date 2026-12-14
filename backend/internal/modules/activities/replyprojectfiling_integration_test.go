@@ -44,7 +44,7 @@ func approvedBy(ctx context.Context, anchor ids.UUID, approved ...ids.UUID) cont
 	}})
 }
 
-func (e *sendEnv) replyUnder(t *testing.T, ctx context.Context, anchor ids.UUID, projects ...ids.UUID) error {
+func (e *sendEnv) replyUnder(ctx context.Context, t *testing.T, anchor ids.UUID, projects ...ids.UUID) error {
 	t.Helper()
 	subject := "Reply " + ids.NewV7().String()
 	links := make([]ActivityLinkInput, 0, len(projects))
@@ -74,7 +74,7 @@ func TestAnApprovedReplyIsFiledUnderTheProjectsTheMemberRead(t *testing.T) {
 	anchor := e.conversationFiledUnder(t, project)
 	agent := e.asAgent(principal.RowScopeAll)
 
-	if err := e.replyUnder(t, approvedBy(agent, anchor, project), anchor, project); err != nil {
+	if err := e.replyUnder(approvedBy(agent, anchor, project), t, anchor, project); err != nil {
 		t.Fatalf("the approved reply: %v", err)
 	}
 	if n := e.filedUnder(t, project); n != 1 {
@@ -89,7 +89,7 @@ func TestAReplyIsRefusedWhenTheConversationHoldsAnotherProjectThanTheOneApproved
 	anchor := e.conversationFiledUnder(t, moved)
 	agent := e.asAgent(principal.RowScopeAll)
 
-	err := e.replyUnder(t, approvedBy(agent, anchor, approved), anchor, moved)
+	err := e.replyUnder(approvedBy(agent, anchor, approved), t, anchor, moved)
 	if _, refused := errors.AsType[*UnattendedProjectFilingError](err); !refused {
 		t.Fatalf("a reply filed under a project the member never saw: %v, want UnattendedProjectFilingError", err)
 	}
@@ -105,7 +105,7 @@ func TestAnApprovalDoesNotCoverAProjectTheCallerNamedBesideTheConversations(t *t
 	anchor := e.conversationFiledUnder(t, project)
 	agent := e.asAgent(principal.RowScopeAll)
 
-	err := e.replyUnder(t, approvedBy(agent, anchor, project), anchor, project, other)
+	err := e.replyUnder(approvedBy(agent, anchor, project), t, anchor, project, other)
 	if _, refused := errors.AsType[*UnattendedProjectFilingError](err); !refused {
 		t.Fatalf("a reply that also names a project the approval did not cover: %v, want UnattendedProjectFilingError", err)
 	}
@@ -121,7 +121,7 @@ func TestAnApprovalOfAnotherConversationCoversNothingHere(t *testing.T) {
 	anchor, elsewhere := e.conversationFiledUnder(t, project), e.conversationFiledUnder(t, project)
 	agent := e.asAgent(principal.RowScopeAll)
 
-	err := e.replyUnder(t, approvedBy(agent, elsewhere, project), anchor, project)
+	err := e.replyUnder(approvedBy(agent, elsewhere, project), t, anchor, project)
 	if _, refused := errors.AsType[*UnattendedProjectFilingError](err); !refused {
 		t.Fatalf("a reply released for another conversation: %v, want UnattendedProjectFilingError", err)
 	}

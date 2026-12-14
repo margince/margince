@@ -108,7 +108,6 @@ type replyTieredCall struct {
 	activity ids.UUID
 }
 
-//nolint:unparam // the shape is dynamicTierCall's: the other implementations read the arguments
 func (c replyTieredCall) tierInput(ctx context.Context, _ json.RawMessage) (mcp.TierResolverInput, error) {
 	return replyTierInput(ctx, c.anchor, c.activity)
 }

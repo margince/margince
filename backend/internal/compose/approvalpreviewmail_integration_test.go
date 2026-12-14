@@ -190,8 +190,10 @@ func TestReplyApprovalNamesTheProjectOnlyToAViewerWhoMayOpenIt(t *testing.T) {
 		t.Fatalf("the approval does not name the project to a viewer who may open it: %+v", *proposal.Preview.Details)
 	}
 
-	perms := principal.Permissions{RoleKeys: []string{"rep"}, RowScope: principal.RowScopeTeam,
-		Objects: map[string]principal.ObjectGrant{"activity": {Read: true}, "company": {Read: true}, "contact": {Read: true}}}
+	perms := principal.Permissions{
+		RoleKeys: []string{"rep"}, RowScope: principal.RowScopeTeam,
+		Objects: map[string]principal.ObjectGrant{"activity": {Read: true}, "company": {Read: true}, "contact": {Read: true}},
+	}
 	limited, err := newApprovalPreviewReader(e.DB()).read(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), proposal)
 	if err != nil {
 		t.Fatal(err)

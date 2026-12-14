@@ -43,7 +43,7 @@ func (e *sendEnv) fileConversation(t *testing.T, anchor ids.ActivityID, project 
 // sendWhile sends one reply through the named writer on a fresh conversation.
 // It runs act between the reply's preparation and its write, as a release or a
 // scheduled fire leaves room for. It answers how many deliveries were staged.
-func (e *sendEnv) sendWhile(t *testing.T, transport string, ctx context.Context, act func(anchor ids.ActivityID)) (int, error) {
+func (e *sendEnv) sendWhile(ctx context.Context, t *testing.T, transport string, act func(anchor ids.ActivityID)) (int, error) {
 	t.Helper()
 	if transport == "chat" {
 		anchor := e.seedChannelAnchor(t)
@@ -93,7 +93,7 @@ func TestAReplyIsRefusedWhenAProjectIsLinkedAfterItWasPrepared(t *testing.T) {
 			t.Parallel()
 			e := setupSend(t)
 			project := e.seedProject(t, "Migration")
-			staged, err := e.sendWhile(t, transport, e.asAgentReading(), func(anchor ids.ActivityID) { e.fileConversation(t, anchor, project) })
+			staged, err := e.sendWhile(e.asAgentReading(), t, transport, func(anchor ids.ActivityID) { e.fileConversation(t, anchor, project) })
 			if !errors.Is(err, apperrors.ErrVersionSkew) || !strings.Contains(err.Error(), "nothing was sent") {
 				t.Fatalf("a reply onto a project linked after preparation → %v, want a refusal that says nothing was sent", err)
 			}
@@ -110,7 +110,7 @@ func TestAnUnrelatedEditBetweenPreparationAndWriteStillSendsTheReply(t *testing.
 		t.Run(transport, func(t *testing.T) {
 			t.Parallel()
 			e := setupSend(t)
-			staged, err := e.sendWhile(t, transport, e.asAgentReading(), func(anchor ids.ActivityID) {
+			staged, err := e.sendWhile(e.asAgentReading(), t, transport, func(anchor ids.ActivityID) {
 				if _, err := e.owner.Exec(context.Background(),
 					`UPDATE activity SET subject = 'Edited meanwhile', version = version + 1 WHERE id = $1`, anchor); err != nil {
 					t.Errorf("editing the conversation: %v", err)
@@ -135,7 +135,7 @@ func TestAProjectTheCallerCannotSeeNeitherBlocksTheReplyNorIsHintedAt(t *testing
 			if _, err := e.owner.Exec(context.Background(), `UPDATE project SET archived_at = now() WHERE id = $1`, project); err != nil {
 				t.Fatalf("archiving the project: %v", err)
 			}
-			staged, err := e.sendWhile(t, transport, e.asAgentReading(), func(anchor ids.ActivityID) { e.fileConversation(t, anchor, project) })
+			staged, err := e.sendWhile(e.asAgentReading(), t, transport, func(anchor ids.ActivityID) { e.fileConversation(t, anchor, project) })
 			if err != nil || staged != 1 {
 				t.Fatalf("a reply while a project the caller cannot see was linked → %d staged, %v, want it sent", staged, err)
 			}
