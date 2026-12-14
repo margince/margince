@@ -97,7 +97,8 @@ it("sends a messaging Fix to System health for a reader the accounts page withho
         },
       ],
     },
-    { channel_connection: ["read"] },
+    // Integrations opens on the webhook grant, yet the accounts stay withheld.
+    { channel_connection: ["read"], webhook_subscription: ["update"] },
   );
   render(<HomeSystem />);
   expect(await screen.findByText("Acme support")).toBeTruthy();

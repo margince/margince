@@ -1,6 +1,12 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
 import { LocaleProvider } from "../i18n";
@@ -11,6 +17,7 @@ import { GroupedTimelineList } from "./timeline";
 import { groupChronology } from "./timelinegroups";
 
 type Activity = components["schemas"]["Activity"];
+type ActivityPage = components["schemas"]["ActivityPage"];
 type DeliveryState = NonNullable<Activity["message_delivery"]>["state"];
 
 const ZONE = "Asia/Ho_Chi_Minh";
@@ -50,18 +57,39 @@ function deliveries(states: DeliveryState[]) {
   return { fetcher, calls };
 }
 
-function History() {
-  const timeline = useRecordTimeline("deal", "d-1");
+// A composite read's newest page, whose older rows Load more continues.
+const SEED: ActivityPage = {
+  data: [
+    {
+      ...reply("sent"),
+      id: "newer",
+      kind: "note",
+      body: "Newer note.",
+      channel_provider: undefined,
+      thread_key: undefined,
+      message_delivery: undefined,
+    },
+  ],
+  page: { has_more: true, next_cursor: "c-1" },
+};
+
+function History({ firstPage }: Readonly<{ firstPage?: ActivityPage }>) {
+  const timeline = useRecordTimeline("deal", "d-1", { firstPage });
   const entries = activityTimeline(timeline.activities, "human:u-1");
   return (
-    <GroupedTimelineList
-      groups={groupChronology(entries, timeline.hasNextPage)}
-      zone={ZONE}
-    />
+    <>
+      <GroupedTimelineList
+        groups={groupChronology(entries, timeline.hasNextPage)}
+        zone={ZONE}
+      />
+      <button type="button" onClick={() => timeline.fetchNextPage()}>
+        Load more
+      </button>
+    </>
   );
 }
 
-function mount() {
+function mount(firstPage?: ActivityPage) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -69,7 +97,7 @@ function mount() {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ViewerZoneProvider zone={ZONE}>
-          <History />
+          <History firstPage={firstPage} />
         </ViewerZoneProvider>
       </LocaleProvider>
     </QueryClientProvider>,
@@ -98,6 +126,27 @@ describe("a sent message still waiting to send", () => {
 
     await act(() => vi.advanceTimersByTimeAsync(PENDING_DELIVERY_POLL_MS * 3));
     expect(feed.calls).toHaveLength(2);
+  });
+
+  it("reads again a waiting message on a page Load more fetched under a seed", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const feed = deliveries(["pending", "sent"]);
+    vi.stubGlobal("fetch", feed.fetcher);
+    mount(SEED);
+    expect(screen.getByText("Newer note.")).toBeTruthy();
+    expect(feed.calls).toHaveLength(0);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    });
+    expect(await screen.findByText(/waiting to send/)).toBeTruthy();
+
+    await act(() => vi.advanceTimersByTimeAsync(PENDING_DELIVERY_POLL_MS));
+    await vi.waitFor(() => {
+      expect(screen.queryByText(/waiting to send/)).toBeNull();
+    });
+    expect(feed.calls).toHaveLength(2);
+    expect(feed.calls[1]).toContain("cursor=c-1");
   });
 
   it("does not read again while nothing waits", async () => {

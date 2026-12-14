@@ -14,6 +14,7 @@ import (
 	"context"
 	"mime/multipart"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -82,8 +83,6 @@ func (e sentFileEnv) composeUpload(t *testing.T, content string) (int, string) {
 	return status, apptest.AttachmentIDOf(t, []byte(raw))
 }
 
-// reply sends the rep's answer carrying one file and waits for the worker to
-// transmit it.
 // sentReply is the 202 answer of a reply: the activity as committed.
 type sentReply struct {
 	ID           string `json:"id"`
@@ -92,6 +91,8 @@ type sentReply struct {
 	} `json:"message_files"`
 }
 
+// reply sends the rep's answer carrying one file and waits for the worker to
+// transmit it.
 func (e sentFileEnv) reply(t *testing.T, fileID string) sentReply {
 	t.Helper()
 	var sent sentReply
@@ -101,7 +102,8 @@ func (e sentFileEnv) reply(t *testing.T, fileID string) sentReply {
 		t.Fatalf("the reply → %d, want 202", status)
 	}
 	awaitJobKind(t, e.sub, compose.SendEmailArgs{}.Kind())
-	if calls := e.api.callOrder(); calls[len(calls)-1] != "sendFiles" {
+	// The bot keeps polling while the reply goes out, so a getUpdates may follow it.
+	if calls := e.api.callOrder(); !slices.Contains(calls, "sendFiles") {
 		t.Fatalf("Telegram calls = %v, want the reply sent as an upload carrying the file", calls)
 	}
 	return sent

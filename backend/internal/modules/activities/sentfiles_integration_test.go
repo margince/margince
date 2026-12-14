@@ -8,6 +8,8 @@ package activities
 import (
 	"bytes"
 	"context"
+	"image"
+	"image/png"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/blobstore"
@@ -29,18 +31,40 @@ func (e *sendEnv) uploader() context.Context {
 	})
 }
 
+// smallPNG is an image well under the inline-image ceiling, the size of a
+// logo a mail signature carries.
+func smallPNG(t *testing.T) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	if err := png.Encode(&out, image.NewRGBA(image.Rect(0, 0, 4, 4))); err != nil {
+		t.Fatalf("encoding the image: %v", err)
+	}
+	return out.Bytes()
+}
+
 // A mail send makes the composer's upload the sent mail's own file, as a chat
-// reply does. The one row becomes an email attachment of the outbound mail.
+// reply does. The one row becomes an email attachment of the outbound mail. A
+// small image the rep chose is filed too: only a captured mail's parts are inline.
 func TestAFileUploadedForAMailIsTheSentMailsAttachment(t *testing.T) {
 	t.Parallel()
-	e := setupSend(t)
-	anchor := e.seedAnchor(t, "", "")
-	contact := e.linkContact(t, anchor, "Ines Buyer")
+	for name, file := range map[string]AttachmentInput{
+		"a text file":   {Filename: "price-list.txt", ContentType: "text/plain", Content: bytes.NewReader([]byte("Blue: 40\n"))},
+		"a small image": {Filename: "swatch.png", ContentType: "image/png", Content: bytes.NewReader(smallPNG(t))},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupSend(t)
+			anchor := e.seedAnchor(t, "", "")
+			file.EntityType, file.EntityID = linkEntityContact, e.linkContact(t, anchor, "Ines Buyer")
+			sendsTheUploadAsTheMailsAttachment(t, e, anchor, file)
+		})
+	}
+}
+
+func sendsTheUploadAsTheMailsAttachment(t *testing.T, e *sendEnv, anchor ids.ActivityID, file AttachmentInput) {
+	t.Helper()
 	store := e.store(stubUnsubscribeLinker{}).WithBlobstore(blobstore.NewMemory())
-	upload, err := store.UploadAttachment(e.uploader(), AttachmentInput{
-		EntityType: linkEntityContact, EntityID: contact, Filename: "price-list.txt", ContentType: "text/plain",
-		Content: bytes.NewReader([]byte("Blue: 40\n")),
-	})
+	upload, err := store.UploadAttachment(e.uploader(), file)
 	if err != nil {
 		t.Fatalf("the composer's upload: %v", err)
 	}

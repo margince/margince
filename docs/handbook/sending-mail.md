@@ -95,9 +95,9 @@ To attach a file to an email in Margince, press **Attach** beside the text forma
 
 **Attach from this record** shows the 25 newest files filed on the record. **Upload file** first
 files the upload on the record, then attaches it. Once you send, the upload is the sent message's own
-attachment. **History** shows it on the message, and **Documents** lists it with you as the sender. A
-file already sorted on the record is not filed a second time. The upload attaches the one that is
-there, and it stays on the record, not on the message.
+attachment. **History** shows it on the message, and **Documents** lists it with you as the sender.
+A file already on the record, sorted there or uploaded by a colleague, is not filed again. The upload
+attaches the one that is there, and it stays on the record, not on the message.
 
 One message carries at most 10 files. With 10 attached, **Upload file** is off, and the composer
 asks you to send the rest in a second message. A reply does not offer back the files that came in

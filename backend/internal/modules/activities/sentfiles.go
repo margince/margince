@@ -26,7 +26,7 @@ const (
 // fileSentUploadsTx moves each carried file onto the message when it is the
 // sender's own unsorted upload on a record the message is filed under.
 // Any other file stays, so a send takes no document off a record or a deal room.
-// So does a file the mail's Documents would read as an inline image.
+// So does a file the mail's Documents would leave off, such as a calendar part.
 // The moved row keeps its id and bytes, so the delivery still reads it.
 func fileSentUploadsTx(ctx context.Context, tx pgx.Tx, message ids.ActivityID, files []OutboundFile, category string) error {
 	if len(files) == 0 {
@@ -41,7 +41,7 @@ func fileSentUploadsTx(ctx context.Context, tx pgx.Tx, message ids.ActivityID, f
 		carried = append(carried, file.AttachmentID)
 	}
 	rows, err := tx.Query(ctx, `SELECT at.id FROM attachment at
-		 CROSS JOIN LATERAL (SELECT at.content_type, at.byte_size, at.declared_type, at.filename, @sent_message::uuid AS entity_id) moved
+		 CROSS JOIN LATERAL (SELECT at.content_type, at.byte_size, at.declared_type, at.filename, at.source, @sent_message::uuid AS entity_id) moved
 		 WHERE at.id = ANY(@carried) AND at.archived_at IS NULL AND at.entity_type <> @activity_entity
 		   AND at.source = @upload AND at.category = @unsorted AND at.captured_by = @sender
 		   AND at.title IS NULL AND NOT at.pinned AND at.contract_id IS NULL AND at.supersedes_id IS NULL

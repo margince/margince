@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { api } from "../api/client";
 import type { components, operations } from "../api/schema";
 import { startOfDayInZone } from "../format/timezone";
@@ -246,7 +246,13 @@ export function useRecordTimeline(
   const activities = on
     ? [...(seed?.data ?? []), ...fetched.flatMap((page) => page.data)]
     : [];
-  useSettlePendingDeliveries(entityType, id, activities.some(awaitsDelivery));
+  useSettlePendingDeliveries(
+    entityType,
+    id,
+    activities.some(awaitsDelivery),
+    Boolean(seed),
+    query,
+  );
   // Before the first Load more there is no fetched page to ask, so the seed
   // answers for the edge; the query's own flag is false while it holds no data.
   const hasNextPage =
@@ -284,8 +290,27 @@ function useSettlePendingDeliveries(
   entityType: EntityKind,
   id: string,
   pending: boolean,
+  seeded: boolean,
+  continued: Readonly<{
+    data?: Readonly<{ pages: readonly unknown[] }>;
+    refetch: (options: { cancelRefetch: boolean }) => Promise<unknown>;
+  }>,
 ) {
   const queryClient = useQueryClient();
+  // A read slower than the poll finishes rather than restarting on every tick.
+  const settle = useEffectEvent(() => {
+    for (const queryKey of timelineReadKeys(entityType, id)) {
+      void queryClient.invalidateQueries(
+        { queryKey },
+        { cancelRefetch: false },
+      );
+    }
+    // A seeded read stays disabled, so invalidation skips the pages Load more
+    // fetched; they are read again by hand.
+    if (seeded && continued.data?.pages.length) {
+      void continued.refetch({ cancelRefetch: false });
+    }
+  });
   useEffect(() => {
     if (!pending) {
       return;
@@ -297,10 +322,8 @@ function useSettlePendingDeliveries(
         clearInterval(timer);
         return;
       }
-      for (const queryKey of timelineReadKeys(entityType, id)) {
-        void queryClient.invalidateQueries({ queryKey });
-      }
+      settle();
     }, PENDING_DELIVERY_POLL_MS);
     return () => clearInterval(timer);
-  }, [queryClient, entityType, id, pending]);
+  }, [pending]);
 }
