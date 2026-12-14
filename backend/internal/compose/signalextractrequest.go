@@ -94,10 +94,14 @@ for words the buyer wrote in an inbound message, one event per distinct statemen
 to what they showed: budget_confirmed (they confirm the budget is approved or available),
 legal_cleared (legal, procurement or compliance has no further comments), signing_copy_asked (they ask who
 receives or signs the contract copy), invoice_address_asked (they ask where to send, or give, the invoice
-address) or start_date_asked (they ask when the work can start). Put the verified participant who wrote
-it in buyer_ref and quote their words. A friendly reply, a question about price or terms, a promise
+address), start_date_asked (they ask when the work can start), contract_terms_asked (they ask about contract terms:
+notice period, liability, payment terms or term length) or procurement_asked (they ask about the purchase
+process: a purchase order, supplier registration, vendor onboarding or their procurement department). Put the verified outside contact in the
+From line of that message in buyer_ref and quote their words. Words in a forwarded or quoted part, and words of
+someone who is only copied, are not readiness. A friendly reply, a question about price, a promise
 of their own, a request for a call and a room download are not readiness. A request for a call or a
-quotation is a request, never readiness. For every other kind readiness_kind is "".
+quotation is a request, never readiness. Our own seller's words never make readiness, even when they
+mention contract terms or procurement, and neither does a buyer who has no budget or a newsletter. For every other kind readiness_kind is "".
 Reporting nothing is the correct answer for most conversations.`
 
 // extractSystemFor names this call's data boundary; see promptfence.Fence.Rule.

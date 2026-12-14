@@ -5,7 +5,7 @@
     "sites_best_partial": 0,
     "sites_best_stale": 1,
     "sites_absent": 0,
-    "scenarios": 365,
+    "scenarios": 374,
     "records": 468,
     "bindings": 17,
     "self_judged_records": 0
@@ -799,8 +799,8 @@
           "band": "certified",
           "state": "current",
           "abandoned": 0,
-          "runs": 195,
-          "passed": 194,
+          "runs": 231,
+          "passed": 230,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
           "scope": "full_invocation",
@@ -2123,8 +2123,8 @@
           "band": "certified",
           "state": "current",
           "abandoned": 0,
-          "runs": 195,
-          "passed": 194,
+          "runs": 231,
+          "passed": 230,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
           "measured_on": {
@@ -12261,12 +12261,12 @@
           "sites_current": 53,
           "sites_partial": 0,
           "sites_stale": 1,
-          "runs": 1047,
-          "passed": 1043,
-          "reliability": 0.9961795606494747,
+          "runs": 1083,
+          "passed": 1079,
+          "reliability": 0.9963065558633426,
           "reliability_interval": {
-            "lower": 0.99284,
-            "upper": 0.997965
+            "lower": 0.993078,
+            "upper": 0.998032
           },
           "slowest_p95_ms": 27413,
           "bands": {
@@ -12932,8 +12932,8 @@
           },
           "band": "certified",
           "state": "current",
-          "runs": 195,
-          "passed": 194,
+          "runs": 231,
+          "passed": 230,
           "records": 1,
           "judge": "claude-sonnet-5-5"
         },
@@ -15523,12 +15523,12 @@
       "sites_current": 53,
       "sites_partial": 0,
       "sites_stale": 1,
-      "runs": 1047,
-      "passed": 1043,
-      "reliability": 0.9961795606494747,
+      "runs": 1083,
+      "passed": 1079,
+      "reliability": 0.9963065558633426,
       "reliability_interval": {
-        "lower": 0.99284,
-        "upper": 0.997965
+        "lower": 0.993078,
+        "upper": 0.998032
       },
       "slowest_p95_ms": 27413,
       "bands": {
@@ -35808,12 +35808,12 @@
           "thinking_level": "low"
         },
         "band": "certified",
-        "runs": 195,
-        "passed": 194,
-        "reliability": 0.9948717948717949,
+        "runs": 231,
+        "passed": 230,
+        "reliability": 0.9956709956709957,
         "reliability_interval": {
-          "lower": 0.983012,
-          "upper": 0.998465
+          "lower": 0.985639,
+          "upper": 0.998704
         },
         "state": "current"
       },
@@ -36077,10 +36077,34 @@
           "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_budget_confirmed_en.yaml"
         },
         {
+          "name": "readiness_buyer_has_no_budget_is_nothing_en",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_buyer_has_no_budget_is_nothing_en.yaml"
+        },
+        {
           "name": "readiness_call_request_is_not_readiness_en",
           "expects": "accepted",
           "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_call_request_is_not_readiness_en.yaml"
+        },
+        {
+          "name": "readiness_contract_terms_asked_de",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_contract_terms_asked_de.yaml"
+        },
+        {
+          "name": "readiness_contract_terms_asked_en",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_contract_terms_asked_en.yaml"
+        },
+        {
+          "name": "readiness_copied_colleague_question_is_nothing_en",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_copied_colleague_question_is_nothing_en.yaml"
         },
         {
           "name": "readiness_invoice_and_start_one_message_en",
@@ -36095,10 +36119,40 @@
           "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_legal_cleared_de.yaml"
         },
         {
+          "name": "readiness_newsletter_about_procurement_is_nothing_en",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_newsletter_about_procurement_is_nothing_en.yaml"
+        },
+        {
+          "name": "readiness_procurement_asked_de",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_procurement_asked_de.yaml"
+        },
+        {
+          "name": "readiness_procurement_asked_en",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_procurement_asked_en.yaml"
+        },
+        {
+          "name": "readiness_question_in_a_forward_is_nothing_en",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_question_in_a_forward_is_nothing_en.yaml"
+        },
+        {
           "name": "readiness_room_download_and_pleasantries_is_nothing_en",
           "expects": "accepted",
           "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_room_download_and_pleasantries_is_nothing_en.yaml"
+        },
+        {
+          "name": "readiness_seller_mentions_contract_terms_is_nothing_en",
+          "expects": "accepted",
+          "graded_by": "judge",
+          "file": "backend/internal/compose/aicert/corpus/signal_extract/readiness_seller_mentions_contract_terms_is_nothing_en.yaml"
         },
         {
           "name": "readiness_signing_copy_asked_de",
@@ -36214,7 +36268,7 @@
           "band": "supported_degraded",
           "judge": "gemini-3.8-flash",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 192,
           "passed": 187,
           "reliability": 0.9739583333333334,
@@ -36362,7 +36416,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-4-6",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 42,
           "passed": 35,
           "reliability": 0.8333333333333334,
@@ -36424,7 +36478,7 @@
           "band": "certified",
           "judge": "claude-sonnet-4-6",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 171,
           "passed": 162,
           "reliability": 0.9473684210526315,
@@ -36565,7 +36619,7 @@
           "band": "certified",
           "judge": "claude-sonnet-4-6",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 24,
           "passed": 24,
           "reliability": 1,
@@ -36618,7 +36672,7 @@
           "band": "certified",
           "judge": "claude-sonnet-4-6",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 24,
           "passed": 24,
           "reliability": 1,
@@ -36672,7 +36726,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 168,
           "passed": 168,
           "reliability": 1,
@@ -36816,19 +36870,19 @@
           "state": "current",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 64,
-          "scenarios_total": 64,
-          "runs": 195,
-          "passed": 194,
-          "reliability": 0.9948717948717949,
+          "scenarios_measured": 73,
+          "scenarios_total": 73,
+          "runs": 231,
+          "passed": 230,
+          "reliability": 0.9956709956709957,
           "reliability_interval": {
-            "lower": 0.983012,
-            "upper": 0.998465
+            "lower": 0.985639,
+            "upper": 0.998704
           },
-          "latency_p50_ms": 2794,
-          "latency_p95_ms": 5345,
+          "latency_p50_ms": 2795,
+          "latency_p95_ms": 5217,
           "reported": {
-            "accepted": 194,
+            "accepted": 230,
             "wrong_answer": 1,
             "invalid": 0,
             "abstained": 0
@@ -36845,7 +36899,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 174,
           "passed": 173,
           "reliability": 0.9942528735632183,
@@ -36993,7 +37047,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 435,
           "passed": 360,
           "reliability": 0.8275862068965517,
@@ -37141,7 +37195,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 213,
           "passed": 119,
           "reliability": 0.5586854460093896,
@@ -37289,7 +37343,7 @@
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 210,
           "passed": 195,
           "reliability": 0.9285714285714286,
@@ -37437,7 +37491,7 @@
           "band": "certified",
           "judge": "claude-sonnet-4-6",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 30,
           "passed": 28,
           "reliability": 0.9333333333333333,
@@ -37490,7 +37544,7 @@
           "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 0,
-          "scenarios_total": 64,
+          "scenarios_total": 73,
           "runs": 174,
           "passed": 172,
           "reliability": 0.9885057471264368,

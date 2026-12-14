@@ -123,6 +123,9 @@ func writeCommitmentTask(
 	sourceSystem, sourceID := activities.CommitmentTaskSource, t.Locator
 	assignee := ids.From[ids.UserKind](t.Assignee)
 	sourceActivity := t.SourceActivityID
+	// An unattended pass files everything but the project, which a human
+	// approves; a human accepting a proposal files all of it.
+	links, _ := activities.WithoutUnattendedProjectFilings(execCtx, t.Links)
 	in := activities.LogActivityInput{
 		Kind:             string(crmcontracts.ActivityKindTask),
 		Subject:          &t.Summary,
@@ -131,7 +134,7 @@ func writeCommitmentTask(
 		SourceSystem:     &sourceSystem,
 		SourceID:         &sourceID,
 		Source:           activities.CommitmentTaskSource,
-		Links:            t.Links,
+		Links:            links,
 		SourceActivityID: &sourceActivity,
 		AssigneeID:       &assignee,
 		Origin:           t.Origin,

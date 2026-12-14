@@ -7257,7 +7257,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
 
 ### `signal_extract` / `thread_events`
 
-`system 8,218 B (~2,054 tok)`: rules 7,946 B · boundary 272 B · after boundary 0 B · **cacheable 96%**
+`system 8,748 B (~2,187 tok)`: rules 8,476 B · boundary 272 B · after boundary 0 B · **cacheable 96%**
 
 <details><summary>system prompt</summary>
 
@@ -7341,10 +7341,14 @@ for words the buyer wrote in an inbound message, one event per distinct statemen
 to what they showed: budget_confirmed (they confirm the budget is approved or available),
 legal_cleared (legal, procurement or compliance has no further comments), signing_copy_asked (they ask who
 receives or signs the contract copy), invoice_address_asked (they ask where to send, or give, the invoice
-address) or start_date_asked (they ask when the work can start). Put the verified participant who wrote
-it in buyer_ref and quote their words. A friendly reply, a question about price or terms, a promise
+address), start_date_asked (they ask when the work can start), contract_terms_asked (they ask about contract terms:
+notice period, liability, payment terms or term length) or procurement_asked (they ask about the purchase
+process: a purchase order, supplier registration, vendor onboarding or their procurement department). Put the verified outside contact in the
+From line of that message in buyer_ref and quote their words. Words in a forwarded or quoted part, and words of
+someone who is only copied, are not readiness. A friendly reply, a question about price, a promise
 of their own, a request for a call and a room download are not readiness. A request for a call or a
-quotation is a request, never readiness. For every other kind readiness_kind is "".
+quotation is a request, never readiness. Our own seller's words never make readiness, even when they
+mention contract terms or procurement, and neither does a buyer who has no budget or a newsletter. For every other kind readiness_kind is "".
 Reporting nothing is the correct answer for most conversations.
 LANGUAGE
 Write every human-readable sentence of your output in English.
@@ -7473,7 +7477,9 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
               "legal_cleared",
               "signing_copy_asked",
               "invoice_address_asked",
-              "start_date_asked"
+              "start_date_asked",
+              "contract_terms_asked",
+              "procurement_asked"
             ],
             "type": "string"
           },
