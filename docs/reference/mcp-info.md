@@ -15,10 +15,10 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 246.6 KB |
+| Tool catalog | 246.4 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64544 |
-| Largest tool | `read_details` (16.4 KB) |
+| Approx. wire tokens | 64490 |
+| Largest tool | `read_details` (16.2 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
 Those are the bytes on the wire: they carry each tool's output schema and the
@@ -34,9 +34,9 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.5 KB | 20% | Yes, every step |
-| Input schemas | 150.9 KB | 61% | Yes, every step |
+| Input schemas | 150.7 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **202.5 KB** | **82%** | **the recurring cost** |
+| **Description + input schema** | **202.3 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -7148,11 +7148,6 @@ from its number alone, and reads it itself.
       },
       "type": "array"
     },
-    "company_id": {
-      "description": "deal_suggestions only",
-      "format": "uuid",
-      "type": "string"
-    },
     "contact_id": {
       "description": "meeting_proposals only",
       "format": "uuid",
@@ -7165,6 +7160,10 @@ from its number alone, and reads it itself.
     "cursor": {
       "description": "company_contracts, contact_overrides, deal_margince_changes, deal_suggestions, field_history, handled_for_you, job_health_history, lead_score, legal_reviews, magic_line_records, my_linkedin_reach, notice_source_evidence, notices only",
       "type": "string"
+    },
+    "days": {
+      "description": "job_health_history, response_metrics only",
+      "type": "integer"
     },
     "deals_cursor": {
       "description": "lead_promotion_preview only",
@@ -7195,6 +7194,10 @@ from its number alone, and reads it itself.
       "description": "activity_pipeline, automation_preview, capture_triage, channel_link, communication_review, company_brief, company_contracts, company_linkedin_reach, company_logo, company_logo_icon, company_scan, contact_brief, contact_consent, contact_consent_guard, contact_optout_records, contact_overrides, contact_profile_fields, contact_stops, contract, controller_mail_preview, deal_legal_reviews, deal_lines, deal_margince_changes, deal_products, deal_room_brief, deal_suggestion, document_extraction, dossier, edit_access_request, enrichment_run, evidence, finance_invoice_pdf, growth_fit, handoff_assignee, import_problems, intro_requests, knowledge_document, lead_promotion_preview, lead_score, lead_signals, lead_stops, legal_entity_logo, legal_review, link_candidates, magic_line_records, meeting_availability, notice_case, notice_case_review, notice_source_evidence, notice_source_preview, offer_pdf, offered_values, ownership_offer, ownership_offer_candidates, ownership_request, product_translations, project_filing, relationship_nudge, scheduled_send, tag_suggestion, voice_source_preview, website_inquiry_preview, win_billing, win_evidence only",
       "type": "string"
     },
+    "kind": {
+      "description": "controller_mail_preview, job_health_history only",
+      "type": "string"
+    },
     "limit": {
       "description": "company_contracts, contact_overrides, deal_suggestions, field_history, lead_score, legal_reviews, magic, magic_line_records, my_linkedin_reach, notices only",
       "type": "integer"
@@ -7206,20 +7209,6 @@ from its number alone, and reads it itself.
         "type": "string"
       },
       "type": "array"
-    },
-    "owner_id": {
-      "description": "deal_suggestions, teammate_weekly_plan only",
-      "type": "string"
-    },
-    "owner_team_id": {
-      "description": "deal_suggestions only",
-      "format": "uuid",
-      "type": "string"
-    },
-    "pipeline_id": {
-      "description": "deal_suggestions only",
-      "format": "uuid",
-      "type": "string"
     },
     "project_id": {
       "description": "company_brief only",
@@ -7244,9 +7233,13 @@ from its number alone, and reads it itself.
       "format": "uuid",
       "type": "string"
     },
-    "stage_id": {
-      "description": "deal_suggestions only",
-      "format": "uuid",
+    "state": {
+      "description": "job_health_history only",
+      "enum": [
+        "retryable",
+        "discarded",
+        "cancelled"
+      ],
       "type": "string"
     },
     "status": {
@@ -7265,10 +7258,6 @@ from its number alone, and reads it itself.
         "superseded"
       ],
       "type": "string"
-    },
-    "unassigned": {
-      "description": "deal_suggestions only",
-      "type": "boolean"
     },
     "under_contract_only": {
       "description": "company_contracts only",
