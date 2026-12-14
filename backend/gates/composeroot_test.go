@@ -312,7 +312,8 @@ const (
 	// Raised by 392 for Home's work-next list and the not-right gauge.
 	// Raised by 24 for the transcript reading that leaves a project link to a human, inside the reader itself.
 	// Raised by 41 for the softer-signal checks of readiness: buyer, machine sender and one deal.
-	composeRootProductionLines = 237_349
+	// Raised by 1 for the contract import that names the closed lead statuses in the replay check.
+	composeRootProductionLines = 237_350
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
