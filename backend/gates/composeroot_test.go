@@ -121,11 +121,13 @@ const (
 	// Raised by 1 for the System health messaging cases, which call the
 	// unexported capture summary.
 	// Raised by 2 for the morning email Home deals cases, which drive the unexported selection and the mail worker.
+	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
 	// Raised by 1 for the Home System issues case of a messaging account, which
 	// drives the unexported workspace health wiring.
 	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
 	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
-	composeRootTestFiles = 1_965
+	// Raised by 1 for the cases of a transcript read under a project, which drive the unexported worker.
+	composeRootTestFiles = 1_966
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -312,7 +314,10 @@ const (
 	// Raised by 78 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
 	// Raised by 392 for Home's work-next list and the not-right gauge.
 	// Raised by 95 production lines for the chat thread door, its runtime binding and its first-page read accounting.
-	composeRootProductionLines = 237_379
+	// Raised by 24 for the transcript reading that leaves a project link to a human, inside the reader itself.
+	// Raised by 41 for the softer-signal checks of readiness: buyer, machine sender and one deal.
+	// Raised by 1 for the contract import that names the closed lead statuses in the replay check.
+	composeRootProductionLines = 237_445
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -416,11 +421,13 @@ const (
 	// Raised by 21 for the colleague AI run that reaches job health without its subject.
 	// Raised by 64 for the System health messaging cases.
 	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
-	// Raised by 68 for the Home System issues case of a messaging account.
-	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
 	// Raised by 310 for the Home signal row cases and the advice identity cases.
 	// Raised by 179 test lines for the chat thread door cases, which drive the unexported unit core.
-	composeRootTestLines = 372_417
+	// Raised by 68 for the Home System issues case of a messaging account.
+	// Raised by 283 for the same transcript reading under a project.
+	// Raised by 340 for the softer-signal cases: the contract-terms and procurement kinds and the buyer, forward, machine and two-deal checks of readiness.
+	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
+	composeRootTestLines = 373_040
 )
 
 // A read under these floors stopped early or read the wrong place, and would

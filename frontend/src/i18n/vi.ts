@@ -26403,6 +26403,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.notRight.changed": "Gợi ý đã thay đổi. Đây là gợi ý mới.",
   "home.soft.invoice_address_asked": "Bên mua đã hỏi địa chỉ xuất hóa đơn.",
   "home.soft.start_date_asked": "Bên mua đã hỏi khi nào có thể bắt đầu.",
+  "home.soft.contract_terms_asked":
+    "Bên mua đã hỏi về các điều khoản hợp đồng.",
+  "home.soft.procurement_asked": "Bên mua đã hỏi về quy trình mua hàng.",
   "home.workNext.title": "Làm tiếp",
   "home.deals.noneInState": "Không có deal nào ở trạng thái này.",
   "home.detail.next": "Tiếp theo",

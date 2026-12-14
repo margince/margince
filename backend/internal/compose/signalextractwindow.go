@@ -124,8 +124,9 @@ func threadWindow(
 	rows, err := tx.Query(ctx, `
 		SELECT id, coalesce(side, ''), coalesce(subject, ''),
 		       coalesce(left(body, $1), ''),
-		       coalesce(substring(body FROM $1 + 1), ''), occurred_at, NOT complete
+		       coalesce(substring(body FROM $1 + 1), ''), occurred_at, NOT complete, machine
 		  FROM (SELECT id, `+activities.WriterSideSQL("activity", "true")+` AS side, subject, body, occurred_at,
+		               (sender_is_machine OR bulk_mail_attested) AS machine,
 		               `+provenance.MailBodyCompleteSQL("activity")+` AS complete
 		          FROM activity
 		         WHERE thread_key = $2 AND kind = 'email' AND archived_at IS NULL
@@ -166,7 +167,7 @@ func threadWindow(
 		var message threadMessage
 		var remainder string
 		if err := rows.Scan(&message.ID, &message.Direction, &message.Subject,
-			&message.Body, &remainder, &message.At, &message.Incomplete); err != nil {
+			&message.Body, &remainder, &message.At, &message.Incomplete, &message.Machine); err != nil {
 			return nil, err
 		}
 		message.UnreadRunes = utf8.RuneCountInString(remainder)
