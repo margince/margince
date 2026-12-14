@@ -10,6 +10,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/contactaddress"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -31,8 +32,7 @@ func attachContactChannels(ctx context.Context, tx pgx.Tx, idx map[openapi_types
 		return attachContactEmails(rows, idx)
 	})
 	batch.Queue(`SELECT contact_id, id, phone, phone_type, is_primary, position, source, captured_by
-		 FROM contact_phone WHERE contact_id = ANY($1) AND archived_at IS NULL
-		 ORDER BY position, created_at`, contactIDs).Query(func(rows pgx.Rows) error {
+		 FROM contact_phone WHERE contact_id = ANY($1) AND archived_at IS NULL`+contactaddress.ContactPhoneListOrder, contactIDs).Query(func(rows pgx.Rows) error {
 		return attachContactPhones(rows, idx)
 	})
 	// The wire keeps social as the (platform → handle) map; the relation

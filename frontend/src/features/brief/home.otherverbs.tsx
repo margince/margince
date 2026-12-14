@@ -31,6 +31,8 @@ export function useOtherVerbs(
   onOpen: (item: WorklistItem) => void,
   onHold?: (item: WorklistItem, held: boolean) => void,
   className?: string,
+  /** The task's own view already has Done and Snooze, so only Dismiss is left to offer. */
+  onlyDismiss?: boolean,
 ): Readonly<{ action: ReactNode; aside: ReactNode }> {
   const t = useT();
   const { locale } = useLocale();
@@ -84,7 +86,7 @@ export function useOtherVerbs(
   );
   const aside = (
     <>
-      {offered.includes("snooze") && (
+      {!onlyDismiss && offered.includes("snooze") && (
         <button
           type="button"
           className="link-button"

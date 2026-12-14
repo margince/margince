@@ -23,6 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/shared/kernel/capabilitypath"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // publicCall hits the API with NO cookie jar and NO workspace header —
@@ -511,4 +512,43 @@ func bookingRows(t *testing.T, e *apptest.AppEnv) int {
 		t.Fatal(err)
 	}
 	return written
+}
+
+// A public booking proves only that the booker knows an address. It settles
+// none of the requests that address sent.
+func TestAnUnverifiedBookingUnderTheBuyersAddressSettlesNoRequest(t *testing.T) {
+	t.Parallel()
+	e := setupBookingApp(t)
+	e.BootstrapWorkspace(t)
+	apptest.EnableGoogleBookingPage(t, e)
+	base := "/v1/public/booking/" + bookingSlug(t, e)
+	monday := nextMonday()
+	consent := AnyMap{"policy_version": "2026-01", "wording": "Contact me about this meeting."}
+	book := func(offset time.Duration) {
+		t.Helper()
+		start := monday.Add(offset)
+		body := AnyMap{
+			"start": start, "end": start.Add(30 * time.Minute), "subject": "Intro",
+			"booker": AnyMap{"name": "Buyer", "email": "buyer@visitor.example"}, "consent": consent,
+		}
+		if status := publicCall(t, e, "POST", base, body, nil, nil); status != http.StatusCreated {
+			t.Fatalf("booking → %d", status)
+		}
+	}
+	book(time.Hour)
+	var contact ids.UUID
+	if err := e.Owner.QueryRow(context.Background(), `SELECT id FROM contact LIMIT 1`).Scan(&contact); err != nil {
+		t.Fatal(err)
+	}
+	request := SeedIDRow(t, e.Owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, direction, counterparty_email)
+		VALUES ($1, 'email', 'Call me', now() - interval '1 hour', 'manual', 'human:x', 'inbound', 'buyer@visitor.example')`)
+	LinkActivity(t, e.Owner, request, "contact", contact)
+	book(3 * time.Hour)
+	var settled int
+	if err := e.Owner.QueryRow(context.Background(), `SELECT count(*) FROM activity_request_settlement WHERE request_activity_id = $1`, request).Scan(&settled); err != nil {
+		t.Fatal(err)
+	}
+	if settled != 0 {
+		t.Fatalf("an unverified booking settled the request it did not prove: %d rows", settled)
+	}
 }

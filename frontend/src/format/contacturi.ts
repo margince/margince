@@ -82,7 +82,8 @@ export function messengerUris(number: string): MessengerUris | null {
   };
 }
 
-// Declared mirror of contactaddress.ReachablePhoneOrder: is_primary DESC, then the server's order.
+// Mirror of contactaddress.ReachablePhoneOrder: the primary number first, then the
+// server's list order (position, created_at, id, which ContactPhoneListOrder fixes).
 export function primaryPhone(
   phones: readonly ContactPhone[] | undefined,
 ): ContactPhone | undefined {

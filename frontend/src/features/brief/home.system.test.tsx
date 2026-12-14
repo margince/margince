@@ -8,6 +8,7 @@ import { en } from "../../i18n/en";
 import type { HomeDeals } from "../../lib/homedeals";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { homeDeals } from "../../testing/home.fixtures";
+import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { HomeDrawerTabs } from "./home.drawer";
 import { HomeSystem } from "./home.system";
 
@@ -19,8 +20,9 @@ afterEach(() => {
 
 const ID = "00000000-0000-4000-8000-000000000042";
 
-function answer(system: HomeDeals["system"]) {
+function answer(system: HomeDeals["system"], allow: GrantSpec = {}) {
   return stubApi({
+    "GET /me": () => jsonResponse(meFixture({ allow })),
     "GET /home/deals": () => jsonResponse(homeDeals([], [], { system })),
   });
 }
@@ -46,6 +48,88 @@ it("lists each issue from the Home read and links Fix to its screen", async () =
   expect(fix.getAttribute("href")).toContain("system-health");
   expect(fix.getAttribute("href")).toContain(ID);
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
+});
+
+it("names a messaging account's channel and cause, and opens its row under Messaging accounts", async () => {
+  answer(
+    {
+      visible: true,
+      state: { state: "loaded" },
+      issues: [
+        {
+          id: "m1",
+          kind: "messaging",
+          title: "Acme support",
+          occurrences: 1,
+          messaging: { provider: "zalo_oa", concern: "token_refused" },
+          fix: { screen: "messaging_accounts", record_id: ID },
+        },
+      ],
+    },
+    { channel_connection: ["read", "update"] },
+  );
+  render(<HomeSystem />);
+  expect(await screen.findByText("Acme support")).toBeTruthy();
+  expect(screen.getByText(en["home.system.provider.zalo_oa"])).toBeTruthy();
+  expect(
+    screen.getByText(en["home.system.messaging.token_refused"]),
+  ).toBeTruthy();
+  expect(screen.queryByText(en["home.system.kind.capture"])).toBeNull();
+  const fix = screen.getByRole("link", { name: /Fix/ });
+  expect(fix.getAttribute("href")).toContain("integrations/telegram");
+  expect(fix.getAttribute("href")).toContain(`record=${ID}`);
+  expect(fix.getAttribute("href")).not.toContain("diagnostics");
+});
+
+it("sends a messaging Fix to System health for a reader the accounts page withholds them from", async () => {
+  answer(
+    {
+      visible: true,
+      state: { state: "loaded" },
+      issues: [
+        {
+          id: "m3",
+          kind: "messaging",
+          title: "Acme support",
+          occurrences: 1,
+          messaging: { provider: "zalo_oa", concern: "token_refused" },
+          fix: { screen: "messaging_accounts", record_id: ID },
+        },
+      ],
+    },
+    // Integrations opens on the webhook grant, yet the accounts stay withheld.
+    { channel_connection: ["read"], webhook_subscription: ["update"] },
+  );
+  render(<HomeSystem />);
+  expect(await screen.findByText("Acme support")).toBeTruthy();
+  const fix = screen.getByRole("link", { name: /Fix/ });
+  expect(fix.getAttribute("href")).toContain("diagnostics");
+  expect(fix.getAttribute("href")).not.toContain("integrations/telegram");
+});
+
+it("reads a channel or cause this build does not know as a plain issue", async () => {
+  // Through JSON, as a newer server sends it: the words are outside the contract's unions.
+  const newer: HomeDeals["system"] = JSON.parse(
+    JSON.stringify({
+      visible: true,
+      state: { state: "loaded" },
+      issues: [
+        {
+          id: "m2",
+          kind: "messaging",
+          title: "Acme support",
+          occurrences: 2,
+          messaging: { provider: "line", concern: "quota_reached" },
+          fix: { screen: "messaging_accounts", record_id: ID },
+        },
+      ],
+    }),
+  );
+  answer(newer);
+  render(<HomeSystem />);
+  expect(await screen.findByText("Acme support failed 2 times")).toBeTruthy();
+  expect(screen.getByText(en["home.system.kind.messaging"])).toBeTruthy();
+  expect(screen.queryByText(en["common.unknownValue"])).toBeNull();
 });
 
 it.each(["partial", "failed"] as const)(

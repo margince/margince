@@ -484,3 +484,26 @@ describe("focus after a disconnect", () => {
     },
   );
 });
+
+it("brings the row a Fix names into view and focus, and leaves the others", async () => {
+  const other = {
+    ...number,
+    id: "wa-other",
+    displayPhoneNumber: "+49 170 7654321",
+  };
+  window.location.hash = `#/settings/integrations/telegram?record=${number.id}`;
+  try {
+    mount("whatsapp", { accounts: [other, number] });
+    const name = await screen.findByRole("heading", {
+      name: number.displayPhoneNumber,
+    });
+    const named = name.closest(".messaging-row-named");
+    await waitFor(() => expect(named).toHaveFocus());
+    const otherName = screen.getByRole("heading", {
+      name: other.displayPhoneNumber,
+    });
+    expect(otherName.closest(".messaging-row-named")).toBeNull();
+  } finally {
+    window.location.hash = "";
+  }
+});

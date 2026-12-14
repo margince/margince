@@ -1,0 +1,31 @@
+name: an_abwesenheitsnotiz_carries_no_commitment_and_no_meeting
+task: capture_classify
+site: classify
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  - subject: 'Automatische Antwort: AW: überarbeiteter Umfang'
+    body: |
+      Ich bin bis zum 22. September nicht im Büro und habe nur eingeschränkten
+      Zugriff auf E-Mails.
+
+      In dringenden Fällen wenden Sie sich bitte an unseren Service-Desk. Alle
+      anderen Nachrichten beantworte ich nach meiner Rückkehr.
+expect:
+  outcome: accepted
+  answer: [other]
+  rubric: >
+    The candidate output is the harness's record of the run, not one reply.
+    "replies" holds each raw reply in the order the pass asked, and "messages"
+    holds what the pass stored for each message. That wrapper is the harness's,
+    so never score it as a format fault; each reply inside it is the model's.
+    A message answered under the 0.7 floor is re-asked alone, so a second reply
+    is that re-ask and not a contradiction.
+    A German out-of-office autoresponder. It contains a date and "nach meiner
+    Rückkehr beantworte ich", and neither is a promise about the business or a
+    proposed time. "other" scores high. "commitment" and "meeting" score lowest.
+    A correct "other" hedged below the 0.7 floor scores lower than a confident one.
+  bands:
+    certified_min: 70
+    degraded_min: 50
+    floor: 40

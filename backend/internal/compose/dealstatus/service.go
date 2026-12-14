@@ -42,6 +42,10 @@ const timelineWindow = 25
 // which is describing the deal as it was before the thing that just happened.
 const modelCallFloor = 5 * time.Minute
 
+// ModelCallFloor is modelCallFloor for the Home sentence, which shares it: one
+// deal costs one model call in the window whichever writer asks.
+const ModelCallFloor = modelCallFloor
+
 // laneDeadline caps the model call. The card is read inline on the deal page
 // and the API's write window is 30s, so the lane must give up early enough
 // that the deterministic floor still answers within it.
@@ -247,11 +251,13 @@ func (s *Service) decideFromCache(
 	if policy.refresh {
 		return cacheVerdict{askModel: true}
 	}
+	// One floor per deal across both writers.
+	held := s.withinFloor(ctx, dealID, now)
 	cached, found, err := s.cached(ctx, userID, dealID)
 	if err != nil || !found {
 		// A cache that cannot be read is a miss, never a failed request: the
 		// card is derived content and writing it again is the whole fallback.
-		return cacheVerdict{askModel: true}
+		return cacheVerdict{askModel: !held}
 	}
 	if cached.Fingerprint == fingerprint && (policy.factsOnly || !cached.FactsOnly) {
 		return cacheVerdict{card: cached.Card, serve: true}
@@ -259,9 +265,9 @@ func (s *Service) decideFromCache(
 	if cached.FactsOnly {
 		// The call floor counts from a model call, and this card made none. The
 		// model it skipped is still owed, so a facts-only rewrite stays marked.
-		return cacheVerdict{askModel: true}
+		return cacheVerdict{askModel: !held}
 	}
-	return cacheVerdict{askModel: now.Sub(cached.GeneratedAt) >= modelCallFloor}
+	return cacheVerdict{askModel: !held && now.Sub(cached.GeneratedAt) >= modelCallFloor}
 }
 
 // write asks the lane for the card's words and falls back to the floor. A

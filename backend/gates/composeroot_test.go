@@ -76,7 +76,10 @@ const (
 	// Raised by 1 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
 	// Raised by 3 for Home's work-next list, its not-right gauge and their seam, which bind private composition readers.
 	// Raised by 1 for the chat thread door, which binds the unit's own transaction and read allowance.
-	composeRootProductionFiles = 1_425
+	// Raised by 2 for the Home sentence's rewrite job and the Home version read, which bind the unexported Home deals source.
+	// Raised by 1 for the Home sentence catch-up schedule.
+	// Raised by 1 for the hourly fold of the Home counter rows.
+	composeRootProductionFiles = 1_429
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -125,9 +128,10 @@ const (
 	// Raised by 1 for the Home System issues case of a messaging account, which
 	// drives the unexported workspace health wiring.
 	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
-	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
 	// Raised by 1 for the cases of a transcript read under a project, which drive the unexported worker.
-	composeRootTestFiles = 1_966
+	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
+	// Raised by 1 for the Home day-version HTTP tests.
+	composeRootTestFiles = 1_967
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -313,11 +317,16 @@ const (
 	// Raised by 22 for the board rows read, which builds Home rows for the deals a board shows.
 	// Raised by 78 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
 	// Raised by 392 for Home's work-next list and the not-right gauge.
-	// Raised by 95 production lines for the chat thread door, its runtime binding and its first-page read accounting.
 	// Raised by 24 for the transcript reading that leaves a project link to a human, inside the reader itself.
 	// Raised by 41 for the softer-signal checks of readiness: buyer, machine sender and one deal.
 	// Raised by 1 for the contract import that names the closed lead statuses in the replay check.
-	composeRootProductionLines = 237_445
+	// Raised by 95 production lines for the chat thread door, its runtime binding and its first-page read accounting.
+	// Raised by 166 for the Home sentence's rewrite and catch-up jobs and the Home version read.
+	// Raised by 107 for the Home sentence jobs, the shared model-call floor and the Home version read.
+	// Raised by 90 for the hourly fold of the Home counter rows.
+	// Raised by 76 for the Home day-version fence twins and the pool-exempt fold, met in the rebase.
+	// Raised by 3 for the buyer's main number on the Home deal row.
+	composeRootProductionLines = 237_887
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -422,12 +431,20 @@ const (
 	// Raised by 64 for the System health messaging cases.
 	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
 	// Raised by 310 for the Home signal row cases and the advice identity cases.
-	// Raised by 179 test lines for the chat thread door cases, which drive the unexported unit core.
 	// Raised by 68 for the Home System issues case of a messaging account.
 	// Raised by 283 for the same transcript reading under a project.
 	// Raised by 340 for the softer-signal cases: the contract-terms and procurement kinds and the buyer, forward, machine and two-deal checks of readiness.
 	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
-	composeRootTestLines = 373_040
+	// Raised by 144 for the German Home cases: the morning mail and work-next copy in German.
+	// Raised by 179 test lines for the chat thread door cases, which drive the unexported unit core.
+	// Raised by 23 for the case that holds the transcript copy to the Vietnamese word for a task.
+	// Raised by 52 for the out-of-office reply cases: a forged and a read-only seat move nothing.
+	// Raised by 94 for the out-of-office cases: a forged reply, a read-only seat and a version conflict.
+	// Raised by 183 for the out-of-office cases: a forged reply, a stale one, a shared mailbox and a refused move.
+	// Raised by 94 for the Home day-version tests: concurrent writers, a narrowed role and an expiring grant.
+	// Raised by 4 for the reply case's send time, met in the rebase.
+	// Raised by 5 for the Home messaging issue that names its channel and opens the account row.
+	composeRootTestLines = 373_493
 )
 
 // A read under these floors stopped early or read the wrong place, and would

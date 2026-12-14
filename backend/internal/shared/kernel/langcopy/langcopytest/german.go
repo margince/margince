@@ -52,3 +52,13 @@ func GermanPunctuation(t reporter, name, german string) {
 		t.Errorf("de %s joins two facts with a semicolon; split the sentence: %q", name, german)
 	}
 }
+
+// englishWords are common English words no German sentence uses.
+var englishWords = regexp.MustCompile(`(?i)\b(?:the|and|is|are|were|for|with|this|that|has|have|your|you|not|from|its|been|buyer|buyer's|waiting|nothing|meeting|booked|overdue|follow-up|review|task|reply|replied)\b`)
+
+// EnglishWordsIn lists the English words a German sentence still holds, so a
+// test over every sentence of a surface fails the one that stayed English.
+// Words of a buyer's own message are not passed here.
+func EnglishWordsIn(german string) []string {
+	return englishWords.FindAllString(german, -1)
+}
