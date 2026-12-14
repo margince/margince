@@ -32,6 +32,7 @@ import {
 } from "../lib/oauth-app";
 import { problemMessageOf } from "../lib/problem";
 import "./oauth-app.css";
+import { MetaAppCheckStep } from "./meta-app-check";
 import { OAuthAppSteps, REDIRECTS_HOW_TO } from "./oauth-app-steps";
 import { RedirectUris } from "./oauth-redirects";
 import { useUnsavedGuard } from "./unsaved";
@@ -41,6 +42,8 @@ import { useUnsavedGuard } from "./unsaved";
 const drawerCopy = {
   slack: {
     title: "oauthApp.drawer.slack.title",
+    idLabel: "oauthApp.clientId",
+    secretLabel: "oauthApp.clientSecret",
     intro: "oauthApp.drawer.slack.intro",
     value: "oauthApp.drawer.slack.value",
     unlockMail: "oauthApp.unlock.slack",
@@ -53,6 +56,8 @@ const drawerCopy = {
   },
   google: {
     title: "oauthApp.drawer.google.title",
+    idLabel: "oauthApp.clientId",
+    secretLabel: "oauthApp.clientSecret",
     intro: "oauthApp.drawer.google.intro",
     value: "oauthApp.drawer.google.value",
     unlockMail: "oauthApp.unlock.gmail",
@@ -65,6 +70,8 @@ const drawerCopy = {
   },
   microsoft: {
     title: "oauthApp.drawer.microsoft.title",
+    idLabel: "oauthApp.clientId",
+    secretLabel: "oauthApp.clientSecret",
     intro: "oauthApp.drawer.microsoft.intro",
     value: "oauthApp.drawer.microsoft.value",
     unlockMail: "oauthApp.unlock.outlook",
@@ -77,6 +84,9 @@ const drawerCopy = {
   },
   meta: {
     title: "oauthApp.drawer.meta.title",
+    // Meta's own words, as its App Dashboard shows them.
+    idLabel: "oauthApp.appId",
+    secretLabel: "oauthApp.appSecret",
     intro: "oauthApp.drawer.meta.intro",
     value: "oauthApp.drawer.meta.value",
     unlockMail: "oauthApp.unlock.whatsapp",
@@ -149,6 +159,25 @@ export function OAuthAppDrawer({
   );
 }
 
+/** What the app opens up for every user once it is saved. */
+function AppUnlocks({ provider }: Readonly<{ provider: Vendor }>) {
+  const t = useT();
+  return (
+    <div className="oauthapp-unlocks">
+      <span className="t-caption">{t("oauthApp.unlocks")}</span>
+      <Chip icon={messagingOnly(provider) ? MessagesSquare : Mail}>
+        {t(drawerCopy[provider].unlockMail)}
+      </Chip>
+      {!messagingOnly(provider) && (
+        <>
+          <Chip icon={CalendarDays}>{t("oauthApp.unlock.calendar")}</Chip>
+          <Chip icon={LogIn}>{t("oauthApp.unlock.signIn")}</Chip>
+        </>
+      )}
+    </div>
+  );
+}
+
 function SetupForm({
   provider,
   save,
@@ -198,9 +227,11 @@ function SetupForm({
     signingSecret !== "" ||
     signup.dirty;
   useUnsavedGuard(dirty);
-  // Cancel asks as Escape and the X do. A save closes without asking.
+  // Cancel asks as Escape and the X do. A save closes without asking, except
+  // a Meta app's, which stays open for the check its save runs.
   const [asking, setAsking] = useState(false);
   const cancel = () => (dirty ? setAsking(true) : onCancel());
+  const [checkRound, setCheckRound] = useState(0);
 
   function submit() {
     save.mutate(
@@ -218,7 +249,16 @@ function SetupForm({
           // The field was the only copy of the secret, and it has done its job.
           setClientSecret("");
           SigningSecret("");
-          onSaved();
+          if (provider !== "meta") {
+            onSaved();
+            return;
+          }
+          // The mutation's variables hold the secret; the check reads the
+          // sealed copy, so the draft goes now and the drawer stays.
+          save.reset();
+          setClientId(undefined);
+          signup.set(undefined);
+          setCheckRound((round) => round + 1);
         },
       },
     );
@@ -228,23 +268,23 @@ function SetupForm({
     <>
       <DrawerBody className="oauthapp-drawer-body">
         <p className="t-body">{t(copy.value, { company })}</p>
-        <div className="oauthapp-unlocks">
-          <Chip icon={messagingOnly(provider) ? MessagesSquare : Mail}>
-            {t(copy.unlockMail)}
-          </Chip>
-          {!messagingOnly(provider) && (
-            <>
-              <Chip icon={CalendarDays}>{t("oauthApp.unlock.calendar")}</Chip>
-              <Chip icon={LogIn}>{t("oauthApp.unlock.signIn")}</Chip>
-            </>
-          )}
-        </div>
+        <AppUnlocks provider={provider} />
         <OAuthAppSteps
           provider={provider}
           redirects={
             <QueryGate query={app} pendingLabel={t("oauthApp.redirectTable")}>
-              {(loaded) => <RedirectUris uris={loaded.redirect_uris} />}
+              {(loaded) => (
+                <RedirectUris uris={loaded.redirect_uris} provider={provider} />
+              )}
             </QueryGate>
+          }
+          after={
+            provider === "meta" && (
+              <MetaAppCheckStep
+                stored={state?.origin === "stored"}
+                round={checkRound}
+              />
+            )
           }
         >
           {lockReason !== undefined && (
@@ -252,7 +292,7 @@ function SetupForm({
               {lockReason}
             </p>
           )}
-          <Field label={t("oauthApp.clientId")}>
+          <Field label={t(copy.idLabel)}>
             {(control) => (
               <TextInput
                 {...control}
@@ -269,7 +309,7 @@ function SetupForm({
             )}
           </Field>
           <Field
-            label={t("oauthApp.clientSecret")}
+            label={t(copy.secretLabel)}
             hint={t("oauthApp.drawer.secretHint")}
           >
             {(control) => (
@@ -333,7 +373,7 @@ function SetupForm({
         <span className="t-caption">{t("oauthApp.drawer.foot")}</span>
         <div className="form-actions">
           <Button onClick={cancel} disabled={save.isPending}>
-            {t("create.cancel")}
+            {t(checkRound > 0 ? "common.close" : "create.cancel")}
           </Button>
           <Button
             variant="primary"
@@ -379,7 +419,9 @@ export function RedirectAddressesDialog({
       </Heading>
       <p className="t-body">{t(REDIRECTS_HOW_TO[provider])}</p>
       <QueryGate query={app} pendingLabel={t("oauthApp.redirectTable")}>
-        {(loaded) => <RedirectUris uris={loaded.redirect_uris} />}
+        {(loaded) => (
+          <RedirectUris uris={loaded.redirect_uris} provider={provider} />
+        )}
       </QueryGate>
       <div className="actions">
         <Button onClick={onClose}>{t("common.close")}</Button>

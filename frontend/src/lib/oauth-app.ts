@@ -8,6 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api } from "../api/client";
+import type { components } from "../api/schema";
 import { lockFor } from "../format/settinglocks";
 import type { useT } from "../i18n";
 import { throwProblem, unwrap } from "./problem";
@@ -200,4 +201,12 @@ export function useRemoveOAuthApp(provider: string) {
     },
     onSuccess: () => refreshAfterAppWrite(queryClient, provider),
   });
+}
+
+export type MetaAppCheck = components["schemas"]["MetaAppCheckResult"];
+
+/** What Meta says about the stored Meta app now. Nothing is kept between
+ *  checks, so every call asks Meta again. */
+export async function checkMetaApp(): Promise<MetaAppCheck> {
+  return unwrap(await api.POST("/installation/oauth-apps/meta/check"));
 }

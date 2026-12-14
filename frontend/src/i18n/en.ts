@@ -26311,24 +26311,70 @@ export const en = {
   "oauthApp.unlock.whatsapp": "Connect with Meta",
   "oauthApp.drawer.meta.title": "Set up the Meta app",
   "oauthApp.drawer.meta.intro":
-    "Register the app in Meta, then store its app ID, app secret and Embedded Signup configuration ID here.",
+    "Register the app in Meta, then store its App ID, App secret and Configuration ID here.",
   "oauthApp.drawer.meta.value":
     "Businesses connect their own WhatsApp numbers to {company} by logging in to Meta through this app. A number entered by hand does not need it.",
   "oauthApp.drawer.meta.redirects":
-    "In Facebook Login for Business, add every callback address below to Valid OAuth Redirect URIs.",
-  "oauthApp.drawer.meta.step1Title": "Create a Meta business app",
+    "In “Facebook Login for Business” → “Settings”, turn on “Client OAuth login”, “Web OAuth login” and “Use Strict Mode for redirect URIs”. Then add the address below to “Valid OAuth Redirect URIs”.",
+  "oauthApp.drawer.meta.step1Title": "Create the app",
   "oauthApp.drawer.meta.step1Body":
-    "Add the WhatsApp and Facebook Login for Business products. Keep the app ID and app secret from App settings → Basic.",
+    "Choose the app type “Business” and the use case “Connect with customers through WhatsApp”. Keep the App ID and App secret from “App settings” → “Basic”.",
   "oauthApp.drawer.meta.step1Link": "Open the Meta App Dashboard",
   "oauthApp.drawer.meta.signupTitle":
-    "Create the Embedded Signup configuration",
+    "Create the configuration from a template",
   "oauthApp.drawer.meta.signupBody":
-    "In Facebook Login for Business → Configurations, create a WhatsApp Embedded Signup configuration with whatsapp_business_management and whatsapp_business_messaging. Keep its configuration ID. Before other businesses can log in, Meta’s app review must approve both permissions.",
+    "In “Facebook Login for Business” → “Configurations”, choose “Create from template” and pick “WhatsApp Embedded Signup Configuration With 60 Expiration Token”. A “General” configuration does not work, and its type cannot be changed later. The token it issues lasts 60 days.",
   "oauthApp.drawer.meta.pasteBody":
-    "Paste the app ID, the app secret and the configuration ID. The secret is sealed after saving.",
+    "The App ID and App secret are in “App settings” → “Basic”, the Configuration ID in “Configurations”. The App secret is sealed after saving.",
   "oauthApp.configId": "Configuration ID",
   "oauthApp.configIdHint":
     "The ID of the Embedded Signup configuration in Facebook Login for Business.",
+  "oauthApp.drawer.meta.beforeTitle": "Before you start",
+  "oauthApp.drawer.meta.beforeBody":
+    "The business that owns the app must be verified, onboarded as a Tech Provider, and approved in App Review for whatsapp_business_management and whatsapp_business_messaging. Onboarding as a Tech Provider cannot be undone. Until Meta approves, only users with a role on the app can test Connect with Meta.",
+  "oauthApp.drawer.meta.beforeLink": "Open Meta’s Tech Provider guide",
+  "oauthApp.drawer.meta.loginTitle": "Turn on the login settings",
+  "oauthApp.drawer.meta.webhookTitle": "Subscribe the webhook fields",
+  "oauthApp.drawer.meta.webhookBody":
+    "In “Use cases” → “Customize” → “Configuration”, subscribe the fields messages and smb_message_echoes. Each signup sends a business’s events to this installation, but Meta sends only the fields the app subscribes. Numbers in the WhatsApp Business app need smb_message_echoes for replies typed in the app.",
+  "oauthApp.drawer.meta.pasteTitle":
+    "Paste App ID, App secret and Configuration ID",
+  "oauthApp.drawer.meta.checkTitle": "Check the app with Meta",
+  "oauthApp.drawer.meta.checkBody":
+    "Runs as soon as the app is saved: Meta confirms the App ID, the App secret and the webhook fields.",
+  "oauthApp.appId": "App ID",
+  "oauthApp.appSecret": "App secret",
+  "oauthApp.appIdLine": "App ID {clientId}",
+  "oauthApp.meta.replace": "Replace App ID and secret",
+  "oauthApp.redirect.signup_return": "Connect with Meta return",
+  "oauthApp.metaCheck.run": "Check Meta app",
+  "oauthApp.metaCheck.checking": "Asking Meta…",
+  "oauthApp.metaCheck.label": "What Meta confirmed",
+  "oauthApp.metaCheck.pairPassed": "App ID and App secret belong together",
+  "oauthApp.metaCheck.pairFailed":
+    "The App secret does not belong to this App ID",
+  "oauthApp.metaCheck.pairFailedHelp":
+    "Copy both from “App settings” → “Basic” of one app, then save again.",
+  "oauthApp.metaCheck.pairUnchecked": "App ID and App secret",
+  "oauthApp.metaCheck.appName": "App name: “{name}”",
+  "oauthApp.metaCheck.messages": "Webhook field: messages",
+  "oauthApp.metaCheck.messagesFailed": "Webhook field missing: messages",
+  "oauthApp.metaCheck.messagesFailedHelp":
+    "No customer message reaches Margince without it. Subscribe it in the app’s webhook configuration.",
+  "oauthApp.metaCheck.echoes": "Webhook field: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarning":
+    "Webhook field missing: smb_message_echoes",
+  "oauthApp.metaCheck.echoesWarningHelp":
+    "Numbers in the WhatsApp Business app need it, or replies typed in the app are missed.",
+  "oauthApp.metaCheck.signup": "Configuration ID and return address",
+  "oauthApp.metaCheck.signupHelp":
+    "Meta does not let these be read. They are checked at the first signup.",
+  "oauthApp.metaCheck.notRunHelp":
+    "Meta did not answer. The app is saved; check again in a minute.",
+  "oauthApp.metaCheck.failed": "Failed",
+  "oauthApp.metaCheck.warning": "Warning",
+  "oauthApp.metaCheck.notRun": "Not run",
+  "oauthApp.metaCheck.atSignup": "At first signup",
   "oauthApp.redirect.messenger_connect": "Messenger account",
   "messenger.disconnect": "Disconnect my account",
   "messenger.disconnectTitle": "Disconnect this messaging account?",
