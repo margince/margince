@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -128,5 +129,35 @@ func TestAReplyOnAProjectConversationCannotBeScheduled(t *testing.T) {
 	cmd.ScheduledAt = "2030-01-01T10:00:00Z"
 	if err := NewSendEmailCall(conversationProvider{version: 1}, nil, cmd).Guards(context.Background()); err != nil {
 		t.Errorf("a scheduled reply on a conversation with no project is not refused here, got %v", err)
+	}
+}
+
+// A reply admitted or approved at one version of the conversation is sent only
+// at that version.
+func TestAReplyIsSentOnlyAtTheConversationVersionItWasReleasedFor(t *testing.T) {
+	anchor := ids.NewV7()
+	const released = 7
+	for name, args := range map[string]string{
+		"send_email":   fmt.Sprintf(`{"activity_id":%q,"to":["a@example.test"],"subject":"s","body":"b"}`, anchor),
+		"send_message": fmt.Sprintf(`{"activity_id":%q,"body":"b"}`, anchor),
+	} {
+		for _, now := range []int64{released, released + 1} {
+			comms := &recordingComms{}
+			p := conversationProvider{version: now}
+			handle := sendEmailTool{comms: comms, p: p}.Handle
+			if name == "send_message" {
+				handle = sendMessageTool{comms: comms, p: p}.Handle
+			}
+			_, err := handle(withApprovalRedeemed(context.Background(), released, true), json.RawMessage(args))
+			if now == released {
+				if err != nil || comms.anchor != anchor {
+					t.Errorf("%s at the released version: err %v, sent to %s; want it sent", name, err, comms.anchor)
+				}
+				continue
+			}
+			if _, skew := errors.AsType[*apperrors.VersionSkewError](err); !skew || !comms.anchor.IsZero() {
+				t.Errorf("%s after the conversation changed: err %v, sent to %s; want a version skew and nothing sent", name, err, comms.anchor)
+			}
+		}
 	}
 }
