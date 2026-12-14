@@ -354,6 +354,7 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
   asks for.
 - [home-and-worklist.md](explanation/home-and-worklist.md): how the app builds the morning list of work, and
   the review that follows it.
+- [worklist-drawer.md](explanation/worklist-drawer.md): how a user works through that list, one row at a time.
 - [frontend-architecture.md](explanation/frontend-architecture.md): how the web app is built.
 - [pwa.md](explanation/pwa.md): the app you can install from the web.
 - [contact-record-page.md](explanation/contact-record-page.md): the contact record page.
