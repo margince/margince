@@ -30,8 +30,8 @@ business's Meta login can renew the token, and two weeks leave time to reach who
   `messaging_token_refused`, even before a call to Meta has met the refusal.
 - A Zalo row also has a `token_expires_at`, but Margince renews that token on its own, so it counts under neither.
 
-Inbound messages still file after the end, because Meta signs them with the app secret. Replies, media downloads and
-**Check setup** need the token and fail.
+Inbound text messages still file after the end, because Meta signs them with the app secret. Replies, media downloads and
+**Check setup** need the token and fail, and a message with a file is not filed until its download works.
 
 ## Renew the token
 

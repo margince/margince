@@ -109,7 +109,7 @@ Also called: which WhatsApp number to use, Coexistence or Cloud API, keep WhatsA
 
 ### What if Meta ends a number's access?
 <!-- opens: settings/integrations -->
-Meta ends the access of a number connected with **Connect with Meta** after 60 days. The number's row shows **Meta access until** and that day. Two weeks before the day, the row shows **Meta access ends soon** and gets the button **Connect with Meta again**. **System health** and **Home** list the number as well.
+Meta ends the access of a number connected with **Connect with Meta** on a day Meta sets, usually 60 days later. When Meta names that day, the number's row shows **Meta access until** and the day. Two weeks before the day, the row shows **Meta access ends soon** and gets the button **Connect with Meta again**. **System health** and **Home** list the number as well.
 
 To keep the number working, choose **Connect with Meta again** before the day. Choose the same kind of number as the first time and log in to Meta. Pick the same business and number there. Back in Margince, the number is marked **Connected** in the list. Choose **Connect number**: Margince renews the number you have, and no second row appears. Its reader team, its messages and its settings stay, so you pick no team.
 

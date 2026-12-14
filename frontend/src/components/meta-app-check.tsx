@@ -114,15 +114,18 @@ function CheckLine({
 
 /**
  * What Meta said about the stored Meta app, one line per check. A line Meta
- * did not answer for waits with "Not run", and the first such line says why.
+ * did not answer for waits with "Not run", and a note says why, unless a
+ * refused secret is why the later lines were skipped.
  */
 export function MetaAppCheckLines({
   check,
 }: Readonly<{ check: MetaAppCheck }>) {
   const t = useT();
-  const unanswered = check.lines.some(
-    (line) => line.check === "app_secret" && line.result === "not_run",
+  const secretRefused = check.lines.some(
+    (line) => line.check === "app_secret" && line.result === "failed",
   );
+  const unanswered =
+    !secretRefused && check.lines.some((line) => line.result === "not_run");
   return (
     <>
       <Checklist label={t("oauthApp.metaCheck.label")}>

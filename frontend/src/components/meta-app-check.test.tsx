@@ -114,6 +114,21 @@ describe("the Meta app check lines", () => {
     expect(screen.getByText(en["oauthApp.metaCheck.notRunHelp"])).toBeVisible();
   });
 
+  it("says Meta did not answer when it stopped after the secret passed", () => {
+    const list = show({
+      appName: "Front desk messaging",
+      lines: [
+        { check: "app_secret", result: "passed" },
+        { check: "webhook_messages", result: "not_run" },
+        { check: "webhook_smb_message_echoes", result: "not_run" },
+        AT_SIGNUP,
+      ],
+    });
+    const messages = lineOf(list, en["oauthApp.metaCheck.messages"]);
+    expect(messages).toHaveTextContent(en["oauthApp.metaCheck.notRun"]);
+    expect(screen.getByText(en["oauthApp.metaCheck.notRunHelp"])).toBeVisible();
+  });
+
   it("leaves out a check this client has no words for", () => {
     // Parsed, as a newer server's answer reaches this client.
     const newer: MetaAppCheck = JSON.parse(
