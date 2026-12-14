@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 var homeWords = struct {
@@ -106,12 +107,13 @@ func homeDueWords(shown Shown, overdue bool) (words langcopy.Phrase, dated bool)
 	return due, true
 }
 
-// daysUntil counts whole days in loc from now's day to the due day.
+// daysUntil counts calendar days in loc from now's day to the due day, so a
+// change of clocks between them does not move the count.
 func daysUntil(now time.Time, loc *time.Location, due *time.Time) int {
 	if due == nil {
 		return 0
 	}
-	return int(dayStart(*due, loc).Sub(dayStart(now, loc)).Round(time.Hour) / (24 * time.Hour))
+	return -occurredday.DaysSince(occurredday.Moment{At: *due}, now, loc)
 }
 
 // HomeEntry is one deal in the order Home lists them.

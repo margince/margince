@@ -120,3 +120,24 @@ func TestAPassedBuyerWindowChangesTheRowWithoutAnyWrite(t *testing.T) {
 		t.Error("a seller's own timed task is not a buyer's window")
 	}
 }
+
+func TestDaysAreCalendarDaysAcrossTheSpringClockChange(t *testing.T) {
+	t.Parallel()
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Skip("no tz database")
+	}
+	// Clocks went forward on 28 March 2027, so these two noons are 47 hours apart.
+	last := time.Date(2027, 3, 27, 12, 0, 0, 0, berlin)
+	now := time.Date(2027, 3, 29, 12, 0, 0, 0, berlin)
+	waiting := Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}
+	if got := HomeSentence("en", now, berlin, waiting, 0, false); !strings.Contains(got, "2 days ago") {
+		t.Errorf("waiting sentence = %q, want 2 days ago", got)
+	}
+	due := time.Date(2027, 3, 29, 12, 0, 0, 0, berlin)
+	ahead := time.Date(2027, 3, 27, 12, 0, 0, 0, berlin)
+	meeting := Shown{State: StateScheduled, Source: Source{Kind: SourceMeeting}, DueAt: &due}
+	if got := HomeSentence("en", ahead, berlin, meeting, 0, false); !strings.Contains(got, "in 2 days") {
+		t.Errorf("scheduled sentence = %q, want in 2 days", got)
+	}
+}

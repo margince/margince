@@ -155,14 +155,33 @@ func homeParty(f homeFacts, id *ids.UUID) *crmcontracts.HomeDealParty {
 	return &crmcontracts.HomeDealParty{Id: openapi_types.UUID(*id), Name: name}
 }
 
-// homeOwnerParty names the deal owner. An owner with no name to show (an
-// archived seat) still answers: the party then has an empty name and the row
-// says "a colleague's deal".
+// homeNewestExchange gives a waiting standing the newest call, mail or meeting
+// the Home read found on the deal, by anyone and in either direction, when
+// that is newer than the exchange the stored standing cites. Notes do not count.
+// Only the sentence reads it, so the stored standing and the row's source stay.
+func homeNewestExchange(f homeFacts, deal ids.UUID, shown dealstatus.Shown) dealstatus.Shown {
+	newest, ok := f.lastExchange[deal]
+	if !ok || shown.State != dealstatus.StateWaiting {
+		return shown
+	}
+	if shown.Source.Kind != dealstatus.SourceExchange && shown.Source.Kind != dealstatus.SourceNone {
+		return shown
+	}
+	if shown.EventAt != nil && !newest.After(*shown.EventAt) {
+		return shown
+	}
+	shown.Source.Kind, shown.EventAt = dealstatus.SourceExchange, &newest
+	return shown
+}
+
+// homeOwnerParty names the deal owner. An owner whose name the reader may not
+// read still answers, but the party then carries no id and no name, so the
+// row says "a colleague's deal" and leaks nothing.
 func homeOwnerParty(f homeFacts, owner ids.UUID) *crmcontracts.HomeDealParty {
 	if who := homeParty(f, &owner); who != nil {
 		return who
 	}
-	return &crmcontracts.HomeDealParty{Id: openapi_types.UUID(owner)}
+	return &crmcontracts.HomeDealParty{}
 }
 
 // buildHomeRows makes the rows in the order Home lists them (the reader's own
@@ -240,7 +259,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	_, hidden := f.withheld[d.ID]
 	withheld := read.WithheldSource != nil && (hidden || f.withheld == nil)
 	row.Sentence = crmcontracts.HomeDealSentence{
-		Text:   dealstatus.HomeSentence(f.language, f.now, f.loc, shown, len(read.Readiness), withheld),
+		Text:   dealstatus.HomeSentence(f.language, f.now, f.loc, homeNewestExchange(f, d.ID, shown), len(read.Readiness), withheld),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
 	}
 	if homeAdviceStands(f, shown, read) {
