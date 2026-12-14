@@ -3,33 +3,20 @@
 
 package compose
 
-// The core's half of extension.ChatThreadRepo: a unit lists the threads of a
-// channel the installation's bot is in. The chat is read through the same
-// session the channel links use, so the approved teams and the bot's own
-// membership decide what exists. Nothing is stored.
+// The core's half of extension.ChatThreadRepo. The listing is in extchatthreads;
+// this adds what only the door knows: a tick has no caller, a unit has a rate,
+// and a list is an export.
 
 import (
 	"context"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"time"
 
+	"github.com/margince/margince/backend/internal/compose/extchatthreads"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
-	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
-	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 )
-
-// maxChatRootPages bounds the provider pages one call reads, so a channel whose
-// threads are all filtered out cannot hold a request open. A call that stops
-// there returns what it found and a cursor.
-const maxChatRootPages = 10
-
-var errChatsUnwired = errors.New("compose: this role bound no chat, so a unit cannot list chat threads here")
 
 // BindChats records how a unit's ChatThreads reach the installation's chat
 // bot. A role that never calls it answers a unit's list with a refusal.
@@ -44,192 +31,49 @@ func (c extensionCore) ChatThreads() extension.ChatThreadRepo { return extension
 
 type extensionChatThreads struct{ core extensionCore }
 
-// chatThreadCursor is where a list stopped: the provider's continuation and how
-// many roots of that page were already given.
-type chatThreadCursor struct {
-	Provider string `json:"p,omitempty"`
-	Skip     int    `json:"s,omitempty"`
-}
-
-func (c chatThreadCursor) encode() string {
-	raw, err := json.Marshal(c)
-	if err != nil {
-		return ""
-	}
-	return base64.RawURLEncoding.EncodeToString(raw)
-}
-
-func decodeChatThreadCursor(s string) (chatThreadCursor, error) {
-	var c chatThreadCursor
-	if s == "" {
-		return c, nil
-	}
-	raw, err := base64.RawURLEncoding.DecodeString(s)
-	if err != nil || json.Unmarshal(raw, &c) != nil || c.Skip < 0 {
-		return c, fmt.Errorf("%w: the cursor is not one this list gave", extension.ErrInvalid)
-	}
-	return c, nil
-}
-
 func (d extensionChatThreads) List(ctx context.Context, q extension.ChatThreadQuery) (extension.Page[extension.ChatThread], error) {
 	none := extension.Page[extension.ChatThread]{}
 	ctx, err := d.core.beginRead(ctx)
 	if err != nil {
 		return none, err
 	}
-	if q.Provider != extension.ChatProviderTeams || q.Channel == "" {
-		return none, fmt.Errorf("%w: name provider %q and a channel", extension.ErrInvalid, extension.ChatProviderTeams)
-	}
 	limit, err := readLimit(q.Limit)
 	if err != nil {
 		return none, err
 	}
-	at, err := decodeChatThreadCursor(q.Cursor)
-	if err != nil {
-		return none, err
-	}
+	// The grant to file chat history: the door shows a chat's words to the caller.
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return none, portRefusal(err)
-	}
-	session, reader, err := d.session(ctx)
-	if err != nil {
-		return none, err
 	}
 	want := extension.MaxReadPage / 2
 	if limit != nil {
 		want = *limit
 	}
-	items, next, err := d.collect(ctx, session, reader, q, at, want)
+	reads := extchatthreads.Reads{Tx: d.core.tx, Open: d.core.deps.chats, Spend: func() bool { return extensionReads.Allow(d.core.unit) }}
+	page, err := extchatthreads.List(ctx, reads, q, want)
 	if err != nil {
-		return none, err
+		return none, chatThreadRefusal(err)
 	}
-	names := filterNames(nil, usedFilter{"channel", q.Channel}, usedFilter{"since", sinceName(q.Since)}, usedFilter{"unlinked", unlinkedName(q.Unlinked)})
-	if err := d.core.auditBulkRead("chat_thread", len(items), names); err != nil {
+	filters := filterNames(nil, usedFilter{"channel", q.Channel})
+	if !q.Since.IsZero() {
+		filters = append(filters, "since")
+	}
+	if q.Unlinked {
+		filters = append(filters, "unlinked")
+	}
+	if err := d.core.auditBulkRead("chat_thread", len(page.Items), filters); err != nil {
 		return none, portRefusal(err)
 	}
-	return extension.Page[extension.ChatThread]{Items: items, NextCursor: next}, nil
+	return page, nil
 }
 
-func sinceName(t time.Time) string {
-	if t.IsZero() {
-		return ""
-	}
-	return "set"
-}
-
-func unlinkedName(on bool) string {
-	if on {
-		return "set"
-	}
-	return ""
-}
-
-// session opens the installation's Teams session. A chat that is not connected
-// answers ErrNotFound, the answer for a channel the bot cannot see.
-func (d extensionChatThreads) session(ctx context.Context) (chatlinks.Session, chatwire.RootReader, error) {
-	if d.core.deps.chats == nil {
-		return chatlinks.Session{}, nil, errChatsUnwired
-	}
-	session, err := d.core.deps.chats(ctx, chatlinks.ProviderTeams)
-	if errors.Is(err, chatlinks.ErrBotNotConnected) {
-		return chatlinks.Session{}, nil, extension.ErrNotFound
-	}
-	if err != nil {
-		return chatlinks.Session{}, nil, chatReadRefusal(err)
-	}
-	reader, ok := session.Chat.(chatwire.RootReader)
-	if !ok {
-		return chatlinks.Session{}, nil, extension.ErrNotFound
-	}
-	return session, reader, nil
-}
-
-// chatReadRefusal maps what the chat answers onto the published classes. A
-// channel the bot is not in, or that is gone, reads as not found.
-func chatReadRefusal(err error) error {
-	switch {
-	case errors.Is(err, chatwire.ErrNotMember), errors.Is(err, chatwire.ErrChannelGone), errors.Is(err, messaging.ErrNotFound):
-		return extension.ErrNotFound
-	case errors.Is(err, messaging.ErrInvalid):
-		return extension.ErrInvalid
+// chatThreadRefusal keeps the published classes the listing already chose and
+// maps any other fault like every core read does.
+func chatThreadRefusal(err error) error {
+	for _, kept := range []error{extension.ErrNotFound, extension.ErrInvalid, extension.ErrRateLimited} {
+		if errors.Is(err, kept) {
+			return err
+		}
 	}
 	return portRefusal(err)
-}
-
-// collect reads provider pages from the cursor until want threads are found, the
-// channel ends, or maxChatRootPages pages were read.
-func (d extensionChatThreads) collect(ctx context.Context, session chatlinks.Session, reader chatwire.RootReader, q extension.ChatThreadQuery, at chatThreadCursor, want int) ([]extension.ChatThread, string, error) {
-	items := []extension.ChatThread{}
-	for range maxChatRootPages {
-		// Every provider read spends the unit's allowance, not only the call.
-		if !extensionReads.Allow(d.core.unit) {
-			return nil, "", extension.ErrRateLimited
-		}
-		page, err := reader.Roots(ctx, q.Channel, q.Since, at.Provider)
-		if err != nil {
-			return nil, "", chatReadRefusal(err)
-		}
-		if at.Skip > len(page.Roots) {
-			return nil, "", fmt.Errorf("%w: the cursor is not one this list gave", extension.ErrInvalid)
-		}
-		roots := page.Roots[at.Skip:]
-		followed := map[string]bool{}
-		if q.Unlinked {
-			if followed, err = d.followed(ctx, session, q.Channel, roots); err != nil {
-				return nil, "", err
-			}
-		}
-		for i, root := range roots {
-			if len(items) == want {
-				return items, chatThreadCursor{Provider: at.Provider, Skip: at.Skip + i}.encode(), nil
-			}
-			thread, keep := chatThreadOf(q, root, followed[root.ID])
-			if keep {
-				items = append(items, thread)
-			}
-		}
-		if page.Next == "" {
-			return items, "", nil
-		}
-		at = chatThreadCursor{Provider: page.Next}
-		if len(items) == want {
-			break
-		}
-	}
-	return items, at.encode(), nil
-}
-
-func (d extensionChatThreads) followed(ctx context.Context, session chatlinks.Session, channel string, roots []chatwire.RootRef) (map[string]bool, error) {
-	named := make([]string, 0, len(roots))
-	for _, root := range roots {
-		named = append(named, root.ID)
-	}
-	followed, err := chatlinks.FollowedRootsTx(ctx, d.core.tx, session.ConnectionID, channel, named)
-	if err != nil {
-		return nil, portRefusal(err)
-	}
-	return followed, nil
-}
-
-// chatThreadOf turns one root into the published shape. A root whose page held
-// only some of its replies keeps a lower bound and says so, because reading each
-// whole thread would be one provider call per root. Its last activity cannot be
-// proved older than Since either, so it stays in the list.
-func chatThreadOf(q extension.ChatThreadQuery, root chatwire.RootRef, followed bool) (extension.ChatThread, bool) {
-	if root.Deleted || followed {
-		return extension.ChatThread{}, false
-	}
-	out := extension.ChatThread{
-		RootID: root.ID, Subject: root.Subject, Text: cutChatText(root.Text),
-		Replies: root.Replies, MoreReplies: root.MoreReplies, UpdatedAt: root.UpdatedAt,
-	}
-	return out, q.Since.IsZero() || root.MoreReplies || out.UpdatedAt.After(q.Since)
-}
-
-func cutChatText(text string) string {
-	runes := []rune(text)
-	if len(runes) <= extension.ChatThreadTextCharacters {
-		return text
-	}
-	return string(runes[:extension.ChatThreadTextCharacters])
 }
