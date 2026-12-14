@@ -284,7 +284,7 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	// It runs before the recipient probe for the same reason that probe runs
 	// after the consent gate — the caller learns the row-scope answer about the
 	// record they named before anything answers about anybody else.
-	if err := origin.lockAnchorLive(ctx, tx); err != nil {
+	if err := origin.holdReplyAnchor(ctx, tx); err != nil {
 		return crmcontracts.Activity{}, err
 	}
 	// An account-started send names its own addressees, so each must

@@ -209,6 +209,16 @@ func (o SendOrigin) lockAnchorLive(ctx context.Context, tx pgx.Tx) error {
 	return nil
 }
 
+// holdReplyAnchor locks the anchor of a reply and then refuses an assistant's
+// reply onto a project the release does not cover. Both reply writers call it
+// first, so one lock decides both.
+func (o SendOrigin) holdReplyAnchor(ctx context.Context, tx pgx.Tx) error {
+	if err := o.lockAnchorLive(ctx, tx); err != nil {
+		return err
+	}
+	return refuseUncoveredReplyProjects(ctx, tx, o.answeredActivity())
+}
+
 // probeLinkTargets refuses an account-started send whose named records the
 // caller cannot read, before any later guard can answer about anyone else. It
 // asks ProbeLinkWrites, the questions the staged send's link inserts ask, so

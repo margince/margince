@@ -12,12 +12,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -81,4 +83,44 @@ func releasedReplyProjects(ctx context.Context, tx pgx.Tx, anchor *ids.UUID) (ma
 		covered[ActivityLinkInput{EntityType: linkEntityProject, EntityID: project}] = true
 	}
 	return covered, nil
+}
+
+// refuseUncoveredReplyProjects refuses an assistant's reply when the
+// conversation it answers is filed under a project that no release covers. It
+// runs under the anchor's row lock, so a relink either committed before it, and
+// is seen here, or waits for the reply. A project the caller may not see is
+// passed over, so the answer never hints at it.
+func refuseUncoveredReplyProjects(ctx context.Context, tx pgx.Tx, anchor *ids.UUID) error {
+	if anchor == nil || !actsUnattended(ctx) {
+		return nil
+	}
+	projects, err := replyProjectsTx(ctx, tx, *anchor)
+	if err != nil || len(projects) == 0 {
+		return err
+	}
+	covered, err := releasedReplyProjects(ctx, tx, anchor)
+	if err != nil {
+		return err
+	}
+	for _, project := range projects {
+		link := ActivityLinkInput{EntityType: linkEntityProject, EntityID: project}
+		if covered[link] {
+			continue
+		}
+		switch err := mayCarry(ctx, tx, link); {
+		case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+			continue
+		case err != nil && !isUnattendedProjectFiling(err):
+			return err
+		case err != nil:
+			return &apperrors.VersionSkewError{Message: "This conversation was filed under a project after the reply " +
+				"was prepared, so nothing was sent. Send the reply again: it then waits for a member's approval."}
+		}
+	}
+	return nil
+}
+
+func isUnattendedProjectFiling(err error) bool {
+	_, refused := errors.AsType[*UnattendedProjectFilingError](err)
+	return refused
 }
