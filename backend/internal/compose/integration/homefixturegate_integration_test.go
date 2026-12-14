@@ -5,9 +5,9 @@
 
 package integration_test
 
-// The release gate of the new Home (rows 2, 5 and 6) on the 30-deal fixture:
-// the buyer's channel decides the action, a seller in another zone and in
-// German sees the fixture on their own clock, and no advice path writes a
+// The release gate of the new Home (rows 2, 5 and 6) on the 30-deal fixture.
+// The buyer's channel decides the action. A seller in another zone and in
+// German sees the fixture on their own clock. No advice path writes a
 // follow-up.
 
 import (
@@ -109,8 +109,8 @@ func TestNoRunOfTheFixtureCreatesAFollowUpThroughTheAdvice(t *testing.T) {
 }
 
 // sameOnTheSellersClock fails when a row of the far seller differs from the
-// row of the same deal for a seller whose clock reads the same times in UTC.
-// The far seller's instants lie shift later.
+// row of the same deal for a UTC seller. The UTC seller's clock reads the
+// same times. The far seller's instants lie shift later.
 func sameOnTheSellersClock(t *testing.T, shape string, ref, far crmcontracts.HomeDealRow, shift time.Duration) {
 	t.Helper()
 	if ref.State != far.State {
@@ -129,8 +129,9 @@ func sameOnTheSellersClock(t *testing.T, shape string, ref, far crmcontracts.Hom
 			t.Errorf("%s: the buyer's window differs on the seller's clock", shape)
 		}
 	}
-	// A task is cited by the time it was written, which is the wall clock of
-	// the run and not a time of the fixture, so it moves with no zone.
+	// A task is cited by the time it was written.
+	// That is the wall clock of the run, not a time of the fixture.
+	// So it moves with no zone.
 	if ref.Source.Kind == crmcontracts.HomeDealSourceKindTask {
 		return
 	}
@@ -140,8 +141,8 @@ func sameOnTheSellersClock(t *testing.T, shape string, ref, far crmcontracts.Hom
 }
 
 // A seller in another zone who reads Home in German gets the states, the
-// order and the dates that a seller in UTC gets when every time of the fixture
-// is moved onto the other seller's clock.
+// order and the dates of a seller in UTC. This holds when every time of the
+// fixture is moved onto the other seller's clock.
 func TestAGermanSellerInAnotherZoneSeesTheFixtureOnTheirOwnClock(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -195,8 +196,9 @@ func TestAGermanSellerInAnotherZoneSeesTheFixtureOnTheirOwnClock(t *testing.T) {
 	}
 }
 
-// "Call me next week" has no day, so the deal is due on the Monday of next
-// week at the start of the seller's working hours in the seller's zone.
+// "Call me next week" has no day.
+// So the deal is due on the Monday of next week.
+// The time is the start of the seller's working hours in the seller's zone.
 func TestACallMeNextWeekIsDueOnTheSellersMondayMorning(t *testing.T) {
 	t.Parallel()
 	for _, zone := range []string{"Pacific/Auckland", "America/Los_Angeles"} {
@@ -216,11 +218,11 @@ func TestACallMeNextWeekIsDueOnTheSellersMondayMorning(t *testing.T) {
 	}
 }
 
-// A deal's standing is the deal owner's day for every reader. The owner sits in
-// Auckland, where it is already the 15th, while the installation (UTC) and the
-// colleague who owns the company (Los Angeles) are still on the 14th. A task
-// due on the 15th with no time of day is due today for the owner, and the
-// colleague reads the same state and the same end-of-day instant.
+// A deal's standing is the deal owner's day for every reader.
+// The owner sits in Auckland, where it is already the 15th.
+// The installation (UTC) and the company owner (Los Angeles) are still on the 14th.
+// A task due on the 15th with no time of day is due today for the owner.
+// The colleague reads the same state and the same end-of-day instant.
 func TestADealsDueDayIsTheOwnersDayForEveryReader(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)

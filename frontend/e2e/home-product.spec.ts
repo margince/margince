@@ -10,21 +10,11 @@ import {
 import { mockApi } from "./seed";
 
 /**
- * The Home walk (#14857) against the product (#14862), once in English and once
- * in German from this one spec. The adapter maps the walk's parts onto the real
- * Home DOM and the mock API serves the dummy's seven deals. The labels each run
- * reads come from the catalogs the screen reads (homewords.ts), and the reader's
- * language comes from the mock session. The deals' own sentences are server text
- * and stay as the mock wrote them in both runs. Only the steps whose parts exist
- * in this version run. The others wait for the parts they need:
- *   W1, W5  the Leads section and the Numbers card
- *   W4      the buyer's quoted words in the read-only detail
- *   W7, W15  the lead's reply and the calls in the lead's panel (#14866)
- *   W9 to W14, W17 to W19  the actions inside the panel
- *
- * The drawer steps W6, W8, W16, W20 and W21 run here with the product's own
- * data. The day has no leads, so the queue has six rows. The panel holds no
- * Outcome group, quoted words or phone number yet. W23 runs as written.
+ * The Home walk (#14857) against the product (#14862), in English and German.
+ * Labels come from the catalogs the screen reads (homewords.ts). Deal sentences
+ * stay as the mock wrote them. Steps whose parts are missing wait for them:
+ * W1, W5 (Numbers card), W4 (quoted words), W7, W15 (#14866), W9 to W14 and
+ * W17 to W19. The day has no leads, so the queue has six rows.
  */
 
 const exactly = (text: string) =>

@@ -213,8 +213,8 @@ func buildHomeFixture(t *testing.T, lang string, mode smallMode) *homeFixture {
 // buildHomeFixtureFor seeds the 30 deals for a seller in the given zone who
 // reads Home in the given display language. An empty zone leaves the seller
 // as the plain fixture has them. A zone gives the seller working hours of 09:00
-// to 17:00 on weekdays there, and moves every instant of the fixture by the
-// zone's offset, so the seller's clock shows the plain fixture's times.
+// to 17:00 on weekdays there. It also moves every instant of the fixture by the
+// zone's offset. The seller's clock then shows the plain fixture's times.
 func buildHomeFixtureFor(t *testing.T, lang string, mode smallMode, zone, locale string) *homeFixture {
 	t.Helper()
 	e := integration.Setup(t)
