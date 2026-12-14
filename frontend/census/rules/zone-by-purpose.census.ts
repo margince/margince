@@ -641,6 +641,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The timeline's from/to filter cuts a picked day at the INSTALLATION's boundaries; asserting that against the fallback would agree with itself whichever zone the code read, so the suite names a zone that is not the fallback.",
   },
   {
+    file: "design-system/recordtimeline.delivery.test.tsx",
+    why: "The timeline list takes the zone it draws times in; this suite asserts a reply's delivery state and how often the timeline is read again, so it hands over a named zone to satisfy the signature and the zone carries none of the claim.",
+  },
+  {
     file: "components/recordlist.test.tsx",
     why: "createdColumn now takes the zone it renders dates in; this suite asserts what the column SORTS on, so it hands over a named zone to satisfy the signature and the zone itself carries none of the claim.",
   },

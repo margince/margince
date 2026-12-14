@@ -170,6 +170,9 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
 		if _, err := rearmClarificationQuestionsTx(ctx, tx, current.ID); err != nil {
 			return err
 		}
+		if err := forgetCredentialFailureTx(ctx, tx, current.ID, classAuth, classForbidden); err != nil {
+			return err
+		}
 		if err := s.pollNowTx(ctx, tx, current.Provider, out.ID); err != nil {
 			return err
 		}

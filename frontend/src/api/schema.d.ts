@@ -67339,7 +67339,7 @@ export interface components {
              * @description What stopped. The client writes its sentence from this value.
              * @enum {string}
              */
-            kind: "capture" | "booking" | "ai_work" | "automation" | "other";
+            kind: "capture" | "booking" | "ai_work" | "automation" | "messaging" | "other";
             /** @description The name of the thing that stopped: the mailbox, the booking page, the task, the rule. Null when its source gives none. */
             title?: string | null;
             /**
@@ -67349,12 +67349,19 @@ export interface components {
             occurred_at?: string | null;
             /** @description How many alike failures this issue stands for. */
             occurrences: number;
+            messaging?: components["schemas"]["HomeSystemMessaging"];
             fix: components["schemas"]["HomeSystemFix"];
         };
+        /** @description The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts it under. Null for every other kind. */
+        HomeSystemMessaging: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @enum {string} */
+            concern: "token_refused" | "stopped" | "permission_missing" | "deliveries_refused" | "filing_failed" | "awaiting_approval" | "polling_stopped";
+        } | null;
         /** @description Where the issue is fixed. */
         HomeSystemFix: {
             /** @enum {string} */
-            screen: "capture_settings" | "booking_settings" | "ai_activity" | "automation" | "system_health";
+            screen: "capture_settings" | "booking_settings" | "ai_activity" | "automation" | "messaging_accounts" | "system_health";
             /**
              * Format: uuid
              * @description The connection, page or rule to open on that screen. Null when the screen has no single record.

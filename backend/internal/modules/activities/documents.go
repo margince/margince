@@ -115,7 +115,11 @@ func (s *Store) ListCompanyDocuments(
 func companyDocumentsQuery(ctx context.Context, companyID ids.UUID, in DocumentFilters, lim int) (string, []any, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	where := []string{documentMembership(holderCompany, arg(companyID))}
+	listed, err := listedDocumentsClause(ctx, holderCompany, companyID, arg)
+	if err != nil {
+		return "", nil, err
+	}
+	where := []string{listed}
 	// Keyset, not offset: the library is ordered pinned-then-newest and a
 	// page boundary has to survive a pin being added between two reads.
 	if in.Cursor != nil && *in.Cursor != "" {
@@ -131,11 +135,6 @@ func companyDocumentsQuery(ctx context.Context, companyID ids.UUID, in DocumentF
 		where = append(where, strings.ReplaceAll(clause, `"pinned"`, "at.pinned"))
 	}
 	where = append(where, filterClauses(in, arg)...)
-	visible, err := visibleParentClause(ctx, arg)
-	if err != nil {
-		return "", nil, err
-	}
-	where = append(where, visible)
 	return fmt.Sprintf(`
 		SELECT %s FROM attachment at
 		 WHERE %s

@@ -121,6 +121,24 @@ export const TokenRefusedAndFailedWork: Story = {
   },
 };
 
+// Home's Fix names one account: its row comes into view with a focus ring.
+export const OpenedByAFix: Story = {
+  ...TokenRefusedAndFailedWork,
+  beforeEach: () => {
+    const prior = globalThis.location.hash;
+    globalThis.location.hash =
+      "#/settings/integrations/telegram?record=wa-failed";
+    return () => {
+      globalThis.location.hash = prior;
+    };
+  },
+};
+
+export const OpenedByAFixDark: Story = {
+  ...OpenedByAFix,
+  globals: { theme: "dark" },
+};
+
 // A message still retried leaves its number Receiving with no Retry. The
 // other number's tries ran out, so it asks for Retry.
 export const StillRetryingThenFailed: Story = {

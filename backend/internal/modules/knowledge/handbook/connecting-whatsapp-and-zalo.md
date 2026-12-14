@@ -133,9 +133,13 @@ Also called: transfer WhatsApp to another team, change Zalo readers.
 ### Can I reply from Margince?
 A member of the account's reader team can, for a Telegram Business, WhatsApp Business or Zalo OA account. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task. A reply into WhatsApp or Zalo carries text only, so its reply box offers no way to attach a file. A Telegram reply can carry files.
 
+A file you upload for a Telegram reply shows on the sent reply in **History**. **Documents** lists it with you as the sender. A file already on the record, sorted there or uploaded by a colleague, is not filed again. The reply carries it, and it stays on the record, not on the reply. Your own earlier upload that no one sorted yet moves onto the reply, as a new one does.
+
 The reply shows once in **History**, also when the network reports it back. The team that reads the account reads it, as it reads the chat. You keep reading a reply you sent after you leave that team. The send checks consent as a bot reply does.
 
-When the network refuses a reply for good, **History** says it was not sent and shows the reason under it. Its reply task stays open. While Margince still tries again, the reply reads as waiting to send, with no reason. Meta can take a WhatsApp reply and only later fail to deliver it. **History** then says it was sent and not delivered, with the reason under it. On Telegram and Zalo, such a reply still reads as sent.
+When the network refuses a reply for good, **History** says it was not sent and shows the reason under it. Its reply task stays open. While Margince still tries again, the reply reads as waiting to send, with no reason. **History** updates by itself once the reply goes out.
+
+Meta can take a WhatsApp reply and only later fail to deliver it. **History** then says it was sent and not delivered, with the reason under it. On Telegram and Zalo, such a reply still reads as sent.
 
 The WhatsApp test number from Meta may message only the phones on its recipient list. To reach another phone, add it in Meta under **API Setup**, then **Manage phone number list**, and send the reply again. Or reply from a real number.
 

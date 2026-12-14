@@ -3,14 +3,13 @@
 
 import type { components } from "../../api/schema";
 import { useCan } from "../../lib/capability";
+import { SYSTEM_RECORD_PARAM } from "../../lib/recordfocus";
 import { routeHash } from "../../lib/router";
+import { useCanOpenSettingsPage } from "../../lib/settingsreach";
 import { settingsHref } from "../../lib/settingsrouting";
 import { hashWithParams } from "../../lib/urlstate";
 
 type HomeSystemFix = components["schemas"]["HomeSystemFix"];
-
-/** Names the connection, page or rule on the screen a Fix opens. */
-export const SYSTEM_RECORD_PARAM = "record";
 
 /** Which of the Fix screens the reader may open. */
 export type FixGrants = Readonly<{
@@ -18,6 +17,9 @@ export type FixGrants = Readonly<{
   aiActivity: boolean;
   /** `automation` update, which the automations page needs. */
   automation: boolean;
+  /** The Integrations page with `channel_connection` update, without which
+   *  it withholds the messaging accounts. */
+  messagingAccounts: boolean;
 }>;
 
 /**
@@ -43,6 +45,10 @@ function fixBase(
       return routeHash(settingsHref("connections"));
     case "booking_settings":
       return routeHash({ screen: "book" });
+    case "messaging_accounts":
+      return can.messagingAccounts
+        ? routeHash(settingsHref("integrations", "telegram"))
+        : health();
     case "ai_activity":
       return can.aiActivity ? routeHash(settingsHref("model-calls")) : health();
     case "automation":
@@ -56,5 +62,9 @@ function fixBase(
 export function useSystemFixHref(): (fix: HomeSystemFix) => string {
   const aiActivity = useCan("ai_diagnostics", "read");
   const automation = useCan("automation", "update");
-  return (fix) => systemFixHref(fix, { aiActivity, automation });
+  const integrations = useCanOpenSettingsPage("integrations");
+  const accounts = useCan("channel_connection", "update");
+  const messagingAccounts = integrations && accounts;
+  return (fix) =>
+    systemFixHref(fix, { aiActivity, automation, messagingAccounts });
 }
