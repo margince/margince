@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/margince/margince/backend/internal/compose/installseam"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -69,7 +70,7 @@ func listPage(ctx context.Context, db *database.DB, object string, q listQuery) 
 		rows, page, err := contacts.NewStore(db).ListLeads(ctx, contacts.ListLeadsInput{Cursor: q.cursor, Limit: &limit, Sort: q.sort, Membership: q.only})
 		return idsOf(rows, func(r crmcontracts.Lead) ids.UUID { return ids.UUID(r.Id) }), page, err
 	case objectDeal:
-		rows, page, err := deals.NewStore(db, deals.Installation{}).ListDeals(ctx, deals.ListDealsInput{Cursor: q.cursor, Limit: &limit, Sort: q.sort, Membership: q.only})
+		rows, page, err := deals.NewStore(db, installseam.Deals()).ListDeals(ctx, deals.ListDealsInput{Cursor: q.cursor, Limit: &limit, Sort: q.sort, Membership: q.only})
 		return idsOf(rows, func(r crmcontracts.Deal) ids.UUID { return ids.UUID(r.Id) }), page, err
 	}
 	return nil, storekit.Page{}, fmt.Errorf("export: %q has no list to order by", object)

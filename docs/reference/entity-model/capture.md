@@ -283,6 +283,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 **Triggers**
 
+- `home_day_version_fence_shared_mailbox_readers`: `AFTER UPDATE OF reader_team_id, mail_posture FOR EACH ROW WHEN (((old.reader_team_id IS DISTINCT FROM new.reader_team_id) OR (old.mail_posture IS DISTINCT FROM new.mail_posture))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_shared_mailbox_readers`: `AFTER UPDATE OF reader_team_id, mail_posture FOR EACH ROW WHEN (((old.reader_team_id IS DISTINCT FROM new.reader_team_id) OR (old.mail_posture IS DISTINCT FROM new.mail_posture))) EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"status": 20000, "provider": 20000, "watch_ref": 20000, "mail_posture": 20000, "account_label": 120, "credential_ref": 20000, "provider_scopes": 20000, "history_baseline_tz": 20000, "history_baseline_set_by": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_label":120,"credential_ref":20000,"history_baseline_set_by":20000,"history_baseline_tz":20000,"mail_posture":20000,"provider":20000,"provider_scopes":20000,"status":20000,"watch_ref":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "provider": 20000, "watch_ref": 20000, "mail_posture": 20000, "account_label": 120, "credential_ref": 20000, "provider_scopes": 20000, "history_baseline_tz": 20000, "history_baseline_set_by": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_label":120,"credential_ref":20000,"history_baseline_set_by":20000,"history_baseline_tz":20000,"mail_posture":20000,"provider":20000,"provider_scopes":20000,"status":20000,"watch_ref":20000}')`
@@ -446,6 +447,8 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `capture_import_strength_dates_added`: `AFTER INSERT REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION trg_capture_import_strength_dates_added()`
 - `capture_import_strength_dates_moved`: `AFTER UPDATE REFERENCING OLD TABLE AS moved_from NEW TABLE AS moved_to FOR EACH STATEMENT EXECUTE FUNCTION trg_capture_import_strength_dates_moved()`
 - `capture_import_strength_dates_removed`: `AFTER DELETE REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION trg_capture_import_strength_dates_removed()`
+- `home_day_version_fence_capture_import`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_capture_import_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_capture_import`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_capture_import_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"delivered_by": 20000, "verdict_reason": 2000, "verdict_status": 20000, "verdict_reasons": 2000, "posture_at_import": 20000, "provider_message_ids": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"delivered_by":20000,"posture_at_import":20000,"provider_message_ids":20000,"verdict_reason":2000,"verdict_reasons":2000,"verdict_status":20000}')`
@@ -962,6 +965,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 **Triggers**
 
+- `home_day_version_fence_business_connection`: `AFTER UPDATE FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_business_connection`: `AFTER UPDATE FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_id IS DISTINCT FROM new.seat_id) OR (old.ownership IS DISTINCT FROM new.ownership))) EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')`
@@ -1042,6 +1046,8 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 **Triggers**
 
+- `home_day_version_fence_workspace_domain`: `AFTER UPDATE FOR EACH ROW WHEN (((old.domain IS DISTINCT FROM new.domain) OR (old.verified AND (NOT new.verified)))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_workspace_domain_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_workspace_domain`: `AFTER UPDATE FOR EACH ROW WHEN (((old.domain IS DISTINCT FROM new.domain) OR (old.verified AND (NOT new.verified)))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_workspace_domain_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"domain": 20000, "source": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"source":20000}')`

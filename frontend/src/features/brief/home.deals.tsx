@@ -27,8 +27,8 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { hashWithParams, NO_URL_PARAMS } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
+import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";
-import { HomeDealDetail } from "./home.detail";
 import { useLinkedDeal } from "./home.focuslink";
 import {
   barSegments,
@@ -38,6 +38,7 @@ import {
   isFullRow,
   stateCounts,
 } from "./home.model";
+import { HomeNumber } from "./home.number";
 import { HomeRow } from "./home.row";
 import { HomeWorkNext } from "./home.worknext";
 import { DealClocks } from "./homedealclocks";
@@ -75,15 +76,11 @@ function DealRow({
   fresh,
   selected,
   onOpen,
-  onDetail,
-  onOpenTask,
 }: Readonly<{
   row: HomeDealRow;
   fresh: boolean;
   selected: boolean;
   onOpen: (id: string) => void;
-  onDetail: (row: HomeDealRow) => void;
-  onOpenTask: (taskId: string) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -103,27 +100,38 @@ function DealRow({
       <HomeRow
         {...common}
         quiet
-        onTitle={() => onDetail(row)}
+        onTitle={() => openQueue(`deal:${row.id}`)}
         due={
           row.due ? whenText(row.due.at, row.due.has_time, words) : undefined
         }
       />
     );
   }
+  // A row the drawer's queue holds opens the drawer on itself, by its title and
+  // by its main action. One the queue leaves out (no permitted channel) keeps
+  // its own action and its link.
+  const inQueue = row.counts_for_today;
+  const task = row.action?.kind === "open_task" ? row.action.task_id : null;
+  const show = () => openQueue(task ? `task:${task}` : `deal:${row.id}`);
   const action = (
     <>
       <DealAction
         row={row}
         onOpen={() => onOpen(row.id)}
-        onOpenTask={onOpenTask}
+        onOpenTask={(id) => openQueue(`task:${id}`)}
+        onPress={inQueue ? show : undefined}
       />
+      {row.action?.kind === "call" && row.contact?.call.permitted && (
+        <HomeNumber phone={row.contact.phone} />
+      )}
       <DealClocks row={row} />
     </>
   );
   return (
     <HomeRow
       {...common}
-      titleHref={dealHref(row)}
+      titleHref={inQueue ? undefined : dealHref(row)}
+      onTitle={inQueue ? show : undefined}
       context={isFullRow(row.state) ? row.company?.name : undefined}
       stateLabel={stateWord(row.state, t)}
       source={sourceText(row, words)}
@@ -173,18 +181,15 @@ function headerMeta(
 export function DealsSection({
   data,
   read,
-  onOpenTask,
 }: Readonly<{
   data: HomeDeals | undefined;
   read: SectionRead;
-  onOpenTask: (taskId: string) => void;
 }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const [filter, setFilter] = useState<DealFilter>("all");
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
-  const [detail, setDetail] = useState<HomeDealRow | null>(null);
   const selected = useLinkedDeal();
   useEffect(() => {
     if (selected) {
@@ -200,85 +205,75 @@ export function DealsSection({
   const open = (id: string) => setOpened((seen) => new Set([...seen, id]));
   const fullRows = deals.filter((deal) => isFullRow(deal.state)).length;
   return (
-    <>
-      <Panel
-        title={t("home.deals.title")}
-        titleAction={
-          <>
-            {data && (
-              <span className="t-caption home-section-meta">
-                {headerMeta(data.header, plural, locale)}
-              </span>
+    <Panel
+      title={t("home.deals.title")}
+      titleAction={
+        <>
+          {data && (
+            <span className="t-caption home-section-meta">
+              {headerMeta(data.header, plural, locale)}
+            </span>
+          )}
+          <AppLink
+            className="link-button"
+            href={hashWithParams(
+              routeHash({ screen: "deals" }),
+              filter === "all"
+                ? NO_URL_PARAMS
+                : new Map([[BOARD_STATE_PARAM, filter]]),
             )}
-            <AppLink
-              className="link-button"
-              href={hashWithParams(
-                routeHash({ screen: "deals" }),
-                filter === "all"
-                  ? NO_URL_PARAMS
-                  : new Map([[BOARD_STATE_PARAM, filter]]),
-              )}
-            >
-              {t("home.deals.openPipeline")}
-            </AppLink>
-          </>
-        }
-      >
-        {deals.length > 0 && (
-          <div className="home-port">
-            <DealBar deals={deals} filter={filter} />
-            <FilterPills
-              label={t("home.deals.filter")}
-              value={filter}
-              onChange={setFilter}
-              pills={[
-                {
-                  value: "all",
-                  label: t("home.deals.all"),
-                  count: deals.length,
-                },
-                ...DEAL_STATES.map((state) => ({
-                  value: state,
-                  label: stateWord(state, t),
-                  count: counts[state],
-                  mark: state,
-                })),
-              ]}
-            />
-          </div>
-        )}
-        <SurfaceState
-          state={view.state}
-          emptyLabel={view.emptyLabel}
-          loadingLabel={t("home.deals.title")}
-          detail={view.detail}
-        >
-          {fullRows === 0 && (
-            <p className="home-foot">{t("home.deals.nothingNeedsYou")}</p>
-          )}
-          {fullRows === 0 && <HomeWorkNext items={data?.work_next} />}
-          {shown.map((row) => (
-            <DealRow
-              key={row.id}
-              row={row}
-              fresh={row.new_since_brief && !opened.has(row.id)}
-              selected={row.id === selected}
-              onOpen={open}
-              onDetail={(deal) => {
-                open(deal.id);
-                setDetail(deal);
-              }}
-              onOpenTask={onOpenTask}
-            />
-          ))}
-          {shown.length === 0 && deals.length > 0 && (
-            <p className="home-foot">{t("home.deals.noneInState")}</p>
-          )}
-        </SurfaceState>
-      </Panel>
-      {detail && (
-        <HomeDealDetail row={detail} onClose={() => setDetail(null)} />
+          >
+            {t("home.deals.openPipeline")}
+          </AppLink>
+        </>
+      }
+    >
+      {deals.length > 0 && (
+        <div className="home-port">
+          <DealBar deals={deals} filter={filter} />
+          <FilterPills
+            label={t("home.deals.filter")}
+            value={filter}
+            onChange={setFilter}
+            pills={[
+              {
+                value: "all",
+                label: t("home.deals.all"),
+                count: deals.length,
+              },
+              ...DEAL_STATES.map((state) => ({
+                value: state,
+                label: stateWord(state, t),
+                count: counts[state],
+                mark: state,
+              })),
+            ]}
+          />
+        </div>
       )}
-    </>
+      <SurfaceState
+        state={view.state}
+        emptyLabel={view.emptyLabel}
+        loadingLabel={t("home.deals.title")}
+        detail={view.detail}
+      >
+        {fullRows === 0 && (
+          <p className="home-foot">{t("home.deals.nothingNeedsYou")}</p>
+        )}
+        {fullRows === 0 && <HomeWorkNext items={data?.work_next} />}
+        {shown.map((row) => (
+          <DealRow
+            key={row.id}
+            row={row}
+            fresh={row.new_since_brief && !opened.has(row.id)}
+            selected={row.id === selected}
+            onOpen={open}
+          />
+        ))}
+        {shown.length === 0 && deals.length > 0 && (
+          <p className="home-foot">{t("home.deals.noneInState")}</p>
+        )}
+      </SurfaceState>
+    </Panel>
   );
 }

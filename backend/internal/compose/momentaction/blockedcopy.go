@@ -16,8 +16,8 @@ var blockedWords = struct{ SeatReadsOnly, RoleReadsOnly, ActionRefused, Complete
 	RoleReadsOnly:   langcopy.Phrase{En: "Your role can only read. Ask an administrator for another role.", De: "Deine Rolle erlaubt nur das Lesen. Frage einen Admin nach einer anderen Rolle.", Vi: "Vai trò của bạn chỉ có quyền xem. Liên hệ quản trị viên để được cấp vai trò khác."},
 	ActionRefused:   langcopy.Phrase{En: "Your role does not include this action. Ask an administrator for the right.", De: "Deine Rolle enthält diese Aktion nicht. Frage einen Admin nach dem Recht.", Vi: "Vai trò của bạn không bao gồm thao tác này. Liên hệ quản trị viên để được cấp thêm quyền."},
 	ReadOnlyContact: langcopy.Phrase{En: "You can only read this contact. Ask its owner for write access.", De: "Du kannst diesen Kontakt nur lesen. Frage das zuständige Teammitglied nach Schreibzugriff.", Vi: "Bạn chỉ có quyền xem liên hệ này. Hãy nhờ chủ sở hữu cấp quyền ghi."},
-	Complete:        langcopy.Phrase{En: "You do not have permission to complete tasks", De: "Sie haben keine Berechtigung, Aufgaben abzuschließen", Vi: "Bạn không có quyền hoàn thành nhiệm vụ"},
-	Settle:          langcopy.Phrase{En: "You do not have permission to settle commitments", De: "Sie haben keine Berechtigung, Zusagen abzuschließen", Vi: "Bạn không có quyền hoàn tất cam kết"},
+	Complete:        langcopy.Phrase{En: "You do not have permission to complete tasks", De: "Du hast keine Berechtigung, Aufgaben abzuschließen", Vi: "Bạn không có quyền hoàn thành nhiệm vụ"},
+	Settle:          langcopy.Phrase{En: "You do not have permission to settle commitments", De: "Du hast keine Berechtigung, Zusagen abzuschließen", Vi: "Bạn không có quyền hoàn tất cam kết"},
 }
 
 // SeatReadsOnly is the refusal for a read seat. gates/frontendrolereadsonly_test.go

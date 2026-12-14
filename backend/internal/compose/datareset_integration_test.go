@@ -344,10 +344,34 @@ const replySettledClear = "clears the reply-settled stamps on the deleted rows' 
 // strengthDatesRecompute is why the strength-date triggers refold on a delete.
 const strengthDatesRecompute = "recomputes the stored strength dates of the contacts the deleted rows reached, and refuses no delete; `contact` is not preserved, so the sweep deletes those rows too and the recompute is discarded with them"
 
+// homeDayVersionRaise is the reason for the triggers that raise a Home day version.
+const homeDayVersionRaise = "raises the Home day version counters in the deleting transaction and refuses no delete; each writer touches only the rows of its own backend, so a reset waits for no one, and a reset must end every cached Home answer"
+
 var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
-	"attachment attachment_deleted_object":     "records removed file keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
-	"raw_capture raw_original_object_retired":  "records retired object keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
-	"activity reopen_deleted_signature_source": "Maintains signature read requests and refuses no delete. Reset removes the contacts and their requests by cascade; TestSweepWorkspaceDataClearsDomainKeepsIdentity proves it with an actual mail source and read watermark.",
+	"activity home_day_version_activity":                                     homeDayVersionRaise,
+	"activity_audience_member home_day_version_fence_audience_member":        homeDayVersionRaise,
+	"activity_link home_day_version_fence_link_removed":                      homeDayVersionRaise,
+	"activity_link home_day_version_link":                                    homeDayVersionRaise,
+	"activity_participant home_day_version_fence_participant_removed":        homeDayVersionRaise,
+	"capture_import home_day_version_fence_capture_import_removed":           homeDayVersionRaise,
+	"company_domain home_day_version_fence_company_domain_removed":           homeDayVersionRaise,
+	"contact home_day_version_contact":                                       homeDayVersionRaise,
+	"contact_consent home_day_version_contact_consent":                       homeDayVersionRaise,
+	"contact_email home_day_version_contact_email":                           homeDayVersionRaise,
+	"contact_phone home_day_version_contact_phone":                           homeDayVersionRaise,
+	"deal home_day_version_deal":                                             homeDayVersionRaise,
+	"deal_advice home_day_version_advice":                                    homeDayVersionRaise,
+	"deal_move_dismissal home_day_version_dismissal":                         homeDayVersionRaise,
+	"field_mask home_day_version_field_mask":                                 homeDayVersionRaise,
+	"fx_rate home_day_version_fx_rate":                                       homeDayVersionRaise,
+	"lead home_day_version_lead":                                             homeDayVersionRaise,
+	"record_grant home_day_version_fence_record_grant":                       homeDayVersionRaise,
+	"record_grant home_day_version_record_grant":                             homeDayVersionRaise,
+	"stage home_day_version_stage":                                           homeDayVersionRaise,
+	"workspace_email_domain home_day_version_fence_workspace_domain_removed": homeDayVersionRaise,
+	"attachment attachment_deleted_object":                                   "records removed file keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
+	"raw_capture raw_original_object_retired":                                "records retired object keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
+	"activity reopen_deleted_signature_source":                               "Maintains signature read requests and refuses no delete. Reset removes the contacts and their requests by cascade; TestSweepWorkspaceDataClearsDomainKeepsIdentity proves it with an actual mail source and read watermark.",
 	// Not a guard: the trigger counts fact writes and refuses no delete. Its
 	// counter rows go with their company by FK cascade, so a reset that clears
 	// the companies leaves no counter behind. TestAResetLeavesNoFactRevision holds it.

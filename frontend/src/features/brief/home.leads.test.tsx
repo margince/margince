@@ -112,8 +112,15 @@ it("takes the lead with the version it was read at, and says who won when it is 
   });
   const fetchMock = vi.mocked(fetch);
   render(<BriefScreen />);
+  // The row opens the drawer on the lead; the lead is taken from its panel.
   await user.click(
     await screen.findByRole("button", { name: "Take and reply: Pool Lead" }),
+  );
+  const drawer = await screen.findByRole("dialog");
+  await user.click(
+    await within(drawer).findByRole("button", {
+      name: "Take and reply: Pool Lead",
+    }),
   );
   await waitFor(() =>
     expect(screen.getByText(en["home.lead.takenByColleague"])).toBeTruthy(),
@@ -129,7 +136,7 @@ it("takes the lead with the version it was read at, and says who won when it is 
   expect(claims).toHaveLength(1);
   expect(claims[0].headers.get("If-Match")).toContain("7");
   expect(
-    screen.queryByRole("button", { name: "Take and reply: Pool Lead" }),
+    within(drawer).queryByRole("button", { name: "Take and reply: Pool Lead" }),
   ).toBeNull();
 });
 

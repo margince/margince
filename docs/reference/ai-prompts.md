@@ -5915,7 +5915,7 @@ Workspace policy is delimited by <policy-untrusted-fence> … </policy-untrusted
 
 ### `owed_verdict` / `owed`
 
-`system 3,886 B (~971 tok)`: rules 3,614 B · boundary 272 B · after boundary 0 B · **cacheable 93%**
+`system 4,081 B (~1,020 tok)`: rules 3,809 B · boundary 272 B · after boundary 0 B · **cacheable 93%**
 
 <details><summary>system prompt</summary>
 
@@ -5927,6 +5927,7 @@ acknowledges, and waits on nobody).
 
 Judge what the message ASKS, never how important it is. A report about a large account is still
 informs_us. A one-line question about a small one is still asks_us.
+A buyer who withdraws or cancels their own earlier request ("never mind", "please do not send the offer") owes nothing new, so that message is informs_us, unless it also asks for something else.
 
 The recipient line decides WHO is asked: a request is made of the To recipients. A message whose
 To line is somebody else — a partner firm's project lead, or a shared inbox such as orders@ — with
@@ -7008,7 +7009,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
 
 ### `request_settlement` / `request_settle`
 
-`system 5,153 B (~1,288 tok)`: rules 4,876 B · boundary 277 B · after boundary 0 B · **cacheable 94%**
+`system 5,299 B (~1,324 tok)`: rules 5,022 B · boundary 277 B · after boundary 0 B · **cacheable 94%**
 
 <details><summary>system prompt</summary>
 
@@ -7031,7 +7032,7 @@ Our messages list the files actually attached. Saying "attached" with no attache
 A reply that DEFERS — "thanks, I will check", "let me come back to you", "I will clarify with the team and get back" — is still_owed: it names a next move of ours and does not make it.
 A reply too bare to defer OR deliver is unsure, not still_owed. "Ok." to "please send the documents" might mean they went in the same breath and might mean the ask was merely seen; a deferral says which, and a bare token does not. The line is whether OUR words name a next move of ours: if they do, still_owed; if they are too thin to say, unsure.
 A calendar acceptance settles a scheduling request: agreeing a time IS the answer to "when can we talk".
-Declining settles it too. So does handing it to a colleague by name: the ask has left our desk either way, and a reader owed nothing should not be told they owe something.
+Declining settles it too. So does the same correspondent withdrawing or cancelling their own request ("never mind", "please do not send the offer"): nothing is left to do. So does handing it to a colleague by name: the ask has left our desk either way, and a reader owed nothing should not be told they owe something.
 If they wrote again after our reply repeating or re-asking, it is still_owed.
 Where a request asked two things and we answered one, it is still_owed.
 

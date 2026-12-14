@@ -44670,8 +44670,14 @@ type Company struct {
 	MergedIntoId *openapi_types.UUID `json:"merged_into_id,omitempty"`
 
 	// OpenDealCount How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it.
-	OpenDealCount *int                `json:"open_deal_count,omitempty" minimum:"0"`
-	OwnerId       *openapi_types.UUID `json:"owner_id,omitempty"`
+	OpenDealCount *int `json:"open_deal_count,omitempty" minimum:"0"`
+
+	// OpenPipelineMinorBase What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Absent, with `open_pipeline_partial` true, when open deals exist and none could be priced or the sum does not fit: the total cannot be stated. Absent together with `open_pipeline_partial` when the caller may not read it: no `deal:read` or `computed_field:read`, or a masked deal amount or currency. Sent on `listCompanies` only.
+	OpenPipelineMinorBase *int64 `json:"open_pipeline_minor_base,omitempty"`
+
+	// OpenPipelinePartial True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Absent when the caller may not read the pipeline, as described on `open_pipeline_minor_base`.
+	OpenPipelinePartial *bool               `json:"open_pipeline_partial,omitempty"`
+	OwnerId             *openapi_types.UUID `json:"owner_id,omitempty"`
 
 	// ParentCompanyId Single-level hierarchy FK; no cycles.
 	ParentCompanyId *openapi_types.UUID `json:"parent_company_id,omitempty"`
@@ -48193,8 +48199,23 @@ type Contact struct {
 
 	// MergedIntoId Set when this row was merged away.
 	MergedIntoId *openapi_types.UUID `json:"merged_into_id,omitempty"`
-	OwnerId      *openapi_types.UUID `json:"owner_id,omitempty"`
-	Phones       *[]ContactPhone     `json:"phones,omitempty"`
+
+	// NextTaskDueAt Due time of that task, absent when it has none; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.
+	NextTaskDueAt *time.Time `json:"next_task_due_at,omitempty"`
+
+	// NextTaskDueHasTime True when next_task_due_at names a time of day; false when the next task is due on a date with no time.
+	NextTaskDueHasTime *bool `json:"next_task_due_has_time,omitempty"`
+
+	// NextTaskDueIntent The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.
+	NextTaskDueIntent *IntentTime `json:"next_task_due_intent,omitempty"`
+
+	// NextTaskSubject Subject of the earliest open task linked to this contact that the caller may open, read as the same field on a lead row is. Never names a task the caller cannot open.
+	NextTaskSubject *string `json:"next_task_subject,omitempty"`
+
+	// OpenTaskCount Open tasks linked to this contact that the caller may open. Filled on `listContacts` only, as the next-task fields below are; absent for a caller with no `activity:read`.
+	OpenTaskCount *int                `json:"open_task_count,omitempty"`
+	OwnerId       *openapi_types.UUID `json:"owner_id,omitempty"`
+	Phones        *[]ContactPhone     `json:"phones,omitempty"`
 
 	// PrimaryEmail The one address this contact is reachable at, chosen by the server: the primary one if they have one, else the first live address in the order `emails` is sent in. Null when every address is archived, or when they have none.
 	// It is a derived field and not a second column. The choice used to be made in the browser, which meant each surface that needed "the address" re-made it, and a list could not be ORDERED by it at all, because the rule was not one the server knew. Sending the answer makes the address a reader sees and the address the page is arranged by the same string.
@@ -52137,7 +52158,16 @@ type Deal struct {
 
 	// AiWrittenFields The fields of this deal that a model wrote and nobody has edited since, such as `description` or `amount_minor`. `currency` is named when the amount's words named no currency and the base currency was assumed. A client marks each as written by Margince. Any edit of a field removes it from the list. A field withheld from the reader (`masked_fields`) is never named. Filled only by `GET /deals/{id}`; every other read leaves it absent. Absent or empty means none.
 	AiWrittenFields *[]string `json:"ai_written_fields,omitempty"`
-	AmountMinor     *int64    `json:"amount_minor,omitempty"`
+
+	// AmountBaseCurrency The installation's base currency, present exactly when `amount_base_minor` is.
+	AmountBaseCurrency *string `json:"amount_base_currency,omitempty"`
+
+	// AmountBaseMinor `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Absent when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+	AmountBaseMinor *int64 `json:"amount_base_minor,omitempty"`
+
+	// AmountBaseRateDate The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate on or before today. Absent for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is absent.
+	AmountBaseRateDate *openapi_types.Date `json:"amount_base_rate_date,omitempty"`
+	AmountMinor        *int64              `json:"amount_minor,omitempty"`
 
 	// Archivable Whether THIS caller may archive THIS deal: the row write gate `writable` asks, plus the `deal:delete` grant or being the deal's owner with `deal:update`. An owner who named themselves owner (an edit or a claim) needs the delete grant. Server-computed per row, per caller. A UX signal, never the enforcement, exactly like `writable`; absent means NOT archivable.
 	Archivable *bool      `json:"archivable,omitempty"`
@@ -52325,7 +52355,16 @@ type DealAdvanced struct {
 
 	// AiWrittenFields The fields of this deal that a model wrote and nobody has edited since, such as `description` or `amount_minor`. `currency` is named when the amount's words named no currency and the base currency was assumed. A client marks each as written by Margince. Any edit of a field removes it from the list. A field withheld from the reader (`masked_fields`) is never named. Filled only by `GET /deals/{id}`; every other read leaves it absent. Absent or empty means none.
 	AiWrittenFields *[]string `json:"ai_written_fields,omitempty"`
-	AmountMinor     *int64    `json:"amount_minor,omitempty"`
+
+	// AmountBaseCurrency The installation's base currency, present exactly when `amount_base_minor` is.
+	AmountBaseCurrency *string `json:"amount_base_currency,omitempty"`
+
+	// AmountBaseMinor `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Absent when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+	AmountBaseMinor *int64 `json:"amount_base_minor,omitempty"`
+
+	// AmountBaseRateDate The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate on or before today. Absent for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is absent.
+	AmountBaseRateDate *openapi_types.Date `json:"amount_base_rate_date,omitempty"`
+	AmountMinor        *int64              `json:"amount_minor,omitempty"`
 
 	// Archivable Whether THIS caller may archive THIS deal: the row write gate `writable` asks, plus the `deal:delete` grant or being the deal's owner with `deal:update`. An owner who named themselves owner (an edit or a claim) needs the delete grant. Server-computed per row, per caller. A UX signal, never the enforcement, exactly like `writable`; absent means NOT archivable.
 	Archivable *bool      `json:"archivable,omitempty"`
@@ -57644,6 +57683,9 @@ type HomeDealContact struct {
 	Missing []string `json:"missing"`
 	Name    string   `json:"name"`
 
+	// Phone The contact's main number as it is stored, for the row to show beside the call control. Left out when the contact has none or the reader's field mask withholds the number, while `has_phone` keeps its meaning.
+	Phone *string `json:"phone,omitempty"`
+
 	// TimeZone The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says.
 	TimeZone *string `json:"time_zone,omitempty"`
 }
@@ -57655,6 +57697,9 @@ type HomeDealDue struct {
 
 	// Owner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
 	Owner HomeDealDueOwner `json:"owner"`
+
+	// WindowPassed True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline.
+	WindowPassed *bool `json:"window_passed,omitempty"`
 }
 
 // HomeDealDueOwner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
@@ -57773,9 +57818,17 @@ type HomeDealSoftSignalKind string
 
 // HomeDealSource defines model for HomeDealSource.
 type HomeDealSource struct {
-	At    *time.Time         `json:"at,omitempty"`
-	Kind  HomeDealSourceKind `json:"kind"`
-	Party *HomeDealParty     `json:"party,omitempty"`
+	// ActivityKind What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.
+	ActivityKind *string    `json:"activity_kind,omitempty"`
+	At           *time.Time `json:"at,omitempty"`
+
+	// BookedAt When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.
+	BookedAt *time.Time `json:"booked_at,omitempty"`
+
+	// IsReply True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote.
+	IsReply *bool              `json:"is_reply,omitempty"`
+	Kind    HomeDealSourceKind `json:"kind"`
+	Party   *HomeDealParty     `json:"party,omitempty"`
 
 	// Ref The record that opens the cited passage. Null when the reader may not open it.
 	Ref *AttentionSubject `json:"ref,omitempty"`
@@ -57968,6 +58021,9 @@ type HomeLeadAttempt struct {
 type HomeLeadChannels struct {
 	Call  bool `json:"call"`
 	Email bool `json:"email"`
+
+	// Phone The lead's number as it is stored, for the row to show beside the call control. Left out when the lead has none or the reader's field mask withholds it.
+	Phone *string `json:"phone,omitempty"`
 }
 
 // HomeLeadReply defines model for HomeLeadReply.
@@ -95313,6 +95369,22 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 		delete(object, "open_deal_count")
 	}
 
+	if raw, found := object["open_pipeline_minor_base"]; found {
+		err = json.Unmarshal(raw, &a.OpenPipelineMinorBase)
+		if err != nil {
+			return fmt.Errorf("error reading 'open_pipeline_minor_base': %w", err)
+		}
+		delete(object, "open_pipeline_minor_base")
+	}
+
+	if raw, found := object["open_pipeline_partial"]; found {
+		err = json.Unmarshal(raw, &a.OpenPipelinePartial)
+		if err != nil {
+			return fmt.Errorf("error reading 'open_pipeline_partial': %w", err)
+		}
+		delete(object, "open_pipeline_partial")
+	}
+
 	if raw, found := object["owner_id"]; found {
 		err = json.Unmarshal(raw, &a.OwnerId)
 		if err != nil {
@@ -95668,6 +95740,20 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["open_deal_count"], err = json.Marshal(a.OpenDealCount)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'open_deal_count': %w", err)
+		}
+	}
+
+	if a.OpenPipelineMinorBase != nil {
+		object["open_pipeline_minor_base"], err = json.Marshal(a.OpenPipelineMinorBase)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'open_pipeline_minor_base': %w", err)
+		}
+	}
+
+	if a.OpenPipelinePartial != nil {
+		object["open_pipeline_partial"], err = json.Marshal(a.OpenPipelinePartial)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'open_pipeline_partial': %w", err)
 		}
 	}
 
@@ -96051,6 +96137,46 @@ func (a *Contact) UnmarshalJSON(b []byte) error {
 		delete(object, "merged_into_id")
 	}
 
+	if raw, found := object["next_task_due_at"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskDueAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_due_at': %w", err)
+		}
+		delete(object, "next_task_due_at")
+	}
+
+	if raw, found := object["next_task_due_has_time"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskDueHasTime)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_due_has_time': %w", err)
+		}
+		delete(object, "next_task_due_has_time")
+	}
+
+	if raw, found := object["next_task_due_intent"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskDueIntent)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_due_intent': %w", err)
+		}
+		delete(object, "next_task_due_intent")
+	}
+
+	if raw, found := object["next_task_subject"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskSubject)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_subject': %w", err)
+		}
+		delete(object, "next_task_subject")
+	}
+
+	if raw, found := object["open_task_count"]; found {
+		err = json.Unmarshal(raw, &a.OpenTaskCount)
+		if err != nil {
+			return fmt.Errorf("error reading 'open_task_count': %w", err)
+		}
+		delete(object, "open_task_count")
+	}
+
 	if raw, found := object["owner_id"]; found {
 		err = json.Unmarshal(raw, &a.OwnerId)
 		if err != nil {
@@ -96391,6 +96517,41 @@ func (a Contact) MarshalJSON() ([]byte, error) {
 		object["merged_into_id"], err = json.Marshal(a.MergedIntoId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'merged_into_id': %w", err)
+		}
+	}
+
+	if a.NextTaskDueAt != nil {
+		object["next_task_due_at"], err = json.Marshal(a.NextTaskDueAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_due_at': %w", err)
+		}
+	}
+
+	if a.NextTaskDueHasTime != nil {
+		object["next_task_due_has_time"], err = json.Marshal(a.NextTaskDueHasTime)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_due_has_time': %w", err)
+		}
+	}
+
+	if a.NextTaskDueIntent != nil {
+		object["next_task_due_intent"], err = json.Marshal(a.NextTaskDueIntent)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_due_intent': %w", err)
+		}
+	}
+
+	if a.NextTaskSubject != nil {
+		object["next_task_subject"], err = json.Marshal(a.NextTaskSubject)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_subject': %w", err)
+		}
+	}
+
+	if a.OpenTaskCount != nil {
+		object["open_task_count"], err = json.Marshal(a.OpenTaskCount)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'open_task_count': %w", err)
 		}
 	}
 
@@ -99736,6 +99897,30 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "ai_written_fields")
 	}
 
+	if raw, found := object["amount_base_currency"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseCurrency)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_currency': %w", err)
+		}
+		delete(object, "amount_base_currency")
+	}
+
+	if raw, found := object["amount_base_minor"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseMinor)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_minor': %w", err)
+		}
+		delete(object, "amount_base_minor")
+	}
+
+	if raw, found := object["amount_base_rate_date"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseRateDate)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_rate_date': %w", err)
+		}
+		delete(object, "amount_base_rate_date")
+	}
+
 	if raw, found := object["amount_minor"]; found {
 		err = json.Unmarshal(raw, &a.AmountMinor)
 		if err != nil {
@@ -100233,6 +100418,27 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.AmountBaseCurrency != nil {
+		object["amount_base_currency"], err = json.Marshal(a.AmountBaseCurrency)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_currency': %w", err)
+		}
+	}
+
+	if a.AmountBaseMinor != nil {
+		object["amount_base_minor"], err = json.Marshal(a.AmountBaseMinor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_minor': %w", err)
+		}
+	}
+
+	if a.AmountBaseRateDate != nil {
+		object["amount_base_rate_date"], err = json.Marshal(a.AmountBaseRateDate)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_rate_date': %w", err)
+		}
+	}
+
 	if a.AmountMinor != nil {
 		object["amount_minor"], err = json.Marshal(a.AmountMinor)
 		if err != nil {
@@ -100669,6 +100875,30 @@ func (a *DealAdvanced) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'ai_written_fields': %w", err)
 		}
 		delete(object, "ai_written_fields")
+	}
+
+	if raw, found := object["amount_base_currency"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseCurrency)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_currency': %w", err)
+		}
+		delete(object, "amount_base_currency")
+	}
+
+	if raw, found := object["amount_base_minor"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseMinor)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_minor': %w", err)
+		}
+		delete(object, "amount_base_minor")
+	}
+
+	if raw, found := object["amount_base_rate_date"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseRateDate)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_rate_date': %w", err)
+		}
+		delete(object, "amount_base_rate_date")
 	}
 
 	if raw, found := object["amount_minor"]; found {
@@ -101173,6 +101403,27 @@ func (a DealAdvanced) MarshalJSON() ([]byte, error) {
 		object["ai_written_fields"], err = json.Marshal(a.AiWrittenFields)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'ai_written_fields': %w", err)
+		}
+	}
+
+	if a.AmountBaseCurrency != nil {
+		object["amount_base_currency"], err = json.Marshal(a.AmountBaseCurrency)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_currency': %w", err)
+		}
+	}
+
+	if a.AmountBaseMinor != nil {
+		object["amount_base_minor"], err = json.Marshal(a.AmountBaseMinor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_minor': %w", err)
+		}
+	}
+
+	if a.AmountBaseRateDate != nil {
+		object["amount_base_rate_date"], err = json.Marshal(a.AmountBaseRateDate)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_rate_date': %w", err)
 		}
 	}
 

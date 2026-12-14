@@ -91,14 +91,19 @@ export function untilNextHomeDue(
   );
 }
 
+// An open Home reads again this often while its tab is visible, and on focus.
+// A buyer's reply then reaches the row within about a minute.
+export const HOME_FOLLOW_MS = 60_000;
+
 export function homeDealsOptions(seat: string) {
   return queryOptions({
     queryKey: homeDealsKeyFor(seat),
     queryFn: async ({ signal }) =>
       unwrap(await api.GET("/home/deals", { signal })),
-    staleTime: HOME_DAY_FRESH_MS,
+    staleTime: HOME_FOLLOW_MS,
     refetchOnWindowFocus: true,
-    refetchInterval: (query) => untilNextHomeDue(query.state.data, Date.now()),
+    refetchInterval: (query) =>
+      Math.min(untilNextHomeDue(query.state.data, Date.now()), HOME_FOLLOW_MS),
   });
 }
 

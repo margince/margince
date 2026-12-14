@@ -43,6 +43,20 @@ type StoredStanding struct {
 	// BoundaryAt is the earliest later instant at which a rule that reads the
 	// clock would change the document. Nil when none would.
 	BoundaryAt *time.Time
+	// Advice is the sentence the model wrote for the reader, set only by
+	// ReadStandingsTx. It is set only while it matches the evidence the
+	// standing cites now. It may cite activities the reader cannot open. The
+	// standing reader checks that.
+	Advice *StoredAdvice
+}
+
+// StoredAdvice is the model's sentence for one deal and its owner.
+type StoredAdvice struct {
+	Text string
+	// Seen lists the activities the model was shown, cited or not.
+	Seen      []ids.UUID
+	Language  string
+	WrittenAt time.Time
 }
 
 // StandingTarget is what a recompute needs to know about a deal before it runs.
@@ -53,13 +67,13 @@ type StandingTarget struct {
 	Live bool
 }
 
-// SetStandingTx stores a standing, and reports whether the stored document
+// SetStandingTx stores a standing, and reports the state it replaced and whether the stored document
 // changed. A document equal to the stored one leaves the audit trail alone and
 // only moves the boundary and the computed time. An archived deal is left as it
 // is.
-func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredStanding) (bool, error) {
+func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredStanding) (bool, *string, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
-		return false, err
+		return false, nil, err
 	}
 	var (
 		changed    bool
@@ -82,13 +96,13 @@ func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredSta
 		standing.EventAt, standing.Version, standing.ComputedAt, standing.BoundaryAt).
 		Scan(&changed, &priorState)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		return false, nil, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("store a deal's standing: %w", err)
+		return false, nil, fmt.Errorf("store a deal's standing: %w", err)
 	}
 	if !changed {
-		return false, nil
+		return false, nil, nil
 	}
 	// The row names the change in its evidence and carries no image.
 	// The History tab prints images, so it does not list this as an edit.
@@ -96,9 +110,9 @@ func (s *Store) SetStandingTx(ctx context.Context, tx pgx.Tx, standing StoredSta
 		"standing_state_before": priorState, "standing_state": standing.State,
 		"standing_version": standing.Version, "standing_due_at": standing.DueAt,
 	}); err != nil {
-		return false, err
+		return false, nil, err
 	}
-	return true, nil
+	return true, priorState, nil
 }
 
 // ClearStandingTx removes the stored standing of deals that no longer have one
@@ -144,9 +158,23 @@ func (s *Store) ReadStandingsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 	if scope != "" {
 		where += " AND (" + scope + ")"
 	}
-	rows, err := tx.Query(ctx, `SELECT d.id, d.standing, d.standing_state, d.standing_due_at, d.standing_due_has_time,
-			d.standing_event_at, d.standing_version, d.standing_computed_at
-		FROM deal d WHERE `+where, args...)
+	// The sentence of the reader as owner comes with the deal, and only when its
+	// fingerprint is the one the standing has now. One statement, no more.
+	reader := ids.Nil
+	if actor, ok := principal.Actor(ctx); ok {
+		reader = actor.UserID
+	}
+	current := `h.fingerprint = ` + generatedsummary.DealAdviceFingerprintSQL("d") + ` AND h.text <> ''`
+	readerArg := arg(reader)
+	query := `SELECT d.id, d.standing, d.standing_state, d.standing_due_at, d.standing_due_has_time,
+			d.standing_event_at, d.standing_version, d.standing_computed_at,
+			CASE WHEN ` + current + ` THEN h.text END, CASE WHEN ` + current + ` THEN h.seen END,
+			CASE WHEN ` + current + ` THEN h.language END, CASE WHEN ` + current + ` THEN h.written_at END
+		FROM deal d
+		LEFT JOIN deal_advice h ON h.deal_id = d.id AND h.owner_id = d.owner_id
+		 AND h.owner_id = $` + fmt.Sprint(readerArg) + `
+		WHERE ` + where
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read stored standings: %w", err)
 	}
@@ -154,9 +182,15 @@ func (s *Store) ReadStandingsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 	out := map[ids.UUID]StoredStanding{}
 	for rows.Next() {
 		var row StoredStanding
+		var text, language *string
+		var seen []ids.UUID
+		var writtenAt *time.Time
 		if err := rows.Scan(&row.DealID, &row.Document, &row.State, &row.DueAt, &row.DueHasTime,
-			&row.EventAt, &row.Version, &row.ComputedAt); err != nil {
+			&row.EventAt, &row.Version, &row.ComputedAt, &text, &seen, &language, &writtenAt); err != nil {
 			return nil, err
+		}
+		if text != nil && language != nil && writtenAt != nil {
+			row.Advice = &StoredAdvice{Text: *text, Seen: seen, Language: *language, WrittenAt: *writtenAt}
 		}
 		out[row.DealID] = row
 	}

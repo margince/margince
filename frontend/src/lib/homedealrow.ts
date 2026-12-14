@@ -94,6 +94,11 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
   const { t } = words;
   if (due.owner === "buyer") {
     const who = firstName(row.source.party?.name);
+    if (due.window_passed) {
+      return who
+        ? t("home.due.windowPassed", { name: who, when })
+        : t("home.due.windowPassedAnon", { when });
+    }
     const before = due.has_time ? t("home.due.before", { when }) : when;
     return who
       ? t("home.due.buyer", { name: who, when: before })
@@ -138,16 +143,33 @@ function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
   return formatDueCompact(at, true, locale, zone, undefined, new Date(now));
 }
 
+// The source line names the mail, call or meeting a request or exchange rests
+// on. Each has a form with the buyer's name and one without.
+const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
+  email: ["home.source.mailFrom", "home.source.mailFromAnon"],
+  message: ["home.source.mailFrom", "home.source.mailFromAnon"],
+  call: ["home.source.callWith", "home.source.callWithAnon"],
+  meeting: ["home.source.meetingWith", "home.source.meetingWithAnon"],
+};
+
 /** The one source line: what it is, who, and when. */
 export function sourceText(
   row: HomeDealRow,
   words: RowWords,
 ): string | undefined {
   const { source } = row;
-  const named = NAMED_SOURCE[source.kind];
-  const key = named ? named[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
-  if (!key) return undefined;
   const { t } = words;
+  if (source.booked_at) {
+    return [
+      t("home.source.bookedByBuyer"),
+      sourceWhen(source.booked_at, words),
+    ].join(" · ");
+  }
+  const named = NAMED_SOURCE[source.kind];
+  const kinds = named && ACTIVITY_SOURCE[source.activity_kind ?? ""];
+  const pair = kinds ?? named;
+  const key = pair ? pair[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
+  if (!key) return undefined;
   const what = t(key, { name: source.party?.name ?? "" });
   const when = source.at ? sourceWhen(source.at, words) : "";
   return [what, when].filter(Boolean).join(" · ");
@@ -275,6 +297,11 @@ export function actionText(
   const key = ACTION_WORD[action.kind];
   if (!key) return action.label.verb;
   const name = firstName(action.label.object ?? row.contact?.name);
+  if (row.due?.window_passed && action.kind === "email") {
+    return name
+      ? t("home.action.newTime", { name })
+      : t("home.action.newTimeNobody");
+  }
   if (!name && (action.kind === "call" || action.kind === "email")) {
     return t(
       action.kind === "call"

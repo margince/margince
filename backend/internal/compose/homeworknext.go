@@ -36,10 +36,10 @@ const (
 
 var workNextWords = map[string]langcopy.Phrase{
 	"closing": {En: "Its close date is near or has just passed.", De: "Das Abschlussdatum ist nah oder gerade verstrichen.", Vi: "Ngày chốt đã gần hoặc vừa qua."},
-	"large":   {En: "One of your largest open deals, and it has been quiet.", De: "Einer Ihrer größten offenen Deals, und es ist ruhig geworden.", Vi: "Một trong các deal mở lớn nhất của bạn, và đã im ắng."},
+	"large":   {En: "One of your largest open deals, and it has been quiet.", De: "Einer deiner größten offenen Deals, und es ist ruhig geworden.", Vi: "Một trong các deal mở lớn nhất của bạn, và đã im ắng."},
 	"likely":  {En: "A good chance to win, and it has been quiet.", De: "Gute Gewinnchance, und es ist ruhig geworden.", Vi: "Cơ hội thắng tốt, và đã im ắng."},
 	"warm":    {En: "The relationship is warm and the deal has been quiet.", De: "Die Beziehung ist warm, und der Deal ist ruhig geworden.", Vi: "Mối quan hệ tốt và deal đã im ắng."},
-	"next":    {En: "Next in your brief, and it has been quiet.", De: "Als Nächstes in Ihrem Morgenbericht, und es ist ruhig geworden.", Vi: "Tiếp theo trong bản tóm tắt của bạn, và đã im ắng."},
+	"next":    {En: "Next in your brief, and it has been quiet.", De: "Als Nächstes in deinem Morgenbericht, und es ist ruhig geworden.", Vi: "Tiếp theo trong bản tóm tắt của bạn, và đã im ắng."},
 }
 
 // workNextReason names the strongest factor of the brief's ranking.

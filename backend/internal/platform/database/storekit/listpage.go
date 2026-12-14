@@ -206,8 +206,12 @@ func RunListPageTx[T any](
 	key func(T) (time.Time, ids.UUID),
 	finish ...func(pgx.Tx, []T) error,
 ) ([]T, Page, error) {
+	withClause := ""
+	if with := pre.sorted.With(); with != "" {
+		withClause = "WITH " + with + " "
+	}
 	rows, err := tx.Query(ctx,
-		`SELECT `+columns+SelectSuffix(active)+pre.sorted.CursorKeySuffix()+
+		withClause+`SELECT `+columns+SelectSuffix(active)+pre.sorted.CursorKeySuffix()+
 			` FROM `+table+` WHERE `+strings.Join(where, " AND ")+
 			pre.sorted.OrderBy()+PageWindow(pre.limit, pre.offset),
 		pre.args...)
