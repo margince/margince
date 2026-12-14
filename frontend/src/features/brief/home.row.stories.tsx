@@ -112,6 +112,23 @@ export const LongGermanName: Story = {
   },
 };
 
+export const QuietLongGerman: Story = {
+  args: {
+    ...base,
+    mark: "waiting",
+    stateLabel: "Wartet",
+    quiet: true,
+    title:
+      "Rahmenvertrag Instandhaltungsdienstleistungen für die Wasserversorgungsanlagen Nord",
+    context:
+      "Stadtwerke Oberhausen-Rheinland Verkehrs- und Versorgungsgesellschaft",
+    sentence:
+      "Die Käuferseite ist am Zug. Frau Weißenfels prüft die überarbeiteten Konditionen und meldet sich nach der Aufsichtsratssitzung, die für kommenden Donnerstag angesetzt ist.",
+    due: "Margince prüft erneut: Do. 3. Sept.",
+    onTitle: () => undefined,
+  },
+};
+
 export const BlockedAction: Story = {
   args: {
     ...ActNow.args,
