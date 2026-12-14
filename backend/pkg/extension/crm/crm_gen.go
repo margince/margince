@@ -2610,10 +2610,10 @@ type Company struct {
 	// OpenDealCount How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it.
 	OpenDealCount *int `json:"open_deal_count,omitempty" minimum:"0"`
 
-	// OpenPipelineMinorBase What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Null when open deals exist and none could be priced, or the sum does not fit; `open_pipeline_partial` is then true. Absent on every read but `listCompanies`, and absent for a role without `deal:read` or `computed_field:read`, or whose deal amount or currency is masked.
+	// OpenPipelineMinorBase What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Absent, with `open_pipeline_partial` true, when open deals exist and none could be priced or the sum does not fit: the total cannot be stated. Absent together with `open_pipeline_partial` when the caller may not read it: no `deal:read` or `computed_field:read`, or a masked deal amount or currency. Sent on `listCompanies` only.
 	OpenPipelineMinorBase *int64 `json:"open_pipeline_minor_base,omitempty"`
 
-	// OpenPipelinePartial True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Present and absent on the same rows as `open_pipeline_minor_base`.
+	// OpenPipelinePartial True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Absent when the caller may not read the pipeline, as described on `open_pipeline_minor_base`.
 	OpenPipelinePartial *bool   `json:"open_pipeline_partial,omitempty"`
 	OwnerId             *string `json:"owner_id,omitempty"`
 
@@ -2880,10 +2880,10 @@ type Deal struct {
 	// AmountBaseCurrency The installation's base currency, present exactly when `amount_base_minor` is.
 	AmountBaseCurrency *string `json:"amount_base_currency,omitempty"`
 
-	// AmountBaseMinor `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Null when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+	// AmountBaseMinor `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Absent when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
 	AmountBaseMinor *int64 `json:"amount_base_minor,omitempty"`
 
-	// AmountBaseRateDate The rate-sheet day `amount_base_minor` was converted at: the day the rate was frozen on for a closed deal, the day of the newest rate on or before today for an open one. Null for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is null.
+	// AmountBaseRateDate The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate on or before today. Absent for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is absent.
 	AmountBaseRateDate *string `json:"amount_base_rate_date,omitempty"`
 	AmountMinor        *int64  `json:"amount_minor,omitempty"`
 

@@ -38977,14 +38977,14 @@ export interface components {
              */
             readonly last_activity_at?: string | null;
             /** @description Open tasks linked to this contact that the caller may open. Filled on `listContacts` only, as the next-task fields below are; absent for a caller with no `activity:read`. */
-            readonly open_task_count?: number | null;
+            readonly open_task_count?: number;
             /** @description Subject of the earliest open task linked to this contact that the caller may open, read as the same field on a lead row is. Never names a task the caller cannot open. */
-            readonly next_task_subject?: string | null;
+            readonly next_task_subject?: string;
             /**
              * Format: date-time
-             * @description Due time of that task; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.
+             * @description Due time of that task, absent when it has none; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.
              */
-            readonly next_task_due_at?: string | null;
+            readonly next_task_due_at?: string;
             /** @description True when next_task_due_at names a time of day; false when the next task is due on a date with no time. */
             readonly next_task_due_has_time?: boolean;
             /** @description The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader. */
@@ -39582,10 +39582,10 @@ export interface components {
             readonly open_deal_count?: number;
             /**
              * Format: int64
-             * @description What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Null when open deals exist and none could be priced, or the sum does not fit; `open_pipeline_partial` is then true. Absent on every read but `listCompanies`, and absent for a role without `deal:read` or `computed_field:read`, or whose deal amount or currency is masked.
+             * @description What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Absent, with `open_pipeline_partial` true, when open deals exist and none could be priced or the sum does not fit: the total cannot be stated. Absent together with `open_pipeline_partial` when the caller may not read it: no `deal:read` or `computed_field:read`, or a masked deal amount or currency. Sent on `listCompanies` only.
              */
-            readonly open_pipeline_minor_base?: number | null;
-            /** @description True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Present and absent on the same rows as `open_pipeline_minor_base`. */
+            readonly open_pipeline_minor_base?: number;
+            /** @description True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Absent when the caller may not read the pipeline, as described on `open_pipeline_minor_base`. */
             readonly open_pipeline_partial?: boolean;
             /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it. */
             source: string;
@@ -45955,16 +45955,16 @@ export interface components {
             fx_rate_date?: string | null;
             /**
              * Format: int64
-             * @description `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Null when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+             * @description `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Absent when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
              */
-            readonly amount_base_minor?: number | null;
+            readonly amount_base_minor?: number;
             /** @description The installation's base currency, present exactly when `amount_base_minor` is. */
-            readonly amount_base_currency?: string | null;
+            readonly amount_base_currency?: string;
             /**
              * Format: date
-             * @description The rate-sheet day `amount_base_minor` was converted at: the day the rate was frozen on for a closed deal, the day of the newest rate on or before today for an open one. Null for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is null.
+             * @description The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate on or before today. Absent for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is absent.
              */
-            readonly amount_base_rate_date?: string | null;
+            readonly amount_base_rate_date?: string;
             /**
              * Format: uuid
              * @description The deal's pipeline. A zero/placeholder UUID here is forbidden (dangling FK).

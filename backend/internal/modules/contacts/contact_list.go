@@ -186,13 +186,17 @@ func contactCommonFilters(in ListContactsInput) listFilters {
 // custom-field filters, keyset pagination under the validated sort.
 func (s *Store) ListContacts(ctx context.Context, in ListContactsInput) ([]crmcontracts.Contact, storekit.Page, error) {
 	shared := contactCommonFilters(in)
+	var prepare func(context.Context, pgx.Tx) (context.Context, error)
+	if auth.ReadGranted(ctx, activityEntity) {
+		prepare = withLeadTaskIdentities
+	}
 	return listPage(ctx, s, in.Sort, in.Limit, listPageSpec[crmcontracts.Contact]{
 		entity:  contactEntity,
 		cursor:  in.Cursor,
 		offset:  in.Offset,
 		columns: contactColumns,
 		fields:  contactListFields,
-		prepare: withLeadTaskIdentities,
+		prepare: prepare,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
 			where, err := shared.clauses(active, arg)
 			if err != nil {

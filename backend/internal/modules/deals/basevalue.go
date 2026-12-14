@@ -76,9 +76,9 @@ func latestRateSQL(asOfSQL, ratesAtSQL, baseSQL, alias string) string {
 		asOfSQL, baseSQL, alias, occurredday.TodaySQL(asOfSQL), RateVersionSQL("fr", ratesAtSQL))
 }
 
-// BaseRateDaySQL is the day of the rate behind BaseValueSQL's figure: the
-// frozen day for a closed deal, the rate-sheet day for an open one. A deal in
-// the base currency, or with no amount, answers NULL.
+// BaseRateDaySQL is the day of the rate behind BaseValueSQL's figure.
+// A closed deal answers the day its rate was frozen on. An open one answers the
+// rate-sheet day. A deal in the base currency, or with no amount, answers NULL.
 func BaseRateDaySQL(asOfSQL, baseSQL, alias string) string {
 	return fmt.Sprintf(`CASE
 		WHEN %[3]s.amount_minor IS NULL OR %[3]s.currency IS NULL OR %[3]s.currency = %[2]s THEN NULL

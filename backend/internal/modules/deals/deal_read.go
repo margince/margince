@@ -231,7 +231,7 @@ func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]crmcontract
 		if err != nil {
 			return err
 		}
-		pre, where, terms, valuation, err := s.dealListQuery(ctx, tx, in, active)
+		pre, where, terms, base, err := s.dealListQuery(ctx, tx, in, active)
 		if err != nil {
 			return err
 		}
@@ -239,7 +239,7 @@ func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]crmcontract
 			return err
 		}
 		pre.Count(terms)
-		out, page, err = storekit.RunListPageTx(ctx, tx, pre, dealTable, dealColumns, active, where, scanDealPage,
+		out, page, err = storekit.RunListPageTx(ctx, tx, pre, dealTable, base.selectList(), active, where, base.scan,
 			func(d crmcontracts.Deal) (time.Time, ids.UUID) { return d.CreatedAt, ids.UUID(d.Id) },
 			func(tx pgx.Tx, page []crmcontracts.Deal) error {
 				if in.FactsOnly {
@@ -249,9 +249,6 @@ func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]crmcontract
 					return s.stampWinChances(ctx, tx, page)
 				}
 				if err := finishDealPage(ctx, tx, page); err != nil {
-					return err
-				}
-				if err := stampBaseValues(ctx, tx, page, valuation); err != nil {
 					return err
 				}
 				if err := s.stampWinChances(ctx, tx, page); err != nil {
@@ -279,11 +276,11 @@ func (s *Store) ListDealsTx(ctx context.Context, tx pgx.Tx, in ListDealsInput, a
 	if in.Offset != nil {
 		return nil, storekit.Page{}, &datasource.OffsetUnsupportedError{Type: datasource.EntityDeal}
 	}
-	pre, where, _, valuation, err := s.dealListQuery(ctx, tx, in, active.cols)
+	pre, where, _, base, err := s.dealListQuery(ctx, tx, in, active.cols)
 	if err != nil {
 		return nil, storekit.Page{}, err
 	}
-	return storekit.RunListPageTx(ctx, tx, pre, dealTable, dealColumns, active.cols, where, scanDealPage,
+	return storekit.RunListPageTx(ctx, tx, pre, dealTable, base.selectList(), active.cols, where, base.scan,
 		func(d crmcontracts.Deal) (time.Time, ids.UUID) { return d.CreatedAt, ids.UUID(d.Id) },
 		func(tx pgx.Tx, page []crmcontracts.Deal) error {
 			if in.FactsOnly {
@@ -295,17 +292,14 @@ func (s *Store) ListDealsTx(ctx context.Context, tx pgx.Tx, in ListDealsInput, a
 			if err := finishDealPage(ctx, tx, page); err != nil {
 				return err
 			}
-			if err := stampBaseValues(ctx, tx, page, valuation); err != nil {
-				return err
-			}
 			return s.stampWinChances(ctx, tx, page)
 		})
 }
 
-// scanDealPage drains one list query's rows: each deal plus, under a
-// non-default sort, the row's cursor key (the trailing __cursor_key
-// column CursorKeySuffix appended).
-func scanDealPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Deal, []*string, error) {
+// scanDealRows drains one list query's rows: each deal plus, under a non-default
+// sort, the row's cursor key (the trailing __cursor_key column). A page may also
+// have selected the columns baseValueColumns rendered.
+func scanDealRows(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort, base *listBaseValue) ([]crmcontracts.Deal, []*string, error) {
 	var deals []crmcontracts.Deal
 	var cursorKeys []*string
 	for rows.Next() {
@@ -314,9 +308,17 @@ func scanDealPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.
 		if sorted != nil {
 			extra = append(extra, &key)
 		}
-		d, err := scanDeal(rows, active, extra...)
+		var figure baseFigure
+		var lead []any
+		if base != nil {
+			lead = figure.dests()
+		}
+		d, err := scanDealColumns(rows, active, lead, extra...)
 		if err != nil {
 			return nil, nil, err
+		}
+		if base != nil {
+			figure.applyTo(&d, base.currency)
 		}
 		deals = append(deals, d)
 		cursorKeys = append(cursorKeys, key)

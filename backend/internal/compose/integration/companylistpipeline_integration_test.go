@@ -7,6 +7,7 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
 	"maps"
 	"testing"
 
@@ -37,7 +38,7 @@ func seedPipelineCompany(t *testing.T, e *Env, pipeline ids.PipelineID, open ids
 	return company
 }
 
-func listedCompany(t *testing.T, e *Env, ctx context.Context, id ids.UUID) crmcontracts.Company {
+func listedCompany(ctx context.Context, t *testing.T, e *Env, id ids.UUID) crmcontracts.Company {
 	t.Helper()
 	page, _, err := e.Contacts.ListCompanies(ctx, contacts.ListCompaniesInput{})
 	if err != nil {
@@ -50,6 +51,20 @@ func listedCompany(t *testing.T, e *Env, ctx context.Context, id ids.UUID) crmco
 	}
 	t.Fatalf("company %s missing from the page", id)
 	return crmcontracts.Company{}
+}
+
+// wireKeys is the keys the row has once marshalled, which is what a client receives.
+func wireKeys(t *testing.T, row crmcontracts.Company) map[string]any {
+	t.Helper()
+	raw, err := json.Marshal(row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wire map[string]any
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		t.Fatal(err)
+	}
+	return wire
 }
 
 func TestACompanyRowCarriesTheSumTheCompanyPageShows(t *testing.T) {
@@ -72,12 +87,19 @@ func TestACompanyRowCarriesTheSumTheCompanyPageShows(t *testing.T) {
 		{"unpriced", unpriced, nil, true},
 		{"empty", empty, new(int64(0)), false},
 	} {
-		row := listedCompany(t, e, e.Admin(), tc.id)
+		row := listedCompany(e.Admin(), t, e, tc.id)
 		if row.OpenPipelinePartial == nil || *row.OpenPipelinePartial != tc.wantPartial {
 			t.Errorf("%s: partial = %v, want %t", tc.name, row.OpenPipelinePartial, tc.wantPartial)
 		}
 		if (row.OpenPipelineMinorBase == nil) != (tc.wantMinor == nil) || (tc.wantMinor != nil && *row.OpenPipelineMinorBase != *tc.wantMinor) {
 			t.Errorf("%s: open pipeline = %v, want %v", tc.name, row.OpenPipelineMinorBase, tc.wantMinor)
+		}
+		wire := wireKeys(t, row)
+		if _, sent := wire["open_pipeline_minor_base"]; sent != (tc.wantMinor != nil) {
+			t.Errorf("%s: open_pipeline_minor_base on the wire = %t, want %t", tc.name, sent, tc.wantMinor != nil)
+		}
+		if wire["open_pipeline_partial"] != tc.wantPartial {
+			t.Errorf("%s: open_pipeline_partial on the wire = %v, want %t", tc.name, wire["open_pipeline_partial"], tc.wantPartial)
 		}
 		page, err := e.Contacts.GetCompany(e.Admin(), companyIDOf(tc.id), storekit.LiveOnly)
 		if err != nil {
@@ -98,7 +120,7 @@ func TestACompanyRowCarriesNoPipelineValueWithoutTheGrantsOrWithAMaskedAmount(t 
 
 	granted := rollupCompanyReadPerms(principal.RowScopeOwn)
 	granted.Objects["computed_field"] = principal.ObjectGrant{Read: true}
-	if row := listedCompany(t, e, e.As(e.Rep1, nil, granted), company); row.OpenPipelineMinorBase == nil || *row.OpenPipelineMinorBase != 75_000 {
+	if row := listedCompany(e.As(e.Rep1, nil, granted), t, e, company); row.OpenPipelineMinorBase == nil || *row.OpenPipelineMinorBase != 75_000 {
 		t.Fatalf("a reader with both grants sees %v, want 75000", row.OpenPipelineMinorBase)
 	}
 
@@ -110,14 +132,26 @@ func TestACompanyRowCarriesNoPipelineValueWithoutTheGrantsOrWithAMaskedAmount(t 
 	masked.Objects["computed_field"] = principal.ObjectGrant{Read: true}
 	masked.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskAlways}}
 
+	currencyMasked := rollupCompanyReadPerms(principal.RowScopeOwn)
+	currencyMasked.Objects["computed_field"] = principal.ObjectGrant{Read: true}
+	currencyMasked.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "currency", Condition: principal.MaskAlways}}
+
 	for name, perms := range map[string]principal.Permissions{
+		"with the currency masked":    currencyMasked,
 		"without deal:read":           noDeals,
 		"without computed_field:read": rollupCompanyReadPerms(principal.RowScopeOwn),
 		"with the amount masked":      masked,
 	} {
-		row := listedCompany(t, e, e.As(e.Rep1, nil, perms), company)
+		row := listedCompany(e.As(e.Rep1, nil, perms), t, e, company)
 		if row.OpenPipelineMinorBase != nil || row.OpenPipelinePartial != nil {
 			t.Errorf("%s: the row carries a pipeline value %v partial %v", name, row.OpenPipelineMinorBase, row.OpenPipelinePartial)
+		}
+		wire := wireKeys(t, row)
+		if _, sent := wire["open_pipeline_minor_base"]; sent {
+			t.Errorf("%s: the wire carries open_pipeline_minor_base", name)
+		}
+		if _, sent := wire["open_pipeline_partial"]; sent {
+			t.Errorf("%s: the wire carries open_pipeline_partial", name)
 		}
 	}
 }

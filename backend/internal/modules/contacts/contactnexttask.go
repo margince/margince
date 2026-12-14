@@ -31,11 +31,9 @@ func contactOpenTasksSQL(ctx context.Context, arg func(any) int) (string, error)
 	if err != nil {
 		return "", err
 	}
-	readable := "false"
-	if auth.ReadGranted(ctx, activityEntity) {
-		if readable, err = auth.ActivityContentClause(ctx, "a", arg); err != nil {
-			return "", err
-		}
+	readable, err := auth.ActivityContentClause(ctx, "a", arg)
+	if err != nil {
+		return "", err
 	}
 	return leadOpenTasksSQL("l.contact_id = contact.id", work, readable), nil
 }
@@ -44,6 +42,9 @@ func contactOpenTasksSQL(ctx context.Context, arg func(any) int) (string, error)
 // contact with no task the caller may open orders by none, which the list's
 // ORDER BY already puts last.
 func orderByContactNextTaskDue(ctx context.Context, arg func(any) int) (string, error) {
+	if !auth.ReadGranted(ctx, activityEntity) {
+		return "NULL::timestamptz", nil
+	}
 	tasks, err := contactOpenTasksSQL(ctx, arg)
 	if err != nil {
 		return "", err

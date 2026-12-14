@@ -86,3 +86,51 @@ func TestAMaskedAmountOrCurrencyHidesTheBaseFigureWithIt(t *testing.T) {
 		})
 	}
 }
+
+func TestAClosedDealKeepsItsFrozenFigureAndRateDayWhenTheRateSheetMoves(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	e.Deals.SetClock(func() time.Time { return fxTestNow })
+	rateDay := fxTestNow.Truncate(24*time.Hour).AddDate(0, 0, -5)
+	closeDay := fxTestNow.Truncate(24*time.Hour).AddDate(0, 0, -3)
+	newDay := fxTestNow.Truncate(24 * time.Hour)
+	if _, err := e.Deals.SetFxRate(e.Admin(), deals.SetFxRateInput{FromCurrency: "JPY", Rate: "0.006", EffectiveDate: rateDay}); err != nil {
+		t.Fatal(err)
+	}
+	pipeline, open, won := DealFixture(t, e)
+	seed := func(name string) ids.DealID {
+		d, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
+			Source: "manual", Name: name, PipelineID: pipeline, StageID: open,
+			AmountMinor: new(int64(150_000)), Currency: new("JPY"),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ids.From[ids.DealKind](ids.UUID(d.Id))
+	}
+	closed, stillOpen := seed("Closed yen"), seed("Open yen")
+	e.Deals.SetClock(func() time.Time { return closeDay.Add(12 * time.Hour) })
+	if _, err := e.Deals.AdvanceDeal(e.Admin(), closed, deals.AdvanceDealInput{ToStageID: won, WonWithoutContractReason: WonByImport()}); err != nil {
+		t.Fatal(err)
+	}
+	e.Deals.SetClock(func() time.Time { return fxTestNow })
+	if _, err := e.Deals.SetFxRate(e.Admin(), deals.SetFxRateInput{FromCurrency: "JPY", Rate: "0.007", EffectiveDate: newDay}); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, _, err := e.Deals.ListDeals(e.Admin(), deals.ListDealsInput{PipelineID: &pipeline})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range rows {
+		want, day := int64(90_000), closeDay
+		if ids.UUID(d.Id) == stillOpen.UUID {
+			want, day = 105_000, newDay
+		} else if ids.UUID(d.Id) != closed.UUID {
+			continue
+		}
+		if d.AmountBaseMinor == nil || *d.AmountBaseMinor != want || d.AmountBaseRateDate == nil || !d.AmountBaseRateDate.Equal(day) {
+			t.Errorf("%s: figure %v on %v (frozen %v %v), want %d on %s", d.Name, *d.AmountBaseMinor, d.AmountBaseRateDate, d.FxRateToBase, d.FxRateDate, want, day.Format(time.DateOnly))
+		}
+	}
+}

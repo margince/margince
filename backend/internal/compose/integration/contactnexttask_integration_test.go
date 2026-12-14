@@ -121,6 +121,12 @@ func TestAContactRowCarriesNoTaskFieldsWithoutTheActivityGrant(t *testing.T) {
 	e := integration.Setup(t)
 	contact := e.SeedContact(t, "Has a task", nil)
 	logContactTask(t, e, contact, "Call back", new(clocktest.Now(t).AddDate(0, 0, 1)))
+	limited := logContactTask(t, e, contact, "Private pricing", new(clocktest.Now(t)))
+	if _, err := e.Activities.SetAudience(e.Admin(), limited, activities.SetAudienceInput{
+		Audience: "selected", Members: []activities.AudienceMember{{SubjectType: "user", SubjectID: e.Rep1}},
+	}); err != nil {
+		t.Fatal(err)
+	}
 
 	perms := principal.Permissions{
 		Objects:  map[string]principal.ObjectGrant{"contact": {Read: true}, "relationship": {Read: true}},
@@ -131,8 +137,9 @@ func TestAContactRowCarriesNoTaskFieldsWithoutTheActivityGrant(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, row := range rows {
-		if row.OpenTaskCount != nil || row.NextTaskSubject != nil || row.NextTaskDueAt != nil {
-			t.Errorf("%s carries task fields without the activity grant: %v %v", row.FullName, row.OpenTaskCount, row.NextTaskSubject)
+		if row.OpenTaskCount != nil || row.NextTaskSubject != nil || row.NextTaskDueAt != nil ||
+			row.NextTaskDueHasTime != nil || row.NextTaskDueIntent != nil {
+			t.Errorf("%s carries task fields without the activity grant: %+v", row.FullName, row)
 		}
 	}
 }
