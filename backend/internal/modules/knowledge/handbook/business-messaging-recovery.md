@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessmedia.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.channelrows.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go backend/internal/modules/capture/healthmessaging.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessmedia.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.channelrows.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go backend/internal/modules/capture/healthmessaging.go frontend/src/features/brief/home.system.tsx -->
 # Fix business messaging
 
 A saved business account needs provider setup and a running worker before messages reach **History**. Receiving an event and filing it are separate facts; neither proves that every message was sent to Margince.
@@ -67,6 +67,10 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 - **Telegram bots that stopped checking for messages**: the bot has not checked for messages for a while, which most often means the background worker stopped.
 
 Each one's button, **Open Messaging accounts**, opens **Settings → Integrations → Messaging accounts**. The account's row there says why and what fixes it. Once fixed, the warning goes at the next check.
+
+New credentials, a new bot token, or a **Check setup** the provider accepts ends a refused credential at once. A missing permission ends at once too, or once the account files a message again. It stays while a question to a colleague still fails on it. A Telegram bot whose token is refused counts once, not once more for each business chat it serves.
+
+On **Home**, the **System** card names the account's channel, such as WhatsApp or Zalo OA, and the cause above. Its **Fix** opens **Messaging accounts** at that account's row.
 Also called: messaging health, chat account warning, System health messaging.
 
 ### How do I replace expired credentials?

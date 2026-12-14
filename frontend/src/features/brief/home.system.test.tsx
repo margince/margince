@@ -82,20 +82,24 @@ it("names a messaging account's channel and cause, and opens its row under Messa
 });
 
 it("reads a channel or cause this build does not know as a plain issue", async () => {
-  answer({
-    visible: true,
-    state: { state: "loaded" },
-    issues: [
-      {
-        id: "m2",
-        kind: "messaging",
-        title: "Acme support",
-        occurrences: 2,
-        messaging: { provider: "line", concern: "quota_reached" },
-        fix: { screen: "messaging_accounts", record_id: ID },
-      },
-    ],
-  });
+  // Through JSON, as a newer server sends it: the words are outside the contract's unions.
+  const newer: HomeDeals["system"] = JSON.parse(
+    JSON.stringify({
+      visible: true,
+      state: { state: "loaded" },
+      issues: [
+        {
+          id: "m2",
+          kind: "messaging",
+          title: "Acme support",
+          occurrences: 2,
+          messaging: { provider: "line", concern: "quota_reached" },
+          fix: { screen: "messaging_accounts", record_id: ID },
+        },
+      ],
+    }),
+  );
+  answer(newer);
   render(<HomeSystem />);
   expect(await screen.findByText("Acme support failed 2 times")).toBeTruthy();
   expect(screen.getByText(en["home.system.kind.messaging"])).toBeTruthy();

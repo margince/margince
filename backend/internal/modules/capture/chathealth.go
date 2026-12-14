@@ -330,7 +330,7 @@ func forgetCredentialFailureAtTx(ctx context.Context, tx pgx.Tx, connection ids.
  AND capture_sync_state.last_error_class = ANY(@classes)
  AND (capture_sync_state.last_error_class <> '`+string(classForbidden)+`' OR NOT `+failedQuestionSQL+`)
  AND (@version::bigint IS NULL OR EXISTS (SELECT 1 FROM channel_connection checked WHERE checked.id=@id AND checked.version=@version))`,
-		pgx.NamedArgs{"id": connection, "classes": names, "version": version})
+		pgx.NamedArgs{"id": connection, "classes": names, sqlArgVersion: version})
 	if err != nil {
 		return fmt.Errorf("capture: clearing the refused credential of channel connection %s: %w", connection, err)
 	}

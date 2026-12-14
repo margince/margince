@@ -240,6 +240,9 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "connectors.channel.zaloName",
   "addChannel.account.name",
   "connectors.business.whatsapp",
+  "home.system.provider.whatsapp",
+  "home.system.provider.zalo_oa",
+  "home.system.provider.telegram_business",
   "connectors.vendorGoogle",
   "connectors.vendorMicrosoft",
   // Meta's own field names match the dashboard when the operator pastes values.
