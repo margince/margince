@@ -18,6 +18,10 @@ import { expect, test } from "@playwright/test";
 // rendering a populated list may still fetch something on the empty state, on a
 // warning, on a malformed payload, or when the host changes the theme.
 
+// A view speaks the host browser's language, and the cards below assert their
+// English words, so this file overrides the suite's German browser.
+test.use({ locale: "en-US" });
+
 const APPROVAL = {
   staged_action_id: "0195c3a0-0000-7000-8000-0000000000b1",
   kind: "advance_deal",
