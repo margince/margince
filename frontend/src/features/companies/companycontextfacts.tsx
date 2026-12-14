@@ -5,12 +5,7 @@ import type { components } from "../../api/schema";
 import { Badge, Button, Disclosure } from "../../design-system/atoms";
 import { DisclosureGroup } from "../../design-system/disclosure";
 import { EvidenceMark } from "../../design-system/evidencemark";
-import {
-  Panel,
-  PanelBody,
-  PanelIntro,
-  PanelRow,
-} from "../../design-system/panel";
+import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { QueryGate, type QueryLike } from "../../design-system/querystates";
 import { RowOpen } from "../../design-system/rowopen";
 import { SettingRow } from "../../design-system/settingrow";
@@ -93,12 +88,13 @@ export function CompanyFactsCard({
         ) : null
       }
     >
-      <PanelBody>
-        <PanelIntro>{t("settings.companySub")}</PanelIntro>
-        {/* A permission speaks once here; the rollout flag draws nothing,
-            because a missing capability is not a fact about the reader. */}
-        {readOnly && <p>{t("settings.companyReadOnly")}</p>}
-      </PanelBody>
+      {/* A permission speaks once here; the rollout flag draws nothing,
+          because a missing capability is not a fact about the reader. */}
+      {readOnly && (
+        <PanelBody>
+          <p>{t("settings.companyReadOnly")}</p>
+        </PanelBody>
+      )}
       <QueryGate
         query={company}
         pendingLabel={t("settings.companyContextTitle")}

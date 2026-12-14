@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import { fetchSetupStatus, SetupClaimScreen } from "./setupclaim";
 
 // The claim screen is the one place in the product that creates an account
@@ -153,7 +154,7 @@ describe("SetupClaimScreen", () => {
     const alert = await screen.findByRole("alert");
     // Telling someone to check fields that are already correct sends them
     // hunting for a mistake they did not make.
-    expect(alert).toHaveTextContent(/nothing was created/i);
+    expect(alert).toHaveTextContent(en["setup.errorServer"]);
     expect(alert).not.toHaveTextContent(/fields are invalid/i);
   });
 

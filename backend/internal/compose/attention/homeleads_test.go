@@ -128,3 +128,28 @@ func TestOnlyTheContactADealRowShowsTakesALeadOffTheLeadList(t *testing.T) {
 		t.Errorf("leads = %+v, want the two the rows do not show", got)
 	}
 }
+
+func TestAReplySentTodayLeavesTheRowsAndShowsAsWaitingUntilTheLeadAnswersOrAnAttemptIsDue(t *testing.T) {
+	t.Parallel()
+	wrote, replied := leadNow.Add(-3*time.Hour), leadNow.Add(-2*time.Hour)
+	sent := contacts.HomeLead{ID: ids.NewV7(), Name: "replied", LastInboundAt: &wrote, LastOutboundAt: &replied}
+	yesterday := leadNow.Add(-26 * time.Hour)
+	older := contacts.HomeLead{ID: ids.NewV7(), Name: "replied yesterday", LastInboundAt: &yesterday, LastOutboundAt: &yesterday}
+	wroteBack := leadNow.Add(-time.Hour)
+	answered := sent
+	answered.ID, answered.Name, answered.LastInboundAt = ids.NewV7(), "wrote back", &wroteBack
+	attempt := sent
+	attempt.ID, attempt.Name = ids.NewV7(), "attempt due"
+	due := leadNow.Add(-time.Minute)
+	attempt.NextTaskDueAt = &due
+	got := homeLeadSection([]contacts.HomeLead{sent, older, answered, attempt}, leadDay())
+	if have := names(got.Rows); len(have) != 2 || have[0] == "replied" || have[1] == "replied" {
+		t.Fatalf("rows = %v, want the answered lead and the due attempt only", have)
+	}
+	if got.Waiting == nil || len(*got.Waiting) != 1 || (*got.Waiting)[0].Name != "replied" {
+		t.Fatalf("waiting = %+v, want the lead replied to today", got.Waiting)
+	}
+	if got.Folded == nil || got.Folded.Count != 1 {
+		t.Fatalf("folded = %+v, want the lead replied to yesterday", got.Folded)
+	}
+}

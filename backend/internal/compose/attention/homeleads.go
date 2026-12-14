@@ -76,16 +76,22 @@ type homeLeadDay struct {
 // homeLeadSection sorts the leads into Home's rows and the folded line.
 func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.HomeLeads {
 	var shown []homeLeadEntry
-	var folded []contacts.HomeLead
+	var folded, waiting []contacts.HomeLead
 	for _, lead := range leads {
 		if state, ok := homeLeadState(lead, day); ok {
 			shown = append(shown, homeLeadEntry{lead: lead, state: state})
 			continue
 		}
+		if repliedToday(lead, day) {
+			waiting = append(waiting, lead)
+			continue
+		}
 		folded = append(folded, lead)
 	}
 	slices.SortFunc(shown, compareHomeLeads)
-	out := crmcontracts.HomeLeads{Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded)}
+	out := crmcontracts.HomeLeads{
+		Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded), Waiting: homeLeadWaiting(waiting),
+	}
 	for rank, entry := range shown {
 		out.Rows = append(out.Rows, homeLeadRow(entry, rank, day))
 	}
@@ -109,6 +115,35 @@ func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLe
 		return crmcontracts.HomeLeadRowStateAttemptDue, true
 	}
 	return "", false
+}
+
+// repliedToday says the reader answered a message of the lead on the reader's
+// day and the lead has not written since. Its first-reply deadline is met, so
+// it owes nothing and shows only as waiting for an answer.
+func repliedToday(lead contacts.HomeLead, day homeLeadDay) bool {
+	sent := lead.LastOutboundAt
+	if sent == nil || lead.LastInboundAt == nil || !sent.After(*lead.LastInboundAt) {
+		return false
+	}
+	const dayKey = "2006-01-02"
+	return sent.In(day.loc).Format(dayKey) == day.asOf.In(day.loc).Format(dayKey)
+}
+
+// homeLeadWaiting lists the leads that wait for an answer, the oldest reply first.
+func homeLeadWaiting(waiting []contacts.HomeLead) *[]crmcontracts.HomeLeadWaiting {
+	if len(waiting) == 0 {
+		return nil
+	}
+	slices.SortFunc(waiting, func(a, b contacts.HomeLead) int {
+		return cmp.Or(a.LastOutboundAt.Compare(*b.LastOutboundAt), slices.Compare(a.ID[:], b.ID[:]))
+	})
+	out := make([]crmcontracts.HomeLeadWaiting, 0, len(waiting))
+	for _, lead := range waiting {
+		out = append(out, crmcontracts.HomeLeadWaiting{
+			Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, RepliedAt: *lead.LastOutboundAt,
+		})
+	}
+	return &out
 }
 
 // compareHomeLeads orders the rows. Leads waiting for a first reply come first,

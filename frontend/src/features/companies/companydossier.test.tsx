@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CACHE_ANSWER_GRACE_MS } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -63,7 +63,7 @@ function serving(body: unknown) {
 }
 
 function show() {
-  render(
+  return render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -130,14 +130,15 @@ describe("what this company is", () => {
     ).toBeTruthy();
   });
 
-  it("distinguishes a company nobody has described from one it cannot read", async () => {
+  it("says nothing under the head for a company nobody has described, and is not the unreadable case", async () => {
     serving({ ...DESCRIBED, sections: [] });
-    show();
+    const { container } = show();
 
-    expect(
-      await screen.findByText(/Nothing recorded about this company/),
-    ).toBeTruthy();
-    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+    expect(await screen.findByText(en["co.dossier.title"])).toBeTruthy();
+    await waitFor(() =>
+      expect(container.querySelector(".co-brief-body")).toBeNull(),
+    );
+    expect(screen.queryByText(en["co.dossier.unavailable"])).toBeNull();
   });
 
   it("reports a payload it cannot parse as exactly that", async () => {

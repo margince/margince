@@ -215,7 +215,7 @@ func TestASetAsideMoveIsDroppedFromTheStoredStandingAndQueuesARecompute(t *testi
 	if x.document(t, deal).Move == nil {
 		t.Fatal("the deal stores no move before the set-aside")
 	}
-	if err := x.svc.DismissMove(x.reader, ids.From[ids.DealKind](deal), fingerprint); err != nil {
+	if err := x.svc.DismissMove(x.reader, ids.From[ids.DealKind](deal), fingerprint, ""); err != nil {
 		t.Fatal(err)
 	}
 	if len(queued) != 1 || queued[0] != deal {

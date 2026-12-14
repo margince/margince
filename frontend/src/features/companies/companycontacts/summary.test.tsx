@@ -869,7 +869,7 @@ test("says the reading needs a model rather than naming a handler", async () => 
   await user.click(
     await screen.findByRole("button", { name: /Suggest roles/i }),
   );
-  await screen.findByText(/Role suggestions need a model/);
+  await screen.findByText(englishCopy["co.contacts.board.suggestUnavailable"]);
   expect(screen.queryByText(/ProposeDealRoles/)).toBeNull();
 });
 

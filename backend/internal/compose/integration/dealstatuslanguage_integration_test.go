@@ -32,7 +32,7 @@ func TestChangingDealCardLanguagePreservesTheReadersDismissal(t *testing.T) {
 	}
 	fingerprint := *before.Next.Fingerprint
 	for _, language := range []string{"de", "vi"} {
-		if err := svc.DismissMove(e.Admin(), deal, fingerprint); err != nil {
+		if err := svc.DismissMove(e.Admin(), deal, fingerprint, ""); err != nil {
 			t.Fatal(err)
 		}
 		SetBaseLanguage(e.Admin(), t, e.Pool, language)

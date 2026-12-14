@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectReadable } from "../readable.testkit";
+import { speak } from "../words.testkit";
 import { approvalQueueFixture } from "./fixture";
 
 const calls: { tool: string; args: Record<string, unknown> }[] = [];
@@ -42,6 +43,10 @@ async function press(root: HTMLElement, label: string, nth = 0) {
 const FIRST = "0195c3a0-0000-7000-8000-0000000000b1";
 const BUNDLE = "0195c3a0-0000-7000-8000-0000000000c1";
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 beforeEach(() => {
   calls.length = 0;
   asked.length = 0;
@@ -57,12 +62,11 @@ describe("the approval queue", () => {
     expect(labels(root).filter((l) => l === "Approve")).toHaveLength(3);
   });
 
-  it("says nothing is waiting for an empty page", () => {
+  it("shows the heading and a zero count, and no body, for an empty page", () => {
     const root = mount({ approvals: [] });
-    expectReadable(root);
-    expect(root.querySelector(".intro")?.textContent).toBe(
-      "Nothing is waiting for a decision.",
-    );
+    expect(root.querySelector("h1")?.textContent).toBe("Pending approvals");
+    expect(root.querySelector(".panel-head")?.textContent).toContain("0");
+    expect(root.querySelector(".panel-body")).toBeNull();
     expect(labels(root)).toEqual([]);
   });
 
@@ -123,7 +127,7 @@ describe("the approval queue", () => {
       ...(approvalQueueFixture.data as object),
       next_cursor: "page-2",
     });
-    await press(root, "Show the next page");
+    await press(root, "Next page");
     expect(calls).toEqual([]);
     expect(asked[0]).toContain("page-2");
   });
@@ -150,7 +154,70 @@ describe("the approval queue", () => {
     const root = document.createElement("main");
     render(root, null, [], { refusal: "The read scope is missing." });
     expect(root.querySelector("h1")?.textContent).toBe(
-      "Could not read the queue",
+      "Could not load approvals.",
     );
+  });
+});
+
+describe("the approval queue in the host's language", () => {
+  it("draws German for a regional German host and sets the document language", () => {
+    speak("de-AT", "en");
+    const root = mount();
+    expect(root.querySelector("h1")?.textContent).toBe("Offene Freigaben");
+    expect(labels(root).filter((l) => l === "Freigeben")).toHaveLength(3);
+    expect(document.documentElement.lang).toBe("de");
+  });
+
+  it("draws Vietnamese, and English for a language it does not ship", () => {
+    speak("vi-VN");
+    expect(mount().querySelector("h1")?.textContent).toBe("Yêu cầu chờ duyệt");
+    expect(document.documentElement.lang).toBe("vi");
+    speak("fr-FR");
+    expect(mount().querySelector("h1")?.textContent).toBe("Pending approvals");
+    expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("keeps the next-page request and its cursor in English", async () => {
+    speak("de");
+    const root = mount({
+      ...(approvalQueueFixture.data as object),
+      next_cursor: "page-2",
+    });
+    await press(root, "Nächste Seite");
+    expect(asked).toEqual([
+      "Show me the next page of approvals waiting for me (cursor page-2).",
+    ]);
+  });
+
+  it("keeps the refusal in the host's language", () => {
+    speak("de");
+    const root = document.createElement("main");
+    render(root, null, [], { refusal: "The read scope is missing." });
+    expect(root.querySelector("h1")?.textContent).toBe(
+      "Freigaben konnten nicht geladen werden.",
+    );
+  });
+
+  it("drops the lead sentence on a fully answered page that has another page", () => {
+    const root = mount({
+      approvals: [
+        {
+          staged_action_id: FIRST,
+          kind: "advance_deal",
+          status: "approved",
+          summary: "Move Acme renewal to Negotiation",
+          proposed_by: "agent:claude",
+        },
+      ],
+      next_cursor: "page-2",
+    });
+    expect(root.querySelector(".view-hero-sentence")).toBeNull();
+    expect(root.querySelector(".view-hero-number")?.textContent).toBe("0");
+    expect(labels(root)).toEqual(["Next page"]);
+    expect(root.textContent).not.toContain("More are waiting");
+  });
+
+  it("offers no next page on the last page", () => {
+    expect(labels(mount())).not.toContain("Next page");
   });
 });

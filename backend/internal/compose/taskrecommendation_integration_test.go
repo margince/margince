@@ -49,7 +49,7 @@ func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 				if card.Next.Fingerprint == nil {
 					t.Fatal("current move has no dismissal identity")
 				}
-				if err := cards.DismissMove(reader, ids.From[ids.DealKind](e.calm), *card.Next.Fingerprint); err != nil {
+				if err := cards.DismissMove(reader, ids.From[ids.DealKind](e.calm), *card.Next.Fingerprint, ""); err != nil {
 					t.Fatal(err)
 				}
 			}

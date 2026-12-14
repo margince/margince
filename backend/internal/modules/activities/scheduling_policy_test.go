@@ -125,3 +125,16 @@ func TestNoticeBeyondTheHorizonDoesNotProduceAReversedProviderWindow(t *testing.
 		t.Fatalf("invalid provider window admitted: %+v", fault)
 	}
 }
+
+func TestAHostWhoListsNoDayWorksOnNone(t *testing.T) {
+	t.Parallel()
+	hours := WorkingHours{StartMinute: 9 * 60, EndMinute: 17 * 60, Location: time.UTC}
+	wednesday := time.Date(2026, 12, 16, 10, 0, 0, 0, time.UTC)
+	if hours.works(wednesday) {
+		t.Fatal("hours that list no day book no day, unlike a seller who has chosen none")
+	}
+	hours.Days = []int{3}
+	if !hours.works(wednesday) {
+		t.Fatal("a host who lists Wednesday works on a Wednesday")
+	}
+}

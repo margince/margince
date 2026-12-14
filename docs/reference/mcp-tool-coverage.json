@@ -87,7 +87,7 @@
       "cases_with_a_committed_run": 88,
       "cases_that_reached_their_bar": 84,
       "cases_below_their_bar": 4,
-      "cases_measured_on_an_earlier_listing": 73,
+      "cases_measured_on_an_earlier_listing": 75,
       "runs": 183,
       "passed": 171,
       "reliability": 0.9344262295081968,
@@ -1683,6 +1683,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -1718,6 +1719,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -1749,6 +1751,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         }
@@ -2682,7 +2685,10 @@
               "min": 1,
               "max": 3
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -9347,7 +9353,10 @@
               "min": 1,
               "max": 1
             }
-          }
+          },
+          "measured_on_an_earlier_listing": [
+            "tool copy"
+          ]
         }
       ]
     },
@@ -11361,6 +11370,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -11396,6 +11406,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -11427,6 +11438,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         }

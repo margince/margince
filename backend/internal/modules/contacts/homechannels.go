@@ -21,6 +21,9 @@ type HomeContact struct {
 	Name     string
 	HasPhone bool
 	HasEmail bool
+	// Country is the ISO code of the contact's own address, else of the
+	// current employer's address the reader may read. Empty when neither is set.
+	Country string
 }
 
 // HomeContactsTx reads the name and the means of reaching each contact the
@@ -45,9 +48,18 @@ func HomeContactsTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[
 	if scope != "" {
 		where += " AND (" + scope + ")"
 	}
+	own, err := auth.MaskedColumnSQL(ctx, tx, contactEntity, "address_country", "r", "address_country", arg)
+	if err != nil {
+		return nil, err
+	}
+	employer, err := employerCountrySQL(ctx, tx, arg)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := tx.Query(ctx, `SELECT r.id, coalesce(r.full_name, ''),
 			EXISTS (SELECT 1 FROM contact_phone p WHERE p.contact_id = r.id AND p.archived_at IS NULL),
-			EXISTS (SELECT 1 FROM contact_email e WHERE e.contact_id = r.id AND e.archived_at IS NULL)
+			EXISTS (SELECT 1 FROM contact_email e WHERE e.contact_id = r.id AND e.archived_at IS NULL),
+			coalesce(nullif(btrim(`+own+`), ''), `+employer+`, '')
 		FROM contact r WHERE `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the contacts a Home row names: %w", err)
@@ -55,10 +67,26 @@ func HomeContactsTx(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID) (map[
 	defer rows.Close()
 	for rows.Next() {
 		var c HomeContact
-		if err := rows.Scan(&c.ID, &c.Name, &c.HasPhone, &c.HasEmail); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.HasPhone, &c.HasEmail, &c.Country); err != nil {
 			return nil, err
 		}
 		out[c.ID] = c
 	}
 	return out, rows.Err()
+}
+
+// employerCountrySQL is the subquery that reads the country of the contact's
+// current employer. It shares the employer gates and row scope of every other
+// contact read, and the company's field mask. A reader who may not see the
+// employer gets NULL, so the contact's own country is all they see.
+func employerCountrySQL(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, error) {
+	from, visible, err := currentEmployerFrom(ctx, "rel.contact_id = r.id", arg)
+	if err != nil || !visible {
+		return "NULL", err
+	}
+	country, err := auth.MaskedColumnSQL(ctx, tx, companyEntity, "address_country", "company", "address_country", arg)
+	if err != nil {
+		return "", err
+	}
+	return "(SELECT nullif(btrim(" + country + "), '')" + from + ")", nil
 }

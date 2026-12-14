@@ -204,6 +204,12 @@ export function colleagueNotes(
   return notes;
 }
 
+/** The softer signal the buyer gave, as a line under the sentence. */
+export function softNotes(row: HomeDealRow, t: Translator): HomeRowNote[] {
+  const soft = row.soft_signal;
+  return soft ? [{ tone: "info", text: t(`home.soft.${soft.kind}`) }] : [];
+}
+
 // `consent_unread` in the contact's `missing` list: the permission could not be
 // checked. It is not the same as `consent_recorded: false`, which keeps the
 // button. The code reads the list as plain strings, so a value the contract

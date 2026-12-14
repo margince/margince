@@ -26408,7 +26408,15 @@ paths:
         With no `task_id` the write uses that task, answers 422 `task_required` when the row has
         open tasks that Home does not cite, and makes a task only when the row has none.
 
-        `not_interested` on a lead closes it with `text` as the note. On a deal it only proposes:
+        `meeting_booked` on a lead with `open_deal` true also turns the lead into a contact with a deal,
+        through the lead qualification, in the same transaction. The lead leaves Leads, the contact
+        is the one the lead holds or a new one, and the deal carries the meeting task. A retry with the
+        same `Idempotency-Key` answers the first result again, as long as the caller can still see the
+        retired lead and the contact and deal it became. A press under a new key finds the lead archived,
+        answers 409 and makes no second contact or deal. That outcome has no undo: its undo answers
+        `nothing_to_undo`.
+
+        `not_interested` on a lead closes it with `reason_id` as its reason and `text` as the optional note. On a deal it only proposes:
         without `confirmed` it writes nothing and answers `status: confirmation_needed` with
         `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
         `text` as the reason and completes the task.
@@ -40659,6 +40667,10 @@ paths:
         One set-aside per reader and deal: a second one replaces the first, because the card
         shows one move. Reading the deal is the license to set its move aside; an id the
         caller cannot read answers 404, the same as one that does not exist.
+
+        A `reason` is taken only for the advice the deal's Home row gives now, named by that
+        row's `recommendation_id`. Any other fingerprint with a reason answers 409, so a screen
+        that went stale never stores a reason for advice nobody sees.
       requestBody:
         required: true
         content:
@@ -40669,6 +40681,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
     delete:
       tags: [Deals]
@@ -60059,10 +60072,17 @@ components:
 
     DismissDealMoveRequest:
       type: object
-      description: The move to set aside, named by the fingerprint the card served it with.
+      description: The advice to set aside, named by the fingerprint the card or the Home row served it with.
       required: [fingerprint]
       properties:
         fingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+        reason:
+          type: string
+          enum: [wrong_contact, already_done, too_early, not_a_request]
+          description: >-
+            Why the advice was not right, from the Home row's "Not right" link. Absent for the card's
+            "Not now". It is stored with the fingerprint and counted per reason in
+            `margince_home_not_right_reasons`.
       additionalProperties: false
 
     MeetingBrief:
@@ -91248,6 +91268,23 @@ components:
           items: { $ref: '#/components/schemas/WorklistItem' }
         system: { $ref: '#/components/schemas/HomeSystemIssues' }
         sections: { $ref: '#/components/schemas/HomeDealsSections' }
+        work_next:
+          type: array
+          maxItems: 3
+          description: >-
+            Up to three deals to work next, listed only when no deal needs the reader now: no Act now, Suggested or
+            Review row that counts for today. They stand outside every count. A Suggested deal is never here,
+            because it is a full row. A deal whose buyer wrote or was written to in the last week is never here.
+            Empty is a valid answer.
+          items: { $ref: '#/components/schemas/HomeWorkNext' }
+    HomeWorkNext:
+      type: object
+      required: [id, name, reason]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        company: { type: [string, 'null'] }
+        reason: { type: string, description: 'One sentence in the reader''s language that says why this deal is worth the time.' }
     HomeDealRows:
       type: object
       description: The Home rows of the deals a reader asked for.
@@ -91474,6 +91511,18 @@ components:
         confirmed:
           type: boolean
           description: True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it.
+        reason_id:
+          type: [string, 'null']
+          format: uuid
+          x-names-record: false
+          description: >-
+            An active lead disqualify reason, from `GET /lead-disqualify-reasons`. `not_interested` on a lead
+            needs it and answers 422 `required` without it. An unknown or retired reason answers 422.
+        open_deal:
+          type: boolean
+          description: >-
+            Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same
+            write, as the lead qualification does. Agents never reach this write.
     CallOutcomeReceipt:
       type: object
       description: >-
@@ -91516,6 +91565,13 @@ components:
           required: [reason]
           properties:
             reason: { type: string }
+        opened:
+          type: [object, 'null']
+          description: The contact and the deal a lead became, when the write was asked to open one.
+          required: [contact_id, deal_id]
+          properties:
+            contact_id: { type: string, format: uuid }
+            deal_id: { type: string, format: uuid }
         receipt:
           allOf: [{ $ref: '#/components/schemas/CallOutcomeReceipt' }]
     HomeDealRow:
@@ -91558,6 +91614,9 @@ components:
         contact:
           allOf: [{ $ref: '#/components/schemas/HomeDealContact' }]
         mail_coverage_partial: { type: boolean, description: 'True when mail capture of this deal is partial, which is never read as silence of the buyer.' }
+        unchanged_since_brief:
+          type: boolean
+          description: True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
         colleague: { $ref: '#/components/schemas/HomeDealColleague' }
         score_band:
           type: [string, 'null']
@@ -91566,6 +91625,39 @@ components:
           description: Null until the overnight score is stored for deals.
         new_since_brief: { type: boolean }
         counts_for_today: { type: boolean, description: 'False for a deal whose contact may be neither called nor mailed.' }
+        recommendation_id:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{64}$'
+          description: >-
+            Names the advice this row gives: its state and the passages it rests on. Send it to
+            `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when
+            new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse.
+        soft_signal:
+          description: >-
+            The newest softer readiness signal on this deal, such as a question about the invoice address.
+            It lifts the row among rows of the same state and names the message. It never sets a date and
+            never puts a deal in Act now. Absent when the deal has none, or when the row already says
+            the buyer shows readiness.
+          allOf: [{ $ref: '#/components/schemas/HomeDealSoftSignal' }]
+        not_right:
+          description: Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere.
+          allOf: [{ $ref: '#/components/schemas/HomeDealNotRight' }]
+    HomeDealSoftSignal:
+      type: object
+      description: A softer readiness signal the buyer gave, named with the message it came from.
+      required: [kind, ref]
+      properties:
+        kind:
+          type: string
+          enum: [invoice_address_asked, start_date_asked]
+          x-extensible-enum: true
+        ref: { $ref: '#/components/schemas/AttentionSubject' }
+    HomeDealNotRight:
+      type: object
+      required: [reason, recommendation_id]
+      properties:
+        reason: { type: string, enum: [wrong_contact, already_done, too_early, not_a_request], x-extensible-enum: true }
+        recommendation_id: { type: string, pattern: '^[0-9a-f]{64}$', description: 'The advice that was set aside. Send it to the restore route to take the mark back.' }
     HomeLeads:
       type: object
       description: |
@@ -91582,6 +91674,21 @@ components:
         folded:
           description: The leads with no action due today. Absent when there are none.
           allOf: [{ $ref: '#/components/schemas/HomeLeadsFolded' }]
+        waiting:
+          type: array
+          description: |
+            Leads the reader answered today that have not written back since. Their first-reply
+            deadline is met, so they owe no action and are not in `rows` or `folded`. A lead
+            returns to `rows` when it writes again or when its next attempt is due. Absent when there are none.
+          items: { $ref: '#/components/schemas/HomeLeadWaiting' }
+    HomeLeadWaiting:
+      type: object
+      required: [id, name, replied_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        company: { type: [string, 'null'] }
+        replied_at: { type: string, format: date-time, description: 'When the newest reply left.' }
     HomeLeadsFolded:
       type: object
       required: [count]
@@ -91708,6 +91815,12 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+        time_zone:
+          type: [string, 'null']
+          description: >-
+            The contact's time zone as an IANA name. It is read from the contact's address country, else from the
+            country of the contact's current employer, and only when that country lies in one zone. Null when the
+            record names no such country, which the screen says.
         has_phone: { type: boolean }
         has_email: { type: boolean }
         call: { $ref: '#/components/schemas/HomeChannelPermission' }
