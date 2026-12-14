@@ -311,8 +311,8 @@ const (
 	// Raised by 22 for the board rows read, which builds Home rows for the deals a board shows.
 	// Raised by 78 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
 	// Raised by 392 for Home's work-next list and the not-right gauge.
-	// Raised by 86 production lines for the chat thread door and its runtime binding.
-	composeRootProductionLines = 237_370
+	// Raised by 95 production lines for the chat thread door, its runtime binding and its first-page read accounting.
+	composeRootProductionLines = 237_379
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
