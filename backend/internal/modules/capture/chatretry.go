@@ -68,10 +68,14 @@ func (s *ChannelStore) RetryChatEvents(ctx context.Context, id ids.UUID, retry C
 		if count == 0 && questions == 0 {
 			return nil
 		}
-		// Channel connections have no event kind; replay follows their audit-only lifecycle.
-		_, err = storekit.AuditEvent(ctx, tx, "update", channelConnectionObject, id,
+		auditID, err := storekit.AuditEvent(ctx, tx, auditVerbUpdate, channelConnectionObject, id,
 			map[string]any{"retried_jobs": count, "rearmed_clarification_messages": questions})
-		return err
+		if err != nil {
+			return err
+		}
+		return storekit.EmitEvent(ctx, tx, auditID, id, crmcontracts.InternalEventChannelConnectionChanged{
+			Change: crmcontracts.InternalEventChannelConnectionChangedChangeUpdated,
+		})
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = apperrors.ErrNotFound
