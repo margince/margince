@@ -99,18 +99,9 @@ which installation keeps the account. The check runs when an admin starts it; no
 One Meta app can serve every business, and several installations. The business logs in to that app and picks its
 number in Meta's window; nobody types an id, a token or a PIN.
 
-What whoever runs the installation sets up once:
-
-1. A Meta business app with the WhatsApp product and Facebook Login for Business. Its app review must grant
-   `whatsapp_business_management` and `whatsapp_business_messaging` before businesses outside the app's own can sign up.
-2. In Facebook Login for Business, a configuration for WhatsApp Embedded Signup with those two permissions. Keep its
-   configuration id.
-3. The callback address listed under the app's redirect URIs in Margince
-   (`<api base>/v1/channel-connections/whatsapp/signup/callback`) in **Valid OAuth Redirect URIs**.
-4. In Margince, the app id, app secret and configuration id in **Meta app for WhatsApp**, the row under the
-   numbers of the **WhatsApp Business** card
-   (`PUT /v1/installation/oauth-apps/meta` with `client_id`, `client_secret` and `config_id`). The secret is sealed.
-5. A connector state key (`--connector-state-key`) and `--public-base-url`, as every OAuth connect needs.
+Whoever runs the installation sets up the shared Meta app once, as
+[set-up-the-meta-app-for-whatsapp.md](set-up-the-meta-app-for-whatsapp.md) says, and checks it there. A connector
+state key (`--connector-state-key`) and `--public-base-url` are needed too, as every OAuth connect needs.
 
 The flow:
 
