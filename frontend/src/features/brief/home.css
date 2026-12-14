@@ -573,21 +573,25 @@ div.home-main,
 }
 
 /* A one-line row: the sentence is cut with an ellipsis, and the whole of it is
-   in the detail. */
+   in the detail. The name that tells two rows apart is never cut: a long German
+   company name and deal name wrap inside the line, and the sentence moves under
+   them. */
 .home-row-quiet .home-row-line {
-  flex-wrap: nowrap;
-  overflow: hidden;
-  overflow-wrap: normal;
+  flex-wrap: wrap;
 }
 
-.home-row-quiet .home-row-title,
+.home-row-quiet .home-row-title {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .home-row-quiet .home-row-flags {
   flex: none;
 }
 
 .home-row-quiet .home-row-say-inline {
   color: var(--textSecondary);
-  flex: 1 1 0;
+  flex: 1 1 16ch;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

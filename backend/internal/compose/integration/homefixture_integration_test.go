@@ -183,7 +183,14 @@ type homeFixture struct {
 	rep3   ids.UUID
 	rooms  *dealrooms.Store
 	files  *activities.Store
+	// answers are the owed verdicts the fixture stored, by the mail body they
+	// were stored for. They stand in for the model's answers. The corpus case
+	// for the fixture's language holds the same pairs.
+	answers []homeAnswer
 }
+
+// homeAnswer is one stored verdict and the words of the mail it is for.
+type homeAnswer struct{ body, verdict string }
 
 // homeSmall is what the small deal's buyer wrote, so a run can cite it.
 type homeSmall struct {
@@ -358,6 +365,7 @@ func (h *homeFixture) inboundIn(shape, inReplyTo, body, verdict string, sent tim
 		h.t.Fatal(err)
 	}
 	if verdict != "" {
+		h.answers = append(h.answers, homeAnswer{body: body, verdict: verdict})
 		if _, err := h.e.Activities.SetOwedVerdict(h.judge, activity, verdict, "prompts-test", sent); err != nil {
 			h.t.Fatal(err)
 		}

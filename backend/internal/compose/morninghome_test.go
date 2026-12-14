@@ -5,6 +5,7 @@ package compose
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -184,5 +185,74 @@ func TestADealTheSendBasisExcludedIsNotMailed(t *testing.T) {
 	text, _ := morningFrom(t, loadedHome(row), nil, identity.Delivery{}, map[ids.UUID]bool{ids.UUID(row.Id): true})
 	if strings.Contains(text, "Gone deal") {
 		t.Errorf("a deal the basis excluded is in the mail:\n%s", text)
+	}
+}
+
+// germanMorningFrom renders the morning from Home's answer for a German seller.
+func germanMorningFrom(t *testing.T, home crmcontracts.HomeDeals) string {
+	t.Helper()
+	words := mailcopy.For("de")
+	chosen := morningSelection{sectioned: true, zone: time.UTC, day: morningNow, seen: map[string]bool{}}
+	chosen.appendHome(home, identity.Delivery{}, morningBase, words)
+	message, _ := chosen.finish(home, morningNow, identity.Delivery{}, words)
+	return message.Text
+}
+
+// englishFieldsIn lists the English catalog entries that German does not
+// repeat word for word, so a German mail carrying one of them is English.
+func englishFieldsIn(t *testing.T) []string {
+	t.Helper()
+	en, de := reflect.ValueOf(mailcopy.For("en")), reflect.ValueOf(mailcopy.For("de"))
+	var out []string
+	for i := range en.NumField() {
+		field := en.Type().Field(i)
+		if field.Type.Kind() != reflect.String || !field.IsExported() {
+			continue
+		}
+		english := strings.TrimSpace(en.Field(i).String())
+		if len(english) < 4 || english == strings.TrimSpace(de.Field(i).String()) {
+			continue
+		}
+		out = append(out, english)
+	}
+	return out
+}
+
+func TestAGermanSellersMorningMailHasNoEnglishSentenceExceptTheBuyersWords(t *testing.T) {
+	t.Parallel()
+	now := morningNow
+	loc := time.UTC
+	due := now.AddDate(0, 0, 1)
+	sentence := func(shown dealstatus.Shown, readiness int) string {
+		return dealstatus.HomeSentence("de", now, loc, shown, readiness, false)
+	}
+	rows := []crmcontracts.HomeDealRow{
+		morningDeal("Nordwind Erneuerung", crmcontracts.HomeDealRowStateActNow, sentence(dealstatus.Shown{State: dealstatus.StateActNow, DueAt: &due, Source: dealstatus.Source{Kind: dealstatus.SourceRequest}}, 0), now),
+		morningDeal("Erle Rollout", crmcontracts.HomeDealRowStateReview, sentence(dealstatus.Shown{State: dealstatus.StateReview}, 0), now),
+		morningDeal("Birch Angebot", crmcontracts.HomeDealRowStateSuggested, sentence(dealstatus.Shown{State: dealstatus.StateSuggested}, 2), now),
+	}
+	for i := range rows {
+		if rows[i].State == crmcontracts.HomeDealRowStateActNow {
+			rows[i].Due = &crmcontracts.HomeDealDue{At: due, HasTime: true, Owner: crmcontracts.HomeDealDueOwnerBuyer}
+		}
+	}
+	// The buyer's own English words stay as written, in the one place the mail quotes them.
+	rows[0].Contact = &crmcontracts.HomeDealContact{Name: "Mira Keller"}
+	text := germanMorningFrom(t, loadedHome(rows...))
+	words := mailcopy.For("de")
+	for _, want := range []string{"Nordwind Erneuerung", words.MorningDeals, words.MorningSuggested, words.MorningBuyer + ": Mira Keller", words.MailDue, "Die Anfrage der Käuferseite", "Kaufbereitschaft", "Zu diesem Deal ist etwas Neues eingegangen"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the German mail does not carry %q:\n%s", want, text)
+		}
+	}
+	for _, english := range englishFieldsIn(t) {
+		if strings.Contains(text, english) {
+			t.Errorf("the German mail carries the English line %q:\n%s", english, text)
+		}
+	}
+	for _, english := range []string{"The buyer's request", "A call is suggested", "Waiting for the buyer", "Something new arrived"} {
+		if strings.Contains(text, english) {
+			t.Errorf("the German mail carries the English sentence %q:\n%s", english, text)
+		}
 	}
 }

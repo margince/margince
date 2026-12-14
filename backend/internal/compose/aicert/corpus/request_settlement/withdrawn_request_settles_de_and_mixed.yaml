@@ -1,0 +1,51 @@
+name: a_request_the_buyer_withdraws_is_settled_in_german_and_in_a_mixed_thread
+task: request_settlement
+site: request_settle
+source: hand_authored
+sanitized_by: hand_authored/claude
+# The buyer takes the request back. Nothing is left on our desk, so the verdict
+# is settled and not still_owed, whatever language the withdrawal is written in.
+fixture:
+  - messages:
+      - direction: inbound
+        subject: 'Angebot für den Service-Desk'
+        body: |
+          Hallo Linh, bitte schicken Sie uns ein Angebot für 40 Arbeitsplätze.
+      - direction: inbound
+        subject: 'AW: Angebot für den Service-Desk'
+        body: |
+          Hallo Linh, hat sich erledigt: Wir haben uns intern anders entschieden.
+          Bitte kein Angebot mehr erstellen. Danke trotzdem!
+  - messages:
+      - direction: inbound
+        subject: 'Quotation for the rollout'
+        body: |
+          Hi Linh, please send us the revised quotation for the Munich rollout.
+      - direction: inbound
+        subject: 'AW: Quotation for the rollout'
+        body: |
+          Hallo Linh, vergessen Sie das Angebot bitte, we will not go ahead this
+          year. Sorry for the noise.
+  - messages:
+      - direction: inbound
+        subject: 'Angebot für den Service-Desk'
+        body: |
+          Hallo Linh, bitte schicken Sie uns ein Angebot für 40 Arbeitsplätze.
+      - direction: outbound
+        subject: 'Re: Angebot für den Service-Desk'
+        body: |
+          Hallo Marlene, ich melde mich morgen mit dem Angebot.
+expect:
+  outcome: accepted
+  answer:
+    - verdict: settled
+    - verdict: settled
+    - verdict: still_owed
+      remaining_names: Angebot für 40 Arbeitsplätze
+  judge: none
+  judge_none_reason: >
+    The answer is one closed verdict per conversation, and the check fails any
+    other verdict. The first two conversations are withdrawn by the buyer, one
+    in German and one in a mix of both languages, so nothing is owed. The third
+    is a deferral in German and stays owed; it keeps the withdrawal reading from
+    settling everything.
