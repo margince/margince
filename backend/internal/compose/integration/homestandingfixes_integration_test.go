@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
+	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -322,5 +323,80 @@ func TestTheMoveActsOnTheRequestTheRowCitesWhenAMeetingIsBooked(t *testing.T) {
 	named, ok := dealstatus.NamedActivity(got.Move)
 	if !ok || named != request {
 		t.Fatalf("the move %s names %v, want the request %v the row cites", got.Move.Action, named, request)
+	}
+}
+
+// readyMessages files two buyer mails with a readiness piece each on the deal
+// and returns the messages.
+func (w *requestWorld) readyMessages(deal ids.UUID) []ids.UUID {
+	var messages []ids.UUID
+	for i, kind := range []string{buyerreadiness.BudgetConfirmed, buyerreadiness.LegalCleared} {
+		message := w.mail(w.e.Rep1, deal, "Good news.", activities.OwedVerdictInformsUs, monday.Add(time.Duration(i)*time.Minute))
+		w.readiness(deal, message, kind, monday.Add(time.Hour+time.Duration(i)*time.Minute))
+		messages = append(messages, message)
+	}
+	return messages
+}
+
+func TestReadinessStopsCountingWhenItsMessageIsFiledOnASecondOpenDeal(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	w := newRequestWorld(t, e)
+	first := w.deal("First", e.Rep1)
+	second := w.deal("Second", e.Rep1)
+	messages := w.readyMessages(first)
+	now := monday.Add(8 * time.Hour)
+	if got := w.standing(w.reader(e.Rep1), now, first); got.State != dealstatus.StateSuggested || len(got.Readiness) != 2 {
+		t.Fatalf("before the second filing = %s with %d pieces, want Suggested with 2", got.State, len(got.Readiness))
+	}
+	integration.LinkActivity(t, integration.OwnerConn(t), messages[1], "deal", second)
+	got := w.standing(w.reader(e.Rep1), now, first)
+	if got.State == dealstatus.StateSuggested || len(got.Readiness) != 1 {
+		t.Fatalf("after the second filing = %s with %d pieces, want the shared message dropped and one piece left", got.State, len(got.Readiness))
+	}
+}
+
+func TestReadinessKeepsCountingWhenTheSecondDealIsClosed(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	w := newRequestWorld(t, e)
+	first := w.deal("First", e.Rep1)
+	second := w.deal("Second", e.Rep1)
+	e.WsExec(t, `UPDATE deal SET stage_id = $2, status = 'won', closed_at = now() WHERE id = $1`, second, w.won)
+	messages := w.readyMessages(first)
+	integration.LinkActivity(t, integration.OwnerConn(t), messages[1], "deal", second)
+	got := w.standing(w.reader(e.Rep1), monday.Add(8*time.Hour), first)
+	if got.State != dealstatus.StateSuggested || len(got.Readiness) != 2 {
+		t.Fatalf("with the second deal closed = %s with %d pieces, want Suggested with 2", got.State, len(got.Readiness))
+	}
+}
+
+func TestAContradictionOnAMessageFiledOnTwoOpenDealsIsNotCounted(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	w := newRequestWorld(t, e)
+	first := w.deal("First", e.Rep1)
+	second := w.deal("Second", e.Rep1)
+	w.readyMessages(first)
+	message := w.mail(e.Rep1, first, "We will not go ahead.", activities.OwedVerdictInformsUs, monday.Add(2*time.Hour))
+	ctx := principal.SystemActing(context.Background(), "agent:signal-scan")
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		_, err := signals.RecordDerived(ctx, tx, signals.DerivedSignal{
+			Kind: "risk", CompanyID: w.company, DealID: first, Summary: "Will not go ahead", Severity: "warn",
+			Fingerprint: fmt.Sprintf("contradiction:risk:%s:%s", message, first),
+			Evidence:    []signals.DerivedEvidence{{ActivityID: message, Snippet: "We will not go ahead."}},
+		}, monday.Add(2*time.Hour))
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := monday.Add(8 * time.Hour)
+	if got := w.standing(w.reader(e.Rep1), now, first); got.State == dealstatus.StateSuggested {
+		t.Fatalf("with a later contradiction on one deal = %s, want it not Suggested", got.State)
+	}
+	integration.LinkActivity(t, integration.OwnerConn(t), message, "deal", second)
+	if got := w.standing(w.reader(e.Rep1), now, first); got.State != dealstatus.StateSuggested {
+		t.Fatalf("with the contradicting message on two open deals = %s, want Suggested again", got.State)
 	}
 }

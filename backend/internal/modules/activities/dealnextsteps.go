@@ -122,6 +122,29 @@ func NextBookedMeetingsByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 	return out, rows.Err()
 }
 
+// openDealsFiledOnSQL selects the open deals one activity is filed against.
+// The alias is the outer activity row. It is the one definition of "open deal"
+// for a message's filing, for the write and the read of buyer evidence.
+func openDealsFiledOnSQL(activity string) string {
+	return `SELECT od.id FROM activity_link ol JOIN deal od ON od.id = ol.deal_id
+		WHERE ol.activity_id = ` + activity + ` AND od.status = 'open' AND od.archived_at IS NULL`
+}
+
+// OpenDealsFiledOnTx lists the open deals a message is filed against.
+func OpenDealsFiledOnTx(ctx context.Context, tx pgx.Tx, activity ids.UUID) ([]ids.UUID, error) {
+	rows, err := tx.Query(ctx, `SELECT id FROM (`+openDealsFiledOnSQL("$1")+`) filed ORDER BY id`, activity)
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading the deals a message is filed on: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+}
+
+// onSeveralOpenDealsSQL is true when the activity is filed on more than one
+// open deal. Its words cannot be tied to one deal, so no reader counts them.
+func onSeveralOpenDealsSQL(activity string) string {
+	return `(SELECT count(*) FROM (` + openDealsFiledOnSQL(activity) + `) filed) > 1`
+}
+
 // BuyerCite is an activity a finding cites and the words it cites in it.
 type BuyerCite struct {
 	ActivityID ids.UUID
@@ -133,7 +156,9 @@ type BuyerCite struct {
 // counts. A call or meeting transcript counts only when the cited passage is
 // a line a buyer attendee spoke. A line of the seller shows nothing of the buyer.
 // Neither does a line of a speaker who is no attendee. The seller's own notes and a
-// deal-room download hold none. A reader only gets activities and deals it may read.
+// deal-room download hold none. A message filed on several open deals counts for
+// none of them, as the readiness writer refuses it too. A reader only gets
+// activities and deals it may read.
 func BuyerWordsOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, cites []BuyerCite) (map[ids.UUID]map[ids.UUID]time.Time, error) {
 	out := map[ids.UUID]map[ids.UUID]time.Time{}
 	if len(dealIDs) == 0 || len(cites) == 0 {
@@ -158,6 +183,7 @@ func BuyerWordsOnDealsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, cit
 		fmt.Sprintf("l.deal_id = ANY($%d)", arg(dealIDs)),
 		"((a.kind = 'email' AND a.direction = 'inbound') OR (a.kind IN ('call', 'meeting') AND a.source_system = '" + transcriptSourceSystem + "'))",
 		activityLive,
+		"NOT " + onSeveralOpenDealsSQL("a.id"),
 	}
 	scope, err := auth.ActivityContentClause(ctx, "a", arg)
 	if err != nil {
