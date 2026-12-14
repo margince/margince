@@ -110,6 +110,7 @@ One row for each thing a unit can ask of the core. The tool bag below lists whic
 | Its own tables | `rt.Tx`, `tx.Exec`, `tx.Query` | `Migrations` | The `ext_runtime` role: unit tables only |
 | Core records, read and write | `tx.Core()` | none | The caller's live rights |
 | Tell a member about a record | `tx.Core().Notices()` | none | The member's own notification settings |
+| List a Teams channel's threads | `tx.Core().ChatThreads()` | none | The caller's live rights |
 | Propose where a message belongs | `tx.Core().LinkSuggestions()` | none | The caller's live rights |
 | Read for a job tick or a delivery | `rt.Deals`, `Authority`, `Directory`, `Activities`, `SetAside` | `SystemReads` | Nobody; an attended call is refused |
 | Land records from its own system | `rt.Ingest`, `IngestBatch`, `IngestPosition` | `Ingress` | The member whose credential produced the record |
