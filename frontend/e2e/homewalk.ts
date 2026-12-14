@@ -70,6 +70,8 @@ export interface HomeWalkWords {
   dealsMeta: RegExp;
   /** The call control of a buyer, by the buyer's first name. */
   call(firstName: string): RegExp;
+  /** The "Work through N" button, whatever N is. */
+  workThrough: RegExp;
 }
 
 const englishWords: HomeWalkWords = {
@@ -83,6 +85,7 @@ const englishWords: HomeWalkWords = {
   },
   dealsMeta: /^7 open( deals)? · €662,000(\.00)?$/,
   call: (firstName) => new RegExp(`^Call ${firstName}`),
+  workThrough: /^Work through \d+$/,
 };
 
 export type HomeSection = "Deals" | "Leads" | "Other work";
@@ -120,7 +123,9 @@ async function shoot(
 
 /** Opens the drawer from the "Work through" button and returns it. */
 async function openDrawer(page: Page, a: HomeWalkAdapter): Promise<Locator> {
-  await page.getByRole("button", { name: /^Work through \d+$/ }).click();
+  await page
+    .getByRole("button", { name: (a.words ?? englishWords).workThrough })
+    .click();
   const drawer = a.drawer(page);
   await expect(drawer).toBeInViewport();
   return drawer;
