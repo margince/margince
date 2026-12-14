@@ -169,7 +169,10 @@ func TestEveryDynamicToolIsJudgedByItsCallOrStaysHumanReleased(t *testing.T) {
 	// A won or lost deal move turns on the pipeline's semantics rather than a
 	// destination; closing a deal is a decision a contact keeps.
 	// A thread's approval binds a key that the conversation may outgrow, not rows.
-	humanReleased := map[string]bool{"advance_deal": true, "progress_deal": true, "relink_thread": true}
+	// A reply on a project conversation leaves the workspace, and nothing recalls it.
+	humanReleased := map[string]bool{
+		"advance_deal": true, "progress_deal": true, "relink_thread": true, "send_email": true, "send_message": true,
+	}
 	dynamic := 0
 	for _, spec := range servedSurface(t).Specs() {
 		// A router never stages: its action stages under its own verb's kind.
