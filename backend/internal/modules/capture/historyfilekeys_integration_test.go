@@ -22,7 +22,7 @@ func TestAFinishedFileRunQueuesItsFileAndIndexForTheReaper(t *testing.T) {
 	t.Parallel()
 	ctx, reg, id := admissionRunWith(t, &checkpointHistory{})
 	owner, _ := setupCaptureDB(t)
-	if _, err := owner.Exec(ctx, `UPDATE capture_backfill SET source = '{"file":"ws/u/ref-1.pst"}' WHERE id = @run`, pgx.NamedArgs{"run": id}); err != nil {
+	if _, err := owner.Exec(ctx, `UPDATE capture_backfill SET window_months = NULL, source = '{"file":"ws/u/ref-1.pst"}' WHERE id = @run`, pgx.NamedArgs{"run": id}); err != nil {
 		t.Fatal(err)
 	}
 	reg.WithFilePager(func(context.Context, connector.Auth, json.RawMessage, time.Time, string, connector.Sink) (connector.BackfillPageResult, error) {
