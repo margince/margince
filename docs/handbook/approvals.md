@@ -374,6 +374,7 @@ yourself.
    - You decide the "{count} next steps awaiting review" yourself.
    - "Sent to {name} to confirm" waits in that colleague's Worklist, not yours.
    - A reading that found nothing says "Transcript read in full. No next steps found."
+   - A task it wrote for you leaves out the project and says so: add the project yourself.
 7. Go to **Home → Worklist** and open the **Decisions** tab.
    A full queue can hide a new proposal, so look for the subject you chose in step 3.
 8. Choose **Decide** and open the evidence. It shows the transcript lines the
