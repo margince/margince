@@ -1,0 +1,48 @@
+name: home_fixture_mails_en_get_the_verdicts_of_the_english_run
+task: owed_verdict
+site: owed
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+- subject: Rollout
+  body: We will get back to you after the procurement meeting next week.
+  to:
+  - rep@seller.test
+- subject: Rollout
+  body: Please call me before 11:00, we want to sign this week.
+  to:
+  - rep@seller.test
+- subject: Rollout
+  body: Please call me next week, we want to sign soon.
+  to:
+  - rep@seller.test
+- subject: Rollout
+  body: Please send the quote by 12:30.
+  to:
+  - rep@seller.test
+- subject: Rollout
+  body: Could you send me the quote? Thanks.
+  to:
+  - rep@seller.test
+- subject: Rollout
+  body: Please also send the contract by 16:00.
+  to:
+  - rep@seller.test
+- subject: Rollout
+  body: Legal has no further comments on the draft.
+  to:
+  - rep@seller.test
+expect:
+  outcome: accepted
+  answer:
+  - informs_us
+  - asks_us
+  - asks_us
+  - asks_us
+  - asks_us
+  - asks_us
+  - informs_us
+  judge: none
+  judge_none_reason: Each closed verdict is checked. These are the mails of the 30-deal Home fixture in
+    English. The integration test TestHomeFixtureStoresTheCertifiedAnswersForItsMails stores exactly these
+    answers in the fixture, so the German and the English run give the same states and order.

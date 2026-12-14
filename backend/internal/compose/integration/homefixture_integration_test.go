@@ -87,7 +87,7 @@ var homeTexts = map[string]homeWords{
 	"en": {
 		smallAsk:      "Please call me before 11:00, we want to sign this week.",
 		smallNextWeek: "Please call me next week, we want to sign soon.",
-		large:         "We want contact after the procurement meeting next week.",
+		large:         "We will get back to you after the procurement meeting next week.",
 		deadline:      "Please send the quote by 12:30.",
 		twoQuote:      "Could you send me the quote? Thanks.",
 		twoContract:   "Please also send the contract by 16:00.",
@@ -106,7 +106,7 @@ var homeTexts = map[string]homeWords{
 	"de": {
 		smallAsk:      "Bitte rufen Sie mich vor 11 Uhr an, wir wollen diese Woche unterschreiben.",
 		smallNextWeek: "Bitte rufen Sie mich nächste Woche an, wir wollen bald unterschreiben.",
-		large:         "Bitte melden Sie sich nach dem Beschaffungstermin nächste Woche bei uns.",
+		large:         "Wir melden uns nach dem Beschaffungstermin nächste Woche.",
 		deadline:      "Bitte senden Sie mir das Angebot bis 12:30 Uhr.",
 		twoQuote:      "Könnten Sie mir bitte das Angebot schicken? Danke.",
 		twoContract:   "Bitte senden Sie auch den Vertrag bis 16:00 Uhr.",
@@ -125,7 +125,7 @@ var homeTexts = map[string]homeWords{
 	"mixed": {
 		smallAsk:      "Bitte call me before 11:00, wir wollen this week unterschreiben.",
 		smallNextWeek: "Bitte call me next week, wir wollen bald unterschreiben.",
-		large:         "Please melden Sie sich after dem Beschaffungstermin next week.",
+		large:         "Wir melden uns after the procurement meeting next week.",
 		deadline:      "Please schicken Sie das Angebot by 12:30.",
 		twoQuote:      "Könnten Sie mir the quote schicken? Thanks.",
 		twoContract:   "Please send auch den Vertrag by 16:00.",
@@ -183,7 +183,14 @@ type homeFixture struct {
 	rep3   ids.UUID
 	rooms  *dealrooms.Store
 	files  *activities.Store
+	// answers are the owed verdicts the fixture stored, by the mail body they
+	// were stored for. They stand in for the model's answers. The corpus case
+	// for the fixture's language holds the same pairs.
+	answers []homeAnswer
 }
+
+// homeAnswer is one stored verdict and the words of the mail it is for.
+type homeAnswer struct{ body, verdict string }
 
 // homeSmall is what the small deal's buyer wrote, so a run can cite it.
 type homeSmall struct {
@@ -358,6 +365,7 @@ func (h *homeFixture) inboundIn(shape, inReplyTo, body, verdict string, sent tim
 		h.t.Fatal(err)
 	}
 	if verdict != "" {
+		h.answers = append(h.answers, homeAnswer{body: body, verdict: verdict})
 		if _, err := h.e.Activities.SetOwedVerdict(h.judge, activity, verdict, "prompts-test", sent); err != nil {
 			h.t.Fatal(err)
 		}

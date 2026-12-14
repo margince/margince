@@ -507,7 +507,8 @@ div.home-main,
     grid-row: 1;
   }
 
-  .home-row-due {
+  .home-row-due,
+  .home-row-quiet .home-row-due {
     grid-column: 2 / -1;
     grid-row: 2;
     padding-top: 0;
@@ -572,35 +573,31 @@ div.home-main,
   border-color: transparent;
 }
 
-/* A one-line row: the sentence is cut with an ellipsis, and the whole of it is
-   in the detail. */
+/* A quiet row (Scheduled, Waiting): the name on the first line, then
+   Margince's sentence under it on at most two lines, cut with an ellipsis
+   after that. The whole of it is in the detail. The name that tells two rows
+   apart is never cut: a long German company name and deal name wrap. */
 .home-row-quiet .home-row-line {
-  flex-wrap: nowrap;
-  overflow: hidden;
-  overflow-wrap: normal;
+  flex-wrap: wrap;
 }
 
-.home-row-quiet .home-row-title,
+.home-row-quiet .home-row-title {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .home-row-quiet .home-row-flags {
   flex: none;
 }
 
 .home-row-quiet .home-row-say-inline {
-  color: var(--textSecondary);
-  flex: 1 1 0;
+  flex: 1 1 100%;
   min-width: 0;
+  color: var(--textSecondary);
+  white-space: normal;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (max-width: 720px) {
-  .home-row-quiet .home-row-line {
-    flex-wrap: wrap;
-  }
-
-  .home-row-quiet .home-row-say-inline {
-    flex: 1 1 100%;
-    white-space: normal;
-  }
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }

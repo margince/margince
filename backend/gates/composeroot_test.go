@@ -422,7 +422,8 @@ const (
 	// Raised by 283 for the same transcript reading under a project.
 	// Raised by 340 for the softer-signal cases: the contract-terms and procurement kinds and the buyer, forward, machine and two-deal checks of readiness.
 	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
-	composeRootTestLines = 372_861
+	// Raised by 144 for the German Home cases: the morning mail and work-next copy in German.
+	composeRootTestLines = 373_005
 )
 
 // A read under these floors stopped early or read the wrong place, and would
