@@ -18,17 +18,19 @@ type dealTerms = func(arg func(any) int) ([]string, error)
 
 // dealListQuery is what both deal list entry points share: the sort refusal,
 // the shared prelude and the deal's own filters. A page total renders those
-// filters again. The valuation is read in the list's own transaction, and only
-// when the request sorts or filters by Value or close day.
-func (s *Store) dealListQuery(ctx context.Context, tx pgx.Tx, in ListDealsInput, active []fieldcatalog.Column) (*storekit.ListPrelude, []string, dealTerms, error) {
+// filters again. The valuation is read in the list's own transaction. A facts-only
+// request that neither sorts nor filters by it skips the read, and the page's
+// base-currency figures read the same valuation as the sort.
+func (s *Store) dealListQuery(ctx context.Context, tx pgx.Tx, in ListDealsInput, active []fieldcatalog.Column) (*storekit.ListPrelude, []string, dealTerms, dealValuation, error) {
 	if err := refuseMaskedSort(ctx, in.Sort); err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, dealValuation{}, err
 	}
 	vocab := dealListFields
-	if sortsByValue(in.Sort) || sortsByCloseDay(in.Sort) || in.readsValuation() {
-		valuation, err := s.valuationTx(ctx, tx)
-		if err != nil {
-			return nil, nil, nil, err
+	var valuation dealValuation
+	if sortsByValue(in.Sort) || sortsByCloseDay(in.Sort) || in.readsValuation() || !in.FactsOnly {
+		var err error
+		if valuation, err = s.valuationTx(ctx, tx); err != nil {
+			return nil, nil, nil, dealValuation{}, err
 		}
 		vocab = dealListVocabulary(valuation)
 		in.valuation = valuation
@@ -36,7 +38,7 @@ func (s *Store) dealListQuery(ctx context.Context, tx pgx.Tx, in ListDealsInput,
 	pre, err := storekit.BuildListPrelude(ctx, "deal", "deals", vocab, active,
 		in.Sort, in.Limit, in.Cursor, in.CustomFilters)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, dealValuation{}, err
 	}
 	if in.positions != nil {
 		pre.CollectPositions(in.positions)
@@ -45,9 +47,9 @@ func (s *Store) dealListQuery(ctx context.Context, tx pgx.Tx, in ListDealsInput,
 	terms := func(arg func(any) int) ([]string, error) { return s.dealFilterTerms(ctx, tx, in, now, arg) }
 	own, err := terms(pre.Arg)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, nil, dealValuation{}, err
 	}
-	return pre, append(pre.Where(), own...), terms, nil
+	return pre, append(pre.Where(), own...), terms, valuation, nil
 }
 
 // dealFilterTerms is the deal's own filters, the win chance and at-risk dials

@@ -231,7 +231,7 @@ func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]crmcontract
 		if err != nil {
 			return err
 		}
-		pre, where, terms, err := s.dealListQuery(ctx, tx, in, active)
+		pre, where, terms, valuation, err := s.dealListQuery(ctx, tx, in, active)
 		if err != nil {
 			return err
 		}
@@ -249,6 +249,9 @@ func (s *Store) ListDeals(ctx context.Context, in ListDealsInput) ([]crmcontract
 					return s.stampWinChances(ctx, tx, page)
 				}
 				if err := finishDealPage(ctx, tx, page); err != nil {
+					return err
+				}
+				if err := stampBaseValues(ctx, tx, page, valuation); err != nil {
 					return err
 				}
 				if err := s.stampWinChances(ctx, tx, page); err != nil {
@@ -276,7 +279,7 @@ func (s *Store) ListDealsTx(ctx context.Context, tx pgx.Tx, in ListDealsInput, a
 	if in.Offset != nil {
 		return nil, storekit.Page{}, &datasource.OffsetUnsupportedError{Type: datasource.EntityDeal}
 	}
-	pre, where, _, err := s.dealListQuery(ctx, tx, in, active.cols)
+	pre, where, _, valuation, err := s.dealListQuery(ctx, tx, in, active.cols)
 	if err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -290,6 +293,9 @@ func (s *Store) ListDealsTx(ctx context.Context, tx pgx.Tx, in ListDealsInput, a
 				return s.stampWinChances(ctx, tx, page)
 			}
 			if err := finishDealPage(ctx, tx, page); err != nil {
+				return err
+			}
+			if err := stampBaseValues(ctx, tx, page, valuation); err != nil {
 				return err
 			}
 			return s.stampWinChances(ctx, tx, page)

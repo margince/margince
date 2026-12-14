@@ -2870,7 +2870,16 @@ type Deal struct {
 
 	// AiWrittenFields The fields of this deal that a model wrote and nobody has edited since, such as `description` or `amount_minor`. `currency` is named when the amount's words named no currency and the base currency was assumed. A client marks each as written by Margince. Any edit of a field removes it from the list. A field withheld from the reader (`masked_fields`) is never named. Filled only by `GET /deals/{id}`; every other read leaves it absent. Absent or empty means none.
 	AiWrittenFields *[]string `json:"ai_written_fields,omitempty"`
-	AmountMinor     *int64    `json:"amount_minor,omitempty"`
+
+	// AmountBaseCurrency The installation's base currency, present exactly when `amount_base_minor` is.
+	AmountBaseCurrency *string `json:"amount_base_currency,omitempty"`
+
+	// AmountBaseMinor `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Null when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+	AmountBaseMinor *int64 `json:"amount_base_minor,omitempty"`
+
+	// AmountBaseRateDate The rate-sheet day `amount_base_minor` was converted at: the day the rate was frozen on for a closed deal, the day of the newest rate on or before today for an open one. Null for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is null.
+	AmountBaseRateDate *string `json:"amount_base_rate_date,omitempty"`
+	AmountMinor        *int64  `json:"amount_minor,omitempty"`
 
 	// Archivable Whether THIS caller may archive THIS deal: the row write gate `writable` asks, plus the `deal:delete` grant or being the deal's owner with `deal:update`. An owner who named themselves owner (an edit or a claim) needs the delete grant. Server-computed per row, per caller. A UX signal, never the enforcement, exactly like `writable`; absent means NOT archivable.
 	Archivable *bool      `json:"archivable,omitempty"`
@@ -6883,6 +6892,30 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "ai_written_fields")
 	}
 
+	if raw, found := object["amount_base_currency"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseCurrency)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_currency': %w", err)
+		}
+		delete(object, "amount_base_currency")
+	}
+
+	if raw, found := object["amount_base_minor"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseMinor)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_minor': %w", err)
+		}
+		delete(object, "amount_base_minor")
+	}
+
+	if raw, found := object["amount_base_rate_date"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseRateDate)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_rate_date': %w", err)
+		}
+		delete(object, "amount_base_rate_date")
+	}
+
 	if raw, found := object["amount_minor"]; found {
 		err = json.Unmarshal(raw, &a.AmountMinor)
 		if err != nil {
@@ -7377,6 +7410,27 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["ai_written_fields"], err = json.Marshal(a.AiWrittenFields)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'ai_written_fields': %w", err)
+		}
+	}
+
+	if a.AmountBaseCurrency != nil {
+		object["amount_base_currency"], err = json.Marshal(a.AmountBaseCurrency)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_currency': %w", err)
+		}
+	}
+
+	if a.AmountBaseMinor != nil {
+		object["amount_base_minor"], err = json.Marshal(a.AmountBaseMinor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_minor': %w", err)
+		}
+	}
+
+	if a.AmountBaseRateDate != nil {
+		object["amount_base_rate_date"], err = json.Marshal(a.AmountBaseRateDate)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_rate_date': %w", err)
 		}
 	}
 

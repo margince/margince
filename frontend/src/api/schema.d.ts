@@ -45934,6 +45934,18 @@ export interface components {
             /** Format: date */
             fx_rate_date?: string | null;
             /**
+             * Format: int64
+             * @description `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Null when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+             */
+            readonly amount_base_minor?: number | null;
+            /** @description The installation's base currency, present exactly when `amount_base_minor` is. */
+            readonly amount_base_currency?: string | null;
+            /**
+             * Format: date
+             * @description The rate-sheet day `amount_base_minor` was converted at: the day the rate was frozen on for a closed deal, the day of the newest rate on or before today for an open one. Null for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is null.
+             */
+            readonly amount_base_rate_date?: string | null;
+            /**
              * Format: uuid
              * @description The deal's pipeline. A zero/placeholder UUID here is forbidden (dangling FK).
              */
