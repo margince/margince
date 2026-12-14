@@ -45,12 +45,6 @@ type DealDocumentFilters struct {
 // fieldDealID names the deal in a hide's audit image.
 const fieldDealID = "deal_id"
 
-// dealDocumentMembership is the deal's Files area before caller-bound
-// visibility. `deal` is the placeholder the caller bound the deal id to.
-func dealDocumentMembership(deal int) string {
-	return documentMembership(holderDeal, deal)
-}
-
 // hiddenFromDeal holds when the file at.id is hidden from the deal bound at pos.
 func hiddenFromDeal(pos int) string {
 	return fmt.Sprintf("EXISTS (SELECT 1 FROM deal_document_hide h WHERE h.deal_id = $%d AND h.attachment_id = at.id)", pos)
@@ -78,10 +72,15 @@ func (s *Store) ListDealDocuments(
 		var args []any
 		arg := func(v any) int { args = append(args, v); return len(args) }
 		deal := arg(dealID)
-		where := []string{dealDocumentMembership(deal)}
-		if !in.IncludeHidden {
-			where = append(where, "NOT "+hiddenFromDeal(deal))
+		listed := listedDocumentsClause
+		if in.IncludeHidden {
+			listed = visibleDocumentsClause
 		}
+		membership, err := listed(ctx, holderDeal, dealID, arg)
+		if err != nil {
+			return err
+		}
+		where := []string{membership}
 		if in.Category != nil {
 			where = append(where, fmt.Sprintf("at.category = $%d", arg(*in.Category)))
 		}
@@ -92,11 +91,6 @@ func (s *Store) ListDealDocuments(
 			}
 			where = append(where, fmt.Sprintf("(at.created_at, at.id) < ($%d, $%d)", arg(c.CreatedAt), arg(c.ID)))
 		}
-		visible, err := visibleParentClause(ctx, arg)
-		if err != nil {
-			return err
-		}
-		where = append(where, visible)
 		rows, err := tx.Query(ctx, fmt.Sprintf(`
 			SELECT %s,
 			       %s AS hidden,
@@ -252,15 +246,14 @@ func (s *Store) setDealDocumentHidden(ctx context.Context, dealID, attachmentID 
 func ensureInDealDocuments(ctx context.Context, tx pgx.Tx, dealID, attachmentID ids.UUID) error {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	deal := arg(dealID)
-	visible, err := visibleParentClause(ctx, arg)
+	membership, err := visibleDocumentsClause(ctx, holderDeal, dealID, arg)
 	if err != nil {
 		return err
 	}
 	var found bool
 	query := fmt.Sprintf(
-		`SELECT EXISTS (SELECT 1 FROM attachment at WHERE at.id = $%d AND %s AND %s)`,
-		arg(attachmentID), dealDocumentMembership(deal), visible)
+		`SELECT EXISTS (SELECT 1 FROM attachment at WHERE at.id = $%d AND %s)`,
+		arg(attachmentID), membership)
 	err = tx.QueryRow(ctx, query, args...).Scan(&found)
 	if err != nil {
 		return fmt.Errorf("activities: checking a deal document: %w", err)
