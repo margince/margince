@@ -329,7 +329,8 @@ const (
 	// Raised by 76 for the Home day-version fence twins and the pool-exempt fold, met in the rebase.
 	// Raised by 3 for the buyer's main number on the Home deal row.
 	// Raised by 50 for whose deal a Home row is and the newest exchange its waiting sentence reads.
-	composeRootProductionLines = 237_937
+	// Raised by 21 for the day-version and zone reads of the Home deal rows (homedealsseam.go).
+	composeRootProductionLines = 237_958
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

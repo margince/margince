@@ -51,7 +51,42 @@ export interface HomeWalkAdapter {
   field(detail: Locator, name: string): Locator;
   /** The element holding Home's main column and right column, without the shell. */
   content(page: Page): Locator;
+  /** The words of the run's language. A run without them reads English, as the dummy does. */
+  words?: HomeWalkWords;
 }
+
+/** The words a walk step reads on the screen, in the language of the run. */
+export interface HomeWalkWords {
+  /** The five state filters and "All", as the filter buttons name them. */
+  states: {
+    all: string;
+    actNow: string;
+    suggested: string;
+    review: string;
+    scheduled: string;
+    waiting: string;
+  };
+  /** The Deals header for seven open deals worth 662,000 euros. */
+  dealsMeta: RegExp;
+  /** The call control of a buyer, by the buyer's first name. */
+  call(firstName: string): RegExp;
+  /** The "Work through N" button, whatever N is. */
+  workThrough: RegExp;
+}
+
+const englishWords: HomeWalkWords = {
+  states: {
+    all: "All",
+    actNow: "Act now",
+    suggested: "Suggested",
+    review: "Review",
+    scheduled: "Scheduled",
+    waiting: "Waiting",
+  },
+  dealsMeta: /^7 open( deals)? · €662,000(\.00)?$/,
+  call: (firstName) => new RegExp(`^Call ${firstName}`),
+  workThrough: /^Work through \d+$/,
+};
 
 export type HomeSection = "Deals" | "Leads" | "Other work";
 
@@ -88,7 +123,9 @@ async function shoot(
 
 /** Opens the drawer from the "Work through" button and returns it. */
 async function openDrawer(page: Page, a: HomeWalkAdapter): Promise<Locator> {
-  await page.getByRole("button", { name: /^Work through \d+$/ }).click();
+  await page
+    .getByRole("button", { name: (a.words ?? englishWords).workThrough })
+    .click();
   const drawer = a.drawer(page);
   await expect(drawer).toBeInViewport();
   return drawer;
@@ -181,18 +218,17 @@ export const homeWalk: HomeWalkStep[] = [
     title:
       "Deals: header, filters, full rows with one button, quiet rows without",
     async run(page, a, info) {
+      const words = a.words ?? englishWords;
       await a.open(page, desktop);
-      await expect(a.sectionMeta(page, "Deals")).toHaveText(
-        /^7 open( deals)? · €662,000(\.00)?$/,
-      );
+      await expect(a.sectionMeta(page, "Deals")).toHaveText(words.dealsMeta);
       const deals = a.section(page, "Deals");
       for (const label of [
-        "All 7",
-        "Act now 2",
-        "Suggested 1",
-        "Review 1",
-        "Scheduled 1",
-        "Waiting 2",
+        `${words.states.all} 7`,
+        `${words.states.actNow} 2`,
+        `${words.states.suggested} 1`,
+        `${words.states.review} 1`,
+        `${words.states.scheduled} 1`,
+        `${words.states.waiting} 2`,
       ]) {
         await expect(
           deals.getByRole("button", { name: label, exact: true }),
@@ -225,15 +261,16 @@ export const homeWalk: HomeWalkStep[] = [
     kind: "behaviour",
     title: "Each state filter shows as many rows as it counts",
     async run(page, a) {
+      const { states } = a.words ?? englishWords;
       await a.open(page, desktop);
       const deals = a.section(page, "Deals");
       for (const [label, n] of [
-        ["Act now", 2],
-        ["Suggested", 1],
-        ["Review", 1],
-        ["Scheduled", 1],
-        ["Waiting", 2],
-        ["All", 7],
+        [states.actNow, 2],
+        [states.suggested, 1],
+        [states.review, 1],
+        [states.scheduled, 1],
+        [states.waiting, 2],
+        [states.all, 7],
       ] as const) {
         await filterBy(page, a, new RegExp(`^${label} ${n}$`));
         await expect(a.rows(deals)).toHaveCount(n);
@@ -872,7 +909,9 @@ export const homeWalk: HomeWalkStep[] = [
         a,
         "Nordwind pilot",
       );
-      const main = detail.getByRole("link", { name: /^Call Mira/ });
+      const main = detail.getByRole("link", {
+        name: (a.words ?? englishWords).call("Mira"),
+      });
       expect(Math.round((await main.boundingBox())?.height ?? 0)).toBe(40);
       await shoot(page, info, "W23", desktop);
     },
