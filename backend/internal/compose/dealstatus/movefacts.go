@@ -49,7 +49,7 @@ func (s *Service) currentMoveFacts(ctx context.Context, tx pgx.Tx, dealIDs []ids
 }
 
 func (s *Service) moveDeals(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time) (map[ids.UUID]facts, error) {
-	loc, err := identity.ZoneAppliedTx(ctx, tx)
+	loc, err := readerZone(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
