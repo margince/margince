@@ -61,6 +61,7 @@ DO UPDATE SET version = home_day_version_everyone.version + EXCLUDED.version, bu
 // so no held Home tag changes.
 func CompactHomeDayVersion(ctx context.Context, pool *pgxpool.Pool) error {
 	for _, statement := range []string{foldHomeDayVersionSQL, foldHomeDayVersionEveryoneSQL} {
+		// pool-exempt: folds the Home day-version counters, bookkeeping no audit row describes; each statement is atomic on its own.
 		if _, err := pool.Exec(ctx, statement); err != nil {
 			return fmt.Errorf("fold the Home day version counters: %w", err)
 		}
