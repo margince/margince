@@ -20,7 +20,7 @@ import (
 
 var liveDeal = openfiling.OpenDealSQL("d")
 
-func (s *Store) standingDeals(ctx context.Context, tx pgx.Tx, query string, arg any) ([]ids.UUID, error) {
+func (s *Store) standingDeals(ctx context.Context, tx pgx.Tx, query string, arg ids.UUID) ([]ids.UUID, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, err
 	}
@@ -40,10 +40,17 @@ func (s *Store) OpenDealsOfActivityTx(ctx context.Context, tx pgx.Tx, activity i
 // with any of the given deals. When one deal opens, closes or merges, the
 // buyer words on those activities count differently for them.
 func (s *Store) OpenDealsSharingActivityTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) ([]ids.UUID, error) {
-	return s.standingDeals(ctx, tx, `SELECT DISTINCT o.id FROM activity_link mine
+	if err := auth.RequireSystem(ctx); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT DISTINCT o.id FROM activity_link mine
 		JOIN activity_link other ON other.activity_id = mine.activity_id AND other.deal_id <> mine.deal_id
 		JOIN deal o ON o.id = other.deal_id
 		WHERE mine.deal_id = ANY($1) AND `+openfiling.OpenDealSQL("o"), dealIDs)
+	if err != nil {
+		return nil, fmt.Errorf("find the deals sharing an activity: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }
 
 // OpenDealsOfContractTx lists the open deal a contract belongs to.

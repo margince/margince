@@ -246,10 +246,7 @@ func TestTheSuggestedTimeUsesTheDealOwnersHours(t *testing.T) {
 	w := newRequestWorld(t, e)
 	w.hours(e.Rep1, "UTC", 13*60)
 	deal := w.deal("Owner hours", e.Rep1)
-	for i, kind := range []string{buyerreadiness.BudgetConfirmed, buyerreadiness.LegalCleared} {
-		message := w.mail(e.Rep1, deal, "Good news.", activities.OwedVerdictInformsUs, monday.Add(time.Duration(i)*time.Minute))
-		w.readiness(deal, message, kind, monday.Add(time.Hour+time.Duration(i)*time.Minute))
-	}
+	w.readyMessages(deal)
 	got := w.standing(w.reader(e.Rep2), monday.Add(8*time.Hour), deal)
 	want := monday.Add(13 * time.Hour)
 	if got.State != dealstatus.StateSuggested || got.DueAt == nil || !got.DueAt.Equal(want) {
@@ -341,7 +338,7 @@ func (w *requestWorld) readyMessages(deal ids.UUID) []ids.UUID {
 
 var readinessNow = monday.Add(8 * time.Hour)
 
-// wantPieces fails unless the deal's live standing counts exactly n readiness pieces.
+// wantPieces fails unless the deal's live standing counts n readiness pieces.
 func (w *requestWorld) wantPieces(label string, deal ids.UUID, n int) dealstatus.Standing {
 	w.t.Helper()
 	got := w.standing(w.reader(w.e.Rep1), readinessNow, deal)

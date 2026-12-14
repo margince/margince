@@ -131,7 +131,8 @@ const (
 	// Raised by 1 for the cases of a transcript read under a project, which drive the unexported worker.
 	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
 	// Raised by 1 for the Home day-version HTTP tests.
-	composeRootTestFiles = 1_967
+	// Raised by 1 for the first-write readiness case, which drives the unexported recordReadinessSignal.
+	composeRootTestFiles = 1_968
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
