@@ -29,7 +29,7 @@ const (
 	MessagingPollingStopped    = "polling_stopped"
 	// MessagingTokenExpiring is a WhatsApp number whose Embedded Signup token
 	// ends within WhatsAppTokenWarnWithin; Connect with Meta again renews it.
-	MessagingTokenExpiring = "token_expiring"
+	MessagingTokenExpiring = "token_expiring" // #nosec G101 -- a concern name; it holds no token
 )
 
 // MessagingConcernKinds orders the concerns as System health lists them, most

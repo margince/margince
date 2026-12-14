@@ -46,7 +46,7 @@ func DialogURL(app SignupApp, redirectURI, state string, coexistence bool) strin
 		extras = []byte("{}")
 	}
 	query := url.Values{
-		"client_id": {app.ID}, "config_id": {app.ConfigID}, "redirect_uri": {redirectURI}, "state": {state},
+		graphClientID: {app.ID}, "config_id": {app.ConfigID}, "redirect_uri": {redirectURI}, "state": {state},
 		"response_type": {"code"}, "override_default_response_type": {"true"}, "extras": {string(extras)},
 	}
 	return DialogBase + "/" + GraphVersion + "/dialog/oauth?" + query.Encode()
@@ -55,7 +55,7 @@ func DialogURL(app SignupApp, redirectURI, state string, coexistence bool) strin
 // ExchangeCode trades the dialog's one-time code for the business's token. The
 // redirectURI must be the one the dialog was opened with.
 func (c *Client) ExchangeCode(ctx context.Context, app SignupApp, code, redirectURI string) (string, error) {
-	query := url.Values{"client_id": {app.ID}, "client_secret": {app.Secret}, "code": {code}, "redirect_uri": {redirectURI}}
+	query := url.Values{graphClientID: {app.ID}, "client_secret": {app.Secret}, "code": {code}, "redirect_uri": {redirectURI}}
 	raw, err := c.get(ctx, c.graphURL("oauth", "access_token")+"?"+query.Encode(), "")
 	if err != nil {
 		return "", err

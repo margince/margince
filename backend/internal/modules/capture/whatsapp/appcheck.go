@@ -17,7 +17,7 @@ import (
 // AppToken trades the app's id and secret for an app access token, which
 // Meta grants only when the two belong to one app.
 func (c *Client) AppToken(ctx context.Context, app SignupApp) (string, error) {
-	query := url.Values{"client_id": {app.ID}, "client_secret": {app.Secret}, "grant_type": {"client_credentials"}}
+	query := url.Values{graphClientID: {app.ID}, "client_secret": {app.Secret}, "grant_type": {"client_credentials"}}
 	raw, err := c.get(ctx, c.graphURL("oauth", "access_token")+"?"+query.Encode(), "")
 	if err != nil {
 		return "", err
@@ -33,7 +33,7 @@ func (c *Client) AppToken(ctx context.Context, app SignupApp) (string, error) {
 
 // AppName reads the app's name as the App Dashboard shows it.
 func (c *Client) AppName(ctx context.Context, appID, appToken string) (string, error) {
-	raw, err := c.get(ctx, c.graphURL(appID)+"?"+url.Values{"fields": {"name"}}.Encode(), appToken)
+	raw, err := c.get(ctx, c.graphURL(appID)+"?"+url.Values{graphFields: {"name"}}.Encode(), appToken)
 	if err != nil {
 		return "", err
 	}

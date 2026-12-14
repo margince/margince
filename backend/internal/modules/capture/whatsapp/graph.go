@@ -23,6 +23,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 )
 
+// Graph query keys more than one call sends.
+const (
+	graphClientID = "client_id"
+	graphFields   = "fields"
+)
+
 // GraphBase and GraphVersion are Meta's production origin and the API version
 // this layer was written against. NewClient takes both so tests drive a local
 // server and an upgrade is one value.
@@ -333,7 +339,7 @@ func (c *Client) graphURL(path ...string) string {
 // page through Meta's cursor.
 func (c *Client) PhoneNumbers(ctx context.Context, caller Caller, wabaID string) ([]PhoneNumber, error) {
 	var out []PhoneNumber
-	query := url.Values{"fields": {phoneNumberFields}, "limit": {phoneNumberPage}}
+	query := url.Values{graphFields: {phoneNumberFields}, "limit": {phoneNumberPage}}
 	for range maxNumberPages {
 		raw, err := c.do(ctx, http.MethodGet, c.graphURL(wabaID, "phone_numbers")+caller.query(query), caller.Token, nil, maxResponseBytes)
 		if err != nil {
@@ -363,7 +369,7 @@ func (c *Client) PhoneNumbers(ctx context.Context, caller Caller, wabaID string)
 // TokenApp returns the id of the Meta app the token was issued for. The
 // account's subscription is checked for this app.
 func (c *Client) TokenApp(ctx context.Context, caller Caller) (string, error) {
-	raw, err := c.do(ctx, http.MethodGet, c.graphURL("app")+caller.query(url.Values{"fields": {"id"}}), caller.Token, nil, maxResponseBytes)
+	raw, err := c.do(ctx, http.MethodGet, c.graphURL("app")+caller.query(url.Values{graphFields: {"id"}}), caller.Token, nil, maxResponseBytes)
 	if err != nil {
 		return "", err
 	}
