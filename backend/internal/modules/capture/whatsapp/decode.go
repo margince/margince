@@ -64,7 +64,7 @@ func (r *Result) decodeChange(path, wabaID string, raw json.RawMessage) {
 		r.itemError(path + ".value")
 		return
 	}
-	scope := messageScope{wabaID: wabaID, meta: value.Metadata, contacts: value.Contacts}
+	scope := messageScope{wabaID: wabaID, meta: value.Metadata, contacts: newContactIndex(value.Contacts)}
 	if change.Field == fieldEchoes {
 		for k, rawMsg := range value.MessageEchoes {
 			r.addMessage(fmt.Sprintf("%s.value.message_echoes[%d]", path, k), scope, Outbound, rawMsg)
@@ -89,23 +89,56 @@ func (r *Result) decodeChange(path, wabaID string, raw json.RawMessage) {
 type messageScope struct {
 	wabaID   string
 	meta     wireMetadata
-	contacts []wireContact
+	contacts contactIndex
 }
 
-// contact finds the contacts[] entry for a customer by phone or user id.
-func (s messageScope) contact(phone, userID string) (wireContact, bool) {
-	for _, c := range s.contacts {
-		if (phone != "" && normalizePhone(c.WaID) == phone) || (userID != "" && c.UserID == userID) {
-			return c, true
+// contactIndex finds the contacts[] entry of a customer by phone or user id
+// without a scan. Reading a batch then costs its size, not messages times
+// contacts.
+type contactIndex struct {
+	entries           []wireContact
+	byPhone, byUserID map[string]int
+}
+
+// newContactIndex records the first entry that names each phone and each user id.
+func newContactIndex(entries []wireContact) contactIndex {
+	idx := contactIndex{entries: entries, byPhone: map[string]int{}, byUserID: map[string]int{}}
+	for i, c := range entries {
+		firstAt(idx.byPhone, normalizePhone(c.WaID), i)
+		firstAt(idx.byUserID, c.UserID, i)
+	}
+	return idx
+}
+
+func firstAt(positions map[string]int, key string, at int) {
+	if _, named := positions[key]; key != "" && !named {
+		positions[key] = at
+	}
+}
+
+// find returns the position of the first entry that names the phone or the user
+// id, or -1 when none does.
+func (x contactIndex) find(phone, userID string) int {
+	at := -1
+	for _, i := range []int{x.position(x.byPhone, phone), x.position(x.byUserID, userID)} {
+		if i >= 0 && (at < 0 || i < at) {
+			at = i
 		}
 	}
-	return wireContact{}, false
+	return at
+}
+
+func (x contactIndex) position(positions map[string]int, key string) int {
+	if at, ok := positions[key]; ok && key != "" {
+		return at
+	}
+	return -1
 }
 
 func normalizePhone(p string) string { return strings.TrimPrefix(p, "+") }
 
 func (r *Result) addMessage(path string, scope messageScope, dir Direction, raw json.RawMessage) {
-	msg, err := decodeMessage(scope, dir, raw)
+	msg, _, err := decodeMessage(scope, dir, raw)
 	if err != nil {
 		r.itemError(path)
 		return
@@ -113,21 +146,25 @@ func (r *Result) addMessage(path string, scope messageScope, dir Direction, raw 
 	r.Messages = append(r.Messages, msg)
 }
 
-func decodeMessage(scope messageScope, dir Direction, raw json.RawMessage) (Message, error) {
+// decodeMessage reads one message. It also returns the position of the contacts
+// entry that named the customer, or -1 when none did.
+func decodeMessage(scope messageScope, dir Direction, raw json.RawMessage) (Message, int, error) {
 	var w wireMessage
 	if err := json.Unmarshal(raw, &w); err != nil {
-		return Message{}, err
+		return Message{}, -1, err
 	}
 	at, err := parseUnix(string(w.Timestamp))
 	if err != nil || w.ID == "" {
-		return Message{}, ErrMalformedItem
+		return Message{}, -1, ErrMalformedItem
 	}
 	phone, userID := normalizePhone(w.From), w.FromUserID
 	if dir == Outbound {
 		phone, userID = normalizePhone(w.To), w.ToUserID
 	}
-	contact, found := scope.contact(phone, userID)
-	if found {
+	contactAt := scope.contacts.find(phone, userID)
+	var contact wireContact
+	if contactAt >= 0 {
+		contact = scope.contacts.entries[contactAt]
 		if phone == "" {
 			phone = normalizePhone(contact.WaID)
 		}
@@ -136,7 +173,7 @@ func decodeMessage(scope messageScope, dir Direction, raw json.RawMessage) (Mess
 		}
 	}
 	if (phone == "" && userID == "") || scope.meta.PhoneNumberID == "" {
-		return Message{}, ErrMalformedItem
+		return Message{}, -1, ErrMalformedItem
 	}
 	msg := Message{
 		WABAID:             scope.wabaID,
@@ -163,7 +200,7 @@ func decodeMessage(scope messageScope, dir Direction, raw json.RawMessage) (Mess
 		msg.Shared = append(msg.Shared, c.decode())
 	}
 	w.fillContent(&msg)
-	return msg, nil
+	return msg, contactAt, nil
 }
 
 // fillContent sets the content fields from whichever body the message type

@@ -294,48 +294,112 @@ func TestAnySeatLiftsABounceStop(t *testing.T) {
 	}
 }
 
-// TestBothDeadRecipientsOfOneMessageAreStopped is the defect Codex found.
-//
-// comms_outbound carries ONE bounced_at, so the first recipient's report sets
-// it and the second recipient's report matches nothing. Their address is just
-// as dead. Tying the stop to whether the ledger still had a mark to set left
-// the second dead mailbox live, with nothing anywhere saying so.
-func TestBothDeadRecipientsOfOneMessageAreStopped(t *testing.T) {
-	t.Parallel()
-	b := setupBounce(t, "anna@dead.example")
-	// A second dead recipient on the SAME message, staged the way the send path
-	// does. Both addresses are on the row, so both reports name a real send.
-	second := "boris@dead.example"
+// addSecondRecipient puts a second address on the same message, staged the way
+// the send path does, so both addresses are on the row.
+func (b *bounceEnv) addSecondRecipient(t *testing.T, second string) {
+	t.Helper()
 	if _, err := OwnerConn(t).Exec(context.Background(), `
 		UPDATE comms_outbound SET recipients = recipients || to_jsonb($2::text)
 		 WHERE message_id = $1`, "dead@myco.test", second); err != nil {
 		t.Fatalf("adding the second recipient: %v", err)
 	}
+}
 
-	if !b.report(t, connector.BounceHard) {
+// reportFor hands the store one delivery report naming address.
+func (b *bounceEnv) reportFor(t *testing.T, address string, authorProven bool) bool {
+	t.Helper()
+	marked, err := b.comms.RecordBounce(b.reporter, connector.BounceReport{
+		MessageID: "dead@myco.test", Recipient: address, Kind: connector.BounceHard,
+		Reason: "550 5.1.1 user unknown", AuthorProven: authorProven,
+	})
+	if err != nil {
+		t.Fatalf("the report for %s: %v", address, err)
+	}
+	return marked
+}
+
+func (b *bounceEnv) hardStops(t *testing.T, address string) int {
+	t.Helper()
+	var stopped int
+	if err := OwnerConn(t).QueryRow(context.Background(), `
+		SELECT count(*) FROM communication_suppression
+		 WHERE lower(address) = lower($1) AND kind = 'hard_bounce' AND revoked_at IS NULL`,
+		address).Scan(&stopped); err != nil {
+		t.Fatal(err)
+	}
+	return stopped
+}
+
+// TestBothDeadRecipientsOfOneMessageAreStopped is the defect Codex found.
+//
+// comms_outbound carries ONE bounced_at, so the first recipient's report sets
+// it and the second recipient's report matches nothing. Their address is just
+// as dead. Tying the stop to whether the ledger still had a mark to set left
+// the second dead mailbox live, with nothing anywhere saying so. The reports
+// here come from the provider's own mail system, the one author that can speak
+// for either failure on a message with two recipients.
+func TestBothDeadRecipientsOfOneMessageAreStopped(t *testing.T) {
+	t.Parallel()
+	b := setupBounce(t, "anna@dead.example")
+	second := "boris@dead.example"
+	b.addSecondRecipient(t, second)
+
+	if !b.reportFor(t, b.address, true) {
 		t.Fatal("the first report marked nothing")
 	}
 	// The second report finds the row already marked and answers false, which
 	// is the ledger's honest "nothing left to mark" — and the address still has
 	// to be stopped.
-	if _, err := b.comms.RecordBounce(b.reporter, connector.BounceReport{
-		MessageID: "dead@myco.test", Recipient: second,
-		Kind: connector.BounceHard, Reason: "550 5.1.1 user unknown",
-	}); err != nil {
-		t.Fatalf("the second recipient's report: %v", err)
-	}
+	b.reportFor(t, second, true)
 
-	var stopped int
-	if err := OwnerConn(t).QueryRow(context.Background(), `
-		SELECT count(*) FROM communication_suppression
-		 WHERE lower(address) = lower($1) AND kind = 'hard_bounce' AND revoked_at IS NULL`,
-		second).Scan(&stopped); err != nil {
-		t.Fatal(err)
+	for _, address := range []string{b.address, second} {
+		if stopped := b.hardStops(t, address); stopped != 1 {
+			t.Errorf("%s carries %d stops, want 1: one message to two dead mailboxes "+
+				"stopped only the first, because the ledger row had one bounced_at and "+
+				"the second report looked like nothing", address, stopped)
+		}
 	}
-	if stopped != 1 {
-		t.Errorf("the second dead recipient carries %d stops, want 1: one message to two dead "+
-			"mailboxes stopped only the first, because the ledger row had one bounced_at and "+
-			"the second report looked like nothing", stopped)
+}
+
+// TestACoRecipientsReportCannotStopAnotherRecipient. Every recipient reads the
+// message-id and the other addresses off their own copy. On a message with two
+// recipients, a report with no proven author is one recipient's say-so about
+// another. It still marks the row, which only says the mail may not have
+// arrived. It stops no address, because a stop refuses every seat and cannot be
+// lifted from a contact.
+func TestACoRecipientsReportCannotStopAnotherRecipient(t *testing.T) {
+	t.Parallel()
+	b := setupBounce(t, "anna@dead.example")
+	coRecipient := "boris@co-recipient.example"
+	b.addSecondRecipient(t, coRecipient)
+
+	if !b.reportFor(t, b.address, false) {
+		t.Fatal("an unproven report no longer marks the row")
+	}
+	// The unmarked arm: the row is marked now, and a later report naming
+	// either address reaches the fallback that stops a second recipient.
+	b.reportFor(t, b.address, false)
+	b.reportFor(t, coRecipient, false)
+
+	for _, address := range []string{b.address, coRecipient} {
+		if stopped := b.hardStops(t, address); stopped != 0 {
+			t.Errorf("%s carries %d stops from reports nobody proved the author of, want 0", address, stopped)
+		}
+	}
+}
+
+// TestASoleRecipientsUnprovenReportStillStopsTheAddress. With one address on
+// the message, nobody but that recipient has read the message-id. An unproven
+// report is then their own mailbox's failure and stops it, which is what a
+// transport that cannot prove an author relies on.
+func TestASoleRecipientsUnprovenReportStillStopsTheAddress(t *testing.T) {
+	t.Parallel()
+	b := setupBounce(t, "anna@dead.example")
+
+	b.reportFor(t, b.address, false)
+
+	if stopped := b.hardStops(t, b.address); stopped != 1 {
+		t.Errorf("%s carries %d stops, want 1", b.address, stopped)
 	}
 }
 
