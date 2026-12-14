@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 246.4 KB |
+| Tool catalog | 246.8 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64490 |
+| Approx. wire tokens | 64579 |
 | Largest tool | `read_details` (16.2 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -33,10 +33,10 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
-| Descriptions (incl. governance clause) | 51.5 KB | 20% | Yes, every step |
-| Input schemas | 150.7 KB | 61% | Yes, every step |
+| Descriptions (incl. governance clause) | 51.7 KB | 20% | Yes, every step |
+| Input schemas | 151.0 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **202.3 KB** | **82%** | **the recurring cost** |
+| **Description + input schema** | **202.6 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -109,7 +109,7 @@ descriptions and input schemas are what each step pays for.
 | [`resolve_duplicates`](#resolve_duplicates) | Merge two records or dismiss a flagged pair |  |  | 617 |
 | [`run_research`](#run_research) | Run AI work for your user |  |  | 1495 |
 | [`schedule_meeting`](#schedule_meeting) | Invite to a meeting |  |  | 526 |
-| [`send_outbound`](#send_outbound) | Send a message |  |  | 1679 |
+| [`send_outbound`](#send_outbound) | Send a message |  |  | 1648 |
 | [`update_record`](#update_record) | Update a record |  | [`ui://margince/update.html`](#update_view) | 692 |
 | [`whoami`](#whoami) | Who this passport acts for | yes |  | 127 |
 
@@ -10252,26 +10252,28 @@ call before it runs; requires passport scope "send".)
 Put a message on the wire to a real recipient, exactly as given; it composes nothing. email_reply: a
 mail answering a thread recorded here, by activity_id. email_new: a first mail starting a new
 conversation, filed on `links` naming the records it is about. chat_reply: an answer on a captured
-chat conversation, by activity_id, on the channel it came from. The other actions act for the app:
-deal_room_invite and deal_room_resend mail a buyer their room link, the room actions change what a
-buyer reads at once, meeting_proposal makes an expiring scheduling link and mails nothing,
-change_invitation changes an invitation already sent, invite_member adds a member and mails their
-sign-in link where the installation can send mail, signature_template and my_signature set the
-sign-off every later mail carries, and double_opt_in, privacy_notice and details_confirmation mail a
-contact a link about their data: ask the user first. A message the engine refused and held is sent
-anyway only by the user, in the app: show them the review and its warning. Every recipient must have
-granted the consent purpose the call names. A sent message cannot be recalled, and by default
-nothing holds it: where an installation has raised a send to confirm first, the answer is a staged
-approval instead. chat_reply cannot start a conversation or choose a channel. Use draft_outbound
-first when the message does not exist yet, and change_activities with action=log to record that
-something was said rather than say it. Send the subject, body and activity_id or links the draft
-produced, and keep the staged approval id: the approval binds that exact message, so changed text
-needs a new one. email_new answers with the new conversation's activity_id. (Ask the user first for
-the actions add_room_document, answer_invitation, change_invitation, chat_reply, deal_room_invite,
-deal_room_resend, details_confirmation, double_opt_in, email_new, email_reply, invite_member,
-link_channel, meeting_proposal, my_signature, open_room_thread, privacy_notice,
-remove_room_document, reply_room_thread, resend_member_invite, resume_room, set_room_expiry,
-signature_template, update_room, update_room_document; requires passport scope "send".)
+chat conversation, by activity_id. The other actions act for the app: room invites and room actions,
+meeting_proposal (mails nothing), change_invitation, invite_member, signature_template,
+my_signature, and double_opt_in, privacy_notice and details_confirmation (mail a contact a link
+about their data): ask the user first. A message the engine refused and held is sent anyway only by
+the user, in the app: show them the review and its warning. Every recipient must have granted the
+consent purpose the call names. A sent message cannot be recalled. Where an installation has raised
+a send to confirm first, the answer is a staged approval instead. chat_reply cannot start a
+conversation or choose a channel. Use draft_outbound first to write one, and change_activities with
+action=log to record that something was said rather than say it. Send the subject, body and
+activity_id or links the draft produced, and keep the staged approval id: the approval binds that
+exact message, so changed text needs a new one. email_new answers with the new conversation's
+activity_id. (Governance: runs immediately for add_room_document, answer_invitation,
+change_invitation, deal_room_invite, deal_room_resend, details_confirmation, double_opt_in,
+email_new, invite_member, link_channel, meeting_proposal, my_signature, open_room_thread,
+privacy_notice, remove_room_document, reply_room_thread, resend_member_invite, resume_room,
+set_room_expiry, signature_template, update_room, update_room_document; decided per call from its
+arguments for chat_reply, email_reply; ask the user first for the actions add_room_document,
+answer_invitation, change_invitation, chat_reply, deal_room_invite, deal_room_resend,
+details_confirmation, double_opt_in, email_new, email_reply, invite_member, link_channel,
+meeting_proposal, my_signature, open_room_thread, privacy_notice, remove_room_document,
+reply_room_thread, resend_member_invite, resume_room, set_room_expiry, signature_template,
+update_room, update_room_document; requires passport scope "send".)
 ```
 
 <details><summary>Input schema</summary>
@@ -10345,6 +10347,11 @@ signature_template, update_room, update_room_document; requires passport scope "
         "reply_to_inbound",
         "requested_followup"
       ],
+      "type": "string"
+    },
+    "confirm_code": {
+      "description": "chat_reply, email_reply only: Only after the user said yes to this call's preview: the confirm_code that preview answered. Never invent one; call without it to get a preview.",
+      "maxLength": 1024,
       "type": "string"
     },
     "consent_purpose": {

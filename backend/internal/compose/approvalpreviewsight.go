@@ -379,6 +379,11 @@ func (r approvalPreviewReader) viewerReadsEach(ctx context.Context, sets []map[s
 					return nil, err
 				}
 			}
+			if !open && entityType == string(datasource.EntityActivity) {
+				if open, err = r.viewerReadsActivity(ctx, id); err != nil {
+					return nil, err
+				}
+			}
 			opens[entityType][id] = open
 		}
 	}
@@ -392,6 +397,21 @@ func (r approvalPreviewReader) viewerReadsEach(ctx context.Context, sets []map[s
 		}
 	}
 	return out, nil
+}
+
+// viewerReadsActivity answers whether the caller may read an activity that has
+// no subject line to name it by, such as a chat message. The label read answers
+// no name for it, which is the answer for a withheld one too.
+func (r approvalPreviewReader) viewerReadsActivity(ctx context.Context, id ids.UUID) (bool, error) {
+	readable, err := r.activities.ActivityOccurredAt(ctx, []ids.UUID{id})
+	if err != nil {
+		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+			return false, nil
+		}
+		return false, err
+	}
+	_, ok := readable[id]
+	return ok, nil
 }
 
 // viewerOpens reads one record no label covers through the store that owns it.

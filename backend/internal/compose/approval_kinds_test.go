@@ -117,8 +117,15 @@ func TestEveryConfirmationRequiredToolHasADecisionGrantMapping(t *testing.T) {
 		if spec.Tier == mcp.TierAutoExecute {
 			continue // never staged, never decided
 		}
-		if !approvals.KindHasDecisionGrants(spec.Name) {
-			t.Errorf("tool %s can stage approvals (tier %v) but approvals has no decision-grant mapping for it — its stagings would be undecidable", spec.Name, spec.Tier)
+		// A router never stages: each action stages under its own verb's kind.
+		kinds := []mcp.ToolAction{{Verb: spec.Name, Tier: spec.Tier}}
+		if len(spec.Actions) > 0 {
+			kinds = spec.Actions
+		}
+		for _, kind := range kinds {
+			if kind.Tier != mcp.TierAutoExecute && !approvals.KindHasDecisionGrants(kind.Verb) {
+				t.Errorf("tool %s can stage approvals (tier %v) but approvals has no decision-grant mapping for it — its stagings would be undecidable", kind.Verb, kind.Tier)
+			}
 		}
 	}
 }
