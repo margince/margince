@@ -502,7 +502,7 @@
             "thinking_level": "low"
           },
           "band": "certified",
-          "state": "stale",
+          "state": "current",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -1723,7 +1723,7 @@
             "thinking_level": "low"
           },
           "band": "certified",
-          "state": "stale",
+          "state": "current",
           "fallback": {
             "tier": "cheap_cloud",
             "model": {
@@ -12220,7 +12220,7 @@
       "usable_with_care": 4,
       "not_reliable_yet": 0,
       "too_few_runs": 17,
-      "recheck_pending": 4,
+      "recheck_pending": 3,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -12258,9 +12258,9 @@
             "thinking_level": "low"
           },
           "sites": 54,
-          "sites_current": 50,
+          "sites_current": 51,
           "sites_partial": 0,
-          "sites_stale": 4,
+          "sites_stale": 3,
           "runs": 1107,
           "passed": 1104,
           "reliability": 0.997289972899729,
@@ -12733,7 +12733,7 @@
             "thinking_level": "low"
           },
           "band": "certified",
-          "state": "stale",
+          "state": "current",
           "runs": 21,
           "passed": 21,
           "records": 2,
@@ -15520,9 +15520,9 @@
         "thinking_level": "low"
       },
       "sites": 54,
-      "sites_current": 50,
+      "sites_current": 51,
       "sites_partial": 0,
-      "sites_stale": 4,
+      "sites_stale": 3,
       "runs": 1107,
       "passed": 1104,
       "reliability": 0.997289972899729,
@@ -29442,8 +29442,8 @@
             "lower": 0.942655,
             "upper": 1
           },
-          "latency_p50_ms": 2795,
-          "latency_p95_ms": 6244,
+          "latency_p50_ms": 3891,
+          "latency_p95_ms": 11464,
           "reported": {
             "accepted": 27,
             "wrong_answer": 0,
@@ -29736,16 +29736,17 @@
       "recommended": {
         "binding": {
           "provider": "gemini",
-          "model": "gemini-3.1-flash-lite",
-          "env": "cloud_frontier"
+          "model": "gemini-3.8-flash",
+          "env": "cloud_frontier",
+          "thinking_level": "low"
         },
-        "band": "supported_degraded",
-        "runs": 39,
-        "passed": 30,
-        "reliability": 0.7692307692307693,
+        "band": "certified",
+        "runs": 21,
+        "passed": 21,
+        "reliability": 1,
         "reliability_interval": {
-          "lower": 0.672955,
-          "upper": 0.843746
+          "lower": 0.927459,
+          "upper": 1
         },
         "state": "current"
       },
@@ -29925,10 +29926,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "stale",
+          "state": "current",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 0,
+          "scenarios_measured": 7,
           "scenarios_total": 7,
           "runs": 21,
           "passed": 21,
@@ -29937,35 +29938,15 @@
             "lower": 0.927459,
             "upper": 1
           },
-          "latency_p50_ms": 2795,
-          "latency_p95_ms": 6244,
+          "latency_p50_ms": 3891,
+          "latency_p95_ms": 11464,
           "reported": {
             "accepted": 21,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "7 scenarios it scored have changed since (the prompt this build sends and how a run is graded): search_data_counts_open_deals, search_data_counts_won_deals_in_a_period, search_data_eur_threshold, search_data_falls_back_for_a_handbook_question, search_data_german_threshold, search_data_jpy_threshold and 1 more",
-          "stale_cause": {
-            "prompt_changed": [
-              "search_data_counts_open_deals",
-              "search_data_counts_won_deals_in_a_period",
-              "search_data_eur_threshold",
-              "search_data_falls_back_for_a_handbook_question",
-              "search_data_german_threshold",
-              "search_data_jpy_threshold",
-              "search_data_vietnamese_threshold"
-            ],
-            "grader_changed": [
-              "search_data_counts_open_deals",
-              "search_data_counts_won_deals_in_a_period",
-              "search_data_eur_threshold",
-              "search_data_falls_back_for_a_handbook_question",
-              "search_data_german_threshold",
-              "search_data_jpy_threshold",
-              "search_data_vietnamese_threshold"
-            ]
-          }
+          "stale_reason": ""
         },
         {
           "binding": {
