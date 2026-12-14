@@ -104,3 +104,44 @@ export const NotRead: Story = {
     issues: [],
   }),
 };
+
+// A messaging account names its channel and cause; Fix opens its row under
+// Messaging accounts.
+const messagingIssues: HomeDeals["system"]["issues"] = [
+  {
+    id: "m1",
+    kind: "messaging",
+    title: "Support line",
+    occurrences: 1,
+    messaging: { provider: "whatsapp", concern: "token_refused" },
+    fix: {
+      screen: "messaging_accounts",
+      record_id: "00000000-0000-4000-8000-000000000051",
+    },
+  },
+  {
+    id: "m2",
+    kind: "messaging",
+    title: "Sales bot",
+    occurrences: 1,
+    messaging: { provider: "telegram", concern: "polling_stopped" },
+    fix: {
+      screen: "messaging_accounts",
+      record_id: "00000000-0000-4000-8000-000000000052",
+    },
+  },
+  ...issues.slice(0, 1),
+];
+
+export const MessagingAccounts: Story = {
+  render: systemStory({
+    visible: true,
+    state: { state: "loaded" },
+    issues: messagingIssues,
+  }),
+};
+
+export const MessagingAccountsDark: Story = {
+  ...MessagingAccounts,
+  globals: { theme: "dark" },
+};
