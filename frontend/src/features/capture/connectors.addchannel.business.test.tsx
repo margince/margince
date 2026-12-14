@@ -25,6 +25,7 @@ import { PROVIDER_LINKS } from "./connectors.businesssetup";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 /** The titles of the steps in the checklist that holds `inside`. */
@@ -200,6 +201,11 @@ describe("connecting a WhatsApp number", () => {
   });
 
   it("says why a test message was not filed", async () => {
+    // The step runs while the message is fresh, before filing counts as late.
+    vi.useFakeTimers({
+      shouldAdvanceTime: true,
+      now: Date.parse("2026-03-04T09:31:00Z"),
+    });
     const server = fakeServer();
     const { user, poll } = await connectWhatsApp(server);
     await user.click(nextButton());
@@ -212,7 +218,7 @@ describe("connecting a WhatsApp number", () => {
     await poll();
     expect(await screen.findByText(/^Received .*, not filed$/)).toBeVisible();
     expect(
-      screen.getByText(en["connectors.business.processingError"], {
+      screen.getByText(en["connectors.business.retrying"], {
         exact: false,
       }),
     ).toBeVisible();

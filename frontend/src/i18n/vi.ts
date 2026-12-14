@@ -13725,6 +13725,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.delayed": "Bị chậm",
   "connectors.business.delayedHelp":
     "Tin nhắn mới chưa được lưu. Kiểm tra trong Tình trạng hệ thống rằng tác vụ nền đang chạy. Tin nhắn đã nhận sẽ chờ đến khi tác vụ chạy.",
+  "connectors.business.retrying":
+    "Một số thao tác trò chuyện bị lỗi và đang được tự động thử lại. Margince chỉ hiện Thử lại sự kiện lỗi khi các lần thử đó đều thất bại.",
   "connectors.whatsapp.findHelp":
     "Nhập ID tài khoản và mã truy cập, sau đó tìm các số của tài khoản trên Meta và chọn một số.",
   "connectors.whatsapp.findNumbers": "Tìm số",

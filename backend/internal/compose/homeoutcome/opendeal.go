@@ -40,6 +40,7 @@ func (r *outcomeRun) openDeal(ctx context.Context) error {
 	if out.DealID == nil {
 		return errors.New("homeoutcome: qualifying the lead opened no deal")
 	}
+	//nolint:staticcheck // ST1003: ContactId and DealId are the generated contract's spelling; renamed, the literal would not assign to it
 	r.result.Opened = &struct {
 		ContactId openapi_types.UUID `json:"contact_id"`
 		DealId    openapi_types.UUID `json:"deal_id"`

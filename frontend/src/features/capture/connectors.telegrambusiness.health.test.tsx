@@ -38,6 +38,7 @@ afterEach(() => {
 const failing: BusinessConnection = {
   ...live,
   lastErrorClass: "retained_events",
+  failedEvents: true,
 };
 
 it.each([

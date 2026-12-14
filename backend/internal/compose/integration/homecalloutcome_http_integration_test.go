@@ -394,7 +394,7 @@ func TestNotInterestedOnALeadClosesItAtOnce(t *testing.T) {
 	t.Parallel()
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
-	out := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.reasonID("No interest")})
+	out := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.noInterestReasonID()})
 	if out.Lead == nil || out.Lead.Status != crmcontracts.LeadStatusDisqualified {
 		t.Fatalf("the lead is %+v, want disqualified", out.Lead)
 	}
@@ -515,7 +515,7 @@ func TestUndoOfALeadCloseReopensTheLead(t *testing.T) {
 	a := newOutcomeApp(t)
 	lead := a.ownedLead(AnyMap{"full_name": "Pat Prospect", "email": "pat@prospect.example", "source": "manual"})
 	before := a.leadNow(lead)
-	closed := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.reasonID("No interest")})
+	closed := a.mustOutcome(AnyMap{"item": AnyMap{"kind": "lead", "id": lead}, "outcome": "not_interested", "text": "No budget", "reason_id": a.noInterestReasonID()})
 	if a.leadNow(lead).FirstResponseAt == nil {
 		t.Fatal("closing the lead did not stamp its first reply")
 	}

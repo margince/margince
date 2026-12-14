@@ -176,37 +176,29 @@ export function mediaFailureReason(
   });
 }
 
-// A provider that limits or cannot be reached is retried by itself. The server
-// sends either class only while no work of the account failed.
-const TRANSIENT_ERROR_CLASSES: ReadonlySet<string> = new Set([
-  "rate_limited",
-  "unreachable",
-]);
-
-function transientError(account: BusinessHealth): boolean {
-  return TRANSIENT_ERROR_CLASSES.has(account.lastErrorClass ?? "");
-}
-
 // A refused credential or permission is fixed by the admin, never by Retry.
+// It mirrors the server's credentialChatClasses, and a gate holds them equal.
 const CREDENTIAL_ERROR_CLASSES: ReadonlySet<string> = new Set([
   "auth",
   "forbidden",
 ]);
 
-/** Whether to offer Retry failed events: where System health counts the
- *  account's unfiled work (`messagingConcernOf` on the server). That is failed
- *  work the server reports, or a fault the seat records. A provider still
- *  retried and a refused credential are not such faults. A paused account
- *  replays nothing. */
-export function retainsFailedWork(account: BusinessHealth): boolean {
-  if (account.captureEnabled === false) return false;
+// Every other failure is retried by the work's own job. Until its tries run
+// out and leave failed work, the row keeps its state and asks nothing.
+function stillRetrying(account: BusinessHealth): boolean {
   const errorClass = account.lastErrorClass ?? "";
   return (
-    account.failedEvents === true ||
-    (errorClass !== "" &&
-      !transientError(account) &&
-      !CREDENTIAL_ERROR_CLASSES.has(errorClass))
+    errorClass !== "" &&
+    !CREDENTIAL_ERROR_CLASSES.has(errorClass) &&
+    account.failedEvents !== true
   );
+}
+
+/** Whether to offer Retry failed events: where System health counts the
+ *  account's unfiled work (`messagingConcernOf` on the server), which is work
+ *  that ran out of its retries. A paused account replays nothing. */
+export function retainsFailedWork(account: BusinessHealth): boolean {
+  return account.captureEnabled !== false && account.failedEvents === true;
 }
 
 export function businessAccountState(
@@ -222,7 +214,7 @@ export function businessAccountState(
     return { tone: "default", label: "connectors.business.disconnected" };
   if (
     account.status !== "connected" ||
-    (account.lastErrorClass && !transientError(account)) ||
+    (account.lastErrorClass && !stillRetrying(account)) ||
     account.canAskColleagues === false
   )
     return { tone: "warning", label: "connectors.business.attention" };
@@ -288,7 +280,7 @@ function progressExplanation(
       : "connectors.tgbiz.approveBeforeTest";
   if (account.status === "reauth_required")
     return context.renewal ? undefined : "connectors.business.reauthHelp";
-  if (account.lastErrorClass && !transientError(account))
+  if (account.lastErrorClass && !stillRetrying(account))
     return errorExplanation(account, paused, context);
   if (deliveriesRefused(account)) return undefined;
   if (!paused && context.botStopped)
@@ -297,14 +289,22 @@ function progressExplanation(
   return capturingExplanation(account, context);
 }
 
-// The sentence for a row that captures and needs no one.
+// The sentence for a row that captures and needs no one. A provider that
+// limits or cannot be reached names itself; a delay outranks any other retry,
+// since a stopped worker retries nothing.
 function capturingExplanation(
   account: BusinessHealth,
   context: BusinessHealthContext,
 ): MessageKey | undefined {
-  if (transientError(account)) return errorClassKey(account.lastErrorClass);
+  const errorClass = account.lastErrorClass;
+  if (
+    stillRetrying(account) &&
+    (errorClass === "rate_limited" || errorClass === "unreachable")
+  )
+    return errorClassKey(errorClass);
   if (filingDelayed(account, context.now))
     return "connectors.business.delayedHelp";
+  if (stillRetrying(account)) return "connectors.business.retrying";
   // The hint is for a row that has had no message yet. After one, the row
   // reports health; the full test stays in the setup guide.
   return account.lastReceivedAt ? undefined : "connectors.business.testSetup";

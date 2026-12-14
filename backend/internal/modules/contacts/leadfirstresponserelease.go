@@ -46,13 +46,7 @@ func (s *Store) ReleaseFirstResponse(ctx context.Context, leadID ids.LeadID, now
 		if err != nil {
 			return err
 		}
-		var earliest *time.Time
-		for _, t := range touches {
-			at := firstResponseStamp(t.respondedAt, created)
-			if isFirstResponseActivity(t) && !t.respondedAt.After(now) && (earliest == nil || at.Before(*earliest)) {
-				earliest = &at
-			}
-		}
+		earliest := earliestFirstResponse(touches, created, now)
 		if earliest != nil && earliest.Equal(*stamp) {
 			return nil
 		}
@@ -69,4 +63,23 @@ func (s *Store) ReleaseFirstResponse(ctx context.Context, leadID ids.LeadID, now
 			ChangedFields: map[string]any{eventKeyDelta: p.Moved()},
 		})
 	})
+}
+
+// earliestFirstResponse is the stamp of the earliest touch that answers the lead
+// by now, or nil when no touch does.
+func earliestFirstResponse(touches []leadResponseTouch, created, now time.Time) *time.Time {
+	var earliest *time.Time
+	for _, t := range touches {
+		at, answered := touchFirstResponse(t, created, now)
+		if isFirstResponseActivity(t) && answered && (earliest == nil || at.Before(*earliest)) {
+			earliest = &at
+		}
+	}
+	return earliest
+}
+
+// touchFirstResponse is the stamp this touch writes on a lead created at
+// created, and whether the touch has answered by now.
+func touchFirstResponse(t leadResponseTouch, created, now time.Time) (time.Time, bool) {
+	return firstResponseStamp(t.respondedAt, created), !t.respondedAt.After(now)
 }

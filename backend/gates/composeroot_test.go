@@ -312,7 +312,8 @@ const (
 	// Raised by 392 for Home's work-next list and the not-right gauge.
 	// Raised by 24 for the transcript reading that leaves a project link to a human, inside the reader itself.
 	// Raised by 41 for the softer-signal checks of readiness: buyer, machine sender and one deal.
-	composeRootProductionLines = 237_349
+	// Raised by 1 for the contract import that names the closed lead statuses in the replay check.
+	composeRootProductionLines = 237_350
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -420,7 +421,8 @@ const (
 	// Raised by 68 for the Home System issues case of a messaging account.
 	// Raised by 283 for the same transcript reading under a project.
 	// Raised by 340 for the softer-signal cases: the contract-terms and procurement kinds and the buyer, forward, machine and two-deal checks of readiness.
-	composeRootTestLines = 372_825
+	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
+	composeRootTestLines = 372_861
 )
 
 // A read under these floors stopped early or read the wrong place, and would
