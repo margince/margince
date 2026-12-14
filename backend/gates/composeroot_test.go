@@ -342,8 +342,13 @@ const (
 >>>>>>> 057d438099 (Rebase fixes: ceilings, regenerated catalog and docs, census moves, lint)
 =======
 	// Raised by 90 for the hourly fold of the Home counter rows.
+<<<<<<< HEAD
 	composeRootProductionLines = 237_713
 >>>>>>> df01d16fd2 (Home day version: an hourly job folds the counter rows of ended connections into one base row per seller and for everyone, so the tables stay small and every sum holds)
+=======
+	// Raised by 76 for the Home day-version fence twins and the pool-exempt fold, met in the rebase.
+	composeRootProductionLines = 237_789
+>>>>>>> 8a75e6ef84 (Raise the compose-root ceilings by the lines the rebase met)
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -462,8 +467,13 @@ const (
 	composeRootTestLines = 373_390
 =======
 	// Raised by 94 for the Home day-version tests: concurrent writers, a narrowed role and an expiring grant.
+<<<<<<< HEAD
 	composeRootTestLines = 373_282
 >>>>>>> 057d438099 (Rebase fixes: ceilings, regenerated catalog and docs, census moves, lint)
+=======
+	// Raised by 4 for the reply case's send time, met in the rebase.
+	composeRootTestLines = 373_286
+>>>>>>> 8a75e6ef84 (Raise the compose-root ceilings by the lines the rebase met)
 )
 
 // A read under these floors stopped early or read the wrong place, and would
