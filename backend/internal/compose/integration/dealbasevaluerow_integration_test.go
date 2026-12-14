@@ -6,9 +6,11 @@
 package integration
 
 import (
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/recordexport"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -131,6 +133,41 @@ func TestAClosedDealKeepsItsFrozenFigureAndRateDayWhenTheRateSheetMoves(t *testi
 		}
 		if d.AmountBaseMinor == nil || *d.AmountBaseMinor != want || d.AmountBaseRateDate == nil || !d.AmountBaseRateDate.Equal(day) {
 			t.Errorf("%s: figure %v on %v (frozen %v %v), want %d on %s", d.Name, *d.AmountBaseMinor, d.AmountBaseRateDate, d.FxRateToBase, d.FxRateDate, want, day.Format(time.DateOnly))
+		}
+	}
+}
+
+// The export orders its matched deals through the list read, which now needs the
+// installation's base currency even for a plain name sort.
+func TestTheDealExportOrdersThroughTheRealList(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	e.Deals.SetClock(func() time.Time { return fxTestNow })
+	pipeline := seedValueSortDeals(t, e, fxTestNow.Truncate(24*time.Hour), valueSortRates(), valueSortDeals)
+	rows, _, err := e.Deals.ListDeals(e.Admin(), deals.ListDealsInput{PipelineID: &pipeline})
+	if err != nil {
+		t.Fatal(err)
+	}
+	matched := make([]ids.UUID, len(rows))
+	names := map[ids.UUID]string{}
+	for i, d := range rows {
+		matched[i] = ids.UUID(d.Id)
+		names[ids.UUID(d.Id)] = d.Name
+	}
+	for sort, want := range map[string][]string{
+		"name":          {"Dinar", "Dong", "Euro thousand", "Franc without a rate", "Yen"},
+		"-amount_minor": {"Dinar", "Dong", "Euro thousand", "Yen", "Franc without a rate"},
+	} {
+		ordered, err := recordexport.Ordered(e.Admin(), e.DB(), "deal", sort, matched)
+		if err != nil {
+			t.Fatalf("exporting deals sorted by %s: %v", sort, err)
+		}
+		var got []string
+		for _, id := range ordered {
+			got = append(got, names[id])
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("sort=%s exported %v, want %v", sort, got, want)
 		}
 	}
 }

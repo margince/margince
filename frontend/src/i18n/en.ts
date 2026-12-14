@@ -6744,7 +6744,7 @@ export const en = {
     "Enter the total and currency before choosing billing.",
   "deals.amount": "Total we bill over the whole contract",
   "deals.lastSignal": "Last signal",
-  "deals.amountBase": "≈ {amount}",
+  "deals.amountBase": "About {amount}",
   "deals.amountBaseRate": "Converted at the rate of {day}",
   "deals.lastSignalNone": "no signal yet",
   "deals.lastMailNone": "no email yet",

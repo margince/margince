@@ -22,34 +22,64 @@ import (
 // activityEntity is the RBAC object a task is read under.
 const activityEntity = "activity"
 
-// contactOpenTasksSQL is the open current tasks linked to the contact, with a
-// task readable when its own gate admits the caller. The count, the next task
-// and the sort order all read it, so none of them speaks of a task the caller
-// cannot open.
-func contactOpenTasksSQL(ctx context.Context, arg func(any) int) (string, error) {
+// contactTaskCTEs renders the open current tasks linked to contacts and the
+// subset of them the caller may open, each computed once for the statement.
+// A sorted page reads the tasks in its select, its ORDER BY and its cursor term.
+// Each read would otherwise carry its own copy of both clauses.
+func contactTaskCTEs(ctx context.Context, arg func(any) int) (string, error) {
+	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
+		return "", err
+	}
 	work, err := leadTaskWorkSQL(ctx, arg)
 	if err != nil {
 		return "", err
 	}
-	readable, err := auth.ActivityContentClause(ctx, "a", arg)
+	scope, err := auth.ScopeClauseFor(ctx, contactEntity, "contact", arg)
 	if err != nil {
 		return "", err
 	}
-	return leadOpenTasksSQL("l.contact_id = contact.id", work, readable), nil
+	open := leadOpenTasksSQL("l.contact_id IN (SELECT contact.id FROM contact WHERE "+scope+")", "l.contact_id, ", work, "true")
+	readable, err := auth.ContentReadableActivitiesSQL(ctx, "SELECT id FROM "+contactTaskTable, arg)
+	if err != nil {
+		return "", err
+	}
+	return contactTaskTable + ` AS MATERIALIZED (SELECT task.contact_id, task.id, task.created_at, task.due_order, task.due, task.descriptor FROM ` + open + `), ` +
+		readableTaskTable + " AS MATERIALIZED (" + readable + ")", nil
+}
+
+// The tables contactTaskCTEs renders.
+const (
+	contactTaskTable  = "contact_task"
+	readableTaskTable = "readable_task"
+)
+
+// contactOpenTasksSQL is the contact's open current tasks, a task readable when
+// it is in readable_task. The count, the next task and the sort order all read
+// it, so none of them speaks of a task the caller cannot open. The statement
+// must carry contactTaskCTEs.
+func contactOpenTasksSQL() string {
+	return `(SELECT ct.id, ct.created_at, ct.due_order, ct.due, ct.descriptor, ` +
+		auth.ContentReadableMember("ct.id", readableTaskTable) + ` AS readable
+	   FROM ` + contactTaskTable + ` ct WHERE ct.contact_id = contact.id) task`
 }
 
 // orderByContactNextTaskDue orders by the deadline the Next task cell prints. A
 // contact with no task the caller may open orders by none, which the list's
 // ORDER BY already puts last.
-func orderByContactNextTaskDue(ctx context.Context, arg func(any) int) (string, error) {
+func orderByContactNextTaskDue(ctx context.Context, _ func(any) int) (string, error) {
 	if !auth.ReadGranted(ctx, activityEntity) {
 		return "NULL::timestamptz", nil
 	}
-	tasks, err := contactOpenTasksSQL(ctx, arg)
-	if err != nil {
-		return "", err
+	return nextTaskDueSQL(contactOpenTasksSQL()), nil
+}
+
+// withReadableTasks is the CTEs orderByContactNextTaskDue reads, none when the
+// caller holds no activity grant and the order is a constant.
+func withReadableTasks(ctx context.Context, arg func(any) int) (string, error) {
+	if !auth.ReadGranted(ctx, activityEntity) {
+		return "", nil
 	}
-	return nextTaskDueSQL(tasks), nil
+	return contactTaskCTEs(ctx, arg)
 }
 
 // attachContactNextTasks fills the lead rows' next-task fields on a page of
@@ -64,7 +94,7 @@ func attachContactNextTasks(ctx context.Context, tx pgx.Tx, contacts []crmcontra
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	tasks, err := contactOpenTasksSQL(ctx, arg)
+	ctes, err := contactTaskCTEs(ctx, arg)
 	if err != nil {
 		return err
 	}
@@ -72,7 +102,7 @@ func attachContactNextTasks(ctx context.Context, tx pgx.Tx, contacts []crmcontra
 	for i, c := range contacts {
 		contactIDs[i] = ids.UUID(c.Id)
 	}
-	query := `SELECT contact.id, ` + taskSummarySQL(tasks, "count(*) FILTER (WHERE task.readable)") + `
+	query := `WITH ` + ctes + ` SELECT contact.id, ` + taskSummarySQL(contactOpenTasksSQL(), "count(*) FILTER (WHERE task.readable)") + `
 		FROM contact WHERE contact.id = ANY($` + fmt.Sprint(arg(contactIDs)) + `::uuid[])`
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {

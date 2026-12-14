@@ -56,14 +56,15 @@ func leadTaskWorkSQL(ctx context.Context, arg func(any) int) (string, error) {
 }
 
 // leadOpenTasksSQL is one record's open current tasks, one row each. linked is
-// the predicate tying activity_link l to the record. work is the largest clause
+// the predicate tying activity_link l to the record. owner is the columns that
+// name the record in the rows, each ending in ", ". work is the largest clause
 // of a lead read, and Postgres plans each copy of it. So the count, the next
 // task and its deadline all read this one table.
 //
 // readable is the audience. A limited task is not the "next task" of a card
 // every seat reads; the card names the next one its reader may open.
-func leadOpenTasksSQL(linked, work, readable string) string {
-	return `(SELECT a.id, a.created_at, ` + storekit.TaskDueOrderSQL("a") + ` AS due_order, ` + storekit.TaskDueSQL("a") + ` AS due,
+func leadOpenTasksSQL(linked, owner, work, readable string) string {
+	return `(SELECT ` + owner + `a.id, a.created_at, ` + storekit.TaskDueOrderSQL("a") + ` AS due_order, ` + storekit.TaskDueSQL("a") + ` AS due,
 	        jsonb_build_object('subject', a.subject, 'system_text', a.system_text,
 	          'due_has_time', a.due_has_time, 'due_intent', ` + storekit.IntentWireSQL("a", "due") + `) AS descriptor,
 	        (` + readable + `) AS readable
@@ -74,7 +75,7 @@ func leadOpenTasksSQL(linked, work, readable string) string {
 // leadTasksSQL is the lead's open tasks. The count is an aggregate marker over
 // all of them and owes the audience nothing.
 func leadTasksSQL(work string) string {
-	return leadOpenTasksSQL("l.lead_id = lead.id", work, "true "+auth.AudienceWorkspaceOnly("a"))
+	return leadOpenTasksSQL("l.lead_id = lead.id", "", work, "true "+auth.AudienceWorkspaceOnly("a"))
 }
 
 // nextLeadTaskSQL is one column of the next readable row of leadOpenTasksSQL.

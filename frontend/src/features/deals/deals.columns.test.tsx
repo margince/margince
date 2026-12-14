@@ -88,7 +88,7 @@ describe("the deals table close column", () => {
 });
 
 describe("the deals table value column", () => {
-  const usd: Deal = {
+  const unpriced: Deal = {
     id: "d1",
     name: "Fleet retrofit",
     pipeline_id: "p1",
@@ -100,6 +100,9 @@ describe("the deals table value column", () => {
     updated_at: "2026-01-01T00:00:00Z",
     amount_minor: 8_000_000,
     currency: "USD",
+  };
+  const usd: Deal = {
+    ...unpriced,
     amount_base_minor: 7_200_000,
     amount_base_currency: "EUR",
     amount_base_rate_date: "2026-12-10",
@@ -113,7 +116,7 @@ describe("the deals table value column", () => {
   };
 
   it("captions a deal in another currency with the figure the sort orders by", () => {
-    expect(valueText(usd)).toBe("US$80,000≈ €72,000");
+    expect(valueText(usd)).toBe("US$80,000About €72,000");
   });
 
   it("adds nothing under a deal in the base currency", () => {
@@ -122,18 +125,11 @@ describe("the deals table value column", () => {
         ...usd,
         currency: "EUR",
         amount_minor: 7_200_000,
-        amount_base_rate_date: null,
       }),
     ).toBe("€72,000");
   });
 
   it("adds nothing for a deal the rate sheet cannot price or whose amount is withheld", () => {
-    const unpriced = {
-      ...usd,
-      amount_base_minor: null,
-      amount_base_currency: null,
-      amount_base_rate_date: null,
-    };
     expect(valueText(unpriced)).toBe("US$80,000");
     expect(
       valueText({
