@@ -13,6 +13,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import { ChannelReplyProvider } from "../../lib/channelreply";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { hideHomeRows } from "../../lib/homerows";
 import { readingsDay } from "../../testing/brief.fixtures";
@@ -612,4 +613,38 @@ it("lists the reader's own deals before a colleague's, whatever their deadlines"
   render(<BriefScreen />);
   const { queue } = await openDrawer(2);
   expect(titles(queue)).toEqual(["Deal a", "Deal c"]);
+});
+
+it("starts no draft for the first deal while the deal a link names is still arriving", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:b";
+  const mailed = (id: string, minutes: number) =>
+    dealRow(id, "act_now", {
+      rank: id === "a" ? 1 : 2,
+      ...due(minutes),
+      action: { kind: "email", label: { verb: "Reply" } },
+    } as Partial<HomeDealRow>);
+  answer(homeDeals([mailed("a", 10), mailed("b", 20)]));
+  const composed: string[] = [];
+  const composer = {
+    reply: () => null,
+    relink: () => null,
+    compose: (props: { entityId: string }) => {
+      composed.push(props.entityId);
+      return <span>hosted composer</span>;
+    },
+  };
+  render(
+    <ChannelReplyProvider composer={composer}>
+      <BriefScreen />
+    </ChannelReplyProvider>,
+  );
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => {
+    const current = queue.querySelector('[aria-current="true"]');
+    expect(current?.getAttribute("data-key")).toBe("deal:b");
+  });
+  await waitFor(() => expect(composed).toContain("b"));
+  expect(composed).not.toContain("a");
 });

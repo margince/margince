@@ -331,12 +331,17 @@ function HomeQueue({
   const viewing = viewed !== undefined || viewedTask !== undefined;
   const held = viewing ? null : pinned;
   if (held && picked !== held.key) setPicked(held.key);
-  const { selected, beside } = useSelection(
+  // The asked row is the selection in the render it arrives in, and while an
+  // asked item cannot be shown yet no row is selected, so no draft starts for
+  // the first row in its place.
+  const asking = viewKey !== null && !arrived && !viewing;
+  const { selected: chosen, beside } = useSelection(
     shown,
-    picked,
+    arrived ? viewKey : picked,
     held !== null,
     setPicked,
   );
+  const selected = asking ? undefined : chosen;
   if (!held && !viewing && selected) panel.startDraft(selected);
   // The drawer is drawn: the benchmark reads how long that took from the press.
   useLayoutEffect(() => {
