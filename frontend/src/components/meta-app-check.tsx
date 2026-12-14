@@ -4,7 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Badge, Button } from "../design-system/atoms";
 import { Checklist, ChecklistStep } from "../design-system/checklist";
-import { ErrorLine } from "../design-system/errorline";
+import { WriteRefused } from "../design-system/querystates";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { checkMetaApp, type MetaAppCheck } from "../lib/oauth-app";
@@ -79,9 +79,13 @@ function CheckLine({
           caption={copy.missingHelp && t(copy.missingHelp)}
           action={
             line.result === "failed" ? (
-              <Badge tone="danger">{t("oauthApp.metaCheck.failed")}</Badge>
+              <Badge job="status" tone="danger">
+                {t("oauthApp.metaCheck.failed")}
+              </Badge>
             ) : (
-              <Badge tone="warning">{t("oauthApp.metaCheck.warning")}</Badge>
+              <Badge job="status" tone="warning">
+                {t("oauthApp.metaCheck.warning")}
+              </Badge>
             )
           }
         />
@@ -170,7 +174,10 @@ export function MetaAppCheckStep({
         {check.data !== undefined && !check.isError && (
           <MetaAppCheckLines check={check.data} />
         )}
-        <ErrorLine error={check.isError && check.error} />
+        <WriteRefused
+          titleKey="oauthApp.metaCheck.notAsked"
+          error={check.isError ? check.error : null}
+        />
         <div>
           <Button
             pending={check.isFetching}

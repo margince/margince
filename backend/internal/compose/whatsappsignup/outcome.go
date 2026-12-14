@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"strings"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -157,8 +156,9 @@ type MetaReturn struct {
 	Error, ErrorReason, ErrorDescription string
 }
 
-// ReturnOf reads Meta's return address as the callback received it.
-func ReturnOf(params crmcontracts.WhatsAppSignupCallbackParams) MetaReturn {
+// ReturnOf reads Meta's part of the return address; the callback checks the
+// state itself.
+func ReturnOf(code, metaError, reason, description *string) MetaReturn {
 	read := func(value *string) string {
 		if value == nil {
 			return ""
@@ -166,8 +166,8 @@ func ReturnOf(params crmcontracts.WhatsAppSignupCallbackParams) MetaReturn {
 		return *value
 	}
 	return MetaReturn{
-		Code: read(params.Code), Error: read(params.Error),
-		ErrorReason: read(params.ErrorReason), ErrorDescription: read(params.ErrorDescription),
+		Code: read(code), Error: read(metaError),
+		ErrorReason: read(reason), ErrorDescription: read(description),
 	}
 }
 

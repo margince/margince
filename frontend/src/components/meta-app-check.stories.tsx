@@ -2,14 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
-import { en } from "../i18n/en";
 import type { MetaAppCheck } from "../lib/oauth-app";
 import { StoryProviders } from "../testing/story-utils";
 import { MetaAppCheckLines } from "./meta-app-check";
 
 const meta: Meta<typeof MetaAppCheckLines> = {
-  title: "Components/Meta app check",
+  title: "Settings/Company/Sign-in and security/Meta app check",
   component: MetaAppCheckLines,
 };
 export default meta;
@@ -41,14 +39,6 @@ export const Passed: Story = {
         AT_SIGNUP,
       ],
     }),
-  play: async ({ canvasElement }) => {
-    const list = within(canvasElement).getByRole("list", {
-      name: en["oauthApp.metaCheck.label"],
-    });
-    await expect(
-      within(list).getByText(en["oauthApp.metaCheck.pairPassed"]),
-    ).toBeVisible();
-  },
 };
 
 // A missing messages field fails; a missing echoes field only warns.

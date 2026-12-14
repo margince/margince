@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import {
   jsonResponse,
   StoryProviders,
@@ -67,8 +68,9 @@ export const CredentialsFirst: Story = {
     );
   },
   play: async ({ canvasElement }) => {
+    // state: the rows show only once the mocked numbers load
     const fixes = await within(canvasElement).findAllByRole("button", {
-      name: /Replace credentials/,
+      name: en["connectors.business.replaceCredentials"],
     });
     await expect(fixes).toHaveLength(2);
   },

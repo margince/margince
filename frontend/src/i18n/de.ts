@@ -14154,7 +14154,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupCoexistence":
     "Eine Nummer in der WhatsApp Business App",
   "connectors.whatsapp.signupCoexistenceHelp":
-    "Empfohlen für eine Firmennummer. Sie funktioniert in der App weiter, und du scannst dort einen QR-Code.",
+    "Empfohlen für eine Firmennummer. Die Nummer funktioniert in der App weiter, und du scannst dort einen QR-Code.",
   "connectors.whatsapp.signupStandardWarning":
     "Ist diese Nummer in WhatsApp auf einem Telefon, funktioniert WhatsApp dort nicht mehr.",
   "connectors.whatsapp.signupCoexistenceWarning":
@@ -26875,6 +26875,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.redirect.signup_return": "Rückkehr von „Mit Meta verbinden“",
   "oauthApp.metaCheck.run": "Meta-App prüfen",
   "oauthApp.metaCheck.checking": "Meta wird gefragt…",
+  "oauthApp.metaCheck.notAsked": "Margince konnte Meta nicht fragen",
   "oauthApp.metaCheck.label": "Was Meta bestätigt hat",
   "oauthApp.metaCheck.pairPassed": "App-ID und App-Secret gehören zusammen",
   "oauthApp.metaCheck.pairFailed":
@@ -26893,7 +26894,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Nummern in der WhatsApp-Business-App brauchen es, sonst fehlen Antworten aus der App.",
   "oauthApp.metaCheck.signup": "Konfigurations-ID und Rückkehradresse",
   "oauthApp.metaCheck.signupHelp":
-    "Meta lässt diese Werte nicht abfragen. Sie werden bei der ersten Anmeldung geprüft.",
+    "Meta lässt diese Werte nicht abfragen. Meta prüft sie bei der ersten Anmeldung.",
   "oauthApp.metaCheck.notRunHelp":
     "Meta hat nicht geantwortet. Die App ist gespeichert; prüfe in einer Minute erneut.",
   "oauthApp.metaCheck.failed": "Fehlgeschlagen",

@@ -7,7 +7,7 @@ import {
 import { BusinessAccountsPanel } from "./connectors.business";
 
 const meta: Meta<typeof BusinessAccountsPanel> = {
-  title: "Settings/Data/Integrations/WhatsApp Meta access",
+  title: "Settings/Data/Integrations/WhatsApp access renewal",
   component: BusinessAccountsPanel,
 };
 export default meta;

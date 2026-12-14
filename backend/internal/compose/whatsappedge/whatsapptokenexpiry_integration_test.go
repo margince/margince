@@ -16,6 +16,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,11 +25,23 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-var firstTokenEnd = time.Date(2027, 2, 12, 9, 0, 0, 0, time.UTC)
+var (
+	firstTokenEndOnce sync.Once
+	firstTokenEndAt   time.Time
+)
+
+// firstTokenEnd is when Meta ends business A's first token, 60 days after the
+// run's instant. Every test in the package reads the same instant.
+func firstTokenEnd(t testing.TB) time.Time {
+	t.Helper()
+	firstTokenEndOnce.Do(func() { firstTokenEndAt = clocktest.Now(t).AddDate(0, 0, 60).Truncate(time.Second) })
+	return firstTokenEndAt
+}
 
 // withExpiringSignup is withSignup with Meta ending business A's token at
 // firstTokenEnd, as the 60-day Embedded Signup configuration does.
@@ -36,14 +49,14 @@ func withExpiringSignup(t *testing.T, e *env) *whatsapptest.Graph {
 	t.Helper()
 	graph := withSignup(t, e)
 	token := graph.Tokens["biz-a"]
-	token.ExpiresAt = firstTokenEnd
+	token.ExpiresAt = firstTokenEnd(t)
 	graph.Tokens["biz-a"] = token
 	return graph
 }
 
-func (e *env) connectBySignup(t *testing.T, code string) (capture.WhatsAppConnection, string) {
+func (e *env) connectBySignup(t *testing.T) (capture.WhatsAppConnection, string) {
 	t.Helper()
-	conn, verifyToken, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, e.signupGrant(t, code),
+	conn, verifyToken, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, e.signupGrant(t, "code-a"),
 		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook)
 	if err != nil {
 		t.Fatal(err)
@@ -98,16 +111,16 @@ func TestASignupKeepsWhenMetaEndsTheTokenAndWarnsTwoWeeksAhead(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	withExpiringSignup(t, e)
-	conn, _ := e.connectBySignup(t, "code-a")
+	conn, _ := e.connectBySignup(t)
 
-	if conn.TokenExpiresAt == nil || !conn.TokenExpiresAt.Equal(firstTokenEnd) {
-		t.Fatalf("the connection keeps expiry %v, want Meta's %v", conn.TokenExpiresAt, firstTokenEnd)
+	if conn.TokenExpiresAt == nil || !conn.TokenExpiresAt.Equal(firstTokenEnd(t)) {
+		t.Fatalf("the connection keeps expiry %v, want Meta's %v", conn.TokenExpiresAt, firstTokenEnd(t))
 	}
 	listed, err := e.store.ListWhatsAppConnections(e.admin)
-	if err != nil || len(listed) != 1 || listed[0].TokenExpiresAt == nil || !listed[0].TokenExpiresAt.Equal(firstTokenEnd) {
+	if err != nil || len(listed) != 1 || listed[0].TokenExpiresAt == nil || !listed[0].TokenExpiresAt.Equal(firstTokenEnd(t)) {
 		t.Fatalf("the number list reads %+v, %v; want the number with Meta's expiry", listed, err)
 	}
-	warnFrom := firstTokenEnd.Add(-capture.WhatsAppTokenWarnWithin)
+	warnFrom := firstTokenEnd(t).Add(-capture.WhatsAppTokenWarnWithin)
 	for _, tc := range []struct {
 		name string
 		now  time.Time
@@ -115,7 +128,7 @@ func TestASignupKeepsWhenMetaEndsTheTokenAndWarnsTwoWeeksAhead(t *testing.T) {
 	}{
 		{"a day before the warning", warnFrom.Add(-24 * time.Hour), ""},
 		{"the warning's first day", warnFrom, capture.MessagingTokenExpiring},
-		{"past the token's end", firstTokenEnd.Add(time.Minute), capture.MessagingTokenRefused},
+		{"past the token's end", firstTokenEnd(t).Add(time.Minute), capture.MessagingTokenRefused},
 	} {
 		if got := e.concernsAt(t, tc.now)[conn.ID]; got != tc.want {
 			t.Errorf("System health %s: %q, want %q", tc.name, got, tc.want)
@@ -137,7 +150,7 @@ func TestANumberConnectedByHandHasNoExpiryAndNeverWarns(t *testing.T) {
 	if conn.TokenExpiresAt != nil {
 		t.Errorf("a number connected with a pasted token keeps expiry %v, want none", conn.TokenExpiresAt)
 	}
-	if got := e.concernsAt(t, firstTokenEnd.AddDate(5, 0, 0))[conn.ID]; got != "" {
+	if got := e.concernsAt(t, firstTokenEnd(t).AddDate(5, 0, 0))[conn.ID]; got != "" {
 		t.Errorf("five years on, the number counts under %q, want nothing", got)
 	}
 }
@@ -149,7 +162,7 @@ func TestReplacingASignupNumbersCredentialsDropsItsExpiry(t *testing.T) {
 	e := setup(t)
 	graph := withExpiringSignup(t, e)
 	graph.Tokens["pasted"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret}
-	conn, _ := e.connectBySignup(t, "code-a")
+	conn, _ := e.connectBySignup(t)
 
 	replaced, err := e.store.ReplaceWhatsAppCredentials(e.admin, conn.ID, "pasted", signupApp.Secret, signupWebhook)
 	if err != nil {
@@ -164,7 +177,7 @@ func TestConnectWithMetaAgainRenewsTheSameConnection(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	graph := withExpiringSignup(t, e)
-	first, verifyToken := e.connectBySignup(t, "code-a")
+	first, verifyToken := e.connectBySignup(t)
 	pin, _ := graph.Registration("p1")
 	body := []byte(strings.Replace(string(batch(change("p1", msg("wamid.R1", "before")))), `"id":"waba"`, `"id":"w1"`, 1))
 	if rec := e.post(body, sign(signupApp.Secret, body)); e.rawRows(t) != 1 {
@@ -177,7 +190,7 @@ func TestConnectWithMetaAgainRenewsTheSameConnection(t *testing.T) {
 		t.Fatalf("checking the ended token got %v, want Meta's refusal", err)
 	}
 
-	secondTokenEnd := firstTokenEnd.AddDate(0, 0, 60)
+	secondTokenEnd := firstTokenEnd(t).AddDate(0, 0, 60)
 	graph.Tokens["biz-a2"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret, ExpiresAt: secondTokenEnd}
 	graph.Codes["code-a2"] = "biz-a2"
 	grant := e.signupGrant(t, "code-a2")
@@ -211,7 +224,7 @@ func TestConnectWithMetaAgainRenewsTheSameConnection(t *testing.T) {
 	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, renewed.ID, signupWebhook); err != nil {
 		t.Errorf("checking the renewed number got %v, want Meta to accept the new token", err)
 	}
-	if got := e.concernsAt(t, firstTokenEnd.Add(time.Hour))[renewed.ID]; got != "" {
+	if got := e.concernsAt(t, firstTokenEnd(t).Add(time.Hour))[renewed.ID]; got != "" {
 		t.Errorf("past the first token's end the renewed number counts under %q, want nothing", got)
 	}
 }
@@ -222,9 +235,9 @@ func TestARefusedRenewalLeavesTheNumberOnItsOldToken(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	graph := withExpiringSignup(t, e)
-	first, _ := e.connectBySignup(t, "code-a")
+	first, _ := e.connectBySignup(t)
 	before := e.connectionState(t, first.ID)
-	graph.Tokens["biz-a2"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret, ExpiresAt: firstTokenEnd.AddDate(0, 0, 60)}
+	graph.Tokens["biz-a2"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret, ExpiresAt: firstTokenEnd(t).AddDate(0, 0, 60)}
 	graph.Codes["code-a2"] = "biz-a2"
 	grant := e.signupGrant(t, "code-a2")
 	graph.FailSubscribe = 1
@@ -238,7 +251,7 @@ func TestARefusedRenewalLeavesTheNumberOnItsOldToken(t *testing.T) {
 		t.Errorf("the refused renewal changed the connection: %s before, %s after", before, after)
 	}
 	listed, err := e.store.ListWhatsAppConnections(e.admin)
-	if err != nil || len(listed) != 1 || listed[0].TokenExpiresAt == nil || !listed[0].TokenExpiresAt.Equal(firstTokenEnd) {
+	if err != nil || len(listed) != 1 || listed[0].TokenExpiresAt == nil || !listed[0].TokenExpiresAt.Equal(firstTokenEnd(t)) {
 		t.Errorf("after the refused renewal the list reads %+v, %v; want the first token's expiry", listed, err)
 	}
 }

@@ -15,7 +15,6 @@ import (
 	"strings"
 	"testing"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -92,17 +91,15 @@ func TestARefusalFromMetaLogsMetasCodesAndReason(t *testing.T) {
 
 // Meta stops a login, as for an app whose business may not onboard customers
 // yet, with only its error on the return address. The log line is the one
-// place an operator reads it; the code and the state never reach the log.
+// place an operator reads it; the code never reaches the log.
 func TestADeniedLoginLogsMetasErrorReasonAndDescription(t *testing.T) {
 	var logged bytes.Buffer
 	previous := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
 	t.Cleanup(func() { slog.SetDefault(previous) })
 
-	code, state, denied, reason, description := "login-code", "signed-state", "access_denied", "user_denied", "Permissions error"
-	back := ReturnOf(crmcontracts.WhatsAppSignupCallbackParams{
-		State: state, Code: &code, Error: &denied, ErrorReason: &reason, ErrorDescription: &description,
-	})
+	code, denied, reason, description := "login-code", "access_denied", "user_denied", "Permissions error"
+	back := ReturnOf(&code, &denied, &reason, &description)
 	outcome, cause := Finish(t.Context(), back, signupSteps())
 	if outcome != Denied {
 		t.Fatalf("a return with Meta's error landed on %q, want %q", outcome, Denied)
@@ -115,10 +112,8 @@ func TestADeniedLoginLogsMetasErrorReasonAndDescription(t *testing.T) {
 			t.Errorf("logged %q, want it to hold %s", line, want)
 		}
 	}
-	for _, secret := range []string{code, state} {
-		if strings.Contains(line, secret) {
-			t.Errorf("logged %q, which holds %q from the return address", line, secret)
-		}
+	if strings.Contains(line, code) {
+		t.Errorf("logged %q, which holds the code from the return address", line)
 	}
 }
 

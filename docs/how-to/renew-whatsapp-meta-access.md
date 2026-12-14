@@ -21,7 +21,7 @@ reason.
 
 `WhatsAppConnection` carries the end as `tokenExpiresAt`, and `tokenWarnsAt` 14 days earlier. The window is
 `WhatsAppTokenWarnWithin` in `backend/internal/modules/capture/whatsapptokenexpiry.go`. Only someone with the
-business's Meta login can renew the token, and two weeks leave time to reach that person.
+business's Meta login can renew the token, and two weeks leave time to reach whoever holds that login.
 
 - From `tokenWarnsAt`, the number's row reads **Meta access ends soon** with the day. System health counts the number
   under `messaging_token_expiring`, and Home lists it.

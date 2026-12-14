@@ -26,7 +26,7 @@ import (
 // ends 60 days after the first.
 func (e *env) secondGrant(t *testing.T, graph *whatsapptest.Graph) capture.WhatsAppGrant {
 	t.Helper()
-	graph.Tokens["biz-a2"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret, ExpiresAt: firstTokenEnd.AddDate(0, 0, 60)}
+	graph.Tokens["biz-a2"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret, ExpiresAt: firstTokenEnd(t).AddDate(0, 0, 60)}
 	graph.Codes["code-a2"] = "biz-a2"
 	return e.signupGrant(t, "code-a2")
 }
@@ -70,7 +70,7 @@ func TestAnAdminWhoMayOnlyCreateConnectionsCannotRenewOne(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	graph := withExpiringSignup(t, e)
-	first, _ := e.connectBySignup(t, "code-a")
+	first, _ := e.connectBySignup(t)
 	before := e.connectionState(t, first.ID)
 	grant := e.secondGrant(t, graph)
 	admin, ok := principal.Actor(e.admin)
@@ -92,7 +92,7 @@ func TestARenewalForAnotherAccountIsRefused(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	graph := withExpiringSignup(t, e)
-	first, _ := e.connectBySignup(t, "code-a")
+	first, _ := e.connectBySignup(t)
 	if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET channel_id = 'w-moved' WHERE id = $1`, first.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -130,13 +130,13 @@ func TestARenewalAndAReplacementAuditTheTokensEnd(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	graph := withExpiringSignup(t, e)
-	first, _ := e.connectBySignup(t, "code-a")
+	first, _ := e.connectBySignup(t)
 	if err := e.renew(e.admin, e.secondGrant(t, graph)); err != nil {
 		t.Fatal(err)
 	}
-	secondEnd := firstTokenEnd.AddDate(0, 0, 60)
-	if before, after := e.expiryAudit(t, first.ID); before == nil || !before.Equal(firstTokenEnd) || after == nil || !after.Equal(secondEnd) {
-		t.Errorf("the renewal audited the end %v -> %v, want %v -> %v", before, after, firstTokenEnd, secondEnd)
+	secondEnd := firstTokenEnd(t).AddDate(0, 0, 60)
+	if before, after := e.expiryAudit(t, first.ID); before == nil || !before.Equal(firstTokenEnd(t)) || after == nil || !after.Equal(secondEnd) {
+		t.Errorf("the renewal audited the end %v -> %v, want %v -> %v", before, after, firstTokenEnd(t), secondEnd)
 	}
 
 	graph.Tokens["pasted"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret}

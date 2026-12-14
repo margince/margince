@@ -22,7 +22,7 @@ import (
 
 // WhatsAppTokenWarnWithin is how long before its token ends a number asks for
 // Connect with Meta again. Only someone with the business's Meta login can
-// renew it. Two weeks leave time to reach that person through a holiday.
+// renew it. Two weeks leave time to reach whoever holds it through a holiday.
 const WhatsAppTokenWarnWithin = 14 * 24 * time.Hour
 
 // columnTokenExpiresAt keys a number's token expiry in its audit images.

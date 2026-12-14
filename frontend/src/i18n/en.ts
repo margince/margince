@@ -26379,6 +26379,7 @@ export const en = {
   "oauthApp.redirect.signup_return": "Connect with Meta return",
   "oauthApp.metaCheck.run": "Check Meta app",
   "oauthApp.metaCheck.checking": "Asking Meta…",
+  "oauthApp.metaCheck.notAsked": "Margince could not ask Meta",
   "oauthApp.metaCheck.label": "What Meta confirmed",
   "oauthApp.metaCheck.pairPassed": "App ID and App secret belong together",
   "oauthApp.metaCheck.pairFailed":

@@ -26173,6 +26173,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.redirect.signup_return": "Trở về từ Kết nối với Meta",
   "oauthApp.metaCheck.run": "Kiểm tra ứng dụng Meta",
   "oauthApp.metaCheck.checking": "Đang hỏi Meta…",
+  "oauthApp.metaCheck.notAsked": "Margince chưa hỏi được Meta",
   "oauthApp.metaCheck.label": "Những gì Meta xác nhận",
   "oauthApp.metaCheck.pairPassed":
     "ID ứng dụng và mã bí mật ứng dụng khớp nhau",
