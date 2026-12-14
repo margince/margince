@@ -97,7 +97,8 @@ function receiptOf({ entry, name }: RecordInput, answer: CallOutcomeResult) {
 /** The write's key, so the drawer can tell that one is still out. */
 export const CALL_OUTCOME_KEY = ["home", "call-outcome"] as const;
 
-export function useRecordCallOutcome() {
+/** `onRecorded` runs before Home changes, so a panel kept on the call can let go of it first. */
+export function useRecordCallOutcome(onRecorded: () => void = () => {}) {
   const keyOf = useEntryKey();
   const apply = useApplyAnswer();
   const seat = useViewerId();
@@ -116,6 +117,7 @@ export function useRecordCallOutcome() {
       if (answer.status === "confirmation_needed") return;
       const receipt = receiptOf(input, answer);
       if (receipt) rememberOutcome(seat, zone, receipt);
+      onRecorded();
       await apply(answer);
     },
   });
