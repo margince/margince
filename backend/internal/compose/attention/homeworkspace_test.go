@@ -11,6 +11,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -55,5 +56,44 @@ func TestAMessagingAccountTheReaderAlreadySeesAsTheirOwnIsListedOnce(t *testing.
 	}
 	if !got[otherAccount.String()] || !got[workspaceAccount.String()] {
 		t.Errorf("issues %v, want the colleague's seat account and the workspace account", got)
+	}
+}
+
+func TestAMessagingAccountIsNamedAndFixedOnItsRow(t *testing.T) {
+	t.Parallel()
+	account := ids.NewV7()
+	issue := captureIssue(WorkspaceCapture{ConnectionID: account, Messaging: messagingOf(capture.MessagingConcern{
+		ConnectionID: account, Provider: "zalo_oa", Concern: capture.MessagingPermissionMissing,
+	})})
+
+	if issue.Kind != crmcontracts.HomeSystemIssueKindMessaging || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenMessagingAccounts {
+		t.Errorf("kind %q screen %q, want messaging on the Messaging accounts page", issue.Kind, issue.Fix.Screen)
+	}
+	if issue.Fix.RecordId == nil || ids.UUID(*issue.Fix.RecordId) != account {
+		t.Errorf("record %v, want the account %s", issue.Fix.RecordId, account)
+	}
+	if issue.Messaging == nil || issue.Messaging.Provider != crmcontracts.HomeSystemMessagingProviderZaloOa ||
+		issue.Messaging.Concern != crmcontracts.HomeSystemMessagingConcernPermissionMissing {
+		t.Errorf("messaging %+v, want Zalo OA with a missing permission", issue.Messaging)
+	}
+}
+
+func TestAChannelOffTheMessagingAccountsPageStaysACaptureIssue(t *testing.T) {
+	t.Parallel()
+	issue := captureIssue(WorkspaceCapture{ConnectionID: ids.NewV7(), Messaging: messagingOf(capture.MessagingConcern{
+		Provider: string(crmcontracts.ChannelConnectionProviderSlack), Concern: capture.MessagingStopped,
+	})})
+
+	if issue.Kind != crmcontracts.HomeSystemIssueKindCapture || issue.Messaging != nil {
+		t.Errorf("kind %q messaging %+v, want a plain capture issue", issue.Kind, issue.Messaging)
+	}
+}
+
+func TestEveryMessagingConcernIsOneHomeNames(t *testing.T) {
+	t.Parallel()
+	for _, concern := range capture.MessagingConcernKinds {
+		if !crmcontracts.HomeSystemMessagingConcern(concern).Valid() {
+			t.Errorf("System health counts %q, which HomeSystemMessaging.concern does not declare", concern)
+		}
 	}
 }

@@ -4,7 +4,11 @@
 package capture
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +22,7 @@ import (
 // until the retries leave failed work.
 func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 	staleBefore := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	untested := declaredErrorClasses(t)
 	for _, tc := range []struct {
 		class, provider string
 		retained        bool
@@ -49,7 +54,45 @@ func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 		if got := messagingConcernOf(account, staleBefore); got != tc.want {
 			t.Errorf("%s with class %q, retained %v: concern %q, want %q", tc.provider, tc.class, tc.retained, got, tc.want)
 		}
+		delete(untested, tc.class)
 	}
+	for class := range untested {
+		t.Errorf("error class %q has no case here: add the concern its row names", class)
+	}
+}
+
+// declaredErrorClasses reads every errorClass constant of the package, so a
+// new class fails the test that does not name it.
+func declaredErrorClasses(t *testing.T) map[string]bool {
+	t.Helper()
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "syncstate.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	classes := map[string]bool{}
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			value, ok := spec.(*ast.ValueSpec)
+			if !ok || len(value.Values) != 1 {
+				continue
+			}
+			if typ, ok := value.Type.(*ast.Ident); !ok || typ.Name != "errorClass" {
+				continue
+			}
+			if lit, ok := value.Values[0].(*ast.BasicLit); ok {
+				classes[strings.Trim(lit.Value, `"`)] = true
+			}
+		}
+	}
+	if len(classes) == 0 {
+		t.Fatal("found no errorClass constant in syncstate.go")
+	}
+	return classes
 }
 
 // A refused credential is still the account's concern while capture is

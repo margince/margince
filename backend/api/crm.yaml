@@ -91333,7 +91333,7 @@ components:
         id: { type: string, description: 'The id of the day row behind this issue.' }
         kind:
           type: string
-          enum: [capture, booking, ai_work, automation, other]
+          enum: [capture, booking, ai_work, automation, messaging, other]
           x-extensible-enum: true
           description: What stopped. The client writes its sentence from this value.
         title:
@@ -91347,7 +91347,20 @@ components:
           type: integer
           minimum: 1
           description: How many alike failures this issue stands for.
+        messaging: { $ref: '#/components/schemas/HomeSystemMessaging' }
         fix: { $ref: '#/components/schemas/HomeSystemFix' }
+    HomeSystemMessaging:
+      type: [object, 'null']
+      description: >-
+        The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts
+        it under. Null for every other kind.
+      required: [provider, concern]
+      properties:
+        provider: { type: string, enum: [telegram, telegram_business, whatsapp, zalo_oa], x-extensible-enum: true }
+        concern:
+          type: string
+          enum: [token_refused, stopped, permission_missing, deliveries_refused, filing_failed, awaiting_approval, polling_stopped]
+          x-extensible-enum: true
     HomeSystemFix:
       type: object
       description: Where the issue is fixed.
@@ -91355,7 +91368,7 @@ components:
       properties:
         screen:
           type: string
-          enum: [capture_settings, booking_settings, ai_activity, automation, system_health]
+          enum: [capture_settings, booking_settings, ai_activity, automation, messaging_accounts, system_health]
           x-extensible-enum: true
         record_id:
           type: [string, 'null']

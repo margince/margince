@@ -19,3 +19,13 @@ it("opens the AI and automation screens for a reader who holds their grants", ()
   );
   expect(systemFixHref({ screen: "automation" }, ALL)).toContain("automations");
 });
+
+it("opens a messaging account's row under Messaging accounts, whatever the reader's grants", () => {
+  const id = "00000000-0000-4000-8000-000000000007";
+  const href = systemFixHref(
+    { screen: "messaging_accounts", record_id: id },
+    NONE,
+  );
+  expect(href).toContain("integrations/telegram");
+  expect(href).toContain(`record=${id}`);
+});

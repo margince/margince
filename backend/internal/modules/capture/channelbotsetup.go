@@ -48,7 +48,11 @@ func (s *ChannelStore) CheckTelegramBotSetup(ctx context.Context, id ids.UUID) (
 	if err != nil {
 		return TelegramBotSetup{}, fmt.Errorf("capture: reading the sealed token of channel connection %s: %w", id, err)
 	}
-	return askTelegramAboutBot(ctx, s.telegram, string(token))
+	setup, err := askTelegramAboutBot(ctx, s.telegram, string(token))
+	if err != nil || !setup.TokenAccepted {
+		return setup, err
+	}
+	return setup, s.forgetCredentialFailure(ctx, id, classAuth)
 }
 
 // askTelegramAboutBot reads getMe and then getWebhookInfo. A token revoked

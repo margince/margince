@@ -24,6 +24,7 @@ import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
+import { useRecordFocus } from "../../lib/recordfocus";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
 import { botStopped, linkedStopReason } from "./connectors.botstatus";
@@ -41,6 +42,7 @@ import {
   type CaptureToggle,
   ChannelSetUpRow,
   dropCachedConnection,
+  namedRowProps,
   readerFields,
   updateCachedConnection,
   useCaptureFocus,
@@ -205,6 +207,7 @@ function BusinessRow({
     capturing,
     menuLabel,
   );
+  const named = useRecordFocus(captureRow, connection.id);
   let action: ReactNode;
   if (approve) {
     action = (
@@ -228,7 +231,11 @@ function BusinessRow({
   }
   const pause = toggle && capturing;
   return (
-    <div data-testid="telegram-business-connection" ref={captureRow}>
+    <div
+      data-testid="telegram-business-connection"
+      ref={captureRow}
+      {...namedRowProps(named)}
+    >
       <ProviderRow
         mark={<ProviderMark providerKey="telegram" />}
         name={connection.ownerLabel}

@@ -309,6 +309,11 @@ export function useCaptureFocus(capturing: boolean, menuLabel: string) {
 
 export type CaptureFocus = ReturnType<typeof useCaptureFocus>["focus"];
 
+/** The wrapper of the row a Fix opened takes focus, and shows it until it moves on. */
+export function namedRowProps(named: boolean) {
+  return named ? { tabIndex: -1, className: "messaging-row-named" } : {};
+}
+
 function labelledButton(
   row: HTMLElement | null,
   label: string,

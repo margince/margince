@@ -3,14 +3,12 @@
 
 import type { components } from "../../api/schema";
 import { useCan } from "../../lib/capability";
+import { SYSTEM_RECORD_PARAM } from "../../lib/recordfocus";
 import { routeHash } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { hashWithParams } from "../../lib/urlstate";
 
 type HomeSystemFix = components["schemas"]["HomeSystemFix"];
-
-/** Names the connection, page or rule on the screen a Fix opens. */
-export const SYSTEM_RECORD_PARAM = "record";
 
 /** Which of the Fix screens the reader may open. */
 export type FixGrants = Readonly<{
@@ -43,6 +41,8 @@ function fixBase(
       return routeHash(settingsHref("connections"));
     case "booking_settings":
       return routeHash({ screen: "book" });
+    case "messaging_accounts":
+      return routeHash(settingsHref("integrations", "telegram"));
     case "ai_activity":
       return can.aiActivity ? routeHash(settingsHref("model-calls")) : health();
     case "automation":

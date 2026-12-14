@@ -27212,6 +27212,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.system.kind.ai_work": "KI-Arbeit",
   "home.system.kind.automation": "Automatisierung",
   "home.system.kind.other": "Sonstiges",
+  "home.system.kind.messaging": "Messaging-Konto",
+  "home.system.provider.whatsapp": "WhatsApp",
+  "home.system.provider.zalo_oa": "Zalo OA",
+  "home.system.provider.telegram": "Telegram-Bot",
+  "home.system.provider.telegram_business": "Telegram Business",
+  "home.system.messaging.token_refused":
+    "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Ersetze sie in der Zeile des Kontos.",
+  "home.system.messaging.stopped":
+    "Das Konto empfängt keine Nachrichten mehr. Prüfe die Einrichtung in der Zeile des Kontos.",
+  "home.system.messaging.permission_missing":
+    "Eine nötige Berechtigung fehlt. Erteile sie und prüfe dann die Einrichtung in der Zeile des Kontos.",
+  "home.system.messaging.deliveries_refused":
+    "Zustellungen bestehen die Signaturprüfung nicht. Prüfe das App-Secret in der Zeile des Kontos.",
+  "home.system.messaging.filing_failed":
+    "Einige Nachrichten wurden nicht abgelegt. Wiederhole die fehlgeschlagenen Ereignisse in der Zeile des Kontos.",
+  "home.system.messaging.awaiting_approval":
+    "Das Konto wartet in seiner Zeile auf die Freigabe durch einen Admin.",
+  "home.system.messaging.polling_stopped":
+    "Der Bot prüft nicht mehr auf neue Nachrichten. Prüfe die Einrichtung in der Zeile des Bots.",
   "home.sentence.deals_one": "{count} Deal braucht dich",
   "home.sentence.deals_other": "{count} Deals brauchen dich",
   "home.sentence.leads_one": "{count} Lead braucht dich",

@@ -45,6 +45,9 @@ func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UU
 			written = channelStatusReauthRequired
 			return markChatCredentialRejectedTx(ctx, tx, id)
 		}
+		if err := forgetCredentialFailureTx(ctx, tx, id, acceptedClasses(failure)...); err != nil {
+			return err
+		}
 		if status != channelStatusReauthRequired {
 			return nil
 		}
@@ -55,6 +58,15 @@ func (s *ChannelStore) recordWhatsAppTokenVerdict(ctx context.Context, id ids.UU
 		return "", err
 	}
 	return written, nil
+}
+
+// acceptedClasses are the seat's failures a token Meta took ends: a check that
+// failed later may still lack a permission.
+func acceptedClasses(failure error) []errorClass {
+	if failure == nil {
+		return []errorClass{classAuth, classForbidden}
+	}
+	return []errorClass{classAuth}
 }
 
 // restoreAcceptedChatTokenTx returns a parked number to service once Meta

@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -56,11 +57,24 @@ func (w WorkspaceHealthStores) OthersCapture(ctx context.Context) ([]WorkspaceCa
 			return err
 		}
 		for _, c := range accounts {
-			out = append(out, WorkspaceCapture{ConnectionID: c.ConnectionID, SeatID: c.SeatID, AccountLabel: c.AccountLabel, Since: c.Since})
+			out = append(out, WorkspaceCapture{
+				ConnectionID: c.ConnectionID, SeatID: c.SeatID, AccountLabel: c.AccountLabel, Since: c.Since,
+				Messaging: messagingOf(c),
+			})
 		}
 		return nil
 	})
 	return out, err
+}
+
+// messagingOf names the channel and cause of an account on the Messaging
+// accounts page; any other channel stays a capture issue, fixed in Diagnostics.
+func messagingOf(c capture.MessagingConcern) *crmcontracts.HomeSystemMessaging {
+	provider := crmcontracts.HomeSystemMessagingProvider(c.Provider)
+	if !provider.Valid() {
+		return nil
+	}
+	return &crmcontracts.HomeSystemMessaging{Provider: provider, Concern: crmcontracts.HomeSystemMessagingConcern(c.Concern)}
 }
 
 // OthersBooking lists the paused booking pages of other hosts.

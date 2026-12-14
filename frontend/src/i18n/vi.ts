@@ -26493,6 +26493,25 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.system.kind.ai_work": "Việc của AI",
   "home.system.kind.automation": "Tự động hóa",
   "home.system.kind.other": "Khác",
+  "home.system.kind.messaging": "Tài khoản nhắn tin",
+  "home.system.provider.whatsapp": "WhatsApp",
+  "home.system.provider.zalo_oa": "Zalo OA",
+  "home.system.provider.telegram": "Bot Telegram",
+  "home.system.provider.telegram_business": "Telegram Business",
+  "home.system.messaging.token_refused":
+    "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy thay thông tin xác thực ở dòng của tài khoản.",
+  "home.system.messaging.stopped":
+    "Tài khoản đã ngừng nhận tin nhắn. Hãy kiểm tra thiết lập ở dòng của tài khoản.",
+  "home.system.messaging.permission_missing":
+    "Thiếu một quyền cần thiết. Hãy cấp quyền, rồi kiểm tra thiết lập ở dòng của tài khoản.",
+  "home.system.messaging.deliveries_refused":
+    "Tin gửi đến không qua được kiểm tra chữ ký. Hãy kiểm tra app secret ở dòng của tài khoản.",
+  "home.system.messaging.filing_failed":
+    "Một số tin nhắn chưa được lưu. Hãy thử lại sự kiện lỗi ở dòng của tài khoản.",
+  "home.system.messaging.awaiting_approval":
+    "Tài khoản đang chờ quản trị viên phê duyệt ở dòng của nó.",
+  "home.system.messaging.polling_stopped":
+    "Bot đã ngừng kiểm tra tin nhắn mới. Hãy kiểm tra thiết lập ở dòng của bot.",
   "home.sentence.deals_one": "{count} deal cần bạn",
   "home.sentence.deals_other": "{count} deal cần bạn",
   "home.sentence.leads_one": "{count} lead cần bạn",

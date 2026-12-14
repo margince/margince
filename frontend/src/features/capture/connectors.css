@@ -57,3 +57,10 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
 }
+
+/* The row a Fix from Home opened, while it holds the focus that brought it into view. */
+.messaging-row-named:focus {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}

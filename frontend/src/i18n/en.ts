@@ -26699,6 +26699,25 @@ export const en = {
   "home.system.kind.ai_work": "AI work",
   "home.system.kind.automation": "Automation",
   "home.system.kind.other": "Other",
+  "home.system.kind.messaging": "Messaging account",
+  "home.system.provider.whatsapp": "WhatsApp",
+  "home.system.provider.zalo_oa": "Zalo OA",
+  "home.system.provider.telegram": "Telegram bot",
+  "home.system.provider.telegram_business": "Telegram Business",
+  "home.system.messaging.token_refused":
+    "The provider refused the saved credentials. Replace them on the account’s row.",
+  "home.system.messaging.stopped":
+    "It stopped receiving messages. Check its setup on the account’s row.",
+  "home.system.messaging.permission_missing":
+    "A permission it needs is missing. Grant it, then check its setup on the account’s row.",
+  "home.system.messaging.deliveries_refused":
+    "Its deliveries fail the signature check. Check the app secret on the account’s row.",
+  "home.system.messaging.filing_failed":
+    "Some messages were not filed. Retry failed events on the account’s row.",
+  "home.system.messaging.awaiting_approval":
+    "It waits for an admin’s approval on the account’s row.",
+  "home.system.messaging.polling_stopped":
+    "The bot stopped checking for messages. Check its setup on the bot’s row.",
   "home.sentence.deals_one": "{count} deal needs you",
   "home.sentence.deals_other": "{count} deals need you",
   "home.sentence.leads_one": "{count} lead needs you",

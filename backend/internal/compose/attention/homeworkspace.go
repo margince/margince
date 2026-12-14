@@ -33,6 +33,8 @@ type WorkspaceCapture struct {
 	SeatID       *ids.UUID
 	AccountLabel string
 	Since        *time.Time
+	// Messaging is set for a messaging account, which is fixed on its row.
+	Messaging *crmcontracts.HomeSystemMessaging
 }
 
 // WorkspaceBooking is a colleague's paused booking page.
@@ -72,7 +74,7 @@ func (s *Service) workspaceIssues(ctx context.Context, asOf time.Time, ownSeats 
 			if c.SeatID != nil && ownSeats[*c.SeatID] {
 				continue
 			}
-			issues = append(issues, workspaceIssue(c.ConnectionID, crmcontracts.HomeSystemIssueKindCapture, c.AccountLabel, c.Since))
+			issues = append(issues, captureIssue(c))
 		}
 		return err
 	})
@@ -115,6 +117,18 @@ func workspaceIssue(id ids.UUID, kind crmcontracts.HomeSystemIssueKind, title st
 	if title != "" {
 		issue.Title = &title
 	}
+	return issue
+}
+
+// captureIssue is a colleague's mailbox issue, or a messaging account's, which
+// opens that account's row under Messaging accounts.
+func captureIssue(c WorkspaceCapture) crmcontracts.HomeSystemIssue {
+	if c.Messaging == nil {
+		return workspaceIssue(c.ConnectionID, crmcontracts.HomeSystemIssueKindCapture, c.AccountLabel, c.Since)
+	}
+	issue := workspaceIssue(c.ConnectionID, crmcontracts.HomeSystemIssueKindMessaging, c.AccountLabel, c.Since)
+	issue.Messaging = c.Messaging
+	issue.Fix.Screen = crmcontracts.HomeSystemFixScreenMessagingAccounts
 	return issue
 }
 

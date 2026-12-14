@@ -48,6 +48,34 @@ it("lists each issue from the Home read and links Fix to its screen", async () =
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
 });
 
+it("names a messaging account's channel and cause, and opens its row under Messaging accounts", async () => {
+  answer({
+    visible: true,
+    state: { state: "loaded" },
+    issues: [
+      {
+        id: "m1",
+        kind: "messaging",
+        title: "Acme support",
+        occurrences: 1,
+        messaging: { provider: "zalo_oa", concern: "token_refused" },
+        fix: { screen: "messaging_accounts", record_id: ID },
+      },
+    ],
+  });
+  render(<HomeSystem />);
+  expect(await screen.findByText("Acme support")).toBeTruthy();
+  expect(screen.getByText(en["home.system.provider.zalo_oa"])).toBeTruthy();
+  expect(
+    screen.getByText(en["home.system.messaging.token_refused"]),
+  ).toBeTruthy();
+  expect(screen.queryByText(en["home.system.kind.capture"])).toBeNull();
+  const fix = screen.getByRole("link", { name: /Fix/ });
+  expect(fix.getAttribute("href")).toContain("integrations/telegram");
+  expect(fix.getAttribute("href")).toContain(`record=${ID}`);
+  expect(fix.getAttribute("href")).not.toContain("diagnostics");
+});
+
 it.each(["partial", "failed"] as const)(
   "does not draw a %s read with no issues as an all-clear",
   async (state) => {

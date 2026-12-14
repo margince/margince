@@ -99,6 +99,9 @@ func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider strin
 			map[string]any{detailProvider: provider, columnStatus: status}, map[string]any{detailProvider: provider, columnStatus: channelStatusConnected, "credentials_replaced": true}); err != nil {
 			return err
 		}
+		if err := forgetCredentialFailureTx(ctx, tx, id, classAuth, classForbidden); err != nil {
+			return err
+		}
 		if _, err := rearmClarificationQuestionsTx(ctx, tx, id); err != nil {
 			return err
 		}

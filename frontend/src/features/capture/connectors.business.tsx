@@ -22,6 +22,7 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
+import { useRecordFocus } from "../../lib/recordfocus";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   AddChannelDialog,
@@ -70,6 +71,7 @@ import {
   ChannelUnavailableRow,
   ChannelWithheldPanel,
   dropCachedConnection,
+  namedRowProps,
   useCaptureFocus,
   useCaptureToggle,
   useConnectionWriting,
@@ -400,6 +402,7 @@ function BusinessAccountRow({
     capturing,
     menuLabel,
   );
+  const named = useRecordFocus(captureRow, account.id);
   const [checking, setChecking] = useState(false);
   const handling = useHandlingLine(account.id, onPlan !== undefined);
   let action: ReactNode;
@@ -424,7 +427,7 @@ function BusinessAccountRow({
     );
   }
   return (
-    <div ref={captureRow}>
+    <div ref={captureRow} {...namedRowProps(named)}>
       <ProviderRow
         mark={mark}
         name={account.name}

@@ -14,13 +14,33 @@ import { HomeRow } from "./home.row";
 import { useSystemFixHref } from "./home.systemfix";
 
 type Issue = HomeDeals["system"]["issues"][number];
+type Messaging = NonNullable<Issue["messaging"]>;
 
 const KIND_WORD: Record<Issue["kind"], MessageKey> = {
   capture: "home.system.kind.capture",
   booking: "home.system.kind.booking",
   ai_work: "home.system.kind.ai_work",
   automation: "home.system.kind.automation",
+  messaging: "home.system.kind.messaging",
   other: "home.system.kind.other",
+};
+
+const PROVIDER_WORD: Record<Messaging["provider"], MessageKey> = {
+  whatsapp: "home.system.provider.whatsapp",
+  zalo_oa: "home.system.provider.zalo_oa",
+  telegram: "home.system.provider.telegram",
+  telegram_business: "home.system.provider.telegram_business",
+};
+
+/** The cause System health counts the account under, with its fix on the row. */
+const CONCERN_SENTENCE: Record<Messaging["concern"], MessageKey> = {
+  token_refused: "home.system.messaging.token_refused",
+  stopped: "home.system.messaging.stopped",
+  permission_missing: "home.system.messaging.permission_missing",
+  deliveries_refused: "home.system.messaging.deliveries_refused",
+  filing_failed: "home.system.messaging.filing_failed",
+  awaiting_approval: "home.system.messaging.awaiting_approval",
+  polling_stopped: "home.system.messaging.polling_stopped",
 };
 
 function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
@@ -30,15 +50,22 @@ function IssueRow({ issue }: Readonly<{ issue: Issue }>) {
   const fixHref = useSystemFixHref();
   const kind = t(labelFor(KIND_WORD, issue.kind));
   const title = issue.title ?? kind;
+  const messaging = issue.messaging;
   return (
     <HomeRow
       mark="other"
       title={title}
-      context={kind}
-      sentence={plural("worklist.batch.system_incident", issue.occurrences, {
-        cause: title,
-        count: formatNumber(issue.occurrences, locale),
-      })}
+      context={
+        messaging ? t(labelFor(PROVIDER_WORD, messaging.provider)) : kind
+      }
+      sentence={
+        messaging
+          ? t(labelFor(CONCERN_SENTENCE, messaging.concern))
+          : plural("worklist.batch.system_incident", issue.occurrences, {
+              cause: title,
+              count: formatNumber(issue.occurrences, locale),
+            })
+      }
       action={
         <AppLink
           className="btn btn-primary"
