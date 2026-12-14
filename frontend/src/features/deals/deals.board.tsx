@@ -263,6 +263,7 @@ export function DealBoardBody({
                 deals: loadedDeals,
                 stages: inPositionOrder(effectivePipeline.stages ?? []),
                 onAdvance: requestAdvance,
+                reading: stageColumns.reading,
               }}
             />
           </>
