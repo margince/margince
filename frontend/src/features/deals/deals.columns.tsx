@@ -12,6 +12,7 @@ import { CellStack } from "../../design-system/cellstack";
 import { DealSignalBadge } from "../../design-system/dealcard";
 import {
   AbsentCell,
+  CellGloss,
   CellStrip,
   type ListColumn,
 } from "../../design-system/listtable";
@@ -158,8 +159,7 @@ function amountCell(
   return (
     <CellStack>
       {amount}
-      <span
-        className="t-caption t-num"
+      <CellGloss
         title={
           rateDay
             ? t("deals.amountBaseRate", {
@@ -175,7 +175,7 @@ function amountCell(
             locale,
           ),
         })}
-      </span>
+      </CellGloss>
     </CellStack>
   );
 }

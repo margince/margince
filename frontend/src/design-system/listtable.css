@@ -881,6 +881,10 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* A gloss under a figure wraps instead: the figure holds the column's floor. */
+.lt-table td .lt-gloss {
+  white-space: normal;
+}
 
 /* `CellStrip` — several pills in one cell, on one line. A strip that grew a
  * second line would push every row below it down; clipped at the column edge
