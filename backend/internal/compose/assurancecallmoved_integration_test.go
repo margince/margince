@@ -83,7 +83,7 @@ func (e *callEnv) lastInstantOf(t *testing.T, last openapi_types.Date) time.Time
 	}); err != nil {
 		t.Fatalf("reading the installation zone: %v", err)
 	}
-	y, m, d := last.Time.Date()
+	y, m, d := last.Date()
 	return time.Date(y, m, d+1, 0, 0, 0, 0, zone).Add(-time.Nanosecond)
 }
 
