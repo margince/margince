@@ -27047,6 +27047,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.colleague.contacted": "Kontaktiert von {name} {when}",
   "home.colleague.holder": "{name} hat einen neueren Austausch, {when}",
   "home.colleague.answering": "{name} antwortet gerade",
+  "home.colleague.owner": "Deal von {name}",
+  "home.colleague.ownerUnnamed": "Deal eines Teammitglieds",
   "home.note.mailPartial": "Mails werden nur teilweise erfasst",
   "home.held.noChannel": "Kein erlaubter Kanal für {name}",
   "home.held.noChannelAnon": "Kein erlaubter Kanal",

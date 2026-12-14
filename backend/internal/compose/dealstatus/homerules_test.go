@@ -41,6 +41,30 @@ func TestHomeOrderPutsStatesInTheOrderTheyWinAndSortsEachByItsRule(t *testing.T)
 	}
 }
 
+func TestHomeOrderListsTheReadersOwnDealsBeforeAColleaguesWhateverTheState(t *testing.T) {
+	t.Parallel()
+	loc := time.UTC
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, loc)
+	at := func(h int) *time.Time { v := now.Add(time.Duration(h) * time.Hour); return &v }
+	id := func(n byte) ids.UUID { return ids.UUID{n} }
+	entries := []HomeEntry{
+		{DealID: id(1), Shown: Shown{State: StateActNow, DueAt: at(1)}, Colleague: true},
+		{DealID: id(2), Shown: Shown{State: StateWaiting, DueAt: at(48)}},
+		{DealID: id(3), Shown: Shown{State: StateActNow, DueAt: at(9)}, Colleague: true},
+		{DealID: id(4), Shown: Shown{State: StateActNow, DueAt: at(5)}},
+		{DealID: id(5), Shown: Shown{State: StateReview, EventAt: at(-1)}},
+	}
+	OrderHome(entries, now, loc)
+	var got []byte
+	for _, e := range entries {
+		got = append(got, e.DealID[0])
+	}
+	want := []byte{4, 5, 2, 1, 3}
+	if string(got) != string(want) {
+		t.Errorf("order = %v, want own deals 4 5 2 first, then 1 3: %v", got, want)
+	}
+}
+
 func TestHomeSentenceSaysWhoseDateAndWhenFromTheFixedRules(t *testing.T) {
 	t.Parallel()
 	loc := time.UTC

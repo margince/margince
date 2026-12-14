@@ -200,6 +200,15 @@ export function colleagueNotes(
 ): HomeRowNote[] {
   const { t, locale, now } = words;
   const notes: HomeRowNote[] = [];
+  const owner = row.colleague?.answering;
+  if (owner) {
+    notes.push({
+      tone: "info",
+      text: owner.name
+        ? t("home.colleague.owner", { name: owner.name })
+        : t("home.colleague.ownerUnnamed"),
+    });
+  }
   const last = row.colleague?.last_contact;
   if (last) {
     notes.push({
@@ -251,7 +260,7 @@ export function heldText(
   { t }: RowWords,
 ): string | undefined {
   const answering = row.colleague?.answering;
-  if (answering) return t("home.colleague.answering", { name: answering.name });
+  if (answering?.name) return t("home.colleague.answering", { name: answering.name });
   if (consentUnread(row)) return t("home.held.consentUnread");
   if (!row.action) {
     const contact = row.contact;

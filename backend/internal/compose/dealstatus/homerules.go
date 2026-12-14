@@ -121,6 +121,9 @@ type HomeEntry struct {
 	// Soft is the summed weight of the deal's softer readiness signals. It
 	// breaks a tie inside a state and decides nothing else.
 	Soft float64
+	// Colleague says the deal belongs to somebody else than the reader. Those
+	// deals are listed after the reader's own.
+	Colleague bool
 }
 
 // stateRank is the place of a state in the list: the order the states win in.
@@ -139,7 +142,9 @@ func stateRank(state State) int {
 	}
 }
 
-// OrderHome sorts entries in the order Home lists deals. States come in the
+// OrderHome sorts entries in the order Home lists deals. The reader's own
+// deals come first and a colleague's deals after them, each group by the rules
+// below. States come in the
 // order they win. Act now goes by due time, soonest first, and one without a
 // time falls on the end of today's day through now. Suggested goes by its
 // suggested time, then by the newer event. Review goes by the event, newest
@@ -149,6 +154,9 @@ func stateRank(state State) int {
 func OrderHome(entries []HomeEntry, now time.Time, loc *time.Location) {
 	endOfToday := dayEnd(now, loc)
 	slices.SortStableFunc(entries, func(a, b HomeEntry) int {
+		if c := cmp.Compare(boolRank(a.Colleague), boolRank(b.Colleague)); c != 0 {
+			return c
+		}
 		if c := cmp.Compare(stateRank(a.Shown.State), stateRank(b.Shown.State)); c != 0 {
 			return c
 		}
@@ -183,6 +191,13 @@ func OrderHome(entries []HomeEntry, now time.Time, loc *time.Location) {
 		}
 		return slices.Compare(a.DealID[:], b.DealID[:])
 	})
+}
+
+func boolRank(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 func orDefault(t *time.Time, fallback time.Time) *time.Time {

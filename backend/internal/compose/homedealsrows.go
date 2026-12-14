@@ -155,14 +155,28 @@ func homeParty(f homeFacts, id *ids.UUID) *crmcontracts.HomeDealParty {
 	return &crmcontracts.HomeDealParty{Id: openapi_types.UUID(*id), Name: name}
 }
 
-// buildHomeRows makes the rows in the order Home lists them, and the header's
+// homeOwnerParty names the deal owner. An owner with no name to show (an
+// archived seat) still answers: the party then has an empty name and the row
+// says "a colleague's deal".
+func homeOwnerParty(f homeFacts, owner ids.UUID) *crmcontracts.HomeDealParty {
+	if who := homeParty(f, &owner); who != nil {
+		return who
+	}
+	return &crmcontracts.HomeDealParty{Id: openapi_types.UUID(owner)}
+}
+
+// buildHomeRows makes the rows in the order Home lists them (the reader's own
+// deals first), and the header's
 // sum of the amounts the reader may see.
 func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, masked bool, unpriced int) {
 	entries := make([]dealstatus.HomeEntry, 0, len(f.deals))
 	byID := make(map[ids.UUID]crmcontracts.HomeDealRow, len(f.deals))
 	for _, d := range f.deals {
 		row, shown, read := homeRowFor(f, d)
-		entries = append(entries, dealstatus.HomeEntry{DealID: d.ID, Shown: shown, Soft: homeSoftWeight(read)})
+		entries = append(entries, dealstatus.HomeEntry{
+			DealID: d.ID, Shown: shown, Soft: homeSoftWeight(read),
+			Colleague: d.OwnerID == nil || *d.OwnerID != f.reader,
+		})
 		byID[d.ID] = row
 		masked = masked || d.AmountMasked
 		switch {
@@ -258,7 +272,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	if owner {
 		row.Action = action
 	} else if d.OwnerID != nil {
-		row.Colleague = &crmcontracts.HomeDealColleague{Answering: homeParty(f, d.OwnerID)}
+		row.Colleague = &crmcontracts.HomeDealColleague{Answering: homeOwnerParty(f, *d.OwnerID)}
 	}
 	row.Colleague = homeColleagueOf(f, d, row.Colleague)
 	return row, shown, read
