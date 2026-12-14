@@ -22,6 +22,7 @@ import {
   restartEnv,
   openTunnel,
   passes,
+  signupReturnLocation,
   signupReturnPath,
   startProxy,
   tunnelAddress,
@@ -138,6 +139,17 @@ test("Meta's signup return sends the browser to the local app with its query, an
     "api /v1/channel-events/whatsapp",
   ]);
   assert.deepEqual(seen, ["POST /v1/channel-events/whatsapp {}"]);
+});
+
+test("the signup return keeps Meta's query and nothing else of the request's address", () => {
+  assert.equal(
+    signupReturnLocation("5173", `${signupReturnPath}?code=a%2Fb&state=s.1#_=_`),
+    `http://localhost:5173${signupReturnPath}?code=a%2Fb&state=s.1`,
+  );
+  assert.equal(
+    signupReturnLocation("5173", "//elsewhere.example/x?code=c"),
+    `http://localhost:5173${signupReturnPath}?code=c`,
+  );
 });
 
 test("only a GET of the exact signup return is sent back; the rest of signup stays behind the tunnel", async (t) => {

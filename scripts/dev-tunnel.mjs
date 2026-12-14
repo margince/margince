@@ -28,6 +28,15 @@ export function isSignupReturn(method, target) {
   return method === "GET" && target.split("?")[0] === signupReturnPath;
 }
 
+// Only Meta's query comes from the request; the address and path are fixed here,
+// so the tunnel can send a browser nowhere but the stack's own return page.
+export function signupReturnLocation(port, target) {
+  const query = new URLSearchParams(target.split("?")[1]?.split("#")[0] ?? "");
+  const location = new URL(signupReturnPath, `http://localhost:${Number(port)}`);
+  location.search = query.toString();
+  return location.href;
+}
+
 export const baseUrlSetting = "MARGINCE_API_BASE_URL";
 
 const noStack = "No dev stack is running. Start it with make dev.\n";
@@ -130,7 +139,9 @@ export function startProxy(stateFile) {
     if (isSignupReturn(req.method, req.url ?? "")) {
       const port = appPort(stateFile);
       if (port) {
-        res.writeHead(302, { location: `http://localhost:${port}${req.url}` }).end();
+        res
+          .writeHead(302, { location: signupReturnLocation(port, req.url ?? "") })
+          .end();
       } else {
         res.writeHead(503, { "content-type": "text/plain" }).end(noStack);
       }
