@@ -25,6 +25,9 @@ import (
 // renew it. Two weeks leave time to reach that person through a holiday.
 const WhatsAppTokenWarnWithin = 14 * 24 * time.Hour
 
+// columnTokenExpiresAt keys a number's token expiry in its audit images.
+const columnTokenExpiresAt = "token_expires_at"
+
 // whatsappTokenExpiresAtSQL reads a connection's token expiry where it asks an
 // admin. A Zalo row's expiry renews itself every day, so it never does.
 const whatsappTokenExpiresAtSQL = "CASE WHEN channel_connection.provider = '" + whatsapp.Provider +

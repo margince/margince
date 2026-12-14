@@ -86,13 +86,18 @@ func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.R
 	}
 	h.signup.Clear(w)
 	wired := wireWhatsAppSetup(setup)
-	status := http.StatusCreated
-	if setup.Renewed {
-		status = http.StatusOK
-	}
-	httperr.WriteJSON(w, status, crmcontracts.WhatsAppConnectionCreated{
+	httperr.WriteJSON(w, signupStatus(setup), crmcontracts.WhatsAppConnectionCreated{
 		Connection: h.wireWhatsAppConnection(r.Context(), conn), VerifyToken: verifyToken, Setup: &wired,
 	})
+}
+
+// signupStatus answers a renewal with 200, since it changes a connection in
+// place, and a new number with 201.
+func signupStatus(setup WhatsAppSetup) int {
+	if setup.Renewed {
+		return http.StatusOK
+	}
+	return http.StatusCreated
 }
 
 func (h ChannelHandlers) pendingSignup(w http.ResponseWriter, r *http.Request) (whatsapp.SignupApp, WhatsAppGrant, bool) {

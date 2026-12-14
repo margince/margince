@@ -46,15 +46,15 @@ sealed secret and answers one line per check:
 | `webhook_smb_message_echoes` | the same answer | `passed`, or `warning` when `smb_message_echoes` is missing; only a Coexistence number needs it |
 | `signup_configuration` | none | always `at_first_signup`: Meta documents no read of a login configuration, so its dialog judges the configuration id and the return address at the first signup |
 
-A line Meta did not answer for is `not_run`, and so are the webhook lines when `app_secret` failed, because they read
-with its token. The check still answers `200`, so a save made while Meta is down stays saved. The server log line
+A line Meta did not answer for is `not_run`. When `app_secret` fails, the check stops there and the webhook lines are
+`not_run` too. The check still answers `200`, so a save made while Meta is down stays saved. The server log line
 `meta app check: a step did not pass` holds the step, Meta's error code and `meta_message`; never the secret.
 
 ## What the tests cover, and what needs a live app
 
 The integration tests in `backend/internal/compose/integration/metaappcheck_http_integration_test.go` run against
 the Graph fake in `whatsapptest`. The right pair names the app, and a secret of another app fails. A missing webhook
-field fails or warns, and Meta down keeps the save with every line not run.
+field fails or warns. Meta down keeps the save, with every line but `signup_configuration` not run.
 
 These need a live Meta app before you trust them:
 

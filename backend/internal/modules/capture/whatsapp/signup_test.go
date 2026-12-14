@@ -37,7 +37,8 @@ func TestTheSignupDialogCarriesTheConfigurationAndTheSignedState(t *testing.T) {
 }
 
 // debug_token's two ends both stop the number, so the grant keeps the earlier
-// one. Meta's 0 is never, and a token with neither end keeps no expiry.
+// one. Meta's 0 is never: a token that never ends keeps no expiry, even with a
+// data access end.
 func TestAGrantKeepsTheEarlierOfTheTokensTwoEnds(t *testing.T) {
 	app := whatsapp.SignupApp{ID: "meta-app", Secret: "meta-secret"}
 	tokenEnd := time.Date(2027, 2, 12, 9, 0, 0, 0, time.UTC)
@@ -50,6 +51,7 @@ func TestAGrantKeepsTheEarlierOfTheTokensTwoEnds(t *testing.T) {
 		{"both ends", tokenEnd, dataEnd, &dataEnd},
 		{"the token's end only", tokenEnd, time.Time{}, &tokenEnd},
 		{"never", time.Time{}, time.Time{}, nil},
+		{"the data access end only", time.Time{}, dataEnd, nil},
 	} {
 		graph, client := whatsapptest.New(t)
 		graph.Apps[app.ID] = app.Secret

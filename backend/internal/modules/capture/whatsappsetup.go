@@ -88,6 +88,9 @@ const (
 	// SetupEchoesOff: a Coexistence number whose app does not take the replies
 	// typed in the WhatsApp Business app.
 	SetupEchoesOff = "whatsapp_echoes_off"
+	// SetupNumberOnOwnApp: Connect with Meta again picked a number entered by
+	// hand under another Meta app, which only Replace credentials renews.
+	SetupNumberOnOwnApp = "whatsapp_number_on_own_app"
 )
 
 // WhatsAppSetupError is a setup step Meta refused. Code is one of the Setup
@@ -248,6 +251,10 @@ func (s *ChannelStore) checkWhatsAppWith(ctx context.Context, id ids.UUID, conn 
 // History, and nothing else tells the admin so.
 func (s *ChannelStore) refuseEchoesOff(ctx context.Context, app whatsapp.SignupApp) error {
 	echoes, err := s.whatsappGraph.AppSendsEchoes(ctx, app)
+	if errors.Is(err, whatsapp.ErrAuth) {
+		// The read signs with the app's ID and secret, never the number's token.
+		return &WhatsAppSetupError{Code: SetupAppSecretMismatch, cause: err}
+	}
 	if err != nil {
 		return setupFailure(err)
 	}

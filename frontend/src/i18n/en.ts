@@ -14132,6 +14132,8 @@ export const en = {
     "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
   "connectors.business.refused.echoesOff":
     "This number stays in the WhatsApp Business app, but the Meta app’s webhook does not subscribe to smb_message_echoes, so replies typed in the app are missed. Subscribe it under WhatsApp, Configuration in the App Dashboard, then check again.",
+  "connectors.business.refused.numberOnOwnApp":
+    "This number was connected by hand with its own Meta app, so Connect with Meta cannot renew it. Use Replace credentials on its row instead. Nothing was changed.",
   "connectors.business.refused.zaloOAMismatch":
     "This token pair is not for this Official Account, and nothing was saved. Zalo may have used up its refresh token: create a new pair in the Zalo developer console.",
   "connectors.business.refused.zaloGrantRefused":

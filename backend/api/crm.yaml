@@ -19188,7 +19188,10 @@ paths:
         renewed in place and answered `200`: the same connection gets the signup's token, the Meta
         app's secret and the token's `tokenExpiresAt`, and its seat, readers and filed messages stay.
         Meta is asked first, so a refused renewal leaves the number on its old token. A renewal
-        never registers the number and needs no `readerTeamId`.
+        never registers the number and needs no `readerTeamId`, but needs update on
+        `channel_connection`. A number connected by hand under another Meta app is not renewed:
+        the answer is `409` with `code: whatsapp_number_on_own_app`, and Replace credentials
+        renews it.
       requestBody:
         required: true
         content:

@@ -112,24 +112,23 @@ func (c *Client) GrantedAccounts(ctx context.Context, app SignupApp, token strin
 	}
 	slices.Sort(accounts)
 	return TokenGrant{
-		Accounts: slices.Compact(accounts), ExpiresAt: earliestExpiry(out.Data.ExpiresAt, out.Data.DataAccessExpiresAt),
+		Accounts: slices.Compact(accounts), ExpiresAt: tokenEnd(out.Data.ExpiresAt, out.Data.DataAccessExpiresAt),
 	}, nil
 }
 
-// earliestExpiry is the first of Meta's expiry times that is set. Once the
-// token's data access ends, Meta refuses the number's calls as it does once
-// the token itself ends.
-func earliestExpiry(unixSeconds ...int64) *time.Time {
-	var first *time.Time
-	for _, at := range unixSeconds {
-		if at <= 0 {
-			continue
-		}
-		if t := time.Unix(at, 0).UTC(); first == nil || t.Before(*first) {
-			first = &t
-		}
+// tokenEnd is when the token stops working, nil for never: the earlier of its
+// own end and its data access end. A token that never ends keeps no end, since
+// nothing shows Meta refusing its calls once data access alone ends.
+func tokenEnd(expiresAt, dataAccessExpiresAt int64) *time.Time {
+	if expiresAt <= 0 {
+		return nil
 	}
-	return first
+	end := expiresAt
+	if dataAccessExpiresAt > 0 && dataAccessExpiresAt < end {
+		end = dataAccessExpiresAt
+	}
+	at := time.Unix(end, 0).UTC()
+	return &at
 }
 
 // RegisterNumber registers the number for the Cloud API and sets pin as its

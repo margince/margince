@@ -9,8 +9,9 @@ the screen, and [connect-whatsapp.md](connect-whatsapp.md) covers the signup its
 
 The configuration template **WhatsApp Embedded Signup Configuration With 60 Expiration Token** issues a token that
 Meta ends after 60 days. At the code exchange, `GET /debug_token` answers `expires_at` and `data_access_expires_at` in
-Unix seconds, `0` for never. Meta refuses the number's calls once either has passed, so the connect keeps the earlier
-of the two in `channel_connection.token_expires_at`.
+Unix seconds, `0` for never. A token that ends keeps the earlier of the two in `channel_connection.token_expires_at`.
+A token whose `expires_at` is `0` keeps no end, even with a `data_access_expires_at`: no test shows Meta refusing
+Cloud API calls once data access alone ends, and a false end would ask for a renewal of a working number.
 
 A number connected by hand with **Enter details** keeps no end, because its system-user token does not run out.
 **Replace credentials** (`PATCH /v1/channel-connections/whatsapp/{id}/credentials`) clears the end for the same
@@ -39,11 +40,14 @@ number in Meta's window.
 1. `GET /v1/channel-connections/whatsapp/signup/numbers` names a live number's `connectionId`, and the pick says
    **Connected** for it.
 2. `POST /v1/channel-connections/whatsapp/signup/connect` for that number renews the connection and answers `200`.
-   `readerTeamId` may be left out, because the connection keeps its readers.
+   `readerTeamId` may be left out, because the connection keeps its readers. The admin needs update on
+   `channel_connection`. A number connected by hand under another Meta app answers `409`
+   `whatsapp_number_on_own_app`: its own app keeps sending its deliveries signed with its own secret, so only
+   **Replace credentials** renews it.
 3. It refuses an account whose events another address receives, as a first connect does. It subscribes the app again
    with the number's own verify token, and confirms the subscription.
 4. It seals the new token and the app secret in place of the old ones and keeps the new end, in one transaction with
-   the audit row.
+   the audit row, which records the old and the new `token_expires_at`.
 
 The connection id, seat, readers, verify token and filed messages stay, and the number is not registered again. When
 Meta refuses a step, nothing is written and the number keeps its old token until that token ends.

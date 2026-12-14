@@ -26,6 +26,7 @@ const CHAT_CREDENTIAL_REFUSALS: Readonly<
   whatsapp_account_received_elsewhere: "accountReceivedElsewhere",
   whatsapp_account_taken_over: "accountTakenOver",
   whatsapp_echoes_off: "echoesOff",
+  whatsapp_number_on_own_app: "numberOnOwnApp",
   zalo_oa_mismatch: "zaloOAMismatch",
   zalo_grant_refused: "zaloGrantRefused",
   zalo_token_spent: "zaloTokenSpent",

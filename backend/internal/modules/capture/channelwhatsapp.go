@@ -94,13 +94,13 @@ func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
 
 func whatsappAuditImage(c WhatsAppConnection) map[string]any {
 	return map[string]any{
-		detailProvider:     whatsapp.Provider,
-		"waba_id":          c.WABAID,
-		"phone_number_id":  c.PhoneNumberID,
-		"display_phone":    c.DisplayPhone,
-		columnStatus:       c.Status,
-		"seat_id":          c.SeatID,
-		"token_expires_at": c.TokenExpiresAt,
+		detailProvider:       whatsapp.Provider,
+		"waba_id":            c.WABAID,
+		"phone_number_id":    c.PhoneNumberID,
+		"display_phone":      c.DisplayPhone,
+		columnStatus:         c.Status,
+		"seat_id":            c.SeatID,
+		columnTokenExpiresAt: c.TokenExpiresAt,
 	}
 }
 

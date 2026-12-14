@@ -50,9 +50,6 @@ import {
   credentialRefusal,
   deliveriesRefused,
   mediaFailureReason,
-  metaAccess,
-  metaAccessReason,
-  metaAccessTimes,
   refusalReason,
   retainsFailedWork,
   tokenRenewalTimes,
@@ -85,6 +82,11 @@ import {
   useHandlingLine,
   withHandling,
 } from "./connectors.conversationhandling";
+import {
+  metaAccess,
+  metaAccessReason,
+  metaAccessTimes,
+} from "./connectors.metaaccess";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { MessagingRowMenu } from "./connectors.rowmenu";
 import { WhatsAppReconnectButton } from "./connectors.whatsappreconnect";

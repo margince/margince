@@ -6,6 +6,7 @@ package capture
 import (
 	"context"
 	"errors"
+	"maps"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -20,7 +21,7 @@ import (
 func credentialsReplaced(provider string) string { return provider + "-credentials-replaced" }
 
 func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider string, id ids.UUID,
-	build func(connectionRefs, []byte) (string, string, error), read func(pgx.Tx) error,
+	build func(connectionRefs, []byte) (string, string, error), read func(pgx.Tx) (rotationDetail, error),
 ) error {
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return err
@@ -72,7 +73,7 @@ func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider strin
 	return nil
 }
 
-func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider string, id ids.UUID, prior, next connectionRefs, read func(pgx.Tx) error) error {
+func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider string, id ids.UUID, prior, next connectionRefs, read func(pgx.Tx) (rotationDetail, error)) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var status string
 		var actual connectionRefs
@@ -95,13 +96,22 @@ func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider strin
 				return err
 			}
 		}
-		if err := auditLifecycle(ctx, tx, "update", channelConnectionObject, id,
-			map[string]any{detailProvider: provider, columnStatus: status}, map[string]any{detailProvider: provider, columnStatus: channelStatusConnected, "credentials_replaced": true}); err != nil {
+		detail, err := read(tx)
+		if err != nil {
 			return err
 		}
-		if _, err := rearmClarificationQuestionsTx(ctx, tx, id); err != nil {
+		before := map[string]any{detailProvider: provider, columnStatus: status}
+		after := map[string]any{detailProvider: provider, columnStatus: channelStatusConnected, "credentials_replaced": true}
+		maps.Copy(before, detail.before)
+		maps.Copy(after, detail.after)
+		if err := auditLifecycle(ctx, tx, "update", channelConnectionObject, id, before, after); err != nil {
 			return err
 		}
-		return read(tx)
+		_, err = rearmClarificationQuestionsTx(ctx, tx, id)
+		return err
 	})
 }
+
+// rotationDetail is what a provider's rotation changes besides the
+// credentials, as fields of the rotation's audit row.
+type rotationDetail struct{ before, after map[string]any }

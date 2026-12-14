@@ -14265,6 +14265,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
   "connectors.business.refused.echoesOff":
     "Diese Nummer bleibt in der WhatsApp Business App, aber der Webhook der Meta-App abonniert smb_message_echoes nicht, also fehlen Antworten aus der App. Abonniere es im App Dashboard unter WhatsApp, Konfiguration, und prüfe dann erneut.",
+  "connectors.business.refused.numberOnOwnApp":
+    "Diese Nummer wurde von Hand mit ihrer eigenen Meta-App verbunden, daher kann Mit Meta verbinden sie nicht erneuern. Nutze stattdessen Zugangsdaten ersetzen in ihrer Zeile. Es wurde nichts geändert.",
   "connectors.business.refused.zaloOAMismatch":
     "Dieses Tokenpaar gehört nicht zu diesem Zalo OA, und es wurde nichts gespeichert. Zalo hat das Erneuerungstoken womöglich verbraucht: Erstelle in der Zalo-Entwicklerkonsole ein neues Tokenpaar.",
   "connectors.business.refused.zaloGrantRefused":

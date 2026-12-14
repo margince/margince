@@ -13,6 +13,7 @@ package capture
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"fmt"
 	"math/big"
 	"slices"
@@ -178,8 +179,8 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 func (s *ChannelStore) renewWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, id ids.UUID, req ConnectWhatsAppRequest,
 	number whatsapp.PhoneNumber, webhookURL string,
 ) (WhatsAppConnection, string, WhatsAppSetup, error) {
-	caller := whatsapp.Caller{Token: req.AccessToken, AppSecret: app.Secret}
-	if err := s.refuseAccountReceivedElsewhere(ctx, caller, app, req.WABAID, webhookURL); err != nil {
+	// A renewal changes the connection, so it needs Update before Meta is asked.
+	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	current, events, hook, err := s.whatsappHook(ctx, id, webhookURL)
@@ -188,6 +189,15 @@ func (s *ChannelStore) renewWhatsAppSignup(ctx context.Context, app whatsapp.Sig
 	}
 	if current.WABAID != req.WABAID {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberNotInAccount}
+	}
+	// A number entered by hand under its own app still gets that app's
+	// deliveries, signed with its secret; the shared secret would refuse them.
+	if subtle.ConstantTimeCompare([]byte(events.AppSecret), []byte(app.Secret)) != 1 {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberOnOwnApp}
+	}
+	caller := whatsapp.Caller{Token: req.AccessToken, AppSecret: app.Secret}
+	if err := s.refuseAccountReceivedElsewhere(ctx, caller, app, req.WABAID, webhookURL); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	if err := s.finishWhatsAppSignup(ctx, caller, app.ID, req, *hook, ""); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err

@@ -56,13 +56,19 @@ func (s *ChannelStore) rotateWhatsAppCredentials(ctx context.Context, id ids.UUI
 		secrets.AppSecret = appSecret
 		encoded, err := json.Marshal(secrets)
 		return accessToken, string(encoded), err
-	}, func(tx pgx.Tx) error {
-		if err := recordWhatsAppTokenExpiryTx(ctx, tx, id, expiresAt); err != nil {
-			return err
+	}, func(tx pgx.Tx) (rotationDetail, error) {
+		prior, err := readWhatsApp(ctx, tx, id)
+		if err != nil {
+			return rotationDetail{}, err
 		}
-		var err error
+		if err := recordWhatsAppTokenExpiryTx(ctx, tx, id, expiresAt); err != nil {
+			return rotationDetail{}, err
+		}
 		out, err = readWhatsApp(ctx, tx, id)
-		return err
+		return rotationDetail{
+			before: map[string]any{columnTokenExpiresAt: prior.TokenExpiresAt},
+			after:  map[string]any{columnTokenExpiresAt: out.TokenExpiresAt},
+		}, err
 	})
 	return out, err
 }
@@ -118,13 +124,13 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 				}
 				events, err := json.Marshal(secrets)
 				return string(token), string(events), err
-			}, func(tx pgx.Tx) error {
+			}, func(tx pgx.Tx) (rotationDetail, error) {
 				if err := recordZaloPairTx(ctx, tx, id, renewed); err != nil {
-					return err
+					return rotationDetail{}, err
 				}
 				var err error
 				out, err = readZaloOA(ctx, tx, id)
-				return err
+				return rotationDetail{}, err
 			})
 		}
 		// The renewer may have rotated the token pair meanwhile; the renewed pair

@@ -9,7 +9,7 @@ import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { BusinessAccountsPanel } from "./connectors.business";
-import { metaAccess } from "./connectors.businesshealth";
+import { metaAccess } from "./connectors.metaaccess";
 import * as stories from "./connectors.whatsappreconnect.stories";
 
 const { EndingAndEnded } = composeStories(stories);

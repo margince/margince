@@ -13878,6 +13878,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Số này đã có mã PIN xác minh hai bước. Tắt mã trong WhatsApp Manager rồi kết nối lại số.",
   "connectors.business.refused.echoesOff":
     "Số này vẫn dùng trong ứng dụng WhatsApp Business, nhưng webhook của ứng dụng Meta không đăng ký smb_message_echoes, nên câu trả lời gõ trong ứng dụng bị bỏ sót. Hãy đăng ký trong App Dashboard tại WhatsApp, Configuration, rồi kiểm tra lại.",
+  "connectors.business.refused.numberOnOwnApp":
+    "Số này được kết nối thủ công bằng ứng dụng Meta riêng, nên Kết nối với Meta không gia hạn được. Hãy dùng Thay thông tin xác thực ở dòng của số. Không có gì thay đổi.",
   "connectors.business.refused.zaloOAMismatch":
     "Cặp mã này không thuộc Official Account này, nên không lưu gì. Zalo có thể đã dùng mất mã làm mới: tạo cặp mã mới trong trang nhà phát triển Zalo.",
   "connectors.business.refused.zaloGrantRefused":
