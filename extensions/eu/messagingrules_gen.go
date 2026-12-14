@@ -835,7 +835,7 @@ func messagingRules() []messaging.Rules {
 		}, {
 			Name:          "Infoühiskonna teenuse seadus (Information Society Services Act)",
 			Provision:     "§ 6",
-			SourceURL:     "https://www.riigiteataja.ee/akt/111072026089",
+			SourceURL:     "https://www.riigiteataja.ee/akt/InfoTS",
 			TextURL:       "https://www.riigiteataja.ee/public-api/api/v1/akt/111072026089/blob-html",
 			TextDigest:    "aa7ae87fb36cc69e88500a123303376f37d1c5499d7df7fd6ca8e2ee79334311",
 			TextFetchedAt: time.Date(2026, time.December, 14, 0, 0, 0, 0, time.UTC),
@@ -927,7 +927,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Elektroonilise side seadus (Electronic Communications Act)",
 			Provision:  "§ 103¹ lg 4",
 		}},
-		Digest: "4ba3c85fc13666efdaa0a19a91ce4f47727e4791e8540181a130a5a2f5e74f9d",
+		Digest: "5553a52a5bb236a18308fa224e3f8fb71492e95e7d9c4606875436e019a40ab6",
 	}, {
 		Jurisdiction: "es",
 		Version:      1,

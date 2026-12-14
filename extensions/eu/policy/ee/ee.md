@@ -12,7 +12,7 @@ instruments:
     text-fetched: 2026-12-14
   - name: "Infoühiskonna teenuse seadus (Information Society Services Act)"
     provision: "§ 6"
-    source-url: https://www.riigiteataja.ee/akt/111072026089
+    source-url: https://www.riigiteataja.ee/akt/InfoTS
     text-url: https://www.riigiteataja.ee/public-api/api/v1/akt/111072026089/blob-html
     text-digest: aa7ae87fb36cc69e88500a123303376f37d1c5499d7df7fd6ca8e2ee79334311
     text-fetched: 2026-12-14
