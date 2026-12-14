@@ -23,10 +23,10 @@ import {
 } from "./listgrid.phone";
 import "./listgrid.css";
 import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
-import { HeaderCell } from "./listheader";
+import { HeaderCell, useSortStop } from "./listheader";
 import { PageSelectBox, type SelectAll } from "./listselection";
 import type { SortControl } from "./listsurface";
-import { CELL_STRIP_CLASS } from "./listtable.floors";
+import { CELL_GLOSS_CLASS, CELL_STRIP_CLASS } from "./listtable.floors";
 import {
   type ColumnLayout,
   type ColumnResize,
@@ -132,6 +132,22 @@ export function CellStrip({ children }: Readonly<{ children: ReactNode }>) {
   return <span className={CELL_STRIP_CLASS}>{children}</span>;
 }
 
+/**
+ * A caption line under a figure that explains it, such as the amount it
+ * converts to. It wraps at its spaces in a narrow column. So a long gloss never
+ * widens the column past what its figure needs, nor the table past its box.
+ */
+export function CellGloss({
+  children,
+  title,
+}: Readonly<{ children: ReactNode; title?: string }>) {
+  return (
+    <span className={`t-caption ${CELL_GLOSS_CLASS}`} title={title}>
+      {children}
+    </span>
+  );
+}
+
 /** Placeholder rows while the first page loads: enough to read as a list. */
 const PLACEHOLDER_ROWS = [0, 1, 2, 3, 4];
 
@@ -166,6 +182,7 @@ export function ListGrid<Row>({
   all?: SelectAll;
   children: ReactNode;
 }>) {
+  const stop = useSortStop(shown, sort);
   return (
     <div
       className={`lt-scroll${frozen.shifted ? " shifted" : ""}`}
@@ -207,6 +224,8 @@ export function ListGrid<Row>({
                 onResizeStart={layout.onResizeStart}
                 onResize={layout.onResize}
                 onResizeEnd={layout.onResizeEnd}
+                tabStop={stop.key === column.key}
+                onStop={() => stop.set(column.key)}
                 lead={
                   column.fixed && all ? <PageSelectBox all={all} /> : undefined
                 }

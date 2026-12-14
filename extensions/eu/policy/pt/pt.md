@@ -6,6 +6,8 @@ instruments:
   - name: "Lei n.º 41/2004, de 18 de agosto"
     provision: "art. 13.º-A"
     source-url: https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2004-106523049
+    checked-by-hand: 2026-12-14
+    checked-by: dungbanguyen
   - name: "Decreto-Lei n.º 7/2004, de 7 de janeiro"
     provision: "art. 22.º"
     source-url: https://diariodarepublica.pt/dr/detalhe/decreto-lei/7-2004-240775
@@ -43,10 +45,10 @@ This layer sits on `regional/eu.md` and may only tighten it. It rests on art. 13
 
 ## Advertising to a company
 
-Art. 13.º-B lets a sender advertise to a legal person unless it has refused, and keeps a national
-list of those who refuse. The engine cannot tell a company's general address from an individual's own
-address, so this pack asks for consent for every address. That is stricter than the law, and the
-core already applies it.
+Art. 13.º-A(2) lets a sender advertise to a legal person until it refuses and enters the national
+list that art. 13.º-B keeps. The engine cannot tell a company's general address from an
+individual's own address, so this pack asks for consent for every address. That is stricter than
+the law, and the core already applies it.
 
 ## The existing-customer exception
 

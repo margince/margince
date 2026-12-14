@@ -139,7 +139,7 @@ describe("the bulk bar's roster caveat", () => {
     for (const label of [
       en["bulk.assign"],
       en["deals.bulkMove"],
-      en["bulk.archive"],
+      en["bulk.moreVerbs"],
     ]) {
       const verb = screen.getByRole("button", { name: label });
       // DOCUMENT_POSITION_FOLLOWING reads "the note comes after this button in
@@ -549,7 +549,12 @@ describe("the bulk bar's owner and archive verbs", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: en["bulk.archive"] }));
+    await user.click(
+      screen.getByRole("button", { name: en["bulk.moreVerbs"] }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: en["bulk.archive"] }),
+    );
     const dialog = await screen.findByRole("dialog");
     const confirm = await within(dialog).findByRole("button", {
       name: en["bulk.confirmArchive"].replace("{unit}", en["unit.deals"]),

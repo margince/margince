@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/palette.tsx frontend/src/app/palettesearch.ts frontend/src/app/paletterecents.ts frontend/src/app/paletterecents.reader.ts frontend/src/lib/paletterecents.storage.ts frontend/src/lib/searchkinds.ts frontend/src/lib/searchcommands.ts frontend/src/features/voice-knowledge/searchpanel.tsx frontend/src/features/voice-knowledge/search.tsx backend/internal/modules/search frontend/src/lib/keymap.ts frontend/src/lib/keyguard.ts frontend/src/app/palettehotkey.ts -->
+<!-- describes: frontend/src/app/nav.ts frontend/src/app/shell.tsx frontend/src/app/palette.tsx frontend/src/app/palettesearch.ts frontend/src/app/paletterecents.ts frontend/src/app/paletterecents.reader.ts frontend/src/lib/paletterecents.storage.ts frontend/src/lib/searchkinds.ts frontend/src/lib/searchcommands.ts frontend/src/features/voice-knowledge/searchpanel.tsx frontend/src/features/voice-knowledge/search.tsx backend/internal/modules/search frontend/src/lib/keymap.ts frontend/src/lib/keyguard.ts frontend/src/app/palettehotkey.ts frontend/src/components/rowsignal.tsx frontend/src/design-system/listgrid.phone.tsx -->
 # What Margince is
 
 Margince is a CRM. It is one place for the contacts you sell to, the companies
@@ -345,13 +345,21 @@ There is no Margince app to get from an app store. Margince runs in the browser 
 To drag a card on the **Deals** or **Leads** board on a touch screen, hold it for a moment until it lifts, then move it. On a deal, the card's **…** menu and the **Stage** ladder do the same; on a lead, the **Lead status** ladder does.
 Also called: iPhone app, Android app, phone app, use Margince on mobile.
 
+### What does the Signal column say?
+The **Signal** column on **Contacts**, **Companies**, **Leads** and **Deals** gives each row the one fact that most needs you. A fact that asks you to act is a mark in colour; the rest is plain text.
+- **Contacts**: the time since the last activity, such as "Touched 3d ago". After 14 days with none it says "Quiet 15d".
+- **Companies**: the time since the last activity, or "Quiet 64d" once the company is **Dormant** or **Inactive** under the **Activity** filter's rule. An inactive company with no activity says "Never touched". See [Companies that have gone quiet](quiet-companies.md).
+- **Leads**: first the reply time, such as "Reply due in 1h" or "Reply overdue 1d". Then the next step, with its day and subject, or "Overdue 3d" once its day has passed. Else the time since the last activity.
+- **Deals**: "Stalled · 64d idle" for a stalled deal. Else the time since the last activity, or "no signal yet".
+Also called: last activity column, next step column, last signal, going cold.
+
 ### What does a list show on a phone?
 On a phone or a narrow window, most record lists show each record in two lines. Line 1 has the company's logo or a picture made from the contact's or lead's name, its name and at most one mark. Line 2 has a few facts, and a fact the record does not have is left out.
-- **Contacts**: job title and employer, with no mark.
-- **Companies**: the website, and the lifecycle as the mark.
-- **Leads**: the company, next task and due date, and the status as the mark.
+- **Contacts**: job title and employer, and the signal as the mark.
+- **Companies**: the industry, or the place when no industry is on file, and the signal as the mark.
+- **Leads**: the company, status and signal, and the score as the mark.
 - **Projects**: the customer, and the phase as the mark.
-- **Deals** table: the company, stage and close date, and the amount as the mark.
+- **Deals** table: the company, stage, close date and signal, and the amount as the mark.
 - **Partners**: the kinds and certification, and the stage as the mark.
 The other columns are not shown. Open the record to see everything, or use a wider window. On these lists **View** has no **Columns** step, so your columns do not change these rows. Other tables, such as the members of a list, show every column, each value with its label.
 Also called: mobile list, small screen, phone layout.

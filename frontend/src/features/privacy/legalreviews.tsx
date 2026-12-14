@@ -51,12 +51,17 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { calendarDayLabel, LegalReviewPack } from "./legalreviewpack";
 import "./privacy.css";
 
+/** Whether this reader has a legal review queue to open. */
+export function useLegalReviewQueueOffered(): boolean {
+  const available = useLegalReviewAvailable();
+  const reviewer = useCan("legal_review", "read");
+  return available === true && reviewer;
+}
+
 /** The door from the deals page, for a reader who reviews. */
 export function LegalReviewQueueLink() {
   const t = useT();
-  const available = useLegalReviewAvailable();
-  const reviewer = useCan("legal_review", "read");
-  if (!available || !reviewer) {
+  if (!useLegalReviewQueueOffered()) {
     return null;
   }
   return (

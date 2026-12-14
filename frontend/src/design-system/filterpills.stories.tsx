@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { LocaleProvider } from "../i18n";
-import { FilterPills } from "./filterpills";
+import { FilterPills, QuickFilters } from "./filterpills";
 
 // FilterPills: cuts THROUGH a list, each pill its own outlined object rather
 // than one joined control, because each is a separate question about the list
@@ -69,4 +69,38 @@ export const AsList: Story = {
       <Live initial="all" layout="list" />
     </div>
   ),
+};
+
+// Quick filters over a deals list, Overdue pressed. Each pill stands for filters
+// that can apply together. The pressed one carries a tick beside its fill, so
+// the state is not told by colour alone.
+function LiveQuick() {
+  const [pressed, setPressed] = useState<ReadonlySet<string>>(
+    new Set(["overdue"]),
+  );
+  const toggle = (id: string) =>
+    setPressed((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  return (
+    <QuickFilters
+      label="Quick filters"
+      filters={[
+        { id: "closing", label: "Closing this month" },
+        { id: "overdue", label: "Overdue" },
+        { id: "stalled", label: "Stalled" },
+      ].map(({ id, label }) => ({
+        id,
+        label,
+        pressed: pressed.has(id),
+        onToggle: () => toggle(id),
+      }))}
+    />
+  );
+}
+
+export const QuickFiltersOnePressed: Story = {
+  render: () => <LiveQuick />,
 };

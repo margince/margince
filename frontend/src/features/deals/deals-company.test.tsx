@@ -14,6 +14,7 @@ import type { components } from "../../api/schema";
 import { LocaleProvider, translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { showLayout } from "../../testing/listquery.testkit";
+import { openViewStep } from "../../testing/listview.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { RecordShell } from "../../testing/recordshell.testkit";
 import type { CompanyNaming } from "./dealcompanymarks";
@@ -645,7 +646,12 @@ describe("the deals table's company columns", () => {
         ],
       }),
     );
-    await toTable();
+    const user = await toTable();
+    // The partner column is offered, not drawn: the reader ticks it.
+    const step = within(await openViewStep(user, "Columns"));
+    await user.click(
+      step.getByRole("checkbox", { name: englishCopy["deal.partnerCompany"] }),
+    );
 
     await waitFor(() =>
       expect(screen.getByText("Fleet retrofit")).toBeTruthy(),
