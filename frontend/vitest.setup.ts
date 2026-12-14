@@ -319,7 +319,7 @@ afterAll(async () => {
     logPastTheRunner(
       console,
       expect.getState().testPath ?? "a test file",
-      (line) => process.stderr.write(line),
+      process.stderr,
     );
   }
 });
