@@ -9549,7 +9549,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.relinkConfirm": "Neu verknüpfen",
   "compose.relinkThread": "Restlichen Thread verschieben",
   "compose.relinkThreadHint":
-    "Jede Nachricht in diesem Thread, die du bearbeiten darfst, wird in einem Schritt verschoben.",
+    "Jede Nachricht in diesem Thread, die du bearbeiten darfst, wird in einem Schritt verschoben. In einem Chat bleibt eine Nachricht, die schon bei einem anderen Datensatz liegt, dort.",
   "compose.emptyRecipients": "Füge mindestens eine Empfangsadresse hinzu.",
   "compose.missingSubject": "Gib einen Betreff ein.",
   "compose.missingBody": "Gib vor dem Senden eine Nachricht ein.",

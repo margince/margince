@@ -9491,7 +9491,7 @@ export const en = {
   "compose.relinkConfirm": "Relink",
   "compose.relinkThread": "Move rest of thread",
   "compose.relinkThreadHint":
-    "Every message in this thread that you can edit moves in one step.",
+    "Every message in this thread that you can edit moves in one step. In a chat, a message already filed on another record stays there.",
   "compose.emptyRecipients": "Add at least one recipient.",
   "compose.missingSubject": "Enter a subject.",
   "compose.missingBody": "Enter a message before sending.",

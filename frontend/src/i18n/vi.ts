@@ -9291,7 +9291,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.relinkConfirm": "Chuyển",
   "compose.relinkThread": "Chuyển phần còn lại của chuỗi thư",
   "compose.relinkThreadHint":
-    "Mọi tin nhắn bạn có quyền sửa trong chuỗi thư này sẽ được chuyển trong một bước.",
+    "Mọi tin nhắn bạn có quyền sửa trong chuỗi thư này sẽ được chuyển trong một bước. Trong một cuộc trò chuyện, tin nhắn đã được lưu vào hồ sơ khác sẽ ở lại đó.",
   "compose.emptyRecipients": "Thêm ít nhất một người nhận.",
   "compose.missingSubject": "Nhập tiêu đề.",
   "compose.missingBody": "Nhập nội dung trước khi gửi.",
