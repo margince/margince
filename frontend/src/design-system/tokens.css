@@ -586,9 +586,9 @@
    * Figures stay in the grotesk and align through tabular-nums (`.t-num`); an
    * id or a key is read, not compiled, so it is body text too. The fourth,
    * a serif, is the voice of the sentences Margince wrote (decision D5 of
-   * #14855): the greeting, the count sentence, a row's sentence, "Done for
-   * you" and drafts. It ships weight 400 only. Names, numbers, labels,
-   * buttons and the buyer's own words stay in the grotesk. */
+   * #14855): the greeting, a row's sentence, "Done for you" and drafts. It
+   * ships weight 400 only. Names, numbers, labels, buttons and the buyer's
+   * own words stay in the grotesk. */
   --fontFamilyHeading: "Outfit", system-ui, sans-serif;
   --fontFamilyBody: "Geist", system-ui, sans-serif;
   --fontFamilyMono: "Geist Mono", ui-monospace, monospace;
@@ -673,10 +673,16 @@
   --fontLead: var(--fontWeightRegular) 1.3125rem / 2.5rem var(--fontFamilyBody);
 
   /* The voice: sentences Margince wrote, in the serif at weight 400. */
-  /* The greeting on Home. */
+  /* The greeting on Home: a headline that grows from 32/40 on a phone to 56/64
+     at 1440 wide. */
   --fontVoiceGreeting:
-    var(--fontWeightRegular) 2rem / 2.5rem var(--fontFamilySerif);
-  /* The count sentence under the greeting. */
+    var(--fontWeightRegular) clamp(2rem, 1.443rem + 2.286vw, 3.5rem) /
+    clamp(2.5rem, 1.943rem + 2.286vw, 4rem) var(--fontFamilySerif);
+  /* The sentence under that headline, in the body face: 16/24 to 18/26. */
+  --fontHeadlineLead:
+    var(--fontWeightRegular) clamp(1rem, 0.954rem + 0.19vw, 1.125rem) /
+    clamp(1.5rem, 1.454rem + 0.19vw, 1.625rem) var(--fontFamilyBody);
+  /* The sentence a deal's detail and the Focus card lead with. */
   --fontVoiceLead:
     var(--fontWeightRegular) 1.25rem / 1.75rem var(--fontFamilySerif);
   /* The sentence of a row, a "Done for you" line and a draft. */

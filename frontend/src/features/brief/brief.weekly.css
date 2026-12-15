@@ -284,6 +284,11 @@
 .brief-weekly-head-title > .heading {
   min-width: 0;
 }
+/* The sentence is a row of the head's grid, so the row gap already holds most
+   of the headline's space above it. */
+.brief-weekly-head > .home-count {
+  margin-block-start: var(--space-1);
+}
 .brief-weekly-head .brief-dials {
   flex-wrap: nowrap;
   align-items: center;
@@ -301,6 +306,9 @@
   .brief-weekly-head .home-meta,
   .brief-weekly-head .home-meta > .brief-dials {
     display: contents;
+  }
+  .brief-weekly-head > .home-count {
+    margin-block-start: 0;
   }
   .brief-weekly-head .home-meta > span {
     overflow: hidden;

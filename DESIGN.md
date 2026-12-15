@@ -261,9 +261,11 @@ then `[data-theme="dark"]`.
 Four families, which is the limit `check-font-lock.sh` holds. The third is for code alone. A mono
 face made an amount or a date look like machine text. In a full row, it pulled the eye too much. `tabular-nums` gives a column the lined-up figures that mono was once used for.
 
-The fourth is Fraunces. It sets the sentences Margince wrote on Home and in the Worklist (decision D5 of #14855). That is the greeting, the count sentence, a row's sentence, "Done for you" and a draft. Names, numbers, labels, buttons and the buyer's own words stay in the sans face. A reader sees at once which words are Margince's and which are the buyer's.
+The fourth is Fraunces. It sets the sentences Margince wrote on Home and in the Worklist (decision D5 of #14855). That is the greeting, a row's sentence, "Done for you" and a draft. Names, numbers, labels, buttons and the buyer's own words stay in the sans face. A reader sees at once which words are Margince's and which are the buyer's.
 
 Fraunces is a variable face, and the product draws it at weight 400 only. The browser picks its optical size from the type size (`font-optical-sizing: auto`), so a headline gets fine hairlines and a row's sentence gets sturdy ones. Its SOFT and WONK axes stay at 0, the defaults of the shipped file, so the corners stay crisp and no letter leans. It has the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rule reads it through `--fontFamilySerif` or the role tokens `--fontVoiceGreeting`, `--fontVoiceLead` and `--fontVoice`. `check-font-lock.sh` refuses the family named anywhere else. The product serves the face from its own origin and never loads a font from a third-party host.
+
+The head of Home reads like the head of a newspaper page. The greeting is a Fraunces headline at `--fontVoiceGreeting`, which grows with the window from 32/40 on a phone to 56/64 at 1440 wide. The count sentence under it is in Geist at `--fontHeadlineLead`, 16/24 to 18/26, in the secondary ink and at most 33rem wide. The headline has 16px under it (12px on a phone), and the actions sit 24px under the sentence (16px on a phone). The date line and the Today and Weekly switch stay small above the headline.
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
@@ -301,7 +303,7 @@ target for that new build. The shipped sheet may not match it.
 | Display figure | **Outfit**, tabular | The one figure a report view leads with, such as Sales won, at `--fontDisplayFigure`. It sits beside the line of how it was reached. It stays smaller than the greeting, so the readings and the first action fit the first screen. |
 | Body and UI | **Geist** | Everything else, prose included. |
 | Figures | **Geist**, tabular (`.t-num`) | Every amount, count, share in %, length of time and date in a row or a cell. An id is plain body type. |
-| Margince's sentences | **Fraunces**, weight 400 | Sentences Margince wrote: the Home greeting, the count sentence, a row's sentence, "Done for you" lines and drafts. Never a name, a number, a label, a button or the buyer's words. |
+| Margince's sentences | **Fraunces**, weight 400 | Sentences Margince wrote: the Home greeting, a row's sentence, "Done for you" lines and drafts. Never a name, a number, a label, a button or the buyer's words. |
 | Code | **Geist** `Mono` | `<pre>`, `<code>` and `<samp>` through one rule in `base.css`, and the `.code-block` surface; nothing else. A `<kbd>` is body type. |
 
 ## 5. Space, shape, depth

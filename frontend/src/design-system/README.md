@@ -67,19 +67,22 @@ beside its `font`, or the prose keeps the rhythm of the default.
 | `--fontHeadingXSmall` | The same, tighter still: the title of a flag. |
 | `--fontHeadingXXSmall` | Use with care; it goes with Body S, as small print does. |
 
-Seven more sizes are for the few lines a reader sees whole when a view opens. The four display
-sizes scale with the window, `--fontPlateLeadFigure` scales with its cell, and `--fontLead` and
-`--fontPlateFigure` keep one size. Each row names every place that uses its size:
+Nine more sizes are for the few lines a reader sees whole when a view opens. The four display
+sizes and the two of the Home head scale with the window, `--fontPlateLeadFigure` scales with its
+cell, and `--fontLead` and `--fontPlateFigure` keep one size. Each row names every place that uses
+its size:
 
 | Token | For |
 |---|---|
 | `--fontDisplayXLarge` | The greeting that fills the window once a day. |
-| `--fontDisplayLarge` | The title at the head of Home: the reader's name, or the days the weekly report covers. Also the figure an MCP app view leads with. |
+| `--fontDisplayLarge` | The figure an MCP app view leads with. |
 | `--fontDisplayMedium` | A figure under the full-window greeting. |
 | `--fontDisplayFigure` | The one figure a report view leads with in its hero. It is smaller than the figure under the greeting, so the readings and the first action still fit the first screen. |
 | `--fontPlateFigure` | The figures in the row of readings that heads a report view, at the medium weight, so the row reads as one band. |
 | `--fontPlateLeadFigure` | The first figure in that row. It scales with its cell, so it fits whole and never falls under the figures beside it. |
 | `--fontLead` | The line under the full-window greeting. Its line is tall enough to hold a large `RecordChip`. |
+| `--fontVoiceGreeting` | The headline at the head of Home: the greeting, or the week the weekly report covers. Fraunces, 32/40 on a phone to 56/64 at 1440 wide. |
+| `--fontHeadlineLead` | The sentence under that headline: the count sentence, or the weekly report's sentence. Geist, 16/24 to 18/26. |
 
 Two sizes sit under Body S, and each has one place. `--fontKeycap` is the legend on a key cap (`Kbd`).
 `--fontAttribution` is the line under an installation's name in the rail head.

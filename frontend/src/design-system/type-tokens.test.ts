@@ -49,6 +49,7 @@ describe("the type scale and the control geometry", () => {
       "--fontPlateLeadFigure",
       "--fontLead",
       "--fontVoiceGreeting",
+      "--fontHeadlineLead",
       "--fontVoiceLead",
       "--fontVoice",
       "--fontFamilyBody",
