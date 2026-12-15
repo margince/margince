@@ -15,6 +15,7 @@ import {
 } from "./homedeals";
 import { valueFor } from "./labelfor";
 import { sessionOptions } from "./session";
+import { viewOfCategory } from "./worklistviews";
 
 type Worklist = components["schemas"]["Worklist"];
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -66,11 +67,15 @@ function focusWithout(
 }
 
 /**
- * Whether the server counts an Other work item as due today. It does when the
- * item has no date, or its due group is overdue or today.
+ * Whether the server counts an Other work item as due today. It does for a
+ * decision, whose date is when it expires, for an item with no date, and when
+ * the due group is overdue or today. Mirrors `dueOnHomeDay` in
+ * backend/internal/compose/attention/homedealsparts.go.
  */
 export function dueToday(item: WorklistItem): boolean {
-  if (!item.due_at) return true;
+  if (!item.due_at || viewOfCategory(item.category) === "decisions") {
+    return true;
+  }
   return item.due_group === "overdue" || item.due_group === "today";
 }
 
