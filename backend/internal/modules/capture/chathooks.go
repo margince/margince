@@ -79,9 +79,8 @@ func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.Normali
 }
 
 // chatTextSQL reads the stored, already redacted body of a message that is open
-// to the whole workspace, still live, and whose burst no verdict holds or still
-// waits on. A seat's pending or held verdict is silence a hook must not talk
-// over, so any such row hides the text.
+// to the whole workspace and still live. No verdict may hold its burst or still
+// wait on it, because a hook must not talk over a pending or held verdict.
 func chatTextSQL() string {
 	return `
 	SELECT left(coalesce(a.body, ''), $2)

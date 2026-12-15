@@ -79,8 +79,7 @@ type Sink struct {
 	nameParticipants ParticipantNamer
 	// scoreLead scores a lead the sink created. Nil keeps the column default.
 	scoreLead LeadScorer
-	// cancelMeeting closes a meeting cancelled by its organizer.
-	// Nil captures meetings and cancels none.
+	// cancelMeeting closes a meeting its organizer cancelled. Nil cancels none.
 	cancelMeeting MeetingCloser
 	// cancelMeetingByID closes the meeting a cancelled event's cross-door
 	// identity resolved to, when nothing was captured under its natural key.

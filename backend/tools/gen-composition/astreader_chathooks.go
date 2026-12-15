@@ -45,7 +45,7 @@ func (r *unitReader) readChatHooks(expr ast.Expr, file *ast.File) (*declaredChat
 		return nil, r.errPos(expr, "%v", err)
 	}
 	if hooks.Counterparty == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // a unit with no hook has no manifest entry, as for mail hooks
 	}
 	reasons := slices.Clone(hooks.Reasons)
 	slices.Sort(reasons)

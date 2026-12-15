@@ -573,16 +573,6 @@ about identity. Which of those fields the ladder may match on is the core's call
 source's declaration. Dropping an address you hold, to match a shape, drops evidence the ladder
 has a right to.
 
-### A unit may narrow the chat counterparty
-
-Core never waits on a unit to save a record, and the one narrow exception runs after the save. Once a
-chat message is stored, a unit's `ChatHooks.Counterparty` may see its provider, channel, sender and
-(only for a message open to the whole workspace) its first 2000 characters of text. It may rename the
-contact core is about to create, or ask that none be created and the message filed under an existing
-contact only. It cannot clear a restriction, veto the capture or read a held message. Every change names
-one of the unit's declared reasons, or core ignores it. A hook that fails, panics or runs over 250
-milliseconds decides nothing, and core files the message as it would without the hook.
-
 ## References
 
 ### Code

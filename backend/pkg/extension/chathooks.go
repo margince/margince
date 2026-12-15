@@ -58,21 +58,18 @@ type ChatCounterparty struct {
 type ChatCounterpartyHook func(ctx context.Context, chat ChatView, who ChatCounterparty) (ChatCounterparty, error)
 
 // ChatHooks are the behavior a unit registers in chat capture. The hook may be
-// nil.
-//
-// A hook writes nothing and reads only its ChatView. Its context ends when the
-// hook's time limit passes. Hooks run in unit-name order, each seeing the
-// previous result. A hook that fails, panics or runs over its limit decides
-// nothing, and core files the message as it would without the hook. A change
-// that names no declared reason is ignored.
+// nil. A hook writes nothing and reads only its ChatView. Hooks run in
+// unit-name order, each seeing the previous result. A hook that fails, panics
+// or runs over its limit decides nothing, and core files the message as it
+// would without it. A change that names no declared reason is ignored.
 type ChatHooks struct {
 	Counterparty ChatCounterpartyHook
 	// Reasons are the keys the unit's answers may give, lower snake case.
 	Reasons []string
 }
 
-// ChatReasonLimit is how many reasons one unit may declare for its chat hook.
-const ChatReasonLimit = 16
+// chatReasonLimit is how many reasons one unit may declare for its chat hook.
+const chatReasonLimit = 16
 
 var chatReasonGrammar = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 
@@ -83,8 +80,8 @@ func (h ChatHooks) Validate() error {
 	if h.Counterparty != nil && len(h.Reasons) == 0 {
 		return errors.New("a chat hook needs at least one declared reason, or every change it makes is ignored")
 	}
-	if len(h.Reasons) > ChatReasonLimit {
-		return fmt.Errorf("a unit may declare at most %d chat hook reasons, not %d", ChatReasonLimit, len(h.Reasons))
+	if len(h.Reasons) > chatReasonLimit {
+		return fmt.Errorf("a unit may declare at most %d chat hook reasons, not %d", chatReasonLimit, len(h.Reasons))
 	}
 	seen := map[string]bool{}
 	for _, key := range h.Reasons {

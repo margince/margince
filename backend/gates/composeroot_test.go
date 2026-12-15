@@ -333,7 +333,8 @@ const (
 	// Raised by 21 for the day-version and zone reads of the Home deal rows (homedealsseam.go).
 	// Raised by 45 for the Check Meta app seam and its wiring.
 	// Raised by 34 for the reply context pin and the sight check of a subject-less activity.
-	composeRootProductionLines = 238_037
+	// Raised by 5 for the chat hook seam: its wiring in capture.go and its boot check.
+	composeRootProductionLines = 238_042
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

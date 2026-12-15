@@ -317,4 +317,6 @@ first how-to below.
   words the core shows.
 - [change-mail-capture-from-an-extension.md](../how-to/change-mail-capture-from-an-extension.md): change a mail's
   contacts, companies and deal.
+- [change-chat-capture-from-an-extension.md](../how-to/change-chat-capture-from-an-extension.md): narrow how a chat
+  message is filed under its sender.
 - [extensibility.md](extensibility.md): why the tier is built this way, and what it guards.
