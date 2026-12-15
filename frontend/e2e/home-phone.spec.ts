@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
   await mockCallHome(page, { deals });
   await page.goto("/");
-  await page.locator(".home-row").first().waitFor();
+  await page.locator(".sheet-story").first().waitFor();
 });
 
 const sideways = (page: Page) =>
@@ -31,16 +31,21 @@ const sideways = (page: Page) =>
       document.documentElement.clientWidth,
   );
 
-test("the sections stack, the right column follows, nothing scrolls sideways", async ({
+test("the columns stack, the stories first, nothing scrolls sideways", async ({
   page,
 }) => {
   expect(await sideways(page)).toBeLessThanOrEqual(0);
-  const main = await page.locator(".home-main").boundingBox();
-  const rail = await page.locator(".home-rail").boundingBox();
-  expect(rail?.y).toBeGreaterThanOrEqual(
-    (main?.y ?? 0) + (main?.height ?? 0) - 1,
+  const stories = await page
+    .locator('.sheet-run[data-column="centre"]')
+    .boundingBox();
+  const side = await page
+    .locator('.sheet-run:not([data-column="centre"])')
+    .first()
+    .boundingBox();
+  expect(side?.y).toBeGreaterThanOrEqual(
+    (stories?.y ?? 0) + (stories?.height ?? 0) - 1,
   );
-  expect(rail?.x).toBeLessThan(40);
+  expect(side?.x).toBeLessThan(40);
 });
 
 async function openDrawer(page: Page) {

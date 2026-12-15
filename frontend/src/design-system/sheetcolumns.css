@@ -6,60 +6,50 @@
   --sheet-interval: var(--space-8);
 }
 
-/* One column: every piece in the order the caller gave for a phone. */
+/* One column: the pieces in the document's order, which is the phone's. */
 .sheet-columns {
   display: flex;
   flex-direction: column;
   gap: var(--sheet-interval);
 }
 
-.sheet-column {
-  display: contents;
-}
-
-.sheet-piece {
-  order: var(--sheet-phone-order, 0);
+.sheet-run {
+  display: grid;
+  gap: var(--sheet-interval);
+  align-content: start;
   min-inline-size: 0;
 }
 
-/* Two columns: the centre at 2 beside one side column. The side's second row
-   takes the slack, so the right pieces sit straight under the left. */
+.sheet-piece {
+  min-inline-size: 0;
+}
+
+/* Wide, every run takes its column's next row and the last one runs to the
+   end. The closing 1fr row takes the slack of the taller columns, so no column
+   opens a gap under a short neighbour. Space between runs is padding, so the
+   hairlines run unbroken. */
 @container sheet (min-width: 700px) {
   .sheet-columns:not([data-sides="0"]) {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: repeat(var(--sheet-rows-2), auto) 1fr;
     gap: 0;
   }
 
-  .sheet-column {
-    display: grid;
-    gap: var(--sheet-interval);
-    align-content: start;
-    min-inline-size: 0;
+  .sheet-columns:not([data-sides="0"]) > .sheet-run {
+    grid-row: var(--sheet-row-2) / var(--sheet-end-2);
+    padding-block-start: calc(var(--sheet-above-2) * var(--sheet-interval));
   }
 
-  .sheet-piece {
-    order: 0;
-  }
-
-  .sheet-column[data-column="centre"] {
+  .sheet-columns:not([data-sides="0"]) > .sheet-run[data-column="centre"] {
     grid-column: 1;
-    grid-row: 1 / span 2;
-  }
-
-  .sheet-columns:not([data-sides="0"]) > .sheet-column[data-column="centre"] {
     padding-inline-end: var(--sheet-gutter);
     border-inline-end: 1px solid var(--groundEdge);
   }
 
-  .sheet-column:is([data-column="left"], [data-column="right"]) {
+  .sheet-columns:not([data-sides="0"]) > .sheet-run:not([data-column="centre"]) {
     grid-column: 2;
     padding-inline-start: var(--sheet-gutter);
-  }
-
-  .sheet-column[data-column="left"] + .sheet-column[data-column="right"] {
-    padding-block-start: var(--sheet-interval);
   }
 }
 
@@ -67,23 +57,26 @@
 @container sheet (min-width: 960px) {
   .sheet-columns[data-sides="2"] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-    grid-template-rows: auto;
-    grid-template-areas: "left centre right";
+    grid-template-rows: repeat(var(--sheet-rows-3), auto) 1fr;
   }
 
-  .sheet-columns[data-sides="2"] > .sheet-column[data-column="centre"] {
-    grid-area: centre;
+  .sheet-columns[data-sides="2"] > .sheet-run {
+    grid-row: var(--sheet-row-3) / var(--sheet-end-3);
+    padding-block-start: calc(var(--sheet-above-3) * var(--sheet-interval));
+  }
+
+  .sheet-columns[data-sides="2"] > .sheet-run[data-column="left"] {
+    grid-column: 1;
+    padding-inline: 0 var(--sheet-gutter);
+  }
+
+  .sheet-columns[data-sides="2"] > .sheet-run[data-column="centre"] {
+    grid-column: 2;
     padding-inline: var(--sheet-gutter);
     border-inline: 1px solid var(--groundEdge);
   }
 
-  .sheet-columns[data-sides="2"] > .sheet-column[data-column="left"] {
-    grid-area: left;
-    padding-inline: 0 var(--sheet-gutter);
-  }
-
-  .sheet-columns[data-sides="2"] > .sheet-column[data-column="right"] {
-    grid-area: right;
-    padding-block-start: 0;
+  .sheet-columns[data-sides="2"] > .sheet-run[data-column="right"] {
+    grid-column: 3;
   }
 }

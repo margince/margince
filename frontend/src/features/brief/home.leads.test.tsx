@@ -86,9 +86,9 @@ it("marks an unassigned lead and offers the two take buttons", async () => {
       ),
   });
   render(<BriefScreen />);
-  expect(await screen.findAllByText(en["home.lead.unassigned"])).toHaveLength(
-    2,
-  );
+  expect(
+    await screen.findAllByText(new RegExp(en["home.lead.unassigned"])),
+  ).toHaveLength(2);
   expect(
     screen.getByRole("button", { name: "Take and reply: Pool Lead" }),
   ).toBeTruthy();
@@ -204,7 +204,8 @@ it("shows a lead that was answered today as waiting for an answer, not as a row"
 });
 
 it("says leads that share their sentence and source once, and lists them on Show", async () => {
-  const alike = ["a", "b", "c", "d"].map((id, rank) =>
+  // The deal and the first three leads are the stories; the rest are briefs.
+  const alike = ["a", "b", "c", "d", "e", "f", "g"].map((id, rank) =>
     leadRow(id, { rank, reply: undefined }),
   );
   stubApi({
@@ -221,11 +222,11 @@ it("says leads that share their sentence and source once, and lists them on Show
   expect(
     await screen.findByText("4 new leads from the website form"),
   ).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Lead a" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Lead d" })).toBeNull();
   expect(screen.getByRole("button", { name: "Lead own" })).toBeTruthy();
   const pane = screen.getByRole("region", { name: en["home.leads.title"] });
   await user.click(
     within(pane).getByRole("button", { name: en["home.fold.show"] }),
   );
-  expect(await screen.findByRole("button", { name: "Lead a" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Lead d" })).toBeTruthy();
 });

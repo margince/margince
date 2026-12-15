@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type HomeDeals, systemIssueCount } from "../../lib/homedeals";
+import { useLocale } from "../../i18n";
+import type { HomeDeals } from "../../lib/homedeals";
+import { useViewerZone } from "../../lib/viewerzone";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import {
   installFetchStub,
@@ -10,14 +12,13 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { DealsSection } from "./home.deals";
-import { OtherWorkSection } from "./home.otherwork";
+import { DealsSection, dealsForSheet } from "./home.deals";
+import { OtherWorkSection, tasksForSheet } from "./home.otherwork";
 import "./home.css";
 
-// The five displays a section can be in, drawn on the Deals section and again on
-// Other work. They are loading, current, last checked, partly available and
-// confirmed empty. Each section carries its own display, so one stale source
-// never turns the whole screen grey.
+// The displays a section can be in, drawn on Your deals and again on Your
+// tasks: current, last checked, partly available and confirmed empty. Each
+// section carries its own display, so one stale source never greys the page.
 const meta: Meta = {
   title: "Shell/Home/Sections",
   parameters: { layout: "padded" },
@@ -51,26 +52,33 @@ const day: HomeDeals = homeDeals(rows, work);
 
 const answered = { pending: false, refreshFailed: false, onRetry: () => {} };
 
-function both(
-  data: HomeDeals | undefined,
-  read: Parameters<typeof DealsSection>[0]["read"],
-) {
+type SectionRead = Parameters<typeof DealsSection>[0]["read"];
+
+/** Both sides with no story taken out of them, as on a day whose stories are elsewhere. */
+function Both({ data, read }: Readonly<{ data: HomeDeals; read: SectionRead }>) {
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const none = new Set<string>();
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
-      <DealsSection data={data} read={read} onOpenActivity={() => {}} />
+      <DealsSection
+        data={data}
+        {...dealsForSheet(data, none, Date.now(), locale, zone)}
+        read={read}
+        onOpenActivity={() => {}}
+      />
       <OtherWorkSection
-        items={data?.other_work ?? []}
-        systemIssues={data ? systemIssueCount(data) : 0}
-        section={data?.sections.other_work}
+        {...tasksForSheet(data, none)}
+        section={data.sections.other_work}
         read={read}
       />
     </div>
   );
 }
 
-export const Loading: Story = {
-  render: () => both(undefined, { ...answered, pending: true }),
-};
+const both = (data: HomeDeals, read: SectionRead) => (
+  <Both data={data} read={read} />
+);
 
 export const Current: Story = {
   render: () => both(day, answered),

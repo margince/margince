@@ -3,68 +3,36 @@
 
 import { useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Panel } from "../../design-system/panel";
+import { SheetSection } from "../../design-system/sheetsection";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { stateWord, whenText } from "../../lib/homedealrow";
+import { whenText } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";
+import { LeadStory } from "./home.dailystory";
 import { foldAlike, glanceOf } from "./home.glance";
-import { HomeNumber } from "./home.number";
-import { HomeFoldLine, HomeRow } from "./home.row";
-import { LeadAction } from "./homeleadaction";
+import { HomeFoldLine } from "./home.row";
 import {
   type HomeLeadRow,
-  leadDueText,
   leadFoldKey,
   leadFromText,
   leadHref,
-  leadMark,
-  leadSentence,
-  leadSourceText,
   leadsInHomeOrder,
-  replyOverdue,
 } from "./homeleadrow";
-import { LeadScoreMark } from "./leadscoremark";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
-function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const words = { t, locale, zone, now };
-  const show = () => openQueue(`lead:${row.id}`);
-  const mark = leadMark(row);
-  return (
-    <HomeRow
-      mark={mark}
-      stateLabel={stateWord(mark, t)}
-      title={row.name}
-      onTitle={show}
-      context={row.company ?? undefined}
-      flag={row.unassigned ? t("home.lead.unassigned") : undefined}
-      fresh={row.new_since_brief}
-      sentence={leadSentence(row, t)}
-      source={leadSourceText(row, t)}
-      due={leadDueText(row, words)}
-      urgent={replyOverdue(row, now)}
-      aside={<LeadScoreMark score={row.score} />}
-      action={
-        <>
-          <LeadAction row={row} onPress={show} />
-          {row.action.kind === "call" && (
-            <HomeNumber phone={row.channels.phone} />
-          )}
-        </>
-      }
-    />
+/** The leads the side column briefs: every lead in Home's order that is no story. */
+export function leadsForSheet(
+  data: HomeDeals,
+  stories: ReadonlySet<string>,
+): HomeLeadRow[] {
+  return leadsInHomeOrder(data.leads.rows).filter(
+    (lead) => !stories.has(`lead:${lead.id}`),
   );
 }
 
@@ -99,7 +67,7 @@ function WaitingLines({
   return (
     <ul className="home-waiting">
       {waiting.map((lead) => (
-        <li key={lead.id} className="t-caption">
+        <li key={lead.id}>
           <AppLink href={leadHref(lead)}>{lead.name}</AppLink>
           {lead.company ? `, ${lead.company}` : ""}
           {` · ${t("home.lead.replySent")}`}
@@ -115,82 +83,88 @@ const GROUP_WORDS = {
   attempt_due: "home.leads.group.attempt_due",
 } as const satisfies Record<HomeLeadRow["state"], string>;
 
+/** Whether the section has anything to print besides its briefs. */
+export const leadsAside = (data: HomeDeals): boolean =>
+  !!data.leads.folded || !!data.leads.waiting?.length;
+
 /**
- * Leads: the open leads the seller owns and the unassigned ones whose first
- * reply is overdue. Every lead with something due today is a row, in the order
- * the server sent. The rest are one folded line.
+ * New leads: a brief for each lead that is no story, leads that read alike
+ * folded into one line, then the leads answered today and the ones that owe
+ * nothing today.
  */
 export function LeadsSection({
   data,
+  rows,
   read,
-}: Readonly<{ data: HomeDeals | undefined; read: SectionRead }>) {
+}: Readonly<{
+  data: HomeDeals;
+  rows: readonly HomeLeadRow[];
+  read: SectionRead;
+}>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
   const reveal = (key: string) => setRevealed((was) => new Set([...was, key]));
-  const rows = leadsInHomeOrder(data?.leads.rows ?? []);
-  const folded = data?.leads.folded;
-  const view = useSectionView(
-    data?.sections.leads,
-    rows.length,
-    read,
-    "home.leads.empty",
-  );
+  const folded = data.leads.folded;
+  const view = useSectionView(data.sections.leads, rows.length, read);
   const glance = glanceOf(
     foldAlike(rows, (row) => leadFoldKey(row, t), revealed),
     revealed.has("more"),
   );
   return (
-    <Panel
+    <SheetSection
       title={t("home.leads.title")}
-      flatHead
-      titleAction={
-        <AppLink className="link-button" href={routeHash({ screen: "leads" })}>
+      action={
+        <AppLink className="quiet-link" href={routeHash({ screen: "leads" })}>
           {t("home.leads.openList")}
         </AppLink>
       }
     >
-      <SurfaceState
-        state={view.state}
-        emptyLabel={view.emptyLabel}
-        loadingLabel={t("home.leads.title")}
-        detail={view.detail}
-      >
-        {glance.shown.map((entry) => {
-          if (entry.kind === "row") {
-            return <LeadRow key={entry.row.id} row={entry.row} />;
-          }
-          const [first] = entry.rows;
-          const words =
-            first && Object.hasOwn(GROUP_WORDS, first.state)
-              ? GROUP_WORDS[first.state]
-              : undefined;
-          if (!first || !words) {
-            return entry.rows.map((row) => <LeadRow key={row.id} row={row} />);
-          }
-          return (
+      {view.state !== "empty" && (
+        <SurfaceState
+          state={view.state}
+          emptyLabel={view.emptyLabel}
+          loadingLabel={t("home.leads.title")}
+          detail={view.detail}
+        >
+          {glance.shown.map((entry) => {
+            if (entry.kind === "row") {
+              return <LeadStory key={entry.row.id} row={entry.row} size="brief" />;
+            }
+            const [first] = entry.rows;
+            const words =
+              first && Object.hasOwn(GROUP_WORDS, first.state)
+                ? GROUP_WORDS[first.state]
+                : undefined;
+            if (!first || !words) {
+              return entry.rows.map((row) => (
+                <LeadStory key={row.id} row={row} size="brief" />
+              ));
+            }
+            return (
+              <HomeFoldLine
+                key={entry.key}
+                text={plural(words, entry.rows.length, {
+                  count: formatNumber(entry.rows.length, locale),
+                  from: leadFromText(first, t),
+                })}
+                onShow={() => reveal(entry.key)}
+              />
+            );
+          })}
+          {glance.hiddenRows > 0 && (
             <HomeFoldLine
-              key={entry.key}
-              text={plural(words, entry.rows.length, {
-                count: formatNumber(entry.rows.length, locale),
-                from: leadFromText(first, t),
+              text={plural("home.leads.moreRows", glance.hiddenRows, {
+                count: formatNumber(glance.hiddenRows, locale),
               })}
-              onShow={() => reveal(entry.key)}
+              onShow={() => reveal("more")}
             />
-          );
-        })}
-        {glance.hiddenRows > 0 && (
-          <HomeFoldLine
-            text={plural("home.leads.moreRows", glance.hiddenRows, {
-              count: formatNumber(glance.hiddenRows, locale),
-            })}
-            onShow={() => reveal("more")}
-          />
-        )}
-      </SurfaceState>
-      {data?.leads.waiting && <WaitingLines waiting={data.leads.waiting} />}
+          )}
+        </SurfaceState>
+      )}
+      {data.leads.waiting && <WaitingLines waiting={data.leads.waiting} />}
       {folded && <FoldedLine folded={folded} />}
-    </Panel>
+    </SheetSection>
   );
 }

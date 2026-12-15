@@ -31,43 +31,50 @@ function dealsPane(): HTMLElement {
   return screen.getByRole("region", { name: en["home.deals.title"] });
 }
 
-it("shows five deals that need the reader, then a line for the rest and one for those that wait", async () => {
-  const urgent = ["a", "b", "c", "d", "e", "f", "g"].map((id, rank) =>
-    dealRow(id, "act_now", { rank }),
+it("prints the head of the queue as stories, briefs five more, then a line for the rest and one for those that wait", async () => {
+  const urgent = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"].map(
+    (id, rank) => dealRow(id, "act_now", { rank }),
   );
   stubApi({
     "GET /home/deals": () =>
       jsonResponse(
         homeDeals([
           ...urgent,
-          dealRow("w", "waiting", { rank: 8 }),
-          dealRow("h", "scheduled", { rank: 9 }),
+          dealRow("w", "waiting", { rank: 12 }),
+          dealRow("s", "scheduled", { rank: 13 }),
         ]),
       ),
   });
   const user = userEvent.setup();
   render(<BriefScreen />);
   expect(await screen.findByText("2 more need you")).toBeTruthy();
-  expect(screen.getByText("2 waiting or scheduled")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Deal f" })).toBeNull();
+  const stories = document.getElementById("home-stories");
+  expect(
+    within(stories ?? document.body).getByRole("button", { name: "Deal a" }),
+  ).toBeTruthy();
+  expect(within(dealsPane()).queryByRole("button", { name: "Deal a" })).toBeNull();
+  expect(screen.getByText("1 waiting and 1 scheduled")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Deal j" })).toBeNull();
   const shows = within(dealsPane()).getAllByRole("button", {
     name: en["home.fold.show"],
   });
   await user.click(shows[0] as HTMLElement);
-  expect(await screen.findByRole("button", { name: "Deal g" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Deal k" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Deal w" })).toBeNull();
 });
 
-it("shows a state's whole list when its filter is on", async () => {
-  const urgent = ["a", "b", "c", "d", "e", "f", "g"].map((id, rank) =>
-    dealRow(id, "act_now", { rank }),
-  );
-  stubApi({ "GET /home/deals": () => jsonResponse(homeDeals(urgent)) });
+it("opens the Worklist from a state's count in the index line", async () => {
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([dealRow("w", "waiting", { rank: 1 })])),
+  });
   const user = userEvent.setup();
   render(<BriefScreen />);
-  await user.click(await screen.findByRole("button", { name: /^Act now/ }));
-  expect(await screen.findByRole("button", { name: "Deal g" })).toBeTruthy();
-  expect(screen.queryByText(/more need you/)).toBeNull();
+  const index = await screen.findByRole("list", {
+    name: en["home.index.label"],
+  });
+  await user.click(within(index).getByRole("button", { name: /^Waiting/ }));
+  expect(await screen.findByRole("dialog")).toBeTruthy();
 });
 
 it("says three deals with one sentence once and names them", async () => {
@@ -80,7 +87,7 @@ it("says three deals with one sentence once and names them", async () => {
     "GET /home/deals": () =>
       jsonResponse(
         homeDeals(
-          ["a", "b", "c"].map((id, rank) =>
+          ["a", "b", "c", "d", "e", "f", "g"].map((id, rank) =>
             dealRow(id, "review", { rank, sentence }),
           ),
         ),
@@ -90,10 +97,10 @@ it("says three deals with one sentence once and names them", async () => {
   expect(
     await screen.findByText("3 deals: Has news since 11 Dec."),
   ).toBeTruthy();
-  expect(screen.getByText("Deal a, Deal b and Deal c")).toBeTruthy();
+  expect(screen.getByText("Deal e, Deal f and Deal g")).toBeTruthy();
 });
 
-it("names who, how and when on the source line, says how late a follow-up is, and leaves Margince's next look to the drawer", async () => {
+it("names who, how and when in a story's byline, says how late a follow-up is, and leaves Margince's next look to the drawer", async () => {
   vi.useFakeTimers({ now: NOON, toFake: ["Date"] });
   stubApi({
     "GET /home/deals": () =>
@@ -122,6 +129,7 @@ it("names who, how and when on the source line, says how late a follow-up is, an
   expect(party.parentElement?.textContent).toContain(
     "Jack Zhang · mail · received",
   );
-  expect(dealsPane().textContent).toContain("3\u00a0days\u00a0late");
-  expect(dealsPane().textContent).not.toContain("Margince checks again");
+  const stories = document.getElementById("home-stories");
+  expect(stories?.textContent).toMatch(/3\s+days\s+late/);
+  expect(stories?.textContent).not.toContain("Margince checks again");
 });

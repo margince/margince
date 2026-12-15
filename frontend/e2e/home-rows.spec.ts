@@ -3,7 +3,7 @@ import { callDeals, mockCallHome, type TaskFixture } from "./homeoutcomes";
 import { homeWalkDeals } from "./mockapi/home";
 
 /**
- * A click on a Home row opens the Worklist drawer on that item (the click
+ * A click on a story on Home opens the Worklist drawer on that item (the click
  * dummy's open(id)). A deal that waits opens its read-only detail in the same
  * drawer. Focus returns to the control that was clicked.
  */
@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
   await mockCallHome(page, { deals: [...callDeals, waiting] });
   await page.goto("/");
-  await page.locator(".home-row").first().waitFor();
+  await page.locator(".sheet-story").first().waitFor();
 });
 
 test("the main button of an Act now row opens the drawer on that deal, with its outcomes and no modal", async ({
@@ -40,7 +40,7 @@ test("the main button of an Act now row opens the drawer on that deal, with its 
 });
 
 test("the title of a row opens the drawer on that deal", async ({ page }) => {
-  const title = page.locator(".home-row-title", { hasText: "Ostra rollout" });
+  const title = page.locator(".sheet-story-headline :is(a, button)", { hasText: "Ostra rollout" });
   await title.click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
@@ -53,7 +53,13 @@ test("the title of a row opens the drawer on that deal", async ({ page }) => {
 test("a waiting row shows its read-only detail in the drawer, with no action", async ({
   page,
 }) => {
-  const title = page.locator(".home-row-title", { hasText: waiting.name });
+  await page
+    .locator(".home-fold", { hasText: "waiting" })
+    .getByRole("button", { name: "Show" })
+    .click();
+  const title = page.locator(".sheet-story-headline :is(a, button)", {
+    hasText: waiting.name,
+  });
   await title.click();
   const drawer = page.getByRole("dialog");
   await expect(drawer).toHaveCount(1);
@@ -105,8 +111,8 @@ test.describe("a task", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
-    const title = page.locator(".home-row-title", {
+    await page.locator(".sheet-story").first().waitFor();
+    const title = page.locator(".sheet-story-headline :is(a, button)", {
       hasText: "Send the signing copy",
     });
     await title.click();
@@ -121,7 +127,7 @@ test.describe("a task", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
+    await page.locator(".sheet-story").first().waitFor();
     const button = page.getByRole("button", { name: /^Open task/ });
     await button.click();
     await expect(page.getByRole("dialog")).toHaveCount(1);
@@ -166,9 +172,9 @@ test.describe("a task", () => {
       tasks: [tasks[0]],
     });
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
+    await page.locator(".sheet-story").first().waitFor();
     await page
-      .locator(".home-row-title", { hasText: "Send the signing copy" })
+      .locator(".sheet-story-headline :is(a, button)", { hasText: "Send the signing copy" })
       .click();
     const view = page.getByRole("dialog").locator(".home-task");
     await view.getByRole("button", { name: /^Done/ }).click();
@@ -177,7 +183,7 @@ test.describe("a task", () => {
     await expect.poll(() => fake.taskWrites).toEqual([true, false]);
     await page.keyboard.press("Escape");
     await expect(
-      page.locator(".home-row-title", { hasText: "Send the signing copy" }),
+      page.locator(".sheet-story-headline :is(a, button)", { hasText: "Send the signing copy" }),
     ).toBeVisible();
   });
 });

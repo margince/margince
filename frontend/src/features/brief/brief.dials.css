@@ -1,9 +1,7 @@
-/* The view dial. It wraps on a phone rather than scrolling: a dial the reader
-   has to pan to reach is a dial they will not use. Its labels stay on one line. */
+/* The edition switch. Its labels stay on one line: a switch the reader has to
+   pan to reach is a switch they will not use. */
 .brief-dials {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-3);
   white-space: nowrap;
 }

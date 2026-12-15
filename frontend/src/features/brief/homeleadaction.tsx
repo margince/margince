@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
-import { useT } from "../../i18n";
+import { type Translator, useT } from "../../i18n";
 import { useClaimRecord } from "../../lib/claimrecord";
 import { firstName } from "../../lib/homedealrow";
 import { homeDealsKey } from "../../lib/homedeals";
@@ -16,7 +16,7 @@ import { leadQuery } from "../../lib/lead.queries";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
 import { problemCodeOf } from "../../lib/problem";
 import { navigate } from "../../lib/router";
-import { openWithTool } from "../../lib/worklistrouting";
+import { openWithTool, type QueueTool } from "../../lib/worklistrouting";
 import { useWriteTo } from "../../lib/writeto";
 import type { HomeLeadRow } from "./homeleadrow";
 
@@ -40,6 +40,17 @@ const OWN_VERBS = {
   call: "home.action.call",
   open_lead: "home.lead.verb.open",
 } as const;
+
+/** The lead's verb, as its row and its story print it. */
+export function leadVerb(row: HomeLeadRow, t: Translator): string {
+  return t(labelFor(row.unassigned ? TAKE_VERBS : OWN_VERBS, row.action.kind), {
+    name: firstName(row.name),
+  });
+}
+
+/** The drawer opens its composer on a reply the reader owns. */
+export const leadTool = (row: HomeLeadRow): QueueTool | undefined =>
+  row.action.kind === "email" && !row.unassigned ? "write" : undefined;
 
 const callLead = (id: string) =>
   navigate({ screen: "leads", id }, new Map([[ACTION_PARAM, CALL_ACTION]]));
@@ -92,16 +103,11 @@ export function LeadAction({
       </p>
     );
   }
-  const label = t(labelFor(row.unassigned ? TAKE_VERBS : OWN_VERBS, kind), {
-    name: firstName(row.name),
-  });
+  const label = leadVerb(row, t);
   const Icon = kind === "email" ? Mail : kind === "call" ? Phone : null;
   const press = () => {
     if (onPress) {
-      openWithTool(
-        onPress,
-        kind === "email" && !row.unassigned ? "write" : undefined,
-      );
+      openWithTool(onPress, leadTool(row));
     } else if (row.unassigned) take.mutate();
     else if (kind === "open_lead") navigate({ screen: "leads", id: row.id });
     else go();

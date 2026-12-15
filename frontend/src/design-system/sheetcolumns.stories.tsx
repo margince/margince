@@ -259,10 +259,21 @@ export const Wide: Story = {
     ]);
     const [l, c, r] = ["left", "centre", "right"].map((name) =>
       canvasElement
-        .querySelector(`[data-column="${name}"]`)
+        .querySelector(`.sheet-run[data-column="${name}"]`)
         ?.getBoundingClientRect(),
     );
     if (!l || !c || !r) throw new Error("a column is missing");
+    // The document, and so the keyboard, keeps the phone's order.
+    const headings = [...canvasElement.querySelectorAll(".sheet-piece")].map(
+      (piece) => piece.querySelector("h2, h3")?.textContent,
+    );
+    await expect(headings.slice(0, 5)).toEqual([
+      "Fleet renewal 2027",
+      "Warehouse sensors, phase two",
+      "Support renewal",
+      "Your tasks",
+      "Your deals",
+    ]);
     await expect(Math.round(c.width / l.width)).toBe(2);
     await expect(Math.round(c.width / r.width)).toBe(2);
   },
@@ -274,15 +285,15 @@ export const Middle: Story = {
   globals: { viewport: { value: "sheetMiddle" } },
   args: { left, centre, right },
   play: async ({ canvasElement }) => {
-    // browser: layout, the centre beside one side column that holds left, then right
+    // browser: layout, the centre beside one side column in the phone's order
     await within(canvasElement).findByText("Your deals");
     await expect(readingOrder(canvasElement)).toEqual([
       "Fleet renewal 2027",
       "Warehouse sensors, phase two",
       "Support renewal",
+      "Your tasks",
       "Your deals",
       "New leads",
-      "Your tasks",
       "Payments",
       "Overnight",
     ]);

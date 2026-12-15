@@ -16,18 +16,7 @@ export function isFullRow(state: HomeDealState): boolean {
   return state === "act_now" || state === "suggested" || state === "review";
 }
 
-export type DealFilter = HomeDealState | "all";
-
-/** Deals in the server's order, narrowed to one state or all of them. */
-export function dealsIn(
-  deals: readonly HomeDealRow[],
-  filter: DealFilter,
-): HomeDealRow[] {
-  return [...deals]
-    .sort((a, b) => a.rank - b.rank)
-    .filter((deal) => filter === "all" || deal.state === filter);
-}
-
+/** How many deals each state holds, every state named, as the index line counts them. */
 export function stateCounts(
   deals: readonly HomeDealRow[],
 ): Record<HomeDealState, number> {
@@ -35,58 +24,6 @@ export function stateCounts(
   for (const state of DEAL_STATES) counts[state] = 0;
   for (const deal of deals) counts[deal.state] = (counts[deal.state] ?? 0) + 1;
   return counts as Record<HomeDealState, number>;
-}
-
-/** From this many deals the bar shows one segment per state, not per deal. */
-export const BAR_PER_STATE_FROM = 40;
-
-export type BarSegment = Readonly<{
-  key: string;
-  state: HomeDealState;
-  weight: number;
-}>;
-
-/**
- * The segments of the bar. One per deal, sized by amount, up to
- * BAR_PER_STATE_FROM deals, then one per state sized by its count. A deal
- * whose amount is masked takes the mean of the visible ones, so it is
- * drawn and never counted as nothing.
- * Rows carry no base-currency amount, so mixed currencies weigh each deal alike.
- */
-export function barSegments(deals: readonly HomeDealRow[]): BarSegment[] {
-  const ordered = dealsIn(deals, "all");
-  const byState = DEAL_STATES.flatMap((state) =>
-    ordered.filter((deal) => deal.state === state),
-  );
-  if (byState.length >= BAR_PER_STATE_FROM) {
-    const counts = stateCounts(byState);
-    return DEAL_STATES.filter((state) => counts[state] > 0).map((state) => ({
-      key: state,
-      state,
-      weight: counts[state],
-    }));
-  }
-  const priced = byState.filter(
-    (deal) => !deal.amount_masked && (deal.amount?.amount_minor ?? 0) > 0,
-  );
-  if (new Set(priced.map((deal) => deal.amount?.currency)).size > 1) {
-    return byState.map((deal) => ({
-      key: deal.id,
-      state: deal.state,
-      weight: 1,
-    }));
-  }
-  const seen = priced.map((deal) => deal.amount?.amount_minor ?? 0);
-  const mean = seen.length
-    ? seen.reduce((sum, amount) => sum + amount, 0) / seen.length
-    : 1;
-  return byState.map((deal) => ({
-    key: deal.id,
-    state: deal.state,
-    weight: deal.amount_masked
-      ? mean
-      : Math.max(deal.amount?.amount_minor ?? 0, 1),
-  }));
 }
 
 /** The five ways a section can be, and the sixth, a read that gave nothing. */

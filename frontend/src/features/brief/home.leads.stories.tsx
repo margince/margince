@@ -4,10 +4,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { homeDeals, leadRow, withLeads } from "../../testing/home.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
-import { LeadsSection } from "./home.leads";
+import { LeadsSection, leadsForSheet } from "./home.leads";
 import "./home.css";
 
-// The Leads section below Deals. It shows a late first reply that any SDR may take.
+// New leads, below Your deals. It shows a late first reply that any SDR may take.
 // It also shows a reply with time left, a due attempt and a lead who wrote back.
 // The folded line holds the leads that owe nothing today.
 const meta: Meta = {
@@ -61,26 +61,30 @@ const rows = [
   }),
 ];
 
+const day = withLeads(homeDeals(), rows, {
+  count: 5,
+  next_due_at: new Date(Date.now() + 26 * 3_600_000).toISOString(),
+});
+
 export const Current: Story = {
   render: () => (
     <LeadsSection
-      data={withLeads(homeDeals(), rows, {
-        count: 5,
-        next_due_at: new Date(Date.now() + 26 * 3_600_000).toISOString(),
-      })}
+      data={day}
+      rows={leadsForSheet(day, new Set())}
       read={answered}
     />
   ),
 };
 
-export const ConfirmedEmpty: Story = {
+export const OnlyFolded: Story = {
   render: () => (
-    <LeadsSection data={withLeads(homeDeals(), [])} read={answered} />
-  ),
-};
-
-export const Loading: Story = {
-  render: () => (
-    <LeadsSection data={undefined} read={{ ...answered, pending: true }} />
+    <LeadsSection
+      data={withLeads(homeDeals(), [], {
+        count: 5,
+        next_due_at: new Date(Date.now() + 26 * 3_600_000).toISOString(),
+      })}
+      rows={[]}
+      read={answered}
+    />
   ),
 };

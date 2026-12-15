@@ -4,12 +4,14 @@
 import { ListChecks } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Button } from "../../design-system/atoms";
-import { Heading } from "../../design-system/heading";
+import { type IndexEntry, IndexLine } from "../../design-system/indexline";
+import { Masthead } from "../../design-system/masthead";
 import { usePrefersReducedMotion } from "../../design-system/motion";
 import {
   formatDateTime,
   formatDayLong,
   formatDayMonthNearYear,
+  formatMoneyCompact,
   formatNumber,
   formatTimeOfDay,
   hourInZone,
@@ -17,16 +19,26 @@ import {
 import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { firstName } from "../../lib/homedealrow";
-import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { firstName, stateWord } from "../../lib/homedealrow";
+import type {
+  HomeDealRow,
+  HomeDealState,
+  HomeDeals,
+} from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
 import { markJourney } from "../../lib/journeymarks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
 import { openQueue } from "./brief.queue";
 import { HOME_DAY_TIMING } from "./elementtiming";
+import { dealQueueKey, dealsAtGlance } from "./home.glance";
 import { greetingText } from "./home.greeting";
-import { everySourceAnswered, sentenceCounts } from "./home.model";
+import {
+  DEAL_STATES,
+  everySourceAnswered,
+  sentenceCounts,
+  stateCounts,
+} from "./home.model";
 import { commitmentWords } from "./home.nothingdue";
 import { useWhen } from "./home.otherdue";
 import { nextCommitment } from "./home.queue";
@@ -35,6 +47,8 @@ import { nextCommitment } from "./home.queue";
 export const HOME_DEALS_ID = "home-deals";
 export const HOME_LEADS_ID = "home-leads";
 export const HOME_OTHER_ID = "home-other";
+/** The stories, where a count lands when every item it counts is one. */
+export const HOME_STORIES_ID = "home-stories";
 
 /**
  * A count scrolls to its section and moves focus to the section's heading, which
@@ -43,15 +57,17 @@ export const HOME_OTHER_ID = "home-other";
 function useJumpToHeading(): (id: string) => void {
   const reduced = usePrefersReducedMotion();
   return (id) => {
-    const section = document.getElementById(id);
+    const section =
+      document.getElementById(id) ?? document.getElementById(HOME_STORIES_ID);
     if (!section) return;
     section.scrollIntoView({
       behavior: reduced ? "auto" : "smooth",
       block: "start",
     });
-    section
-      .querySelector<HTMLElement>(".panel-title")
-      ?.focus({ preventScroll: true });
+    const heading = section.querySelector<HTMLElement>("h2, h3");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
   };
 }
 
@@ -213,9 +229,86 @@ function WorkThrough({ total }: Readonly<{ total: number }>) {
   );
 }
 
+/** The deal at the head of a state: the first the Worklist lists, or the first by rank. */
+function useFirstOfState(data: HomeDeals): (state: HomeDealState) => void {
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  return (state) => {
+    const { needYou, quiet } = dealsAtGlance(data, now, locale, zone);
+    const row = [...needYou, ...quiet].find((deal) => deal.state === state);
+    if (row) openQueue(dealQueueKey(row));
+  };
+}
+
+/** The deals by state, each count opening the Worklist on the first of them, and what they are worth. */
+function StateIndex({ data }: Readonly<{ data: HomeDeals }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const open = useFirstOfState(data);
+  const counts = stateCounts(data.deals);
+  const entries: IndexEntry[] = DEAL_STATES.filter(
+    (state) => counts[state] > 0,
+  ).map((state) => ({
+    key: state,
+    label: stateWord(state, t),
+    count: formatNumber(counts[state], locale),
+    onPress: () => open(state),
+  }));
+  const { header } = data;
+  const left = [
+    header.masked_amounts_left_out ? t("home.deals.maskedLeftOut") : "",
+    header.unpriced_deals > 0
+      ? plural("home.deals.unpriced", header.unpriced_deals, {
+          count: formatNumber(header.unpriced_deals, locale),
+        })
+      : "",
+  ].filter(Boolean);
+  const figure =
+    header.amount_total_minor > 0
+      ? [
+          t("home.index.inPlay", {
+            total: formatMoneyCompact(
+              header.amount_total_minor,
+              header.currency,
+              locale,
+            ),
+          }),
+          ...left,
+        ].join(" · ")
+      : undefined;
+  if (entries.length === 0 && !figure) return null;
+  return (
+    <IndexLine label={t("home.index.label")} entries={entries} figure={figure} />
+  );
+}
+
+/** "Tuesday, 15 December 2026 · Morning edition, 04:08": the day, and when Margince wrote the page. */
+function Ear({ prepared }: Readonly<{ prepared?: string }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const at = new Date(now).toISOString();
+  return (
+    <span className="home-meta">
+      <span className="home-meta-day">{formatDayLong(at, locale, zone)}</span>
+      <span className="home-meta-day-short">
+        {formatDayMonthNearYear(at, locale, zone, new Date(now))}
+      </span>
+      {prepared &&
+        ` · ${t("home.meta.prepared", {
+          time: formatTimeOfDay(prepared, locale, zone),
+        })}`}
+    </span>
+  );
+}
+
 /**
- * The top of Home: when it was prepared, the greeting, the count sentence, and
- * the one button that opens the Worklist.
+ * The masthead of The Margince Daily: the day and the edition switch, the
+ * paper's name, the greeting with the count sentence, the deals by state, and
+ * the verbs that add a task and open the Worklist.
  */
 export function HomeTop({
   data,
@@ -235,59 +328,43 @@ export function HomeTop({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const at = new Date(now);
-  const prepared = data?.brief_generated_at;
   const total = data ? sentenceCounts(data.counts).total : 0;
   const staleAsOf =
     data && refreshFailedSince !== undefined
       ? formatDateTime(new Date(refreshFailedSince).toISOString(), locale, zone)
       : undefined;
+  const greeting = t("home.daily.greeting", {
+    greeting: greetingText(firstName, hourInZone(new Date(now), zone), t),
+  });
   return (
-    <header className="home-top">
-      <div className="home-meta">
-        <span>
-          <span className="home-meta-day">
-            {formatDayLong(at.toISOString(), locale, zone)}
-          </span>
-          <span className="home-meta-day-short">
-            {formatDayMonthNearYear(at.toISOString(), locale, zone, at)}
-          </span>
-          {prepared &&
-            ` · ${t("home.meta.prepared", {
-              time: formatTimeOfDay(prepared, locale, zone),
-            })}`}
-        </span>
-        {dials}
-      </div>
-      <div className="home-top-main">
-        <div className="home-top-words">
-          <Heading size="large" as="h1" className="home-hello">
-            {greetingText(firstName, hourInZone(at, zone), t)}
-          </Heading>
+    <Masthead
+      earStart={<Ear prepared={data?.brief_generated_at} />}
+      earEnd={dials}
+      name={t("home.daily.name")}
+      sub={
+        <>
+          {greeting}{" "}
           {data && (
-            <p
-              className="home-count"
-              id="brief-today"
-              elementtiming={HOME_DAY_TIMING}
-            >
+            <span id="brief-today" elementtiming={HOME_DAY_TIMING}>
               <CountSentence data={data} staleAsOf={staleAsOf} />
-            </p>
+            </span>
           )}
           {!data && pending && (
-            <p className="home-count" aria-hidden="true">
-              <span className="skeleton home-count-wait" />
-            </p>
+            <span className="skeleton home-count-wait" aria-hidden="true" />
           )}
-        </div>
-        <div className="home-tools">
+        </>
+      }
+      index={data ? <StateIndex data={data} /> : undefined}
+      actions={
+        <>
           <NewTask />
           {total > 0 && (
             <div className="home-workthrough">
               <WorkThrough total={total} />
             </div>
           )}
-        </div>
-      </div>
-    </header>
+        </>
+      }
+    />
   );
 }

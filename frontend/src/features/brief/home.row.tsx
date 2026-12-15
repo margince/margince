@@ -120,6 +120,7 @@ function RowTitle({
   );
 }
 
+/** A line that stands for several briefs on the sheet, and the verb that prints them. */
 export function HomeFoldLine({
   text,
   names,
@@ -127,15 +128,15 @@ export function HomeFoldLine({
 }: Readonly<{ text: string; names?: string; onShow: () => void }>) {
   const t = useT();
   return (
-    <PanelRow record className="home-fold">
+    <p className="home-fold">
       <span className="home-fold-text">
         {text}
         {names && <span className="home-fold-names">{names}</span>}
       </span>
-      <button type="button" className="link-button" onClick={onShow}>
+      <button type="button" className="quiet-link" onClick={onShow}>
         {t("home.fold.show")}
       </button>
-    </PanelRow>
+    </p>
   );
 }
 

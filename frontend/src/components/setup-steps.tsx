@@ -72,7 +72,7 @@ function copyFor(copy: Copy, step: SetupStep): MessageKey {
 }
 
 // A mailbox without a calendar to ask for is only a mail step.
-function titleKey(step: SetupStep): MessageKey {
+export function stepTitleKey(step: SetupStep): MessageKey {
   return step.id === "connect" && step.connect?.withCalendar === false
     ? "setup.step.mail"
     : TITLE[step.id];
@@ -199,7 +199,7 @@ export function SetupSteps({
   return (
     <Checklist count={count}>
       {steps.map((step) => {
-        const title = t(titleKey(step));
+        const title = t(stepTitleKey(step));
         // A blocked step waits on somebody else: the caption names who.
         if (
           step.state === "waiting" ||

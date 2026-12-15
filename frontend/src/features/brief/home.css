@@ -1,72 +1,23 @@
-/* Home: the three sections, the top and the right column. One row grid serves
-   Deals and Other work, so every column lines up down the page. */
+/* Home as The Margince Daily: one sheet, parted by rules and white space.
+   The rows below it serve the Worklist drawer's System view. */
 
 .home {
   display: grid;
   gap: var(--space-6);
-  --home-review: var(--accent);
-  --home-waiting: color-mix(in srgb, var(--accent) 35%, var(--borderStrong));
 }
 
-.home-top {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.home-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--textSecondary);
-  font: var(--fontBodySmall);
-}
-
-.home-meta > span {
-  min-width: 0;
+/* The paper lays out at once: no block of it rises in after the rest. */
+.brief-frame > .home,
+.home > * {
+  animation: none;
 }
 
 .home-meta-day-short {
   display: none;
 }
 
-.home-meta > .brief-dials {
-  flex: none;
-  margin-inline-start: auto;
-}
-
-/* Headline, sentence, then the actions, one under the other as a page's head
-   reads. */
-.home-top-main {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-6);
-}
-
-.home-top-words {
-  min-width: 0;
-}
-
-.heading.home-hello[data-size] {
-  margin: 0;
-  font: var(--fontVoiceGreeting);
-  text-wrap: pretty;
-}
-
-.home-count {
-  max-inline-size: 33rem;
-  margin: var(--space-4) 0 0;
-  font: var(--fontHeadlineLead);
-  color: var(--textSecondary);
-  text-wrap: pretty;
-}
-
 /* The sentence most often takes two lines at its measure, so the wait holds
-   them and the actions below do not jump when it lands. */
-.home-count:has(> .home-count-wait) {
-  min-block-size: 2lh;
-}
-
+   them and the index below does not jump when it lands. */
 .home-count-wait {
   display: inline-block;
   inline-size: min(32rem, 100%);
@@ -74,151 +25,30 @@
   vertical-align: middle;
 }
 
-.home-tools {
-  display: flex;
-  gap: var(--space-2);
-  flex: none;
-}
-
-.home-cols {
+.home-daily-stories {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
-  gap: var(--space-6);
-  align-items: start;
+  gap: var(--space-8);
 }
 
-.home-cols:has(> .home-rail:empty) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* div only: the drawer's main verb is a .btn that also carries .home-main. */
-div.home-main,
-.home-rail {
-  display: grid;
-  gap: var(--space-6);
-  min-width: 0;
-}
-
-.home-rail {
-  position: sticky;
-  top: var(--space-4);
-}
-
-.home-rail:empty {
-  display: none;
-}
-
-@media (width < 1200px) {
-  .home-cols {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .home-rail {
-    position: static;
-  }
-}
-
-.home-section {
-  container: home-pane / inline-size;
+.home-daily-section {
   scroll-margin-top: var(--space-4);
 }
 
-/* A jump lands on the section's heading, so the landing shows. */
-.home-section .panel-title:focus {
+/* A count's jump lands on the section's heading, so the landing shows. */
+.home-daily-section :is(h2, h3):focus {
   outline: var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--r-sm);
 }
 
-.home.arrive-stack > * {
-  animation: none;
+/* Why the verb waits, beside it, in the warning ink rows use. */
+.home-daily-held {
+  margin-inline-start: var(--space-3);
+  color: var(--warningText);
 }
 
-.home-section {
-  animation: home-pane-rise var(--dur-enter) var(--ease-out) backwards;
-}
-
-.home-section:nth-child(1) {
-  animation: none;
-}
-
-.home-section:nth-child(2) {
-  animation-delay: var(--stagger-enter);
-}
-
-.home-section:nth-child(3) {
-  animation-delay: calc(2 * var(--stagger-enter));
-}
-
-@keyframes home-pane-rise {
-  from {
-    transform: translateY(var(--space-2));
-  }
-}
-
-.home-port {
-  padding: 0 var(--padPanel) var(--space-3);
-  border-bottom: 1px solid var(--borderSubtle);
-}
-
-.home-port-note {
-  margin: var(--space-2) 0 0;
-  color: var(--textSecondary);
-}
-
-.home-bar {
-  display: flex;
-  gap: var(--space-1);
-  height: 8px;
-  margin: var(--space-2) 0 var(--space-3);
-}
-
-.home-bar > i {
-  display: block;
-  min-width: 6px;
-  border-radius: var(--r-xs);
-  transition: opacity var(--dur-enter, 0.15s);
-}
-
-.home-bar > i[data-dim] {
-  opacity: 0.25;
-}
-
-/* The cut in view is also drawn by its edge: two pixels, not one, so it reads
-   without telling the grounds apart by colour. */
-.home-port .filterpill[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--borderStrong);
-  font-weight: var(--fontWeightMedium);
-}
-
-.filterpill-mark[data-mark="act_now"],
-.home-bar > i[data-state="act_now"] {
-  background: var(--warning);
-}
-
-.filterpill-mark[data-mark="suggested"],
-.home-bar > i[data-state="suggested"] {
-  background: var(--ai);
-}
-
-.filterpill-mark[data-mark="review"],
-.home-bar > i[data-state="review"] {
-  background: var(--home-review);
-}
-
-.filterpill-mark[data-mark="waiting"],
-.home-bar > i[data-state="waiting"] {
-  background: var(--home-waiting);
-}
-
-.filterpill-mark[data-mark="scheduled"],
-.home-bar > i[data-state="scheduled"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--textSecondary);
-}
-
-.home-port .filterpill-mark {
-  border-radius: 50%;
+.home-daily-readings {
+  margin-block-start: var(--space-2);
 }
 
 /* The row. */
@@ -273,17 +103,17 @@ div.home-main,
   border-radius: var(--r-xs);
 }
 
-/* A thumb presses a row's title, a "Show" and the pane's link through an invisible 44px layer. */
+/* A thumb presses a row's title, a "Show" and a headline through an invisible 44px layer. */
 @media (pointer: coarse) {
   .home-row-title,
-  .home-fold .link-button,
-  .home-section > .panel > .panel-head .link-button {
+  .home-fold .quiet-link,
+  .home-daily-section .sheet-story-headline > :is(a, button) {
     position: relative;
   }
 
   .home-row-title::before,
-  .home-fold .link-button::before,
-  .home-section > .panel > .panel-head .link-button::before {
+  .home-fold .quiet-link::before,
+  .home-daily-section .sheet-story-headline > :is(a, button)::before {
     content: "";
     position: absolute;
     inset-inline: 0;
@@ -329,15 +159,7 @@ div.home-main,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-bar > i {
-    transition: none;
-  }
-
   .home-row-new {
-    animation: none;
-  }
-
-  .home-section {
     animation: none;
   }
 }
@@ -433,12 +255,14 @@ div.home-main,
   }
 }
 
-.home-fold.panel-row {
+/* A line that stands for several briefs, and the verb that prints them. */
+.home-fold {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  padding: var(--space-3) var(--padPanel);
+  margin: 0;
   color: var(--textSecondary);
+  font: var(--fontBodySmall);
 }
 
 .home-fold-text {
@@ -447,10 +271,6 @@ div.home-main,
   gap: var(--space-1);
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.home-fold-names {
-  font: var(--fontBodySmall);
 }
 
 .home-row-held {
@@ -467,20 +287,14 @@ div.home-main,
   margin-top: var(--space-1);
 }
 
-/* A line that closes a section: folded work, system issues, the receipt. */
+/* A line that closes a section: folded work, the receipt. */
 .home-foot {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-3) var(--padPanel);
+  margin: 0;
   color: var(--textSecondary);
-  font: var(--fontBody);
-  text-align: left;
-}
-
-.home-foot .link-button {
-  margin-left: auto;
+  font: var(--fontBodySmall);
 }
 
 /* The leads answered today, which wait for the lead to write back. */
@@ -488,8 +302,9 @@ div.home-main,
   display: grid;
   gap: var(--space-1);
   margin: 0;
-  padding: var(--space-3) var(--padPanel);
+  padding: 0;
   color: var(--textSecondary);
+  font: var(--fontBodySmall);
   list-style: none;
 }
 
@@ -538,93 +353,6 @@ div.home-main,
   color: var(--textPrimary);
 }
 
-/* The right column. */
-.home-rail-done {
-  display: grid;
-  gap: var(--space-4);
-}
-
-@container home-pane (max-width: 759px) {
-  .home-row.panel-row {
-    grid-template-columns: minmax(0, 1fr) 6.5rem minmax(9rem, max-content);
-    row-gap: var(--space-1);
-  }
-
-  .home-row-body {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .home-row-due {
-    grid-column: 1;
-    grid-row: 2;
-    padding-top: 0;
-  }
-
-  .home-row-amount {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .home-row-action {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-  }
-
-  /* A one-line row keeps its due time on that line, in the action's column. */
-  .home-row-quiet .home-row-due {
-    grid-column: 3;
-    grid-row: 1;
-  }
-}
-
-@container home-pane (max-width: 519px) {
-  .home-port .filterpills {
-    position: relative;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    /* ds:ignore room for the focus ring, which the scroll box clips */
-    padding-block: var(--space-1);
-    scrollbar-width: none;
-  }
-
-  .home-port .filterpills::-webkit-scrollbar {
-    display: none;
-  }
-
-  .home-row.panel-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: var(--space-2);
-  }
-
-  .home-row-body {
-    grid-column: 1;
-  }
-
-  .home-row-amount {
-    grid-column: 2;
-    grid-row: 1;
-    align-items: flex-start;
-    min-height: 0;
-  }
-
-  .home-row-due,
-  .home-row-quiet .home-row-due {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .home-row-action {
-    grid-column: 1 / -1;
-    grid-row: 3;
-  }
-
-  .home-row-action:empty,
-  .home-row-due:empty {
-    display: none;
-  }
-}
-
 @media (max-width: 700px) {
   .home-meta {
     white-space: nowrap;
@@ -638,16 +366,7 @@ div.home-main,
     display: inline;
   }
 
-  .home-top-main {
-    align-items: stretch;
-    gap: var(--space-4);
-  }
-
-  .home-count {
-    margin-block-start: var(--space-3);
-  }
-
-  .home-section {
+  .home-daily-section {
     scroll-margin-top: calc(var(--topbarH, 50px) + var(--space-3));
   }
 
@@ -671,39 +390,8 @@ div.home-main,
   }
 }
 
-.home-section-meta {
-  color: var(--textSecondary);
-}
-
 .home-row-say-inline {
   flex: 1 1 12rem;
-}
-
-/* Filters: the lighter chip, with the state's colour as a small mark. */
-.home-port .filterpills {
-  /* ds:ignore the dummy's tighter chip row; no role names it */
-  gap: var(--space-1);
-}
-
-.home-port .filterpill {
-  /* ds:ignore the dummy's lighter chip; no role names it */
-  padding-inline: var(--space-2);
-  border-color: transparent;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--textSecondary);
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-}
-
-.home-port .filterpill:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: transparent;
-  background: var(--groundHover);
-  color: var(--textSecondary);
-}
-
-.home-port .filterpill[aria-pressed="true"] {
-  border-color: transparent;
 }
 
 /* A quiet row (Scheduled, Waiting): the name on the first line, then

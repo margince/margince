@@ -9,14 +9,12 @@ import { greetingNameOf } from "../../format/greetingname";
 import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { APPROVAL_PARAM } from "../../lib/approvalhref";
-import { useCan } from "../../lib/capability";
 import { useMe } from "../../lib/session";
 import { TASK_PARAM } from "../../lib/taskreminders";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import type { WorklistItem } from "../worklist/worklist.queries";
 import { Quiet, WeeklyPage, WeekStepper, warmWhenIdle } from "./brief.deferred";
 import { BriefDials } from "./brief.dials";
-import { DoneForYou } from "./brief.doneforyou";
 import { BriefGlance } from "./brief.glance";
 import { useWeeklyReview } from "./brief.queries";
 import {
@@ -81,11 +79,6 @@ export function BriefScreen() {
 
 export { deckItems } from "../../lib/brief.decisions.items";
 
-/** Done for you, for a reader who may read deals. */
-function DoneBlock() {
-  return useCan("deal", "read") ? <DoneForYou /> : null;
-}
-
 // Home's morning from the one Home read. A row opens its details on demand:
 // a task, a meeting, a decision or the rest of the row's context.
 function HomeMorning({
@@ -120,7 +113,6 @@ function HomeMorning({
       <HomeScreen
         dials={dials}
         firstName={firstName}
-        doneForYou={<DoneBlock />}
         onOpenMeeting={setMeetingId}
       />
       {meetingId && (

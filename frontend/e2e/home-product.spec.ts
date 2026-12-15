@@ -14,7 +14,8 @@ import { mockApi } from "./seed";
  * Labels come from the catalogs the screen reads (homewords.ts). Deal sentences
  * stay as the mock wrote them. Steps whose parts are missing wait for them:
  * W1, W5 (Numbers card), W4 (quoted words), W7, W15 (#14866), W9 to W14 and
- * W17 to W19. The day has no leads, so the queue has six rows.
+ * W17 to W19. W2 and W3 check the deals filters, which the Daily has no more.
+ * The day has no leads, so the queue has six rows.
  */
 
 const exactly = (text: string) =>
@@ -25,38 +26,39 @@ const productAdapter: HomeWalkAdapter = {
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
+    await page.locator(".sheet-story").first().waitFor();
   },
   summary: (page) => page.locator("#brief-today"),
   prepared: (page) => page.locator(".home-meta"),
   section: (page, name) =>
     page
-      .locator(".panel")
+      .locator(".sheet-section")
       .filter({ has: page.getByRole("heading", { name, exact: true }) }),
   sectionMeta(page, name) {
-    return this.section(page, name).locator(".home-section-meta");
+    return this.section(page, name).locator(".home-foot");
   },
-  rows: (section) => section.locator(".home-row"),
+  rows: (section) => section.locator(".sheet-story"),
   row: (page, title) =>
-    page.locator(".home-row").filter({
-      has: page.locator(".home-row-title", { hasText: exactly(title) }),
+    page.locator(".sheet-story").filter({
+      has: page.locator(".sheet-story-headline", { hasText: exactly(title) }),
     }),
-  rowActions: (row) => row.locator(".home-row-action .btn"),
-  sentence: (row) => row.locator(".home-row-say"),
-  openQuietRow: (row) => row.locator(".home-row-title").click(),
+  rowActions: (row) => row.locator(".sheet-story-action :is(a, button)"),
+  sentence: (row) => row.locator(".sheet-story-deck"),
+  openQuietRow: (row) =>
+    row.locator(".sheet-story-headline :is(a, button)").click(),
   railCard: (page, name) =>
     page
-      .locator(".home-rail .panel")
+      .locator(".sheet-section")
       .filter({ has: page.getByRole("heading", { name, exact: true }) }),
   drawer: (page) => page.getByRole("dialog"),
   queue: (drawer) => drawer.locator(".home-queue > li"),
   detail: (drawer) => drawer.locator(".home-focus"),
   outcomeGroup: (detail, label) => detail.getByRole("group", { name: label }),
   field: (detail, name) => detail.getByRole("textbox", { name, exact: true }),
-  content: (page) => page.locator(".home-main"),
+  content: (page) => page.locator(".sheet-columns"),
 };
 
-const inScope = new Set(["W2", "W3", "W23"]);
+const inScope = new Set(["W23"]);
 
 const queueOrder = [
   "Nordwind pilot",
@@ -159,18 +161,20 @@ const productSteps: Record<
   async W20(page, locale) {
     await productAdapter.open(page, desktop);
     await page
-      .locator(".home-row")
+      .locator(".sheet-story")
       .filter({ hasText: "Send the follow-up to Anna Weber" })
-      .getByText(say(locale, "home.other.review"), { exact: true })
+      .getByRole("link", {
+        name: new RegExp(`^${say(locale, "home.other.review")}:`),
+      })
       .click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page
-      .getByRole("button", {
-        name: say(locale, "home.other.showSystem"),
-        exact: true,
+      .getByRole("link", {
+        name: new RegExp(`^${say(locale, "home.system.fix")}:`),
       })
+      .first()
       .click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");

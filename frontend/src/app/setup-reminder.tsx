@@ -36,7 +36,8 @@ export function useSetupReminder(enabled = true): SetupChecklist | null {
   return setup;
 }
 
-function nextStep(setup: SetupChecklist) {
+/** The step to do next: the current one, else the first not done. */
+export function nextSetupStep(setup: SetupChecklist) {
   return (
     setup.steps.find((step) => step.state === "current") ??
     setup.steps.find((step) => step.state !== "done")
@@ -49,7 +50,7 @@ function nextStep(setup: SetupChecklist) {
  * address carries the dials that bring that step into view.
  */
 export function nextStepHref(setup: SetupChecklist): string {
-  const next = nextStep(setup);
+  const next = nextSetupStep(setup);
   const path = routeHash(settingsHref(next?.page));
   const dials = next ? stepDials(next.id) : undefined;
   return dials ? hashWithParams(path, dials) : path;

@@ -61,7 +61,6 @@ function WholeScreen() {
     <HomeScreen
       dials={null}
       firstName="Sam"
-      doneForYou={null}
       onOpenMeeting={() => {}}
     />
   );

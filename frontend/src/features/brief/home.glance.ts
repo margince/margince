@@ -11,6 +11,13 @@ export const GLANCE_ROWS = 5;
 
 const FOLD_FROM = 3;
 
+/** The Worklist entry a deal opens on: the task its action names, else the deal. */
+export function dealQueueKey(deal: HomeDealRow): string {
+  return deal.action?.kind === "open_task"
+    ? `task:${deal.action.task_id}`
+    : `deal:${deal.id}`;
+}
+
 /** The drawer's order, so Home and the Worklist list a deal in the same place. */
 export function dealsAtGlance(
   data: HomeDeals,

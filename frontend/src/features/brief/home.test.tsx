@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { readFileSync } from "node:fs";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
@@ -141,8 +141,7 @@ it("says all clear only when every source answered", async () => {
   );
 });
 
-it("filters the list to one state, and the pill count matches the rows", async () => {
-  const user = userEvent.setup();
+it("counts each state in the index line, as many as the deals it holds", async () => {
   answer(
     homeDeals([
       dealRow("a", "act_now"),
@@ -151,34 +150,26 @@ it("filters the list to one state, and the pill count matches the rows", async (
     ]),
   );
   renderHome();
-  await screen.findByText("Deal a");
-  const pill = await screen.findByRole("button", {
-    name: new RegExp(`^${en["home.state.review"]}.*2`),
+  const index = await screen.findByRole("list", {
+    name: en["home.index.label"],
   });
-  await user.click(pill);
-  expect(screen.queryByText("Deal a")).toBeNull();
-  expect(screen.getByText("Deal r1")).toBeTruthy();
-  expect(screen.getByText("Deal r2")).toBeTruthy();
+  expect(
+    within(index)
+      .getAllByRole("button")
+      .map((entry) => entry.textContent),
+  ).toEqual([`${en["home.state.act_now"]} 1`, `${en["home.state.review"]} 2`]);
 });
 
-it("opens the pipeline with the state the filter is on, and with none when it is on All", async () => {
-  const user = userEvent.setup();
-  answer(
-    homeDeals([dealRow("a", "act_now"), dealRow("r1", "review", { rank: 2 })]),
+it("opens the pipeline from Your deals", async () => {
+  const deals = ["a", "b", "c", "d", "e"].map((id, rank) =>
+    dealRow(id, "act_now", { rank }),
   );
+  answer(homeDeals(deals));
   renderHome();
-  await screen.findByText("Deal a");
-  const link = () =>
-    screen
-      .getByRole("link", { name: en["home.deals.openPipeline"] })
-      .getAttribute("href");
-  expect(link()).toBe("/#/deals");
-  await user.click(
-    await screen.findByRole("button", {
-      name: new RegExp(`^${en["home.state.review"]}`),
-    }),
-  );
-  expect(link()).toBe("/#/deals?state=review");
+  const link = await screen.findByRole("link", {
+    name: en["home.deals.openPipeline"],
+  });
+  expect(link.getAttribute("href")).toBe("/#/deals");
 });
 
 it("opens the existing Worklist drawer from the one button", async () => {
@@ -241,107 +232,6 @@ it("keeps the call and notes it when no consent is recorded", async () => {
   renderHome();
   expect(await screen.findByText(en["home.held.noConsent"])).toBeTruthy();
   expect(screen.getByText(/Call Ruth/)).toBeTruthy();
-});
-
-const dismissable = (id: string, title: string) => ({
-  ...taskRow(id, title),
-  actions: ["complete", "snooze", "dismiss", "open"] as const,
-  dispositions: ["handled", "snooze", "not_mine"] as const,
-});
-
-it("dismisses an other-work row with the Worklist's receipt and an Undo", async () => {
-  const user = userEvent.setup();
-  let listed = true;
-  const calls = stubApi({
-    "GET /home/deals": () =>
-      jsonResponse(
-        homeDeals(
-          [],
-          listed ? [dismissable("t1", "Send the contract") as never] : [],
-        ),
-      ),
-    "PUT /activities/t1/disposition": () => {
-      listed = false;
-      return jsonResponse({});
-    },
-  });
-  renderHome();
-  await screen.findByText("Send the contract");
-  await user.click(
-    await screen.findByRole("button", {
-      name: `${en["home.other.dismiss"]}: Send the contract`,
-    }),
-  );
-  const put = await waitFor(() => {
-    const found = calls.find(
-      (call) => call.path === "/activities/t1/disposition",
-    );
-    if (!found) throw new Error("no write yet");
-    return found;
-  });
-  expect(put.body).toMatchObject({ disposition: "not_mine" });
-  expect(
-    await screen.findByText(en["worklist.disposition.done.not_mine"]),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: en["worklist.disposition.undo"] }),
-  ).toBeTruthy();
-  await waitFor(() =>
-    expect(screen.queryByText("Send the contract")).toBeNull(),
-  );
-});
-
-it("says so, and shows the row again, when the write is refused", async () => {
-  const user = userEvent.setup();
-  stubApi({
-    "GET /home/deals": () =>
-      jsonResponse(
-        homeDeals([], [dismissable("t1", "Send the contract") as never]),
-      ),
-    "PUT /activities/t1/disposition": () =>
-      jsonResponse({ code: "internal", detail: "no" }, 500),
-  });
-  renderHome();
-  await user.click(
-    await screen.findByRole("button", {
-      name: `${en["home.other.dismiss"]}: Send the contract`,
-    }),
-  );
-  expect(
-    await screen.findByText(en["worklist.disposition.failed"]),
-  ).toBeTruthy();
-  expect(await screen.findByText("Send the contract")).toBeTruthy();
-});
-
-it("takes away only the row of that source when two lanes share an id", async () => {
-  const user = userEvent.setup();
-  const calls = stubApi({
-    "GET /home/deals": () =>
-      jsonResponse(
-        homeDeals(
-          [],
-          [
-            dismissable("x1", "The task") as never,
-            {
-              ...taskRow("x1", "The meeting"),
-              source: "meeting",
-              actions: ["open"],
-            },
-          ],
-        ),
-      ),
-    "PUT /activities/x1/disposition": () => jsonResponse({}),
-  });
-  renderHome();
-  await user.click(
-    await screen.findByRole("button", {
-      name: `${en["home.other.dismiss"]}: The task`,
-    }),
-  );
-  await waitFor(() =>
-    expect(calls.some((call) => call.method === "PUT")).toBe(true),
-  );
-  expect(screen.getByText("The meeting")).toBeTruthy();
 });
 
 const writes = (calls: ReturnType<typeof stubApi>) =>
@@ -474,7 +364,7 @@ it("leaves the row in place when Review opens a decision", async () => {
   expect(writes(calls)).toEqual([]);
 });
 
-it("leaves every row in place when the system-issues line is used", async () => {
+it("leaves every story in place when a notice is followed", async () => {
   const user = userEvent.setup();
   const day = homeDeals(
     [dealRow("a", "act_now")],
@@ -498,11 +388,12 @@ it("leaves every row in place when the system-issues line is used", async () => 
       }),
   });
   renderHome();
-  await user.click(
-    await screen.findByRole("button", { name: en["home.other.showSystem"] }),
-  );
-  expect(screen.getByText("Send the contract")).toBeTruthy();
-  expect(screen.getByText("Deal a")).toBeTruthy();
+  const [fix] = await screen.findAllByRole("link", {
+    name: new RegExp(`^${en["home.system.fix"]}:`),
+  });
+  await user.click(fix as HTMLElement);
+  expect(screen.getAllByText("Send the contract").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("Deal a").length).toBeGreaterThan(0);
   expect(writes(calls)).toEqual([]);
 });
 
@@ -536,9 +427,9 @@ it("draws the day under the greeting, a meeting that needs prep as a ring", asyn
   renderHome();
   const day = await settledDay();
   expect(day.querySelector(".standing-timeline-mark[data-prep]")).toBeTruthy();
-  expect(document.querySelector(".home-rail")?.textContent).not.toContain(
-    "Weber GmbH",
-  );
+  expect(
+    document.querySelector(".sheet-columns")?.textContent ?? "",
+  ).not.toContain("Weber GmbH");
 });
 
 it("says an empty day in words instead of drawing a plot", async () => {
@@ -549,15 +440,17 @@ it("says an empty day in words instead of drawing a plot", async () => {
   expect(day.querySelector(".standing-timeline-mark")).toBeNull();
 });
 
-it("writes a whole amount without cents and marks each filter with its state", async () => {
+it("writes a whole amount without cents and counts each state in the index", async () => {
   answer(homeDeals([dealRow("a", "act_now"), dealRow("w", "waiting")]));
   renderHome();
   expect((await screen.findAllByText("€12,000")).length).toBeGreaterThan(0);
   expect(document.body.textContent).not.toContain("€12,000.00");
-  const marks = [...document.querySelectorAll(".filterpill-mark")].map((mark) =>
-    mark.getAttribute("data-mark"),
-  );
-  expect(marks).toEqual(["act_now", "waiting"]);
+  const index = screen.getByRole("list", { name: en["home.index.label"] });
+  expect(
+    within(index)
+      .getAllByRole("button")
+      .map((entry) => entry.textContent),
+  ).toEqual([`${en["home.state.act_now"]} 1`, `${en["home.state.waiting"]} 1`]);
 });
 
 it("sorts Other work by the server's due group and words the deadline as the Worklist does", async () => {
@@ -590,10 +483,10 @@ it("sorts Other work by the server's due group and words the deadline as the Wor
     ),
   );
   renderHome();
-  const row = (
+  const story = (
     await screen.findByText("Due by the server's word today")
-  ).closest('[role="group"]');
-  expect(row?.textContent).toContain("Due ");
+  ).closest("article");
+  expect(story?.textContent).toContain("Due ");
   expect(screen.queryByText("Due later by the server's word")).toBeNull();
   expect(document.querySelector(".home-foot")?.textContent).toContain("1 more");
 });
@@ -655,23 +548,23 @@ it("shows the button the sum of the sentence, whatever total the read carries", 
   ).toBeTruthy();
 });
 
-it("names each row as a group and each verb by its item, and names the jump targets", async () => {
+it("names each verb by its item, and names the sections the counts jump to", async () => {
+  const deals = ["a", "b", "c", "d", "e"].map((id, rank) =>
+    dealRow(id, "act_now", {
+      rank,
+      action: { kind: "open_task", task_id: `x${id}`, label: { verb: "Open" } },
+    }),
+  );
   answer(
-    homeDeals(
-      [
-        dealRow("a", "act_now", {
-          action: { kind: "open_task", task_id: "x", label: { verb: "Open" } },
-        }),
-      ],
-      [{ ...taskRow("t1", "One"), actions: ["open"], dispositions: [] }],
-    ),
+    homeDeals(deals, [
+      { ...taskRow("t1", "One"), actions: ["open"], dispositions: [] },
+    ]),
   );
   renderHome();
-  await screen.findByText("One");
-  expect(screen.getByRole("group", { name: "One" })).toBeTruthy();
-  expect(screen.getByRole("group", { name: "Deal a" })).toBeTruthy();
   expect(
-    screen.getByRole("button", { name: `${en["home.other.open"]}: One` }),
+    await screen.findByRole("button", {
+      name: `${en["home.other.open"]}: Deal a`,
+    }),
   ).toBeTruthy();
   expect(
     screen.getByRole("region", { name: en["home.deals.title"] }),
