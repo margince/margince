@@ -263,7 +263,7 @@ function CountsFromField({ plan }: Readonly<{ plan: SalesGoalPlan }>) {
             min={`${plan.year - 1}-01-01`}
             max={`${plan.year}-01-01`}
             today={`${plan.year}-01-01`}
-            disabled={!plan.capabilities.edit || set.isPending}
+            disabled={!plan.capabilities.set_counts_from || set.isPending}
             onChange={(event) => {
               // A cleared field returns the year to counting from 1 January.
               set.mutate({

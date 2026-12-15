@@ -40,7 +40,9 @@ type sendRefs struct {
 	ownTasks, teamTasks, approvals []ids.UUID
 	// mailedDeals are the deals a morning names. Each rests on its owner and
 	// its stored standing at the version the words were read.
-	mailedDeals  []ids.UUID
+	mailedDeals []ids.UUID
+	// mailedLeads are the leads a morning names, each as Home offers it.
+	mailedLeads  []ids.UUID
 	records      []notices.Target
 	teamRequests []teamRequestRef
 	// changesSince is where the Margince changes a morning counts start; nil
@@ -49,7 +51,7 @@ type sendRefs struct {
 }
 
 func (r *sendRefs) canonical() {
-	for _, set := range []*[]ids.UUID{&r.ownTasks, &r.teamTasks, &r.approvals, &r.mailedDeals} {
+	for _, set := range []*[]ids.UUID{&r.ownTasks, &r.teamTasks, &r.approvals, &r.mailedDeals, &r.mailedLeads} {
 		slices.SortFunc(*set, compareUUID)
 		*set = slices.Compact(*set)
 	}
@@ -119,7 +121,7 @@ func readSendBasis(ctx context.Context, tx pgx.Tx, seat ids.UUID, team *ids.UUID
 	if !live {
 		refs.canonical()
 		basis := sendBasis{seat: seat, team: team, refs: refs, excluded: map[ids.UUID]bool{}}
-		for _, set := range [][]ids.UUID{refs.ownTasks, refs.teamTasks, refs.approvals, refs.mailedDeals} {
+		for _, set := range [][]ids.UUID{refs.ownTasks, refs.teamTasks, refs.approvals, refs.mailedDeals, refs.mailedLeads} {
 			for _, id := range set {
 				basis.excluded[id] = true
 			}
@@ -148,6 +150,9 @@ func readSendBasisWithAuthority(ctx context.Context, tx pgx.Tx, seat ids.UUID, t
 		return basis, err
 	}
 	if err := includeMailedDeals(ctx, tx, seat, refs.mailedDeals, &basis); err != nil {
+		return basis, err
+	}
+	if err := includeMailedLeads(ctx, tx, seat, refs.mailedLeads, &basis); err != nil {
 		return basis, err
 	}
 	if err := teamRequestDependencies(ctx, tx, refs.teamRequests, &basis); err != nil {

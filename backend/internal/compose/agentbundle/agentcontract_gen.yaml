@@ -49501,9 +49501,10 @@ components:
         capabilities:
           type: object
           additionalProperties: false
-          required: [edit]
+          required: [edit, set_counts_from]
           properties:
             edit: {type: boolean, description: 'Whether the caller may draft, publish, discard and withdraw this plan.'}
+            set_counts_from: {type: boolean, description: 'Whether the caller may set the day won deals start to count toward the year, for the whole workspace.'}
     SalesGoalYear:
       type: object
       additionalProperties: false

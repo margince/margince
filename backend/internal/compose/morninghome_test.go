@@ -370,3 +370,24 @@ func TestAMorningWithSevenDueLeadsNamesFiveAndCountsTwo(t *testing.T) {
 		t.Errorf("the mail does not say %q:\n%s", want, text)
 	}
 }
+
+func TestAMorningLeavesOutALeadTheSendExcludedAndCountsWithoutIt(t *testing.T) {
+	t.Parallel()
+	home := loadedHome()
+	for i := range 6 {
+		home.Leads.Rows = append(home.Leads.Rows, crmcontracts.HomeLeadRow{Id: openapi_types.UUID(ids.NewV7()), Name: fmt.Sprintf("Lead number %d", i)})
+	}
+	text, _ := morningFrom(t, home, nil, identity.Delivery{}, map[ids.UUID]bool{ids.UUID(home.Leads.Rows[0].Id): true})
+	if strings.Contains(text, "Lead number 0") || strings.Count(text, "Lead number") != morningDealLines {
+		t.Errorf("the mail does not name the five leads left:\n%s", text)
+	}
+	if rest := fmt.Sprintf(mailcopy.For("en").MorningMoreLeads, 1); strings.Contains(text, rest) {
+		t.Errorf("the mail still counts the lead it left out:\n%s", text)
+	}
+
+	home.Leads.Rows = home.Leads.Rows[:1]
+	text, _ = morningFrom(t, home, nil, identity.Delivery{}, map[ids.UUID]bool{ids.UUID(home.Leads.Rows[0].Id): true})
+	if strings.Contains(text, mailcopy.For("en").MorningLeads) {
+		t.Errorf("the mail heads an empty list of leads:\n%s", text)
+	}
+}

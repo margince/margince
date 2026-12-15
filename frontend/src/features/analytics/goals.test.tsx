@@ -31,7 +31,7 @@ const PLAN = `/analytics/sales-goals/${ALEX}/2026`;
 // A plan a manager published and may still change.
 const editablePublished: SalesGoalPlan = {
   ...publishedPlan,
-  capabilities: { edit: true },
+  capabilities: { edit: true, set_counts_from: true },
   published: draftPlan.draft,
 };
 
@@ -235,7 +235,7 @@ describe("the day a year counts won deals from", () => {
     });
     const user = userEvent.setup();
     render(
-      <GoalEditor plan={{ ...draftPlan, capabilities: { edit: true } }} />,
+      <GoalEditor plan={{ ...draftPlan, capabilities: { edit: true, set_counts_from: true } }} />,
     );
     const day = screen.getByLabelText<HTMLInputElement>(
       englishCopy["goals.countsFrom"],
@@ -246,11 +246,17 @@ describe("the day a year counts won deals from", () => {
     await waitFor(() => expect(sent).toEqual([{ counts_from: "2025-11-01" }]));
   });
 
-  it("is read only for someone who may not edit the goals", () => {
+  it("is read only for a team's manager, who may still edit the goals", () => {
     stubWrites(draftPlan);
     render(
-      <GoalEditor plan={{ ...draftPlan, capabilities: { edit: false } }} />,
+      <GoalEditor
+        plan={{
+          ...draftPlan,
+          capabilities: { edit: true, set_counts_from: false },
+        }}
+      />,
     );
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeTruthy();
     expect(
       screen.getByLabelText<HTMLInputElement>(englishCopy["goals.countsFrom"])
         .disabled,

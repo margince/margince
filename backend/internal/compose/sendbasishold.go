@@ -139,6 +139,9 @@ func holdBasisFingerprint(ctx context.Context, tx pgx.Tx, row basisRow, seat ids
 	if row.table == mailedDealBasis {
 		return holdMailedDeal(ctx, tx, row, seat)
 	}
+	if row.table == mailedLeadBasis {
+		return holdMailedLead(ctx, tx, row, seat)
+	}
 	if row.table == teamRequestBasis {
 		return holdTeamRequest(ctx, tx, row)
 	}
