@@ -137,8 +137,8 @@ const (
 	// Raised by 1 for the first-write readiness case, which drives the unexported recordReadinessSignal.
 	// Raised by 1 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
 	// Raised by 1 for the boot check of the chat hook reasons (chathooks_preflight_test.go).
-	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
 	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
+	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
 	composeRootTestFiles = 1_972
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
@@ -347,7 +347,8 @@ const (
 	// Raised by 23 for the leads block of the morning mail, which reads Home's lead rows and counts those it leaves out.
 	// Raised by 21 for the second list of the Home sentence catch-up, the readers who could open nothing.
 	// Raised by 2 for a focused reading that keeps only focus messages it shows.
-	composeRootProductionLines = 238_202
+	// Raised by 3 for the compose lines both sides add together.
+	composeRootProductionLines = 238_205
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
