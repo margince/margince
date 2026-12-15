@@ -21,6 +21,19 @@ import { mockApi } from "./seed";
 const exactly = (text: string) =>
   new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 
+/** The roles of the sheet's one type scale (DESIGN.md "The front page is one
+ *  sheet"), read from tokens.css at the open width, where the fluid sizes land. */
+const sheetType = [
+  "--fontSheetHeadlineLead",
+  "--fontSheetHeadline",
+  "--fontSheetDeck",
+  "--fontSheetBody",
+  "--fontHeadlineLead",
+  "--fontBody",
+  "--fontBodySmall",
+  "--fontSheetKicker",
+];
+
 const productAdapter: HomeWalkAdapter = {
   async open(page: Page, size) {
     await page.setViewportSize(size);
@@ -56,6 +69,23 @@ const productAdapter: HomeWalkAdapter = {
   outcomeGroup: (detail, label) => detail.getByRole("group", { name: label }),
   field: (detail, name) => detail.getByRole("textbox", { name, exact: true }),
   content: (page) => page.locator(".sheet-columns"),
+  type: {
+    sizes: (page) =>
+      page.locator(".sheet-columns").evaluate(
+        (root, tokens) =>
+          tokens.map((token) => {
+            const probe = document.createElement("span");
+            probe.style.font = `var(${token})`;
+            root.append(probe);
+            const size = Number.parseFloat(getComputedStyle(probe).fontSize);
+            probe.remove();
+            return size;
+          }),
+        sheetType,
+      ),
+    serif: /Fraunces/,
+    serifNames: true,
+  },
 };
 
 const inScope = new Set(["W23"]);
@@ -170,13 +200,17 @@ const productSteps: Record<
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.locator("a.home-notice-verb").first().click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: workThrough(locale), exact: true }),
     ).toBeVisible();
+    // A system issue is fixed on its own screen, so its notice links there.
+    const fix = page.locator("a.home-notice-verb").first();
+    const href = await fix.getAttribute("href");
+    await fix.click();
+    await expect(page).toHaveURL(
+      (url) => `${url.pathname}${url.hash}` === href,
+    );
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   },
   async W21(page, locale) {
     const opener = page.getByRole("button", {

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { HomeDealRow, HomeDeals } from "../src/lib/homedeals";
 import { leadRow } from "../src/testing/home.fixtures";
-import { homeWalkDeals } from "./mockapi/home";
+import { homeLeadRecord, homeWalkDeals } from "./mockapi/home";
 import { mockApi } from "./seed";
 
 /**
@@ -170,6 +170,12 @@ export async function mockCallHome(
         workspace_id: "w",
       },
     });
+  });
+  await page.route(/\/v1\/leads\/([^/?]+)$/, (route) => {
+    const id = route.request().url().split("/").pop();
+    const lead = options.leads?.find((row) => row.id === id);
+    if (!lead || route.request().method() !== "GET") return route.fallback();
+    return route.fulfill({ json: homeLeadRecord(lead) });
   });
   await page.route(/\/v1\/onboarding\/state/, (route) =>
     route.fulfill({ json: { step: "complete" } }),

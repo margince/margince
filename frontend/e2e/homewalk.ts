@@ -51,6 +51,8 @@ export interface HomeWalkAdapter {
   field(detail: Locator, name: string): Locator;
   /** The element holding Home's main column and right column, without the shell. */
   content(page: Page): Locator;
+  /** How the run sets its type. A run without it sets the dummy's (`dummyType`). */
+  type?: HomeWalkType;
   /** The words of the run's language. A run without them reads English, as the dummy does. */
   words?: HomeWalkWords;
 }
@@ -90,6 +92,16 @@ const englishWords: HomeWalkWords = {
 
 export type HomeSection = "Deals" | "Leads" | "Other work";
 
+/** The type a run's Home may use (W23). */
+export interface HomeWalkType {
+  /** Every text size allowed at the size the page is open at. */
+  sizes(page: Page): Promise<readonly number[]>;
+  /** The face of Margince's sentences. */
+  serif: RegExp;
+  /** Whether a record's name is set in that face too. */
+  serifNames: boolean;
+}
+
 export interface HomeWalkStep {
   id: string;
   kind: "look" | "behaviour";
@@ -106,8 +118,12 @@ export const lookSizes = [
 
 const desktop = lookSizes[0];
 
-/** The text sizes and button heights the screen may use (W23). */
-export const textSizes = [12, 14, 16, 20, 24, 32];
+/** The click dummy's type: six sizes, and the serif for sentences only. */
+const dummyType: HomeWalkType = {
+  sizes: async () => [12, 14, 16, 20, 24, 32],
+  serif: /Newsreader/,
+  serifNames: false,
+};
 
 async function shoot(
   page: Page,
@@ -885,7 +901,9 @@ export const homeWalk: HomeWalkStep[] = [
         }
         return [...seen].sort((x, y) => x - y);
       });
-      expect(sizes.filter((s) => !textSizes.includes(s))).toEqual([]);
+      const type = a.type ?? dummyType;
+      const allowed = await type.sizes(page);
+      expect(sizes.filter((s) => !allowed.includes(s))).toEqual([]);
       const buttonHeights = await a
         .content(page)
         .evaluate((root) =>
@@ -902,8 +920,12 @@ export const homeWalk: HomeWalkStep[] = [
       const title = a
         .row(page, "Nordwind pilot")
         .getByText("Nordwind pilot", { exact: true });
-      await expect(sentence).toHaveCSS("font-family", /Fraunces/);
-      await expect(title).not.toHaveCSS("font-family", /Fraunces/);
+      await expect(sentence).toHaveCSS("font-family", type.serif);
+      if (type.serifNames) {
+        await expect(title).toHaveCSS("font-family", type.serif);
+      } else {
+        await expect(title).not.toHaveCSS("font-family", type.serif);
+      }
       const detail = await select(
         await openDrawer(page, a),
         a,

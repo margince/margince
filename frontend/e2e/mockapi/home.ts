@@ -90,8 +90,8 @@ const leads: HomeLeadRow[] = [
   },
 ];
 
-// The lead record behind each Home lead row, as the lead's Focus card reads it.
-export const homeLeadRecords = leads.map((row) => ({
+/** The lead record behind a Home lead row, as the lead's Focus card reads it. */
+export const homeLeadRecord = (row: HomeLeadRow) => ({
   id: row.id,
   workspace_id: "w",
   full_name: row.name,
@@ -105,7 +105,9 @@ export const homeLeadRecords = leads.map((row) => ({
   version: row.version,
   created_at: "2026-07-04T16:00:00Z",
   updated_at: "2026-07-04T16:00:00Z",
-}));
+});
+
+export const homeLeadRecords = leads.map(homeLeadRecord);
 
 const deals: HomeDealRow[] = [
   deal("d1", "Pilot rollout", "Northwind Energy", "act_now", 1, {

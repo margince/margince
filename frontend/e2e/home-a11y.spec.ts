@@ -167,7 +167,8 @@ test("at 200% text the stories stay distinct, on Home and in the queue", async (
     await clipped(page, ".sheet-story-headline, .sheet-story-kicker"),
   ).toEqual([]);
   // The part that tells two stories apart is the end of the name: it is on screen.
-  const rows = page.locator(".sheet-story");
+  const rows = page.locator(".sheet-story").filter({ hasText: /Werk\s\d/ });
+  await expect(rows).toHaveCount(5);
   const count = await rows.count();
   for (let at = 0; at < count; at++) {
     const row = rows.nth(at);
