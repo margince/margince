@@ -40,6 +40,15 @@ func OpenTasksByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in Li
 	if err != nil {
 		return nil, err
 	}
+	if len(in.InactiveDealOwners) > 0 {
+		owners, err := storekit.InactiveOwnerMailIdentities(ctx, tx, in.InactiveDealOwners)
+		if err != nil {
+			return nil, err
+		}
+		if len(owners) > 0 {
+			identities = storekit.WithOwnerMailIdentitiesSQL(identities, fmt.Sprintf("$%d::jsonb", arg(owners)), batchDealOwnerSQL)
+		}
+	}
 	where, err := openTasksFilter(ctx, in, identities, arg)
 	if err != nil {
 		return nil, err
