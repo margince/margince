@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { CSSProperties } from "react";
 import { Button, TableScroll } from "./atoms";
 import "./waterfall.css";
 
@@ -11,6 +12,12 @@ export type WaterfallAnchor = Readonly<{
 }>;
 
 export type WaterfallStep = WaterfallAnchor & Readonly<{ key: string }>;
+
+/** A place on the scale, as a share of it: up the plot, or across it when a
+ *  narrow box lays the bars on their side. */
+type ScaleAt = CSSProperties & Readonly<{ "--waterfallAt": string }>;
+type ScaleSpan = CSSProperties &
+  Readonly<{ "--waterfallFrom": string; "--waterfallSize": string }>;
 
 type PositionedBar = WaterfallAnchor &
   Readonly<{
@@ -60,7 +67,14 @@ export function Waterfall({
   const low = Math.min(0, ...bars.flatMap((bar) => [bar.start, bar.end]));
   const high = Math.max(0, ...bars.flatMap((bar) => [bar.start, bar.end]));
   const span = Math.max(high - low, 1);
-  const y = (value: number) => ((value - low) / span) * 100;
+  const share = (amount: number) => `${(amount / span) * 100}%`;
+  const at = (value: number): ScaleAt => ({
+    "--waterfallAt": share(value - low),
+  });
+  const fill = (bar: PositionedBar): ScaleSpan => ({
+    "--waterfallFrom": share(Math.min(bar.start, bar.end) - low),
+    "--waterfallSize": share(Math.abs(bar.end - bar.start)),
+  });
 
   return (
     <div className="report-chart">
@@ -83,22 +97,10 @@ export function Waterfall({
                     onClick={() => onSelect(bar.key)}
                   />
                 )}
-                <span
-                  className="waterfall-zero"
-                  style={{ bottom: `${y(0)}%` }}
-                />
-                <span
-                  className="waterfall-fill"
-                  style={{
-                    bottom: `${y(Math.min(bar.start, bar.end))}%`,
-                    height: `${(Math.abs(bar.end - bar.start) / span) * 100}%`,
-                  }}
-                />
+                <span className="waterfall-zero" style={at(0)} />
+                <span className="waterfall-fill" style={fill(bar)} />
                 {index < bars.length - 1 && (
-                  <span
-                    className="waterfall-connector"
-                    style={{ bottom: `${y(bar.end)}%` }}
-                  />
+                  <span className="waterfall-connector" style={at(bar.end)} />
                 )}
               </div>
               <span className="waterfall-label">

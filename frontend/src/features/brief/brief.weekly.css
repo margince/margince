@@ -166,11 +166,6 @@
   margin: 0;
 }
 
-.brief-report-basis {
-  display: block;
-}
-
-
 /* ── The right column ───────────────────────────────────────────────────── */
 .brief-report-actions {
   display: flex;
@@ -187,6 +182,75 @@
   display: grid;
   gap: var(--space-3);
   min-inline-size: 0;
+}
+/* A figure a row and a period a column, small enough for the narrow column:
+   the periods read across, each figure down its own column. */
+.brief-forecast {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font: var(--fontBody);
+  font-variant-numeric: tabular-nums;
+  color: var(--textPrimary);
+}
+.brief-forecast :is(th, td) {
+  padding: var(--space-2) 0;
+  font-weight: inherit;
+  text-align: end;
+  vertical-align: baseline;
+}
+.brief-forecast :is(th, td) + :is(th, td) {
+  padding-inline-start: var(--space-3);
+}
+.brief-forecast thead th {
+  padding-block-start: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  text-wrap: balance;
+}
+.brief-forecast tbody th {
+  text-align: start;
+}
+.brief-forecast tbody td {
+  white-space: nowrap;
+}
+.brief-forecast tbody tr {
+  border-block-start: 1px solid var(--borderSubtle);
+}
+.brief-forecast-basis {
+  display: block;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.brief-forecast-scroll {
+  container-type: inline-size;
+}
+/* A narrow column cannot hold a name beside three figures, in German least of
+   all: the name takes its own line and the figures keep their columns under it. */
+@container (max-width: 30rem) {
+  .brief-forecast,
+  .brief-forecast > :is(thead, tbody) {
+    display: block;
+  }
+  .brief-forecast tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--space-3);
+  }
+  .brief-forecast tr > :first-child {
+    grid-column: 1 / -1;
+  }
+  .brief-forecast thead th:first-child {
+    padding: 0;
+  }
+  .brief-forecast :is(th, td) + :is(th, td) {
+    padding-inline-start: 0;
+  }
+  .brief-forecast tbody th {
+    padding-block-end: var(--space-1);
+  }
+  .brief-forecast tbody td {
+    padding-block-start: 0;
+  }
 }
 /* A line saying there is nothing to show is set as every empty line on the
    sheet is. */

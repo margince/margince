@@ -81,11 +81,11 @@ describe("the frozen outlook", () => {
     expect(new Set(figures)).toEqual(new Set([en["format.notForecast"]]));
   });
 
-  // One column per period the review froze, in the order it froze them.
+  // One column per period the review froze, the shortest first.
   it("sets each frozen period beside the others as a column", () => {
     show([
-      horizon({ period_kind: "week", won_minor: 10_00 }),
       horizon({ period_kind: "quarter" }),
+      horizon({ period_kind: "week", won_minor: 10_00 }),
     ]);
 
     const headers = screen

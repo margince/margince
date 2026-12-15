@@ -1,8 +1,11 @@
 import type { components } from "../../api/schema";
-import { Button } from "../../design-system/atoms";
-import { DataTable } from "../../design-system/datatable";
+import { Button, TableScroll } from "../../design-system/atoms";
 import { Waterfall, type WaterfallStep } from "../../design-system/waterfall";
-import { formatMoney, formatMoneyOrAbsent } from "../../format/format";
+import {
+  formatMoneyCompact,
+  formatMoneyWhole,
+  MONEY_ABSENT,
+} from "../../format/format";
 import { formatMoneyOrWord } from "../../format/moneyword";
 import { type Locale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -30,9 +33,15 @@ const PERIOD_LABEL: Readonly<Record<Outlook["period_kind"], MessageKey>> = {
   quarter: "brief.weekly.outlook.quarter",
 };
 
+const PERIOD_ORDER: readonly Outlook["period_kind"][] = [
+  "week",
+  "month",
+  "quarter",
+];
+
 /**
  * The forecast as one table: a row per figure and a column per period the
- * review froze. The bridge under it follows the quarter, the widest period.
+ * review froze, shortest first. The bridge under it follows the quarter.
  */
 export function OutlookPanel({
   outlook,
@@ -94,7 +103,8 @@ export function OutlookPanel({
         ]
       : []),
   ];
-  // An unconvertible period says so in words rather than as a bare dash.
+  // An unconvertible period says so in words rather than as a bare dash. A
+  // narrow column holds three figures a row only in their short form.
   const money = (o: Outlook, minor: number | undefined) =>
     minor === undefined
       ? "—"
@@ -103,46 +113,50 @@ export function OutlookPanel({
           o.base_currency,
           locale,
           t("format.notForecast"),
-          formatMoney,
+          formatMoneyCompact,
         );
+  const periods = outlook.toSorted(
+    (a, b) =>
+      PERIOD_ORDER.indexOf(a.period_kind) - PERIOD_ORDER.indexOf(b.period_kind),
+  );
   const bridged = outlook.find((o) => o.period_kind === "quarter") ?? first;
   return (
     <>
-      <DataTable
-        fold
+      <TableScroll
+        className="brief-forecast-scroll"
         label={t("brief.weekly.outlook")}
-        rowKey={(row: ForecastRow) => row.key}
-        rows={rows}
-        columns={[
-          {
-            key: "figure",
-            header: t("brief.report.col.figure"),
-            grow: true,
-            fold: "title",
-            render: (row) => (
-              <>
-                {row.label}
-                {row.basis && (
-                  <span className="brief-report-basis t-caption">
-                    {row.basis}
-                  </span>
-                )}
-              </>
-            ),
-          },
-          ...outlook.map((o) => {
-            const period = t(labelFor(PERIOD_LABEL, o.period_kind));
-            return {
-              key: o.period_kind,
-              header: period,
-              align: "end" as const,
-              render: (row: ForecastRow) => money(o, row.minor(o)),
-              folded: (row: ForecastRow) =>
-                `${period} ${money(o, row.minor(o))}`,
-            };
-          }),
-        ]}
-      />
+      >
+        <table className="brief-forecast">
+          <caption className="sr-only">{t("brief.weekly.outlook")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">{t("brief.report.col.figure")}</span>
+              </th>
+              {periods.map((o) => (
+                <th key={o.period_kind} scope="col">
+                  {t(labelFor(PERIOD_LABEL, o.period_kind))}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.key}>
+                <th scope="row">
+                  {row.label}
+                  {row.basis && (
+                    <span className="brief-forecast-basis">{row.basis}</span>
+                  )}
+                </th>
+                {periods.map((o) => (
+                  <td key={o.period_kind}>{money(o, row.minor(o))}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
       <div className="brief-report-actions">
         <Button variant="ghost" onClick={onOpenForecast}>
           {t("brief.weekly.outlook.open")}
@@ -171,7 +185,13 @@ function BridgePanel({
 }: Readonly<{ outlook: Outlook; locale: Locale }>) {
   const t = useT();
   const money = (minor: number) =>
-    formatMoneyOrAbsent(minor, outlook.base_currency, locale);
+    formatMoneyOrWord(
+      minor,
+      outlook.base_currency,
+      locale,
+      MONEY_ABSENT,
+      whole,
+    );
 
   // No Monday snapshot means no opening to have moved FROM. Said rather than
   // drawn from zero, which would show a week that started from nothing.
@@ -209,6 +229,10 @@ function BridgePanel({
       reconciliationWarning={t("brief.weekly.bridge.reconcile")}
     />
   );
+}
+
+function whole(minor: number, currency: string, locale: Locale): string {
+  return formatMoneyWhole(minor, currency, locale, { rounded: true });
 }
 
 const MEASURE_LABELS = {

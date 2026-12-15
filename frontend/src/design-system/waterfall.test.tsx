@@ -18,6 +18,11 @@ function bars(container: HTMLElement): readonly HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(".waterfall-fill")];
 }
 
+const from = (bar: HTMLElement) =>
+  bar.style.getPropertyValue("--waterfallFrom");
+const size = (bar: HTMLElement) =>
+  bar.style.getPropertyValue("--waterfallSize");
+
 describe("Waterfall", () => {
   // The whole claim of the picture: these named causes account for the whole
   // difference. When they do, nothing is said; the bars are the statement.
@@ -64,10 +69,10 @@ describe("Waterfall", () => {
     );
     const [openingBar, newBar] = bars(container);
     // The intermediate total reaches 150 before the loss.
-    expect(openingBar.style.height).toBe(`${(100 / 150) * 100}%`);
-    expect(newBar.style.height).toBe(`${(50 / 150) * 100}%`);
-    expect(newBar.style.bottom).toBe(`${(100 / 150) * 100}%`);
-    expect(bars(container)[2].style.bottom).toBe(`${(130 / 150) * 100}%`);
+    expect(size(openingBar)).toBe(`${(100 / 150) * 100}%`);
+    expect(size(newBar)).toBe(`${(50 / 150) * 100}%`);
+    expect(from(newBar)).toBe(`${(100 / 150) * 100}%`);
+    expect(from(bars(container)[2])).toBe(`${(130 / 150) * 100}%`);
   });
 
   // Direction comes from the sign, not from the caller. A caller free to

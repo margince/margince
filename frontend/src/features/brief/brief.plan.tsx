@@ -215,6 +215,8 @@ export function PlanSection({
             <Button variant="ghost" onClick={() => setAdding(true)}>
               {t("plan.add")}
             </Button>
+          ) : readOnly ? (
+            <span className="plan-readonly">{t("plan.readOnly")}</span>
           ) : undefined
         }
       >
@@ -224,7 +226,6 @@ export function PlanSection({
           loadingLabel={t("plan.loading")}
           detail={{ onRetry: () => void plan.refetch() }}
         >
-          {readOnly && <p className="plan-readonly">{t("plan.readOnly")}</p>}
           {plan.isSuccess && plan.data === null && (
             <div className="plan-none">
               <p>{t("plan.none")}</p>

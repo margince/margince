@@ -1,6 +1,7 @@
 .waterfall-scroll {
   position: relative;
   overflow-x: auto;
+  container-type: inline-size;
   padding-block: var(--space-4) var(--space-2);
 }
 .waterfall-bars {
@@ -24,6 +25,8 @@
 .waterfall-fill {
   position: absolute;
   inset-inline: 0;
+  bottom: var(--waterfallFrom);
+  height: var(--waterfallSize);
   min-height: 2px;
   border-radius: var(--r-sm);
 }
@@ -48,6 +51,7 @@
 .waterfall-connector {
   position: absolute;
   inset-inline: calc(-1 * var(--space-2));
+  bottom: var(--waterfallAt);
   border-top: 1px solid var(--borderSubtle);
 }
 .waterfall-connector {
@@ -67,6 +71,51 @@
   white-space: normal;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+/* Too narrow for the bars to stand side by side: each lies on its side under
+   its name and amount, at its place on the one scale, so nothing scrolls. */
+@container (max-width: 32rem) {
+  .waterfall-bars {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: var(--space-3);
+  }
+  .waterfall-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    text-align: start;
+  }
+  .waterfall-label {
+    order: -1;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: 0;
+    overflow-wrap: break-word;
+  }
+  .waterfall-plot {
+    height: var(--space-3);
+    margin-inline: 0;
+  }
+  .waterfall-fill {
+    inset-block: 0;
+    inset-inline: var(--waterfallFrom) auto;
+    inline-size: var(--waterfallSize);
+    block-size: auto;
+    min-height: 0;
+    min-width: 2px;
+  }
+  .waterfall-zero {
+    inset-block: 0;
+    inset-inline: var(--waterfallAt) auto;
+    border-top: 0;
+    border-inline-start: 1px solid var(--borderSubtle);
+  }
+  /* A link down to the next bar would cross that bar's name. */
+  .waterfall-connector {
+    display: none;
+  }
 }
 .waterfall-warning {
   margin: var(--space-2) 0 0;

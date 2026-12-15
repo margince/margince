@@ -42,12 +42,16 @@
 
 /* The section's gap spaces these; a browser margin would pay it twice. An
    empty line is set as every empty line on the sheet is. */
-.plan-readonly,
 .plan-empty,
 .plan-none > p {
   margin: 0;
   font: var(--fontBody);
   color: var(--textSecondary);
+}
+
+/* A state in the head's verb slot, so it takes no arrow. */
+.sheet-section-head .eyebrow-head > span.plan-readonly::after {
+  content: none;
 }
 
 .plan-none,
