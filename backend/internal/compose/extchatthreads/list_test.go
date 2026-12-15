@@ -231,23 +231,33 @@ func TestFaultsOfTheChatAreMapped(t *testing.T) {
 	}
 }
 
-func TestACursorPastItsPageIsMalformed(t *testing.T) {
+func TestAMalformedCursorIsRefused(t *testing.T) {
 	reads := readsOf(sevenRoots(clocktest.Now(t)), 100)
-	token, err := cursor{Skip: 99}.encode()
-	if err != nil {
-		t.Fatal(err)
-	}
 	q := teams
-	q.Cursor = token
+	raw, _ := storekit.EncodeOpaque(cursor{Version: 2})
+	q.Cursor = raw
 	if _, err := List(context.Background(), reads, q, 50); err == nil {
-		t.Error("a cursor skipping past its page was accepted")
+		t.Error("a cursor of another version was accepted")
 	}
-	for _, bad := range []cursor{{Version: 2}, {Version: 1, Skip: -1}} {
-		raw, _ := storekit.EncodeOpaque(bad)
-		q.Cursor = raw
-		if _, err := List(context.Background(), reads, q, 50); err == nil {
-			t.Errorf("cursor %+v was accepted", bad)
-		}
+}
+
+func TestAReplyBetweenCallsLosesAndRepeatsNoThread(t *testing.T) {
+	base := clocktest.Now(t)
+	chat := sevenRoots(base)
+	reads := readsOf(chat, 100)
+	first, err := List(context.Background(), reads, teams, 2)
+	if err != nil || ids(first) != "R0,R1" {
+		t.Fatalf("first page = %q, %v", ids(first), err)
+	}
+	// A reply lifts R1 to the top of the channel before the next call.
+	moved := chat.roots[1]
+	moved.UpdatedAt = base.Add(time.Hour)
+	chat.roots = append([]chatwire.RootRef{moved, chat.roots[0]}, chat.roots[2:]...)
+	q := teams
+	q.Cursor = first.NextCursor
+	rest, err := List(context.Background(), reads, q, 50)
+	if err != nil || ids(rest) != "R2,R3,R4,R5,R6" {
+		t.Fatalf("rest = %q, %v, want R2 to R6 once each", ids(rest), err)
 	}
 }
 

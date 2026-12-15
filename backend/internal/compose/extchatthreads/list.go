@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -37,12 +38,43 @@ type Reads struct {
 	Spend func() bool
 }
 
-// cursor is where a list stopped: the provider's continuation and how many roots
-// of that page were already given. Version marks a token this list minted.
+// cursor is where a list stopped: the provider's continuation and the last
+// activity already given, with the roots given at that same instant. Resuming
+// by activity, not position, stops a page that reorders between calls from
+// skipping or repeating a thread. Version marks a token this list minted.
 type cursor struct {
-	Version  int    `json:"v"`
-	Provider string `json:"p,omitempty"`
-	Skip     int    `json:"s,omitempty"`
+	Version  int      `json:"v"`
+	Provider string   `json:"p,omitempty"`
+	After    int64    `json:"a,omitempty"`
+	Given    []string `json:"g,omitempty"`
+}
+
+// remaining keeps the roots a list resumed at c has not given yet: those with
+// older activity, and those at the same instant that were not given.
+func (c cursor) remaining(roots []chatwire.RootRef) []chatwire.RootRef {
+	if c.After == 0 {
+		return roots
+	}
+	kept := []chatwire.RootRef{}
+	for _, root := range roots {
+		at := root.UpdatedAt.UnixNano()
+		if at < c.After || (at == c.After && !slices.Contains(c.Given, root.ID)) {
+			kept = append(kept, root)
+		}
+	}
+	return kept
+}
+
+// after is the cursor for a list that stopped before roots[i] of a page.
+func after(provider string, roots []chatwire.RootRef) cursor {
+	last := roots[len(roots)-1].UpdatedAt.UnixNano()
+	c := cursor{Provider: provider, After: last}
+	for _, root := range roots {
+		if root.UpdatedAt.UnixNano() == last {
+			c.Given = append(c.Given, root.ID)
+		}
+	}
+	return c
 }
 
 func (c cursor) encode() (string, error) {
@@ -58,7 +90,7 @@ func decode(token string) (cursor, error) {
 	if err != nil {
 		return cursor{}, err
 	}
-	if c.Version != 1 || c.Skip < 0 {
+	if c.Version != 1 {
 		return cursor{}, &storekit.MalformedCursorError{}
 	}
 	return c, nil
@@ -132,10 +164,7 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 		if err != nil {
 			return nil, "", readRefusal(err)
 		}
-		if at.Skip > len(page.Roots) {
-			return nil, "", &storekit.MalformedCursorError{}
-		}
-		roots := page.Roots[at.Skip:]
+		roots := at.remaining(page.Roots)
 		followed := map[string]bool{}
 		if q.Unlinked {
 			if followed, err = followedRoots(ctx, r, session, q.Channel, roots); err != nil {
@@ -144,7 +173,10 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 		}
 		for i, root := range roots {
 			if len(items) == want {
-				next, err := cursor{Provider: at.Provider, Skip: at.Skip + i}.encode()
+				if i > 0 {
+					at = after(at.Provider, roots[:i])
+				}
+				next, err := at.encode()
 				return items, next, err
 			}
 			if thread, keep := threadOf(q, root, followed[root.ID]); keep {
