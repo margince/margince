@@ -71,7 +71,7 @@ Each one's button, **Open Messaging accounts**, opens **Settings → Integration
 
 New credentials or a new bot token end a refused credential and a missing permission at once. A **Check setup** the provider accepts ends a refused credential too. On a WhatsApp number it also ends a missing permission; on a Telegram bot or a Zalo OA it does not. A missing permission also ends once the account files a message again. It stays while a question to a colleague still fails on it. A Telegram bot whose token is refused counts once, not once more for each business chat it serves.
 
-On **Home**, the **System** card names a workspace account's channel, such as WhatsApp or Zalo OA, and the cause above. Its **Fix** opens **Messaging accounts** at that account's row. For a reader who may not change messaging accounts, it opens **System health** instead. An account you connected yourself shows once: as your own capture issue while its capture also fails, and its **Fix** then opens **Settings → Connections**.
+On **Home**, the **System** card names a workspace account's channel, such as WhatsApp or Zalo OA, and the cause above. Its **Fix** opens **Messaging accounts** at that account's row. For a reader who may not change messaging accounts, it opens **Mail capture checks** in **System health**, which lists each cause. An account you connected yourself shows once, named and fixed the same way.
 Also called: messaging health, chat account warning, System health messaging.
 
 ### How do I replace expired credentials?

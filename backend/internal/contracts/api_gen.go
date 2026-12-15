@@ -83778,6 +83778,9 @@ type UploadAttachmentMultipartBody struct {
 	EntityType UploadAttachmentMultipartBodyEntityType `json:"entity_type"`
 	File       openapi_types.File                      `json:"file"`
 
+	// ForSend When true, the file is stored for the message being written. A send that carries a file stored this way, and not yet sorted, files it on the sent message. Any other file stays on its record.
+	ForSend *bool `json:"for_send,omitempty"`
+
 	// HoldForChatCapture When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
 	// is only for a signed-in user, on a contact, lead or deal, and only for a JPEG, PNG,
 	// GIF or WebP image; anything else answers 422. No list, count or document read shows a
