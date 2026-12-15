@@ -90,9 +90,8 @@ func (c *Client) GrantedAccounts(ctx context.Context, app SignupApp, token strin
 			AppID   string `json:"app_id"`
 			IsValid bool   `json:"is_valid"`
 			// Unix seconds; 0 means never.
-			ExpiresAt           int64 `json:"expires_at"`
-			DataAccessExpiresAt int64 `json:"data_access_expires_at"`
-			Scopes              []struct {
+			ExpiresAt int64 `json:"expires_at"`
+			Scopes    []struct {
 				Scope   string   `json:"scope"`
 				Targets []string `json:"target_ids"`
 			} `json:"granular_scopes"`
@@ -112,22 +111,18 @@ func (c *Client) GrantedAccounts(ctx context.Context, app SignupApp, token strin
 	}
 	slices.Sort(accounts)
 	return TokenGrant{
-		Accounts: slices.Compact(accounts), ExpiresAt: tokenEnd(out.Data.ExpiresAt, out.Data.DataAccessExpiresAt),
+		Accounts: slices.Compact(accounts), ExpiresAt: tokenEnd(out.Data.ExpiresAt),
 	}, nil
 }
 
-// tokenEnd is when the token stops working, nil for never: the earlier of its
-// own end and its data access end. A token that never ends keeps no end, since
-// nothing shows Meta refusing its calls once data access alone ends.
-func tokenEnd(expiresAt, dataAccessExpiresAt int64) *time.Time {
+// tokenEnd is when the token stops working, nil for never: debug_token's
+// expires_at, where 0 means never. Its data_access_expires_at is no end,
+// since nothing shows Meta refusing Cloud API calls once data access ends.
+func tokenEnd(expiresAt int64) *time.Time {
 	if expiresAt <= 0 {
 		return nil
 	}
-	end := expiresAt
-	if dataAccessExpiresAt > 0 && dataAccessExpiresAt < end {
-		end = dataAccessExpiresAt
-	}
-	at := time.Unix(end, 0).UTC()
+	at := time.Unix(expiresAt, 0).UTC()
 	return &at
 }
 

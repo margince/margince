@@ -290,10 +290,14 @@ function AttachPicker({
   // So the record's lists are re-asked: the Documents tab behind this drawer
   // is now out of date about a file this rep just added. A file the record
   // already holds comes back as itself, so a second upload stores no copy.
+  // A new one is stored for this send, so the sent message takes it along.
   const upload = useMutation({
     mutationFn: async (picked: File) => {
       const parent: AttachmentParent = { entityType, entityId };
-      return uploadAttachment(parent, picked, { reuse_identical: "true" });
+      return uploadAttachment(parent, picked, {
+        reuse_identical: "true",
+        for_send: "true",
+      });
     },
     onMutate: () => setFailed(null),
     onError: (error) => setFailed(problemMessageOf(error, t)),

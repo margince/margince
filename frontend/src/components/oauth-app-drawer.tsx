@@ -20,6 +20,7 @@ import { DiscardDraftQuestion, Modal } from "../design-system/modal";
 import { QueryGate, WriteRefused } from "../design-system/querystates";
 import { Chip } from "../design-system/readings";
 import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import { useCanWrite } from "../lib/capability";
 import { useCompanyPhrase } from "../lib/company-phrase";
 import {
@@ -94,22 +95,33 @@ export function OAuthAppDrawer({
   );
 }
 
-/** What the app opens up for every user once it is saved. */
-function AppUnlocks({ provider }: Readonly<{ provider: Vendor }>) {
+/** What the app opens up for every user once it is saved, said once for the
+ *  setup drawer and the app's row. `dense` fits the row's line of facts. */
+export function AppUnlocks({
+  provider,
+  dense,
+}: Readonly<{ provider: Vendor; dense?: boolean }>) {
   const t = useT();
+  const messaging = messagingOnly(provider);
   return (
-    <div className="oauthapp-unlocks">
-      <span className="t-caption">{t("oauthApp.unlocks")}</span>
-      <Chip icon={messagingOnly(provider) ? MessagesSquare : Mail}>
+    <>
+      <span className={dense ? undefined : "t-caption"}>
+        {t("oauthApp.unlocks")}
+      </span>
+      <Chip icon={messaging ? MessagesSquare : Mail} dense={dense}>
         {t(drawerCopy[provider].unlockMail)}
       </Chip>
-      {!messagingOnly(provider) && (
+      {!messaging && (
         <>
-          <Chip icon={CalendarDays}>{t("oauthApp.unlock.calendar")}</Chip>
-          <Chip icon={LogIn}>{t("oauthApp.unlock.signIn")}</Chip>
+          <Chip icon={CalendarDays} dense={dense}>
+            {t("oauthApp.unlock.calendar")}
+          </Chip>
+          <Chip icon={LogIn} dense={dense}>
+            {t("oauthApp.unlock.signIn")}
+          </Chip>
         </>
       )}
-    </div>
+    </>
   );
 }
 
@@ -203,7 +215,9 @@ function SetupForm({
     <>
       <DrawerBody className="oauthapp-drawer-body">
         <p className="t-body">{t(copy.value, { company })}</p>
-        <AppUnlocks provider={provider} />
+        <div className="oauthapp-unlocks">
+          <AppUnlocks provider={provider} />
+        </div>
         <OAuthAppSteps
           provider={provider}
           redirects={
@@ -245,7 +259,7 @@ function SetupForm({
           </Field>
           <Field
             label={t(copy.secretLabel)}
-            hint={t("oauthApp.drawer.secretHint")}
+            hint={t(secretHint(state?.origin))}
           >
             {(control) => (
               <TextInput
@@ -328,6 +342,16 @@ function SetupForm({
       />
     </>
   );
+}
+
+// A stored app is the one being replaced, so "replace it later" would point at
+// the drawer already open.
+function secretHint(
+  origin: ReturnType<typeof vendorAppState>["origin"] | undefined,
+): MessageKey {
+  return origin === "stored"
+    ? "oauthApp.drawer.secretHintReplace"
+    : "oauthApp.drawer.secretHint";
 }
 
 /**

@@ -362,6 +362,7 @@ public.channel_connection.credential_ref document
 public.channel_connection.events_credential_ref document
 public.channel_connection.ownership document
 public.channel_connection.provider document
+public.channel_connection.signup_kind exempt closed enum is bounded by channel_connection_signup_kind_check
 public.channel_connection.status document
 public.channel_connection.token_renewal_refusal exempt closed enum is bounded by channel_connection_token_renewal_refusal_check
 public.channel_provider.credential_model document

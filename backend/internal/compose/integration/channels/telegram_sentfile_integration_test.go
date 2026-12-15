@@ -12,6 +12,7 @@ package channels
 import (
 	"bytes"
 	"context"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"slices"
@@ -52,13 +53,27 @@ func setupSentFile(t *testing.T, inbound telegramUpdate) sentFileEnv {
 	return sentFileEnv{telegramEnv: c, activityID: activityID, contactID: contactID, sub: sub}
 }
 
-// composeUpload files a text file on the contact as the composer does, asking
-// for an identical file the record already lists instead of a copy.
+// composeUpload files a text file on the contact as the composer does: stored
+// for the send, or the identical file the record already lists.
 func (e sentFileEnv) composeUpload(t *testing.T, content string) (int, string) {
+	t.Helper()
+	return e.upload(t, content, map[string]string{"reuse_identical": "true", "for_send": "true"})
+}
+
+// documentsUpload adds a text file to the contact's Documents.
+func (e sentFileEnv) documentsUpload(t *testing.T, content string) string {
+	t.Helper()
+	_, id := e.upload(t, content, nil)
+	return id
+}
+
+func (e sentFileEnv) upload(t *testing.T, content string, flags map[string]string) (int, string) {
 	t.Helper()
 	var buf bytes.Buffer
 	form := multipart.NewWriter(&buf)
-	for field, value := range map[string]string{"entity_type": "contact", "entity_id": e.contactID, "reuse_identical": "true"} {
+	fields := map[string]string{"entity_type": "contact", "entity_id": e.contactID}
+	maps.Copy(fields, flags)
+	for field, value := range fields {
 		if err := form.WriteField(field, value); err != nil {
 			t.Fatal(err)
 		}
@@ -78,7 +93,7 @@ func (e sentFileEnv) composeUpload(t *testing.T, content string) (int, string) {
 	}
 	status, raw := apptest.PostUpload(t, e.AppEnv, "/v1/attachments", nil, &buf, form.FormDataContentType())
 	if status != http.StatusCreated && status != http.StatusOK {
-		t.Fatalf("the composer's upload → %d: %s", status, raw)
+		t.Fatalf("the upload → %d: %s", status, raw)
 	}
 	return status, apptest.AttachmentIDOf(t, []byte(raw))
 }
@@ -200,5 +215,22 @@ func TestAFileTheContactAlreadyHeldStaysWhereItIsWhenSent(t *testing.T) {
 	}
 	if rows != 1 || entityType != "contact" || category != "offer" {
 		t.Fatalf("the offer has %d rows, filed on %s as %s; want one row, still the contact's offer", rows, entityType, category)
+	}
+}
+
+// A file the rep added to Documents stays there when a reply carries it.
+func TestAFileAddedToDocumentsStaysOnTheContactWhenAReplyCarriesIt(t *testing.T) {
+	t.Parallel()
+	e := setupSentFile(t, telegramUpdate{
+		updateID: 7501, messageID: 51, senderID: 775501,
+		username: "buyer", firstName: "Pia", text: "Do you have the brochure?",
+	})
+	brochureID := e.documentsUpload(t, "Brochure: spring range\n")
+	e.reply(t, brochureID)
+
+	docs := e.contactDocuments(t)
+	if len(docs) != 1 || docs[0].ID != brochureID || docs[0].EntityType != "contact" || docs[0].EntityID != e.contactID ||
+		docs[0].Category != "other" {
+		t.Fatalf("the contact's documents = %+v, want the brochure still filed on the contact", docs)
 	}
 }

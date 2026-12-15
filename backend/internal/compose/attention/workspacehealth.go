@@ -57,14 +57,32 @@ func (w WorkspaceHealthStores) OthersCapture(ctx context.Context) ([]WorkspaceCa
 			return err
 		}
 		for _, c := range accounts {
-			out = append(out, WorkspaceCapture{
-				ConnectionID: c.ConnectionID, SeatID: c.SeatID, LinkSeats: c.LinkSeats, AccountLabel: c.AccountLabel, Since: c.Since,
-				Messaging: messagingOf(c),
-			})
+			out = append(out, messagingAccountOf(c))
 		}
 		return nil
 	})
 	return out, err
+}
+
+// OwnMessaging lists the messaging accounts the reader's own seats file
+// through that wait for an admin, as System health counts them.
+func (w WorkspaceHealthStores) OwnMessaging(ctx context.Context) ([]WorkspaceCapture, error) {
+	var out []WorkspaceCapture
+	err := w.DB.Tx(ctx, func(tx pgx.Tx) error {
+		accounts, err := capture.OwnMessagingAccountConcernsTx(ctx, tx, w.Now())
+		for _, c := range accounts {
+			out = append(out, messagingAccountOf(c))
+		}
+		return err
+	})
+	return out, err
+}
+
+func messagingAccountOf(c capture.MessagingConcern) WorkspaceCapture {
+	return WorkspaceCapture{
+		ConnectionID: c.ConnectionID, SeatID: c.SeatID, LinkSeats: c.LinkSeats, AccountLabel: c.AccountLabel, Since: c.Since,
+		Messaging: messagingOf(c),
+	}
 }
 
 // messagingOf names the channel and cause of an account on the Messaging

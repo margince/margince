@@ -65,13 +65,13 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 - **Messaging accounts with unfiled messages**: some events reached Margince and failed after their retries, or a question to a colleague could not be sent. Choose **Retry failed events** on the account's row. A paused account is not counted here, because it offers no retry.
 - **Messaging accounts waiting for an admin’s approval**.
 - **Telegram bots that stopped checking for messages**: the bot has not checked for messages for a while, which most often means the background worker stopped.
-- **WhatsApp numbers whose Meta access ends soon**: Meta ends the number's access within two weeks, and it works until then. Choose **Connect with Meta again** on its row; see [What if Meta ends a number's access?](connecting-whatsapp-and-zalo.md#what-if-meta-ends-a-numbers-access).
+- **WhatsApp numbers whose Meta access ends soon**: Meta ends the number's access within 14 days, and it works until then. Choose **Connect with Meta again** on its row; see [What if Meta ends a number's access?](connecting-whatsapp-and-zalo.md#what-if-meta-ends-a-numbers-access).
 
 Each one's button, **Open Messaging accounts**, opens **Settings → Integrations → Messaging accounts**. The account's row there says why and what fixes it. Once fixed, the warning goes at the next check.
 
 New credentials or a new bot token end a refused credential and a missing permission at once. A **Check setup** the provider accepts ends a refused credential too. On a WhatsApp number it also ends a missing permission; on a Telegram bot or a Zalo OA it does not. A missing permission also ends once the account files a message again. It stays while a question to a colleague still fails on it. A Telegram bot whose token is refused counts once, not once more for each business chat it serves.
 
-On **Home**, the **System** card names a workspace account's channel, such as WhatsApp or Zalo OA, and the cause above. Its **Fix** opens **Messaging accounts** at that account's row. For a reader who may not change messaging accounts, it opens **System health** instead. An account you connected yourself shows once: as your own capture issue while its capture also fails, and its **Fix** then opens **Settings → Connections**.
+On **Home**, the **System** card names a workspace account's channel, such as WhatsApp or Zalo OA, and the cause above. Its **Fix** opens **Messaging accounts** at that account's row. For a reader who may not change messaging accounts, it opens **Mail capture checks** in **System health**, which lists each cause. An account you connected yourself shows once, named and fixed the same way.
 Also called: messaging health, chat account warning, System health messaging.
 
 ### How do I replace expired credentials?

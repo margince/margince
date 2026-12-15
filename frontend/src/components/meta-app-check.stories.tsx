@@ -72,3 +72,19 @@ export const PairRefused: Story = {
       ],
     }),
 };
+
+// Meta stopped answering after the pair passed: the later lines say Not run,
+// and the note under them says to check again.
+export const NotRun: Story = {
+  render: () =>
+    lines({
+      appName: "Front desk messaging",
+      lines: [
+        { check: "app_secret", result: "passed" },
+        { check: "webhook_messages", result: "not_run" },
+        { check: "webhook_smb_message_echoes", result: "not_run" },
+        AT_SIGNUP,
+      ],
+    }),
+};
+export const NotRunDark: Story = { ...NotRun, globals: { theme: "dark" } };
