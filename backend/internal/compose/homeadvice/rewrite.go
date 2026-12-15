@@ -109,6 +109,11 @@ func (r *Rewriter) Rewrite(ctx context.Context, deal ids.UUID) (Outcome, error) 
 	if err != nil || ownerCtx == nil {
 		return Outcome{}, err
 	}
+	if len(input.Recent) == 0 {
+		// Nothing is stored, so the nightly pass looks again: the owner may be
+		// given access without the standing changing.
+		return Outcome{}, nil
+	}
 	inputKey, err := standingline.Fingerprint(input, r.routing(), lang)
 	if err != nil {
 		return Outcome{}, err
