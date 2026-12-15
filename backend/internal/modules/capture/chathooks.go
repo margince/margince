@@ -99,9 +99,9 @@ func chatTextSQL() string {
 }
 
 // openChatText is the start of the stored message text. It is empty whenever
-// core would hide the message from a colleague: a marker, a held burst,
-// a pending verdict, a narrower audience or a restricted sender. The sender's
-// restriction is checked by channel identity, because no contact is linked yet.
+// core would hide the message from a colleague. That covers a marker, a held
+// burst, a pending verdict, a narrower audience and a restricted sender. The
+// sender is checked by channel identity, because no contact is linked yet.
 func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord, activity ids.UUID, sender connector.ChannelIdentity) string {
 	fields, ok := rec.Fields.(ActivityFields)
 	if !ok || ExplicitlyConfidential(fields.Subject) || ExplicitlyConfidential(fields.Body) {
