@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Disclosure } from "../../design-system/atoms";
 import {
   SheetColumns,
@@ -94,19 +94,41 @@ export function WeeklySection({
   return (
     <article id="brief-weekly" className="brief-weekly-sheet">
       {data && showsWeekZoom(data) && (
-        <SheetSection title={t("brief.weekly.zoom.title")} boxed>
+        <SheetSection title={t("brief.weekly.zoom.title")}>
           <WeekZoom review={data} />
         </SheetSection>
       )}
       <SheetColumns
-        centre={
-          data ? centrePieces(data) : [statePiece(readState(review))]
-        }
+        centre={frontPage(
+          data ? centrePieces(data) : [statePiece(readState(review))],
+          t("home.daily.frontPage"),
+        )}
         left={data ? leftPieces(data, weeksListed) : []}
         right={data ? [...ahead, ...rightPieces(data)] : ahead}
       />
     </article>
   );
+}
+
+/** The centre opens on a head as the side columns do, so the heads and the
+ *  first kickers stand on one line across the sheet, as on the Daily. */
+function frontPage(
+  pieces: readonly SheetPiece[],
+  title: string,
+): readonly SheetPiece[] {
+  return [
+    {
+      key: "front",
+      phoneOrder: PHONE.story,
+      node: (
+        <SheetSection title={title}>
+          {pieces.map((piece) => (
+            <Fragment key={piece.key}>{piece.node}</Fragment>
+          ))}
+        </SheetSection>
+      ),
+    },
+  ];
 }
 
 /** What closed, largest first. */

@@ -40,7 +40,7 @@ export function useNoticesSection(data: HomeDeals | undefined): ReactNode {
                 href={fixHref(issue.fix)}
                 aria-label={t("home.row.verbFor", { verb, title: sentence })}
               >
-                {`${verb} →`}
+                {`${verb} ▸`}
               </AppLink>
             </li>
           );

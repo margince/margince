@@ -4,7 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { components } from "../../api/schema";
-import { SheetBox } from "../../design-system/sheetsection";
+import { SheetSection } from "../../design-system/sheetsection";
 import { StandingTimeline } from "../../design-system/standingtimeline";
 import { useNow } from "../../format/now";
 import { dayInZone } from "../../format/timezone";
@@ -57,7 +57,7 @@ export function HomeDay({
   }, [data, t, locale, zone, now, when]);
   if (!data) {
     return pending ? (
-      <SheetBox>
+      <SheetSection title={t("home.day.label")}>
         <StandingTimeline
           scale="day"
           compact
@@ -68,14 +68,14 @@ export function HomeDay({
           record={zone}
           label={t("home.day.label")}
         />
-      </SheetBox>
+      </SheetSection>
     ) : null;
   }
   // An empty day draws no axis; the lead says that nothing is planned.
   if (items.length === 0) return null;
   return (
     <>
-      <SheetBox>
+      <SheetSection title={t("home.day.label")}>
         <StandingTimeline
           scale="day"
           compact
@@ -85,7 +85,7 @@ export function HomeDay({
           record={zone}
           label={t("home.day.label")}
         />
-      </SheetBox>
+      </SheetSection>
       {brief && (
         <MeetingBriefDrawer
           activityId={brief.item.id}

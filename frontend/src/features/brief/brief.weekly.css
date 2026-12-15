@@ -64,6 +64,12 @@
   }
 }
 
+/* The Weekly's masthead stands in a head of its own; the sheet under it moves
+   with the masthead's fold as the Daily's does (masthead.css). */
+:root[data-masthead-turn] .brief-weekly-head ~ * {
+  view-transition-name: match-element;
+}
+
 /* ── The centre ─────────────────────────────────────────────────────────── */
 /* Margince's own paragraph, with its mark at the end so the drop cap holds. */
 .brief-report-narrative > svg {
@@ -72,6 +78,10 @@
   block-size: 1em;
   vertical-align: -0.125em;
   color: var(--aiText);
+}
+/* Margince's paragraph closes on its own mark, so it takes no tombstone. */
+.sheet-story-body > p.brief-report-narrative:last-child::after {
+  content: none;
 }
 /* A lost deal's worth is what the week did not get. */
 .brief-weekly-amount[data-outcome="lost"] {
@@ -96,11 +106,9 @@
 .brief-weekly-figure > dd {
   margin: 0;
 }
-.brief-report-tile-label {
-  color: var(--textSecondary);
-}
-
+.brief-report-tile-label,
 .brief-weekly-figure-label {
+  font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
 .brief-report-tile-figure {
@@ -146,7 +154,7 @@
 }
 
 .brief-report-tile-word {
-  font: var(--fontBodyLarge);
+  font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
 
@@ -195,7 +203,7 @@
 .brief-forecast {
   inline-size: 100%;
   border-collapse: collapse;
-  font: var(--fontBody);
+  font: var(--fontBodySmall);
   font-variant-numeric: tabular-nums;
   color: var(--textPrimary);
 }
@@ -263,7 +271,7 @@
    sheet is. */
 .brief-weekly-forecast > p {
   margin: 0;
-  font: var(--fontBody);
+  font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
 

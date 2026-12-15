@@ -6,15 +6,22 @@ import type { HomeMark } from "../lib/homedealrow";
 import { Eyebrow } from "./eyebrow";
 import { Heading } from "./heading";
 import { usePresence } from "./presence";
-import { StateDot } from "./statedot";
+import { StateGlyph } from "./statedot";
 import "./sheetstory.css";
 
 export type SheetStorySize = "lead" | "secondary" | "brief";
 
+/** A meta part never breaks after a numeral, so "14 Dec" and "3 days" hold. */
+function bound(part: ReactNode): ReactNode {
+  return typeof part === "string"
+    ? part.replaceAll(/(\d\.?) (?=\p{L})/gu, "$1\xa0")
+    : part;
+}
+
 const HEADLINE_ELEMENT = { 2: "h2", 3: "h3", 4: "h4" } as const;
 
 type Parts = Readonly<{
-  /** The state and the company, set in small caps after the state's dot. */
+  /** The state and the company, set in small caps after the state's mark. */
   kicker?: ReactNode;
   mark?: HomeMark;
   /** The record's name, as the button or link that opens it. */
@@ -74,8 +81,8 @@ function StoryMeta({
     <div className="sheet-story-meta">
       {line && (
         <p className="sheet-story-line">
-          {byline !== undefined && <span>{byline}</span>}
-          {dateline !== undefined && <span>{dateline}</span>}
+          {byline !== undefined && <span>{bound(byline)}</span>}
+          {dateline !== undefined && <span>{bound(dateline)}</span>}
           {late !== undefined && (
             <span className="sheet-story-late">{late}</span>
           )}
@@ -102,7 +109,7 @@ function StoryText({
     <>
       {kicker !== undefined && (
         <Eyebrow className="sheet-story-kicker">
-          {mark !== undefined && <StateDot mark={mark} />}
+          {mark !== undefined && <StateGlyph mark={mark} />}
           <span className="sheet-caps">{kicker}</span>
         </Eyebrow>
       )}

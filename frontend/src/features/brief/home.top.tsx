@@ -41,6 +41,7 @@ import {
 import { commitmentWords } from "./home.nothingdue";
 import { useWhen } from "./home.otherdue";
 import { nextCommitment } from "./home.queue";
+import { sheetWords } from "./home.sheetwords";
 import { useCompactMasthead } from "./mastheadview";
 
 /** "Felix at Peltier": the contact and the company of the one suggested call. */
@@ -243,9 +244,11 @@ function Ear({ prepared }: Readonly<{ prepared?: string }>) {
         {formatDayMonthNearYear(at, locale, zone, new Date(now))}
       </span>
       {prepared &&
-        ` · ${t("home.meta.prepared", {
-          time: formatTimeOfDay(prepared, locale, zone),
-        })}`}
+        ` · ${sheetWords(
+          t("home.meta.prepared", {
+            time: formatTimeOfDay(prepared, locale, zone),
+          }),
+        )}`}
     </span>
   );
 }

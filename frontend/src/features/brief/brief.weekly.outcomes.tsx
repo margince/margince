@@ -15,6 +15,7 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { routeHash } from "../../lib/router";
 import type { WeeklyReview } from "./brief.queries";
 import { weekSentence } from "./brief.weeksentence";
+import { sheetWords } from "./home.sheetwords";
 
 type Deal = WeeklyReview["deals"][number];
 
@@ -103,7 +104,7 @@ function OutcomeStory({
     level: 2 as const,
     headline: (
       <AppLink href={routeHash({ screen: "deals", id: deal.deal_id })}>
-        {deal.label}
+        {sheetWords(deal.label)}
       </AppLink>
     ),
     dateline: <Dateline deal={deal} />,

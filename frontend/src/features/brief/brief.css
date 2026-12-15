@@ -128,31 +128,51 @@
 .brief-frame {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
-/* Home's paper, in light only: a warm sheet under one warm ink. The tokens are
-   set on the scroller, so the Daily and the Weekly and every primitive on them
-   take the paper, and no other screen does. Dark keeps the app's own ground. */
+
+/* The sheet's margin is its column gutter, so text stands as far from the
+   card's edge as from a column rule. */
+@media (min-width: 701px) {
+  .scroll:has(> .wrap > .brief-frame) {
+    --pageGutter: var(--space-6);
+    --pageGapTop: var(--space-6);
+  }
+}
+/* Home's paper, in light only: newsprint whose hue leans from cream toward the
+   brand's green-grey, under the brand's own ink, so the sheet sits beside the
+   mint chrome as one family. The tokens are set on the scroller, so the Daily,
+   the Weekly and every primitive on them take the paper and no other screen
+   does. Rules are the ink at low alpha. Dark keeps the app's own ground. */
 :root[data-theme="light"] .scroll:has(> .wrap > .brief-frame) {
-  --textPrimary: #4f483e;
-  /* 5.0:1 on the sheet and 5.5:1 on a panel, so meta text keeps AA. */
-  --textSecondary: #6e6559;
-  --borderStrong: rgb(0 0 0 / 0.2);
-  --borderSubtle: rgb(0 0 0 / 0.12);
-  --groundEdge: rgb(0 0 0 / 0.2);
-  --ladder1: #fffbf5;
-  --ladder1Solid: #fffbf5;
-  --ladder1Edge: rgb(0 0 0 / 0.14);
-  --bgElevated: #fffbf5;
-  --bgControl: #fffbf5;
-  --bgField: #fffbf5;
-  --bgInset: #ebe5dc;
-  --bgHover: #ebe5dc;
-  --bgStrip: #ece6dd;
-  --bgWell: #f8f3ec;
-  --segmentPressed: #fffbf5;
-  background-color: #f4f0ea;
+  --textPrimary: oklch(0.31 0.026 172);
+  /* 5.6:1 on the sheet, 6.0:1 on a control's face and 5.0:1 on an inset. */
+  --textSecondary: oklch(0.485 0.022 150);
+  --borderStrong: oklch(0.31 0.026 172 / 0.22);
+  --borderSubtle: oklch(0.31 0.026 172 / 0.12);
+  --groundEdge: oklch(0.31 0.026 172 / 0.22);
+  --ladder1: oklch(0.986 0.008 112);
+  --ladder1Solid: oklch(0.986 0.008 112);
+  --ladder1Edge: oklch(0.31 0.026 172 / 0.14);
+  --bgElevated: oklch(0.986 0.008 112);
+  --bgControl: oklch(0.986 0.008 112);
+  --bgField: oklch(0.986 0.008 112);
+  --bgInset: oklch(0.925 0.013 112);
+  --bgHover: oklch(0.925 0.013 112);
+  --bgStrip: oklch(0.925 0.013 112);
+  --bgWell: oklch(0.973 0.009 112);
+  --segmentPressed: oklch(0.986 0.008 112);
+  background-color: oklch(0.958 0.011 112);
   color: var(--textPrimary);
+}
+
+/* A link on the sheet keeps a hairline under it, the cue that is not a colour,
+   lighter than the words so the page reads as print. */
+.brief-frame .quiet-link {
+  text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+}
+.brief-frame .quiet-link:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
 }
 
 /* The day block rises without fading: the browser counts content at opacity 0
@@ -868,7 +888,7 @@
 }
 .home-notice-text {
   margin: 0;
-  font: var(--fontBody);
+  font: var(--fontBodySmall);
   color: var(--textPrimary);
 }
 .home-notice-verb {
@@ -876,8 +896,8 @@
 }
 
 .brief-done-all::after {
-  content: " →";
-  content: " →" / "";
+  content: " ▸";
+  content: " ▸" / "";
 }
 
 /* The market-table frame: customer, days over and amount in tabular figures,
@@ -897,6 +917,7 @@
   gap: var(--space-3);
   padding-block: var(--space-2);
   border-block-start: 1px solid var(--borderSubtle);
+  font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
   overflow-wrap: break-word;
 }
@@ -925,6 +946,7 @@
   margin: var(--space-2) 0 0;
   padding-block-start: var(--space-2);
   border-block-start: 1px solid var(--borderStrong);
+  font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
   font-variant-numeric: tabular-nums;
 }

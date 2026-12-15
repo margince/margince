@@ -937,11 +937,10 @@ and verbs with the more button. It has five readings where the page has figures,
 
 Home is a newspaper front page: *The Margince Daily*, and *The Margince Weekly* for the week. Each
 edition is one sheet on the content card, the first rung of the ladder. Rules and white space part
-its sections: a double rule over the nameplate and a single one under it, a thin rule under each
-section head, and hairlines in `--groundEdge` between the columns. No section is a box. Two
-exceptions keep a light frame on the ladder (`SheetBox`, 20px inside): a table of figures, such as
-Payments, which reads down its columns (`SheetSection boxed`), and a strip of time, Your day and
-the Weekly's Day by day, which reads across.
+its sections: a 2px rule over the nameplate and a hairline under it, a thin rule under each
+section head, and hairlines in `--groundEdge` between the columns. No section is a box: Your day,
+the Weekly's Day by day and Payments are sections with a head and a rule like every other, and
+Payments reads as a market table, parted by rules, in tabular figures.
 
 This is a chosen exception to the zone rule. Everywhere else a titled box in a page's column is a
 `Panel` (section 1, "Everything as a box", and the `Card` row of the catalog), and
@@ -952,9 +951,12 @@ The front page also takes two exceptions from section 10. The nameplate is centr
 Section heads and story kickers are set in all small caps, from `--fontSheetKicker` and
 `.sheet-caps`.
 
-**Paper.** In light mode the sheet is warm paper: the content card in `#f4f0ea`, one ink
-`#4f483e` for headings and text, a secondary ink `#6e6559` (5.0:1 on the sheet, 5.5:1 on a
-frame), rules at 20% black and hairlines at 12%, and frames and controls in `#fffbf5`. `brief.css`
+**Paper.** In light mode the sheet is newsprint whose hue leans from cream toward the brand's
+green-grey, so it sits beside the mint chrome as one family: the content card in
+`oklch(0.958 0.011 112)`, the brand's ink family for headings and text (`oklch(0.31 0.026 172)`,
+11.5:1), a secondary ink `oklch(0.485 0.022 150)` (5.6:1 on the sheet, 6.0:1 on a control's
+face, 5.0:1 on an inset), rules and hairlines in the ink at 22% and 12%, and controls a step
+lighter than the paper, `oklch(0.986 0.008 112)`. `brief.css`
 sets these tokens on the scroller only while Home is in it, so no other screen changes. The
 accent, danger and state inks stay the app's, and dark mode keeps the app's own ground.
 
@@ -968,18 +970,31 @@ accent, danger and state inks stay the app's, and dark mode keeps the app's own 
 | Brief headline and every deck | Fraunces 18/24, `--fontSheetDeck`; a brief's deck in the secondary ink |
 | The lead's readings | Fraunces 18/26 under a drop cap, `--fontSheetBody` |
 | Sub-line | Geist 18/26, `--fontHeadlineLead` |
-| Controls and tables | Geist 14/20, `--fontBody` |
-| Meta: ear, index, byline, dateline | Geist 12/16, `--fontBodySmall` |
-| Section heads and kickers | Geist 13/16 in all small caps, `--fontSheetKicker`; heads in the ink, kickers in the secondary ink |
+| Controls | Geist 14/20 or the control's own size, as the catalog sets it |
+| Everything else under the sub-line: ear, index, byline, dateline, fold lines, section verbs, Payments, Notices, the strip's labels, figure labels, empty lines | Geist 12/16, `--fontBodySmall` |
+| Section heads and kickers | Geist 12/16 in all small caps at weight 500, `--fontSheetKicker`; heads in the ink, kickers in the secondary ink |
+
+Under the sub-line the sheet has one size. Small caps, weight (400 or 500) and ink tell the roles
+apart. Headlines and the sub-line balance their lines; decks and the lead's body wrap pretty, and
+the lead's last two words are bound. A headline's dash stays with the word before it, a numeral
+with its neighbour ("Phase 2", "14 Dec", "1 day late"), and the late phrase never breaks.
+
+**Print marks.** The sheet prints its marks in Fraunces instead of drawing UI dots and arrows. A
+story's state: ■ act now (amber), ◆ review (the accent), * suggested (indigo), □ scheduled and
+◇ waiting (the secondary ink); filled needs the reader, open waits. A verb that leads on closes on
+▸. Parts of a line are parted by a middle dot. The lead ends on a tombstone ■. A link keeps a
+hairline underline at 40% of its ink, the cue that is not a colour.
 
 Four inks: the ink, the secondary ink, the danger ink on the late phrase alone ("1 day late", never
 the date before it), and the accent for links.
 
 **Rhythm.** 4px within a line group (the line under a deck and the verb under it), 8px between the
-parts of a story, 20px between briefs with a `--borderSubtle` hairline in the middle, 32px between
-stories and between sections, and 24px between the blocks of the masthead. Every column, the centre
-included, opens on a small-caps head and its rule at the same height, so the heads and the first
-kickers stand on one line across the sheet. The centre's head is "Front page".
+parts of a story and between fold lines, 12px under a section head's rule, 20px between briefs
+with a `--borderSubtle` hairline in the middle, 32px between stories and between sections, and 24px
+between the blocks of the masthead. The column gutter is 24px on both sides of the column rule, and
+the sheet's margin is the same 24px. Every column, the centre included, opens on a small-caps head
+and its rule at the same height, so the heads and the first kickers stand on one line across the
+sheet. The centre's head is "Front page" on both papers.
 
 - **Masthead**: the ear line (date and edition, the Daily and Weekly switch), the nameplate as the
   page's `h1`, the sub-line, then the index line and the verbs. The sub-line is plain prose: the
@@ -990,7 +1005,8 @@ kickers stand on one line across the sheet. The centre's head is "Front page".
   ear's first line on both papers and in both views, the toggle stands left of it, and the
   Weekly's picker left of both (under them on a phone), so nothing moves between papers. The
   sub-line always wraps in full, never cut.
-- **Your day**: the paper's only time axis, an 88px strip under the masthead. Its key is for a
+- **Your day**: the paper's only time axis, an 88px strip under the masthead, a full-width section
+  with its small-caps head and rule and no frame, as the Weekly's Day by day is. Its key is for a
   screen reader; its late and any-time counts are words. A day with nothing timed draws no strip,
   and the lead says so. A record's history stays in the Worklist drawer.
 - **Stories**: a lead, then up to three secondary stories from the work that needs the reader (Act
@@ -1005,8 +1021,10 @@ kickers stand on one line across the sheet. The centre's head is "Front page".
   centre beside one side column from 700px; one column below that. On one column the page sets the
   order of every piece. With no side column, the centre keeps a 40rem measure.
 - **Motion**: the sheet lays out at once, with no rise and no stagger. A finished story folds its
-  height away and what stands under it moves up, over `--dur-move`. A press settles on
-  `--ease-out`, with no spring. Nothing moves under reduced motion.
+  height away and what stands under it moves up, over `--dur-move`. The compact toggle eases the
+  nameplate into the folio line with a view transition over `--dur-move`, the sub-line fading out
+  and in at its new measure. A press settles on `--ease-out`, with no spring. Nothing moves under
+  reduced motion.
 
 ## 8. Components, said again in this language
 

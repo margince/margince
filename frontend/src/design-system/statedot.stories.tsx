@@ -3,9 +3,10 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Row } from "./stack";
-import { StateDot } from "./statedot";
+import { StateDot, StateGlyph } from "./statedot";
 
-// Each state's dot, beside the word that says it without colour.
+// Each state's dot, and the printed mark a front page sets instead, beside the
+// word that says it without colour.
 const meta: Meta<typeof StateDot> = {
   title: "Components/Status indicators/State dot",
   component: StateDot,
@@ -22,6 +23,7 @@ function AllMarks() {
       {MARKS.map((mark) => (
         <Row key={mark} gap="2">
           <StateDot mark={mark} />
+          <StateGlyph mark={mark} />
           {mark}
         </Row>
       ))}

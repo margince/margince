@@ -26,11 +26,6 @@
   vertical-align: middle;
 }
 
-/* The centre's stories stand a section's interval apart, wider than briefs. */
-.home-daily-stories .sheet-section-body {
-  gap: var(--space-8);
-}
-
 /* With no side column the page is one story wide, at a reading measure. */
 .sheet-columns[data-sides="0"] .home-daily-stories {
   max-inline-size: 40rem;
@@ -259,6 +254,11 @@
 .home-fold-text {
   flex: 1;
   min-width: 0;
+}
+
+/* Fold lines one under another read as one list, at a story's inner step. */
+.sheet-section-body > .home-fold + .home-fold {
+  margin-block-start: calc(var(--space-2) - var(--sheet-between));
 }
 
 .home-row-held {

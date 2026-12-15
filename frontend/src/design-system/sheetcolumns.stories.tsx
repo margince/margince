@@ -212,7 +212,7 @@ const right: readonly SheetPiece[] = [
     key: "payments",
     phoneOrder: 6,
     node: (
-      <SheetSection title="Payments" boxed>
+      <SheetSection title="Payments">
         <p className="t-num">Kessler AG · €12,400 · overdue 4 days</p>
       </SheetSection>
     ),

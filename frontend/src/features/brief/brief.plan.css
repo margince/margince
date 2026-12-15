@@ -45,7 +45,7 @@
 .plan-empty,
 .plan-none > p {
   margin: 0;
-  font: var(--fontBody);
+  font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
 

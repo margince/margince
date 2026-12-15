@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useCallback, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { useViewerId } from "../../lib/session";
 import {
   readStored,
@@ -43,4 +44,21 @@ export function useCompactMasthead(): readonly [
     [user],
   );
   return [compact, choose];
+}
+
+/** Folds or opens the masthead in one eased step (masthead.css); under reduced
+ *  motion, or in a browser without view transitions, it changes at once. */
+export function turnMasthead(change: () => void): void {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still || !("startViewTransition" in document)) {
+    change();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.mastheadTurn = "";
+  const settle = () => {
+    delete root.dataset.mastheadTurn;
+  };
+  const turn = document.startViewTransition(() => flushSync(change));
+  void turn.finished.then(settle, settle);
 }

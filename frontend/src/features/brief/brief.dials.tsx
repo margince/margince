@@ -6,7 +6,7 @@ import { SegmentedControl } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
 import { useT } from "../../i18n";
 import { type BriefAddress, type BriefView, VIEWS } from "./brief.view";
-import { useCompactMasthead } from "./mastheadview";
+import { turnMasthead, useCompactMasthead } from "./mastheadview";
 
 import "./brief.dials.css";
 
@@ -27,7 +27,7 @@ export function BriefDials({
         label={t("brief.view.compact")}
         icon={<FoldVertical aria-hidden="true" />}
         pressed={compact}
-        onClick={() => setCompact(!compact)}
+        onClick={() => turnMasthead(() => setCompact(!compact))}
       />
       <SegmentedControl<BriefView>
         label={t("brief.view.label")}

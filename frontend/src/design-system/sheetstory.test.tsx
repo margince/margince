@@ -56,7 +56,7 @@ it("says lateness in words and keeps the kicker out of the outline", () => {
     screen
       .getByText("Act now · Brandt Logistik GmbH")
       .closest(".sheet-story-kicker")
-      ?.querySelector(".state-dot"),
+      ?.querySelector(".state-glyph"),
   ).toBeTruthy();
 });
 

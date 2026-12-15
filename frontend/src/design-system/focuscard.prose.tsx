@@ -8,10 +8,13 @@ function sentenceOf({ label, value, detail, sentence }: FocusSignal): string {
   return detail ? `${label}: ${value} (${detail}).` : `${label}: ${value}.`;
 }
 
-/** The signals as one paragraph, each in its own sentence where it has one. */
+/** The signals as one paragraph, each in its own sentence where it has one.
+ *  Its last two words are bound, so no word stands alone on the last line:
+ *  beside a drop cap the browser's own widow control gives up. */
 export function ReadingsProse({
   signals,
 }: Readonly<{ signals: readonly FocusSignal[] }>) {
   if (signals.length === 0) return null;
-  return <p>{signals.map(sentenceOf).join(" ")}</p>;
+  const text = signals.map(sentenceOf).join(" ");
+  return <p>{text.replace(/ (\S+)$/, "\xa0$1")}</p>;
 }

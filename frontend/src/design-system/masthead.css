@@ -30,12 +30,18 @@
   justify-self: end;
 }
 
-/* Centred between a double rule and a single one, as a paper's nameplate is:
+/* Centred between a heavy rule and a hairline, as a paper's nameplate is:
    the front page's exception to "never centre a title" (DESIGN.md). */
-.heading.masthead-name[data-size] {
+.masthead-plate {
   padding-block: var(--space-3);
-  border-block-start: 4px double var(--textPrimary);
+  border-block-start: 2px solid var(--textPrimary);
   border-block-end: 1px solid var(--textPrimary);
+}
+
+/* As wide as its words, so it eases into the folio line without stretching. */
+.heading.masthead-name[data-size] {
+  inline-size: fit-content;
+  margin-inline: auto;
   font: var(--fontVoiceGreeting);
   text-align: center;
   text-wrap: balance;
@@ -46,13 +52,12 @@
 /* The folio: the paper's name opens the ear line, between the same rules. */
 .masthead[data-compact] > .masthead-ear {
   padding-block: var(--space-2);
-  border-block-start: 4px double var(--textPrimary);
+  border-block-start: 2px solid var(--textPrimary);
   border-block-end: 1px solid var(--textPrimary);
 }
 
 .masthead[data-compact] .heading.masthead-name[data-size] {
-  padding: 0;
-  border: 0;
+  margin: 0;
   font: inherit;
   color: var(--textPrimary);
 }
@@ -69,7 +74,7 @@
   font: var(--fontHeadlineLead);
   color: var(--textSecondary);
   text-align: center;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 /* A repeat open lets the sentence run the sheet's width; it wraps, never cut. */
@@ -102,4 +107,62 @@
 
 .masthead-index:empty {
   display: none;
+}
+
+/* Folding the masthead: the nameplate eases into the folio line and what stands
+   under it moves with it (mastheadview.ts sets the attribute for the turn). */
+:root[data-masthead-turn] .masthead-name {
+  view-transition-name: masthead-name;
+}
+
+:root[data-masthead-turn] .masthead-sub {
+  view-transition-name: masthead-sub;
+}
+
+:root[data-masthead-turn]
+  :is(
+    .masthead-ear-start > :not(.masthead-name),
+    .masthead-ear-end,
+    .masthead-foot,
+    .masthead ~ *
+  ) {
+  view-transition-name: match-element;
+}
+
+:root[data-masthead-turn]::view-transition-group(*) {
+  animation-duration: var(--dur-move);
+  animation-timing-function: var(--ease-out);
+}
+
+/* The sentence rewraps to its new measure, so its two pictures take turns
+   instead of crossing, each at its own size. */
+:root[data-masthead-turn]::view-transition-old(masthead-sub),
+:root[data-masthead-turn]::view-transition-new(masthead-sub) {
+  block-size: 100%;
+  object-fit: none;
+  object-position: top center;
+  animation-duration: calc(var(--dur-move) / 2);
+  animation-timing-function: var(--ease-out);
+  animation-fill-mode: both;
+}
+
+:root[data-masthead-turn]::view-transition-old(masthead-sub) {
+  animation-name: masthead-sub-out;
+}
+
+:root[data-masthead-turn]::view-transition-new(masthead-sub) {
+  animation-name: masthead-sub-in;
+  animation-delay: calc(var(--dur-move) / 2);
+}
+
+@keyframes masthead-sub-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes masthead-sub-in {
+  from {
+    opacity: 0;
+  }
 }

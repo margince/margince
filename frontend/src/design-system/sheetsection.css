@@ -25,26 +25,18 @@
   white-space: nowrap;
 }
 
-/* The arrow says the verb leads to another page; one that acts in place has none. */
+/* The pointer says the verb leads to another page, as a paper's "continued"
+   line does; one that acts in place has none. */
 .sheet-section-head .eyebrow-head > a[href]::after {
-  content: " →";
-  content: " →" / "";
-}
-
-.card.sheet-box {
-  padding: var(--space-5);
-}
-
-@media (max-width: 700px) {
-  .card.sheet-box {
-    padding: var(--space-4);
-  }
+  content: " ▸";
+  content: " ▸" / "";
 }
 
 .sheet-section-body {
+  --sheet-between: var(--space-5);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  gap: var(--sheet-between);
   align-content: start;
   min-inline-size: 0;
 }
@@ -58,6 +50,11 @@
   content: "";
   position: absolute;
   inset-inline: 0;
-  inset-block-start: calc(var(--space-5) / -2);
+  inset-block-start: calc(var(--sheet-between) / -2);
   border-block-start: 1px solid var(--borderSubtle);
+}
+
+/* A column that holds a lead stands its stories a section's interval apart. */
+.sheet-section-body:has(> .sheet-story[data-size="lead"]) {
+  --sheet-between: var(--space-8);
 }

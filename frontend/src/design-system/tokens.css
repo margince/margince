@@ -700,10 +700,11 @@
   /* The lead's readings, a paragraph of prose under its drop cap. */
   --fontSheetBody:
     var(--fontWeightRegular) 1.125rem / 1.625rem var(--fontFamilySerif);
-  /* The sheet's one small-caps size, for a section's head and a story's
-     kicker; .sheet-caps below makes capitals small too. */
+  /* A section's head and a story's kicker, at the meta size: on the sheet small
+     caps and weight tell the roles apart, not size. .sheet-caps below makes
+     capitals small too. */
   --fontSheetKicker:
-    small-caps var(--fontWeightMedium) 0.8125rem / 1rem var(--fontFamilyBody);
+    small-caps var(--fontWeightMedium) 0.75rem / 1rem var(--fontFamilyBody);
   /* The lead's first letter where initial-letter is missing: three lines of
      --fontSheetBody, set solid. */
   --fontDropCap: var(--fontWeightRegular) 4.5rem / 1 var(--fontFamilySerif);
@@ -1157,4 +1158,5 @@
    cannot say. Type is declared in this file alone, so the rule lives here. */
 .sheet-caps {
   font-variant-caps: all-small-caps;
+  letter-spacing: 0.04em;
 }

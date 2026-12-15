@@ -31,24 +31,20 @@
   }
 }
 
+/* The mark stands on the kicker's first line when a long company name wraps. */
 .t-eyebrow.sheet-story-kicker {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
+  align-items: baseline;
+  gap: var(--space-1);
   font: var(--fontSheetKicker);
   color: var(--textSecondary);
-}
-
-/* The dot sits on the kicker's first line when a long company name wraps. */
-.sheet-story-kicker > .state-dot {
-  margin-block-start: var(--space-1);
 }
 
 /* A name breaks only where it has a hyphen of its own. */
 .heading.sheet-story-headline[data-size] {
   font: var(--fontSheetHeadline);
   color: var(--textPrimary);
-  text-wrap: pretty;
+  text-wrap: balance;
   hyphens: manual;
 }
 
@@ -131,13 +127,18 @@
   margin-inline-start: var(--space-2);
 }
 
-/* A party's name links in the line's own type. */
+/* A party's name links in the line's own type, its hairline the cue that is
+   not a colour. */
 .sheet-story-line :is(a, .link-button) {
   font: inherit;
+  text-decoration: underline 1px;
+  text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
 }
 
 .sheet-story-late {
   color: var(--dangerText);
+  white-space: nowrap;
 }
 
 .sheet-story-body {
@@ -148,6 +149,13 @@
 
 .sheet-story-body > p {
   margin: 0;
+  text-wrap: pretty;
+}
+
+/* The lead ends on a tombstone, as a magazine's last paragraph does. */
+.sheet-story-body > p:last-child::after {
+  content: "\a0■";
+  content: "\a0■" / "";
 }
 
 .sheet-story-body > p + p {

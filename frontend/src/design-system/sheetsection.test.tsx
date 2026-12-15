@@ -21,19 +21,14 @@ it("is a region named by its h2, with its verb outside the name", () => {
   );
 });
 
-it("frames its body on a card only when boxed", () => {
-  const { container, rerender } = render(
-    <SheetSection title="Overnight">
-      <p>Margince filed 14 emails.</p>
-    </SheetSection>,
-  );
-  expect(container.querySelector(".card")).toBeNull();
-  rerender(
-    <SheetSection title="Payments" boxed>
+it("draws no box around its body", () => {
+  const { container } = render(
+    <SheetSection title="Payments">
       <p>Kessler AG · €12,400</p>
     </SheetSection>,
   );
-  expect(container.querySelector(".card")?.textContent).toBe(
+  expect(container.querySelector(".card")).toBeNull();
+  expect(container.querySelector(".sheet-section-body")?.textContent).toBe(
     "Kessler AG · €12,400",
   );
 });

@@ -35,6 +35,7 @@ import { kindWord } from "./home.kind";
 import { isFullRow } from "./home.model";
 import { rowKey, useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
+import { sheetWords } from "./home.sheetwords";
 import { leadTool, leadVerb } from "./homeleadaction";
 import {
   type HomeLeadRow,
@@ -85,7 +86,7 @@ function Story({
   );
 }
 
-/** The closing verb: its label, and the arrow that says it leads on. */
+/** The closing verb: its label, and the pointer that says it leads on. */
 function Verb({
   label,
   title,
@@ -99,7 +100,7 @@ function Verb({
 }>) {
   const t = useT();
   const named = t("home.row.verbFor", { verb: label, title });
-  const words = `${label} →`;
+  const words = `${label} ▸`;
   if (href !== undefined) {
     return (
       <AppLink className="quiet-link" href={href} aria-label={named}>
@@ -214,11 +215,11 @@ export function DealStory({
   const current = selected ? ({ "aria-current": "true" } as const) : {};
   const headline = queued ? (
     <button type="button" onClick={show} {...current}>
-      {row.name}
+      {sheetWords(row.name)}
     </button>
   ) : (
     <AppLink href={dealHref(row)} {...current}>
-      {row.name}
+      {sheetWords(row.name)}
     </AppLink>
   );
   const verb = actionText(row, t);
@@ -290,7 +291,7 @@ export function LeadStory({
         ),
         headline: (
           <button type="button" onClick={show}>
-            {row.name}
+            {sheetWords(row.name)}
           </button>
         ),
         deck: leadSentence(row, t),
@@ -344,7 +345,7 @@ export function OtherStory({
         kicker: joined(t(kindWord(item)), record?.label),
         headline: (
           <button type="button" onClick={show}>
-            {title}
+            {sheetWords(title)}
           </button>
         ),
         deck: item.detail ?? item.why?.text,

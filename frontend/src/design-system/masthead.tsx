@@ -46,7 +46,7 @@ export function Masthead({
           )}
         </div>
       )}
-      {!compact && nameplate}
+      {!compact && <div className="masthead-plate">{nameplate}</div>}
       {sub !== undefined && <p className="masthead-sub">{sub}</p>}
       {hasFoot && (
         <div className="masthead-foot">

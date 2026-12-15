@@ -22,3 +22,21 @@
 .state-dot[data-mark="scheduled"] {
   box-shadow: inset 0 0 0 1.5px var(--textSecondary);
 }
+
+/* The printed mark is set in the sheet's serif, whose squares and diamonds are
+   a type's and not an icon's; only the marks that ask for the reader take a
+   colour, the dot's. */
+.state-glyph {
+  flex: none;
+  font-family: var(--fontFamilySerif);
+  color: var(--textSecondary);
+}
+.state-glyph[data-mark="act_now"] {
+  color: var(--warning);
+}
+.state-glyph[data-mark="suggested"] {
+  color: var(--ai);
+}
+.state-glyph[data-mark="review"] {
+  color: var(--accent);
+}

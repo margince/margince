@@ -95,7 +95,6 @@ function PaymentsSection({
   return (
     <SheetSection
       title={t("payments.title")}
-      boxed
       action={
         hasInvoices &&
         !failed && (
