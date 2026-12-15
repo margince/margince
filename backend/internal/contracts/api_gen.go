@@ -71383,6 +71383,9 @@ type SalesGoalPlan struct {
 	Capabilities struct {
 		// Edit Whether the caller may draft, publish, discard and withdraw this plan.
 		Edit bool `json:"edit"`
+
+		// SetCountsFrom Whether the caller may set the day won deals start to count toward the year, for the whole workspace.
+		SetCountsFrom bool `json:"set_counts_from"`
 	} `json:"capabilities"`
 
 	// CountsFrom The day won deals start to count toward this year, the same for every seller. 1 January unless the team set an earlier day.

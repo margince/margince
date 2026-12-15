@@ -82,7 +82,8 @@ const (
 	// Raised by 1 for the colleagues a Home row names, split from the row builder.
 	// Raised by 1 for the Check Meta app seam, which binds the stored app's sealed secret to the Graph check.
 	// Raised by 1 for the replay target types, kept apart from the replay scope table so each file stays under the 500-line cap.
-	composeRootProductionFiles = 1_432
+	// Raised by 1 for the leads a morning mail names, which its send basis holds.
+	composeRootProductionFiles = 1_433
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -139,7 +140,8 @@ const (
 	// Raised by 1 for the boot check of the chat hook reasons (chathooks_preflight_test.go).
 	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
 	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
-	composeRootTestFiles = 1_972
+	// Raised by 1 for the cases of a lead that changes between the morning mail's words and its send.
+	composeRootTestFiles = 1_973
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -348,7 +350,8 @@ const (
 	// Raised by 21 for the second list of the Home sentence catch-up, the readers who could open nothing.
 	// Raised by 2 for a focused reading that keeps only focus messages it shows.
 	// Raised by 3 for the compose lines both sides add together.
-	composeRootProductionLines = 238_205
+	// Raised by 57 for the leads a morning mail names, which its send basis holds.
+	composeRootProductionLines = 238_262
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -481,7 +484,8 @@ const (
 	// Raised by 131 for the reader-language cases of the sales assessment.
 	// Raised by 40 for the morning mail cases of due leads, a failed leads section and seven leads.
 	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
-	composeRootTestLines = 374_415
+	// Raised by 174 for the cases of a lead that changes between the morning mail's words and its send.
+	composeRootTestLines = 374_589
 )
 
 // A read under these floors stopped early or read the wrong place, and would

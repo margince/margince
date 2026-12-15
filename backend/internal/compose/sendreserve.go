@@ -128,6 +128,8 @@ func morningRefs(items []morningItem, digest digestLines) sendRefs {
 		switch {
 		case item.source == morningHomeDeal:
 			refs.mailedDeals = append(refs.mailedDeals, id)
+		case item.source == morningHomeLead:
+			refs.mailedLeads = append(refs.mailedLeads, id)
 		case item.source == string(crmcontracts.WorklistItemSourceTask) && item.team:
 			refs.teamTasks = append(refs.teamTasks, id)
 		case item.source == string(crmcontracts.WorklistItemSourceTask):

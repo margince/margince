@@ -21,15 +21,14 @@ import (
 
 // homeLeadSource binds Home's lead rows to the modules that own the facts.
 type homeLeadSource struct {
-	pool     *pgxpool.Pool
-	contacts *contacts.Store
-	now      func() time.Time
+	pool *pgxpool.Pool
+	now  func() time.Time
 }
 
 var _ attention.HomeLeadSource = homeLeadSource{}
 
 func newHomeLeadSource(pool *pgxpool.Pool, now func() time.Time) homeLeadSource {
-	return homeLeadSource{pool: pool, contacts: newContactsStore(InstallationDB(pool)), now: now}
+	return homeLeadSource{pool: pool, now: now}
 }
 
 // HomeLeads reads the reader's leads in one transaction.
@@ -40,7 +39,7 @@ func (h homeLeadSource) HomeLeads(ctx context.Context) ([]contacts.HomeLead, err
 	}
 	var leads []contacts.HomeLead
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) (err error) {
-		leads, err = h.contacts.HomeLeadsTx(ctx, tx, actor.UserID, h.now().UTC(), sdrTeamSeatSQL)
+		leads, err = contacts.HomeLeadsTx(ctx, tx, actor.UserID, h.now().UTC(), sdrTeamSeatSQL)
 		return err
 	})
 	return leads, err

@@ -40,6 +40,9 @@ func (s *Service) goalPlanView(ctx context.Context, tx pgx.Tx, owner ids.UUID, y
 	}
 	out := crmcontracts.SalesGoalPlan{OwnerId: openapi_types.UUID(owner), Year: year, Currency: calendar.Currency, State: "no_goal", History: []crmcontracts.SalesGoalEvent{}}
 	out.Capabilities.Edit = access.edit
+	if out.Capabilities.SetCountsFrom, err = s.mayEditGoalYear(ctx, tx); err != nil {
+		return out, err
+	}
 	starts, err := s.loadGoalYearStarts(ctx, tx)
 	if err != nil {
 		return out, err
