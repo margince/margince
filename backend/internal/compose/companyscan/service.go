@@ -142,8 +142,8 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID) (crmcontract
 
 // readerLanguage is the language the reader's scan is written and fingerprinted
 // in: their saved display language, else the installation's. The request and
-// the worker both ask it, because the worker's principal carries no locale and
-// a fingerprint that differed between them would mark every scan stale.
+// the worker both ask it, because the worker's principal carries no locale.
+// A fingerprint that differed between them would mark every scan stale.
 func (s *Service) readerLanguage(ctx context.Context) string {
 	actor, ok := principal.Actor(ctx)
 	if !ok {

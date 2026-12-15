@@ -33,8 +33,8 @@ func (l *systemLane) Complete(_ context.Context, req model.Request) (model.Respo
 }
 
 // A scan is the reader's own, so the worker writes it in the reader's saved
-// language even though its principal carries no locale, and the page the
-// reader opens afterwards finds it current rather than stale.
+// language. The worker's principal carries no locale. The page the reader
+// opens afterwards still finds the scan current.
 func TestAScanIsWrittenInTheReadersSavedLanguage(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
