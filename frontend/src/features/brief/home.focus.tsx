@@ -38,6 +38,7 @@ import {
   HomeDealDetail,
   OpenRecordLink,
   RecordFocusSlot,
+  recordLabel,
   SentenceMadeBy,
   taskFocusOf,
 } from "./home.detail";
@@ -210,9 +211,6 @@ export function HomeTaskPane({
         Body={Body}
       />
       {item && <TaskDismiss item={item} />}
-      {item?.subject && (
-        <OpenRecordLink type={item.subject.type} id={item.subject.id} />
-      )}
       <TaskFocus item={item} />
     </div>
   );
@@ -220,7 +218,10 @@ export function HomeTaskPane({
 
 function TaskFocus({ item }: Readonly<{ item?: WorklistItem }>) {
   const about = item && taskFocusOf(item);
-  return about ? <RecordFocusSlot {...about} /> : null;
+  if (about) return <RecordFocusSlot {...about} />;
+  return item?.subject ? (
+    <OpenRecordLink type={item.subject.type} id={item.subject.id} />
+  ) : null;
 }
 
 /** A task that is not a queue row, opened from a deal or a link: the same view, in view mode. */
@@ -357,9 +358,12 @@ function DealFocus({
         <DealClocks row={deal} />
         {held && <p className="home-row-held">{held}</p>}
         <NotRight row={deal} />
-        <OpenRecordLink type="deal" id={deal.id} />
       </div>
-      <RecordFocusSlot kind="deal" id={deal.id} />
+      <RecordFocusSlot
+        kind="deal"
+        id={deal.id}
+        label={recordLabel(deal.company?.name, deal.name)}
+      />
       {tools.view}
     </>
   );

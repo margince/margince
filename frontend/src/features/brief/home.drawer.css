@@ -271,13 +271,25 @@
   padding: var(--space-5);
 }
 
-.home-task > .home-open-record {
+.home-task > .home-open-record,
+.home-task > .home-record {
   margin-block-end: var(--space-4);
 }
 
-.home-open-record {
+.home-open-record,
+.home-record-name {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
   align-self: flex-start;
+}
+
+/* The record the readings belong to, named once as the way to its page. */
+.home-record {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.home-record-name {
+  font: var(--fontBodySmall);
 }

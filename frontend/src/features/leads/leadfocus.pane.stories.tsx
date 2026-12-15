@@ -11,7 +11,7 @@ import {
 import { LeadFocusPane } from "./leadfocus.pane";
 import type { Lead } from "./leads";
 
-// The lead's own Focus card as Home's Worklist drawer draws it, without verbs.
+// The readings of the lead's Focus card, as Home's Worklist drawer draws them.
 // The card's skeleton stands in while the read is out.
 const meta: Meta = {
   title: "Records/Lead/Focus card in a pane",

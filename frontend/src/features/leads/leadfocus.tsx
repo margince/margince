@@ -10,6 +10,7 @@ import { LogActivityAction } from "../../components/logactivity.action";
 import { Button } from "../../design-system/atoms";
 import {
   FocusCard,
+  type FocusCardPart,
   type FocusMore,
   type FocusStep,
 } from "../../design-system/focuscard";
@@ -53,7 +54,7 @@ export function LeadFocusCard({
   asOf,
   onLogged,
   onOpenEmail,
-  verbs,
+  part,
 }: Readonly<{
   lead: Lead;
   writer: LeadWriter;
@@ -62,7 +63,7 @@ export function LeadFocusCard({
   asOf: string;
   onLogged?: () => void;
   onOpenEmail?: (activityId: string) => void;
-  verbs?: boolean;
+  part?: FocusCardPart;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -133,7 +134,7 @@ export function LeadFocusCard({
         }
         signals={leadFocusSignals(lead, factors, ctx)}
         driving={focus.driving}
-        verbs={verbs}
+        part={part}
         measures={
           lead.archived_at ? undefined : (
             <StandingDims

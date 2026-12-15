@@ -9,7 +9,7 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { firstName } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
-import { OpenRecordLink, RecordFocusSlot } from "./home.detail";
+import { RecordFocusSlot, recordLabel } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeNumber } from "./home.number";
 import type { QueueEntry } from "./home.queue";
@@ -85,9 +85,12 @@ export function LeadFocus({
             </>
           }
         />
-        <OpenRecordLink type="lead" id={lead.id} />
       </div>
-      <RecordFocusSlot kind="lead" id={lead.id} />
+      <RecordFocusSlot
+        kind="lead"
+        id={lead.id}
+        label={recordLabel(lead.company, lead.name)}
+      />
     </>
   );
 }

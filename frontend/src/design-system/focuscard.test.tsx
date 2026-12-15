@@ -460,33 +460,24 @@ describe("the verb row", () => {
     expect(document.querySelector(".focus-card-verbs")).not.toBeNull();
   });
 
-  it("draws the step without a verb, a statement or the other tasks when verbs are off", () => {
-    render(
+  it("draws the readings alone, with no head, step or wash, for a surface that holds the verbs", () => {
+    const { container } = render(
       <FocusCard
         status={status}
         steps={[move]}
-        statement="Only the owner may change this deal."
         more={more}
-        verbs={false}
+        signals={[{ key: "stage", label: "Stage", value: "Negotiation" }]}
+        timeline={<p>The deal's time</p>}
+        part="readings"
       />,
     );
-    expect(screen.getByText("Send the offer")).toBeVisible();
-    expect(document.querySelector(".focus-card-verbs")).toBeNull();
+    expect(screen.getByText("Negotiation")).toBeVisible();
+    expect(screen.getByText("The deal's time")).toBeVisible();
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.queryByText("Send the offer")).toBeNull();
     expect(screen.queryByRole("button", { name: "Send follow-up" })).toBeNull();
-    expect(
-      screen.queryByText("Only the owner may change this deal."),
-    ).toBeNull();
-  });
-
-  it("offers no Add when verbs are off and no step is set", () => {
-    render(
-      <FocusCard
-        status={status}
-        add={<Button>Add task</Button>}
-        verbs={false}
-      />,
-    );
-    expect(screen.getByText(en["standing.next.none"])).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Add task" })).toBeNull();
+    const card = container.querySelector(".focus-card");
+    expect(card?.getAttribute("data-light")).toBe("neutral");
+    expect(card?.querySelector(".focus-card-light")).toBeNull();
   });
 });

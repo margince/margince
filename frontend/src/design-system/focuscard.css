@@ -59,6 +59,18 @@
   }
 }
 
+/* The readings alone stand on the surface that holds them, with no edge or
+   ground of their own; their text keeps that surface's gutter. */
+.focus-card[data-part="readings"] > .focus-card-pane {
+  --focus-inset: var(--space-4);
+  margin-inline: calc(-1 * var(--focus-inset));
+  padding: 0 var(--focus-inset);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
 .focus-card-head {
   display: flex;
   flex-wrap: wrap;

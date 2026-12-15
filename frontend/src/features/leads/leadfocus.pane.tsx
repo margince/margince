@@ -12,8 +12,8 @@ import { LeadFocusCard } from "./leadfocus";
 import type { Lead } from "./leads";
 import { useLeadPatch } from "./leads.patch";
 
-/** The lead's Focus card as its Overview draws it, without a verb.
- *  It reads under the lead page's keys, so the two share one answer. */
+/** The readings of the lead's Focus card, under the lead page's keys, so the
+ *  two share one answer. The surface around it says the lead's state. */
 export function LeadFocusPane({ id }: Readonly<{ id: string }>) {
   const read = useQuery(leadQuery(id));
   if (read.isError) return <ErrorLine error={read.error} standing />;
@@ -36,7 +36,7 @@ function LeadFocusRead({ lead }: Readonly<{ lead: Lead }>) {
       writer={writer}
       thread={thread}
       asOf={asOf}
-      verbs={false}
+      part="readings"
     />
   );
 }

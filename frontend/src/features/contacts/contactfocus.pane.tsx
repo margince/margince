@@ -8,8 +8,8 @@ import { navigate } from "../../lib/router";
 import { useContact360 } from "./contact360";
 import { ContactFocusCard } from "./contactfocus";
 
-/** The contact's Focus card as its Overview draws it, without a verb.
- *  A door on it opens that tab of the contact's page. */
+/** The readings of the contact's Focus card; the surface around it says the
+ *  contact's state. A door on it opens that tab of the contact's page. */
 export function ContactFocusPane({ id }: Readonly<{ id: string }>) {
   const view = useContact360(id);
   if (view.isError) return <ErrorLine error={view.error} standing />;
@@ -17,10 +17,10 @@ export function ContactFocusPane({ id }: Readonly<{ id: string }>) {
   return (
     <ContactFocusCard
       view={view.data}
-      // No verb is drawn, so no moment action is ever asked for.
+      // The readings draw no verb, so no moment action is ever asked for.
       onAction={() => undefined}
       onOpenTab={(tab) => navigate(contactTabRoute(id, tab))}
-      verbs={false}
+      part="readings"
     />
   );
 }

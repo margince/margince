@@ -2,8 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect, useState } from "react";
-import type { HomeDeals } from "../../lib/homedeals";
-import { useHomeDeals } from "../../lib/homedeals";
+import {
+  type HomeDeals,
+  systemIssueCount,
+  useHomeDeals,
+} from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { HomeDay } from "./home.day";
@@ -115,7 +118,7 @@ export function HomeScreen({
             <div id={HOME_OTHER_ID} className="home-section">
               <OtherWorkSection
                 items={data?.other_work ?? []}
-                systemIssues={data?.counts.system_issues ?? 0}
+                systemIssues={data ? systemIssueCount(data) : 0}
                 section={data?.sections.other_work}
                 read={read}
               />

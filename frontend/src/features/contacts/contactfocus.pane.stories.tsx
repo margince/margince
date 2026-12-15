@@ -11,7 +11,7 @@ import {
 import { ContactFocusPane } from "./contactfocus.pane";
 import { populated } from "./contactpage.fixtures";
 
-// The contact's own Focus card as Home's Worklist drawer draws it, without verbs.
+// The readings of the contact's Focus card, as Home's Worklist drawer draws them.
 // The card's skeleton stands in while the read is out.
 const meta: Meta = {
   title: "Records/Contact/Focus card in a pane",

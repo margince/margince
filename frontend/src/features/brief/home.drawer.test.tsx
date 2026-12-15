@@ -316,19 +316,17 @@ it("shows the System tab only when there are system issues, and Decisions as a c
           ...homeDeals().counts,
           other_things: 2,
           work_through: 2,
-          system_issues: 1,
+          system_issues: 2,
         },
         system: {
           visible: true,
           state: { state: "loaded" },
-          issues: [
-            {
-              id: "i1",
-              kind: "capture",
-              occurrences: 1,
-              fix: { screen: "system_health" },
-            },
-          ],
+          issues: ["i1", "i2"].map((id) => ({
+            id,
+            kind: "capture" as const,
+            occurrences: 1,
+            fix: { screen: "system_health" as const },
+          })),
         },
       },
     ),
@@ -687,9 +685,8 @@ it("opens Add task on the deal when its row's Plan a task is pressed, and links 
     await screen.findByRole("dialog", { name: en["log.addTask"] }),
   ).toBeTruthy();
   expect(window.location.hash).not.toContain("queue_tool");
-  const open = screen.getByRole("link", {
-    name: en["notifications.action.openDeal"],
-  });
+  const record = screen.getByRole("region", { name: /Deal p$/ });
+  const open = within(record).getByRole("link", { name: /Deal p$/ });
   expect(open.getAttribute("href")).toContain("p");
 });
 

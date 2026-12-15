@@ -476,7 +476,20 @@ it("leaves every row in place when the system-issues line is used", async () => 
   );
   const calls = stubApi({
     "GET /home/deals": () =>
-      jsonResponse({ ...day, counts: { ...day.counts, system_issues: 2 } }),
+      jsonResponse({
+        ...day,
+        counts: { ...day.counts, system_issues: 2 },
+        system: {
+          visible: true,
+          state: { state: "loaded" },
+          issues: (["capture", "booking"] as const).map((kind) => ({
+            id: kind,
+            kind,
+            occurrences: 1,
+            fix: { screen: "system_health" as const },
+          })),
+        },
+      }),
   });
   renderHome();
   await user.click(

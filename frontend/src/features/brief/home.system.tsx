@@ -6,15 +6,13 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import type { HomeDeals } from "../../lib/homedeals";
-import { useHomeDeals } from "../../lib/homedeals";
+import { groupIssues, type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { labelFor, valueFor } from "../../lib/labelfor";
 import { useSectionView } from "./home.currency";
 import { HomeRow } from "./home.row";
 import { useSystemFixHref } from "./home.systemfix";
 
 type Issue = HomeDeals["system"]["issues"][number];
-type IssueGroup = Readonly<{ key: string; issue: Issue; occurrences: number }>;
 type Messaging = NonNullable<Issue["messaging"]>;
 
 const KIND_WORD: Record<Issue["kind"], MessageKey> = {
@@ -44,37 +42,6 @@ const CONCERN_SENTENCE: Record<Messaging["concern"], MessageKey> = {
   awaiting_approval: "home.system.messaging.awaiting_approval",
   polling_stopped: "home.system.messaging.polling_stopped",
 };
-
-/** A group of several records opens their screen: a link to one record hides the rest. */
-export function groupIssues(issues: readonly Issue[]): IssueGroup[] {
-  const groups = new Map<string, IssueGroup>();
-  for (const issue of issues) {
-    const key = [
-      issue.kind,
-      issue.title ?? "",
-      issue.fix.screen,
-      issue.messaging?.provider ?? "",
-      issue.messaging?.concern ?? "",
-    ].join("|");
-    const seen = groups.get(key);
-    groups.set(
-      key,
-      seen
-        ? {
-            key,
-            issue: sameRecord(seen.issue, issue)
-              ? seen.issue
-              : { ...seen.issue, fix: { screen: issue.fix.screen } },
-            occurrences: seen.occurrences + issue.occurrences,
-          }
-        : { key, issue, occurrences: issue.occurrences },
-    );
-  }
-  return [...groups.values()];
-}
-
-const sameRecord = (a: Issue, b: Issue) =>
-  (a.fix.record_id ?? "") === (b.fix.record_id ?? "");
 
 function IssueRow({
   issue,

@@ -11,13 +11,13 @@ import { useDeal } from "../../../lib/dealread";
 import { usePipeline } from "../../../lib/deals.queries";
 import { inPositionOrder } from "../../../lib/pipelines.queries";
 import { useDealCoverage } from "../../../lib/usedealcoverage";
-import { DealStatusCardPanel, unreadHead } from "../dealstatus";
+import { unreadHead } from "../dealstatus";
 import { useDealStatusCard } from "../dealstatus.queries";
 import { DealFocusCard } from "./dealfocus";
 import type { DealStandingInputs } from "./dealstanding";
 
-/** The deal's Focus card as its Overview draws it, without a verb.
- *  It reads under the deal page's keys, so the two share one answer. */
+/** The readings of the deal's Focus card, under the deal page's keys, so the
+ *  two share one answer. The surface around it says the deal's state. */
 export function DealFocusPane({ id }: Readonly<{ id: string }>) {
   const t = useT();
   const [asOf] = useState(() => new Date().toISOString());
@@ -48,23 +48,13 @@ export function DealFocusPane({ id }: Readonly<{ id: string }>) {
       onAdvance: () => undefined,
     },
   };
-  if (deal.archived_at) {
-    return (
-      <DealFocusCard
-        head={unreadHead(deal, t)}
-        move={{ about: [] }}
-        inputs={inputs}
-        readOnly
-        verbs={false}
-      />
-    );
-  }
   return (
-    <DealStatusCardPanel
-      deal={deal}
-      renderFocus={(head, move) => (
-        <DealFocusCard head={head} move={move} inputs={inputs} verbs={false} />
-      )}
+    <DealFocusCard
+      head={unreadHead(deal, t)}
+      move={{ about: [] }}
+      inputs={inputs}
+      readOnly
+      part="readings"
     />
   );
 }

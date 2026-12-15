@@ -11,6 +11,7 @@ import {
 import { LogActivityAction } from "../../../components/logactivity.action";
 import {
   FocusCard,
+  type FocusCardPart,
   type FocusEvidence,
   type FocusMore,
   type FocusStep,
@@ -59,7 +60,7 @@ export function DealFocusCard({
   readOnly,
   onOpenEmail,
   onOpenHistory,
-  verbs,
+  part,
 }: Readonly<{
   head: DealStandingHead;
   move: DealMoveFocus;
@@ -72,7 +73,7 @@ export function DealFocusCard({
   readOnly?: boolean;
   onOpenEmail?: (activityId: string) => void;
   onOpenHistory?: () => void;
-  verbs?: boolean;
+  part?: FocusCardPart;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -140,7 +141,7 @@ export function DealFocusCard({
       driving={focus.driving}
       measures={<DealMeasures inputs={inputs} />}
       light={deal.status === "lost" ? "danger" : undefined}
-      verbs={verbs}
+      part={part}
       timeline={
         <DealTimeline inputs={inputs} onOpenHistory={onOpenHistory} bare />
       }

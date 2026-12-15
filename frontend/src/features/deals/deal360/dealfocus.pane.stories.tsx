@@ -11,7 +11,7 @@ import {
 } from "../../../testing/story-utils";
 import { DealFocusPane } from "./dealfocus.pane";
 
-// The deal's own Focus card as Home's Worklist drawer draws it, without verbs.
+// The readings of the deal's Focus card, as Home's Worklist drawer draws them.
 // The card's skeleton stands in while the reads are out.
 const meta: Meta = {
   title: "Records/Deal 360/Focus card in a pane",

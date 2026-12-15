@@ -107,9 +107,47 @@ export function homeDealsOptions(seat: string) {
   });
 }
 
-/** The open system issues Home's System tab counts, each listed issue once. */
+type SystemIssue = HomeDeals["system"]["issues"][number];
+type IssueGroup = Readonly<{
+  key: string;
+  issue: SystemIssue;
+  occurrences: number;
+}>;
+
+/** A group of several records opens their screen: a link to one record hides the rest. */
+export function groupIssues(issues: readonly SystemIssue[]): IssueGroup[] {
+  const groups = new Map<string, IssueGroup>();
+  for (const issue of issues) {
+    const key = [
+      issue.kind,
+      issue.title ?? "",
+      issue.fix.screen,
+      issue.messaging?.provider ?? "",
+      issue.messaging?.concern ?? "",
+    ].join("|");
+    const seen = groups.get(key);
+    groups.set(
+      key,
+      seen
+        ? {
+            key,
+            issue: sameRecord(seen.issue, issue)
+              ? seen.issue
+              : { ...seen.issue, fix: { screen: issue.fix.screen } },
+            occurrences: seen.occurrences + issue.occurrences,
+          }
+        : { key, issue, occurrences: issue.occurrences },
+    );
+  }
+  return [...groups.values()];
+}
+
+const sameRecord = (a: SystemIssue, b: SystemIssue) =>
+  (a.fix.record_id ?? "") === (b.fix.record_id ?? "");
+
+/** The rows Home's System tab lists, which every count of system issues gives. */
 export function systemIssueCount(data: HomeDeals): number {
-  return data.system.issues.length;
+  return groupIssues(data.system.issues).length;
 }
 
 /** Home's System count from Home's own cached read, never a request of its own. */

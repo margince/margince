@@ -8,6 +8,7 @@ import {
 } from "../../components/latestinbound";
 import {
   FocusCard,
+  type FocusCardPart,
   type FocusStep,
   withDoors,
 } from "../../design-system/focuscard";
@@ -45,7 +46,7 @@ export function ContactFocusCard({
   onAddTask,
   draft,
   statement,
-  verbs,
+  part,
 }: Readonly<{
   view: Contact360;
   onAction: (action: ContactMomentAction) => void;
@@ -58,7 +59,7 @@ export function ContactFocusCard({
   draft?: FocusStep;
   // Why this reader takes no verb on the contact, in place of every verb.
   statement?: string;
-  verbs?: boolean;
+  part?: FocusCardPart;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -107,7 +108,7 @@ export function ContactFocusCard({
         meeting: { onOpen: () => onOpenTab("meetings") },
       })}
       driving={focus.driving}
-      verbs={verbs}
+      part={part}
       measures={
         <ContactMeasures view={view} verdict={verdict} onOpenTab={onOpenTab} />
       }

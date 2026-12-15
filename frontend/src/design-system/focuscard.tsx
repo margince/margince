@@ -39,6 +39,7 @@ import "./focuscard.css";
 import "./focuscard.motion.css";
 
 type ToneVars = CSSProperties & Record<`--${string}`, string>;
+export type FocusCardPart = "whole" | "readings";
 
 export { ClampedText } from "./focuscard.evidence";
 export { FocusCardSkeleton } from "./focuscard.skeleton";
@@ -68,7 +69,7 @@ export function FocusCard({
   measures,
   timeline,
   light,
-  verbs = true,
+  part = "whole",
 }: Readonly<{
   status: FocusStatus;
   // How many records a model's status rests on. Absent, the rules over the
@@ -94,8 +95,9 @@ export function FocusCard({
   // The state the card's light shows when it is not the word's own tone: a
   // lost deal's word stays quiet while its light is danger.
   light?: ReadingTone;
-  /** Off for a surface that already holds the record's verbs. */
-  verbs?: boolean;
+  // `readings` draws the signals and the timeline alone, plain, for a surface
+  // whose own head already says the record's state and holds its verbs.
+  part?: FocusCardPart;
 }>) {
   const t = useT();
   const headId = useId();
@@ -104,17 +106,13 @@ export function FocusCard({
   const reveal = useFirstReveal(card);
   usePointerLight(card, pointerLight);
   const [step, ...rest] = rankFocusSteps(
-    steps.map((each) => ({
-      ...each,
-      insight: quotedAlready(evidence, each.insightIds)
-        ? undefined
-        : each.insight,
-      ...(verbs
-        ? {}
-        : { action: undefined, open: undefined, snooze: undefined }),
-    })),
+    steps.map((each) =>
+      quotedAlready(evidence, each.insightIds)
+        ? { ...each, insight: undefined }
+        : each,
+    ),
   );
-  const said = verbs ? { statement, add, more } : {};
+  const whole = part === "whole";
   const colours = readingColours(status.tone);
   const neutral = status.tone === "neutral";
   const vars: ToneVars = {
@@ -128,52 +126,57 @@ export function FocusCard({
       data-reveal={reveal.revealing ? "" : undefined}
       data-revealed={reveal.buildAt === null ? undefined : ""}
       data-tone={status.tone}
-      data-light={light ?? status.tone}
+      data-light={whole ? (light ?? status.tone) : "neutral"}
+      data-part={part}
       style={vars}
-      aria-labelledby={headId}
+      aria-labelledby={whole ? headId : undefined}
     >
       <Panel className="focus-card-pane">
-        <div className="focus-card-head">
-          <StatusLine
-            status={status}
-            modelSources={modelSources}
-            receipts={
-              quotedAlready(evidence, receiptIds) ? undefined : receipts
-            }
-            id={headId}
-          />
-          {measures && (
-            <Popover
-              label={
-                <>
-                  {t("focus.measures")}
-                  <ExpanderChevron />
-                </>
-              }
-              className="link-button focus-card-measures-toggle"
-              dialog
-              width="wide"
-              align="end"
-              panelClassName="focus-card-measures"
-            >
-              {measures}
-            </Popover>
-          )}
-        </div>
-        {step ? (
-          <div className="focus-card-step">
-            <StepBody
-              step={step}
-              statement={said.statement}
-              more={said.more}
-              lead
-            />
-            <OtherSteps steps={rest} statement={said.statement} />
-          </div>
-        ) : (
-          <NoStep empty={empty} {...said} />
+        {whole && (
+          <>
+            <div className="focus-card-head">
+              <StatusLine
+                status={status}
+                modelSources={modelSources}
+                receipts={
+                  quotedAlready(evidence, receiptIds) ? undefined : receipts
+                }
+                id={headId}
+              />
+              {measures && (
+                <Popover
+                  label={
+                    <>
+                      {t("focus.measures")}
+                      <ExpanderChevron />
+                    </>
+                  }
+                  className="link-button focus-card-measures-toggle"
+                  dialog
+                  width="wide"
+                  align="end"
+                  panelClassName="focus-card-measures"
+                >
+                  {measures}
+                </Popover>
+              )}
+            </div>
+            {step ? (
+              <div className="focus-card-step">
+                <StepBody step={step} statement={statement} more={more} lead />
+                <OtherSteps steps={rest} statement={statement} />
+              </div>
+            ) : (
+              <NoStep
+                empty={empty}
+                statement={statement}
+                add={add}
+                more={more}
+              />
+            )}
+            {evidence && <EvidenceLine evidence={evidence} />}
+          </>
         )}
-        {evidence && <EvidenceLine evidence={evidence} />}
         {shown.length > 0 && (
           <StatStrip density="plate" label={t("focus.signals")}>
             {shown.map((signal) => (
@@ -194,12 +197,14 @@ export function FocusCard({
           </div>
         )}
       </Panel>
-      {reveal.ghost && <FocusCardGhost />}
-      <span
-        ref={pointerLight}
-        className="focus-card-light"
-        aria-hidden="true"
-      />
+      {whole && reveal.ghost && <FocusCardGhost />}
+      {whole && (
+        <span
+          ref={pointerLight}
+          className="focus-card-light"
+          aria-hidden="true"
+        />
+      )}
     </section>
   );
 }
@@ -269,16 +274,14 @@ function NoStep({
     <div className="focus-card-step">
       <div className="focus-card-none-row">
         <p className="focus-card-none">{empty ?? t("standing.next.none")}</p>
-        {(statement || add || (more && more.count > 0)) && (
-          <div className="focus-card-verbs">
-            {statement ? (
-              <p className="focus-card-statement">{statement}</p>
-            ) : (
-              add
-            )}
-            {more && more.count > 0 && <MoreTasks more={more} />}
-          </div>
-        )}
+        <div className="focus-card-verbs">
+          {statement ? (
+            <p className="focus-card-statement">{statement}</p>
+          ) : (
+            add
+          )}
+          {more && more.count > 0 && <MoreTasks more={more} />}
+        </div>
       </div>
     </div>
   );

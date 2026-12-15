@@ -84,8 +84,11 @@ export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
         )}
         <SentenceMadeBy row={row} />
       </dl>
-      <OpenRecordLink type="deal" id={row.id} />
-      <RecordFocusSlot kind="deal" id={row.id} />
+      <RecordFocusSlot
+        kind="deal"
+        id={row.id}
+        label={recordLabel(row.company?.name, row.name)}
+      />
     </div>
   );
 }
@@ -93,28 +96,58 @@ export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
 type RecordType = components["schemas"]["AttentionSubject"]["type"];
 type WorklistItem = components["schemas"]["WorklistItem"];
 
-/** The record's own Focus card under the pane's head, read once the pane opens. */
-export function RecordFocusSlot(props: RecordFocusCardProps) {
-  return useRecordFocusCard()?.(props) ?? null;
+type RecordAbout = RecordFocusCardProps & Readonly<{ label: string }>;
+
+/** The record's readings under the pane's head, named by a link to its page. */
+export function RecordFocusSlot({ kind, id, label }: RecordAbout) {
+  const t = useT();
+  const focus = useRecordFocusCard();
+  const route = recordRoute(kind, id);
+  const name = label || t(OPEN_FOCUS_WORD[kind]);
+  return (
+    <section className="home-record" aria-label={name}>
+      {route && (
+        <AppLink
+          className="link-button home-record-name"
+          href={routeHash(route)}
+        >
+          {name}
+          <ActionGlyph action="open" />
+        </AppLink>
+      )}
+      {focus?.({ kind, id })}
+    </section>
+  );
 }
 
-export function taskFocusOf(
-  item: WorklistItem,
-): RecordFocusCardProps | undefined {
+/** A record named as Home's rows name it: its company, then its own name. */
+export const recordLabel = (...parts: readonly (string | null | undefined)[]) =>
+  parts.filter(Boolean).join(" · ");
+
+export function taskFocusOf(item: WorklistItem): RecordAbout | undefined {
   const { subject } = item;
-  if (subject?.type === "deal") return { kind: "deal", id: subject.id };
-  const contact =
-    item.contact?.id ?? (subject?.type === "contact" ? subject.id : undefined);
-  if (contact) return { kind: "contact", id: contact };
+  if (subject?.type === "deal") {
+    return { kind: "deal", id: subject.id, label: subject.label ?? "" };
+  }
+  const named = subject?.type === "contact" ? subject : undefined;
+  const contact = item.contact?.id ?? named?.id;
+  if (contact) {
+    const label = item.contact?.label ?? named?.label ?? "";
+    return { kind: "contact", id: contact, label };
+  }
   return subject?.type === "lead"
-    ? { kind: "lead", id: subject.id }
+    ? { kind: "lead", id: subject.id, label: subject.label ?? "" }
     : undefined;
 }
 
-const OPEN_WORD: Partial<Record<RecordType, MessageKey>> = {
+const OPEN_FOCUS_WORD = {
   deal: "notifications.action.openDeal",
   lead: "notifications.action.openLead",
   contact: "notifications.action.openContact",
+} as const satisfies Record<RecordFocusCardProps["kind"], MessageKey>;
+
+const OPEN_WORD: Partial<Record<RecordType, MessageKey>> = {
+  ...OPEN_FOCUS_WORD,
   company: "notifications.action.openCompany",
   project: "notifications.action.openProject",
 };
