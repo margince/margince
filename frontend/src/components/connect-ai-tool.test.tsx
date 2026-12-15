@@ -122,6 +122,15 @@ describe("ConnectAiToolCard", () => {
     expect(
       screen.getByText(englishCopy["aiAccess.claude.adminLine"]),
     ).toBeTruthy();
+    expect(englishCopy["aiAccess.claude.adminLine"]).toContain("team owner");
+    expect(screen.queryByText("First, your admin.")).toBeNull();
+    expect(screen.queryByText(/Whose plan/)).toBeNull();
+    expect(
+      screen.getByText(englishCopy["aiAccess.connect.actsAsYou"]),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText(englishCopy["aiAccess.connect.planQuestion"]).length,
+    ).toBeGreaterThan(0);
     expect(steps()).toEqual([
       englishCopy["aiAccess.claude.openConnectors"],
       englishCopy["aiAccess.claude.connect"],
@@ -136,7 +145,7 @@ describe("ConnectAiToolCard", () => {
 
   it("shows the address inside the step that asks the reader to paste it", async () => {
     renderCard();
-    await choose(userEvent.setup(), "My own");
+    await choose(userEvent.setup(), englishCopy["aiAccess.plan.own"]);
     const address = screen.getByRole("textbox", {
       name: englishCopy["aiAccess.connect.address"],
     });
@@ -152,7 +161,9 @@ describe("ConnectAiToolCard", () => {
     renderCard();
     const user = userEvent.setup();
     await pick(user, "Copilot");
-    await user.click(screen.getByRole("button", { name: "My own" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["aiAccess.plan.own"] }),
+    );
     expect(
       screen.getByText(/Copilot outside work cannot connect to other apps/),
     ).toBeTruthy();
@@ -207,7 +218,9 @@ describe("ConnectAiToolCard", () => {
     renderCard();
     const user = userEvent.setup();
     await pick(user, "Gemini");
-    await user.click(screen.getByRole("button", { name: "My own" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["aiAccess.plan.own"] }),
+    );
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value: { writeText },
@@ -227,7 +240,9 @@ describe("ConnectAiToolCard", () => {
     });
     // user-event installs its own clipboard on setup, so this case reuses one.
     await pick(user, "ChatGPT / Codex");
-    await user.click(screen.getByRole("button", { name: "My own" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["aiAccess.plan.own"] }),
+    );
     await user.click(
       screen.getByRole("button", {
         name: englishCopy["aiAccess.connect.copyAddress"],
@@ -242,7 +257,9 @@ describe("ConnectAiToolCard", () => {
     renderCard();
     const user = userEvent.setup();
     await pick(user, "Gemini");
-    await user.click(screen.getByRole("button", { name: "My own" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["aiAccess.plan.own"] }),
+    );
     const help = screen.getByRole("link", { name: /Help from Google/ });
     expect(help.getAttribute("href")).toBe(
       "https://support.google.com/gemini/answer/17209137",
@@ -260,7 +277,9 @@ describe("ConnectAiToolCard", () => {
     renderCard();
     const user = userEvent.setup();
     await pick(user, "Claude", "Claude Code in Visual Studio");
-    expect(screen.queryByRole("button", { name: "My own" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["aiAccess.plan.own"] }),
+    ).toBeNull();
     expect(
       screen.getByText(englishCopy["aiAccess.runIn.visualStudio"]),
     ).toBeTruthy();

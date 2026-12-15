@@ -700,7 +700,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "captureActivity.reason.transactional_prefix",
     "captureActivity.resolution.real",
     "captureActivity.resolution.rejected",
-    "connectors.originSub",
     "evidence.humanSet",
     "trust.typedByPrefix",
     "pipeline.reason.awaiting_verdict",

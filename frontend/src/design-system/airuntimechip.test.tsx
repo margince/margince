@@ -318,3 +318,15 @@ it.each(LOCALES)(
     ).not.toBeInTheDocument();
   },
 );
+
+describe("a chip with no configured model", () => {
+  it("leaves the configured-model row out", async () => {
+    render(<AiRuntimeChip configured="" labels={LABELS} locale="en" />);
+    await userEvent.click(
+      screen.getByRole("button", { name: new RegExp(LABELS.chip) }),
+    );
+
+    expect(screen.queryByText(LABELS.configured)).toBeNull();
+    expect(screen.getByText(LABELS.used)).toBeTruthy();
+  });
+});

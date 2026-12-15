@@ -10,7 +10,7 @@ import { formatAiRunCost } from "../../format/aicost";
 import { formatNumber } from "../../format/format";
 import { type Locale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { CORE_LABELS } from "../../lib/onboarding-core-label";
+import { coreStateText } from "../../lib/onboarding-core-label";
 import { OnboardingAccount } from "./onboarding-account";
 import type {
   AiRunSummary,
@@ -75,7 +75,7 @@ function stageHead(
     const core = running ? "ingest" : "idle";
     return {
       core,
-      coreLabel: running ? t(CORE_LABELS[core]) : undefined,
+      coreLabel: running ? coreStateText(core, t) : undefined,
       title: name ? t("ob.gate.title", { name }) : t("ob.gate.titleAnonymous"),
       sub: t(noModel ? "ob.gate.noModelSub" : "ob.gate.sub"),
     };
@@ -84,7 +84,7 @@ function stageHead(
   const core = coreStateFor(scan.read);
   return {
     core,
-    coreLabel: t(CORE_LABELS[core]),
+    coreLabel: coreStateText(core, t),
     title: settled
       ? t("ob.scan.doneTitle", { host: scan.host })
       : t("ob.scan.title", { host: scan.host }),
@@ -432,7 +432,9 @@ export function TheatreTail({
             )}
           </p>
         </div>
-        <p className="ob-scan-cost-model t-caption">{configuredModel}</p>
+        {configuredModel && (
+          <p className="ob-scan-cost-model t-caption">{configuredModel}</p>
+        )}
       </div>
     </>
   );

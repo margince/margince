@@ -29,7 +29,6 @@ type Story = StoryObj<typeof OnboardingStage>;
 export const Unlit: Story = {
   args: {
     lit: false,
-    coreStateLabel: "Core · idle",
     progress: { steps: ["The model", "Platform"], at: 0 },
     eyebrow: "First run · 1 of 2",
     title: "Choose a model provider",
@@ -43,7 +42,6 @@ export const Unlit: Story = {
 export const Lit: Story = {
   args: {
     lit: true,
-    coreStateLabel: "Core · idle",
     progress: { steps: ["The model", "Platform"], at: 1 },
     eyebrow: "First run · 2 of 2",
     title: "Connect a Google app",
@@ -165,7 +163,6 @@ export const ABoardLongerThanTheRoom: Story = {
     lit: true,
     coreScale: "work",
     anchor: "start",
-    coreStateLabel: "Core · idle",
     title: "Tell me about the work",
     sub: "Nothing here is guessed. Every line you leave empty stays empty.",
     hint: "Answers are saved as you go; leaving is safe.",

@@ -52,10 +52,10 @@ const DONE: Partial<Record<SetupStepId, MessageKey>> = {
   voice: "setup.step.voiceDone",
 };
 
-const WHY: Readonly<Record<SetupStepId, Copy>> = {
+// The region step has no caption: its fields state their own consequences.
+const WHY: Readonly<Partial<Record<SetupStepId, Copy>>> = {
   model: "setup.caption.model",
   connect: { mail: "setup.caption.mail", calendar: "setup.caption.calendar" },
-  region: "setup.caption.region",
   ai: "setup.caption.ai",
   voice: "setup.caption.voiceSamples",
   booking: "setup.caption.booking",
@@ -150,11 +150,13 @@ function voiceCaption(t: Translator, locale: Locale, step: SetupStep): string {
   return recorded ? `${caption} ${recorded}` : caption;
 }
 
-function reasonKey(step: SetupStep): MessageKey {
+function reasonKey(step: SetupStep): MessageKey | undefined {
   if (step.reason === "needsReconnect") {
     return RECONNECT[step.connect?.part ?? "mail"];
   }
-  return step.reason ? REASON[step.reason] : copyFor(WHY[step.id], step);
+  if (step.reason) return REASON[step.reason];
+  const why = WHY[step.id];
+  return why === undefined ? undefined : copyFor(why, step);
 }
 
 function doneCaption(t: Translator, step: SetupStep): string {
@@ -173,16 +175,16 @@ function doneCaption(t: Translator, step: SetupStep): string {
   return t(DONE[step.id] ?? "setup.step.bookingDone");
 }
 
-function useCaption(): (step: SetupStep) => string {
+function useCaption(): (step: SetupStep) => string | undefined {
   const t = useT();
   const { locale } = useLocale();
   return (step) => {
     if (step.state === "done") {
       return doneCaption(t, step);
     }
-    return step.id === "voice"
-      ? voiceCaption(t, locale, step)
-      : t(reasonKey(step));
+    if (step.id === "voice") return voiceCaption(t, locale, step);
+    const key = reasonKey(step);
+    return key === undefined ? undefined : t(key);
   };
 }
 
