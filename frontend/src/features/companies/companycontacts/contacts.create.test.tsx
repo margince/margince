@@ -9,6 +9,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../../i18n";
+import { en } from "../../../i18n/en";
 import { meFixture } from "../../../testing/mefixture";
 import { resizableWindow } from "../../../testing/phonerow.testkit";
 import { CompanyContactsList } from "./contacts";
@@ -41,8 +42,9 @@ function stubApi(vcardReport?: unknown) {
           path: url.pathname,
           body: JSON.parse(await request.text()),
         });
+        const contact = { id: "p-new", full_name: "Dana Buyer", version: 1 };
         return jsonResponse(
-          { contact: { id: "p-new", full_name: "Dana Buyer", version: 1 } },
+          url.pathname.endsWith("/quick-capture") ? { contact } : contact,
           201,
         );
       }
@@ -78,25 +80,33 @@ function newClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
+const acme = { companyName: "Acme GmbH" };
+
 describe("Creating a contact from a company's Contacts tab", () => {
-  it("files a quick capture under the company", async () => {
+  it("offers one create, titled with the company, and files the contact under it", async () => {
     const writes = stubApi();
     render(
       providers(
-        <CompanyContactsList companyId="co-acme" mayCreate />,
+        <CompanyContactsList companyId="co-acme" newContact={acme} />,
         newClient(),
       ),
     );
     const user = userEvent.setup();
 
-    await user.click(screen.getByTestId("quick-capture"));
-    await user.type(await screen.findByLabelText("Full name *"), "Dana Buyer");
+    expect(screen.getAllByTestId("new-record")).toHaveLength(1);
+    await user.click(screen.getByTestId("new-record"));
+    expect(
+      await screen.findByRole("dialog", { name: "New contact at Acme GmbH" }),
+    ).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Full name *"), "Dana Buyer");
     await user.type(
       screen.getByLabelText("LinkedIn"),
       "https://www.linkedin.com/in/dana-buyer",
     );
     expect(screen.queryByRole("combobox", { name: "Company" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(
+      screen.getByRole("button", { name: en["create.saveContact"] }),
+    );
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({
@@ -116,7 +126,10 @@ describe("Creating a contact from a company's Contacts tab", () => {
       meFixture({ allow: { contact: ["read", "create", "update"] } }),
     );
     render(
-      providers(<CompanyContactsList companyId="co-acme" mayCreate />, client),
+      providers(
+        <CompanyContactsList companyId="co-acme" newContact={acme} />,
+        client,
+      ),
     );
 
     window.location.hash = "#/companies/co-acme/contacts";
@@ -141,7 +154,10 @@ describe("Creating a contact from a company's Contacts tab", () => {
       meFixture({ allow: { contact: ["read", "create", "update"] } }),
     );
     render(
-      providers(<CompanyContactsList companyId="co-acme" mayCreate />, client),
+      providers(
+        <CompanyContactsList companyId="co-acme" newContact={acme} />,
+        client,
+      ),
     );
     await user.click(screen.getByTestId("vcard-import"));
     const field = await screen.findByTestId("vcard-import-file");
@@ -157,24 +173,27 @@ describe("Creating a contact from a company's Contacts tab", () => {
     expect(screen.getByTestId("vcard-import-report")).toBe(report);
   });
 
-  it("files a full new contact under the company, by id", async () => {
+  it("files a contact with more details under the company, by id", async () => {
     const writes = stubApi();
     render(
       providers(
-        <CompanyContactsList companyId="co-acme" mayCreate />,
+        <CompanyContactsList companyId="co-acme" newContact={acme} />,
         newClient(),
       ),
     );
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: "New contact" }));
+    await user.click(screen.getByTestId("new-record"));
     await user.type(await screen.findByLabelText("Full name *"), "Dana Buyer");
     await user.type(
       screen.getByLabelText("LinkedIn"),
       "https://www.linkedin.com/in/dana-buyer",
     );
-    expect(screen.queryByRole("combobox", { name: "Company" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Create" }));
+    await user.click(screen.getByText(en["create.moreDetails"]));
+    await user.type(screen.getByLabelText("Last name"), "Buyer");
+    await user.click(
+      screen.getByRole("button", { name: en["create.saveContact"] }),
+    );
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({
@@ -187,18 +206,20 @@ describe("Creating a contact from a company's Contacts tab", () => {
   it("offers no create to a reader who may not write the company", () => {
     stubApi();
     render(providers(<CompanyContactsList companyId="co-acme" />, newClient()));
-    expect(screen.queryByTestId("quick-capture")).toBeNull();
-    expect(screen.queryByRole("button", { name: "New contact" })).toBeNull();
+    expect(screen.queryByTestId("new-record")).toBeNull();
   });
 
   it("closes an open form when the reader moves to another company", async () => {
     const writes = stubApi();
     const client = newClient();
     const { rerender } = render(
-      providers(<CompanyContactsList companyId="co-acme" mayCreate />, client),
+      providers(
+        <CompanyContactsList companyId="co-acme" newContact={acme} />,
+        client,
+      ),
     );
     const user = userEvent.setup();
-    await user.click(screen.getByTestId("quick-capture"));
+    await user.click(screen.getByTestId("new-record"));
     await user.type(await screen.findByLabelText("Full name *"), "Dana Buyer");
     await user.type(
       screen.getByLabelText("LinkedIn"),
@@ -206,7 +227,13 @@ describe("Creating a contact from a company's Contacts tab", () => {
     );
 
     rerender(
-      providers(<CompanyContactsList companyId="co-other" mayCreate />, client),
+      providers(
+        <CompanyContactsList
+          companyId="co-other"
+          newContact={{ companyName: "Other AG" }}
+        />,
+        client,
+      ),
     );
     // The form the reader opened on the first company closes with it.
     await waitFor(() =>

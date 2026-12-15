@@ -56,9 +56,9 @@ type ListScreen = ComponentType<{
   importing?: boolean;
 }>;
 
-// The one create verb each head shows. The Contacts list's other ways to add a
-// contact, Quick capture and Import vCards, sit under ⋯, which a reader who may
-// not create never gets.
+// The one create verb each head shows. The Contacts list's other way to add a
+// contact, Import vCards, sits under ⋯, which a reader who may not create never
+// gets.
 const LISTS: readonly (readonly [string, ListScreen, readonly string[]])[] = [
   ["Contacts", ContactsScreen, [en["create.contact"]]],
   ["Companies", CompaniesScreen, [en["create.company"]]],
@@ -119,19 +119,16 @@ describe.each(LISTS)(
 );
 
 describe("the Contacts list under the Read-only role, past its head", () => {
-  it("offers Quick capture and Import vCards nowhere on the list", async () => {
+  it("offers Import vCards nowhere on the list", async () => {
     mount(ContactsScreen);
 
     await screen.findByText(en["record.roleReadsOnly"]);
     expect(
       screen.queryByRole("button", { name: en["list.headActions"] }),
     ).toBeNull();
-    for (const verb of [en["create.quickCapture"], en["vcardImport.action"]]) {
-      expect(
-        screen.queryByRole("button", { name: new RegExp(verb) }),
-      ).toBeNull();
-      expect(screen.queryByRole("link", { name: new RegExp(verb) })).toBeNull();
-    }
+    const verb = new RegExp(en["vcardImport.action"]);
+    expect(screen.queryByRole("button", { name: verb })).toBeNull();
+    expect(screen.queryByRole("link", { name: verb })).toBeNull();
   });
 
   it("opens no import form from the import's own address", async () => {
