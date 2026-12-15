@@ -38,6 +38,7 @@ type Sink struct {
 	ensurer           CounterpartyEnsurer
 	partyAuthority    PartyAuthority
 	channelEnsurer    ChannelCounterpartyEnsurer
+	chatHooks         ChatHooks
 	businessChatWork  businessChatSettler
 	businessReplyEcho BusinessReplyEcho
 	transactional     *TransactionalList

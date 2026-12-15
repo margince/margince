@@ -196,6 +196,7 @@ Every field of `Extension` that brings something to the core.
 | `FinanceSources` | Accounting systems this unit can read into the core's finance mirror. |
 | `Secrets` | Secret keys the unit declares it will use, by name and scope. |
 | `MailHooks` | Two mail-capture hooks. |
+| `ChatHooks` | One chat-capture hook: narrows how a captured chat message is filed under its sender. |
 | `Jobs` | Scheduled background jobs the unit contributes: named cadenced passes that fan out over the fleet, one workspace per tick. |
 | `Subscriptions` | Events the unit reacts to: named listeners over the installation's own event bus, each naming the types it wants and the function one delivery runs. |
 | `Ingress` | Providers this unit brings records IN from, and the record kinds it lands through the core's own capture pipeline. |

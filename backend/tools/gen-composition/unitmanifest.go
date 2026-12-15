@@ -114,6 +114,7 @@ type unitManifest struct {
 	SystemReads []string       `json:"system_reads,omitempty"`
 	Needs       []declaredNeed `json:"needs,omitempty"`
 	mailHooksDecl
+	chatHooksDecl
 }
 
 // inboundEndpoint is one declared anonymous edge (see extension.InboundEndpoint),

@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package chathooks
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/pkg/extension"
+)
+
+func unit(name string, hook extension.ChatCounterpartyHook) extension.Extension {
+	return extension.Extension{Name: extension.Name(name), ChatHooks: extension.ChatHooks{Counterparty: hook, Reasons: []string{"declared"}}}
+}
+
+func serve(units ...extension.Extension) func() []extension.Extension {
+	return func() []extension.Extension { return units }
+}
+
+func linkOnly(reason string) extension.ChatCounterpartyHook {
+	return func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		w.LinkOnly, w.Reason = true, reason
+		return w, nil
+	}
+}
+
+func TestNoHookIsInactive(t *testing.T) {
+	if New(serve(extension.Extension{Name: "u"})).Active() {
+		t.Fatal("a unit without a chat hook must leave the hook inactive")
+	}
+}
+
+func TestADeclaredReasonNarrowsTheCounterparty(t *testing.T) {
+	out, changes := New(serve(unit("u", linkOnly("declared")))).Counterparty(context.Background(), capture.ChatView{Sender: "Ann"}, capture.ChatCounterparty{DisplayName: "Ann"})
+	if !out.LinkOnly || out.DisplayName != "Ann" || len(changes) != 1 || changes[0].Result != capture.HookChanged || !changes[0].Declared {
+		t.Fatalf("out = %+v, changes = %+v", out, changes)
+	}
+}
+
+func TestAnUndeclaredOrMissingReasonIsIgnored(t *testing.T) {
+	for _, reason := range []string{"", "made_up"} {
+		out, changes := New(serve(unit("u", linkOnly(reason)))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
+		if out.LinkOnly || len(changes) != 1 || changes[0].Result != capture.HookIgnored {
+			t.Errorf("reason %q: out = %+v, changes = %+v", reason, out, changes)
+		}
+	}
+}
+
+func TestAFailingOrSlowHookDecidesNothing(t *testing.T) {
+	failing := func(context.Context, extension.ChatView, extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		return extension.ChatCounterparty{}, errors.New("boom")
+	}
+	panicking := func(context.Context, extension.ChatView, extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		panic("boom")
+	}
+	slow := func(ctx context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		<-ctx.Done()
+		w.LinkOnly, w.Reason = true, "declared"
+		return w, nil
+	}
+	for name, hook := range map[string]extension.ChatCounterpartyHook{"error": failing, "panic": panicking, "slow": slow} {
+		out, changes := New(serve(unit("u", hook))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
+		if out.LinkOnly || out.DisplayName != "Ann" || len(changes) != 1 || changes[0].Result != capture.HookFailed {
+			t.Errorf("%s: out = %+v, changes = %+v", name, out, changes)
+		}
+	}
+}
+
+func TestChatHooksValidateRequiresAReason(t *testing.T) {
+	if err := (extension.ChatHooks{Counterparty: linkOnly("x")}).Validate(); err == nil {
+		t.Fatal("a hook with no declared reason must fail")
+	}
+	if err := (extension.ChatHooks{Reasons: []string{"Bad Key"}}).Validate(); err == nil {
+		t.Fatal("a reason outside the key grammar must fail")
+	}
+}
