@@ -87,3 +87,26 @@ func TestAFailedLedgerWriteFailsTheFinishingCommit(t *testing.T) {
 		t.Errorf("a failed ledger write = %v, want the database error", err)
 	}
 }
+
+// updateTx answers every statement with the given command tag.
+type updateTx struct {
+	fileTx
+	tag string
+}
+
+func (u updateTx) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
+	return pgconn.NewCommandTag(u.tag), nil
+}
+
+func TestACancelledReboundRunQueuesItsFileOnlyWhenItEndedTheRun(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	for _, tag := range []string{"UPDATE 0", "UPDATE 1"} {
+		if err := cancelReboundBackfillTx(ctx, updateTx{tag: tag}, ids.NewV7()); err != nil {
+			t.Errorf("cancel with %s = %v, want nil", tag, err)
+		}
+	}
+	if err := cancelReboundBackfillTx(ctx, downTx{}, ids.NewV7()); !errors.Is(err, errLedgerDown) {
+		t.Errorf("a failed cancel = %v, want the database error", err)
+	}
+}
