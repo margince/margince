@@ -152,7 +152,7 @@ func readSendBasisWithAuthority(ctx context.Context, tx pgx.Tx, seat ids.UUID, t
 	if err := includeMailedDeals(ctx, tx, seat, refs.mailedDeals, &basis); err != nil {
 		return basis, err
 	}
-	if err := includeMailedLeads(ctx, tx, seat, refs.mailedLeads, &basis); err != nil {
+	if err := includeMailedLeads(ctx, tx, seat, refs.mailedLeads, now, &basis); err != nil {
 		return basis, err
 	}
 	if err := teamRequestDependencies(ctx, tx, refs.teamRequests, &basis); err != nil {

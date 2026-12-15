@@ -8,13 +8,11 @@ package compose
 // A lead the morning mail names is held until the send, as a deal is.
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,7 +21,7 @@ import (
 const mailedLeadName = "Anna Weber"
 
 // seedDueLead files a lead that wrote in two hours before the morning and has
-// no answer, so Home lists it for its owner, or for the team when nobody owns it.
+// no answer. Home lists it for its owner, or for the team when nobody owns it.
 func seedDueLead(t *testing.T, b *briefJobEnv, morning time.Time, owner *ids.UUID) ids.UUID {
 	t.Helper()
 	b.WsExec(t, `UPDATE role SET permissions = jsonb_set(permissions, '{objects,lead}', '{"read":true,"update":true}'::jsonb) WHERE key = 'brief_reader'`)
@@ -93,28 +91,63 @@ func TestALeadThatChangedBeforeTheReservationIsNotMailed(t *testing.T) {
 }
 
 // The render reads Home again, so only the hold itself sees a change that
-// lands after the last reading.
-func TestALeadHandedOverAfterTheLastReadingRefusesTheReservation(t *testing.T) {
+// lands after the last reading. The lead's own row need not move for that.
+func TestALeadHomeNoLongerListsRefusesTheReservation(t *testing.T) {
 	t.Parallel()
-	b := setupBriefJob(t)
-	now := clocktest.Now(t)
-	lead := seedDueLead(t, b, now, &b.Rep1)
-	reader := liveSeatCtx(t, b.Env, b.Rep1)
-	refs := morningRefs([]morningItem{{source: morningHomeLead, id: lead.String()}}, digestLines{})
-	basis := readBasis(reader, t, b.Env, b.Rep1, refs, now)
-	if len(basis.excluded) != 0 || !hasRow(basis, mailedLeadBasis) {
-		t.Fatalf("the basis does not rest on the lead: %+v", basis)
-	}
-	if err := holdBasis(reader, b.Env, basis, now); err != nil {
-		t.Fatalf("an unchanged lead refused the reservation: %v", err)
-	}
-	if _, err := integration.OwnerConn(t).Exec(context.Background(), `UPDATE lead SET owner_id = $2 WHERE id = $1`, lead, b.Rep2); err != nil {
-		t.Fatal(err)
-	}
-	if err := holdBasis(reader, b.Env, basis, now); !errors.Is(err, errSendBasisChanged) {
-		t.Fatalf("a lead handed to a colleague returned %v, want the reservation refused", err)
-	}
-	if again := readBasis(reader, t, b.Env, b.Rep1, refs, now); !again.excluded[lead] {
-		t.Fatal("a lead handed to a colleague is still in the basis")
+	for name, tc := range map[string]struct {
+		unassigned bool
+		change     func(t *testing.T, b *briefJobEnv, lead ids.UUID, now time.Time)
+		// moved says the lead may stay on Home, with other facts behind it.
+		moved bool
+	}{
+		"handed to a colleague": {change: func(t *testing.T, b *briefJobEnv, lead ids.UUID, _ time.Time) {
+			b.WsExec(t, `UPDATE lead SET owner_id = $2 WHERE id = $1`, lead, b.Rep2)
+		}},
+		"its next task postponed": {moved: true, change: func(t *testing.T, b *briefJobEnv, _ ids.UUID, now time.Time) {
+			b.WsExec(t, `UPDATE activity SET due_at = $1 WHERE kind = 'task'`, now.Add(72*time.Hour))
+		}},
+		"its next task done": {moved: true, change: func(t *testing.T, b *briefJobEnv, _ ids.UUID, _ time.Time) {
+			b.WsExec(t, `UPDATE activity SET is_done = true, done_at = now() WHERE kind = 'task'`)
+		}},
+		"first replies no longer tracked": {unassigned: true, change: func(t *testing.T, b *briefJobEnv, _ ids.UUID, _ time.Time) {
+			b.WsExec(t, `UPDATE setting SET value = 'false'::jsonb WHERE key = 'contacts.first_response_enabled'`)
+		}},
+		"the reader's lead right taken away": {change: func(t *testing.T, b *briefJobEnv, _ ids.UUID, _ time.Time) {
+			b.WsExec(t, `UPDATE role SET permissions = permissions #- '{objects,lead}' WHERE key = 'brief_reader'`)
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := setupBriefJob(t)
+			now := clocktest.Now(t)
+			owner := &b.Rep1
+			if tc.unassigned {
+				owner = nil
+			}
+			lead := seedDueLead(t, b, now, owner)
+			title, assignee := "Call Anna", ids.From[ids.UserKind](b.Rep1)
+			if _, _, err := b.Activities.LogActivity(b.Admin(), activities.LogActivityInput{
+				Kind: "task", Subject: &title, AssigneeID: &assignee, DueAt: &now, Source: "manual",
+				Links: []activities.ActivityLinkInput{{EntityType: "lead", EntityID: lead}},
+			}); err != nil {
+				t.Fatal(err)
+			}
+			reader := liveSeatCtx(t, b.Env, b.Rep1)
+			refs := morningRefs([]morningItem{{source: morningHomeLead, id: lead.String()}}, digestLines{})
+			basis := readBasis(reader, t, b.Env, b.Rep1, refs, now)
+			if len(basis.excluded) != 0 || !hasRow(basis, mailedLeadBasis) {
+				t.Fatalf("the basis does not rest on the lead: %+v", basis)
+			}
+			if err := holdBasis(reader, b.Env, basis, now); err != nil {
+				t.Fatalf("an unchanged lead refused the reservation: %v", err)
+			}
+			tc.change(t, b, lead, now)
+			if err := holdBasis(reader, b.Env, basis, now); !errors.Is(err, errSendBasisChanged) {
+				t.Fatalf("holding the old basis returned %v, want the reservation refused", err)
+			}
+			if again := readBasis(reader, t, b.Env, b.Rep1, refs, now); !tc.moved && !again.excluded[lead] {
+				t.Fatal("a lead Home no longer lists is still in the basis")
+			}
+		})
 	}
 }

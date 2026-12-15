@@ -208,8 +208,8 @@ func TestTheGoalYearDayTakesTheReportReadRightAndItsYearIsChecked(t *testing.T) 
 	}
 }
 
-// The day moves every team's figures, so a manager who may set their own
-// team's goals, and their own, may read it and not set it.
+// The day moves every team's figures. A manager of one team sets that team's
+// goals, and may read the day but not set it.
 func TestATeamsManagerSetsGoalsButNotTheDayTheWorkspacesYearCountsFrom(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)

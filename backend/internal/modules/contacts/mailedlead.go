@@ -3,45 +3,70 @@
 
 package contacts
 
-// What a morning email holds about a lead it names.
+// What a morning email holds about the leads it names.
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"hash/fnv"
+	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// MailedLeadFingerprintTx fingerprints the facts a mailed lead line rests on:
-// its owner, its row version, its status and its first reply. offered says Home
-// may still list the open lead for the seat. The seat owns it, or nobody does
-// and the seat may take it while its reply is owed. onTeam is the predicate
-// HomeLeadsTx takes, on the seat bound as $1. lock takes a share lock on the
-// row, so a concurrent change waits for the send's reservation.
-func MailedLeadFingerprintTx(ctx context.Context, tx pgx.Tx, lead, seat ids.UUID, onTeam string, lock bool) (fingerprint int64, offered bool, err error) {
-	if err := auth.Require(ctx, leadEntity, principal.ActionRead); errors.Is(err, apperrors.ErrPermissionDenied) {
-		return 0, false, nil
-	} else if err != nil {
-		return 0, false, err
-	}
-	suffix := ""
-	if lock {
-		suffix = " FOR SHARE OF lead"
-	}
-	err = tx.QueryRow(ctx, `SELECT ('x' || substr(md5(concat_ws(':', coalesce(owner_id::text, 'none'), version, status, coalesce(first_response_at::text, 'none'))), 1, 16))::bit(64)::bigint,
-			`+homeLeadOpenSQL+` AND (owner_id IS NOT DISTINCT FROM $1 OR (owner_id IS NULL AND $3 AND `+leadOwesAReplySQL+` AND `+onTeam+`))
-		FROM lead WHERE id = $2`+suffix, seat, lead, auth.Allows(ctx, leadEntity, principal.ActionUpdate)).Scan(&fingerprint, &offered)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, false, nil
+// MailedLeadsTx answers which of the mailed leads Home still lists for the
+// seat, each with a fingerprint of what puts it there. It asks Home's own read,
+// so the send and Home share one rule. A seat that may not read leads has none.
+func MailedLeadsTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, mailed []ids.UUID, now time.Time, onTeam string) (map[ids.UUID]int64, error) {
+	listed, err := HomeLeadsTx(ctx, tx, seat, now, onTeam)
+	if errors.Is(err, apperrors.ErrPermissionDenied) {
+		return nil, nil
 	}
 	if err != nil {
-		return 0, false, fmt.Errorf("contacts: fingerprinting a lead a morning names: %w", err)
+		return nil, err
 	}
-	return fingerprint, offered, nil
+	out := make(map[ids.UUID]int64, len(mailed))
+	for _, lead := range listed {
+		if slices.Contains(mailed, lead.ID) {
+			out[lead.ID] = lead.mailFingerprint()
+		}
+	}
+	return out, nil
+}
+
+// mailFingerprint covers the words of a mailed lead line and what decides
+// whether the lead is due: its row, its mail and its next task.
+func (l HomeLead) mailFingerprint() int64 {
+	company, owner := "", ""
+	if l.Company != nil {
+		company = *l.Company
+	}
+	if l.OwnerID != nil {
+		owner = l.OwnerID.String()
+	}
+	sum := fnv.New64a()
+	// A hash never fails a write.
+	_, _ = fmt.Fprintf(sum, "%d %q %q %q %q %t", l.Version, owner, l.Name, company, l.Status, l.OwesReply)
+	for _, at := range []*time.Time{l.LastInboundAt, l.LastOutboundAt, l.NextTaskDueAt} {
+		if at == nil {
+			_, _ = fmt.Fprint(sum, " none")
+			continue
+		}
+		_, _ = fmt.Fprintf(sum, " %d", at.UnixMicro())
+	}
+	return int64(sum.Sum64()) //nolint:gosec // A fingerprint is compared for equality only, so a wrapped sign loses nothing.
+}
+
+// HoldMailedLeadTx takes a share lock on the lead, so a change of its owner or
+// state waits for the send's reservation.
+func HoldMailedLeadTx(ctx context.Context, tx pgx.Tx, lead ids.UUID) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM lead WHERE id = $1 FOR SHARE`, lead); err != nil {
+		return fmt.Errorf("contacts: holding a lead a morning names: %w", err)
+	}
+	return nil
 }

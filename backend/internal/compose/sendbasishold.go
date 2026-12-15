@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -140,7 +141,7 @@ func holdBasisFingerprint(ctx context.Context, tx pgx.Tx, row basisRow, seat ids
 		return holdMailedDeal(ctx, tx, row, seat)
 	}
 	if row.table == mailedLeadBasis {
-		return holdMailedLead(ctx, tx, row, seat)
+		return contacts.HoldMailedLeadTx(ctx, tx, row.id)
 	}
 	if row.table == teamRequestBasis {
 		return holdTeamRequest(ctx, tx, row)

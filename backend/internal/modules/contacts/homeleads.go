@@ -69,7 +69,7 @@ type HomeLead struct {
 // row scope and field masks. now is the instant the reply clock is judged at.
 // onTeam is a SQL predicate on the reader, bound as $1, that holds for a seat on
 // the SDR team. Only such a seat is offered the unassigned leads.
-func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
+func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
 		return nil, err
 	}
@@ -158,9 +158,6 @@ func withholdHomeLeadFields(ctx context.Context, tx pgx.Tx, leads []HomeLead) er
 		func(l *HomeLead, names []string) { l.Masked = names }, nil, nil)
 }
 
-// homeLeadOpenSQL is a lead Home may still list for somebody.
-const homeLeadOpenSQL = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged')`
-
 // homeLeadPool decides which open leads a reader is offered. $1 is the reader.
 type homeLeadPool struct {
 	policy  leadSLAPolicy
@@ -173,14 +170,15 @@ type homeLeadPool struct {
 // reply is overdue, when the reader is on the SDR team and may take it. That arm
 // keeps the oldest homeLeadRows deadlines among the leads the reader may see.
 func (p homeLeadPool) where(arg func(any) int) string {
+	const open = `archived_at IS NULL AND merged_into_id IS NULL AND status IN ('new', 'contacted', 'engaged')`
 	pool := "FALSE"
 	if p.policy.enabled && p.mayTake {
 		start := "COALESCE(routed_at, created_at)"
-		pool = fmt.Sprintf(`(owner_id IS NULL AND id IN (SELECT id FROM lead WHERE `+homeLeadOpenSQL+` AND owner_id IS NULL AND %s
+		pool = fmt.Sprintf(`(owner_id IS NULL AND id IN (SELECT id FROM lead WHERE `+open+` AND owner_id IS NULL AND %s
 			AND `+start+` + $%d * interval '1 minute' < $%d AND `+p.scope+` AND `+p.onTeam+` ORDER BY `+start+`, id LIMIT %d))`,
 			leadOwesAReplySQL, arg(p.policy.targetMinutes()), arg(p.policy.asOf), homeLeadRows)
 	}
-	return `(` + homeLeadOpenSQL + ` AND (owner_id = $1 OR ` + pool + `))`
+	return `(` + open + ` AND (owner_id = $1 OR ` + pool + `))`
 }
 
 // homeLeadMailAtSQL is the newest mail of one direction the reader's audience

@@ -4,57 +4,38 @@
 package compose
 
 // The leads a morning email names are part of its send basis. Home must still
-// offer each one to the recipient, unchanged since the words were read.
+// list each one for the recipient, unchanged since the words were read.
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/contacts"
-	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // mailedLeadBasis names a basis row that is a mailed lead. Its version is the
-// fingerprint of the lead's owner and state.
-const mailedLeadBasis = "lead_offer"
+// fingerprint of what puts the lead on Home. The hold locks the lead, and the
+// second reading of the basis compares the fingerprint.
+const mailedLeadBasis = "home_lead"
 
-func includeMailedLeads(ctx context.Context, tx pgx.Tx, seat ids.UUID, mailed []ids.UUID, basis *sendBasis) error {
+func includeMailedLeads(ctx context.Context, tx pgx.Tx, seat ids.UUID, mailed []ids.UUID, now time.Time, basis *sendBasis) error {
 	if len(mailed) == 0 {
 		return nil
 	}
-	visible, err := auth.VisibleSubset(ctx, tx, string(recordTypeLead), mailed)
+	listed, err := contacts.MailedLeadsTx(ctx, tx, seat, mailed, now.UTC(), sdrTeamSeatSQL)
 	if err != nil {
 		return err
 	}
 	for _, id := range mailed {
-		if !visible[id] {
-			basis.excluded[id] = true
-			continue
-		}
-		fingerprint, offered, err := contacts.MailedLeadFingerprintTx(ctx, tx, id, seat, sdrTeamSeatSQL, false)
-		if err != nil {
-			return err
-		}
-		if !offered {
+		fingerprint, ok := listed[id]
+		if !ok {
 			basis.excluded[id] = true
 			continue
 		}
 		basis.rows = append(basis.rows, basisRow{table: mailedLeadBasis, id: id, version: fingerprint})
-	}
-	return nil
-}
-
-// holdMailedLead locks the lead and refuses the reservation when its owner or
-// state moved since the words were read.
-func holdMailedLead(ctx context.Context, tx pgx.Tx, row basisRow, seat ids.UUID) error {
-	fingerprint, offered, err := contacts.MailedLeadFingerprintTx(ctx, tx, row.id, seat, sdrTeamSeatSQL, true)
-	if err != nil {
-		return err
-	}
-	if !offered || fingerprint != row.version {
-		return errSendBasisChanged
 	}
 	return nil
 }
