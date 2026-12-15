@@ -9549,6 +9549,7 @@ export const en = {
   "tasks.isDone": "Completed",
   "tasks.logged": "Logged",
   "tasks.heldBy": "Held by",
+  "tasks.loggedAt": "noted {when}",
   "tasks.origin.no_activity_reminder":
     "Created by the no-activity reminder: nothing was logged on this record for its set number of days. Get in touch, then mark the task done.",
   "tasks.origin.check_in_cadence":
@@ -25278,6 +25279,7 @@ export const en = {
   "standing.mark.group_other": "{count} entries, {range}",
   "standing.mark.range": "{from} to {to}",
   "standing.mark.label": "{what}, {when}",
+  "standing.mark.notPrepared": "not prepared",
   "standing.mark.more_one": "{count} more in History",
   "standing.mark.more_other": "{count} more in History",
   "standing.day.theirs": "Their side",
@@ -25290,6 +25292,8 @@ export const en = {
   "standing.day.earlier_other": "Earlier · {count}",
   "standing.day.later_one": "Later · {count}",
   "standing.day.later_other": "Later · {count}",
+  "standing.day.more_one": "{count} more",
+  "standing.day.more_other": "{count} more",
   "standing.week.outcomes": "Deal outcomes",
   "standing.week.work": "Work done",
   "standing.week.emails_one": "{count} email",

@@ -5,11 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { type ReactNode, type Ref, useState } from "react";
 import type { components } from "../../api/schema";
-import {
-  DealAction,
-  dealTool,
-  type QueueTool,
-} from "../../components/homedealaction";
+import { DealAction, dealTool } from "../../components/homedealaction";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { useTaskUpdate } from "../../components/taskactions";
 import { AppLink } from "../../design-system/applink";
@@ -32,6 +28,7 @@ import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
+import type { QueueTool } from "../../lib/worklistrouting";
 import { MeetingBriefDrawer, Quiet } from "./brief.deferred";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
 import {

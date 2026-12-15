@@ -20,7 +20,7 @@ import {
   touchReach,
 } from "./standingtimeline.dayscale";
 import { groupMarks, pct, type TimelineRange } from "./standingtimeline.layout";
-import { LaneKey, MarkChip, markRow } from "./standingtimeline.marks";
+import { cappedRows, LaneKey, MarkChip } from "./standingtimeline.marks";
 import {
   type MeasureCaption,
   useMeasureCaption,
@@ -287,11 +287,18 @@ function EdgeStack({
   text: string;
   members: readonly DayMark[];
 }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
   const { ref, props, panel, open } = usePeek<HTMLButtonElement>({
     content: {
       head: text,
-      items: members.map((mark) =>
-        markRow(mark, (): HTMLElement | null => ref.current),
+      ...cappedRows(
+        members,
+        (): HTMLElement | null => ref.current,
+        (rest) =>
+          plural("standing.day.more", rest, {
+            count: formatNumber(rest, locale),
+          }),
       ),
     },
     pressOpens: true,

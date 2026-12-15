@@ -7,7 +7,7 @@ import type { Locale, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { recordRoute } from "../../lib/entity";
 import type { HomeMark, RowWords } from "../../lib/homedealrow";
-import { whenText } from "../../lib/homedealrow";
+import { foldKey, whenText } from "../../lib/homedealrow";
 import { routeHash } from "../../lib/router";
 
 export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
@@ -28,13 +28,13 @@ export function leadMark(row: HomeLeadRow): HomeMark {
  *  state, lateness and owner flag, so a fold never hides a different timer. */
 export function leadFoldKey(row: HomeLeadRow, t: Translator): string {
   const late = row.reply?.state === "breached";
-  return [
+  return foldKey(
     row.state,
     late,
     row.unassigned ?? false,
     leadSentence(row, t),
     leadSourceText(row, t),
-  ].join("|");
+  );
 }
 
 /** Whether the first reply is overdue at `now`. */

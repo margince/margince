@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import type { components } from "../../api/schema";
-import { openWithTool } from "../../components/homedealaction";
 import { StandingTimeline } from "../../design-system/standingtimeline";
 import { useNow } from "../../format/now";
 import { dayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
-import type { HomeDeals } from "../../lib/homedeals";
+import { type HomeDeals, homeDealsKey } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
+import { openWithTool } from "../../lib/worklistrouting";
 import { MeetingBriefDrawer } from "./brief.deferred";
 import { openQueue } from "./brief.queue";
 import { type DayDoors, dayMarks } from "./home.daymarks";
@@ -27,6 +28,15 @@ export function HomeDay({
   const zone = useViewerZone();
   const when = useWhen();
   const now = useNow(60_000);
+  const today = dayInZone(now, zone);
+  const readDay = data ? dayInZone(Date.parse(data.as_of), zone) : today;
+  const queryClient = useQueryClient();
+  // A tab left open past midnight holds yesterday's plan until Home reads again.
+  useEffect(() => {
+    if (readDay !== today) {
+      void queryClient.invalidateQueries({ queryKey: homeDealsKey });
+    }
+  }, [readDay, today, queryClient]);
   // Kept after closing, so the brief plays its exit under its own title.
   const [brief, setBrief] = useState<Readonly<{
     item: WorklistItem;
@@ -50,7 +60,7 @@ export function HomeDay({
         scale="day"
         pending
         items={[]}
-        day={dayInZone(now, zone)}
+        day={today}
         now={now}
         record={zone}
         label={t("home.day.label")}
@@ -62,7 +72,7 @@ export function HomeDay({
       <StandingTimeline
         scale="day"
         items={items}
-        day={dayInZone(Date.parse(data.as_of), zone)}
+        day={readDay}
         now={now}
         record={zone}
         label={t("home.day.label")}

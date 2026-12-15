@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { HomeDeals } from "../../lib/homedeals";
+import { type HomeDeals, systemIssueCount } from "../../lib/homedeals";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import {
   installFetchStub,
@@ -60,7 +60,7 @@ function both(
       <DealsSection data={data} read={read} onOpenActivity={() => {}} />
       <OtherWorkSection
         items={data?.other_work ?? []}
-        systemIssues={data?.counts.system_issues ?? 0}
+        systemIssues={data ? systemIssueCount(data) : 0}
         section={data?.sections.other_work}
         read={read}
       />

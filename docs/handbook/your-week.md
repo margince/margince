@@ -22,8 +22,7 @@ report's parts are:
 - **Day by day**: the days of the week in one line. Deals won, lost or moved are above the line on
   their day. Your work is below it: emails you sent, calls you logged and meetings credited to you,
   as host or as a guest who took part. Emails you received do not count. Press a day to see its
-  work and deals. An older report, or a reader who may not see activities, shows the deals only, and
-  none at all with no deal to show.
+  work and deals. An older report, or a reader who may not see activities, shows the deals only.
 - **Forecast**: one table of the forecast for the week, month and quarter.
 - **Figures**: **Scorecard and all figures** opens the scorecard, every figure beside the week
   before, and each other reading on a row of its own. The columns name the weeks by number, such as
@@ -32,8 +31,8 @@ report's parts are:
 
 Beside the report, **The week in figures** shows a **Weeks** panel with **Won per week** bars and the list of weeks.
 
-**Closed deals**, **Pipeline movement** and **What the week taught** are left out when
-they hold nothing. **Forecast** and **Figures** are always there. The last line says when the next report
+**Day by day**, **Closed deals**, **Pipeline movement** and **What the week taught** are left
+out when they hold nothing. **Forecast** and **Figures** are always there. The last line says when the next report
 comes.
 
 If there is none yet: "No weekly review yet. The first one is created on the Monday after your first
@@ -113,11 +112,12 @@ own. Others do not see **Whose week**.
 
 Margince writes a team's week on the Monday after it, from the weeks of its members, and marks it
 **Frozen**. It keeps the members the team had that week. It shows:
-- a line on the week, and how many members' weeks could not be read;
+- a line on the week, such as the deals won, lost and moved and the leads assigned, and how many
+  members' weeks could not be read;
 - **Leads answered**, **Meetings with follow-up**, **Commitments kept**, **Won** and
   **Members counted**;
 - the **Monday agenda**: one item per member, in the order to raise them. **Copy agenda** copies it.
-- **Day by day**, the forecast, **Deal value coverage** and **Record quality**.
+- the forecast, **Deal value coverage** and **Record quality**.
 
 Pick any day in the date field to open the week it falls in. A team with no closed week yet says
 so. If you lose access to a team while the page is open, the page says that you can no longer

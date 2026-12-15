@@ -9351,6 +9351,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tasks.isDone": "Đã hoàn tất",
   "tasks.logged": "Đã ghi nhận",
   "tasks.heldBy": "Phụ trách:",
+  "tasks.loggedAt": "ghi nhận {when}",
   "tasks.origin.no_activity_reminder":
     "Lời nhắc khi không có hoạt động đã tạo việc này: hồ sơ này không có ghi nhận nào trong số ngày đã đặt. Liên hệ lại, rồi đánh dấu việc này là xong.",
   "tasks.origin.check_in_cadence":
@@ -25059,6 +25060,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "standing.mark.group_other": "{count} mục, {range}",
   "standing.mark.range": "{from} đến {to}",
   "standing.mark.label": "{what}, {when}",
+  "standing.mark.notPrepared": "chưa chuẩn bị",
   "standing.mark.more_one": "{count} mục nữa trong Lịch sử",
   "standing.mark.more_other": "{count} mục nữa trong Lịch sử",
   "standing.day.theirs": "Phía khách hàng",
@@ -25071,6 +25073,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "standing.day.earlier_other": "Trước đó · {count}",
   "standing.day.later_one": "Sau đó · {count}",
   "standing.day.later_other": "Sau đó · {count}",
+  "standing.day.more_one": "{count} mục nữa",
+  "standing.day.more_other": "{count} mục nữa",
   "standing.week.outcomes": "Kết quả deal",
   "standing.week.work": "Việc đã làm",
   "standing.week.emails_one": "{count} email đã gửi",

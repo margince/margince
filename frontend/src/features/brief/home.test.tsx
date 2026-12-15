@@ -22,8 +22,14 @@ vi.mock("./brief.deferred", async (importOriginal) => ({
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   window.location.hash = "";
 });
+
+// Midday, so the reader's day is the same in any zone a test runs in.
+const NOON = "2026-12-15T12:00:00Z";
+const pinClock = () =>
+  vi.useFakeTimers({ now: Date.parse(NOON), toFake: ["Date"] });
 
 const renderHome = () =>
   render(
@@ -519,11 +525,11 @@ const settledDay = () =>
   });
 
 it("draws the day under the greeting, a meeting that needs prep as a ring", async () => {
-  const asOf = new Date().toISOString();
-  const soon = new Date(Date.parse(asOf) + 60_000).toISOString();
+  pinClock();
+  const soon = new Date(Date.parse(NOON) + 60_000).toISOString();
   answer(
     homeDeals([], [], {
-      as_of: asOf,
+      as_of: NOON,
       meetings: [meetingRow("m1", false, soon)],
     }),
   );
@@ -555,7 +561,8 @@ it("writes a whole amount without cents and marks each filter with its state", a
 });
 
 it("sorts Other work by the server's due group and words the deadline as the Worklist does", async () => {
-  const soon = new Date(Date.now() + 3_600_000).toISOString();
+  pinClock();
+  const soon = new Date(Date.parse(NOON) + 3_600_000).toISOString();
   answer(
     homeDeals(
       [],

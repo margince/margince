@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useEffect, useRef } from "react";
-import type { QueueTool } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { firstName } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
+import type { QueueTool } from "../../lib/worklistrouting";
 import { RecordFocusSlot, recordLabel } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeNumber } from "./home.number";

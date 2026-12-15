@@ -18,11 +18,14 @@ vi.mock("./brief.deferred", async (importOriginal) => ({
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   window.location.hash = "";
 });
 
+// Midday, so a day away is the same calendar day in any zone a test runs in.
+const NOON = Date.parse("2026-12-15T12:00:00Z");
 const daysFromNow = (days: number) =>
-  new Date(Date.now() + days * 86_400_000).toISOString();
+  new Date(NOON + days * 86_400_000).toISOString();
 
 function dealsPane(): HTMLElement {
   return screen.getByRole("region", { name: en["home.deals.title"] });
@@ -91,6 +94,7 @@ it("says three deals with one sentence once and names them", async () => {
 });
 
 it("names who, how and when on the source line, says how late a follow-up is, and leaves Margince's next look to the drawer", async () => {
+  vi.useFakeTimers({ now: NOON, toFake: ["Date"] });
   stubApi({
     "GET /home/deals": () =>
       jsonResponse(
@@ -118,6 +122,6 @@ it("names who, how and when on the source line, says how late a follow-up is, an
   expect(party.parentElement?.textContent).toContain(
     "Jack Zhang · mail · received",
   );
-  expect(dealsPane().textContent).toContain("3 days late");
+  expect(dealsPane().textContent).toContain("3\u00a0days\u00a0late");
   expect(dealsPane().textContent).not.toContain("Margince checks again");
 });

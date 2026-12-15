@@ -85,11 +85,21 @@ describe("whether the week zoom has days of work", () => {
     expect(carriesWork({ ...narratedWeek, daily_activity: [] })).toBe(false);
   });
 
-  it("is left out for a reader who may not read activities and has no deal", () => {
+  it("is left out for a week with no deal and no counted work", () => {
+    expect(showsWeekZoom(firstWeek)).toBe(false);
     expect(showsWeekZoom({ ...firstWeek, meetings_withheld: true })).toBe(
       false,
     );
-    expect(showsWeekZoom(firstWeek)).toBe(true);
+    const idle = narratedWeek.daily_activity?.map((day) => ({
+      ...day,
+      emails_sent: 0,
+      calls_logged: 0,
+      meetings_held: 0,
+    }));
+    expect(
+      showsWeekZoom({ ...narratedWeek, deals: [], daily_activity: idle }),
+    ).toBe(false);
+    expect(showsWeekZoom({ ...narratedWeek, deals: [] })).toBe(true);
     expect(
       showsWeekZoom({
         ...narratedWeek,

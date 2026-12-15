@@ -9613,6 +9613,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tasks.isDone": "Abgeschlossen",
   "tasks.logged": "Erfasst",
   "tasks.heldBy": "Zuständig:",
+  "tasks.loggedAt": "notiert {when}",
   "tasks.origin.no_activity_reminder":
     "Erstellt von der Erinnerung bei Inaktivität: Zu diesem Datensatz wurde in der eingestellten Anzahl Tage nichts erfasst. Nimm Kontakt auf und markiere die Aufgabe als erledigt.",
   "tasks.origin.check_in_cadence":
@@ -25734,6 +25735,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "standing.mark.group_other": "{count} Einträge, {range}",
   "standing.mark.range": "{from} bis {to}",
   "standing.mark.label": "{what}, {when}",
+  "standing.mark.notPrepared": "nicht vorbereitet",
   "standing.mark.more_one": "{count} weiterer im Verlauf",
   "standing.mark.more_other": "{count} weitere im Verlauf",
   "standing.day.theirs": "Gegenseite",
@@ -25746,6 +25748,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "standing.day.earlier_other": "Früher · {count}",
   "standing.day.later_one": "Später · {count}",
   "standing.day.later_other": "Später · {count}",
+  "standing.day.more_one": "{count} weiterer Eintrag",
+  "standing.day.more_other": "{count} weitere Einträge",
   "standing.week.outcomes": "Deal-Ergebnisse",
   "standing.week.work": "Erledigte Arbeit",
   "standing.week.emails_one": "{count} E-Mail",

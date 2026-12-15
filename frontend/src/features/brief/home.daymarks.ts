@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { dealTool, type QueueTool } from "../../components/homedealaction";
+import { dealTool } from "../../components/homedealaction";
 import type { DayMark } from "../../design-system/standingtimeline";
 import { activityTimeOfDay } from "../../format/activitywhen";
 import { calendarDaysUntil } from "../../format/daysuntil";
@@ -18,6 +18,7 @@ import {
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { itemTitle } from "../../lib/worklistcopy";
+import type { QueueTool } from "../../lib/worklistrouting";
 import { kindWord } from "./home.kind";
 import { isFullRow } from "./home.model";
 import { rowKey } from "./home.otherdue";

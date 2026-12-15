@@ -304,7 +304,10 @@ describe("BriefScreen — a reported week with no record of any source", () => {
       ),
     );
     expect(screen.queryByTestId("weekly-strip")).toBeNull();
-    const [lead] = en["brief.weekly.zoom.empty"].split("{week}");
-    expect(screen.getByText(new RegExp(`^${lead}`))).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", {
+        name: new RegExp(en["brief.weekly.zoom.title"]),
+      }),
+    ).toBeNull();
   });
 });

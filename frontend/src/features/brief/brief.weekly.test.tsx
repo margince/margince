@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatDateAbbrev } from "../../format/format";
 import { LocaleProvider } from "../../i18n";
@@ -866,12 +866,18 @@ describe("BriefScreen — figures whose source had not started", () => {
       </CompanyZoneProvider>,
     );
 
-    // No tile of zeros: the week's one line says nothing was logged.
-    await screen.findByText(weekLine(en["brief.weekly.zoom.empty"]));
-    expect(screen.queryByTestId("weekly-strip")).toBeNull();
     // The headline names the gap instead of reading the zeros as a quiet week.
+    await waitFor(() =>
+      expect(screen.getByTestId("brief-glance").textContent).toContain(
+        en["brief.week.beforeHistory"],
+      ),
+    );
     const glance = screen.getByTestId("brief-glance");
-    expect(glance.textContent).toContain(en["brief.week.beforeHistory"]);
+    // No tile of zeros, and no empty day line to repeat the headline.
+    expect(screen.queryByTestId("weekly-strip")).toBeNull();
+    expect(
+      screen.queryByText(weekLine(en["brief.weekly.zoom.empty"])),
+    ).toBeNull();
     expect(glance.textContent).not.toContain(en["brief.week.quiet"]);
   });
 

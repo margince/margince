@@ -7,7 +7,7 @@ import { Button } from "../design-system/atoms";
 import { useT } from "../i18n";
 import { actionText, dealHref } from "../lib/homedealrow";
 import type { HomeDealRow } from "../lib/homedeals";
-import { replaceDial } from "../lib/urlstate";
+import { openWithTool, type QueueTool } from "../lib/worklistrouting";
 
 const ACTION_ICON = {
   call: Phone,
@@ -21,17 +21,6 @@ function ActionIcon({ kind }: Readonly<{ kind: string }>) {
   return Icon ? <Icon aria-hidden="true" /> : null;
 }
 
-export const QUEUE_TOOL_PARAM = "queue_tool";
-
-/** A tool the drawer opens over its pane: the meeting brief, Add task or the composer. */
-export type QueueTool = "brief" | "plan" | "write";
-
-const QUEUE_TOOLS: readonly QueueTool[] = ["brief", "plan", "write"];
-
-export function queueToolOf(value: string | undefined): QueueTool | undefined {
-  return QUEUE_TOOLS.find((tool) => tool === value);
-}
-
 type ActionKind = NonNullable<HomeDealRow["action"]>["kind"];
 
 const DEAL_TOOL: Partial<Record<ActionKind, QueueTool>> = {
@@ -41,15 +30,6 @@ const DEAL_TOOL: Partial<Record<ActionKind, QueueTool>> = {
 
 export function dealTool(row: HomeDealRow): QueueTool | undefined {
   return row.action ? DEAL_TOOL[row.action.kind] : undefined;
-}
-
-/** Written after the press: the drawer's own open would clear a tool asked before it. */
-export function openWithTool(
-  onPress: () => void,
-  tool: QueueTool | undefined,
-): void {
-  onPress();
-  if (tool) replaceDial(QUEUE_TOOL_PARAM, tool);
 }
 
 export function DealAction({

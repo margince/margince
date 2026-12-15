@@ -19,9 +19,10 @@ import {
 import { HomeDay } from "./home.day";
 import "./home.css";
 
-// The marks are placed against the reader's clock, so the day is built around now.
-const at = (hours: number) =>
-  new Date(Date.now() + hours * 3_600_000).toISOString();
+// The marks are placed against the reader's clock, so the day and the read it
+// came from are built around one reading of now.
+const NOW = Date.now();
+const at = (hours: number) => new Date(NOW + hours * 3_600_000).toISOString();
 
 const meeting = (id: string, title: string, hours: number) => ({
   ...meetingRow(id, false, at(hours)),
@@ -67,6 +68,7 @@ const busy: HomeDeals = withLeads(
       },
     ],
     {
+      as_of: at(0),
       meetings: [
         meeting("m1", "Rollout planning with the treasury team", 3),
         meeting("m2", "Cutover review", 6),

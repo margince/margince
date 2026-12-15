@@ -15,6 +15,7 @@ import { BOARD_STATE_PARAM } from "../../lib/deals.queries";
 import {
   amountOf,
   colleagueNotes,
+  dealFoldKey,
   dealHref,
   dueText,
   heldText,
@@ -114,7 +115,10 @@ function rowDue(row: HomeDealRow, words: RowWords): string | undefined {
   const late = due.window_passed
     ? undefined
     : lateText(due.at, due.has_time, words);
-  return [dueText(row, words), late].filter(Boolean).join(" · ");
+  // The late phrase holds together as whenText holds date and time.
+  return [dueText(row, words), late?.replace(/ /g, "\u00a0")]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function DealRow({
@@ -257,8 +261,6 @@ function sumNote(
   return parts.length ? parts.join(" · ") : undefined;
 }
 
-const sentenceOf = (row: HomeDealRow) => row.sentence.text;
-
 function DealList({
   data,
   filter,
@@ -270,16 +272,19 @@ function DealList({
   selected: string | undefined;
   row: (deal: HomeDealRow) => ReactNode;
 }>) {
+  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
   const names = useFoldNames();
+  const keyOf = (deal: HomeDealRow) =>
+    dealFoldKey(deal, { t, locale, zone, now });
   const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
   const reveal = (key: string) => setRevealed((was) => new Set([...was, key]));
   const linked = data.deals.find((deal) => deal.id === selected);
   const open = new Set(revealed);
-  if (linked) open.add(sentenceOf(linked));
+  if (linked) open.add(keyOf(linked));
   const count = (n: number) => formatNumber(n, locale);
   const lines = (folded: readonly Folded<HomeDealRow>[]) =>
     folded.map((entry) =>
@@ -290,7 +295,7 @@ function DealList({
           key={entry.key}
           text={plural("home.deals.fold", entry.rows.length, {
             count: count(entry.rows.length),
-            sentence: entry.key,
+            sentence: entry.rows[0]?.sentence.text ?? "",
           })}
           names={names(entry.rows.map((deal) => deal.name))}
           onShow={() => reveal(entry.key)}
@@ -298,10 +303,10 @@ function DealList({
       ),
     );
   const entries = (rows: readonly HomeDealRow[]) =>
-    lines(foldAlike(rows, sentenceOf, open));
+    lines(foldAlike(rows, keyOf, open));
   if (filter !== "all") return <>{entries(dealsIn(data.deals, filter))}</>;
   const { needYou, quiet } = dealsAtGlance(data, now, locale, zone);
-  const folded = foldAlike(needYou, sentenceOf, open);
+  const folded = foldAlike(needYou, keyOf, open);
   const linkedAt = folded.findIndex(
     (entry) => entry.kind === "row" && entry.row.id === selected,
   );

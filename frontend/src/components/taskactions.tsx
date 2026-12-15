@@ -412,7 +412,7 @@ function TaskDetailFootnote({ task }: Readonly<{ task: Activity }>) {
     <p className="t-caption task-detail-foot">
       <span>
         {openingCase(
-          t("home.source.noted", {
+          t("tasks.loggedAt", {
             when: formatActivityWhenShort(
               task.occurred_at,
               task.occurred_precision,

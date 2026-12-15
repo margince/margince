@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
-import { openWithTool } from "../../components/homedealaction";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
@@ -17,6 +16,7 @@ import { leadQuery } from "../../lib/lead.queries";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
 import { problemCodeOf } from "../../lib/problem";
 import { navigate } from "../../lib/router";
+import { openWithTool } from "../../lib/worklistrouting";
 import { useWriteTo } from "../../lib/writeto";
 import type { HomeLeadRow } from "./homeleadrow";
 

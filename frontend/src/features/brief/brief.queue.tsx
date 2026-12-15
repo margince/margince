@@ -10,7 +10,6 @@ import {
   useState,
 } from "react";
 import type { components } from "../../api/schema";
-import { QUEUE_TOOL_PARAM } from "../../components/homedealaction";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
@@ -30,6 +29,7 @@ import {
 import {
   drawerOpen,
   QUEUE_ITEM_PARAM,
+  QUEUE_TOOL_PARAM,
   WORKLIST_VIEW_PARAM,
 } from "../../lib/worklistrouting";
 import { drawerScope } from "../worklist/worklist.address";

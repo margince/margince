@@ -12,11 +12,6 @@ import {
   useState,
 } from "react";
 import type { components } from "../../api/schema";
-import {
-  QUEUE_TOOL_PARAM,
-  type QueueTool,
-  queueToolOf,
-} from "../../components/homedealaction";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
@@ -37,6 +32,9 @@ import {
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   QUEUE_ITEM_PARAM,
+  QUEUE_TOOL_PARAM,
+  type QueueTool,
+  queueToolOf,
   WORKLIST_VIEW_PARAM,
 } from "../../lib/worklistrouting";
 import { useAnnounceOutcome } from "./home.outcome.announce";

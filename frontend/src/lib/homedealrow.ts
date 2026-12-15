@@ -7,6 +7,7 @@ import { calendarDaysUntil } from "../format/daysuntil";
 import {
   formatDueCompact,
   formatMoneyWhole,
+  formatNumber,
   formatTimeOfDay,
 } from "../format/format";
 import { formatRelativeTime } from "../format/relativetime";
@@ -119,6 +120,17 @@ export function isUrgent(row: HomeDealRow, now: number): boolean {
   );
 }
 
+/** Rows fold under one key only when every part agrees, so a fold never hides
+ *  a row whose state or timer differs from the rows it stands for. */
+export const foldKey = (...parts: readonly (string | boolean)[]): string =>
+  parts.join("|");
+
+export function dealFoldKey(row: HomeDealRow, words: RowWords): string {
+  const late =
+    !!row.due && lateText(row.due.at, row.due.has_time, words) !== undefined;
+  return foldKey(row.state, isUrgent(row, words.now), late, row.sentence.text);
+}
+
 const NAMED_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
   request: ["home.source.request", "home.source.requestAnon"],
   exchange: ["home.source.exchange", "home.source.exchangeAnon"],
@@ -168,13 +180,11 @@ export function sourceText(
   const key = pair ? pair[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
   if (!key) return undefined;
   const what = t(key, { name: source.party?.name ?? "" });
-  const when = noted(source.at, source.activity_kind, words);
+  const when = noted(source, words);
   return [what, when].filter(Boolean).join(" · ");
 }
 
 const WHEN_WORD: Partial<Record<string, MessageKey>> = {
-  email: "home.source.received",
-  message: "home.source.received",
   call: "home.source.noted",
   task: "home.source.noted",
   note: "home.source.noted",
@@ -204,20 +214,24 @@ export function sourceParts(
     party: source.party.name,
     href: route ? routeHash(route) : undefined,
     activity: ref?.type === "activity" ? ref.id : undefined,
-    rest: [words.t(kind), noted(source.at, source.activity_kind, words)]
-      .filter(Boolean)
-      .join(" · "),
+    rest: [words.t(kind), noted(source, words)].filter(Boolean).join(" · "),
   };
 }
 
-function noted(
-  at: string | null | undefined,
-  kind: string | null | undefined,
-  words: RowWords,
-): string {
-  if (!at) return "";
-  const when = sourceWhen(at, words);
-  const key = WHEN_WORD[kind ?? ""];
+// A cited mail is received only when the buyer sent it, as a request or a
+// reply; any other may be the seller's own, so it keeps its time alone.
+function whenWord(source: HomeDealRow["source"]): MessageKey | undefined {
+  const kind = source.activity_kind ?? "";
+  if (kind !== "email" && kind !== "message") return WHEN_WORD[kind];
+  return source.kind === "request" || source.is_reply
+    ? "home.source.received"
+    : undefined;
+}
+
+function noted(source: HomeDealRow["source"], words: RowWords): string {
+  if (!source.at) return "";
+  const when = sourceWhen(source.at, words);
+  const key = whenWord(source);
   return key ? words.t(key, { when }) : when;
 }
 
@@ -230,7 +244,7 @@ export function lateText(
   const days = -calendarDaysUntil(at, zone, new Date(now));
   if (days >= 1) {
     return t(pluralKey(locale, "home.due.daysLate", days), {
-      count: String(days),
+      count: formatNumber(days, locale),
     });
   }
   return hasTime && Date.parse(at) < now ? t("home.due.late") : undefined;

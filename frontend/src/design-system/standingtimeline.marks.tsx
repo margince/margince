@@ -215,7 +215,7 @@ const LANE_NAME = {
   axis: "standing.timeline.logged",
 } as const satisfies Record<Lane, string>;
 
-// The most rows one card lists; the rest are named and left to History.
+// The most rows one card lists; its foot counts the rest.
 const CARD_ROWS = 6;
 // Past this a chip's count reads "99+", so a crowded year keeps its width.
 const COUNT_CAP = 99;
@@ -254,10 +254,16 @@ export function MarkChip({
     return null;
   }
   const Icon = TIMELINE_ICON[newest.kind];
-  const name =
+  const unprepared = members.some((mark) => mark.needsPrep);
+  const name = [
     members.length === 1
       ? t("standing.mark.label", { what: newest.what, when: newest.when })
-      : content.head;
+      : content.head,
+    lane === "axis" ? undefined : (laneName ?? t(LANE_NAME[lane])),
+    unprepared ? t("standing.mark.notPrepared") : undefined,
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <>
       <button
@@ -266,11 +272,9 @@ export function MarkChip({
         className="standing-timeline-mark"
         data-side={lane}
         data-spent={spent || undefined}
-        data-prep={members.some((mark) => mark.needsPrep) || undefined}
+        data-prep={unprepared || undefined}
         style={{ left: `${px}px` }}
-        aria-label={
-          lane === "axis" ? name : `${name}, ${laneName ?? t(LANE_NAME[lane])}`
-        }
+        aria-label={name}
         aria-haspopup="true"
         aria-expanded={peekOpen}
         {...peekProps}
@@ -334,20 +338,28 @@ function markCard(
                     to: newest.when,
                   }),
           }),
-    items: [...members]
-      .reverse()
-      .slice(0, CARD_ROWS)
-      .map((mark) => markRow(mark, owner)),
-    foot:
-      members.length > CARD_ROWS
-        ? plural("standing.mark.more", members.length - CARD_ROWS, {
-            count: formatNumber(members.length - CARD_ROWS, locale),
-          })
-        : undefined,
+    ...cappedRows([...members].reverse(), owner, (rest) =>
+      plural("standing.mark.more", rest, {
+        count: formatNumber(rest, locale),
+      }),
+    ),
   };
 }
 
-export function markRow(
+/** A card's first rows, and a foot naming how many more it leaves out. */
+export function cappedRows(
+  marks: readonly TimelineMark[],
+  owner: () => HTMLElement | null,
+  more: (rest: number) => string,
+): Pick<PeekContent, "items" | "foot"> {
+  const rest = marks.length - CARD_ROWS;
+  return {
+    items: marks.slice(0, CARD_ROWS).map((mark) => markRow(mark, owner)),
+    foot: rest > 0 ? more(rest) : undefined,
+  };
+}
+
+function markRow(
   mark: TimelineMark,
   owner: () => HTMLElement | null,
 ): PeekItem {

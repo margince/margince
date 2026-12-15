@@ -7,6 +7,7 @@ import {
   type WeekDay,
   type WeekOutcome,
 } from "../../design-system/standingtimeline";
+import { holdsNothing } from "../../design-system/standingtimeline.weekscale";
 import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
 import { formatMoneyWhole } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
@@ -16,6 +17,21 @@ import type { WeeklyReview } from "./brief.queries";
 import { weekRangeLabel } from "./brief.weekrange";
 
 type ReviewDeal = WeeklyReview["deals"][number];
+type DailyWork = NonNullable<WeeklyReview["daily_activity"]>[number];
+
+function workDay(
+  day: string,
+  done: DailyWork | undefined,
+  outcomes: WeekOutcome[],
+): WeekDay {
+  return {
+    day,
+    emails: done?.emails_sent ?? 0,
+    calls: done?.calls_logged ?? 0,
+    meetings: done?.meetings_held ?? 0,
+    outcomes,
+  };
+}
 
 function outcomeOf(deal: ReviewDeal, locale: Locale): WeekOutcome {
   const minor = deal.amount_minor_at_close;
@@ -38,12 +54,15 @@ export function carriesWork(review: WeeklyReview): boolean {
   return (review.daily_activity?.length ?? 0) > 0;
 }
 
-/** Whether the week zoom has anything to say. A reader who may not read
- *  activities and has no deal outcome gets no pane, since the empty line would
- *  claim a quiet week nobody could see. */
+/** Whether the week zoom has anything to draw. A week with no deal and no
+ *  counted work gets no pane: its empty line would repeat the head, or claim a
+ *  quiet week a review without its days never measured. */
 export function showsWeekZoom(review: WeeklyReview): boolean {
   return (
-    !review.meetings_withheld || carriesWork(review) || review.deals.length > 0
+    review.deals.length > 0 ||
+    (review.daily_activity ?? []).some(
+      (done) => !holdsNothing(workDay(done.day, done, [])),
+    )
   );
 }
 
@@ -72,14 +91,7 @@ export function weekDays(
   }
   return Array.from({ length: 7 }, (_, index) => {
     const day = shiftCalendarDay(first, index);
-    const done = work.get(day);
-    return {
-      day,
-      emails: done?.emails_sent ?? 0,
-      calls: done?.calls_logged ?? 0,
-      meetings: done?.meetings_held ?? 0,
-      outcomes: outcomes.get(day) ?? [],
-    };
+    return workDay(day, work.get(day), outcomes.get(day) ?? []);
   });
 }
 
