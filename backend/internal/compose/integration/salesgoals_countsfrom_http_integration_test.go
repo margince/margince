@@ -184,7 +184,7 @@ func TestTheGoalYearDayTakesTheReportReadRightAndItsYearIsChecked(t *testing.T) 
 	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
-	service := compose.ReportingServiceFor(e.Pool, time.Now)
+	service := compose.ReportingServiceFor(e.Pool, func() time.Time { return clocktest.Now(t) })
 	as := func(objects ...string) context.Context {
 		grants := map[string]principal.ObjectGrant{}
 		for _, object := range objects {

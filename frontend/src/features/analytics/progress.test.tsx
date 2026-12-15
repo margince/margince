@@ -499,6 +499,7 @@ describe("ProgressScreen", () => {
       period: { kind: "year" as const, year: 2027 },
       scope: { kind: "owner" as const, id: "u1", label: "Alex Brandt" },
       horizon: { start_at, end_at },
+      timezone: REPORTING_FIXTURE_ZONE,
     });
     let answer = yearOf("2026-06-30T22:00:00Z", "2027-06-30T22:00:00Z");
     window.location.hash = "#/progress?period=year&year=2027";
@@ -506,9 +507,15 @@ describe("ProgressScreen", () => {
       "GET /me": meRoute({ lead: ["read"] }),
       "GET /analytics/context": () =>
         jsonResponse({
-          ...CONTEXTS.leader,
           default_scope: { kind: "owner", id: "u1", label: "Alex Brandt" },
           allowed_scopes: [{ kind: "owner", id: "u1", label: "Alex Brandt" }],
+          capabilities: {
+            view_manager_forecast: false,
+            submit_manager_forecast: false,
+          },
+          as_of: "2027-03-01T00:00:00Z",
+          timezone: REPORTING_FIXTURE_ZONE,
+          base_currency: "EUR",
         }),
       "GET /analytics/progress": () => jsonResponse(answer),
     });

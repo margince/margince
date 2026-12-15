@@ -10,7 +10,7 @@ import { FilterBar } from "../../design-system/filterbar";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
-import { calendarDay } from "../../format/calendarday";
+import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
 import {
   formatDateTime,
   formatNumber,
@@ -295,17 +295,11 @@ function analyticsDials(progress: SalesProgress): Map<string, string> | null {
     ["pipeline", "all"],
     ["from", calendarDay(start, progress.timezone)],
     // The horizon ends on the next period's first day, which is outside.
-    ["through", dayBefore(calendarDay(end, progress.timezone))],
+    ["through", shiftCalendarDay(calendarDay(end, progress.timezone), -1)],
   ]);
   const { scope } = askOf(progress);
   if (scope) dials.set("scope", `${scope.kind}:${scope.id}`);
   return dials;
-}
-
-function dayBefore(day: string): string {
-  const before = new Date(`${day}T00:00:00Z`);
-  before.setUTCDate(before.getUTCDate() - 1);
-  return before.toISOString().slice(0, 10);
 }
 
 // Twelve months at their longest, with the day a leap year adds.
