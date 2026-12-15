@@ -57965,7 +57965,7 @@ type HomeDeals struct {
 	// Meetings The meetings of the reader's day, for the right column, as Worklist rows.
 	Meetings []WorklistItem `json:"meetings"`
 
-	// OtherWork Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows.
+	// OtherWork Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
 	OtherWork []WorklistItem    `json:"other_work"`
 	Sections  HomeDealsSections `json:"sections"`
 
@@ -57993,7 +57993,7 @@ type HomeDealsCounts struct {
 	NewSinceBrief int `json:"new_since_brief" minimum:"0"`
 	OpenDeals     int `json:"open_deals" minimum:"0"`
 
-	// OtherThings Other work that is due today. Work due on a later day and system issues are not in it.
+	// OtherThings Other work that is due today. A decision counts, since its date is when it expires. Work due on a later day and system issues are not in it.
 	OtherThings int `json:"other_things" minimum:"0"`
 
 	// Suggested Deals in Suggested that count for today, counted on their own.

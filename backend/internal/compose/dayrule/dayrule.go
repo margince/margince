@@ -27,8 +27,9 @@ import (
 )
 
 // Zone is the zone the surface reads the day in. user is the member whose list
-// it is, and Combined ignores it. A member with no zone of their own, or no
-// seat any more, reads the installation's zone.
+// it is, and Combined ignores it. A member with no zone of their own reads the
+// installation's zone. The member's status does not matter: a deal owner who is
+// invited or gone still has the deal's day.
 func Zone(ctx context.Context, tx pgx.Tx, surface occurredday.Surface, user ids.UUID) (*time.Location, error) {
 	if zone, known := rememberedZone(ctx, surface, user); known {
 		return zone, nil
@@ -42,7 +43,7 @@ func Zone(ctx context.Context, tx pgx.Tx, surface occurredday.Surface, user ids.
 
 func readZone(ctx context.Context, tx pgx.Tx, surface occurredday.Surface, user ids.UUID) (*time.Location, error) {
 	if surface == occurredday.Personal && !user.IsZero() {
-		hours, _, err := identity.WorkingHoursOf(ctx, tx, ids.From[ids.UserKind](user))
+		hours, _, err := identity.OwnerWorkingHoursOf(ctx, tx, ids.From[ids.UserKind](user))
 		switch {
 		case err == nil:
 			// A stored zone this build cannot load reads the installation's

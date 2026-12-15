@@ -376,7 +376,7 @@ func (s *Service) decideInTx(ctx context.Context, tx pgx.Tx, p principal.Princip
 		return row{}, err
 	}
 	if approve {
-		if err := s.pinDecidedContext(ctx, tx, id, edited != nil); err != nil {
+		if err := s.pinDecidedContext(ctx, tx, a, edited != nil); err != nil {
 			return row{}, err
 		}
 	}

@@ -2432,7 +2432,7 @@
       "group": "business",
       "area": "activities",
       "state": "open",
-      "tier": "auto_execute",
+      "tier": "dynamic",
       "scope": "send",
       "verb": "send_email",
       "web_app": "direct"
@@ -2465,7 +2465,7 @@
       "group": "business",
       "area": "activities",
       "state": "open",
-      "tier": "auto_execute",
+      "tier": "dynamic",
       "scope": "send",
       "verb": "send_message",
       "web_app": "direct"

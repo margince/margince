@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -74,6 +75,76 @@ func TestAContextPinRefusesARowWhoseContextMovedOrWasNeverPinned(t *testing.T) {
 				t.Error("the decided row does not carry the context it was decided on")
 			}
 		})
+	}
+}
+
+// An edit changes the text, not the context the approver reviewed. A context
+// that moved before the edited yes refuses it instead of being pinned anew.
+func TestAnEditedDecisionIsRefusedWhenTheReviewedContextMoved(t *testing.T) {
+	t.Parallel()
+	e := setupStaging(t)
+	company := e.company(t)
+	ctx := e.asHumanWith(decidesEverything())
+	current := "context-as-reviewed"
+	e.svc.WithContextPin("company_name_promotion", func(context.Context, pgx.Tx, ids.UUID, json.RawMessage) (string, error) {
+		return current, nil
+	})
+	call := func(name string) json.RawMessage {
+		return json.RawMessage(`{"operation":"company_name_promotion","path":"/v1/companies/` +
+			company.String() + `","body":{"proposed_name":"` + name + `"}}`)
+	}
+	id, err := e.svc.Stage(ctx, StageInput{
+		Kind: "company_name_promotion", ProposedChange: call("Acme GmbH"), DiffHash: "hash-for-the-moved-context",
+		TargetType: tableCompany, TargetID: company, Summary: "Rename the company",
+	})
+	if err != nil {
+		t.Fatalf("staging: %v", err)
+	}
+	current = "context-after"
+
+	if _, err := e.svc.DecideEdited(ctx, id, call("Acme Holding GmbH")); !errors.Is(err, apperrors.ErrVersionSkew) {
+		t.Fatalf("an edited yes after the reviewed context moved = %v, want a version skew", err)
+	}
+	if e.count(t, `SELECT count(*) FROM approval WHERE id = $1 AND context_digest = 'context-as-reviewed' AND status = 'pending'`, id.UUID) != 1 {
+		t.Error("the refused decision moved the row's digest or status")
+	}
+}
+
+// The pin stands in for a relink that commits right after the decision reads
+// the reviewed context. Whatever the decision stores must still be that context.
+func TestAnEditedDecisionNeverStoresAContextThatMovedDuringIt(t *testing.T) {
+	t.Parallel()
+	e := setupStaging(t)
+	company := e.company(t)
+	ctx := e.asHumanWith(decidesEverything())
+	call := func(name string) json.RawMessage {
+		return json.RawMessage(`{"operation":"company_name_promotion","path":"/v1/companies/` +
+			company.String() + `","body":{"proposed_name":"` + name + `"}}`)
+	}
+	staged := call("Acme GmbH")
+	current, deciding := "context-as-reviewed", false
+	e.svc.WithContextPin("company_name_promotion", func(_ context.Context, _ pgx.Tx, _ ids.UUID, change json.RawMessage) (string, error) {
+		read := current
+		if deciding && !strings.Contains(string(change), "Holding") {
+			current = "context-after"
+		}
+		return read, nil
+	})
+	id, err := e.svc.Stage(ctx, StageInput{
+		Kind: "company_name_promotion", ProposedChange: staged, DiffHash: "hash-for-the-moving-context",
+		TargetType: tableCompany, TargetID: company, Summary: "Rename the company",
+	})
+	if err != nil {
+		t.Fatalf("staging: %v", err)
+	}
+	deciding = true
+
+	_, err = e.svc.DecideEdited(ctx, id, call("Acme Holding GmbH"))
+	if err != nil && !errors.Is(err, apperrors.ErrVersionSkew) {
+		t.Fatalf("the edited yes = %v, want it approved or refused as stale", err)
+	}
+	if e.count(t, `SELECT count(*) FROM approval WHERE id = $1 AND context_digest = 'context-as-reviewed'`, id.UUID) != 1 {
+		t.Error("the decision stored a context that moved after the reviewed one was read")
 	}
 }
 

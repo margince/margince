@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { taskRow } from "../testing/brief.fixtures";
 import { dealRow, homeDeals } from "../testing/home.fixtures";
 import { type HomeDealRow, type HomeDeals, homeDealsKeyFor } from "./homedeals";
-import { hideHomeRows } from "./homerows";
+import { dueToday, hideHomeRows } from "./homerows";
 import { resetToSignedOut } from "./session";
 import { worklistKey } from "./workkeys";
 
@@ -177,5 +177,25 @@ describe("a task behind a deal's main action", () => {
       client.getQueryData<HomeDeals>(key)?.deals[0]?.counts_for_today,
     ).toBe(true);
     stop();
+  });
+});
+
+describe("what Home counts as due today", () => {
+  const inTwoDays = { due_at: "2026-12-17T17:00:00Z", due_group: undefined };
+
+  it("keeps a decision whose date is when it expires", () => {
+    const decision = {
+      ...taskRow("approval-1", "Send the reply"),
+      source: "approval" as const,
+      category: "decisions" as const,
+      ...inTwoDays,
+    };
+    expect(dueToday(decision)).toBe(true);
+  });
+
+  it("leaves a task due in two days for later", () => {
+    expect(dueToday({ ...taskRow("task-1", "Call back"), ...inTwoDays })).toBe(
+      false,
+    );
   });
 });
