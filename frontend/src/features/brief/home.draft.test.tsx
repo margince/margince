@@ -148,12 +148,32 @@ async function openDraft() {
   const pane = await screen.findByRole("region", {
     name: en["home.draft.title"],
   });
+  await user.click(
+    await within(pane).findByRole("button", { name: en["compose.draftReply"] }),
+  );
   await waitFor(() => expect(messageText("Body")).toContain("Guten Tag"));
   return { user, pane };
 }
 
 const sendButton = (pane: HTMLElement) =>
   within(pane).getByRole("button", { name: en["home.draft.sendReply"] });
+
+it("asks the model for nothing until the seller presses its draft control", async () => {
+  const { calls } = stubHome([accepted]);
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(
+    <ChannelReplyHost>
+      <BriefScreen />
+    </ChannelReplyHost>,
+  );
+  await user.click(await screen.findByRole("button", { name: /Work through/ }));
+  const pane = await screen.findByRole("region", {
+    name: en["home.draft.title"],
+  });
+  await within(pane).findByRole("button", { name: en["compose.draftReply"] });
+  expect(calls.some((call) => call.path.endsWith("/draft-email"))).toBe(false);
+  expect(messageText("Body")).toBe("");
+});
 
 it("sends nothing on Enter or Cmd+Enter in the draft, and the arrows stay in the text", async () => {
   const { keys } = stubHome([accepted]);

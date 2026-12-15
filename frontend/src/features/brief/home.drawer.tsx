@@ -12,7 +12,13 @@ import {
   useState,
 } from "react";
 import type { components } from "../../api/schema";
+import {
+  QUEUE_TOOL_PARAM,
+  type QueueTool,
+  queueToolOf,
+} from "../../components/homedealaction";
 import { RecordTabs } from "../../design-system/recordtabs";
+import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -133,25 +139,43 @@ export function HomeDrawerBody({
   view: DrawerView;
   onOpenItem: (item: WorklistItem) => void;
 }>) {
+  const { data, queue } = useQueue();
   if (view === "system") return <HomeSystem />;
+  if (view === "decisions" && data && !queue.some(isDecision)) {
+    return <NoDecisions />;
+  }
   return <HomeQueue view={view} onOpenItem={onOpenItem} />;
 }
 
-/**
- * The entry a Home row that opened the drawer named in the address. It is read
- * once and then taken off the address. It is a row of the queue (selected, on
- * the item's step) or a deal that waits (shown read only, no queue row marked).
- */
+/** Read once, then taken off the address, so a reload does not reopen the tool.
+ * A waiting deal is shown read only, with no queue row marked. */
 function useAskedEntry(shown: readonly QueueEntry[]) {
   const [params] = useUrlParams();
   const { replaceDial: replace } = useAddressWriters();
   const live = params.get(QUEUE_ITEM_PARAM) ?? null;
+  const liveTool = queueToolOf(params.get(QUEUE_TOOL_PARAM));
   const [asked] = useState(() => live);
+  const [askedTool] = useState(() => liveTool);
   useEffect(() => {
     if (live !== null) replace(QUEUE_ITEM_PARAM, undefined);
-  }, [live, replace]);
-  return { asked, live, inQueue: shown.some((entry) => entry.key === asked) };
+    if (liveTool) replace(QUEUE_TOOL_PARAM, undefined);
+  }, [live, liveTool, replace]);
+  return {
+    asked,
+    live,
+    inQueue: shown.some((entry) => entry.key === asked),
+    tool: toolFor(asked, askedTool),
+    liveTool,
+  };
 }
+
+/** The tool asked for one item; it opens on that item's pane alone. */
+export type AskedTool = Readonly<{ key: string; tool: QueueTool }>;
+
+const toolFor = (
+  key: string | null,
+  tool: QueueTool | undefined,
+): AskedTool | null => (key !== null && tool ? { key, tool } : null);
 
 /**
  * A link followed while the drawer is open asks for an item after the first
@@ -282,6 +306,21 @@ function withOpenedDeal(
   return [{ key, kind: "deal", deal, at: deal.due?.at }, ...queue];
 }
 
+function NoDecisions() {
+  const t = useT();
+  return (
+    <div className="home-drawer-empty">
+      <SurfaceState
+        state="empty"
+        emptyLabel={t("worklist.clear.decisions")}
+        loadingLabel={t("worklist.view.decisions")}
+      >
+        {null}
+      </SurfaceState>
+    </div>
+  );
+}
+
 function HomeQueue({
   view,
   onOpenItem,
@@ -294,7 +333,7 @@ function HomeQueue({
   const { locale } = useLocale();
   const { data, queue, now } = useQueue();
   const listed = view === "decisions" ? queue.filter(isDecision) : queue;
-  const { asked, live, inQueue } = useAskedEntry(listed);
+  const { asked, live, inQueue, tool, liveTool } = useAskedEntry(listed);
   const first = firstState(asked, inQueue);
   // A deal opened from Home that the queue does not list is shown as the
   // first row. It is not queued, so no count or progress figure includes it.
@@ -303,6 +342,7 @@ function HomeQueue({
   const [picked, setPicked] = useState<string | null>(first.picked);
   const [viewKey, setViewKey] = useState<string | null>(first.viewKey);
   const [step, setStep] = useState<"queue" | "detail">(first.step);
+  const [asking, setAsking] = useState<AskedTool | null>(tool);
   const arrived = useArrivedRow(shown, viewKey, setPicked, setViewKey);
   const { viewed, viewedTask } = unlistedView(
     shown,
@@ -321,10 +361,12 @@ function HomeQueue({
   };
   const showTask = (id: string) => {
     leave();
+    setAsking(null);
     show(`${TASK_KEY}${id}`);
   };
   useLaterRequest(asked, live, (key) => {
     panel.leaveDraft();
+    setAsking(toolFor(key, liveTool));
     show(key);
   });
   const root = useRef<HTMLDivElement>(null);
@@ -334,14 +376,14 @@ function HomeQueue({
   // The asked row is the selection in the render it arrives in. While an asked
   // item cannot be shown yet, no row is selected. That stops a draft starting
   // for the first row in its place.
-  const asking = viewKey !== null && !arrived && !viewing;
+  const waiting = viewKey !== null && !arrived && !viewing;
   const { selected: chosen, beside } = useSelection(
     shown,
     arrived ? viewKey : picked,
     held !== null,
     setPicked,
   );
-  const selected = asking ? undefined : chosen;
+  const selected = waiting ? undefined : chosen;
   if (!held && !viewing && selected) panel.startDraft(selected);
   // The drawer is drawn: the benchmark reads how long that took from the press.
   useLayoutEffect(() => {
@@ -359,6 +401,7 @@ function HomeQueue({
       if (!next) return;
       event.preventDefault();
       leave();
+      setAsking(null);
       setViewKey(null);
       setPicked(next.key);
       requestAnimationFrame(() =>
@@ -378,12 +421,14 @@ function HomeQueue({
   const open = (entry: QueueEntry) => {
     queueTop.current = queueEl()?.scrollTop ?? 0;
     if (entry.key !== held?.key) leave();
+    setAsking(null);
     setViewKey(null);
     setPicked(entry.key);
     setStep("detail");
   };
   const back = () => {
     leave();
+    setAsking(null);
     setStep("queue");
     requestAnimationFrame(() => {
       const list = queueEl();
@@ -413,6 +458,7 @@ function HomeQueue({
           panel={panel}
           held={held}
           onSent={afterSend(panel, beside, setPicked)}
+          tool={asking}
           data={data}
           queue={queue}
           now={now}

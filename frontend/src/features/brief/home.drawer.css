@@ -34,13 +34,12 @@
   cursor: pointer;
 }
 
-.home-q:hover:not(:disabled, [aria-disabled="true"]) {
+.home-q:hover:not(:disabled, [aria-disabled="true"], [aria-current="true"]) {
   background: var(--groundHover);
 }
 
 .home-q[aria-current="true"] {
   background: var(--bgInset);
-  border-inline-start-color: var(--textPrimary);
 }
 
 .home-q-line {
@@ -266,4 +265,19 @@
 .home-task-dismiss {
   padding-inline: var(--space-4);
   padding-block-end: var(--space-4);
+}
+
+.home-drawer-empty {
+  padding: var(--space-5);
+}
+
+.home-task > .home-open-record {
+  margin-block-end: var(--space-4);
+}
+
+.home-open-record {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
 }

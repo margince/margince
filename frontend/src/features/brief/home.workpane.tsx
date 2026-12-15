@@ -4,6 +4,7 @@
 import type { components } from "../../api/schema";
 import { useSettledValue } from "../../design-system/debouncedsearch";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import type { AskedTool } from "./home.drawer";
 import { HomeFocus, HomeTaskViewFocus, HomeViewFocus } from "./home.focus";
 import { everySourceAnswered } from "./home.model";
 import { HomeNothingDue } from "./home.nothingdue";
@@ -27,10 +28,13 @@ export function FocusPane({
   onBack,
   onOpenTask,
   onOpenItem,
+  tool,
 }: Readonly<{
   panel: PinnedPanel;
   held: Pinned | null;
   onSent: () => void;
+  /** The tool a Home verb asked to open, on the item it names. */
+  tool?: AskedTool | null;
   viewed: HomeDealRow | undefined;
   viewedTask: string | undefined;
   onOpenTask: (id: string) => void;
@@ -60,6 +64,7 @@ export function FocusPane({
       onBack={onBack}
       onOpenTask={onOpenTask}
       onOpenItem={onOpenItem}
+      tool={tool}
     />
   );
 }
@@ -75,6 +80,7 @@ type WorkProps = Readonly<{
   now: number;
   onBack: () => void;
   onOpenItem: (item: WorklistItem) => void;
+  tool?: AskedTool | null;
 }>;
 
 /** What a held panel has to say about its row: nothing while the request still stands. */
@@ -99,6 +105,7 @@ function WorkPane({
   onBack,
   onOpenTask,
   onOpenItem,
+  tool,
 }: WorkProps & Readonly<{ mailReady: boolean }>) {
   const live = held ? liveEntry(data, held.key) : undefined;
   const entry = held ? live : selected;
@@ -125,6 +132,7 @@ function WorkPane({
       onBack={onBack}
       onOpenTask={onOpenTask}
       onOpenItem={onOpenItem}
+      tool={entry && tool?.key === entry.key ? tool.tool : undefined}
     />
   );
 }

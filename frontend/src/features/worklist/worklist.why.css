@@ -76,3 +76,14 @@
   display: grid;
   gap: var(--space-3);
 }
+
+/* A source the reader cannot open stands under the sentence it backs, never run
+   on from its last word. */
+.worklist-why .co-brief-cites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-block-start: var(--space-1);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}

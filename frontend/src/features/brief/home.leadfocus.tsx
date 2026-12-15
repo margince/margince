@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useEffect, useRef } from "react";
+import type { QueueTool } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
+import { OpenRecordLink } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeNumber } from "./home.number";
 import type { QueueEntry } from "./home.queue";
-import { LeadAction } from "./homeleadaction";
+import { LeadAction, useLeadReply } from "./homeleadaction";
 import {
   leadDueText,
   leadHref,
@@ -19,13 +22,15 @@ import {
 } from "./homeleadrow";
 import { LeadScoreMark } from "./leadscoremark";
 
-/** The lead in the panel: what it asked for, and its call or its next step. */
+/** An unassigned lead is taken by its own press before the composer opens. */
 export function LeadFocus({
   entry,
   onDial,
+  tool,
 }: Readonly<{
   entry: Extract<QueueEntry, { kind: "lead" }>;
   onDial: () => void;
+  tool?: QueueTool;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -34,6 +39,10 @@ export function LeadFocus({
   const { lead } = entry;
   const due = leadDueText(lead, { t, locale, zone, now });
   const calls = lead.action.kind === "call";
+  useAskedReply(
+    tool === "write" && lead.action.kind === "email" && !lead.unassigned,
+    lead.id,
+  );
   return (
     <>
       <div className="home-focus-meta">
@@ -76,7 +85,18 @@ export function LeadFocus({
             </>
           }
         />
+        <OpenRecordLink type="lead" id={lead.id} />
       </div>
     </>
   );
+}
+
+function useAskedReply(asked: boolean, id: string) {
+  const reply = useLeadReply(id);
+  const replied = useRef<string | null>(null);
+  useEffect(() => {
+    if (!asked || replied.current === id) return;
+    replied.current = id;
+    reply();
+  }, [asked, id, reply]);
 }

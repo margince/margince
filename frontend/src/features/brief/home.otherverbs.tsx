@@ -30,6 +30,7 @@ export function useOtherVerbs(
   item: WorklistItem,
   onOpen: (item: WorklistItem) => void,
   onHold?: (item: WorklistItem, held: boolean) => void,
+  /** The drawer's panel: its main verb is filled and carries this class. A row's is outlined. */
   className?: string,
   /** The task's own view already has Done and Snooze, so only Dismiss is left to offer. */
   onlyDismiss?: boolean,
@@ -55,7 +56,8 @@ export function useOtherVerbs(
   const named = (verb: string) => t("home.row.verbFor", { verb, title });
   const decides = item.source === "approval" && item.actions.includes("decide");
   const completes = item.source === "task" && offered.includes("handled");
-  const main = className ? `btn btn-primary ${className}` : "btn btn-primary";
+  const face = className ? "primary" : "ghost";
+  const main = className ? `btn btn-primary ${className}` : "btn btn-ghost";
   const action = decides ? (
     <AppLink
       className={main}
@@ -66,7 +68,7 @@ export function useOtherVerbs(
     </AppLink>
   ) : completes ? (
     <Button
-      variant="primary"
+      variant={face}
       className={className}
       pending={writing?.disposition === "handled"}
       aria-label={named(t("home.other.done"))}
@@ -76,7 +78,7 @@ export function useOtherVerbs(
     </Button>
   ) : (
     <Button
-      variant="primary"
+      variant={face}
       className={className}
       aria-label={named(t("home.other.open"))}
       onClick={() => onOpen(item)}

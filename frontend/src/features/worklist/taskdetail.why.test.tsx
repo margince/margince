@@ -10,6 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
+import { openingCase } from "../../format/collate";
 import { en } from "../../i18n/en";
 import { OpenSourceProvider } from "../../lib/opensource";
 import {
@@ -128,20 +129,21 @@ test("a reminder an automation wrote says which one and what it asks", async () 
   ]);
 });
 
-test("the details leave out how the row ranks against the queue", async () => {
+test("the details leave out how the row ranks against the queue, and say one reason as a sentence", async () => {
   openTask(QUIET_REMINDER, {
     ...ROW,
     because: [{ kind: "due_today" }, { kind: "material" }, { kind: "routine" }],
   });
 
-  const reasons = await screen.findByRole("list", {
-    name: en["worklist.why.reasons"],
+  const heading = await screen.findByRole("heading", {
+    name: en["worklist.why.now"],
   });
+  expect(heading.nextElementSibling?.textContent).toBe(
+    openingCase(en["worklist.because.due_today"], "en"),
+  );
   expect(
-    within(reasons)
-      .getAllByRole("listitem")
-      .map((reason) => reason.textContent),
-  ).toEqual([en["worklist.because.due_today"]]);
+    screen.queryByRole("list", { name: en["worklist.why.reasons"] }),
+  ).toBeNull();
 });
 
 test("an automation with no family of its own still says it was one", async () => {

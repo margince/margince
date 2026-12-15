@@ -161,3 +161,24 @@ it("says there are no unresolved issues only for a read that answered", async ()
   render(<HomeSystem />);
   expect(await screen.findByText(en["worklist.clear.system"])).toBeTruthy();
 });
+
+it("says identical failures once, with their summed count, and opens their screen rather than one record", async () => {
+  const failed = (id: string, record: string) => ({
+    id,
+    kind: "ai_work" as const,
+    occurrences: 1,
+    fix: { screen: "system_health" as const, record_id: record },
+  });
+  answer({
+    visible: true,
+    state: { state: "loaded" },
+    issues: [failed("a1", "r1"), failed("a2", "r2"), failed("a3", "r3")],
+  });
+  render(<HomeSystem />);
+  const kind = en["home.system.kind.ai_work"];
+  expect(await screen.findByText(`${kind} failed 3 times`)).toBeTruthy();
+  const fixes = screen.getAllByRole("link", { name: /Fix/ });
+  expect(fixes).toHaveLength(1);
+  expect(fixes[0]?.getAttribute("href")).toContain("system-health");
+  expect(fixes[0]?.getAttribute("href")).not.toContain("r1");
+});

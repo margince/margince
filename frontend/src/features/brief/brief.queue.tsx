@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import type { components } from "../../api/schema";
+import { QUEUE_TOOL_PARAM } from "../../components/homedealaction";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
@@ -76,6 +77,7 @@ const HomeDrawerBody = lazy<{
 const DRAWER_DIALS = [
   "queue_scope",
   QUEUE_ITEM_PARAM,
+  QUEUE_TOOL_PARAM,
   WORKLIST_VIEW_PARAM,
   "filter",
   "owner",
@@ -194,6 +196,7 @@ export function BriefQueue({
         closeQueue();
       }}
       labelledBy={titleId}
+      initialFocusTo={() => document.getElementById(titleId)}
       intent="drawer-reading"
       span={span}
       onSpanChange={changeSpan}
@@ -205,7 +208,12 @@ export function BriefQueue({
           nothing, because a queue title is not a different kind of title. */}
       <DrawerHead className={ownDay ? "home-drawer-head" : undefined}>
         {" "}
-        <Heading size="large" id={titleId} className="t-h2 modal-title">
+        <Heading
+          size="large"
+          id={titleId}
+          tabIndex={-1}
+          className="t-h2 modal-title"
+        >
           {t("brief.queue.title")}
         </Heading>
         {ownDay ? (

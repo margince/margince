@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
-import type { ReactNode, Ref } from "react";
+import { type ReactNode, type Ref, useState } from "react";
 import type { components } from "../../api/schema";
-import { DealAction } from "../../components/homedealaction";
+import {
+  DealAction,
+  dealTool,
+  type QueueTool,
+} from "../../components/homedealaction";
+import { LogActivityAction } from "../../components/logactivity.action";
 import { useTaskUpdate } from "../../components/taskactions";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
-import { type Translator, useLocale, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { useCanWrite } from "../../lib/capability";
 import {
@@ -26,9 +32,9 @@ import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
-import { Quiet } from "./brief.deferred";
+import { MeetingBriefDrawer, Quiet } from "./brief.deferred";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
-import { HomeDealDetail, SentenceMadeBy } from "./home.detail";
+import { HomeDealDetail, OpenRecordLink, SentenceMadeBy } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeDraft } from "./home.draft";
 import { kindWord } from "./home.kind";
@@ -37,13 +43,10 @@ import { NotRight } from "./home.notright";
 import { useWhen } from "./home.otherdue";
 import { useOtherVerbs } from "./home.otherverbs";
 import { HomeOutcome } from "./home.outcome";
-import {
-  dealTarget,
-  leadTarget,
-  type OutcomeTarget,
-} from "./home.outcome.write";
+import type { OutcomeTarget } from "./home.outcome.write";
 import type { LiveEntry, Pinned } from "./home.pinned";
 import { HomePinnedFocus } from "./home.pinnedfocus";
+import { outcomeTarget } from "./home.pinnedpanel";
 import type { QueueEntry } from "./home.queue";
 import { DealClocks } from "./homedealclocks";
 
@@ -66,6 +69,8 @@ type Props = Readonly<{
   onBack: () => void;
   onOpenTask: (id: string) => void;
   onOpenItem: (item: WorklistItem) => void;
+  /** The tool the Home verb that opened this item named, open from the start. */
+  tool?: QueueTool;
 }>;
 
 /**
@@ -85,6 +90,7 @@ export function HomeFocus({
   onBack,
   onOpenTask,
   onOpenItem,
+  tool,
 }: Props) {
   const t = useT();
   const outcome = target ?? (entry && outcomeTarget(entry, t));
@@ -100,10 +106,11 @@ export function HomeFocus({
           mailed={mail !== undefined || answered}
           onDial={onDial}
           onOpenTask={onOpenTask}
+          tool={tool}
         />
       )}
       {!settled && entry?.kind === "lead" && (
-        <LeadFocus entry={entry} onDial={onDial} />
+        <LeadFocus entry={entry} onDial={onDial} tool={tool} />
       )}
       {!settled && entry?.kind === "other" && (
         <OtherFocus entry={entry} onOpenItem={onOpenItem} />
@@ -198,6 +205,9 @@ export function HomeTaskPane({
         Body={Body}
       />
       {item && <TaskDismiss item={item} />}
+      {item?.subject && (
+        <OpenRecordLink type={item.subject.type} id={item.subject.id} />
+      )}
     </div>
   );
 }
@@ -233,12 +243,14 @@ function DealFocus({
   mailed,
   onDial,
   onOpenTask,
+  tool,
 }: Readonly<{
   entry: Extract<QueueEntry, { kind: "deal" }>;
   /** The mail is written under this, or has just left, so no button asks for it. */
   mailed: boolean;
   onDial: () => void;
   onOpenTask: (id: string) => void;
+  tool?: QueueTool;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -257,6 +269,7 @@ function DealFocus({
       ? deal.contact
       : undefined;
   const due = dueText(deal, words);
+  const tools = useDealTools(deal, tool);
   const updated = useAdviceChange(deal);
   const updatedLine = updated
     ? adviceChangeLine(deal, t, locale, zone)
@@ -324,6 +337,7 @@ function DealFocus({
                   className="home-main"
                   onOpen={() => undefined}
                   onOpenTask={onOpenTask}
+                  onTool={tools.open}
                 />
               }
             />
@@ -332,9 +346,65 @@ function DealFocus({
         <DealClocks row={deal} />
         {held && <p className="home-row-held">{held}</p>}
         <NotRight row={deal} />
+        <OpenRecordLink type="deal" id={deal.id} />
       </div>
+      {tools.view}
     </>
   );
+}
+
+/** The meeting a deal's row is about, when its brief can be opened. */
+function meetingOf(deal: HomeDealRow): string | undefined {
+  const { kind, ref } = deal.source;
+  return kind === "meeting" && ref?.type === "activity" ? ref.id : undefined;
+}
+
+/**
+ * The meeting brief or Add task a deal's action names, drawn over the pane.
+ * `open` is absent where the pane cannot draw it, so the action keeps its link.
+ */
+function useDealTools(deal: HomeDealRow, asked: QueueTool | undefined) {
+  const client = useQueryClient();
+  const canPlan = useCanWrite("activity", "create");
+  const meeting = meetingOf(deal);
+  const own = dealTool(deal);
+  const drawable =
+    own === "brief" ? meeting !== undefined : own === "plan" && canPlan;
+  const first = drawable && asked === own ? own : undefined;
+  const [state, setState] = useState({ id: deal.id, shown: first });
+  // Another deal in the same pane starts with only what its own verb asked for.
+  if (state.id !== deal.id) setState({ id: deal.id, shown: first });
+  const shown = state.id === deal.id ? state.shown : first;
+  // Mounted from the first open on, so closing the brief plays its exit.
+  const [briefed, setBriefed] = useState(shown === "brief");
+  if (shown === "brief" && !briefed) setBriefed(true);
+  const setShown = (next: QueueTool | undefined) =>
+    setState({ id: deal.id, shown: next });
+  const open = (next: QueueTool) => setShown(next);
+  const view = (
+    <>
+      {briefed && meeting && (
+        <MeetingBriefDrawer
+          activityId={meeting}
+          open={shown === "brief"}
+          onClose={() => setShown(undefined)}
+        />
+      )}
+      {shown === "plan" && (
+        <LogActivityAction
+          entityType="deal"
+          entityId={deal.id}
+          askedKind="task"
+          openOnMount
+          onClose={() => setShown(undefined)}
+          onLogged={() =>
+            void client.invalidateQueries({ queryKey: worklistKey })
+          }
+        />
+      )}
+    </>
+  );
+  return { open: drawable ? open : undefined, view };
 }
 
 /** The softer signal the buyer gave, said once and linked to its message. */
@@ -348,38 +418,6 @@ function SoftSignalLine({ row }: Readonly<{ row: HomeDealRow }>) {
     <p className="home-focus-source t-caption">
       {href ? <AppLink href={href}>{text}</AppLink> : text}
     </p>
-  );
-}
-
-/**
- * The outcome panel is for a call the reader may make. The call action is
- * drawn, and the deal is the reader's or its task is.
- */
-function outcomeTarget(
-  entry: QueueEntry,
-  t: Translator,
-): OutcomeTarget | undefined {
-  if (entry.kind === "lead") {
-    const { lead } = entry;
-    return lead.action.kind === "call" && !lead.unassigned
-      ? leadTarget(lead)
-      : undefined;
-  }
-  return entry.kind === "deal" && mayAct(entry.deal, "call", t)
-    ? dealTarget(entry.deal)
-    : undefined;
-}
-
-/** Whether the row asks this reader for the action, and it is drawn. */
-export function mayAct(
-  deal: HomeDealRow,
-  kind: "call" | "email",
-  t: Translator,
-): boolean {
-  return (
-    deal.action?.kind === kind &&
-    deal.reader_role !== "viewer" &&
-    actionText(deal, t) !== undefined
   );
 }
 
@@ -419,6 +457,9 @@ function OtherItemFocus({
       <div className="home-focus-go">
         {action}
         {aside}
+        {item.subject && (
+          <OpenRecordLink type={item.subject.type} id={item.subject.id} />
+        )}
       </div>
     </>
   );

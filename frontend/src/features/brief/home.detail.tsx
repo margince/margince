@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { components } from "../../api/schema";
+import { ActionGlyph } from "../../design-system/actionicons";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { recordRoute } from "../../lib/entity";
 import {
   colleagueNotes,
   dueText,
@@ -13,6 +17,7 @@ import {
   stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
+import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { notRightNote } from "./home.notright";
@@ -75,7 +80,35 @@ export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
         )}
         <SentenceMadeBy row={row} />
       </dl>
+      <OpenRecordLink type="deal" id={row.id} />
     </div>
+  );
+}
+
+type RecordType = components["schemas"]["AttentionSubject"]["type"];
+
+const OPEN_WORD: Partial<Record<RecordType, MessageKey>> = {
+  deal: "notifications.action.openDeal",
+  lead: "notifications.action.openLead",
+  contact: "notifications.action.openContact",
+  company: "notifications.action.openCompany",
+  project: "notifications.action.openProject",
+};
+
+/** The record a pane is about, opened on its own page; nothing for a kind without one. */
+export function OpenRecordLink({
+  type,
+  id,
+}: Readonly<{ type: RecordType; id: string }>) {
+  const t = useT();
+  const word = OPEN_WORD[type];
+  const route = recordRoute(type, id);
+  if (!word || !route) return null;
+  return (
+    <AppLink className="link-button home-open-record" href={routeHash(route)}>
+      {t(word)}
+      <ActionGlyph action="open" />
+    </AppLink>
   );
 }
 

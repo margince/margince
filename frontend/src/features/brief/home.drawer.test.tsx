@@ -19,6 +19,7 @@ import { hideHomeRows } from "../../lib/homerows";
 import { readingsDay } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
+import { meFixture } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
@@ -647,4 +648,63 @@ it("starts no draft for the first deal while the deal a link names is still arri
   });
   await waitFor(() => expect(composed).toContain("b"));
   expect(composed).not.toContain("a");
+});
+
+it("says no decisions are waiting on an empty Decisions tab", async () => {
+  answer(homeDeals([], [task("t1", "A task")]));
+  render(<BriefScreen />);
+  const { user } = await openDrawer(1);
+  await user.click(screen.getByRole("button", { name: /^Decisions\s*,\s*0$/ }));
+  expect(await screen.findByText(en["worklist.clear.decisions"])).toBeTruthy();
+  expect(
+    screen.queryByRole("list", { name: en["brief.queue.title"] }),
+  ).toBeNull();
+});
+
+it("opens Add task on the deal when its row's Plan a task is pressed, and links the deal", async () => {
+  stubApi({
+    "GET /me": () =>
+      jsonResponse(meFixture({ allow: { activity: ["read", "create"] } })),
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([
+          dealRow("p", "review", {
+            rank: 1,
+            ...due(30),
+            action: { kind: "create_task", label: { verb: "plan" } },
+          }),
+        ]),
+      ),
+  });
+  render(<BriefScreen />);
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", {
+      name: `${en["home.action.createTask"]}: Deal p`,
+    }),
+  );
+  expect(
+    await screen.findByRole("dialog", { name: en["log.addTask"] }),
+  ).toBeTruthy();
+  expect(window.location.hash).not.toContain("queue_tool");
+  const open = screen.getByRole("link", {
+    name: en["notifications.action.openDeal"],
+  });
+  expect(open.getAttribute("href")).toContain("p");
+});
+
+it("opens a planned deal from its title with Add task closed", async () => {
+  answer(
+    homeDeals([
+      dealRow("p", "review", {
+        rank: 1,
+        ...due(30),
+        action: { kind: "create_task", label: { verb: "plan" } },
+      }),
+    ]),
+  );
+  render(<BriefScreen />);
+  await openDrawer(1);
+  expect(await screen.findByRole("heading", { name: "Deal p" })).toBeTruthy();
+  expect(screen.queryByRole("dialog", { name: en["log.addTask"] })).toBeNull();
 });

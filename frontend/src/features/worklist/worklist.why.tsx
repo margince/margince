@@ -13,6 +13,7 @@ import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { formatActivityWhen } from "../../format/activitywhen";
+import { openingCase } from "../../format/collate";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -99,18 +100,7 @@ function TaskWhy({
             )
           }
         />
-        {reasons.length > 0 && (
-          <WhySection level={subLevel} heading={t("worklist.why.now")}>
-            <ol
-              className="worklist-why-reasons"
-              aria-label={t("worklist.why.reasons")}
-            >
-              {reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ol>
-          </WhySection>
-        )}
+        <WhyNow reasons={reasons} level={subLevel} />
       </div>
     </WhyFrame>
   );
@@ -178,18 +168,7 @@ function RowWhy({
       {item.website_inquiry && (
         <WebsiteInquiryFacts facts={item.website_inquiry} />
       )}
-      {reasons.length > 0 && (
-        <WhySection level={subLevel} heading={t("worklist.why.now")}>
-          <ol
-            className="worklist-why-reasons"
-            aria-label={t("worklist.why.reasons")}
-          >
-            {reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ol>
-        </WhySection>
-      )}
+      <WhyNow reasons={reasons} level={subLevel} />
       {todo && <p>{todo}</p>}
       <OurLastReply item={item} />
       {answer && <RowVerbs item={item} />}
@@ -219,6 +198,32 @@ function WhyFrame({
     <Panel title={t("worklist.why.title")} tone="accent">
       <PanelBody>{children}</PanelBody>
     </Panel>
+  );
+}
+
+function WhyNow({
+  reasons,
+  level,
+}: Readonly<{ reasons: readonly string[]; level: "h3" | "h4" }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const [only, ...more] = reasons;
+  if (only === undefined) return null;
+  return (
+    <WhySection level={level} heading={t("worklist.why.now")}>
+      {more.length === 0 ? (
+        <p>{openingCase(only, locale)}</p>
+      ) : (
+        <ol
+          className="worklist-why-reasons"
+          aria-label={t("worklist.why.reasons")}
+        >
+          {reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ol>
+      )}
+    </WhySection>
   );
 }
 

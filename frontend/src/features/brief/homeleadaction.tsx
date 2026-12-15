@@ -6,6 +6,7 @@ import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
+import { openWithTool } from "../../components/homedealaction";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
@@ -20,7 +21,7 @@ import { useWriteTo } from "../../lib/writeto";
 import type { HomeLeadRow } from "./homeleadrow";
 
 /** Opens the composer filed under the lead, or the lead when nothing hosts one. */
-function useReply(id: string): () => void {
+export function useLeadReply(id: string): () => void {
   const writeTo = useWriteTo();
   return () => {
     if (writeTo) writeTo({ entityType: "lead", entityId: id });
@@ -35,8 +36,8 @@ const TAKE_VERBS = {
 } as const;
 
 const OWN_VERBS = {
-  email: "home.lead.verb.reply",
-  call: "home.lead.verb.call",
+  email: "home.action.email",
+  call: "home.action.call",
   open_lead: "home.lead.verb.open",
 } as const;
 
@@ -56,11 +57,8 @@ function useOwnerName(id: string, enabled: boolean): string | undefined {
   return options.find((option) => option.value === ownerId)?.label;
 }
 
-/**
- * The lead's one main action, as its Home row draws it. An owned lead opens the
- * composer or the call. An unassigned lead is taken first, in one write that
- * fails for the second seat. The composer or the call opens once it is yours. A seat that lost the race sees who took the lead.
- */
+/** An unassigned lead is taken in one write that fails for the second seat,
+ * and that seat sees who took it. */
 export function LeadAction({
   row,
   className,
@@ -74,7 +72,7 @@ export function LeadAction({
   const t = useT();
   const queryClient = useQueryClient();
   const claim = useClaimRecord("lead", row.id);
-  const reply = useReply(row.id);
+  const reply = useLeadReply(row.id);
   const [lost, setLost] = useState(false);
   const owner = useOwnerName(row.id, lost);
   const kind = row.action.kind;
@@ -99,18 +97,24 @@ export function LeadAction({
       </p>
     );
   }
-  const label = t(labelFor(row.unassigned ? TAKE_VERBS : OWN_VERBS, kind));
+  const label = t(labelFor(row.unassigned ? TAKE_VERBS : OWN_VERBS, kind), {
+    name: row.name,
+  });
   const Icon = kind === "email" ? Mail : kind === "call" ? Phone : null;
   const press = () => {
-    if (onPress) onPress();
-    else if (row.unassigned) take.mutate();
+    if (onPress) {
+      openWithTool(
+        onPress,
+        kind === "email" && !row.unassigned ? "write" : undefined,
+      );
+    } else if (row.unassigned) take.mutate();
     else if (kind === "open_lead") navigate({ screen: "leads", id: row.id });
     else go();
   };
   return (
     <>
       <Button
-        variant="primary"
+        variant={onPress ? "ghost" : "primary"}
         className={className}
         disabled={take.isPending}
         aria-label={t("home.row.verbFor", { verb: label, title: row.name })}

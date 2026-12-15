@@ -2,11 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useCallback, useState } from "react";
-import { useT } from "../../i18n";
+import { type Translator, useT } from "../../i18n";
 import { useHostedCompose } from "../../lib/channelreply";
+import { actionText } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerId } from "../../lib/session";
-import { mayAct } from "./home.focus";
+import {
+  dealTarget,
+  leadTarget,
+  type OutcomeTarget,
+} from "./home.outcome.write";
 import {
   holdCall,
   type Pinned,
@@ -89,3 +94,35 @@ export function usePinnedPanel(asked: string | null, view: string) {
 }
 
 export type PinnedPanel = ReturnType<typeof usePinnedPanel>;
+
+/**
+ * The outcome panel is for a call the reader may make. The call action is
+ * drawn, and the deal is the reader's or its task is.
+ */
+export function outcomeTarget(
+  entry: QueueEntry,
+  t: Translator,
+): OutcomeTarget | undefined {
+  if (entry.kind === "lead") {
+    const { lead } = entry;
+    return lead.action.kind === "call" && !lead.unassigned
+      ? leadTarget(lead)
+      : undefined;
+  }
+  return entry.kind === "deal" && mayAct(entry.deal, "call", t)
+    ? dealTarget(entry.deal)
+    : undefined;
+}
+
+/** Whether the row asks this reader for the action, and it is drawn. */
+export function mayAct(
+  deal: HomeDealRow,
+  kind: "call" | "email",
+  t: Translator,
+): boolean {
+  return (
+    deal.action?.kind === kind &&
+    deal.reader_role !== "viewer" &&
+    actionText(deal, t) !== undefined
+  );
+}
