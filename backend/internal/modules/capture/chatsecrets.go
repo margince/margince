@@ -45,8 +45,8 @@ func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UU
 	return s.rotateWhatsAppCredentials(ctx, id, whatsappRotation{AccessToken: accessToken, AppSecret: appSecret}, nil)
 }
 
-// whatsappRotation is what a rotation seals in place of a number's own: the
-// token Meta accepted, when it ends, and the app's secret and signup app id.
+// whatsappRotation is what a rotation seals in place of a number's own. It holds
+// the token Meta accepted, when it ends, the app's secret and the signup's app id.
 type whatsappRotation struct {
 	AccessToken, AppSecret, AppID string
 	ExpiresAt                     *time.Time

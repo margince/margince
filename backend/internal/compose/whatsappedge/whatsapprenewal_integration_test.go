@@ -169,8 +169,8 @@ func TestConnectWithMetaAgainRenewsANumberAfterTheAppSecretIsReset(t *testing.T)
 	e.renewsWithResetSecret(t, graph, first.ID)
 }
 
-// A signup stored before signups kept their app id has a token end, which only
-// a signup records, so it is still renewed after the secret reset.
+// A signup stored before signups kept their app id still has a token end.
+// Only a signup records one, so the number still renews after the secret reset.
 func TestASignupNumberStoredWithoutItsAppIDStillRenewsAfterTheSecretReset(t *testing.T) {
 	t.Parallel()
 	e := setup(t)

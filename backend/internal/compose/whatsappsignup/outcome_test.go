@@ -122,8 +122,8 @@ func TestADeniedLoginLogsMetasErrorReasonAndDescription(t *testing.T) {
 	}
 }
 
-// A return that is not admitted still carries why Meta stopped the login, as
-// when the signup started at another address than the one Meta returns to.
+// A return that is not admitted still carries why Meta stopped the login. A
+// signup started at another address than the one Meta returns to is such a return.
 func TestAReturnThatIsNotAdmittedStillLogsMetasDenial(t *testing.T) {
 	denied, reason, description := "access_denied", "user_denied", "Permissions error"
 	back := ReturnOf(nil, &denied, &reason, &description)

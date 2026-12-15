@@ -5,7 +5,7 @@ package capture
 
 // Which connected numbers Connect with Meta again renews in place. A renewal
 // gives the number the signup's token, which Meta ends, and the Meta app's
-// secret, so it fits only a number a signup through that same app connected.
+// secret. So it fits only a number a signup through that same app connected.
 
 import (
 	"context"
@@ -32,7 +32,7 @@ const (
 // admin may reset in Meta while every number keeps the old one.
 //
 // A number stored before signups kept the app id has none. Only a signup
-// records a token end, so such a number with one is renewed: its signup ran
+// records a token end, so such a number with one is renewed. Its signup ran
 // through this installation's Meta app, and the renewal records that app's id.
 func whatsappRenewalOf(conn WhatsAppConnection, stored whatsappSecrets, app whatsapp.SignupApp) WhatsAppRenewal {
 	switch {
