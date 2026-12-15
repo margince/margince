@@ -13912,8 +13912,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Số này đã có mã PIN xác minh hai bước. Tắt mã trong WhatsApp Manager rồi kết nối lại số.",
   "connectors.business.refused.echoesOff":
     "Webhook của ứng dụng Meta không đăng ký smb_message_echoes nên câu trả lời gõ trong ứng dụng WhatsApp Business bị bỏ sót. Hãy đăng ký trong App Dashboard rồi kiểm tra lại.",
+  "connectors.business.refused.numberEnteredByHand":
+    "Số này được nhập thủ công với token riêng, nên Kết nối với Meta không gia hạn số này. Hãy dùng Thay thông tin xác thực ở dòng của số để đổi token.",
   "connectors.business.refused.numberOnOwnApp":
-    "Khóa bí mật ứng dụng của số này không phải của ứng dụng Meta, nên Kết nối với Meta không gia hạn được. Hãy dùng Thay thông tin xác thực ở dòng của số.",
+    "Số này được kết nối qua một ứng dụng Meta khác, nên Kết nối với Meta không gia hạn được. Hãy dùng Thay thông tin xác thực ở dòng của số.",
   "connectors.business.refused.selectionChanged":
     "Một quản trị viên khác đã thay đổi số này sau khi danh sách tải xong. Hãy chọn lại số trong danh sách mới.",
   "connectors.business.refused.zaloOAMismatch":

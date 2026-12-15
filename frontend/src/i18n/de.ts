@@ -14300,8 +14300,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
   "connectors.business.refused.echoesOff":
     "Der Webhook der Meta-App abonniert smb_message_echoes nicht, also fehlen Antworten aus der WhatsApp-Business-App. Abonniere es im App Dashboard und prüfe dann erneut.",
+  "connectors.business.refused.numberEnteredByHand":
+    "Diese Nummer wurde von Hand mit eigenem Token eingetragen, daher erneuert Mit Meta verbinden sie nicht. Nutze Zugangsdaten ersetzen in ihrer Zeile, um das Token zu ändern.",
   "connectors.business.refused.numberOnOwnApp":
-    "Das App-Geheimnis dieser Nummer ist nicht das der Meta-App, daher kann Mit Meta verbinden sie nicht erneuern. Nutze Zugangsdaten ersetzen in ihrer Zeile.",
+    "Diese Nummer wurde über eine andere Meta-App verbunden, daher kann Mit Meta verbinden sie nicht erneuern. Nutze Zugangsdaten ersetzen in ihrer Zeile.",
   "connectors.business.refused.selectionChanged":
     "Ein anderer Admin hat diese Nummer geändert, nachdem die Liste geladen war. Wähle sie in der neuen Liste erneut.",
   "connectors.business.refused.zaloOAMismatch":
