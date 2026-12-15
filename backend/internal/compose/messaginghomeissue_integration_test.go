@@ -73,7 +73,7 @@ func TestARefusedWhatsAppNumberIsAHomeSystemIssueForAJobHealthReader(t *testing.
 }
 
 // A number that files through its owner's own seat is named as its account on
-// the owner's Home, with or without job health, and is listed once.
+// the owner's Home. It shows with or without job health, and only once.
 func TestTheOwnerOfARefusedNumbersSeatSeesItAsTheNumberNotAsMailCapture(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)

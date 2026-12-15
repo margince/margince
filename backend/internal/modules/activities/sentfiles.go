@@ -23,9 +23,9 @@ const (
 	categoryMessageAttachment = "message_attachment"
 )
 
-// fileSentUploadsTx moves each carried file onto the message when it is the
-// sender's own unsorted upload, stored for a send, on a record the message is
-// filed under. Any other file stays, so a send takes no document off a record,
+// fileSentUploadsTx moves a carried file onto the message when it is the
+// sender's own unsorted upload stored for a send. Its record must be one the
+// message is filed under. Any other file stays, so a send takes no document off a record,
 // its Documents or a deal room.
 // So does a file the mail's Documents would leave off, such as a calendar part.
 // The moved row keeps its id and bytes, so the delivery still reads it.

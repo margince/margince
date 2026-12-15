@@ -133,7 +133,7 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 }
 
 // ownSeatAccountsSQL keeps the accounts that file through the reader's own
-// seats, and the bots their links read through, so a refused bot still stands
+// seats, and the bots their links read through. A refused bot then still stands
 // for its links.
 const ownSeatAccountsSQL = ` AND (channel_connection.seat_id IN (SELECT id FROM capture_connection WHERE user_id = @me)
  OR channel_connection.id IN (SELECT link.parent_connection_id FROM channel_connection link

@@ -218,7 +218,7 @@ func TestAFileTheContactAlreadyHeldStaysWhereItIsWhenSent(t *testing.T) {
 	}
 }
 
-// A file the rep added to Documents on purpose stays there when a reply carries it.
+// A file the rep added to Documents stays there when a reply carries it.
 func TestAFileAddedToDocumentsStaysOnTheContactWhenAReplyCarriesIt(t *testing.T) {
 	t.Parallel()
 	e := setupSentFile(t, telegramUpdate{

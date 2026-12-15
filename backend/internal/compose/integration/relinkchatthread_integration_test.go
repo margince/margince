@@ -97,8 +97,8 @@ func TestMovingTheRestOfAChatTakesTheMessagesOnTheAnchorsOwnDeal(t *testing.T) {
 	}
 }
 
-// One move commits in one transaction, so a chat with more messages to move
-// than one move takes is refused whole, and names the way out.
+// One move commits in one transaction. A chat with more messages than one move
+// takes is refused whole, and the refusal names the way out.
 func TestALongChatIsRefusedWholeAndNothingMoves(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
