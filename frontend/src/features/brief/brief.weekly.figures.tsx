@@ -3,7 +3,6 @@
 
 import type { ReactNode } from "react";
 import { PartialMark } from "../../components/partialmark";
-import { Badge } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
 import {
   isoWeekBefore,
@@ -191,7 +190,7 @@ export function HeadlineFigures({
   const { locale } = useLocale();
   const zone = useCompanyZone();
   const priorStart = review.prior?.local_week_start;
-  // The badges say "since last week"; a gap makes that week worth naming.
+  // The captions say "since last week"; a gap makes that week worth naming.
   const gap =
     priorStart !== undefined &&
     priorStart !== shiftCalendarDay(review.local_week_start, -7);
@@ -282,7 +281,6 @@ function HeadlineTile({
       {counted && share && (
         <span className="brief-report-tile-bar" aria-hidden="true">
           <span
-            data-down={delta !== undefined && delta < 0}
             style={{
               inlineSize: `${Math.round((Math.min(share.filled, share.total) / share.total) * 100)}%`,
             }}
@@ -293,12 +291,10 @@ function HeadlineTile({
         <span className="brief-report-figure-line t-caption">{caption}</span>
       )}
       {!caption && delta !== undefined && (
-        <span className="brief-report-figure-delta">
-          <Badge tone={deltaTone(delta)}>
-            {t("brief.report.vsPrior", {
-              delta: formatSignedNumber(delta, locale),
-            })}
-          </Badge>
+        <span className="brief-report-figure-line t-caption">
+          {t("brief.report.vsPrior", {
+            delta: formatSignedNumber(delta, locale),
+          })}
         </span>
       )}
     </div>
@@ -314,12 +310,6 @@ function captionOf(
 ): ReactNode {
   if (counted) return state.kind === "partial" ? detail : undefined;
   return state.kind === "unrecorded" && !state.since ? undefined : detail;
-}
-
-/** A week up reads as good news and a week down as a warning; level is level. */
-function deltaTone(delta: number): "success" | "danger" | "default" {
-  if (delta > 0) return "success";
-  return delta < 0 ? "danger" : "default";
 }
 
 type TableRow = Readonly<{

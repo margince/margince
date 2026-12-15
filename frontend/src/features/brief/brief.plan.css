@@ -40,11 +40,14 @@
   margin: 0;
 }
 
-/* The section's gap spaces these; a browser margin would pay it twice. */
+/* The section's gap spaces these; a browser margin would pay it twice. An
+   empty line is set as every empty line on the sheet is. */
 .plan-readonly,
 .plan-empty,
 .plan-none > p {
   margin: 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
 }
 
 .plan-none,
@@ -75,6 +78,7 @@
    stops being the thing the row is scanned by. */
 .plan-contract-name {
   flex: 0 0 auto;
+  font: var(--fontBody);
 }
 
 /* The answer and its verb, held to the trailing edge so the two rows line up

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Badge } from "../../design-system/atoms";
 import { formatNumber, formatPercent } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -56,14 +55,10 @@ export function TeamCoverage({
   const coverage = review.coverage ?? [];
   if (coverage.length === 0) return null;
   return (
-    <ReportCard
-      title={t("teamweekly.coverage.title")}
-      aside={
-        review.replan_recommended ? (
-          <Badge tone="warning">{t("teamweekly.coverage.replan")}</Badge>
-        ) : undefined
-      }
-    >
+    <ReportCard title={t("teamweekly.coverage.title")}>
+      {review.replan_recommended && (
+        <p className="teamweekly-replan">{t("teamweekly.coverage.replan")}</p>
+      )}
       {coverage.map((horizon) => (
         <CoverageRow key={horizon.period_kind} horizon={horizon} />
       ))}
@@ -115,11 +110,11 @@ function CoverageRow({ horizon }: Readonly<{ horizon: Coverage }>) {
   return (
     <span className="teamweekly-row">
       <strong>{name}</strong>
-      <Badge tone={horizon.replan_recommended ? "warning" : "success"}>
+      <span>
         {horizon.replan_recommended
           ? t("teamweekly.coverage.atRisk", { basis })
           : t("teamweekly.coverage.holds", { basis })}
-      </Badge>
+      </span>
       <span>
         {t("teamweekly.coverage.percent", {
           percent: formatPercent(horizon.coverage_bp / 10_000, locale),

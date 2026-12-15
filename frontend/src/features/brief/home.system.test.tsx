@@ -27,7 +27,7 @@ function answer(system: HomeDeals["system"], allow: GrantSpec = {}) {
   });
 }
 
-it("lists each issue from the Home read and links Fix to its screen", async () => {
+it("lists each issue from the Home read and links its verb to its screen", async () => {
   const calls = answer({
     visible: true,
     state: { state: "loaded" },
@@ -44,7 +44,9 @@ it("lists each issue from the Home read and links Fix to its screen", async () =
   render(<HomeSystem />);
   expect(await screen.findByText("sales@acme.example")).toBeTruthy();
   expect(screen.getByText("sales@acme.example failed 3 times")).toBeTruthy();
-  const fix = screen.getByRole("link", { name: /Fix/ });
+  const fix = screen.getByRole("link", {
+    name: new RegExp(en["home.system.verb.system_health"]),
+  });
   expect(fix.getAttribute("href")).toContain("system-health");
   expect(fix.getAttribute("href")).toContain(ID);
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
@@ -75,13 +77,15 @@ it("names a messaging account's channel and cause, and opens its row under Messa
     screen.getByText(en["home.system.messaging.token_refused"]),
   ).toBeTruthy();
   expect(screen.queryByText(en["home.system.kind.capture"])).toBeNull();
-  const fix = screen.getByRole("link", { name: /Fix/ });
+  const fix = screen.getByRole("link", {
+    name: new RegExp(en["home.system.verb.messaging_accounts"]),
+  });
   expect(fix.getAttribute("href")).toContain("integrations/telegram");
   expect(fix.getAttribute("href")).toContain(`record=${ID}`);
   expect(fix.getAttribute("href")).not.toContain("diagnostics");
 });
 
-it("sends a messaging Fix to System health for a reader the accounts page withholds them from", async () => {
+it("sends a messaging fix to System health for a reader the accounts page withholds them from", async () => {
   answer(
     {
       visible: true,
@@ -102,7 +106,9 @@ it("sends a messaging Fix to System health for a reader the accounts page withho
   );
   render(<HomeSystem />);
   expect(await screen.findByText("Acme support")).toBeTruthy();
-  const fix = screen.getByRole("link", { name: /Fix/ });
+  const fix = screen.getByRole("link", {
+    name: new RegExp(en["home.system.verb.messaging_accounts"]),
+  });
   expect(fix.getAttribute("href")).toContain("diagnostics");
   expect(fix.getAttribute("href")).not.toContain("integrations/telegram");
 });
@@ -177,7 +183,9 @@ it("says identical failures once, with their summed count, and opens their scree
   render(<HomeSystem />);
   const kind = en["home.system.kind.ai_work"];
   expect(await screen.findByText(`${kind} failed 3 times`)).toBeTruthy();
-  const fixes = screen.getAllByRole("link", { name: /Fix/ });
+  const fixes = screen.getAllByRole("link", {
+    name: new RegExp(en["home.system.verb.system_health"]),
+  });
   expect(fixes).toHaveLength(1);
   expect(fixes[0]?.getAttribute("href")).toContain("system-health");
   expect(fixes[0]?.getAttribute("href")).not.toContain("r1");

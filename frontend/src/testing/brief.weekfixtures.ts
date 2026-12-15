@@ -11,16 +11,49 @@ import {
   zeroWeekCounts,
 } from "./brief.fixtures";
 
-/** A busy week: every lane answered, and each closed deal with its amount. */
+const priced = (
+  deal: WeeklyReview["deals"][number],
+  minor: number | null,
+): WeeklyReview["deals"][number] => ({
+  ...deal,
+  amount_minor_at_close: minor,
+  currency_at_close: "EUR",
+});
+
+/** A busy week: every lane answered, and each closed deal with its amount.
+ *  Its wins sum to the week's won value and its counts to the deals listed,
+ *  so no two figures on the page disagree. */
 export const busyWeek: WeeklyReview = {
   ...wholeWeek,
   narrative: null,
   narrated_at: null,
-  deals: wholeWeek.deals.map((deal, index) => ({
-    ...deal,
-    amount_minor_at_close: [185_000_00, 42_000_00, 64_000_00][index] ?? null,
-    currency_at_close: "EUR",
-  })),
+  counts: { ...wholeWeek.counts, deals_won: 3, deals_lost: 1, deals_moved: 1 },
+  deals: [
+    ...wholeWeek.deals.map((deal) =>
+      priced(
+        deal,
+        { won: 58_000_00, lost: 31_000_00, moved: null }[deal.outcome],
+      ),
+    ),
+    priced(
+      {
+        deal_id: "01a04000-0000-7000-8000-00000000000e",
+        label: "Lindqvist Studio — Lizenzen",
+        outcome: "won",
+        occurred_at: "2026-06-30T11:00:00Z",
+      },
+      26_500_00,
+    ),
+    priced(
+      {
+        deal_id: "01a04000-0000-7000-8000-00000000000f",
+        label: "Hafen Kontor — Wartung",
+        outcome: "won",
+        occurred_at: "2026-07-03T15:00:00Z",
+      },
+      12_000_00,
+    ),
+  ],
 };
 
 /** A quiet week: one meeting and a little mail, no deal decided. */

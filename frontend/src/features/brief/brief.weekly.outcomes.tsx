@@ -44,18 +44,21 @@ export function outcomePieces(
   phoneOrder: number,
 ): readonly SheetPiece[] {
   const [lead, ...rest] = rankedOutcomes(review);
-  const narrative =
-    review.narrated_at && review.narrative ? (
-      <Narrative text={review.narrative} />
-    ) : undefined;
+  const text = review.narrated_at ? review.narrative : undefined;
   if (lead === undefined)
     return [
       {
         key: "quiet",
         phoneOrder,
-        node: <QuietLead review={review} body={narrative} />,
+        node: (
+          <QuietLead
+            review={review}
+            deck={text ? <Narrative text={text} as="span" /> : undefined}
+          />
+        ),
       },
     ];
+  const narrative = text ? <Narrative text={text} as="p" /> : undefined;
   return [
     {
       key: storyKey(lead),
@@ -138,11 +141,12 @@ function Dateline({ deal }: Readonly<{ deal: Deal }>) {
  * A week with no outcome to tell still leads with a line, never with a blank
  * centre a reader would take for a page that failed. A review that counted
  * outcomes but lists none leads with its own sentence, never "none closed".
+ * It is set at the secondary size: a line saying nothing happened is no news.
  */
 function QuietLead({
   review,
-  body,
-}: Readonly<{ review: WeeklyReview; body?: ReactNode }>) {
+  deck,
+}: Readonly<{ review: WeeklyReview; deck?: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const { deals_won, deals_lost, deals_moved } = review.counts;
@@ -153,23 +157,26 @@ function QuietLead({
       : t("brief.weekly.lead.quiet");
   return (
     <SheetStory
-      size="lead"
+      size="secondary"
       level={2}
       kicker={t("brief.report.chapter.closed")}
       headline={headline}
-      body={body}
+      deck={deck}
     />
   );
 }
 
 /** What Margince wrote about the week. The mark sits at its end, so the
  *  paragraph still opens on its drop cap. */
-function Narrative({ text }: Readonly<{ text: string }>) {
+function Narrative({
+  text,
+  as: Tag,
+}: Readonly<{ text: string; as: "p" | "span" }>) {
   const t = useT();
   return (
-    <p className="brief-report-narrative">
+    <Tag className="brief-report-narrative">
       {text}{" "}
       <Sparkles role="img" aria-label={t("co.assistant.aiTag")} />
-    </p>
+    </Tag>
   );
 }

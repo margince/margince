@@ -31,7 +31,7 @@ function RightColumn({ data }: Readonly<{ data: HomeDeals }>) {
   ];
   return (
     <div
-      style={{ display: "grid", gap: "var(--space-6)", maxInlineSize: "22rem" }}
+      style={{ display: "grid", gap: "var(--space-8)", maxInlineSize: "22rem" }}
     >
       {sections}
     </div>
@@ -59,6 +59,12 @@ const issues: HomeDeals["system"]["issues"] = [
     title: "Follow up after a demo",
     occurrences: 1,
     fix: { screen: "automation" },
+  },
+  {
+    id: "i3",
+    kind: "ai_work",
+    occurrences: 50,
+    fix: { screen: "ai_activity" },
   },
 ];
 

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import { Badge, Disclosure } from "../../design-system/atoms";
+import { Disclosure } from "../../design-system/atoms";
 import {
   SheetColumns,
   type SheetPiece,
@@ -27,11 +27,7 @@ import { showsWeekZoom, WeekZoom } from "./brief.weekly.activity";
 import { LearningsPanel } from "./brief.weekly.learnings";
 import { YourNumbers } from "./brief.weekly.numbers";
 import { outcomePieces } from "./brief.weekly.outcomes";
-import {
-  NextReport,
-  useWeeksListed,
-  WeeksSection,
-} from "./brief.weekly.rail";
+import { useWeeksListed, WeeksSection } from "./brief.weekly.rail";
 import { WeekStepButtons } from "./brief.weekly.stepper";
 
 import "./brief.weekly.css";
@@ -51,7 +47,6 @@ const PHONE = {
   forecast: 6,
   learnings: 7,
   weeks: 8,
-  next: 9,
 } as const;
 
 export function WeeklySection({
@@ -114,12 +109,9 @@ export function WeeklySection({
   );
 }
 
-/** What closed, largest first, then when the next report comes. */
+/** What closed, largest first. */
 function centrePieces(review: WeeklyReview): readonly SheetPiece[] {
-  return [
-    ...outcomePieces(review, PHONE.story),
-    { key: "next", phoneOrder: PHONE.next, node: <NextReport /> },
-  ];
+  return outcomePieces(review, PHONE.story);
 }
 
 function leftPieces(
@@ -181,7 +173,11 @@ function ReviewState({ state }: Readonly<{ state: SectionState }>) {
   // page of zeroes would claim a week that was measured and empty.
   if (state === "ready")
     return (
-      <SheetStory size="lead" level={2} headline={t("brief.weekly.none")} />
+      <SheetStory
+        size="secondary"
+        level={2}
+        headline={t("brief.weekly.none")}
+      />
     );
   return (
     <SurfaceState
@@ -233,23 +229,22 @@ function ForecastSection({ review }: Readonly<{ review: WeeklyReview }>) {
   const { locale } = useLocale();
   return (
     <SheetSection title={t("brief.report.chapter.forecast")}>
-      <OutlookPanel
-        outlook={review.outlook ?? []}
-        locale={locale}
-        onOpenForecast={() => openAnalyticsSection("forecast")}
-      />
+      <div className="brief-weekly-forecast">
+        <OutlookPanel
+          outlook={review.outlook ?? []}
+          locale={locale}
+          onOpenForecast={() => openAnalyticsSection("forecast")}
+        />
+      </div>
     </SheetSection>
   );
 }
 
-/** What the week taught; Margince wrote it, so its head carries the mark. */
+/** What the week taught; Margince wrote it, so its caveat carries the mark. */
 function LearningsSection({ review }: Readonly<{ review: WeeklyReview }>) {
   const t = useT();
   return (
-    <SheetSection
-      title={t("brief.report.chapter.observations")}
-      action={<Badge tone="ai">{t("co.assistant.aiTag")}</Badge>}
-    >
+    <SheetSection title={t("brief.report.chapter.observations")}>
       <LearningsPanel learnings={review.learnings} />
     </SheetSection>
   );

@@ -4,44 +4,43 @@
 import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
 import { SheetSection } from "../../design-system/sheetsection";
-import { formatNumber } from "../../format/format";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { groupIssues, type HomeDeals } from "../../lib/homedeals";
-import { worklistLaneHref } from "../../lib/worklistrouting";
 import { useOvernightSection } from "./brief.doneforyou";
 import { usePaymentsSection } from "./brief.payments";
-import { issueTitle } from "./home.system";
+import { fixVerb, issueSentence } from "./home.system";
+import { useSystemFixHref } from "./home.systemfix";
 import "./brief.css";
 
 export { useOvernightSection, usePaymentsSection };
 
-/** The Notices section: one line per group of system issues, each fixed from the Worklist's System tab. Null when there are none. */
+/** The Notices section: one sentence per group of system issues, each with the verb that opens its fix. Null when there are none. */
 export function useNoticesSection(data: HomeDeals | undefined): ReactNode {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
+  const fixHref = useSystemFixHref();
   const groups = groupIssues(data?.system.issues ?? []);
   if (groups.length === 0) return null;
-  const systemTab = worklistLaneHref("system");
   return (
     <SheetSection title={t("home.notices.title")}>
       <ul className="home-notices">
         {groups.map(({ key, issue, occurrences }) => {
-          const title = issueTitle(issue, t);
+          const sentence = issueSentence(issue, occurrences, {
+            t,
+            plural,
+            locale,
+          });
+          const verb = fixVerb(issue, t);
           return (
             <li className="home-notice" key={key}>
-              <span className="home-notice-title">{title}</span>
-              <span className="home-notice-count">
-                {occurrences > 1 && `×${formatNumber(occurrences, locale)}`}
-              </span>
+              <p className="home-notice-text">{sentence}</p>
               <AppLink
-                className="quiet-link"
-                href={systemTab}
-                aria-label={t("home.row.verbFor", {
-                  verb: t("home.system.fix"),
-                  title,
-                })}
+                className="quiet-link home-notice-verb"
+                href={fixHref(issue.fix)}
+                aria-label={t("home.row.verbFor", { verb, title: sentence })}
               >
-                {t("home.system.fix")}
+                {`${verb} →`}
               </AppLink>
             </li>
           );

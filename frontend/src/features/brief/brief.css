@@ -818,43 +818,41 @@
   text-wrap: balance;
 }
 
+/* Notices read as briefs do: a sentence and its verb, parted by a hairline in
+   the middle of the space between them. */
 .home-notices {
   display: grid;
+  gap: var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .home-notice {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
-  gap: var(--space-3);
-  padding-block: var(--space-2);
+  justify-items: start;
+  gap: var(--space-1);
+  overflow-wrap: break-word;
+}
+.home-notice + .home-notice::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--space-5) / -2);
   border-block-start: 1px solid var(--borderSubtle);
-  overflow-wrap: anywhere;
 }
-.home-notice:first-child {
-  border-block-start: 0;
-  padding-block-start: 0;
+.home-notice-text {
+  margin: 0;
+  font: var(--fontBody);
+  color: var(--textPrimary);
 }
-.home-notice-title {
-  font-weight: var(--fontWeightMedium);
-}
-.home-notice-count {
-  color: var(--textSecondary);
-  font-variant-numeric: tabular-nums;
+.home-notice-verb {
+  font: var(--fontBodySmall);
 }
 
-.brief-done-sub {
-  margin: 0;
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
-}
-.brief-done-summary {
-  margin: 0;
-}
-.brief-done-summary .btn {
-  white-space: normal;
+.brief-done-all::after {
+  content: " →";
+  content: " →" / "";
 }
 
 /* The market-table frame: customer, days over and amount in tabular figures,
@@ -875,7 +873,7 @@
   padding-block: var(--space-2);
   border-block-start: 1px solid var(--borderSubtle);
   font-weight: var(--fontWeightMedium);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .brief-payments-row:first-child {
   border-block-start: 0;

@@ -3,9 +3,7 @@
 
 import { SheetSection } from "../../design-system/sheetsection";
 import { isoWeekOf } from "../../format/calendarday";
-import { formatDayLong, formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
-import { startOfDayInZone } from "../../format/timezone";
+import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useUrlParams } from "../../lib/urlstate";
@@ -30,37 +28,10 @@ export function useWeeksListed(): boolean {
   return listsWeeks(useWeeklyReviewIndex().data ?? []);
 }
 
-/** When the next report comes, after the newest week, whichever week is shown. */
-export function NextReport() {
-  const t = useT();
-  const { locale } = useLocale();
-  const recordZone = useCompanyZone();
-  const [params] = useUrlParams();
-  const asked = params.get("week") ?? undefined;
-  const review = useWeeklyReview(asked).data ?? null;
-  const weeks = useWeeklyReviewIndex().data;
-  // Until the index loads, only the default view is known to show the newest.
-  const newest =
-    weeks?.[0] ?? (asked === undefined ? review?.local_week_start : undefined);
-  const next = newest ? startOfDayInZone(newest, recordZone, 14) : undefined;
-  // A stalled run leaves the newest week behind, and a date already past says
-  // nothing true about the next report.
-  const now = useNow(HOUR_MS);
-  if (!next || Date.parse(next) < now) return null;
-  return (
-    <p className="t-caption brief-report-closing">
-      {t("brief.report.next", {
-        date: formatDayLong(next, locale, recordZone),
-      })}
-    </p>
-  );
-}
-
 // How many of the newest weeks the side column lists and draws; the stepper
 // reaches every older one.
 const LISTED_WEEKS = 4;
 const CHARTED_WEEKS = 8;
-const HOUR_MS = 3_600_000;
 
 // One week has nowhere to step to, so a list of it says nothing.
 function listsWeeks(weeks: readonly string[]): boolean {
@@ -85,20 +56,16 @@ function WeeksList({
   );
   if (!listsWeeks(weeks)) return null;
   return (
-    <SheetSection
-      title={t("brief.report.weeks")}
-      action={
-        wins.size > 0 ? (
-          <span className="t-caption">{t("brief.report.wonPerWeek")}</span>
-        ) : undefined
-      }
-    >
+    <SheetSection title={t("brief.report.weeks")}>
       {wins.size > 0 && (
-        <WinsChart
-          weeks={weeks.slice(0, CHARTED_WEEKS).reverse()}
-          wins={wins}
-          shown={shown}
-        />
+        <div className="brief-weekly-wins-group">
+          <p className="t-caption">{t("brief.report.wonPerWeek")}</p>
+          <WinsChart
+            weeks={weeks.slice(0, CHARTED_WEEKS).reverse()}
+            wins={wins}
+            shown={shown}
+          />
+        </div>
       )}
       <ul className="brief-weekly-weeks">
         {weeks.slice(0, LISTED_WEEKS).map((week) => {

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { Fragment } from "react";
 import { EntityRef } from "../../components/entityref";
 import { Badge } from "../../design-system/atoms";
+import { SheetStory } from "../../design-system/sheetstory";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
@@ -39,8 +41,9 @@ export function LearningsPanel({
   // A week with no learning draws no chapter: an empty one would read as a
   // lesson the week did not teach.
   if (!learnings?.items.length) return null;
+  // Each lesson is a brief of its section, so the sheet's rule parts them.
   return (
-    <div className="brief-weekly-learnings">
+    <>
       {learnings.items.map((item) => (
         <LearningItem
           // Keyed on what the learning RESTS ON, not its position. Every
@@ -49,35 +52,38 @@ export function LearningsPanel({
           learning={item}
         />
       ))}
-      <p className="t-caption">{t("brief.weekly.learnings.caveat")}</p>
-    </div>
+      <p className="t-caption brief-weekly-learnings-caveat">
+        <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>{" "}
+        {t("brief.weekly.learnings.caveat")}
+      </p>
+    </>
   );
 }
 
 function LearningItem({ learning }: Readonly<{ learning: Learning }>) {
   const t = useT();
   return (
-    <div className="brief-weekly-learning">
-      <Badge>{t(labelFor(KIND_LABEL, learning.kind))}</Badge>
-      <p>{learning.text}</p>
-      <ul className="weekly-learnings-citations">
-        {learning.citations.map((c) => (
-          <li key={`${c.subject_type}-${c.subject_id}`}>
-            {/* A deal links through to its record; a commitment is a row of the
-              rep's own plan with no 360 to send them to, so it is named and
-              not linked.
+    <SheetStory
+      size="brief"
+      kicker={t(labelFor(KIND_LABEL, learning.kind))}
+      headline={learning.text}
+      byline={learning.citations.map((c, at) => (
+        <Fragment key={`${c.subject_type}-${c.subject_id}`}>
+          {at > 0 && " · "}
+          {/* A deal links through to its record; a commitment is a row of the
+            rep's own plan with no 360 to send them to, so it is named and
+            not linked.
 
-              Either way the label is the one FROZEN into the week, passed so
-              the link does not resolve today's name — a deal renamed in March
-              must not relabel the lesson it taught in January. */}
-            {c.subject_type === "deal" ? (
-              <EntityRef kind="deal" id={c.subject_id} name={c.label} />
-            ) : (
-              c.label
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
+            Either way the label is the one FROZEN into the week, passed so
+            the link does not resolve today's name — a deal renamed in March
+            must not relabel the lesson it taught in January. */}
+          {c.subject_type === "deal" ? (
+            <EntityRef kind="deal" id={c.subject_id} name={c.label} />
+          ) : (
+            c.label
+          )}
+        </Fragment>
+      ))}
+    />
   );
 }

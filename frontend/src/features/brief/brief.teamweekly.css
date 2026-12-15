@@ -13,7 +13,8 @@
 
 .teamweekly-summary,
 .teamweekly-coverage,
-.teamweekly-agenda-summary {
+.teamweekly-agenda-summary,
+.teamweekly-replan {
   margin: 0;
 }
 
@@ -34,6 +35,5 @@
 /* The members stand apart as stories do, wider than a section's own rows. */
 .teamweekly-agenda {
   display: grid;
-  gap: var(--space-6);
-  padding-block-start: var(--space-2);
+  gap: var(--space-8);
 }

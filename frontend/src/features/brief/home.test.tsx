@@ -389,7 +389,7 @@ it("leaves every story in place when a notice is followed", async () => {
   });
   renderHome();
   const [fix] = await screen.findAllByRole("link", {
-    name: new RegExp(`^${en["home.system.fix"]}:`),
+    name: new RegExp(`^${en["home.system.verb.system_health"]}:`),
   });
   await user.click(fix as HTMLElement);
   expect(screen.getAllByText("Send the contract").length).toBeGreaterThan(0);

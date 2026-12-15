@@ -14,13 +14,18 @@ import {
   hourInZone,
 } from "../../format/format";
 import { useNow } from "../../format/now";
+import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useMe } from "../../lib/session";
 import { useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Worklist } from "../worklist/worklist.queries";
-import type { WeeklyReview } from "./brief.queries";
+import {
+  useWeeklyReview,
+  useWeeklyReviewIndex,
+  type WeeklyReview,
+} from "./brief.queries";
 import {
   opensTeamWeeks,
   shownAddress,
@@ -236,11 +241,13 @@ function WeeklyHead({
   const [params] = useUrlParams();
   const asked = addressFrom(params);
   const sentence = weekSentence(week, t, locale);
+  const next = useNextReport();
   const own = (
     <WeekHeadShell
       weekStart={week?.local_week_start}
       generatedAt={week?.generated_at}
       sentence={sentence && t(sentence.key, sentence.values)}
+      next={next}
       {...head}
     />
   );
@@ -308,6 +315,7 @@ function WeekHeadShell({
   weekStart,
   generatedAt,
   sentence,
+  next,
   now,
   controls,
   titleAside,
@@ -316,6 +324,8 @@ function WeekHeadShell({
     weekStart: string | undefined;
     generatedAt: string | undefined;
     sentence: string | null | undefined;
+    /** When the next report comes, said after the week's sentence. */
+    next?: string;
   }>) {
   const t = useT();
   const picker = useTeamPicker();
@@ -333,12 +343,7 @@ function WeekHeadShell({
               />
             </span>
             <span className="brief-weekly-ear-short">
-              <WeekMeta
-                weekStart={weekStart}
-                generatedAt={generatedAt}
-                now={now}
-                month="short"
-              />
+              <WeekMeta weekStart={weekStart} now={now} month="short" />
             </span>
             {titleAside}
           </span>
@@ -355,8 +360,15 @@ function WeekHeadShell({
         }
         name={t("brief.weekly.nameplate")}
         sub={
-          sentence ? (
-            <span data-testid="glance-sentence">{sentence}</span>
+          sentence || next ? (
+            <>
+              {sentence && (
+                <span data-testid="glance-sentence">{sentence}</span>
+              )}
+              {sentence && next && " "}
+              {next && <span>{next}</span>}
+              {next && "."}
+            </>
           ) : undefined
         }
       />
@@ -364,8 +376,33 @@ function WeekHeadShell({
   );
 }
 
-/** "7 – 13 December · Report of Monday 04:10", or "7–13 Dec · Report of Mon
- *  04:10" where the line is short. */
+/** "Next report on Monday 21 December": after the newest week, whichever
+ *  week is shown; undefined while unknown or once that day has passed. */
+function useNextReport(): string | undefined {
+  const t = useT();
+  const { locale } = useLocale();
+  const recordZone = useCompanyZone();
+  const [params] = useUrlParams();
+  const asked = params.get("week") ?? undefined;
+  const review = useWeeklyReview(asked).data ?? null;
+  const weeks = useWeeklyReviewIndex().data;
+  // Until the index loads, only the default view is known to show the newest.
+  const newest =
+    weeks?.[0] ?? (asked === undefined ? review?.local_week_start : undefined);
+  const next = newest ? startOfDayInZone(newest, recordZone, 14) : undefined;
+  // A stalled run leaves the newest week behind, and a date already past says
+  // nothing true about the next report.
+  const now = useNow(HOUR_MS);
+  if (!next || Date.parse(next) < now) return undefined;
+  return t("brief.report.next", {
+    date: formatDayLong(next, locale, recordZone),
+  });
+}
+
+const HOUR_MS = 3_600_000;
+
+/** "7 – 13 December · Report of Monday 04:10", or "7–13 Dec" where the line
+ *  is short, so the ear stays one line beside the switch and the picker. */
 function WeekMeta({
   weekStart,
   generatedAt,
@@ -373,7 +410,7 @@ function WeekMeta({
   month,
 }: Readonly<{
   weekStart: string | undefined;
-  generatedAt: string | undefined;
+  generatedAt?: string;
   now: Date;
   month: "long" | "short";
 }>) {
@@ -381,7 +418,7 @@ function WeekMeta({
   const zone = useCompanyZone();
   const range = weekStart && weekRangeLabel(weekStart, locale, zone, month);
   const report = generatedAt && (
-    <ReportOf at={generatedAt} weekStart={weekStart} now={now} month={month} />
+    <ReportOf at={generatedAt} weekStart={weekStart} now={now} />
   );
   return (
     <>
@@ -397,12 +434,10 @@ function ReportOf({
   at,
   weekStart,
   now,
-  month,
 }: Readonly<{
   at: string;
   weekStart: string | undefined;
   now: Date;
-  month: "long" | "short";
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -412,10 +447,7 @@ function ReportOf({
     weekStart &&
     calendarDay(new Date(at), zone) === shiftCalendarDay(weekStart, 7)
   )
-    return t(
-      month === "long" ? "brief.report.ofMonday" : "brief.report.ofMondayShort",
-      { time },
-    );
+    return t("brief.report.ofMonday", { time });
   return t("brief.report.of", {
     date: formatDayMonthNearYear(at, locale, zone, now),
     time,

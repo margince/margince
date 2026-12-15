@@ -24,7 +24,11 @@ export function FigureList({
 }>) {
   return (
     <div className="brief-weekly-figures" data-testid={testId}>
-      {title && <h3 className="brief-weekly-figures-title">{title}</h3>}
+      {title && (
+        <h3 className="brief-weekly-figures-title">
+          <span className="sheet-caps">{title}</span>
+        </h3>
+      )}
       <dl>
         {rows.map((row) => (
           <div key={row.key} className="brief-weekly-figure">

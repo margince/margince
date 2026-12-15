@@ -4,7 +4,7 @@
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { type Words, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { groupIssues, type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { labelFor, valueFor } from "../../lib/labelfor";
@@ -43,6 +43,49 @@ const CONCERN_SENTENCE: Record<Messaging["concern"], MessageKey> = {
   polling_stopped: "home.system.messaging.polling_stopped",
 };
 
+/** What each Fix screen lets the reader do, as the verb that opens it. */
+const FIX_VERB: Record<Issue["fix"]["screen"], MessageKey> = {
+  capture_settings: "home.system.verb.capture_settings",
+  booking_settings: "home.system.verb.booking_settings",
+  ai_activity: "home.system.verb.ai_activity",
+  automation: "home.system.verb.automation",
+  messaging_accounts: "home.system.verb.messaging_accounts",
+  system_health: "home.system.verb.system_health",
+};
+
+/** The verb on an issue's way to its fix, named for the screen it opens. */
+export function fixVerb(issue: Issue, t: ReturnType<typeof useT>): string {
+  return t(labelFor(FIX_VERB, issue.fix.screen));
+}
+
+/**
+ * One line naming what went wrong, as Notices prints it: "50 AI tasks failed",
+ * "Record summary failed 5 times", or a messaging account's own concern.
+ */
+export function issueSentence(
+  issue: Issue,
+  occurrences: number,
+  { t, plural, locale }: Words,
+): string {
+  const count = formatNumber(occurrences, locale);
+  const messaging = issue.messaging;
+  const concern =
+    messaging && valueFor(CONCERN_SENTENCE, messaging.concern, undefined);
+  if (messaging && concern) {
+    const provider = valueFor(PROVIDER_WORD, messaging.provider, undefined);
+    const who = issue.title ?? (provider ? t(provider) : undefined);
+    return who ? `${who}: ${t(concern)}` : t(concern);
+  }
+  if (!issue.title && issue.kind === "ai_work")
+    return plural("home.notices.aiTasks", occurrences, { count });
+  if (!issue.title && issue.kind === "automation")
+    return plural("home.notices.automationRuns", occurrences, { count });
+  return plural("home.notices.failed", occurrences, {
+    cause: issueTitle(issue, t),
+    count,
+  });
+}
+
 /** The name a group of issues goes by: its own title, else the kind of issue. */
 export function issueTitle(issue: Issue, t: ReturnType<typeof useT>): string {
   return issue.title ?? t(labelFor(KIND_WORD, issue.kind));
@@ -58,6 +101,7 @@ function IssueRow({
   const fixHref = useSystemFixHref();
   const kind = t(labelFor(KIND_WORD, issue.kind));
   const title = issueTitle(issue, t);
+  const verb = fixVerb(issue, t);
   const messaging = issue.messaging;
   const provider =
     messaging && valueFor(PROVIDER_WORD, messaging.provider, undefined);
@@ -80,12 +124,9 @@ function IssueRow({
         <AppLink
           className="btn btn-ghost"
           href={fixHref(issue.fix)}
-          aria-label={t("home.row.verbFor", {
-            verb: t("home.system.fix"),
-            title,
-          })}
+          aria-label={t("home.row.verbFor", { verb, title })}
         >
-          {t("home.system.fix")}
+          {verb}
         </AppLink>
       }
     />

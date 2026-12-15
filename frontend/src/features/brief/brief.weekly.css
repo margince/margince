@@ -28,12 +28,21 @@
   gap: var(--gapActions);
 }
 
+/* The ear is one line as tall as the edition switch, so the nameplate stands
+   where the Daily's does: the picker and the week steps share it at its height. */
+.brief-weekly-ear,
+.brief-weekly-ear-end {
+  --controlHeight: 1.75rem;
+  --inputHeight: 1.75rem;
+}
 .brief-weekly-ear-end {
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-3);
+}
+.brief-weekly-ear-end > :not(.brief-weekly-team) {
+  flex: none;
 }
 /* A select is as wide as a team's name, not as the line it stands on. On a
    phone it gives way so it can share the switch's line. */
@@ -43,7 +52,8 @@
 }
 @media (max-width: 700px) {
   .brief-weekly-team {
-    flex: 1 1 8rem;
+    flex: 1 1 6rem;
+    min-inline-size: 6rem;
   }
 }
 
@@ -104,8 +114,8 @@
 }
 
 .brief-report-tile-money {
-  font: var(--fontHeadingSmall);
-  color: var(--accentText);
+  font: var(--fontSheetHeadline);
+  color: var(--textSecondary);
 }
 
 .brief-report-tile-bar {
@@ -124,16 +134,8 @@
   background: var(--textPrimary);
 }
 
-.brief-report-tile-bar > span[data-down="true"] {
-  background: var(--danger);
-}
-
 .brief-report-figure-line {
   display: block;
-}
-
-.brief-report-figure-delta {
-  display: flex;
 }
 
 .brief-report-tile-word {
@@ -175,34 +177,23 @@
   gap: var(--gapActions);
 }
 
-.brief-report-closing {
+/* What the lessons rest on is no proof of cause, and says so under them. */
+.brief-weekly-learnings-caveat {
   margin: 0;
 }
 
-/* One lesson per row: its kind first, then the claim and what it rests on. */
-.brief-weekly-learnings {
+/* ── The forecast ───────────────────────────────────────────────────────── */
+.brief-weekly-forecast {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-3);
+  min-inline-size: 0;
 }
-.brief-weekly-learning {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-.brief-weekly-learning > p,
-.brief-weekly-learnings > p {
+/* A line saying there is nothing to show is set as every empty line on the
+   sheet is. */
+.brief-weekly-forecast > p {
   margin: 0;
-}
-/* What a lesson RESTS ON, beside the claim: a set of references rather than a
-   bulleted list, so the browser's disc and its 40px indent both go. */
-.weekly-learnings-citations {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  padding: 0;
+  font: var(--fontBody);
+  color: var(--textSecondary);
 }
 
 
@@ -249,6 +240,13 @@
 }
 
 /* Deals won per week as columns, the shown week in the accent. */
+.brief-weekly-wins-group {
+  display: grid;
+  gap: var(--space-2);
+}
+.brief-weekly-wins-group > p {
+  margin: 0;
+}
 .brief-weekly-wins {
   display: flex;
   align-items: flex-end;

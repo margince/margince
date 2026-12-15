@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Button } from "../../design-system/atoms";
+import type { ReactNode } from "react";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { SheetStory } from "../../design-system/sheetstory";
 import { formatNumber, formatPercent } from "../../format/format";
@@ -101,7 +101,9 @@ function CopyAgenda({ rows }: Readonly<{ rows: readonly TeamWeeklyRep[] }>) {
   );
   return (
     <>
-      <Button onClick={copy.copy}>{copy.label}</Button>
+      <button type="button" className="quiet-link" onClick={copy.copy}>
+        {copy.label}
+      </button>
       {copy.notice}
     </>
   );
@@ -109,9 +111,13 @@ function CopyAgenda({ rows }: Readonly<{ rows: readonly TeamWeeklyRep[] }>) {
 
 /**
  * Every member gets an item, the one whose week went well too. An agenda that
- * names only the troubled members reads as a team of only them.
+ * names only the troubled members reads as a team of only them. `intro` is
+ * what the snapshot says of the week, under the agenda's head.
  */
-export function TeamAgenda({ review }: Readonly<{ review: TeamWeeklyReview }>) {
+export function TeamAgenda({
+  review,
+  intro,
+}: Readonly<{ review: TeamWeeklyReview; intro?: ReactNode }>) {
   const t = useT();
   const rows = agendaRows(review).map((rep) =>
     rep.focus_kind === "quiet_week"
@@ -123,6 +129,7 @@ export function TeamAgenda({ review }: Readonly<{ review: TeamWeeklyReview }>) {
       title={t("teamweekly.agenda.title")}
       aside={rows.length > 0 ? <CopyAgenda rows={rows} /> : undefined}
     >
+      {intro}
       {rows.length === 0 && <p>{t("teamweekly.agenda.empty")}</p>}
       {rows.length > 0 && (
         <div className="teamweekly-agenda">

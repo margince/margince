@@ -104,17 +104,26 @@ function TeamWeek({ review }: Readonly<{ review: TeamWeeklyReview }>) {
     >
       <SheetColumns
         centre={[
-          piece(
-            "reading",
-            <TeamReading
-              review={review}
-              measured={measured}
-              numeric={numeric}
-            />,
-          ),
-          ...(measured
-            ? [piece("agenda", <TeamAgenda review={review} />)]
-            : []),
+          // A measured week opens on the agenda's head, as every column opens
+          // on one; what the week says of itself stands under it.
+          measured
+            ? piece(
+                "agenda",
+                <TeamAgenda
+                  review={review}
+                  intro={
+                    <TeamReading review={review} measured numeric={numeric} />
+                  }
+                />,
+              )
+            : piece(
+                "reading",
+                <TeamReading
+                  review={review}
+                  measured={false}
+                  numeric={numeric}
+                />,
+              ),
         ]}
         left={
           measured

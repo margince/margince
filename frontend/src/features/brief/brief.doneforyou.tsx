@@ -26,6 +26,7 @@ import {
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { SheetSection } from "../../design-system/sheetsection";
+import { SheetStory } from "../../design-system/sheetstory";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
@@ -90,7 +91,6 @@ function DoneSection({
         </AppLink>
       }
     >
-      <p className="brief-done-sub">{t("brief.done.sub")}</p>
       {state !== "empty" && (
         <SurfaceState
           state={state}
@@ -107,50 +107,69 @@ function DoneSection({
           }}
         >
           {data && (
-            <DoneSummary data={data} opener={opener} id={sentenceId} />
+            <DoneSummary
+              data={data}
+              opener={opener}
+              id={sentenceId}
+              all={
+                changed > 0 ? (
+                  <AllChanges data={data} opener={opener} />
+                ) : undefined
+              }
+            />
           )}
         </SurfaceState>
       )}
-      {data && changed > 0 ? (
-        <AllChanges data={data} opener={opener} />
-      ) : state === "empty" && lastRun ? (
+      {state === "empty" && lastRun && (
         <BundleUndo bundles={[]} remember label="" />
-      ) : undefined}
+      )}
     </SheetSection>
   );
 }
 
-/** The sentence naming what changed; it opens the change list, or the history when no deal holds a change. */
+/**
+ * The night as a brief: what Margince did as its kicker, the sentence naming
+ * the changes as its headline, which opens the change list (or the history
+ * when no deal holds a change), and the way to every changed deal under it.
+ */
 function DoneSummary({
   data,
   opener,
   id,
-}: Readonly<{ data: HomeDone; opener: RefObject<string>; id: string }>) {
+  all,
+}: Readonly<{
+  data: HomeDone;
+  opener: RefObject<string>;
+  id: string;
+  all?: ReactNode;
+}>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const sentence = doneSentence(data, { t, plural, locale });
   if (!sentence) return null;
   return (
-    <p className="brief-done-summary">
-      {data.deals_total > 0 ? (
-        <Button
-          id={id}
-          variant="link"
-          align="start"
-          onClick={() => {
-            opener.current = id;
-            replaceDial(DONE_REVIEW_PARAM, "1");
-          }}
-        >
-          {sentence}
-        </Button>
-      ) : (
-        <AppLink className="btn btn-link" href={worklistHistoryHref()}>
-          {sentence}
-        </AppLink>
-      )}
-    </p>
+    <SheetStory
+      size="brief"
+      kicker={t("brief.done.sub")}
+      headline={
+        data.deals_total > 0 ? (
+          <button
+            id={id}
+            type="button"
+            onClick={() => {
+              opener.current = id;
+              replaceDial(DONE_REVIEW_PARAM, "1");
+            }}
+          >
+            {sentence}
+          </button>
+        ) : (
+          <AppLink href={worklistHistoryHref()}>{sentence}</AppLink>
+        )
+      }
+      action={all}
+    />
   );
 }
 
@@ -184,9 +203,10 @@ function AllChanges({
   const count = data.deals_total;
   return (
     <>
-      <Button
+      <button
         id={triggerId}
-        variant="link"
+        type="button"
+        className="quiet-link brief-done-all"
         onClick={() => {
           opener.current = triggerId;
           replaceDial(DONE_REVIEW_PARAM, "1");
@@ -200,7 +220,7 @@ function AllChanges({
           : plural("brief.done.seeAll", count, {
               count: formatNumber(count, locale),
             })}
-      </Button>
+      </button>
       {params.get(DONE_REVIEW_PARAM) === "1" && (
         <AllChangesDrawer data={data} opener={opener} fallbackId={triggerId} />
       )}

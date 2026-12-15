@@ -223,6 +223,15 @@ function PaymentOverview({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
+  // The rows name only the companies owing most; a total over more of them
+  // says how many it sums, so it is not read as the sum of the rows.
+  const listed = new Set(summary.customers.map((row) => row.company_id)).size;
+  const totalLabel =
+    summary.company_count > listed
+      ? plural("payments.totalCompanies", summary.company_count, {
+          count: formatNumber(summary.company_count, locale),
+        })
+      : t("payments.total");
   return (
     <>
       <PaymentState summary={summary} onRefresh={onRefresh} />
@@ -262,7 +271,7 @@ function PaymentOverview({
       {summary.invoice_count > 0 &&
         summary.totals.map((total) => (
           <p className="brief-payments-sum" key={total.currency}>
-            <span>{t("payments.total")}</span>
+            <span>{totalLabel}</span>
             <span className="t-num">
               {wholeMoney(total.amount_minor, total.currency, locale)}
             </span>
