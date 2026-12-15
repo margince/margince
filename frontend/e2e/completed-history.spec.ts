@@ -58,9 +58,9 @@ test("the small-change count on Home leads to the separate Change history page",
       }),
   );
   await page.goto("/#/home");
-  const done = page.getByRole("region", { name: "Done for you" });
+  const done = page.getByRole("region", { name: "Overnight" });
   // Home counts the other changes as a floor and lists none of them.
-  await expect(done.getByText("200+ small changes")).toBeVisible();
+  await expect(done.getByText("at least 200 small changes")).toBeVisible();
   await expect(done).not.toContainText("Created contact");
   await page.getByRole("link", { name: "Change history", exact: true }).click();
   const history = page.locator("#worklist-change-history");

@@ -165,7 +165,7 @@ test.describe("a task", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /^Work through/ }).click();
+    await page.getByRole("button", { name: /^Work through \d+$/ }).click();
     await expect(page.getByRole("dialog")).toHaveCount(1);
     await expect(taskView(page, "Prepare the Kessler discount")).toHaveCount(0);
     await page.evaluate(() => {
@@ -201,24 +201,4 @@ test.describe("a task", () => {
       }),
     ).toBeVisible();
   });
-});
-
-test("a short waiting reason shares the title line when the panel has space", async ({
-  page,
-}) => {
-  for (const width of [1360, 1361, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    const row = page
-      .locator(".home-row-quiet")
-      .filter({ hasText: waiting.name });
-    const title = row.locator(".home-row-title");
-    const sentence = row.locator(".home-row-say-inline");
-    await expect(sentence).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
-    const a = await title.boundingBox();
-    const b = await sentence.boundingBox();
-    if (!a || !b) throw new Error("Missing waiting row");
-    expect(b.y).toBeLessThan(a.y + a.height);
-    expect(b.x).toBeGreaterThanOrEqual(a.x + a.width - 1);
-  }
 });

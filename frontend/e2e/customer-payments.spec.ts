@@ -48,7 +48,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         .getByRole("button", { name: de["payments.viewInvoices"] })
         .click();
       const drawer = page.getByRole("dialog", {
-        name: de["payments.viewInvoices"],
+        name: de["payments.drawerTitle"],
       });
       await expect(drawer.getByText("INV-001")).toBeVisible();
       expect(

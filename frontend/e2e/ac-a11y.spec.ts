@@ -652,7 +652,7 @@ test.describe("WCAG 2.2 AA (axe), Home and the drawer", () => {
       }) => {
         await page.setViewportSize(size);
         await openHome(page, scheme);
-        await page.getByRole("button", { name: /^Work through/ }).click();
+        await page.getByRole("button", { name: /^Work through \d+$/ }).click();
         const drawer = page.getByRole("dialog");
         await expect(drawer.locator(".home-q").first()).toBeVisible();
         await expectNoAaViolations(

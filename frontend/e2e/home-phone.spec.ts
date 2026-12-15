@@ -49,7 +49,7 @@ test("the columns stack, the stories first, nothing scrolls sideways", async ({
 });
 
 async function openDrawer(page: Page) {
-  await page.getByRole("button", { name: /^Work through/ }).tap();
+  await page.getByRole("button", { name: /^Work through \d+$/ }).tap();
   const drawer = page.getByRole("dialog");
   await expect(drawer.locator(".home-q").first()).toBeVisible();
   return drawer;

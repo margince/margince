@@ -359,7 +359,9 @@ for (const record of records) {
 const queueToggle = (page: Page, _label: "show" | "hide") =>
   // The name carries the queue's count, which the fixture is free to change.
   page.getByRole("button", {
-    name: new RegExp(de["home.workThrough_other"].replace("{count}", "\\d+")),
+    name: new RegExp(
+      `^${de["home.workThrough_other"].replace("{count}", "\\d+")}$`,
+    ),
   });
 
 const queueDrawer = (page: Page) =>
