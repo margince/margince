@@ -50,7 +50,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("the Writing voice page across its tabs", () => {
+describe("the Writing style page across its tabs", () => {
   it("keeps a waiting speaker question when the tab changes", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(

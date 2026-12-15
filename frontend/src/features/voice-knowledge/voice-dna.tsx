@@ -1,13 +1,19 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
-import { createContext, type ReactNode, useContext } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import type { components } from "../../api/schema";
 import { VoiceKinds } from "../../components/voicekinds";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SettingList } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
+import { useCan, useCanWrite } from "../../lib/capability";
 import { useVoiceProfile } from "../../lib/voice-profile";
 import { useVoiceIntake, type VoiceIntake } from "./use-voice-intake";
 import { VoiceCorpusIntake, VoicePendingAsk } from "./voice-corpus-settings";
@@ -104,6 +110,18 @@ export function VoiceDnaCard({ tab }: Readonly<{ tab?: string }>) {
   );
 }
 
+// The first add creates the profile, and the full view replaces the empty
+// card that held focus. Focus lands on the samples section of the new view.
+function useFocusFirstSamples(profile: VoiceProfile | null | undefined) {
+  const wasEmpty = useRef(false);
+  useEffect(() => {
+    if (wasEmpty.current && profile) {
+      document.getElementById(VOICE_SECTIONS.sharpen)?.focus();
+    }
+    wasEmpty.current = profile === null;
+  }, [profile]);
+}
+
 function VoiceDnaPage({
   tab,
   work: { intake, sentMail },
@@ -111,7 +129,10 @@ function VoiceDnaPage({
   const t = useT();
   const open = parseVoiceTab(tab);
   const canCreate = useCanWrite("voice_profile", "create");
+  const canUpdate = useCanWrite("voice_profile", "update");
+  const canReadActivity = useCan("activity", "read");
   const profile = useVoiceProfile();
+  useFocusFirstSamples(profile.data);
   // Before the first sample there is no section to land on; the dial is still
   // answered, so pressing the step again works. An error screen draws neither.
   useSetupFocus(profile.data === null && !profile.isError);
@@ -138,14 +159,18 @@ function VoiceDnaPage({
                 <PanelBody>
                   <PanelIntro>{t("settings.voice.emptyBody")}</PanelIntro>
                   <VoiceKinds />
-                  {!canCreate && <p>{t("settings.voice.readOnly")}</p>}
+                  {!(canCreate && canUpdate) && (
+                    <p>{t("settings.voice.readOnly")}</p>
+                  )}
                 </PanelBody>
                 {/* The first sample mints the profile, so adding it takes the
                   create grant rather than the update one. */}
-                {canCreate && (
+                {canCreate && canUpdate && (
                   <SettingList bleed="settings">
                     <VoiceCorpusIntake first intake={intake} />
-                    <LearnFromSentMail learning={sentMail} />
+                    {canReadActivity && (
+                      <LearnFromSentMail learning={sentMail} />
+                    )}
                   </SettingList>
                 )}
               </Panel>
@@ -313,6 +338,7 @@ function VoiceSamplesPanel({
   onChanged: () => void;
 }>) {
   const t = useT();
+  const canReadActivity = useCan("activity", "read");
   return (
     <VoiceSection id={VOICE_SECTIONS.sharpen}>
       <Panel title={t("settings.voice.sharpenTitle")}>
@@ -326,7 +352,7 @@ function VoiceSamplesPanel({
         {canEdit && (
           <SettingList bleed="settings">
             <VoiceCorpusIntake intake={intake} />
-            <LearnFromSentMail learning={sentMail} />
+            {canReadActivity && <LearnFromSentMail learning={sentMail} />}
           </SettingList>
         )}
       </Panel>
