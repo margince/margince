@@ -1,0 +1,174 @@
+/* What the day and week scales add to the record's stage, spine, chips and
+   markers (standingtimeline.day.tsx, standingtimeline.week.tsx). */
+
+/* A day's stage between its two edge groups. */
+.standing-timeline-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.standing-timeline-row > .standing-timeline-stage {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The late stack and the any-time group, on the axis at the stage's ends. */
+.standing-timeline-stack {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: calc(
+    var(--standing-timeline-axis) -
+    var(--controlHeight) /
+    2
+  );
+  block-size: var(--controlHeight);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--borderStrong);
+  border-radius: var(--r-full);
+  background: var(--ground);
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  font-variant-numeric: tabular-nums;
+  color: var(--textSecondary);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.standing-timeline-stack[data-tone="late"] {
+  border-color: var(--dangerBorder);
+  color: var(--dangerText);
+}
+.standing-timeline-stack:hover:where(:not(:disabled, [aria-disabled="true"])),
+.standing-timeline-stack[aria-expanded="true"] {
+  border-color: var(--textPrimary);
+  color: var(--textPrimary);
+}
+.standing-timeline-stack[data-tone="late"]:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+),
+.standing-timeline-stack[data-tone="late"][aria-expanded="true"] {
+  border-color: var(--danger);
+  color: var(--dangerText);
+}
+.standing-timeline-stack:focus-visible,
+.standing-timeline-day-column:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The part of the day now has passed: a faint wash behind it. */
+.standing-timeline-spent {
+  position: absolute;
+  inset-block: 0 26px;
+  inset-inline-start: 0;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--textSecondary) 6%, transparent);
+}
+/* A day's past, and a closed week's whole spine, start at the stage's left end. */
+.standing-timeline[data-scale] .standing-timeline-spine.is-past {
+  inset-inline-start: 0;
+}
+.standing-timeline[data-scale="week"] .standing-timeline-spine.is-past {
+  inset-inline-end: 0;
+}
+/* An hour on the axis: a short tick under it, its name on the foot. */
+.standing-timeline-hour {
+  position: absolute;
+  inset-block-start: calc(var(--standing-timeline-axis) + 2px);
+  block-size: 4px;
+  border-inline-start: 1px solid var(--borderStrong);
+  transform: translateX(-0.5px);
+}
+/* Now on a day's line is the hairline alone, without Today's ringed point. */
+.standing-timeline-now[data-line]::after {
+  content: none;
+}
+
+/* A chip now has passed keeps its place in a quieter ink. */
+.standing-timeline-mark[data-spent] {
+  opacity: 0.45;
+}
+/* A meeting not yet prepared for: an amber hollow ring on an amber stem. */
+.standing-timeline-mark[data-prep] {
+  --standing-timeline-stem: var(--warning);
+  border: 2px solid var(--warning);
+  background: var(--ground);
+  color: var(--warningText);
+}
+.standing-timeline-mark[data-prep]:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+),
+.standing-timeline-mark[data-prep][aria-expanded="true"] {
+  border-color: var(--warningText);
+  color: var(--warningText);
+}
+/* A chip's press target reaches 24px, and a finger's 44px. */
+.standing-timeline[data-scale] .standing-timeline-mark::before,
+.standing-timeline-stack::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+@media (pointer: coarse) {
+  .standing-timeline[data-scale] .standing-timeline-mark::before {
+    inset: -12px -2px;
+  }
+  .standing-timeline-stack::before {
+    inset: -6px 0;
+  }
+}
+
+/* What pressing a card's row does, after its title. */
+.standing-timeline-action {
+  margin-inline-start: var(--space-1);
+  font-weight: var(--fontWeightMedium);
+  color: var(--accentText);
+}
+
+/* A week's day: a column the height of the stage, its name on the foot. */
+.standing-timeline-day-column {
+  position: absolute;
+  inset-block: 0;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  pointer-events: auto;
+}
+button.standing-timeline-day-column {
+  cursor: pointer;
+}
+button.standing-timeline-day-column:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+),
+button.standing-timeline-day-column[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--textSecondary) 6%, transparent);
+}
+.standing-timeline-day-name {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  text-align: center;
+  white-space: nowrap;
+}
+/* A deal moved on: a hollow ring on the axis, not a flag, since nothing was decided. */
+.standing-timeline-marker[data-outcome="moved"]::before {
+  inset: 6px;
+  inline-size: auto;
+  block-size: auto;
+  border-radius: var(--r-full);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--standing-timeline-face);
+}
+.standing-timeline-marker[data-outcome="moved"]::after {
+  content: none;
+}
+
+/* A week with nothing in it: its one line in place of the plot. */
+.standing-timeline-note {
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}

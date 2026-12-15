@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type ComponentProps,
-  type RefObject,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentProps, useRef, useState } from "react";
 import type { ActivityMoment, OccurredPrecision } from "../format/activitywhen";
 import { useLocale, useT } from "../i18n";
 import {
@@ -21,6 +14,7 @@ import type { PeekItem } from "./peek";
 import type { ReadingTone } from "./readingtone";
 import { Axis } from "./standingtimeline.axis";
 import { useTimelineBuild } from "./standingtimeline.build";
+import { DayLine, type DayLineProps } from "./standingtimeline.day";
 import { axisPct, instant, type TimelineKind } from "./standingtimeline.layout";
 import {
   laneOf,
@@ -29,9 +23,10 @@ import {
   TimelineControls,
 } from "./standingtimeline.marks";
 import { useMeasureCaption } from "./standingtimeline.measure";
+import { useWidth, Wave } from "./standingtimeline.stage";
 import { stopsOf } from "./standingtimeline.stops";
 import type { TimelineStretch } from "./standingtimeline.stretches";
-import { wavePaths } from "./standingtimeline.wave";
+import { WeekLine, type WeekLineProps } from "./standingtimeline.week";
 import {
   type LineWindow,
   lineWindow,
@@ -110,8 +105,13 @@ export type TimelineMark = Readonly<{
   detail?: string;
   // The date, formatted by the caller in the record's zone.
   when: string;
-  // Where pressing the title goes (the History tab).
+  // Where pressing the title goes (the History tab), as a handler or a link.
   onOpen?: () => void;
+  href?: string;
+  // The one thing pressing the title does ("Open brief"), said beside it.
+  action?: string;
+  // A meeting not yet prepared for: its chip is an amber hollow ring.
+  needsPrep?: boolean;
 }>;
 
 export type { TimelineStretch } from "./standingtimeline.stretches";
@@ -126,13 +126,14 @@ export type TimelineGap = Readonly<{
   tone?: ReadingTone;
 }>;
 
+export type { DayMark } from "./standingtimeline.dayscale";
+export type { WeekDay, WeekOutcome } from "./standingtimeline.weekscale";
+
 /**
  * The dated line as the head of a record's History: one titled pane over the
  * chronology. A record with nothing dated on it draws no pane at all.
  */
-export function StandingTimelinePanel(
-  props: Parameters<typeof StandingTimeline>[0],
-) {
+export function StandingTimelinePanel(props: RecordLineProps) {
   const t = useT();
   if (props.events.length === 0 && (props.marks ?? []).length === 0) {
     return null;
@@ -146,6 +147,25 @@ export function StandingTimelinePanel(
   );
 }
 
+/** A record's line: its history, under the zoom the reader picks. */
+export type RecordLineProps = Parameters<typeof RecordLine>[0];
+export type { DayLineProps } from "./standingtimeline.day";
+export type { WeekLineProps } from "./standingtimeline.week";
+
+/** Time on one axis: a record's history by default, today in hours with
+ *  `scale="day"`, a closed week in days with `scale="week"`. */
+export function StandingTimeline(
+  props: RecordLineProps | DayLineProps | WeekLineProps,
+) {
+  if (props.scale === "day") {
+    return <DayLine {...props} />;
+  }
+  if (props.scale === "week") {
+    return <WeekLine {...props} />;
+  }
+  return <RecordLine {...props} />;
+}
+
 /**
  * The record's time on one dated axis. The past is solid, cut into its
  * `stretches`. The silence before today is a hairline where it began
@@ -153,7 +173,7 @@ export function StandingTimelinePanel(
  * is dotted. What came in sits above the axis and what went out below. At most
  * three stops are named; every marker and chip opens a card.
  */
-export function StandingTimeline({
+function RecordLine({
   events,
   asOf,
   record,
@@ -163,6 +183,7 @@ export function StandingTimeline({
   stretches = [],
   history,
 }: Readonly<{
+  scale?: undefined;
   events: readonly TimelineEvent[];
   // Logged items and messages to draw as chips, those inside the zoom's span;
   // on All time the earliest one starts the axis.
@@ -266,10 +287,15 @@ export function StandingTimeline({
           ) : (
             <>
               <Wave
-                marks={lane}
-                markPcts={lane.map((mark) => pctOf(mark))}
+                points={lane.flatMap((mark) => {
+                  // A meeting or note went neither way, so it adds to neither side's hill.
+                  const side = laneOf(mark);
+                  return side === "axis"
+                    ? []
+                    : [{ side, px: (pctOf(mark) / 100) * canvasPx }];
+                })}
                 canvasPx={canvasPx}
-                nowPct={nowPct}
+                endPx={(nowPct / 100) * canvasPx}
               />
               <Axis
                 axis={axis}
@@ -355,91 +381,5 @@ function BlankNote({
   );
 }
 
-// The stage's own geometry, which standingtimeline.css sets: its height, the
-// axis between the lanes, and how far a side's hill may reach toward its chips.
-const STAGE_PX = 132;
-const AXIS_PX = 66;
-const WAVE_PX = 30;
 // Nearer Today than this, a marker would sit on Today's point.
 const TODAY_DOT_PX = 14;
-
-// The conversation's shape behind the lanes, drawn for the eye. Every mark is
-// also a chip a reader can reach, so the wave says nothing they cannot.
-function Wave({
-  marks,
-  markPcts,
-  canvasPx,
-  nowPct,
-}: Readonly<{
-  marks: readonly TimelineMark[];
-  markPcts: readonly number[];
-  canvasPx: number;
-  nowPct: number;
-}>) {
-  // A fragment id may not carry the colons useId writes.
-  const id = useId().replace(/[^\w-]/g, "");
-  // A meeting or note went neither way, so it adds to neither side's hill.
-  const paths = wavePaths(
-    marks.flatMap((mark, index) => {
-      const side = laneOf(mark);
-      return side === "axis"
-        ? []
-        : [{ side, px: ((markPcts[index] ?? 0) / 100) * canvasPx }];
-    }),
-    canvasPx,
-    (nowPct / 100) * canvasPx,
-    AXIS_PX,
-    WAVE_PX,
-  );
-  if (!paths) {
-    return null;
-  }
-  return (
-    <svg
-      className="standing-timeline-wave"
-      viewBox={`0 0 ${canvasPx} ${STAGE_PX}`}
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      {(["theirs", "ours"] as const).map((side) => (
-        <g key={side} data-side={side}>
-          <linearGradient
-            id={`${id}-${side}`}
-            x1="0"
-            x2="0"
-            y1={side === "theirs" ? "0" : "1"}
-            y2={side === "theirs" ? "1" : "0"}
-          >
-            <stop offset="0" className="standing-timeline-wave-top" />
-            <stop offset="1" className="standing-timeline-wave-base" />
-          </linearGradient>
-          <path d={paths[side].area} fill={`url(#${id}-${side})`} />
-          <path
-            className="standing-timeline-wave-crest"
-            d={paths[side].crest}
-          />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-// Stops and chips are measured against the room they have, so the line keeps
-// its box's width; 760px stands in until the first layout.
-function useWidth(target: RefObject<HTMLDivElement | null>): number {
-  const [width, setWidth] = useState(760);
-  useLayoutEffect(() => {
-    const node = target.current;
-    if (!node || typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry && entry.contentRect.width > 0) {
-        setWidth(entry.contentRect.width);
-      }
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [target]);
-  return width;
-}

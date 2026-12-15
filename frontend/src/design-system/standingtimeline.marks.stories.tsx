@@ -6,7 +6,11 @@ import { expect, userEvent, within } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
-import { StandingTimeline, type TimelineMark } from "./standingtimeline";
+import {
+  type RecordLineProps,
+  StandingTimeline,
+  type TimelineMark,
+} from "./standingtimeline";
 
 const meta = {
   title: "Components/Text and data display/Standing timeline marks",
@@ -21,7 +25,7 @@ const meta = {
       </LocaleProvider>
     ),
   ],
-} satisfies Meta<typeof StandingTimeline>;
+} satisfies Meta<RecordLineProps>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;

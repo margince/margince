@@ -7,6 +7,7 @@
     var(--textSecondary) 14%,
     var(--ground)
   );
+  --standing-timeline-axis: 66px;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -141,7 +142,6 @@
   overflow-y: visible;
 }
 .standing-timeline-stage {
-  --standing-timeline-axis: 66px;
   --standing-timeline-stem-px: 16px;
   position: relative;
   block-size: 132px;

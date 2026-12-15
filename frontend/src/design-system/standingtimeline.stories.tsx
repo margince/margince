@@ -6,13 +6,14 @@ import { expect } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import {
+  type RecordLineProps,
   StandingTimeline,
   StandingTimelinePanel,
   type TimelineEvent,
   type TimelineMark,
 } from "./standingtimeline";
 
-const meta: Meta<typeof StandingTimeline> = {
+const meta: Meta<RecordLineProps> = {
   title: "Components/Text and data display/Standing timeline",
   component: StandingTimeline,
   args: { record: UTC_ZONE },
@@ -29,7 +30,7 @@ const meta: Meta<typeof StandingTimeline> = {
 };
 export default meta;
 
-type Story = StoryObj<typeof StandingTimeline>;
+type Story = StoryObj<RecordLineProps>;
 
 const company: TimelineEvent[] = [
   {

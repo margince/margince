@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { UTC_ZONE } from "../format/timezone";
 import { en as englishCopy } from "../i18n/en";
 import {
+  type RecordLineProps,
   StandingTimeline,
   StandingTimelinePanel,
   type TimelineEvent,
@@ -41,7 +42,7 @@ const mark = (
   ...over,
 });
 
-const line = (over: Partial<Parameters<typeof StandingTimeline>[0]> = {}) => ({
+const line = (over: Partial<RecordLineProps> = {}) => ({
   label: "Katrin over time",
   asOf: AS_OF,
   record: UTC_ZONE,

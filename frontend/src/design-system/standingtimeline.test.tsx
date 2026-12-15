@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { UTC_ZONE } from "../format/timezone";
 import { en as englishCopy } from "../i18n/en";
 import {
+  type RecordLineProps,
   StandingTimeline,
   type TimelineEvent,
   type TimelineMark,
@@ -552,7 +553,7 @@ describe("the zoom", () => {
       kind: "last",
     },
   ];
-  const zoomed = (over: Partial<Parameters<typeof StandingTimeline>[0]> = {}) =>
+  const zoomed = (over: Partial<RecordLineProps> = {}) =>
     render(
       <StandingTimeline
         label="Brandt over time"

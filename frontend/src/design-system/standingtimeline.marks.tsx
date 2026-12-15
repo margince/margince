@@ -159,9 +159,7 @@ export function TimelineControls({
   );
 }
 
-/** Which lane is whose, one entry per lane the record has a mark on: a small
- *  chip of the shape its marks take, filled on a stem down for what came in,
- *  hollow on a stem up for what went out, and hollow on the line for the rest. */
+/** Which lane is whose, one entry per lane the record has a mark on. */
 export function SidesKey({
   marks,
 }: Readonly<{ marks: readonly TimelineMark[] }>) {
@@ -171,9 +169,31 @@ export function SidesKey({
     return null;
   }
   return (
+    <LaneKey
+      entries={LANES.filter((lane) => present.has(lane)).map((lane) => ({
+        lane,
+        name: t(LANE_NAME[lane]),
+        glyph: lane === "axis" ? "meeting" : "email",
+      }))}
+    />
+  );
+}
+
+/** A key of lanes, each a chip of its marks' shape: filled on a stem down
+ *  above the axis, hollow on a stem up below it, grey on the line. */
+export function LaneKey({
+  entries,
+}: Readonly<{
+  entries: readonly Readonly<{
+    lane: Lane;
+    name: string;
+    glyph?: keyof typeof TIMELINE_ICON;
+  }>[];
+}>) {
+  return (
     <span className="standing-timeline-key">
-      {LANES.filter((lane) => present.has(lane)).map((lane) => {
-        const Glyph = TIMELINE_ICON[lane === "axis" ? "meeting" : "email"];
+      {entries.map(({ lane, name, glyph }) => {
+        const Glyph = glyph ? TIMELINE_ICON[glyph] : undefined;
         return (
           <span
             key={lane}
@@ -181,9 +201,9 @@ export function SidesKey({
             data-side={lane}
           >
             <span className="standing-timeline-key-chip" aria-hidden="true">
-              <Glyph />
+              {Glyph && <Glyph />}
             </span>
-            {t(LANE_NAME[lane])}
+            {name}
           </span>
         );
       })}
@@ -202,11 +222,19 @@ const CARD_ROWS = 6;
 // Past this a chip's count reads "99+", so a crowded year keeps its width.
 const COUNT_CAP = 99;
 
-function MarkChip({
+export function MarkChip({
   lane,
   px,
   members,
-}: Readonly<{ lane: Lane; px: number; members: readonly TimelineMark[] }>) {
+  spent = false,
+  laneName,
+}: Readonly<{
+  lane: Lane;
+  px: number;
+  members: readonly TimelineMark[];
+  spent?: boolean;
+  laneName?: string;
+}>) {
   const plural = usePlural();
   const t = useT();
   const { locale } = useLocale();
@@ -233,8 +261,12 @@ function MarkChip({
         type="button"
         className="standing-timeline-mark"
         data-side={lane}
+        data-spent={spent || undefined}
+        data-prep={members.some((mark) => mark.needsPrep) || undefined}
         style={{ left: `${px}px` }}
-        aria-label={lane === "axis" ? name : `${name}, ${t(LANE_NAME[lane])}`}
+        aria-label={
+          lane === "axis" ? name : `${name}, ${laneName ?? t(LANE_NAME[lane])}`
+        }
         aria-haspopup="true"
         aria-expanded={peekOpen}
         {...peekProps}
@@ -298,12 +330,21 @@ function markCard(
   };
 }
 
-function markRow(mark: TimelineMark): PeekItem {
+// A row's title is its press target, so the action is said inside it.
+export function markRow(mark: TimelineMark): PeekItem {
   return {
     key: mark.key,
-    title: mark.title,
+    title: mark.action ? (
+      <>
+        {mark.title}{" "}
+        <span className="standing-timeline-action">{mark.action}</span>
+      </>
+    ) : (
+      mark.title
+    ),
     sub: [mark.detail, mark.when].filter(Boolean).join(" · "),
     onOpen: mark.onOpen,
+    href: mark.href,
   };
 }
 

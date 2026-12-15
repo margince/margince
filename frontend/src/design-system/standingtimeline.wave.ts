@@ -25,6 +25,7 @@ export function wavePaths(
   endPx: number,
   axisPx: number,
   heightPx: number,
+  sigmaPx?: number,
 ): Record<WaveSide, WavePath> | undefined {
   const end = Math.min(Math.max(endPx, 0), canvasPx);
   if (points.length === 0 || end <= 0) {
@@ -32,7 +33,7 @@ export function wavePaths(
   }
   // The hill's width follows the canvas, so a phone and a wide screen draw
   // the same shape of the same weeks.
-  const sigma = Math.min(Math.max(canvasPx * 0.024, 12), 28);
+  const sigma = sigmaPx ?? Math.min(Math.max(canvasPx * 0.024, 12), 28);
   const xs: number[] = [];
   for (let x = 0; x < end; x += STEP_PX) {
     xs.push(x);

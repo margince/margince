@@ -71,6 +71,25 @@ export function useTimelineBuild(
   }, [stage, zoom]);
 }
 
+/** Builds a stage once, when it first holds something: an empty frame is
+ *  never news. */
+export function useDrawOnce(
+  stage: RefObject<HTMLElement | null>,
+  ready: boolean,
+): void {
+  const built = useRef(false);
+  useLayoutEffect(() => {
+    const host = stage.current;
+    if (built.current || !ready || !host) {
+      return;
+    }
+    built.current = true;
+    if (motionAllowed() && typeof host.animate === "function") {
+      drawStage(host, 0, false);
+    }
+  }, [stage, ready]);
+}
+
 // Where the drawing line has reached, as a share of the stage, at a share of
 // the draw. It eases out: fast from the left, slowing toward the right. Its
 // inverse says when the line reaches a place.
@@ -87,7 +106,8 @@ function easeOut(): string {
     .trim();
 }
 
-function drawStage(stage: HTMLElement, at: number): void {
+// `pulse` gives Today's ring its one soft pulse once the line has landed.
+function drawStage(stage: HTMLElement, at: number, pulse = true): void {
   const draw = tokenMs("--dur-draw");
   const move = tokenMs("--dur-move");
   const enter = tokenMs("--dur-enter");
@@ -136,7 +156,7 @@ function drawStage(stage: HTMLElement, at: number): void {
       fill: "backwards",
     });
   });
-  each(".standing-timeline-mark, .standing-timeline-marker", (chip) => {
+  each(MARKS, (chip) => {
     const [from, to] = span(chip);
     chip.animate(
       [
@@ -169,6 +189,9 @@ function drawStage(stage: HTMLElement, at: number): void {
       fill: "backwards",
     });
   });
+  if (!pulse) {
+    return;
+  }
   each(".standing-timeline-now", (today) => {
     today.animate(
       [
@@ -236,6 +259,13 @@ const REZOOMED = [
   ".standing-timeline-overdue",
 ].join(", ");
 
+// What stands on the line, each arriving as the line reaches its middle.
+const MARKS = [
+  ".standing-timeline-mark",
+  ".standing-timeline-marker",
+  ".standing-timeline-stack",
+].join(", ");
+
 // The words on the line and their leaders, each shown as the line reaches
 // where it starts.
 const WORDS = [
@@ -246,6 +276,7 @@ const WORDS = [
   ".standing-timeline-stretch-name",
   ".standing-timeline-break",
   ".standing-timeline-break-label",
+  ".standing-timeline-day-name",
 ].join(", ");
 
 // However many marks the line holds, the last has arrived this long after the

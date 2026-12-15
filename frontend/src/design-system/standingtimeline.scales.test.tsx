@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+
+import { act, cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { UTC_ZONE } from "../format/timezone";
+import { en as englishCopy } from "../i18n/en";
+import {
+  type DayMark,
+  StandingTimeline,
+  type WeekDay,
+} from "./standingtimeline";
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const AS_OF = "2026-12-15T10:40:00Z";
+
+const item = (over: Partial<DayMark> & Pick<DayMark, "key">): DayMark => ({
+  at: "2026-12-15T13:00:00Z",
+  precision: "instant",
+  kind: "task",
+  side: "ours",
+  what: "Task",
+  title: "Send the offer",
+  when: "13:00",
+  ...over,
+});
+
+const meeting = (key: string, at: string, when: string): DayMark =>
+  item({
+    key,
+    at,
+    when,
+    kind: "meeting",
+    side: "theirs",
+    what: "Meeting",
+    title: `Airwallex ${when}`,
+    needsPrep: true,
+    action: "Open brief",
+  });
+
+const day = (items: DayMark[], empty?: string) =>
+  render(
+    <StandingTimeline
+      scale="day"
+      label="Your day"
+      asOf={AS_OF}
+      record={UTC_ZONE}
+      items={items}
+      empty={empty}
+    />,
+  );
+
+describe("a day's line", () => {
+  it("keeps the 13:00 and 16:15 meetings on chips of their own", () => {
+    day([
+      meeting("a", "2026-12-15T13:00:00Z", "13:00"),
+      meeting("b", "2026-12-15T16:15:00Z", "16:15"),
+    ]);
+    const first = screen.getByRole("button", { name: /Meeting, 13:00/ });
+    const second = screen.getByRole("button", { name: /Meeting, 16:15/ });
+    expect(first).not.toBe(second);
+    expect(first).toHaveAttribute("data-prep");
+    expect(first).toHaveAccessibleName(
+      `Meeting, 13:00, ${englishCopy["standing.day.theirs"]}`,
+    );
+  });
+
+  it("names each row's one action in the card a chip opens", async () => {
+    const onOpen = vi.fn();
+    day([{ ...meeting("a", "2026-12-15T13:00:00Z", "13:00"), onOpen }]);
+    await userEvent.click(screen.getByRole("button", { name: /13:00/ }));
+    const door = await screen.findByRole("button", { name: /Open brief/ });
+    await userEvent.click(door);
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("stacks late items at the left edge and untimed ones at the right", async () => {
+    day([
+      item({ key: "l1", late: true, title: "Call Brandt back" }),
+      item({ key: "l2", late: true, at: "2026-12-12" }),
+      item({ key: "l3", late: true }),
+      item({ key: "any1", precision: "day", at: "2026-12-15" }),
+      item({ key: "any2", precision: "day", at: "2026-12-15" }),
+    ]);
+    const late = screen.getByRole("button", { name: "Late · 3" });
+    expect(screen.getByRole("button", { name: "Any time · 2" })).toBeVisible();
+    await userEvent.click(late);
+    expect(late).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByText("Call Brandt back")).toBeVisible();
+  });
+
+  it("dims a chip once the moving now-line has passed it", () => {
+    vi.useFakeTimers({ now: Date.parse(AS_OF) });
+    day([item({ key: "soon", at: "2026-12-15T10:50:00Z", when: "10:50" })]);
+    const chip = screen.getByRole("button", { name: /10:50/ });
+    expect(chip).not.toHaveAttribute("data-spent");
+    act(() => {
+      vi.advanceTimersByTime(11 * 60_000);
+    });
+    expect(chip).toHaveAttribute("data-spent");
+  });
+
+  it("says the caller's line when the day holds nothing", () => {
+    day([], "Nothing planned for today.");
+    expect(screen.getByText("Nothing planned for today.")).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+const weekOf = (over: Record<number, Partial<WeekDay>> = {}): WeekDay[] =>
+  Array.from({ length: 7 }, (_, index) => ({
+    day: `2026-12-${String(7 + index).padStart(2, "0")}`,
+    emails: 0,
+    calls: 0,
+    meetings: 0,
+    outcomes: [],
+    ...over[index],
+  }));
+
+const week = (days: WeekDay[]) =>
+  render(
+    <StandingTimeline
+      scale="week"
+      label="Last week"
+      days={days}
+      empty="Nothing logged last week."
+    />,
+  );
+
+describe("a week's line", () => {
+  it("names both halves in its key", () => {
+    week(weekOf({ 0: { emails: 2 } }));
+    const line = screen.getByRole("group", { name: "Last week" });
+    expect(line).toHaveTextContent(englishCopy["standing.week.outcomes"]);
+    expect(line).toHaveTextContent(englishCopy["standing.week.work"]);
+  });
+
+  it("says a day's work and outcomes in one line", () => {
+    week(
+      weekOf({
+        1: {
+          emails: 6,
+          calls: 2,
+          meetings: 1,
+          outcomes: [
+            {
+              key: "w",
+              result: "won",
+              title: "Airwallex",
+              amount: "€185,000",
+            },
+          ],
+        },
+      }),
+    );
+    expect(
+      screen.getByRole("button", {
+        name: "Tue · 6 emails, 2 calls, 1 meeting · Won Airwallex €185,000",
+      }),
+    ).toBeVisible();
+  });
+
+  it("makes no button of a day that holds nothing", () => {
+    week(weekOf({ 0: { emails: 1 } }));
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(within(screen.getByRole("group")).getByText("Sun")).toBeVisible();
+  });
+
+  it("draws one line in place of the plot for an empty week", () => {
+    week(weekOf());
+    const line = screen.getByRole("group", { name: "Last week" });
+    expect(line).toHaveTextContent("Nothing logged last week.");
+    expect(line.querySelector(".standing-timeline-stage")).toBeNull();
+  });
+});

@@ -6,6 +6,7 @@ import { expect } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import {
+  type RecordLineProps,
   StandingTimeline,
   type TimelineEvent,
   type TimelineMark,
@@ -24,7 +25,7 @@ const meta = {
       </LocaleProvider>
     ),
   ],
-} satisfies Meta<typeof StandingTimeline>;
+} satisfies Meta<RecordLineProps>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
