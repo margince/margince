@@ -49,8 +49,8 @@ type cursor struct {
 	Given    []string `json:"g,omitempty"`
 }
 
-// remaining keeps the roots a list resumed at c has not given yet: those with
-// older activity, and those at the same instant that were not given.
+// remaining keeps the roots not given yet. Those are the roots with older
+// activity, and those at the same instant that were not given.
 func (c cursor) remaining(roots []chatwire.RootRef) []chatwire.RootRef {
 	if c.After == 0 {
 		return roots
