@@ -89,8 +89,8 @@ const isTitle = (word: string) => word.endsWith(".");
 /**
  * The name a greeting to a colleague uses: the greeting name they chose, else
  * the given name of their display name, else null.
- * The given name is the last word after a Vietnamese family name, else the
- * first word that is no title, without a period of its own.
+ * The given name is the last word after a Vietnamese family name. Else it is
+ * the first word that is no title, without a period of its own.
  *
  * The same rule as `draftfloor.GreetingName` on the server, so the brief's
  * "Good morning" and a drafted message greet a colleague by the same name.

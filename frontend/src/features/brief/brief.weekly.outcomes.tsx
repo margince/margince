@@ -139,10 +139,10 @@ function Dateline({ deal }: Readonly<{ deal: Deal }>) {
 }
 
 /**
- * A week with no outcome to tell still leads with a line, never with a blank
- * centre a reader would take for a page that failed. A review that counted
- * outcomes, or none of whose sources had begun, leads with its own sentence,
- * never "none closed". It is set at the secondary size: a line saying nothing
+ * A week with no outcome to tell still leads with a line. A blank centre would
+ * read as a page that failed. A review that counted
+ * outcomes leads with its own sentence, never "none closed". So does one none
+ * of whose sources had begun. It is set at the secondary size: a line saying nothing
  * happened is no news. A first edition is, so it leads at full size.
  */
 function QuietLead({

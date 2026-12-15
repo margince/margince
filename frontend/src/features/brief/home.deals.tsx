@@ -105,8 +105,8 @@ function useQuietWords(): (quiet: readonly HomeDealRow[]) => string {
 
 /**
  * Your deals: a brief for each deal that needs the reader and is not a story,
- * alike ones folded, then one line for the waiting and the scheduled. A deal a
- * morning email links to is shown and marked.
+ * with alike ones folded. Then one line for the waiting and the scheduled. A
+ * deal a morning email links to is shown and marked.
  */
 export function DealsSection({
   data,

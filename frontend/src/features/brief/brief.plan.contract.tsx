@@ -27,8 +27,8 @@ import "./brief.plan.css";
 // against, and it is the half a lead reads first: five commitments with no room
 // to do them is a plan that has already failed and nobody has said so.
 //
-// TWO HALVES, TWO ROWS. Each half is a question with an answer: the name on
-// the leading edge, the answer and the verb that changes it on the trailing one.
+// TWO HALVES, TWO ROWS. Each half is a question with an answer. The name sits
+// on the leading edge, the answer and the verb that changes it on the trailing one.
 
 type Capacity = NonNullable<WeeklyPlan["capacity"]>;
 

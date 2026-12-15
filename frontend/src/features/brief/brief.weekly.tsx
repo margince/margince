@@ -34,8 +34,8 @@ import { useFirstEdition } from "./brief.weeksentence";
 
 import "./brief.weekly.css";
 
-// The week just gone as a front page: what closed in the middle, the week's
-// numbers on the left, the week ahead and the forecast on the right.
+// The week just gone as a front page. What closed stands in the middle, the
+// week's numbers on the left, the week ahead and the forecast on the right.
 //
 // It renders what was written when the week closed, and recomputes nothing.
 // A retrospective that changed when you reopened it would not be one.
@@ -206,7 +206,7 @@ function statePiece(state: SectionState): SheetPiece {
 
 function ReviewState({ state }: Readonly<{ state: SectionState }>) {
   const t = useT();
-  // A rep whose first Monday has not come round yet reads that as the lead; a
+  // A rep whose first Monday has not come round yet reads that as the lead. A
   // page of zeroes would claim a week that was measured and empty.
   if (state === "ready")
     return (

@@ -16,16 +16,16 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-// A chosen greeting name wins over the display name's first word, and an empty
-// or blank one falls back to that word rather than greeting nobody.
-func TestAGreetingUsesTheChosenNameElseTheFirstWord(t *testing.T) {
+// A chosen greeting name wins over the display name's given name. An empty or
+// blank one falls back to that name rather than greeting nobody.
+func TestAGreetingUsesTheChosenNameElseTheGivenName(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name, greeting, display, want string
 	}{
 		{"chosen name wins", "Sofia", "Dr. Sofia Meier", "Sofia"},
 		{"family name first", "Lan", "Nguyễn Thị Lan", "Lan"},
-		{"nothing chosen", "", "Dr. Sofia Meier", "Dr."},
+		{"nothing chosen", "", "Dr. Sofia Meier", "Sofia"},
 		{"blank is nothing chosen", "  \t ", "Lena Brandt", "Lena"},
 		{"a chosen name stays one line", "Sofia\nP.S.", "Sofia Meier", "Sofia P.S."},
 		{"no name at all", "", "", ""},

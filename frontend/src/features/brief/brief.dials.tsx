@@ -11,7 +11,7 @@ import { turnMasthead, useCompactMasthead } from "./mastheadview";
 import "./brief.dials.css";
 
 // The masthead's controls at the ear's end: the compact view, then the edition
-// switch, which closes the line on both papers so neither moves between them.
+// switch. The switch closes the line on both papers, so neither moves between them.
 export function BriefDials({
   address,
   onChange,

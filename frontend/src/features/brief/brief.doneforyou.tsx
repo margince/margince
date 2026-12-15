@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // What Margince finished for the reader, as the Overnight section on Home, read
-// from GET /home/done: one sentence naming the changes and the way into the
-// drawer of every changed deal, each with what moved, when and why, and its Undo.
+// from GET /home/done. One sentence names the changes and opens the drawer of
+// every changed deal, each with what moved, when and why, and its Undo.
 
 import {
   type ComponentProps,
@@ -133,9 +133,9 @@ function DoneSection({
 }
 
 /**
- * The night as a brief: what Margince did as its kicker, the sentence naming
- * the changes as its headline, which opens the change list (or the history
- * when no deal holds a change), and the way to every changed deal under it.
+ * The night as a brief: what Margince did as its kicker, and the sentence
+ * naming the changes as its headline. The headline opens the change list, or
+ * the history when no deal holds a change; the way to every deal sits under it.
  */
 function DoneSummary({
   data,

@@ -37,8 +37,8 @@ func VietnameseFamilyNames() []string {
 }
 
 // GivenName is the word of a display name a greeting uses. That is the last
-// word when the name starts with a Vietnamese family name, else the first word
-// that is no title ("Dr.", "Prof."), without a period of its own.
+// word when the name starts with a Vietnamese family name. Else it is the first
+// word that is no title ("Dr.", "Prof."), without a period of its own.
 // A name that also ends with a family name is written in Western order already.
 func GivenName(display string) string {
 	fields := untitled(strings.Fields(OneLine(display)))

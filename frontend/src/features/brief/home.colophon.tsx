@@ -13,9 +13,9 @@ export type ColophonVerb = Readonly<{
 }>;
 
 /**
- * The foot of a paper, across its columns: the line that says the edition ends
- * here and where the rest goes on, then the imprint (when it was printed, who
- * wrote it, what it read) and a correction for every part that failed.
+ * The foot of a paper, across its columns. First the line that says the edition
+ * ends here and where the rest goes on. Then the imprint (when it was printed,
+ * who wrote it, what it read) and a correction for every part that failed.
  */
 export function EditionColophon({
   end,

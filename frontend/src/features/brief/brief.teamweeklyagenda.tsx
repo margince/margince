@@ -117,7 +117,7 @@ function CopyAgenda({ rows }: Readonly<{ rows: readonly TeamWeeklyRep[] }>) {
 }
 
 /**
- * A member with a finding is a story; every other member is named in one quiet
+ * A member with a finding is a story. Every other member is named in one quiet
  * line with the sections that found nothing, so the agenda still names the
  * whole team. `intro` is what the snapshot says of the week, under the head.
  */

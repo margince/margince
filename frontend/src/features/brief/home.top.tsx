@@ -285,8 +285,8 @@ function Ear({
 
 /**
  * The masthead of The Margince Daily: the day and the edition switch, the
- * paper's name, the greeting with the count sentence, the deals by state, and
- * the verbs that add a task and open the Worklist.
+ * paper's name, and the greeting with the count sentence. Under them stand the
+ * deals by state and the verbs that add a task and open the Worklist.
  */
 export function HomeTop({
   data,

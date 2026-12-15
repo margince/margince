@@ -224,7 +224,7 @@ function PaymentOverview({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  // The rows name only the companies owing most; a total over more of them
+  // The rows name only the companies owing most. A total over more of them
   // says how many it sums, so it is not read as the sum of the rows.
   const listed = new Set(summary.customers.map((row) => row.company_id)).size;
   const totalLabel =

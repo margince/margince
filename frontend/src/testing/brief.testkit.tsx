@@ -327,6 +327,11 @@ async function readBody(
   }
 }
 
+/** A table cell as drawn wide; a fold's copy of the figure with its unit is left out. */
+export function unfoldedText(cell: HTMLElement): string | null {
+  return (cell.querySelector(".datatable-unfolded") ?? cell).textContent;
+}
+
 /**
  * Everything that left the browser as a write, in the order it went.
  *
@@ -336,11 +341,6 @@ async function readBody(
  * exclusion stays because what makes a report POST not a write is its shape,
  * which does not change with the caller.
  */
-/** A table cell as drawn wide; a fold's copy of the figure with its unit is left out. */
-export function unfoldedText(cell: HTMLElement): string | null {
-  return (cell.querySelector(".datatable-unfolded") ?? cell).textContent;
-}
-
 export function writes(calls: readonly Call[]): Call[] {
   return calls.filter(
     (call) => call.method !== "GET" && !call.path.startsWith("/reports/"),

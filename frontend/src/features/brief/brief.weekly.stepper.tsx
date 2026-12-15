@@ -53,7 +53,7 @@ function mondayOf(day: string): string {
 
 /**
  * A team's week one Monday earlier or later. Nothing lists a team's weeks, so a
- * step can land on a week with no snapshot, which the page says; the newest
+ * step can land on a week with no snapshot, which the page says. The newest
  * week a step reaches is the one that closed last.
  */
 export function TeamWeekStepper({

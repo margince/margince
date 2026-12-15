@@ -6,7 +6,7 @@ import { SheetSection } from "./sheetsection";
 import { SheetStory } from "./sheetstory";
 
 // A front page's section: a small-caps head over a thin rule, its stories under
-// it, and no box: a table of figures, such as Payments, is parted by rules too.
+// it, and no box. A table of figures, such as Payments, is parted by rules too.
 const meta: Meta<typeof SheetSection> = {
   title: "Components/Layout and structure/Sheet section",
   component: SheetSection,

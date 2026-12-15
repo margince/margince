@@ -88,8 +88,8 @@ export const leadsAside = (data: HomeDeals): boolean =>
   !!data.leads.folded || !!data.leads.waiting?.length;
 
 /**
- * New leads: a brief for each lead that is no story, leads that read alike
- * folded into one line, then the leads answered today and the ones that owe
+ * New leads: a brief for each lead that is no story, with leads that read alike
+ * folded into one line. Then the leads answered today and the ones that owe
  * nothing today.
  */
 export function LeadsSection({

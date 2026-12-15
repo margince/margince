@@ -20,8 +20,8 @@ import { HomeDaily } from "./home.daily";
 import "./brief.css";
 import "./home.css";
 
-// The columns of The Margince Daily: the head of the queue as stories in the
-// centre, the rest briefed at the sides, and a section with nothing left off.
+// The columns of The Margince Daily. The head of the queue stands as stories in
+// the centre, the rest is briefed at the sides, and an empty section is left off.
 const meta: Meta = {
   title: "Shell/Home/Daily",
   parameters: { layout: "fullscreen" },

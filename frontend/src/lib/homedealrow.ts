@@ -219,7 +219,7 @@ export function sourceParts(
 }
 
 // A cited mail is received only when the buyer sent it, as a request or a
-// reply; any other may be the seller's own, so it keeps its time alone.
+// reply. Any other may be the seller's own, so it keeps its time alone.
 function whenWord(source: HomeDealRow["source"]): MessageKey | undefined {
   const kind = source.activity_kind ?? "";
   if (kind !== "email" && kind !== "message") return WHEN_WORD[kind];

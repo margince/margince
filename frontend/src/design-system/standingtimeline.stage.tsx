@@ -99,7 +99,7 @@ export function useWidth(target: RefObject<HTMLElement | null>): number | null {
 }
 
 // The width as laid out now, read in the layout effect so the first paint
-// already has it; an unlaid node keeps what it showed, else the stand-in.
+// already has it. A node not yet laid out keeps what it showed, else the stand-in.
 function measure(
   node: HTMLElement,
   set: Dispatch<SetStateAction<number | null>>,

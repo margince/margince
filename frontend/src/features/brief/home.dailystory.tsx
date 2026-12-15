@@ -162,7 +162,7 @@ function Readings({
 }
 
 /**
- * An overdue task's words end in " · N days late"; only that phrase takes the
+ * An overdue task's words end in " · N days late". Only that phrase takes the
  * danger ink, so it is set apart from the date before it.
  */
 function lateSplit(

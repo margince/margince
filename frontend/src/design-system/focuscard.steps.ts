@@ -89,7 +89,7 @@ export type FocusSignal = Readonly<{
   absent?: boolean;
   tone?: ReadingTone;
   // The reading as a whole sentence, for a page that prints the readings as
-  // prose; without one the prose reads "label: value", and null leaves it out.
+  // prose. Without one the prose reads "label: value"; null leaves it out.
   sentence?: string | null;
   // The tab its rows are on, or the one record it names, as the tile's door.
   onOpen?: () => void;

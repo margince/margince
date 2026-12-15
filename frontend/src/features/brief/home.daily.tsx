@@ -75,8 +75,8 @@ const actNow = (entry: QueueEntry): boolean =>
   (entry.kind === "lead" && leadMark(entry.lead) === "act_now");
 
 /**
- * The page ranks the queue: Act now first, then the rest that needs the reader
- * now, then work merely due today such as a lead's attempt, each in the
+ * The page ranks the queue. Act now comes first, then the rest that needs the
+ * reader now, then work only due today, such as a lead's attempt. Each keeps the
  * queue's order. The first is the lead and the next three stand under it.
  */
 function storiesOf(queue: readonly QueueEntry[]): QueueEntry[] {
@@ -166,8 +166,8 @@ function commitmentKey(next: Commitment): string | undefined {
 }
 
 /**
- * The lead of a day with nothing in the queue: the next setup step of a new
- * workspace, else the next thing planned, else that nothing is.
+ * The lead of a day with nothing in the queue. It is the next setup step of a
+ * new workspace, else the next thing planned, else that nothing is.
  */
 function QuietLead({
   data,
