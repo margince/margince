@@ -33,7 +33,7 @@ The page lists these kinds under **What reaches you**, in three groups. Each row
 | **Updates on your work** | **Project health set by the AI** | The AI marked a project of yours at risk, off track or back on track. | **In the app** |
 | **Updates on your work** | **System notices** | Buyer replies on your deals, answers to your requests for a record or for edit access, and tasks a colleague took on your records. Also failed data tasks, privacy reviews and other notices from the installation. | **In the app** |
 | **Updates on your work** | **Automation runs and errors** | A message from an automation rule your company set, or word that a rule paused itself. | **In the app** |
-| **Updates on your work** | **Mail capture** | Captured mail your team cannot see yet, because sender review has been stuck for over six hours. | **In the app** |
+| **Updates on your work** | **Mail capture** | Captured mail your team cannot see because sender review is stuck for over 6 hours. | **In the app** |
 
 The standing choice is what you get until you pick one. It follows the installation, so it can change for you until you choose. A choice you make stays as you made it.
 

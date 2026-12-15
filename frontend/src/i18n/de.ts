@@ -10612,7 +10612,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.legacyHelp":
     "Nur Morgenbrief: gesendet ab dieser Stunde bis Mitternacht, in der Berichtszeitzone.",
   "delivery.scheduleHelp":
-    "Innerhalb von drei Stunden nach dieser Uhrzeit, an deinen Arbeitstagen und in deiner Zeitzone.",
+    "Innerhalb von 3 Stunden nach dieser Uhrzeit, an deinen Arbeitstagen und in deiner Zeitzone.",
   "delivery.legacyTime": "Bisheriger Morgenplan (Berichtszeitzone):",
   "delivery.workingStart": "Beginn meiner Arbeitszeit",
   "delivery.weekdayLabel": "Tag des Wochenrückblicks",
@@ -12819,13 +12819,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Lead wartet länger auf eine erste Antwort, als dein Team vorsieht.",
   "notifications.class.capture.label": "E-Mail-Erfassung",
   "notifications.class.capture.help":
-    "Erfasste E-Mails, die dein Team noch nicht sieht, weil die Prüfung der Absendeadressen seit über sechs Stunden stockt.",
+    "Erfasste E-Mails, die dein Team nicht sieht, weil die Prüfung der Absendeadressen über 6 Stunden stockt.",
   "notifications.class.system.label": "Systembenachrichtigungen",
   "notifications.class.system.help":
-    "Antworten der Käuferseite, Antworten auf deine Anfragen, übernommene Aufgaben zu deinen Einträgen sowie System- und Datenschutzhinweise.",
+    "Antworten der Käuferseite und auf Anfragen, übernommene Aufgaben zu deinen Einträgen und Systemhinweise.",
   "notifications.class.coach.label": "Hinweise aus dem Team",
   "notifications.class.coach.help":
-    "Ein Hinweis aus dem Team zu einer offenen Antwort oder einem Deal ohne nächsten Schritt. Lässt sich nicht deaktivieren.",
+    "Hinweise aus dem Team zu offenen Antworten oder Deals ohne nächsten Schritt sind nicht deaktivierbar.",
   "notifications.delivery.off": "Aus",
   "notifications.delivery.in_app": "In der App",
   "notifications.delivery.email": "E-Mail",
@@ -12833,7 +12833,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.note.mailOff":
     "Kein Versand, solange E-Mail aus ist. Erscheint in der App.",
   "notifications.note.onceADay":
-    "Kommt an Arbeitstagen innerhalb von drei Stunden nach deiner Uhrzeit für Zusammenfassungen.",
+    "Kommt an Arbeitstagen innerhalb von 3 Stunden nach deiner Uhrzeit für Zusammenfassungen.",
   "notifications.noMailTitle": "E-Mail ist nicht eingerichtet",
   "notifications.noMail":
     "Kein E-Mail-Versand. Benachrichtigungen erscheinen weiterhin in der App.",

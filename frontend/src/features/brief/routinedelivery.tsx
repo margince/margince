@@ -283,7 +283,7 @@ function TeamRow({ settings, save, readOnly, refusalFor }: SummaryRowProps) {
   const teamId = settings.routine_mail_team_id;
   // A saved team missing from the list is not "no team": it may be gone.
   const teamName = teamId
-    ? (teamOptions.find((team) => team.value === teamId)?.label ??
+    ? (teams.data?.find((team) => team.id === teamId)?.name ??
       t("delivery.teamUnavailable"))
     : t("delivery.noTeam");
   return (

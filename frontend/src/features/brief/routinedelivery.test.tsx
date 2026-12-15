@@ -319,6 +319,31 @@ it("names a saved team missing from the list as unavailable while email is off",
   );
 });
 
+// The read-only name comes from every team the reader can see. A team they
+// may not pick still shows by name.
+it("names a saved team the reader may not pick while email is off", async () => {
+  stubApi({
+    "GET /me": () =>
+      jsonResponse({
+        ...meFixture(),
+        team_week: "teams_led",
+        teams: [ledTeam.id],
+      }),
+    "GET /teams": () =>
+      jsonResponse({ data: [ledTeam, otherTeam], page: { has_more: false } }),
+    "GET /me/brief-delivery": () =>
+      jsonResponse({
+        routine_mail_scope: "team",
+        routine_mail_team_id: otherTeam.id,
+      }),
+  });
+  render(<BriefDeliveryPanel mailSends={false} />);
+
+  const row = await screen.findByTestId("delivery-team");
+  await waitFor(() => expect(row).toHaveTextContent(otherTeam.name));
+  expect(row).not.toHaveTextContent(en["delivery.teamUnavailable"]);
+});
+
 // The server keeps a legacy hour until a routine time is chosen, and that
 // hour times the Morning brief alone, until midnight.
 it("says what a legacy hour still times", async () => {

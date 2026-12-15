@@ -10501,7 +10501,7 @@ export const en = {
   "delivery.legacyHelp":
     "Morning brief only: sent from this hour until midnight, in the reporting time zone.",
   "delivery.scheduleHelp":
-    "Sent within three hours of this time, on your working days, in your time zone.",
+    "Sent within 3 hours of this time, on your working days, in your time zone.",
   "delivery.legacyTime": "Previous morning schedule (reporting time zone):",
   "delivery.workingStart": "Start of my working hours",
   "delivery.weekdayLabel": "Weekly review day",
@@ -12708,13 +12708,13 @@ export const en = {
     "A lead waits for a first reply longer than your team allows.",
   "notifications.class.capture.label": "Mail capture",
   "notifications.class.capture.help":
-    "Captured mail your team cannot see yet, because sender review has been stuck for over six hours.",
+    "Captured mail your team cannot see because sender review is stuck for over 6 hours.",
   "notifications.class.system.label": "System notices",
   "notifications.class.system.help":
-    "Buyer replies, answers to your requests, tasks taken on your records, and system or privacy alerts.",
+    "Buyer replies, answers to your requests, tasks taken on your records, and system alerts.",
   "notifications.class.coach.label": "Nudges from colleagues",
   "notifications.class.coach.help":
-    "A colleague’s note on a waiting reply or a deal with no next step. It cannot be turned off.",
+    "Notes from colleagues on a waiting reply or a deal with no next step cannot be turned off.",
   "notifications.delivery.off": "Off",
   "notifications.delivery.in_app": "In the app",
   "notifications.delivery.email": "Email",
@@ -12722,7 +12722,7 @@ export const en = {
   "notifications.note.mailOff":
     "Not sent while email is off. Shows in the app.",
   "notifications.note.onceADay":
-    "Sent within three hours of your routine email time, on working days.",
+    "Sent within 3 hours of your routine email time, on working days.",
   "notifications.noMailTitle": "Email is not set up",
   "notifications.noMail":
     "Email is off. Notifications still appear in the app.",

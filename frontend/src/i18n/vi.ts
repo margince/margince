@@ -10315,7 +10315,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "delivery.legacyHelp":
     "Chỉ bản tin sáng: gửi từ giờ này đến nửa đêm, theo múi giờ báo cáo.",
   "delivery.scheduleHelp":
-    "Gửi trong vòng ba giờ kể từ giờ này, vào ngày làm việc, theo múi giờ của bạn.",
+    "Gửi trong vòng 3 giờ kể từ giờ này, vào ngày làm việc, theo múi giờ của bạn.",
   "delivery.legacyTime": "Lịch buổi sáng trước đây (múi giờ báo cáo):",
   "delivery.workingStart": "Bắt đầu giờ làm việc",
   "delivery.weekdayLabel": "Ngày tổng kết tuần",
@@ -12452,13 +12452,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một lead chờ phản hồi đầu tiên lâu hơn mức nhóm cho phép.",
   "notifications.class.capture.label": "Đồng bộ email",
   "notifications.class.capture.help":
-    "Email đã nhận mà nhóm chưa xem được, vì việc kiểm tra bên gửi đã bị tắc hơn sáu giờ.",
+    "Email đã nhận mà nhóm chưa xem được, vì việc kiểm tra bên gửi đã bị tắc hơn 6 giờ.",
   "notifications.class.system.label": "Thông báo hệ thống",
   "notifications.class.system.help":
-    "Phản hồi của bên mua, trả lời cho yêu cầu của bạn, việc được nhận trên hồ sơ của bạn, và cảnh báo hệ thống hoặc quyền riêng tư.",
+    "Phản hồi của bên mua, trả lời cho yêu cầu của bạn, việc được nhận trên hồ sơ của bạn, và cảnh báo hệ thống.",
   "notifications.class.coach.label": "Lời nhắc từ đồng nghiệp",
   "notifications.class.coach.help":
-    "Ghi chú của đồng nghiệp về thư chờ trả lời hoặc deal chưa có bước tiếp theo. Không thể tắt.",
+    "Không thể tắt ghi chú của đồng nghiệp về thư chờ trả lời hoặc deal chưa có bước tiếp theo.",
   "notifications.delivery.off": "Tắt",
   "notifications.delivery.in_app": "Trong ứng dụng",
   "notifications.delivery.email": "Qua email",
@@ -12466,7 +12466,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.note.mailOff":
     "Không gửi khi email đang tắt. Vẫn hiện trong ứng dụng.",
   "notifications.note.onceADay":
-    "Gửi vào ngày làm việc, trong vòng ba giờ kể từ giờ gửi email định kỳ của bạn.",
+    "Gửi vào ngày làm việc, trong vòng 3 giờ kể từ giờ gửi email định kỳ của bạn.",
   "notifications.noMailTitle": "Chưa thiết lập email",
   "notifications.noMail":
     "Chưa bật gửi email. Bạn vẫn nhận được thông báo trong ứng dụng.",
