@@ -7,33 +7,34 @@ The **Weekly** view of **Home** looks back on a closed week and plans the next o
 
 ## The weekly review
 
-The weekly review in Margince is on **Home → Weekly**, and reads as a report. Margince writes it
-once, on the Monday after the week it covers, and marks it **Frozen**. You cannot make it again: the
-counts are what they were.
+The weekly review in Margince is on **Home → Weekly**, and reads as a report, *The Margince Weekly*.
+Margince writes it once, on the Monday after the week it covers, and never changes it. You cannot
+make it again: the counts are what they were.
 
-Its title is the week it covers, under the calendar week. The line under the title says when the
-report was frozen. At the end of the calendar week's line, the two arrows **Earlier week** and
-**Later week** step through the weeks that have a report. When Margince wrote about the week, a
-card first in the report holds those words, in your own language, marked as written by AI. The
-report's parts are:
-- **Closed deals**: the deals won and lost, each with what it closed at, and a bar of won against
-  lost.
-- **Pipeline movement**: the deals that changed stage, and the stage each reached.
+The top line names the week and when the report was written, such as "Report of Monday
+04:10". The arrows **Earlier week** and **Later week** at its end step through the weeks that
+have a report. Under the report's name, one sentence sums up the week and says when the next report
+comes. The report's parts are:
+- **Front page**: the deals won, lost or moved in the week, the largest first. Each names its day,
+  and a closed deal what it closed at. A moved deal names the stage it reached. When Margince wrote
+  about the week, its words open the first deal, in your own language, marked as written by AI. A
+  week with no such deal says so in one line.
 - **Day by day**: the days of the week in one line. Deals won, lost or moved are above the line on
   their day. Your work is below it: emails you sent, calls you logged and meetings credited to you,
   as host or as a guest who took part. Emails you received do not count. Press a day to see its
   work and deals. An older report, or a reader who may not see activities, shows the deals only.
+- **Your numbers**: the main figures of the week. **Scorecard and all figures** opens the scorecard,
+  every figure beside the week before, and each other reading on a row of its own. The columns name
+  the weeks by number, such as **Week 27** and **Week 26**. **How this is counted** opens what the
+  figures rest on.
+- **Weeks**: the newest weeks that have a report, with **Won per week** bars. Press a week to open it.
 - **Forecast**: one table of the forecast for the week, month and quarter.
-- **Figures**: **Scorecard and all figures** opens the scorecard, every figure beside the week
-  before, and each other reading on a row of its own. The columns name the weeks by number, such as
-  **Week 27** and **Week 26**. **How this is counted** opens what the figures rest on.
 - **What the week taught**: what worked in the week and what did not, where Margince found something.
 
-Beside the report, **The week in figures** shows a **Weeks** panel with **Won per week** bars and the list of weeks.
+Your plan for the week now running stands beside the report; see [Planning a week](#planning-a-week).
 
-**Day by day**, **Closed deals**, **Pipeline movement** and **What the week taught** are left
-out when they hold nothing. **Forecast** and **Figures** are always there. The last line says when the next report
-comes.
+**Day by day**, **Your numbers** and **What the week taught** are left out when they hold nothing.
+**Weeks** shows once there are two reports. **Front page** and **Forecast** are always there.
 
 If there is none yet: "No weekly review yet. The first one is created on the Monday after your first
 full week."
@@ -42,7 +43,7 @@ A week that came before your deals were recorded, with nothing counted in it, is
 quiet. Its review leads with **First edition**: the Monday the first full Weekly comes out, and what
 it will hold. The foot of each Weekly says when it was written and by what rule.
 
-Above everything sits this rule:
+**How this is counted** starts with this rule:
 
 > **Recorded CRM work for this closed week. Missing records do not establish
 > inactivity.**
@@ -114,8 +115,8 @@ A team lead sees the week of each team they are on. A role that may watch over e
 every team's week. On **Home → Weekly**, pick the team in **Whose week**; **My week** brings back your
 own. Others do not see **Whose week**.
 
-Margince writes a team's week on the Monday after it, from the weeks of its members, and marks it
-**Frozen**. It keeps the members the team had that week. It shows:
+Margince writes a team's week on the Monday after it, from the weeks of its members, and never
+changes it. It keeps the members the team had that week. It shows:
 - a line on the week, such as the deals won, lost and moved and the leads assigned;
 - how many members' weeks could not be read;
 - **Leads answered**, **Meetings with follow-up**, **Commitments kept**, **Won** and
@@ -132,7 +133,7 @@ open it.
 ## Planning a week
 
 The **Plan for this week** card, on **Home → Weekly**, is your plan for the week. Once you press **Plan week**, it takes the week's dates as its title, such as **Plan · 16 – 22 November**. It holds what you said
-you will do, and what you need to do it. A commitment with a **Due date** joins your Worklist and **Needs you**
+you will do, and what you need to do it. A commitment with a **Due date** joins your Worklist and **Home**
 on that day, in the company's time zone. Done ones, ones due later and ones with no date stay out.
 
 Each commitment has a name, and can have a linked record and a due date. Ticking one marks it but
