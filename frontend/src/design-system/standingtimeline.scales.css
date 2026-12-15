@@ -7,15 +7,17 @@
   min-inline-size: 0;
 }
 
+.standing-timeline-edge {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  block-size: calc(2 * var(--standing-timeline-axis));
+}
 .standing-timeline-stack {
   position: relative;
-  flex: none;
-  align-self: flex-start;
-  margin-block-start: calc(
-    var(--standing-timeline-axis) -
-    var(--controlHeight) /
-    2
-  );
   block-size: var(--controlHeight);
   padding: 0 var(--space-2);
   border: 1px solid var(--borderStrong);
@@ -96,19 +98,27 @@
   position: absolute;
   inset: -2px;
 }
+.standing-timeline-hit {
+  display: none;
+  position: absolute;
+  inset-block: calc(50% - 22px);
+}
 @media (pointer: coarse) {
-  .standing-timeline[data-scale] .standing-timeline-mark::before {
-    inset: -12px -2px;
+  .standing-timeline-hit {
+    display: block;
   }
   .standing-timeline-stack::before {
-    inset: -6px 0;
+    inset: min(0px, calc((var(--controlHeight) - 44px) / 2)) 0;
+  }
+  .standing-timeline-edge {
+    gap: max(var(--space-1), calc(44px - var(--controlHeight)));
   }
 }
 
 .standing-timeline-action {
-  margin-inline-start: var(--space-1);
+  display: block;
+  margin-block-start: var(--space-2);
   font-weight: var(--fontWeightMedium);
-  color: var(--accentText);
 }
 
 .standing-timeline-day-column {

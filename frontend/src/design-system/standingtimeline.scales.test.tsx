@@ -4,7 +4,14 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { UTC_ZONE } from "../format/timezone";
@@ -73,13 +80,46 @@ describe("a day's line", () => {
     );
   });
 
-  it("names each row's one action in the card a chip opens", async () => {
+  it("gives each row's action a press of its own under a title that stays text", async () => {
     const onOpen = vi.fn();
     day([{ ...meeting("a", "2026-12-15T13:00:00Z", "13:00"), onOpen }]);
     await userEvent.click(screen.getByRole("button", { name: /13:00/ }));
-    const door = await screen.findByRole("button", { name: /Open brief/ });
+    const door = await screen.findByRole("button", { name: "Open brief" });
+    expect(screen.queryByRole("button", { name: /Airwallex/ })).toBeNull();
     await userEvent.click(door);
     expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("hands focus back to the chip once the dialog its action opened closes", async () => {
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const inside = document.createElement("button");
+    dialog.append(inside);
+    const onOpen = () => {
+      document.body.append(dialog);
+      inside.focus();
+    };
+    day([{ ...meeting("a", "2026-12-15T13:00:00Z", "13:00"), onOpen }]);
+    const chip = screen.getByRole("button", { name: /13:00/ });
+    await userEvent.click(chip);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Open brief" }),
+    );
+    expect(inside).toHaveFocus();
+    inside.blur();
+    dialog.remove();
+    await waitFor(() => expect(chip).toHaveFocus());
+  });
+
+  it("gathers timed items past the stage's last hour in a Later group", async () => {
+    day([
+      item({ key: "now", title: "Send the offer" }),
+      item({ key: "next", at: "2026-12-16T09:00:00Z", title: "Call Kestrel" }),
+    ]);
+    const later = screen.getByRole("button", { name: "Later · 1" });
+    expect(screen.getAllByRole("button", { name: /^Task,/ })).toHaveLength(1);
+    await userEvent.click(later);
+    expect(await screen.findByText("Call Kestrel")).toBeVisible();
   });
 
   it("stacks late items at the left edge and untimed ones at the right", async () => {
@@ -108,9 +148,28 @@ describe("a day's line", () => {
     expect(chip).toHaveAttribute("data-spent");
   });
 
-  it("says the caller's line when the day holds nothing", () => {
+  it("says the caller's line alone, with no axis, when the day holds nothing", () => {
     day([], "Nothing planned for today.");
-    expect(screen.getByText("Nothing planned for today.")).toBeVisible();
+    const line = screen.getByRole("group", { name: "Your day" });
+    expect(line).toHaveTextContent("Nothing planned for today.");
+    expect(line.querySelector(".standing-timeline-stage")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("holds the stage's place, busy and with nothing to press, while pending", () => {
+    render(
+      <StandingTimeline
+        scale="day"
+        pending
+        label="Your day"
+        asOf={AS_OF}
+        record={UTC_ZONE}
+        items={[]}
+      />,
+    );
+    const line = screen.getByRole("group", { name: "Your day" });
+    expect(line).toHaveAttribute("aria-busy", "true");
+    expect(line.querySelector(".standing-timeline-stage")).not.toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
 });

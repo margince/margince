@@ -497,13 +497,25 @@ it("stops the new-row movement under reduced motion", () => {
   expect(moving.length).toBeGreaterThan(0);
 });
 
-it("draws the day under the greeting, a meeting that needs prep as a ring", async () => {
-  const soon = new Date(Date.now() + 3_600_000).toISOString();
-  answer(homeDeals([], [], { meetings: [meetingRow("m1", false, soon)] }));
-  renderHome();
-  const day = await screen.findByRole("group", {
-    name: en["home.day.label"],
+// The day's placeholder carries the same name until the plan arrives.
+const settledDay = () =>
+  waitFor(() => {
+    const day = screen.getByRole("group", { name: en["home.day.label"] });
+    expect(day.getAttribute("aria-busy")).toBeNull();
+    return day;
   });
+
+it("draws the day under the greeting, a meeting that needs prep as a ring", async () => {
+  const asOf = new Date().toISOString();
+  const soon = new Date(Date.parse(asOf) + 60_000).toISOString();
+  answer(
+    homeDeals([], [], {
+      as_of: asOf,
+      meetings: [meetingRow("m1", false, soon)],
+    }),
+  );
+  renderHome();
+  const day = await settledDay();
   expect(day.querySelector(".standing-timeline-mark[data-prep]")).toBeTruthy();
   expect(document.querySelector(".home-rail")?.textContent).not.toContain(
     "Weber GmbH",
@@ -513,9 +525,7 @@ it("draws the day under the greeting, a meeting that needs prep as a ring", asyn
 it("says an empty day in words instead of drawing a plot", async () => {
   answer(homeDeals());
   renderHome();
-  const day = await screen.findByRole("group", {
-    name: en["home.day.label"],
-  });
+  const day = await settledDay();
   expect(day.textContent).toContain(en["home.day.empty"]);
   expect(day.querySelector(".standing-timeline-mark")).toBeNull();
 });

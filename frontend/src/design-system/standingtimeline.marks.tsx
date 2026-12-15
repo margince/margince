@@ -14,6 +14,7 @@ import {
 } from "../i18n";
 import { type PeekContent, type PeekItem, usePeek } from "./peek";
 import type { TimelineEvent, TimelineMark } from "./standingtimeline";
+import { CardAction } from "./standingtimeline.cardaction";
 import {
   clearOf,
   clusterEvents,
@@ -225,18 +226,24 @@ export function MarkChip({
   members,
   spent = false,
   laneName,
+  reach,
 }: Readonly<{
   lane: Lane;
   px: number;
   members: readonly TimelineMark[];
   spent?: boolean;
   laneName?: string;
+  reach?: readonly [number, number];
 }>) {
   const plural = usePlural();
   const t = useT();
   const { locale } = useLocale();
   const newest = members.at(-1);
-  const content = markCard(members, { t, plural, locale });
+  const content = markCard(
+    members,
+    { t, plural, locale },
+    () => peekRef.current,
+  );
   const {
     ref: peekRef,
     props: peekProps,
@@ -269,6 +276,15 @@ export function MarkChip({
         {...peekProps}
       >
         <Icon aria-hidden="true" />
+        {reach && (
+          <span
+            className="standing-timeline-hit"
+            style={{
+              insetInlineStart: `calc(50% - ${reach[0]}px)`,
+              insetInlineEnd: `calc(50% - ${reach[1]}px)`,
+            }}
+          />
+        )}
         {members.length > 1 && (
           <span className="standing-timeline-mark-count">
             {members.length > COUNT_CAP
@@ -295,6 +311,7 @@ function markCard(
     plural: ReturnType<typeof usePlural>;
     locale: ReturnType<typeof useLocale>["locale"];
   }>,
+  owner: () => HTMLElement | null,
 ): PeekContent | undefined {
   const newest = members.at(-1);
   const oldest = members[0];
@@ -317,7 +334,10 @@ function markCard(
                     to: newest.when,
                   }),
           }),
-    items: [...members].reverse().slice(0, CARD_ROWS).map(markRow),
+    items: [...members]
+      .reverse()
+      .slice(0, CARD_ROWS)
+      .map((mark) => markRow(mark, owner)),
     foot:
       members.length > CARD_ROWS
         ? plural("standing.mark.more", members.length - CARD_ROWS, {
@@ -327,21 +347,30 @@ function markCard(
   };
 }
 
-// A row's title is its press target, so the action is said inside it.
-export function markRow(mark: TimelineMark): PeekItem {
+export function markRow(
+  mark: TimelineMark,
+  owner: () => HTMLElement | null,
+): PeekItem {
+  const line = [mark.detail, mark.when].filter(Boolean).join(" · ");
+  if (!mark.action) {
+    return {
+      key: mark.key,
+      title: mark.title,
+      sub: line,
+      onOpen: mark.onOpen,
+      href: mark.href,
+    };
+  }
   return {
     key: mark.key,
-    title: mark.action ? (
+    title: mark.title,
+    sub: (
       <>
-        {mark.title}{" "}
-        <span className="standing-timeline-action">{mark.action}</span>
+        {line}
+        <CardAction mark={mark} owner={owner} />
       </>
-    ) : (
-      mark.title
     ),
-    sub: [mark.detail, mark.when].filter(Boolean).join(" · "),
-    onOpen: mark.onOpen,
-    href: mark.href,
+    href: mark.onOpen ? mark.href : undefined,
   };
 }
 

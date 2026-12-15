@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
+import type { ActivityMoment } from "../format/activitywhen";
 import { UTC_ZONE } from "../format/timezone";
 import {
   type DayMark,
@@ -10,12 +11,17 @@ import {
   hourLabelsShown,
   hourTicks,
   spentBy,
+  touchReach,
 } from "./standingtimeline.dayscale";
 import { groupMarks, pct } from "./standingtimeline.layout";
 
 const ZONE = UTC_ZONE;
 const NOW = Date.parse("2026-12-15T10:40:00Z");
 const at = (time: string) => Date.parse(`2026-12-15T${time}:00Z`);
+const timed = (time: string): ActivityMoment => ({
+  at: `2026-12-15T${time}:00Z`,
+  precision: "instant",
+});
 
 const item = (over: Partial<DayMark> & Pick<DayMark, "key">): DayMark => ({
   at: "2026-12-15T12:00:00Z",
@@ -30,19 +36,22 @@ const item = (over: Partial<DayMark> & Pick<DayMark, "key">): DayMark => ({
 
 describe("the hours a day's scale shows", () => {
   it("is 08:00 to 20:00 when nothing falls outside it", () => {
-    const scale = dayScale(NOW, ZONE, [at("13:00")], false);
+    const scale = dayScale(NOW, ZONE, [timed("13:00")], false);
     expect([scale.from, scale.to]).toEqual([8, 20]);
     expect(scale.range.start).toBe(at("08:00"));
     expect(scale.range.end).toBe(at("20:00"));
   });
 
   it("widens to whole hours around the earliest and latest timed item", () => {
-    const scale = dayScale(NOW, ZONE, [at("07:30"), at("20:15")], false);
+    const scale = dayScale(NOW, ZONE, [timed("07:30"), timed("20:15")], false);
     expect([scale.from, scale.to]).toEqual([7, 21]);
   });
 
   it("ignores a timed item on another day", () => {
-    const tomorrow = Date.parse("2026-12-16T05:00:00Z");
+    const tomorrow: ActivityMoment = {
+      at: "2026-12-16T05:00:00Z",
+      precision: "instant",
+    };
     expect(dayScale(NOW, ZONE, [tomorrow], false).from).toBe(8);
   });
 
@@ -95,7 +104,7 @@ describe("where a day's items stand", () => {
 
 describe("the merge rule on an hours scale", () => {
   const groupsAt = (canvasPx: number, times: string[], narrow = false) => {
-    const scale = dayScale(NOW, ZONE, times.map(at), narrow);
+    const scale = dayScale(NOW, ZONE, times.map(timed), narrow);
     return groupMarks(
       times.map((time) => pct(at(time), scale.range)),
       canvasPx,
@@ -121,6 +130,22 @@ describe("the merge rule on an hours scale", () => {
   it("draws an item past now as well as one behind it", () => {
     const [chip] = groupsAt(560, ["19:30"]);
     expect(chip?.px).toBeGreaterThan(500);
+  });
+});
+
+describe("a finger's target on the hours scale", () => {
+  it("reaches 22px each side of a chip with room around it", () => {
+    expect(touchReach([100, 200], 0, 300, 44)).toEqual([22, 22]);
+  });
+
+  it("splits the gap with a neighbour, so a press goes to the nearer chip", () => {
+    expect(touchReach([100, 124], 0, 300, 44)).toEqual([22, 12]);
+    expect(touchReach([100, 124], 1, 300, 44)).toEqual([12, 22]);
+  });
+
+  it("stops just past the stage's ends, short of the edge groups", () => {
+    expect(touchReach([0], 0, 300, 44)).toEqual([4, 22]);
+    expect(touchReach([298], 0, 300, 44)).toEqual([22, 6]);
   });
 });
 

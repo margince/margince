@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Fragment, useRef, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  type RefObject,
+  useRef,
+  useState,
+} from "react";
 import { formatNumber } from "../format/format";
 import { formatTimeOfDay, formatWallHour } from "../format/format.dates";
 import { useNow } from "../format/now";
 import { useLocale, usePlural, useT } from "../i18n";
+import { TimelineStageBones, useBonesSheen } from "./focuscard.skeleton";
 import { usePeek } from "./peek";
 import { within } from "./standingtimeline.axis";
 import { useDrawOnce } from "./standingtimeline.build";
@@ -17,6 +24,7 @@ import {
   hourLabelsShown,
   hourTicks,
   spentBy,
+  touchReach,
 } from "./standingtimeline.dayscale";
 import { groupMarks, instant, pct } from "./standingtimeline.layout";
 import { LaneKey, MarkChip, markRow } from "./standingtimeline.marks";
@@ -34,9 +42,12 @@ export type DayLineProps = Readonly<{
   record: string;
   label: string;
   empty?: string;
+  pending?: boolean;
 }>;
 
 const NARROW_PX = 480;
+// A finger's press target; neighbours closer than this split the gap.
+const TOUCH_PX = 44;
 const MINUTE_MS = 60_000;
 // Nothing on today's plan holds back from now: its future is drawn too.
 const NO_NOW_CLEARANCE = Number.POSITIVE_INFINITY;
@@ -46,8 +57,80 @@ const DAY_LANE = {
   ours: "standing.day.ours",
 } as const;
 
-export function DayLine({ items, asOf, record, label, empty }: DayLineProps) {
+export function DayLine(props: DayLineProps) {
+  if (props.pending) {
+    return <DayWait label={props.label} />;
+  }
+  if (props.items.length === 0) {
+    return (
+      <DayShell label={props.label}>
+        {props.empty && <p className="standing-timeline-note">{props.empty}</p>}
+      </DayShell>
+    );
+  }
+  return <DayPlan {...props} />;
+}
+
+function DayShell({
+  label,
+  busy,
+  shell,
+  children,
+}: Readonly<{
+  label: string;
+  busy?: boolean;
+  shell?: RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}>) {
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's group; this one names a drawn line and its controls
+    <div
+      ref={shell}
+      className="standing-timeline"
+      data-scale="day"
+      role="group"
+      aria-label={label}
+      aria-busy={busy || undefined}
+      data-pending={busy ? "" : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
+function DayKey() {
   const t = useT();
+  return (
+    <div className="standing-timeline-head">
+      <LaneKey
+        entries={[
+          { lane: "theirs", name: t(DAY_LANE.theirs), glyph: "meeting" },
+          { lane: "ours", name: t(DAY_LANE.ours), glyph: "task" },
+        ]}
+      />
+    </div>
+  );
+}
+
+// The key and the stage the plan will stand in, so its arrival moves nothing.
+function DayWait({ label }: Readonly<{ label: string }>) {
+  const shell = useRef<HTMLDivElement>(null);
+  const sheen = useRef<HTMLSpanElement>(null);
+  useBonesSheen(shell, sheen);
+  return (
+    <DayShell label={label} busy shell={shell}>
+      <DayKey />
+      <div className="standing-timeline-frame">
+        <div className="standing-timeline-stage">
+          <TimelineStageBones />
+        </div>
+      </div>
+      <span ref={sheen} className="focus-bones-sheen" aria-hidden="true" />
+    </DayShell>
+  );
+}
+
+function DayPlan({ items, asOf, record, label }: DayLineProps) {
   const plural = usePlural();
   const { locale } = useLocale();
   const frame = useRef<HTMLDivElement>(null);
@@ -57,49 +140,35 @@ export function DayLine({ items, asOf, record, label, empty }: DayLineProps) {
   const measure = useMeasureCaption(stage, true);
   const now = useMovingNow(asOf);
   const { late, anyTime, timed } = dayPlaces(items);
-  const scale = dayScale(
-    now,
-    record,
-    timed.map((item) => instant(item.at)),
-    framePx < NARROW_PX,
-  );
+  const scale = dayScale(now, record, timed, framePx < NARROW_PX);
+  const later = timed.filter((item) => Date.parse(item.at) > scale.range.end);
+  const drawn = timed.filter((item) => Date.parse(item.at) <= scale.range.end);
   const pxOf = (item: DayMark) =>
-    (pct(instant(item.at), scale.range) / 100) * canvasPx;
-  useDrawOnce(frame, items.length > 0);
+    (pct(Date.parse(item.at), scale.range) / 100) * canvasPx;
+  const count = (key: EdgeKey, members: readonly DayMark[]) =>
+    plural(key, members.length, {
+      count: formatNumber(members.length, locale),
+    });
+  useDrawOnce(frame, true);
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's group; this one names a drawn line and its controls
-    <div
-      className="standing-timeline"
-      data-scale="day"
-      role="group"
-      aria-label={label}
-    >
-      {items.length > 0 && (
-        <div className="standing-timeline-head">
-          <LaneKey
-            entries={[
-              { lane: "theirs", name: t(DAY_LANE.theirs), glyph: "meeting" },
-              { lane: "ours", name: t(DAY_LANE.ours), glyph: "task" },
-            ]}
-          />
-        </div>
-      )}
+    <DayShell label={label}>
+      <DayKey />
       <div
         ref={frame}
         className="standing-timeline-frame standing-timeline-row"
       >
         {late.length > 0 && (
-          <EdgeStack
-            tone="late"
-            members={late}
-            text={plural("standing.day.late", late.length, {
-              count: formatNumber(late.length, locale),
-            })}
-          />
+          <div className="standing-timeline-edge">
+            <EdgeStack
+              tone="late"
+              members={late}
+              text={count("standing.day.late", late)}
+            />
+          </div>
         )}
         <div ref={stage} className="standing-timeline-stage">
           <Wave
-            points={timed.map((item) => ({ side: item.side, px: pxOf(item) }))}
+            points={drawn.map((item) => ({ side: item.side, px: pxOf(item) }))}
             canvasPx={canvasPx}
             endPx={canvasPx}
           />
@@ -110,24 +179,35 @@ export function DayLine({ items, asOf, record, label, empty }: DayLineProps) {
             canvasPx={canvasPx}
             measure={measure}
           />
-          {items.length === 0 && empty && (
-            <p className="standing-timeline-empty">{empty}</p>
-          )}
-          <DayChips timed={timed} pxOf={pxOf} canvasPx={canvasPx} now={now} />
+          <DayChips timed={drawn} pxOf={pxOf} canvasPx={canvasPx} now={now} />
         </div>
-        {anyTime.length > 0 && (
-          <EdgeStack
-            tone="any"
-            members={anyTime}
-            text={plural("standing.day.anyTime", anyTime.length, {
-              count: formatNumber(anyTime.length, locale),
-            })}
-          />
+        {later.length + anyTime.length > 0 && (
+          <div className="standing-timeline-edge">
+            {later.length > 0 && (
+              <EdgeStack
+                tone="later"
+                members={later}
+                text={count("standing.day.later", later)}
+              />
+            )}
+            {anyTime.length > 0 && (
+              <EdgeStack
+                tone="any"
+                members={anyTime}
+                text={count("standing.day.anyTime", anyTime)}
+              />
+            )}
+          </div>
         )}
       </div>
-    </div>
+    </DayShell>
   );
 }
+
+type EdgeKey =
+  | "standing.day.late"
+  | "standing.day.later"
+  | "standing.day.anyTime";
 
 function useMovingNow(asOf: string): number {
   const tick = useNow(MINUTE_MS);
@@ -154,13 +234,16 @@ function DayChips({
   const t = useT();
   const chips = (["theirs", "ours"] as const).flatMap((lane) => {
     const onLane = timed.filter((item) => item.side === lane);
-    return groupMarks(
+    const groups = groupMarks(
       onLane.map((item) => (pxOf(item) / canvasPx) * 100),
       canvasPx,
       NO_NOW_CLEARANCE,
-    ).map((group) => ({
+    );
+    const pxs = groups.map((group) => group.px);
+    return groups.map((group, index) => ({
       lane,
       px: group.px,
+      reach: touchReach(pxs, index, canvasPx, TOUCH_PX),
       members: group.members.flatMap((at) => onLane[at] ?? []),
     }));
   });
@@ -168,11 +251,12 @@ function DayChips({
     <div className="standing-timeline-marks">
       {chips
         .sort((a, b) => a.px - b.px)
-        .map(({ lane, px, members }) => (
+        .map(({ lane, px, reach, members }) => (
           <MarkChip
             key={members[0]?.key}
             lane={lane}
             px={px}
+            reach={reach}
             members={members}
             spent={spentBy(members, now)}
             laneName={t(DAY_LANE[lane])}
@@ -187,12 +271,17 @@ function EdgeStack({
   text,
   members,
 }: Readonly<{
-  tone: "late" | "any";
+  tone: "late" | "later" | "any";
   text: string;
   members: readonly DayMark[];
 }>) {
   const { ref, props, panel, open } = usePeek<HTMLButtonElement>({
-    content: { head: text, items: members.map(markRow) },
+    content: {
+      head: text,
+      items: members.map((mark) =>
+        markRow(mark, (): HTMLElement | null => ref.current),
+      ),
+    },
     pressOpens: true,
   });
   return (

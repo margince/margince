@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { type ActivityMoment, activityPlacedAt } from "../format/activitywhen";
 import {
   dayInZone,
   instantAtWallClock,
@@ -40,7 +41,7 @@ function hourAt(day: string, hour: number, zone: string): number {
 export function dayScale(
   now: number,
   zone: string,
-  timed: readonly number[],
+  timed: readonly ActivityMoment[],
   narrow: boolean,
 ): DayScale {
   const day = dayInZone(now, zone);
@@ -52,6 +53,7 @@ export function dayScale(
     from = to - NARROW_HOURS - 1;
   } else {
     const hours = timed
+      .map((moment) => instant(activityPlacedAt(moment, zone)))
       .filter((at) => dayInZone(at, zone) === day)
       .map((at) => wallHour(at, zone));
     from = Math.floor(Math.min(DAY_FROM, nowHour, ...hours));
@@ -85,12 +87,31 @@ export function dayPlaces(items: readonly DayMark[]): {
     anyTime: items.filter((item) => !item.late && item.precision === "day"),
     timed: items
       .filter((item) => !item.late && item.precision !== "day")
-      .sort((a, b) => instant(a.at) - instant(b.at)),
+      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
   };
 }
 
 export function spentBy(members: readonly DayMark[], now: number): boolean {
-  return members.every((member) => instant(member.at) < now);
+  return members.every((member) => Date.parse(member.at) < now);
+}
+
+// Half the row's gap: the edge groups' own targets start past it.
+const EDGE_AIR_PX = 4;
+
+export function touchReach(
+  pxs: readonly number[],
+  at: number,
+  canvasPx: number,
+  targetPx: number,
+): readonly [number, number] {
+  const here = pxs[at] ?? 0;
+  const before =
+    at > 0 ? (here - (pxs[at - 1] ?? here)) / 2 : here + EDGE_AIR_PX;
+  const after =
+    at < pxs.length - 1
+      ? ((pxs[at + 1] ?? here) - here) / 2
+      : canvasPx - here + EDGE_AIR_PX;
+  return [Math.min(targetPx / 2, before), Math.min(targetPx / 2, after)];
 }
 
 const LABEL_GAP_PX = 8;

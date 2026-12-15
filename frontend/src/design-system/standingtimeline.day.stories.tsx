@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import {
@@ -52,6 +52,7 @@ const task = (
   title,
   when: "Today",
   action: "Open task",
+  onOpen: fn(),
   ...over,
 });
 
@@ -67,6 +68,7 @@ const meeting = (key: string, title: string, time: string): DayMark => ({
   when: time,
   needsPrep: true,
   action: "Open brief",
+  onOpen: fn(),
 });
 
 const busy: DayMark[] = [
@@ -172,6 +174,17 @@ export const Empty: Story = {
   args: { items: [], empty: "Nothing planned for today." },
 };
 
+export const Pending: Story = {
+  args: { items: [], pending: true },
+  play: async ({ canvasElement }) => {
+    // browser: resolved-value, the placeholder's stage is the plan's 132px
+    const line = within(canvasElement).getByRole("group", { name: "Your day" });
+    await expect(line).toHaveAttribute("aria-busy", "true");
+    const stage = line.querySelector(".standing-timeline-stage");
+    await expect(stage?.getBoundingClientRect().height).toBe(132);
+  },
+};
+
 export const Crowded: Story = {
   args: {
     items: [
@@ -215,6 +228,14 @@ export const Phone: Story = {
     const canvas = within(canvasElement);
     await waitFor(() =>
       expect(canvas.getByRole("button", { name: "Late · 3" })).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Later · 1" })).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("button", { name: "Any time · 4" }),
+      ).toBeVisible(),
     );
     await expect(canvasElement.scrollWidth <= canvasElement.clientWidth).toBe(
       true,
