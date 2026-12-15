@@ -420,22 +420,25 @@ func (r *Registry) resolveCredential(ctx context.Context, credentialRef *string,
 		if r.vault == nil {
 			return nil, errors.New("capture: connection carries a credential ref but no keyvault is configured to resolve it")
 		}
-		company, err := r.db.Workspace(ctx)
-		if err != nil {
-			return nil, err
-		}
-		ws := company.UUID
-		ref := ids.From[ids.WorkspaceKind](ws)
 		var secret []byte
+		var err error
 		if database.InTransaction(ctx) {
-			// A caller holding a transaction cannot afford a second pooled connection.
+			// A caller holding a transaction cannot afford a second pooled connection,
+			// not even to name the workspace.
 			err = r.db.Tx(ctx, func(tx pgx.Tx) error {
-				var got error
-				secret, got = r.vault.GetOn(ctx, tx, ref, keyvault.Ref(*credentialRef))
+				company, got := database.WorkspaceTx(ctx, tx)
+				if got != nil {
+					return got
+				}
+				secret, got = r.vault.GetOn(ctx, tx, ids.From[ids.WorkspaceKind](company.UUID), keyvault.Ref(*credentialRef))
 				return got
 			})
 		} else {
-			secret, err = r.vault.Get(ctx, ref, keyvault.Ref(*credentialRef))
+			company, werr := r.db.Workspace(ctx)
+			if werr != nil {
+				return nil, werr
+			}
+			secret, err = r.vault.Get(ctx, ids.From[ids.WorkspaceKind](company.UUID), keyvault.Ref(*credentialRef))
 		}
 		if err != nil {
 			return nil, fmt.Errorf("capture: resolving connector credential: %w", err)

@@ -12,6 +12,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -72,7 +74,8 @@ func TestLiveBotReadsItsCredentialOnAHeldTransaction(t *testing.T) {
 	f.withPushProvider()
 	connection := f.connectPush(t, pushSecret)
 	_, pool := setupCaptureDB(t)
-	registry := capture.NewRegistry(database.BindTo(pool, f.workspaceKey()), nil, nil, f.vault)
+	vault := &heldOnlyVault{Vault: f.vault}
+	registry := capture.NewRegistry(database.BindTo(pool, f.workspaceKey()), nil, nil, vault)
 	tx, err := pool.Begin(f.ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -81,7 +84,25 @@ func TestLiveBotReadsItsCredentialOnAHeldTransaction(t *testing.T) {
 	if err != nil || bot.Token != pushToken || bot.ConnectionID != connection.ID {
 		t.Fatalf("held transaction read: %+v %v", bot, err)
 	}
+	if vault.on != tx {
+		t.Fatal("the credential was not read on the held transaction")
+	}
 	if err := tx.Rollback(f.ctx); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// heldOnlyVault refuses a read on a pooled connection and records the querier of GetOn.
+type heldOnlyVault struct {
+	keyvault.Vault
+	on keyvault.Querier
+}
+
+func (v *heldOnlyVault) Get(context.Context, ids.WorkspaceID, keyvault.Ref) ([]byte, error) {
+	return nil, errors.New("read on a pooled connection")
+}
+
+func (v *heldOnlyVault) GetOn(ctx context.Context, q keyvault.Querier, ws ids.WorkspaceID, ref keyvault.Ref) ([]byte, error) {
+	v.on = q
+	return v.Vault.GetOn(ctx, q, ws, ref)
 }
