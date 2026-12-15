@@ -277,8 +277,8 @@ func (r *Rewriter) record(ctx context.Context, advice generatedsummary.DealAdvic
 }
 
 // afterCall checks whether the deal changed while the model wrote. The save
-// stored nothing for a changed deal, so the call is stamped and the job runs
-// again at the time answered, once the call floor has passed. Zero means done.
+// stored nothing for a changed deal, so the call is stamped. The job runs again
+// at the time answered, once the call floor has passed. Zero means done.
 func (r *Rewriter) afterCall(ctx context.Context, before generatedsummary.DealAdviceTarget, advice generatedsummary.DealAdvice) (time.Time, error) {
 	after, ok, err := r.target(ctx, before.DealID, before.ReaderID)
 	if err != nil || !ok || after.Fingerprint == before.Fingerprint {

@@ -60,15 +60,14 @@ func DealAdviceFingerprintSQL(alias string) string {
 		  WHERE filed_on.deal_id = ` + alias + `.id AND filed.kind <> 'task' AND filed.archived_at IS NULL)))`
 }
 
-// dealAdviceReadersSQL is the members the sentence of deal d is written for, as
-// a subquery with one column id: those who have the deal on Home. They are the
-// deal's owner and the owner of its account.
+// dealAdviceReadersSQL is the members who have deal d on Home, as a subquery
+// with one column id. They are the deal's owner and the owner of its account.
 const dealAdviceReadersSQL = `(SELECT r.id FROM (SELECT d.owner_id AS id
 		UNION SELECT account.owner_id FROM company account WHERE account.id = d.company_id) r
 		WHERE r.id IS NOT NULL)`
 
-// dealAdviceHasSourceSQL says there is something to write a sentence for deal d
-// from: the standing cites an activity, or a call, mail or meeting is on the deal.
+// dealAdviceHasSourceSQL says there is something to write deal d's sentence
+// from. The standing cites an activity, or a call, mail or meeting is on it.
 const dealAdviceHasSourceSQL = `(jsonb_array_length(d.standing->'evidence') > 0 OR EXISTS (
 		SELECT 1 FROM activity_link source_on JOIN activity source ON source.id = source_on.activity_id
 		 WHERE source_on.deal_id = d.id AND source.kind IN ('call', 'email', 'meeting') AND source.archived_at IS NULL))`
