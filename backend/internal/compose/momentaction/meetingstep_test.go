@@ -50,8 +50,8 @@ func TestTheColleagueMeetingLineCountsSeveralAndNamesTheDay(t *testing.T) {
 	} {
 		var moment crmcontracts.ContactMoment
 		meeting := activities.CardMeeting{
-			BookedMeeting: activities.BookedMeeting{StartsAt: tc.startsAt},
-			Colleagues:    []ids.UUID{ids.NewV7(), ids.NewV7()},
+			StartsAt:   tc.startsAt,
+			Colleagues: []ids.UUID{ids.NewV7(), ids.NewV7()},
 		}
 		named, err := ColleagueMeeting(context.Background(), nil, langcopy.For("en"), time.UTC, now, meeting,
 			crmcontracts.ContactMomentDestinationEntityTypeCompany, record, &moment)
@@ -80,8 +80,9 @@ func TestADateOnlyMeetingNamesItsOwnDateInEveryZone(t *testing.T) {
 	} {
 		var moment crmcontracts.ContactMoment
 		meeting := activities.CardMeeting{
-			BookedMeeting: activities.BookedMeeting{StartsAt: today, Precision: "day"},
-			Colleagues:    []ids.UUID{ids.NewV7(), ids.NewV7()},
+			StartsAt:   today,
+			Precision:  "day",
+			Colleagues: []ids.UUID{ids.NewV7(), ids.NewV7()},
 		}
 		if _, err := ColleagueMeeting(context.Background(), nil, langcopy.For("en"), tc.zone, tc.now, meeting,
 			crmcontracts.ContactMomentDestinationEntityTypeCompany, record, &moment); err != nil {

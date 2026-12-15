@@ -14,11 +14,11 @@ import (
 // the reader sits in is read apart from it, in cardMeetings.
 func readerAttending(said momentCopy, page *crmcontracts.Contact360) momentCopy {
 	if page.NextMeeting != nil {
-		said.meetings.Mine = &activities.CardMeeting{BookedMeeting: activities.BookedMeeting{
+		said.meetings.Mine = &activities.CardMeeting{
 			ID:        ids.UUID(page.NextMeeting.ActivityId),
 			StartsAt:  page.NextMeeting.StartsAt,
 			Precision: string(page.NextMeeting.OccurredPrecision),
-		}}
+		}
 		if page.NextMeeting.Subject != nil {
 			said.meetings.Mine.Subject = *page.NextMeeting.Subject
 		}
