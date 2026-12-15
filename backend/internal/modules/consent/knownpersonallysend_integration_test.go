@@ -5,9 +5,10 @@
 
 package consent
 
-// A member's "known personally" mark on the send path: staging and the worker's
-// transmit must answer alike, and the mark admits only a one-to-one mail from
-// the member whose mark it is, for the entity they still send for.
+// A member's "known personally" mark on the send path.
+// Staging and the worker's transmit must answer alike.
+// The mark admits only a mail to that one contact, from the member who set it.
+// It holds only for the entity that member still sends for.
 
 import (
 	"context"

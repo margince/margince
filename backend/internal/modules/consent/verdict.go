@@ -150,8 +150,8 @@ type MarketingContext struct {
 	// count. Zero for a send no member stands behind, and then no mark does.
 	Member ids.UUID
 	// OneToOne says the message has no addressee besides this recipient. A mark
-	// admits a mail the member writes to that one contact, so a copy to anyone
-	// else, and any list, bulk or sequence send, is left to the record's grounds.
+	// admits a mail the member writes to that one contact.
+	// A copy to anyone else, and any list, bulk or sequence send, gets no mark.
 	OneToOne bool
 }
 

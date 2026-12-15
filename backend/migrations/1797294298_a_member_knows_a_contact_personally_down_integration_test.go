@@ -14,8 +14,8 @@ import (
 )
 
 // A full rollback of the known-personally pair ends on the checks the table had
-// before, and validated: a NOT VALID check left behind does not guard the rows
-// that were already there.
+// before. They must be validated, because an unvalidated check does not guard
+// the rows that were already there.
 func TestTheKnownPersonallyDownLeavesTheOldChecksValidated(t *testing.T) {
 	t.Parallel()
 	ownerDSN, _ := dsns(t)

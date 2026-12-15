@@ -89,10 +89,10 @@ func groundSoldAt(d commsauthz.Decision) *time.Time {
 }
 
 // deliverySendingMember is the member whose mailbox sends a delivery, read from
-// the delivery row and never from who is asking. A queued delivery is decided
-// again under a system principal, and a recheck may run as another member, so
-// neither of those can name the sender. Zero for a delivery with no member
-// behind it (a controller send) and for one that does not exist.
+// the delivery row and never from who is asking.
+// A queued delivery is decided again under a system principal, and a recheck
+// may run as another member, so neither can name the sender.
+// Zero for a delivery with no member (a controller send) and for a missing one.
 func deliverySendingMember(ctx context.Context, tx pgx.Tx, deliveryID ids.UUID) (ids.UUID, error) {
 	var member *ids.UUID
 	err := tx.QueryRow(ctx, `SELECT user_id FROM comms_outbound WHERE id = $1`, deliveryID).Scan(&member)

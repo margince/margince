@@ -7,13 +7,15 @@ package consent
 // basis for that member's own one-to-one business mail to that contact, with no
 // time window, until the member takes it back.
 //
-// It is a consent_qualifying_event row of kind known_personally, kept out of
-// handRecordedKinds on purpose. That map feeds qualifyingRecordsSQL, which every
-// reader of recorded evidence shares, and a row there would count for every
-// colleague and expire with the reply window. Only correspondenceVerdict and the
-// list batch read this kind, each through knownPersonallySQL, and only for the
-// member sending. It also never reaches the follow-up validators: it says the
-// member knows the contact, not that the contact asked to hear from them.
+// It is a consent_qualifying_event row of kind known_personally. The kind is
+// not in handRecordedKinds, which feeds qualifyingRecordsSQL for every reader.
+// A row there would count for every colleague and expire with the reply window.
+//
+// Only correspondenceVerdict and the list batch read this kind. Each reads it
+// through knownPersonallySQL, and only for the member sending.
+//
+// The follow-up validators never see it. It says the member knows the contact,
+// not that the contact asked to hear from them.
 
 import (
 	"context"
@@ -47,11 +49,13 @@ func knownPersonallySQL(alias, member, entity string) string {
 
 // knownPersonallyMark reads the mark the sending member holds on the contact.
 //
-// The member comes from the send (MarketingContext.Member), not from ctx: a
-// queued delivery is decided again under a system principal, and it must give
-// the answer staging gave. A send with no member, and a message that has any
-// other addressee, sees none. A message frozen for an entity the member no
-// longer sends for sees none either, because the mark was made for their seat.
+// The member comes from the send (MarketingContext.Member), not from ctx.
+// A queued delivery is decided again under a system principal, and it must
+// give the answer staging gave.
+//
+// A send with no member sees no mark, and neither does a message with another
+// addressee. A message frozen for an entity the member left sees none, because
+// the mark was made for their seat.
 func knownPersonallyMark(ctx context.Context, tx pgx.Tx, contactID string, address *string, marketing MarketingContext) (QualifyingEvent, bool, error) {
 	member := marketing.Member
 	if member.IsZero() || !marketing.OneToOne {
