@@ -43,7 +43,7 @@ export const Lead: Story = {
         <p>
           The deal has stood in Negotiation since 2 December. Brandt answered
           every message within a day until last week, and the buying committee
-          grew from two to four people after the pilot.
+          doubled after the pilot.
         </p>
         <p>
           The offer you sent on 9 December is still the last one they opened.
