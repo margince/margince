@@ -39,37 +39,51 @@ function signupNumber(
   };
 }
 
+type Grant = "read" | "create" | "update" | "delete";
+
+function panel(grants: Grant[]) {
+  stubWithSession(
+    {
+      "GET /teams": () =>
+        jsonResponse({ data: [{ id: team, name: "Sales desk" }], page: {} }),
+      "GET /installation/oauth-apps/meta": () =>
+        jsonResponse({
+          provider: "meta",
+          configured: true,
+          redirect_uris: [],
+          config_id: "demo-config",
+        }),
+      "GET /channel-connections/whatsapp": () =>
+        jsonResponse({
+          data: [
+            signupNumber("wa-lasting", "+49 30 1234567", 30, 44),
+            signupNumber("wa-ending", "+49 30 7654321", -4, 10),
+            signupNumber("wa-ended", "+49 30 5550100", -16, -2),
+          ],
+        }),
+    },
+    { channel_connection: grants },
+  );
+  return (
+    <StoryProviders>
+      <BusinessAccountsPanel provider="whatsapp" />
+    </StoryProviders>
+  );
+}
+
 // Three numbers connected with Meta: one whose access lasts, one whose access
-// ends within two weeks, and one whose access Meta ended. The last two offer
-// Connect with Meta again, the ended one as the panel's primary fix.
+// ends soon, and one whose access Meta ended. The last two offer Connect with
+// Meta again, the ended one as the panel's primary fix.
 export const EndingAndEnded: Story = {
-  render: () => {
-    stubWithSession(
-      {
-        "GET /teams": () =>
-          jsonResponse({ data: [{ id: team, name: "Sales desk" }], page: {} }),
-        "GET /installation/oauth-apps/meta": () =>
-          jsonResponse({
-            provider: "meta",
-            configured: true,
-            redirect_uris: [],
-            config_id: "demo-config",
-          }),
-        "GET /channel-connections/whatsapp": () =>
-          jsonResponse({
-            data: [
-              signupNumber("wa-lasting", "+49 30 1234567", 30, 44),
-              signupNumber("wa-ending", "+49 30 7654321", -4, 10),
-              signupNumber("wa-ended", "+49 30 5550100", -16, -2),
-            ],
-          }),
-      },
-      { channel_connection: ["read", "create", "update", "delete"] },
-    );
-    return (
-      <StoryProviders>
-        <BusinessAccountsPanel provider="whatsapp" />
-      </StoryProviders>
-    );
-  },
+  render: () => panel(["read", "create", "update", "delete"]),
+};
+
+// A reader who may change the numbers but not connect one gets no button, so
+// both rows say to ask an admin.
+export const EndingAskAdmin: Story = {
+  render: () => panel(["read", "update"]),
+};
+export const EndingAskAdminDark: Story = {
+  ...EndingAskAdmin,
+  globals: { theme: "dark" },
 };

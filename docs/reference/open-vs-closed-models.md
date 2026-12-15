@@ -13,7 +13,7 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 | Anthropic Claude | closed | 31 | 4 | 3 | 0 | 18 | $0.2566 | 3.9× |
 | OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 18 | $0.0470 | 0.7× |
 | Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 0 | 8 | $0.0295 | 0.4× |
-| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 31 | 5 | 2 | 0 | 13 | $0.0453 | 0.7× |
+| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 6 | 3 | 0 | 0 | $0.0467 | 0.7× |
 | Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 18 | $0.0875 | 1.3× |
 
 Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
@@ -93,9 +93,9 @@ The standard is Google Gemini.
 | Feature | Gemini | Open setup | Cost of one run: Gemini | Cost of one run: open |
 |---|---|---|---:|---:|
 | Reading what a company needs | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0005 |
-| Agent reasoning loop | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0207 | $0.0189 |
+| Agent reasoning loop | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet (`deepseek/deepseek-v4.1-flash`) | $0.0207 | $0.0211 |
 | Morning brief ranking | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0008 | $0.0001 |
-| Message classification | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0002 |
+| Message classification | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0002 |
 | Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0004 | $0.0002 |
 | First-time sender check | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0004 |
 | Certification judging | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0001 |
@@ -103,45 +103,46 @@ The standard is Google Gemini.
 | Chat and open tasks | Usable with care (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0002 |
 | Onboarding read | Usable with care (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0005 |
 | Document corpus question | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0019 | $0.0004 |
-| Deal status card | Not reliable yet · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0015 |
+| Deal status card | Not reliable yet · re-check pending (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0014 |
 | Checking the dates, amount and chances of a deal | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0004 |
 | Document extraction | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0018 | $0.0005 |
-| Reply drafting | Usable with care (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0035 | $0.0012 |
+| Reply drafting | Usable with care (`gemini-3.8-flash`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0035 | $0.0013 |
 | Signature enrichment | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0020 |
 | Company fit assessment | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0036 | $0.0011 |
-| Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0065 | $0.0011 |
+| Natural-language search | Ready · re-check pending (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0065 | $0.0012 |
 | Offer drafting | Ready (`gemini-3.1-flash-lite`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0004 | $0.0004 |
-| Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0004 |
+| Unanswered-message triage | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0007 | $0.0004 |
 | Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0004 | $0.0004 |
 | Exchange rate extraction | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0001 |
-| Showing a message in your language | Usable with care (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0006 |
+| Showing a message in your language | Usable with care (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0008 |
 | Assessing a sales report | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0023 | $0.0014 |
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0028 |
-| Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0004 |
-| Rewriting | Ready (`gemini-3.8-flash`) | Usable with care · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0005 |
-| Signal extraction | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0042 | $0.0010 |
+| Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0003 |
+| Rewriting | Ready (`gemini-3.8-flash`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0004 |
+| Signal extraction | Ready (`gemini-3.8-flash`) | Not reliable yet (`deepseek/deepseek-v4.1-flash`) | $0.0042 | $0.0011 |
 | Website research | Ready (`gemini-3.8-flash`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0013 | $0.0009 |
 | Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0006 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0002 | $0.0001 |
-| Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0003 |
-| Record summary | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0022 | $0.0013 |
+| Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0003 |
+| Record summary | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0022 | $0.0009 |
 | Tag suggestions | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0001 |
 | Meeting follow-up extraction | Ready (`gemini-3.8-flash`) | Not reliable yet (`deepseek/deepseek-v4.1-flash`) | $0.0024 | $0.0009 |
-| Voice DNA build | Ready (`gemini-3.8-flash`) | Usable with care · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0021 | $0.0028 |
+| Voice DNA build | Ready (`gemini-3.8-flash`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0021 | $0.0022 |
 | What last week taught | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0001 |
 | Weekly review narrative | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0002 | $0.0003 |
 
 Gemini is Ready and this setup is not, on these features with current measurements:
 
 - Offer drafting
+- Rewriting
+- Signal extraction
 - Website research
 - Meeting follow-up extraction
+- Voice DNA build
 
 Gemini is Ready and this setup is not, on these features that wait for a re-check:
 
 - Agent reasoning loop
-- Rewriting
-- Voice DNA build
 
 ## Feature by feature: Mistral models in the EU, through OpenRouter
 

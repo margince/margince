@@ -11,10 +11,19 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { mayHoldLiteral } from "../../scripts/lib/literal-text";
+import {
+  baseWithRenames,
+  ledgerFindings as countedFindings,
+  type Ledger,
+  type LedgerWords,
+  readLedger as readLedgerText,
+  baseFindings as sharedBaseFindings,
+  baseLedger as sharedBaseLedger,
+} from "../ledger";
 import { type CensusFile, type CensusRule, frontendRoot, git } from "../tree";
 import { badgeNames, isBadgeTag, uncast } from "./badge-spelling.census";
 import { pinnedCountFindings } from "./pinned-count";
-import { type BaseText, baseText, gitSaid } from "./story-play-waivers";
+import type { BaseText } from "./story-play-waivers";
 
 export const LEDGER_FILE = "census/badge-jobless-waivers.txt";
 
@@ -134,35 +143,17 @@ export function badgeHandedOn(source: ts.SourceFile): number[] {
   return lines;
 }
 
-export type Ledger = Readonly<{
-  counts: ReadonlyMap<string, number>;
-  /** Each line that is not `<path> <count>`, as the finding to print. */
-  problems: readonly string[];
-}>;
-
-const LEDGER_LINE = /^(\S+) ([1-9]\d*)$/;
+const LEDGER_WORDS: LedgerWords = {
+  file: LEDGER_FILE,
+  pin: "JOBLESS_BADGES in badge-jobs.census.ts",
+  noun: "jobless badges",
+  cleared: "it names every job",
+  fix: "name the job",
+};
 
 /** The pinned count of each module, from lines of `<path from frontend/> <count>`. */
-export function readLedger(text: string): Ledger {
-  const counts = new Map<string, number>();
-  const problems: string[] = [];
-  text.split("\n").forEach((line, at) => {
-    const trimmed = line.trim();
-    if (trimmed === "" || trimmed.startsWith("#")) return;
-    const parsed = LEDGER_LINE.exec(trimmed);
-    const where = `${LEDGER_FILE}:${at + 1}`;
-    if (!parsed?.[1] || !parsed[2]) {
-      problems.push(
-        `${where} is not \`<path> <count above zero>\`: ${trimmed}`,
-      );
-    } else if (counts.has(parsed[1])) {
-      problems.push(`${where} lists ${parsed[1]} a second time`);
-    } else {
-      counts.set(parsed[1], Number(parsed[2]));
-    }
-  });
-  return { counts, problems };
-}
+export const readLedger = (text: string): Ledger =>
+  readLedgerText(text, LEDGER_FILE);
 
 // The sum of the ledger's counts. It may only fall: a module that names its
 // jobs lowers its line and this number in the same change. That change also
@@ -170,155 +161,32 @@ export function readLedger(text: string): Ledger {
 // Moved by the list rows that carry one live signal each.
 export const JOBLESS_BADGES = 485;
 
-// More sites than a module's pin fail, even when another module lost one.
-// Fewer ask for the pin to come down, so the slack cannot be spent again.
 export function ledgerFindings(
   jobless: ReadonlyMap<string, readonly number[]>,
   ledger: ReadonlyMap<string, number>,
   read: ReadonlySet<string>,
   pinned = JOBLESS_BADGES,
 ): string[] {
-  const out: string[] = [];
-  for (const [path, lines] of jobless) {
-    const kept = ledger.get(path) ?? 0;
-    if (lines.length > kept) {
-      out.push(
-        ...lines.map(
-          (line) =>
-            `${path}:${line}  <Badge> names no job; the ledger keeps ${kept} here`,
-        ),
-      );
-    } else if (lines.length < kept) {
-      out.push(`${path}: lower its count in ${LEDGER_FILE} to ${lines.length}`);
-    }
-  }
-  for (const path of ledger.keys()) {
-    if (!read.has(path)) {
-      out.push(
-        `${path}: delete its line in ${LEDGER_FILE}, no such module is read`,
-      );
-    } else if (!jobless.has(path)) {
-      out.push(
-        `${path}: delete its line in ${LEDGER_FILE}, it names every job`,
-      );
-    }
-  }
-  const total = [...ledger.values()].reduce((sum, count) => sum + count, 0);
-  if (total > pinned) {
-    out.push(
-      `${LEDGER_FILE} keeps ${total} jobless badges and the pin is ${pinned}; the ledger only falls, so name the job instead`,
-    );
-  } else if (total < pinned) {
-    out.push(
-      `${LEDGER_FILE} keeps ${total} jobless badges; lower JOBLESS_BADGES in badge-jobs.census.ts to ${total}`,
-    );
-  }
-  return out;
+  const sites = new Map(
+    [...jobless].map(([path, lines]) => [
+      path,
+      lines.map((line) => ({ line, what: "<Badge> names no job" })),
+    ]),
+  );
+  return countedFindings(sites, ledger, read, pinned, LEDGER_WORDS);
 }
 
 /** The ledger at the base; a skipped or absent base is said once, as a notice. */
-export function baseLedger(
+export const baseLedger = (
   env: NodeJS.ProcessEnv = process.env,
   run: typeof git = git,
-): BaseText {
-  const base = baseText(`frontend/${LEDGER_FILE}`, env, run);
-  if (base.kind === "skipped") {
-    console.warn(`badge-jobs: ${base.notice}`);
-  } else if (base.kind === "absent") {
-    console.warn(
-      `badge-jobs: ${LEDGER_FILE} is new at ${base.at}, so its lines are not held against a base`,
-    );
-  }
-  return base;
-}
+): BaseText => sharedBaseLedger("badge-jobs", LEDGER_FILE, env, run);
 
-// A path git names from the repository root, as the census names it.
-const censusPath = (fromRepo: string) =>
-  fromRepo.startsWith("frontend/")
-    ? fromRepo.slice("frontend/".length)
-    : `../${fromRepo}`;
-
-/** Each module git saw renamed since the base: its new path to its old one. */
-export function renamesSince(
-  base: string,
-  run: typeof git = git,
-): Map<string, string> {
-  const listed = run([
-    "diff",
-    "-M",
-    "--name-status",
-    "-z",
-    base,
-    "--",
-    "frontend",
-    "extensions",
-  ]);
-  // -z leaves paths unquoted: a status, then one path, or two for a rename or copy.
-  const fields = listed.split("\0");
-  const renames = new Map<string, string>();
-  for (let at = 0; at < fields.length; ) {
-    const status = fields[at] ?? "";
-    const paths = /^[RC]/.test(status) ? 2 : 1;
-    const from = fields[at + 1];
-    const to = fields[at + 2];
-    if (status.startsWith("R") && from && to) {
-      renames.set(censusPath(to), censusPath(from));
-    }
-    at += 1 + paths;
-  }
-  return renames;
-}
-
-/** The base and its renames; a diff git refuses leaves the base unread. */
-export function baseWithRenames(
-  base: BaseText,
-  run: typeof git = git,
-): Readonly<{ base: BaseText; renames: ReadonlyMap<string, string> }> {
-  if (base.kind !== "text") return { base, renames: new Map() };
-  try {
-    return { base, renames: renamesSince(base.base, run) };
-  } catch (refused) {
-    if (!(refused instanceof Error)) throw refused;
-    const why = `the renames since ${base.at} cannot be read (${gitSaid(refused)})`;
-    return { base: { kind: "unread", why }, renames: new Map() };
-  }
-}
-
-// A hand edit could raise one module's line and lower another's at the same
-// total. So each line is held against the same ledger at the base.
-export function baseFindings(
+export const baseFindings = (
   ledger: ReadonlyMap<string, number>,
   base: BaseText,
   renames: ReadonlyMap<string, string>,
-): string[] {
-  if (base.kind === "unread") {
-    return [
-      `${LEDGER_FILE}: ${base.why}, so the ledger cannot be checked against its base`,
-    ];
-  }
-  if (base.kind !== "text") return [];
-  const before = readLedger(base.text).counts;
-  // A renamed module keeps the line it left, once: the old path must be gone.
-  const carried = (path: string) => {
-    const from = renames.get(path);
-    return from !== undefined && !ledger.has(from)
-      ? before.get(from)
-      : undefined;
-  };
-  return [...ledger].flatMap(([path, count]) => {
-    const was = before.get(path) ?? carried(path);
-    if (was === undefined) {
-      return [
-        `${LEDGER_FILE}: ${path} is not in the ledger at ${base.at}; the ledger only falls, so name the job instead`,
-      ];
-    }
-    return count > was
-      ? [
-          `${LEDGER_FILE}: ${path} keeps ${count}, above its ${was} at ${base.at}; the ledger only falls, so name the job instead`,
-        ]
-      : [];
-  });
-}
+): string[] => sharedBaseFindings(ledger, base, renames, LEDGER_WORDS);
 
 /** A module the app or Storybook draws: a test hands Badge a bare label to prove what it draws. */
 const shippedModule = (file: CensusFile) =>

@@ -41,7 +41,7 @@
   position: fixed;
   top: var(--space-2);
   left: var(--space-2);
-  z-index: 100;
+  z-index: var(--z-skiplink);
   transform: translateY(-250%);
   min-block-size: var(--controlHeight);
   padding: 0 var(--space-3);
@@ -678,7 +678,7 @@
   border-radius: var(--r-sm);
   white-space: nowrap;
   box-shadow: var(--shadow-pop);
-  z-index: 50;
+  z-index: var(--z-overlay);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1301,7 +1301,7 @@
     /* Above the home indicator on a phone that has one, and on the same 8px
        ledge everywhere else. */
     bottom: max(var(--space-2), env(safe-area-inset-bottom));
-    z-index: 30;
+    z-index: var(--z-rail);
     /* A GRID of equal cells, not a flex row: the cells are thumb targets and a
        thumb learns where a destination is by its position, so a bar whose cells
        resize with their glyph moves every target the day a row is added. Equal
@@ -1334,7 +1334,7 @@
   .railscrim {
     position: fixed;
     inset: 0;
-    z-index: 29;
+    z-index: var(--z-rail-scrim);
     background: var(--overlayScrim);
     animation: railscrim-in var(--dur-state) var(--ease-out);
   }
@@ -1738,7 +1738,7 @@
    while a reader typed would move the destination they were reaching for. */
 .settingssearch-list {
   position: absolute;
-  z-index: 70;
+  z-index: var(--z-search);
   top: calc(100% + var(--space-1));
   left: 0;
   right: 0;

@@ -22,7 +22,7 @@
   /* Over the phone scroller pulled up behind it; under the phone nav (30) and
      the modal overlay (50). */
   position: relative;
-  z-index: 20;
+  z-index: var(--z-chrome);
 }
 .topbar-lead {
   display: flex;

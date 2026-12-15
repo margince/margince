@@ -2,20 +2,24 @@
 jurisdiction: ee
 version: 1
 created: 2026-11-19
-source-checked: 2026-12-14
+source-checked: 2026-12-15
 instruments:
   - name: "Elektroonilise side seadus (Electronic Communications Act)"
     provision: "§ 103¹"
     source-url: https://www.riigiteataja.ee/akt/ESS
     text-url: https://www.riigiteataja.ee/public-api/api/v1/akt/104122026030/blob-html
+    versions-url: https://www.riigiteataja.ee/public-api/api/v1/akt/158292/redaktsioonid
     text-digest: 41e9ab78017f034abe26d302699b803ddc42668b073238603895dd1b34a4969f
-    text-fetched: 2026-12-14
+    text-fetched: 2026-12-15
+    versions-digest: 64e474ae98b57df86f02b45358345879b5b3b2bae5278e90af4f65d1d2bd5624
   - name: "Infoühiskonna teenuse seadus (Information Society Services Act)"
     provision: "§ 6"
     source-url: https://www.riigiteataja.ee/akt/InfoTS
     text-url: https://www.riigiteataja.ee/public-api/api/v1/akt/111072026089/blob-html
+    versions-url: https://www.riigiteataja.ee/public-api/api/v1/akt/157480/redaktsioonid
     text-digest: aa7ae87fb36cc69e88500a123303376f37d1c5499d7df7fd6ca8e2ee79334311
-    text-fetched: 2026-12-14
+    text-fetched: 2026-12-15
+    versions-digest: 970d79b88d0be4d86d338ddd2422bbe83ef3deb0f4b4492dab4da23be4a84b54
 fixtures:
   - finding: objection_route
     triggers: ee/fixtures/advertising-without-objection-route.md

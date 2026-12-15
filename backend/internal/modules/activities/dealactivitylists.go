@@ -36,6 +36,11 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	if in.mailIdentities, err = listMailSeatIdentities(ctx, tx, in); err != nil {
 		return nil, err
 	}
+	if len(in.InactiveDealOwners) > 0 && in.RequestCurrentAsOf != nil {
+		if in.ownerMailIdentities, err = storekit.InactiveOwnerMailIdentities(ctx, tx, in.InactiveDealOwners); err != nil {
+			return nil, err
+		}
+	}
 	where, content, sorted, args, err := listActivitiesFilter(ctx, in)
 	if err != nil {
 		return nil, err
@@ -67,6 +72,8 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	}
 	return collectDealActivityLists(ctx, tx, rows, in, limit)
 }
+
+const batchDealOwnerSQL = "d.owner_id"
 
 func readableDealBatchSQL(ctx context.Context, dealIDs []ids.UUID, arg func(any) int) (string, error) {
 	where := fmt.Sprintf("d.id = ANY($%d) AND d.archived_at IS NULL", arg(dealIDs))

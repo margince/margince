@@ -7,6 +7,7 @@ instruments:
   - name: "Ο περί Ρυθμίσεως Ηλεκτρονικών Επικοινωνιών και Ταχυδρομικών Υπηρεσιών Νόμος 112(Ι)/2004"
     provision: "άρθρο 106"
     source-url: https://www.ocecpr.org.cy/images/files_uploads/agora/nomothesia/nomos/enopoiimenos_112i.2004.pdf
+    text-version: as-published
     text-digest: 0cf89e000104e4a3d11737d8f35bd6c2792cabd8b7e66d0f6b4a88b86b6f724d
     text-fetched: 2026-12-09
 fixtures:

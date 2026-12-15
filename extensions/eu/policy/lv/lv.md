@@ -7,6 +7,7 @@ instruments:
   - name: "Informācijas sabiedrības pakalpojumu likums"
     provision: "9. pants"
     source-url: https://likumi.lv/ta/id/96619
+    text-version: current
     text-digest: 573eb7ed5da3da8ddde5c9cd70a6e4278c92c9767a3ac729a73d96be2739409e
     text-fetched: 2026-12-09
 fixtures:

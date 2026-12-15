@@ -593,6 +593,41 @@ describe("the app setup drawer", () => {
     expect(calls[0]?.body).not.toHaveProperty("tenant");
   });
 
+  // Meta's dashboard says App ID; Google's and Microsoft's consoles say
+  // Client ID, and the field keeps their words.
+  it.each(["google", "microsoft"] as const)(
+    "asks %s for a Client ID and Client secret, never an App ID",
+    async (provider) => {
+      mount(absent(), provider, { view: "drawer" });
+      expect(
+        await screen.findByRole("textbox", {
+          name: englishCopy["oauthApp.clientId"],
+        }),
+      ).toBeTruthy();
+      expect(
+        screen.getByLabelText(englishCopy["oauthApp.clientSecret"]),
+      ).toBeTruthy();
+      expect(
+        screen.queryByRole("textbox", { name: englishCopy["oauthApp.appId"] }),
+      ).toBeNull();
+    },
+  );
+
+  // While an app is replaced, "replace it later" would point at this drawer.
+  it.each([
+    ["first setup", absent, "oauthApp.drawer.secretHint"],
+    ["a replacement", stored, "oauthApp.drawer.secretHintReplace"],
+  ] as const)("words the secret's hint for %s", async (_, app, hint) => {
+    mount(app(), "google", { view: "drawer" });
+    await screen.findByLabelText("Client ID");
+    expect(await screen.findByText(englishCopy[hint])).toBeTruthy();
+    const other =
+      hint === "oauthApp.drawer.secretHint"
+        ? "oauthApp.drawer.secretHintReplace"
+        : "oauthApp.drawer.secretHint";
+    expect(screen.queryByText(englishCopy[other])).toBeNull();
+  });
+
   it("asks for a directory only for Microsoft", async () => {
     mount(absent(), "google", { view: "drawer" });
     await screen.findByLabelText("Client ID");

@@ -81,7 +81,7 @@ describe("AttachAction", () => {
     expect(await screen.findByLabelText(/Upload file/)).toBeDisabled();
   });
 
-  it("asks for the file the record already holds, and attaches it once", async () => {
+  it("asks for the file the record already holds, stores a new one for this send, and attaches it once", async () => {
     const sent: FormData[] = [];
     const held = {
       id: "a-1",
@@ -116,6 +116,7 @@ describe("AttachAction", () => {
 
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]?.get("reuse_identical")).toBe("true");
+    expect(sent[0]?.get("for_send")).toBe("true");
     await waitFor(() => expect(chosen).toHaveLength(1));
   });
 });

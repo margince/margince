@@ -236,6 +236,12 @@ type ListActivitiesInput struct {
 	RequestCurrentAsOf *time.Time
 	// RequestReviewAsOf reads request evidence independently of current-work admission.
 	RequestReviewAsOf *time.Time
+	// InactiveDealOwners, in a per-deal RequestCurrentAsOf read, are deal owners
+	// who are suspended, deactivated or archived. Mail to one of them counts as
+	// owed on that owner's own deals. Only the batched deal read honours it.
+	InactiveDealOwners []ids.UUID
+	// ownerMailIdentities is the addresses of InactiveDealOwners, keyed by owner.
+	ownerMailIdentities map[string][]string
 	// positions, set by ListActivitiesPositioned, receives the cursor that
 	// resumes the list after each row it returns.
 	positions *[]string
