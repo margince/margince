@@ -16044,7 +16044,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.poweredBy": "Betrieben mit",
   "buyer.poweredByMargince": "Betrieben mit Margince",
   "roomtab.noneReadOnly":
-    "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das den Deal bearbeiten darf, ob es einen eröffnet.",
+    "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das für diesen Deal einen eröffnen darf.",
   "roomtab.documents": "Dokumente",
   "roomtab.setup.title": "Raum vorbereiten",
   "roomtab.setup.text": "Begrüßung schreiben",

@@ -15612,7 +15612,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "buyer.poweredBy": "Chạy trên",
   "buyer.poweredByMargince": "Chạy trên Margince",
   "roomtab.noneReadOnly":
-    "Deal này không có Deal Room đang mở. Hãy nhờ đồng nghiệp có quyền sửa deal mở một Deal Room.",
+    "Deal này không có Deal Room đang mở. Hãy nhờ đồng nghiệp có quyền mở Deal Room cho deal này.",
   "roomtab.documents": "Tài liệu",
   "roomtab.setup.title": "Chuẩn bị phòng",
   "roomtab.setup.text": "Viết lời chào",

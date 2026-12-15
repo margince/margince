@@ -15914,7 +15914,7 @@ export const en = {
   "buyer.poweredBy": "Powered by",
   "buyer.poweredByMargince": "Powered by Margince",
   "roomtab.noneReadOnly":
-    "This deal has no open Deal Room. Ask a colleague who can edit the deal to open one.",
+    "This deal has no open Deal Room. Ask a colleague who may open one for this deal.",
   "roomtab.documents": "Documents",
   "roomtab.setup.title": "Get the room ready",
   "roomtab.setup.text": "Write a welcome",
