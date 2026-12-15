@@ -108,7 +108,7 @@ func checkPlainConstraintScans(t *testing.T, namespace string, dir fs.FS) {
 	rollbackSwaps := map[string][]string{
 		"core/1794412054_a_google_docs_connection_reads_meeting_notes.down.sql":        {"capture_connection.capture_connection_provider_check"},
 		"core/1795826345_record_pickers_can_open_reportable_extension_fields.down.sql": {"custom_field.custom_field_reportable_type_check"},
-		"core/1797294298_a_member_knows_a_contact_personally.down.sql": {
+		"core/1797333300_a_member_knows_a_contact_personally.down.sql": {
 			"consent_qualifying_event.consent_qualifying_event_evidence",
 			"consent_qualifying_event.consent_qualifying_event_kind_check",
 		},
