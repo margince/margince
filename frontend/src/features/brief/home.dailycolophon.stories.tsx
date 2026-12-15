@@ -12,8 +12,8 @@ import {
 import { HomeColophon } from "./home.dailycolophon";
 import "./brief.css";
 
-// The Daily's foot: where the edition ends and the Worklist goes on, when it
-// was printed and read, who wrote it, and a correction for what failed.
+// The Daily's foot: where the edition ends and the Worklist goes on. Then when
+// it was printed and read, who wrote it, and a correction for what failed.
 const meta = {
   title: "Shell/Home/Daily colophon",
   component: HomeColophon,

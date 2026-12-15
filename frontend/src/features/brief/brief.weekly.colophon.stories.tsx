@@ -13,7 +13,7 @@ import {
 import { WeeklyColophon } from "./brief.weekly.colophon";
 import "./brief.css";
 
-// The Weekly's foot: where the edition ends and the Daily goes on, then when
+// The Weekly's foot: where the edition ends and the Daily goes on. Then when
 // the week was frozen, by what rule, and whether Margince wrote into it.
 const meta = {
   title: "Shell/Home/Weekly colophon",
@@ -44,7 +44,9 @@ export const Narrated: Story = {
     // state: the imprint names the rule and the summary, and the Daily goes on
     const foot = within(canvasElement);
     await expect(
-      foot.getByRole("button", { name: /^The Margince Daily/ }),
+      foot.getByRole("button", {
+        name: new RegExp(`^${en["home.daily.name"]}`),
+      }),
     ).toBeVisible();
     await expect(
       foot.getByText(en["brief.weekly.colophon.narrated"]),

@@ -7,7 +7,7 @@ import { FigureList } from "./brief.weekly.figurelist";
 import "./brief.weekly.css";
 
 // Figures down one column of the week's page: the name, the figure, and what
-// it rests on, so a narrow column never has to fit a table.
+// it rests on. So a narrow column never has to fit a table.
 const meta = {
   title: "Shell/Home/Weekly figure list",
   component: FigureList,

@@ -13,7 +13,7 @@ import { SinceLine, type SinceLook } from "./home.since";
 import "./home.css";
 
 // The line under Home's index: what changed since the reader last looked in
-// this browser, or that nothing did, or what a first look can tell.
+// this browser. Else that nothing did, or what a first look can tell.
 const lastLook = Date.parse("2026-08-31T07:40:00Z");
 
 function Line({ look }: Readonly<{ look: SinceLook }>) {
