@@ -2,16 +2,16 @@
 jurisdiction: fi
 version: 1
 created: 2026-11-19
-source-checked: 2026-12-10
+source-checked: 2026-12-15
 instruments:
   - name: "Laki sähköisen viestinnän palveluista (917/2014)"
     provision: "200–202 §"
     source-url: https://www.finlex.fi/fi/lainsaadanto/2014/917
-    text-url: "https://opendata.finlex.fi/finlex/avoindata/v1/akn/fi/act/statute-consolidated/2014/917/fin@20250126"
-    versions-url: "https://opendata.finlex.fi/finlex/avoindata/v1/akn/fi/act/statute-consolidated/2014/917"
-    text-digest: 90478fd1457a0d3a6bdb4bf05fc3205fda9cd9764ae9668ba9ec9218cdf359d1
-    text-fetched: 2026-12-10
-    versions-digest: 80293638d85b5c4600c90fadcf46ec032b06e139edc7d01017f64aa51b3c2b68
+    text-url: "https://opendata.finlex.fi/finlex/avoindata/v1/akn/fi/act/statute-consolidated/2014/917/fin@20260527"
+    versions-url: "https://opendata.finlex.fi/finlex/avoindata/v1/akn/fi/act/statute-consolidated/2014/917/fin@latest"
+    text-digest: 3885b238bf7749c8c509a0e6025c8596e07c02a968d1617e09c8bc1210b6eeaf
+    text-fetched: 2026-12-15
+    versions-digest: 9787d58e607d4ed8a224659665831e017fea72a4598dca872eb386e5b69cbb83
 fixtures:
   - finding: objection_route
     triggers: fi/fixtures/advertising-without-objection-route.md
