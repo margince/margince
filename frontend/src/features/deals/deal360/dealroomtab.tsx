@@ -31,7 +31,7 @@ import { Panel, PanelBody } from "../../../design-system/panel";
 import { QueryStates } from "../../../design-system/querystates";
 import { useFieldFaults } from "../../../design-system/savepage";
 import { useLocale, useT } from "../../../i18n";
-import { useCanWriteRecord } from "../../../lib/capability";
+import { useCanWrite, useCanWriteRecord } from "../../../lib/capability";
 import { blankRequired, unwrap } from "../../../lib/problem";
 import { TEXT_LIMITS } from "../../../lib/textlimits_gen";
 import { buyerLink, DealRoomAccess } from "../dealroomaccess";
@@ -55,7 +55,7 @@ type DealRoom = components["schemas"]["DealRoom"];
  * DealRoomTab is the record's own door into the room. It draws the room
  * page's reading and editable text, without its identity band or verbs.
  * A deal with no room yet offers to open one. Only a reader who may write the
- * deal gets that offer, because opening a room is a write on the deal. Any
+ * deal and may create rooms gets that offer. Any
  * other reader is told who can open it.
  */
 export function DealRoomTab({
@@ -67,6 +67,7 @@ export function DealRoomTab({
   const roomQuery = useDealRoom(dealId);
   const room = roomQuery.data?.data?.[0];
   const mayWrite = useCanWriteRecord("deal_room", room);
+  const mayCreate = useCanWrite("deal_room", "create");
   const [inviting, setInviting] = useState(false);
   // The invite dialog sits outside the reading. The setup list can go away and
   // a reload of the room can fail, and the issued link stays either way.
@@ -83,7 +84,7 @@ export function DealRoomTab({
             mayWrite={mayWrite}
             onInvite={() => setInviting(true)}
           />
-        ) : roomQuery.isSuccess && dealWritable ? (
+        ) : roomQuery.isSuccess && dealWritable && mayCreate ? (
           <OpenRoomCard key={dealId} dealId={dealId} dealName={dealName} />
         ) : roomQuery.isSuccess ? (
           <EmptyState>

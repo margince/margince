@@ -2741,7 +2741,7 @@
   "review.duplicateMotion": "Có thể là cùng một đợt mua",
   "review.unknownCheck": "Kiểm tra chưa đặt tên",
   "analytics.scopeLabel": "Phạm vi hồ sơ",
-  "analytics.scopeFixed": "Các số liệu này bao gồm {scope}.",
+  "analytics.scopeFixed": "Phạm vi · {scope}",
   "analytics.retiredPipeline": "{name} (đã ngừng dùng)",
   "unsaved.title": "Bỏ thay đổi chưa lưu?",
   "unsaved.body": "Rời trang này sẽ bỏ những gì đã nhập. Quay lại để lưu trước.",

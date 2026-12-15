@@ -8,7 +8,6 @@ import { api } from "../../../api/client";
 import { keySpentBy, useIdempotencyKey } from "../../../api/idempotencykey";
 import {
   Button,
-  EmptyState,
   Field,
   Textarea,
   TextInput,
@@ -21,7 +20,6 @@ import {
 } from "../../../design-system/recordpicker";
 import { useFieldFaults } from "../../../design-system/savepage";
 import { useLocale, useT } from "../../../i18n";
-import { useCanWrite } from "../../../lib/capability";
 import { blankRequired, problemMessageOf, unwrap } from "../../../lib/problem";
 import { TEXT_LIMITS } from "../../../lib/textlimits_gen";
 import { useCopiedWelcome, useRoomsToCopy } from "./dealroomcopy";
@@ -36,7 +34,6 @@ export function OpenRoomCard({
   const { locale } = useLocale();
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const titleLabel = t("room.create.titleLabel");
-  const mayCreate = useCanWrite("deal_room", "create");
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const defaultTitle = t("room.create.defaultTitle", { deal: dealName });
@@ -98,25 +95,13 @@ export function OpenRoomCard({
       if (keySpentBy(error)) freshAttempt();
     },
   });
-  if (!mayCreate) {
-    return null;
-  }
   return (
     <Panel title={t("room.card.title")}>
       <PanelBody>
-        {/* The tab a reader opened on a deal with no room is a state, not a
-            missing card: it says what a room is for and carries the one verb
-            that opens one, the way every other empty surface on this product
-            invites the thing it lacks. */}
-        <EmptyState
-          title={t("room.create.open")}
-          action={
-            <Button onClick={() => setCreating(true)}>
-              <DoorOpen aria-hidden />
-              {t("room.create.open")}
-            </Button>
-          }
-        />
+        <Button onClick={() => setCreating(true)}>
+          <DoorOpen aria-hidden />
+          {t("room.create.open")}
+        </Button>
       </PanelBody>
       <ConfirmModal
         open={creating}

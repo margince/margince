@@ -2741,7 +2741,7 @@
   "review.duplicateMotion": "May be one buying motion",
   "review.unknownCheck": "Unnamed check",
   "analytics.scopeLabel": "Record scope",
-  "analytics.scopeFixed": "These numbers cover {scope}.",
+  "analytics.scopeFixed": "Scope · {scope}",
   "analytics.retiredPipeline": "{name} (retired)",
   "unsaved.title": "Discard unsaved changes?",
   "unsaved.body": "Leaving this page discards what you entered. Go back to save it first.",

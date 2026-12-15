@@ -6701,7 +6701,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Hỏi ngày bắt đầu và cách thanh toán từ giai đoạn này",
   "pipeline.billingAtWin": "Chỉ khi thắng",
   "pipeline.billingHint":
-    "Hỏi thông tin bắt đầu và thanh toán còn thiếu ở giai đoạn này và các giai đoạn mở sau đó. Có thể bỏ qua lúc này.",
+    "Từ giai đoạn này, nếu deal còn mở, bạn sẽ được nhắc bổ sung ngày bắt đầu và thông tin thanh toán còn thiếu. Bạn có thể bỏ qua bước này.",
   "deals.billingOptional": "Để trống cả hai ô để bổ sung thanh toán sau.",
   "deals.billingConfirm": "Chấp nhận tổng hợp đồng đã làm tròn",
   "deals.billingTotalNeeded":
@@ -9985,7 +9985,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.share.kindLegend": "Nội dung của liên kết",
   "analytics.share.liveLabel": "Chế độ xem trực tiếp",
   "analytics.share.liveHelp":
-    "Tính lại mỗi lần mở, giới hạn ở những gì người đọc được phép xem. Số liệu thay đổi khi deal thay đổi.",
+    "Số liệu được cập nhật mỗi lần mở. Mỗi người chỉ thấy dữ liệu được phép xem.",
   "analytics.share.snapshotLabel": "Ảnh chụp",
   "analytics.share.snapshotHelp":
     "Số liệu tại thời điểm chụp. Số liệu không thay đổi, và liên kết ghi rõ thời điểm chụp.",
@@ -10185,7 +10185,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "forecast.callAmountNeeded": "Hãy nhập tổng dự kiến trước.",
   "forecast.callAmountNegative": "Hãy nhập số tiền từ không trở lên.",
   "analytics.scopeLabel": "Phạm vi hồ sơ",
-  "analytics.scopeFixed": "Các số liệu này bao gồm {scope}.",
+  "analytics.scopeFixed": "Phạm vi · {scope}",
   "forecast.period": "Kỳ",
   "forecast.period.quarter": "Quý",
   "forecast.period.month": "Tháng",
@@ -15612,7 +15612,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "buyer.poweredBy": "Chạy trên",
   "buyer.poweredByMargince": "Chạy trên Margince",
   "roomtab.noneReadOnly":
-    "Deal này không có Deal Room đang mở. Hãy nhờ đồng nghiệp có quyền sửa deal mở một Deal Room.",
+    "Deal này không có Deal Room đang mở. Hãy nhờ đồng nghiệp có quyền mở Deal Room cho deal này.",
   "roomtab.documents": "Tài liệu",
   "roomtab.setup.title": "Chuẩn bị phòng",
   "roomtab.setup.text": "Viết lời chào",
@@ -17131,7 +17131,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản đầy đủ quyền không bị vô hiệu hóa hay tạm khóa. Trợ lý AI và tài khoản chỉ xem không được tính.",
   "settings.rates.fxTitle": "Tỷ giá",
   "settings.rates.fxIntro":
-    "Tỷ giá quy đổi số tiền ngoại tệ sang loại tiền cơ sở. Tỷ giá mới có hiệu lực từ hôm nay trở đi. Chỉ được chọn ngày trong quá khứ nếu ngày đó trước tỷ giá đầu tiên của loại tiền. Tỷ giá đã có hiệu lực không bao giờ thay đổi.",
+    "Chọn ngày hôm nay, một ngày sau đó, hoặc ngày trước tỷ giá đầu tiên của đồng tiền này. Tỷ giá từ hôm nay trở đi có thể thay thế; tỷ giá trước đó không thể sửa.",
   "settings.rates.fxWithheld":
     "Chỉ quản trị viên hoặc thành viên Vận hành mới xem được tỷ giá. Mọi số liệu tổng hợp trong bản cài đặt đều quy đổi theo tỷ giá này.",
   "settings.rates.readOnly":
@@ -19140,7 +19140,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reviewTemplates.saveQuestions": "Lưu câu hỏi",
   "reviewTemplates.add": "Thêm mẫu",
   "reviewTemplates.intro":
-    "Khi deal đóng (thắng hoặc thua), Margince áp dụng mẫu đang dùng cho kết quả đó. Thêm hoặc bật một mẫu sẽ ngừng dùng mẫu trước đó. Nếu không có mẫu nào đang dùng, kết quả đó sẽ không hỏi đánh giá. Các đánh giá đã viết vẫn giữ nguyên câu hỏi cũ.",
+    "Khi bạn thêm hoặc bật một mẫu, mẫu này sẽ thay thế mẫu đang dùng cho cùng kết quả. Nếu không có mẫu nào được bật, hệ thống sẽ không yêu cầu đánh giá. Các đánh giá trước vẫn giữ nguyên câu hỏi.",
   "reviewTemplates.activeFor": "Hỏi “{label}” khi deal đóng",
   "reviewTemplates.newTitle": "Mẫu đánh giá mới",
   "reviewTemplates.name": "Tên",
@@ -20081,7 +20081,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "https://www.example.com/quyen-rieng-tu",
   "webForms.field.product": "Sản phẩm",
   "webForms.field.productHint":
-    "Mọi lead mới từ biểu mẫu này đều hỏi về sản phẩm này, và báo cáo sản phẩm tính lead ở đó. Lead đã có vẫn giữ nguyên sản phẩm hiện tại. Để trống nếu biểu mẫu không thuộc về một sản phẩm.",
+    "Lead mới được gắn với sản phẩm này và tính vào báo cáo của sản phẩm. Lead đã có vẫn giữ nguyên sản phẩm. Để trống nếu biểu mẫu dùng chung.",
   "webForms.field.productClear": "Ghi nhận lead không có sản phẩm",
   "webForms.field.productLoading": "Đang đọc sản phẩm…",
   "webForms.field.owner": "Người chịu trách nhiệm cho lead mới",
@@ -25998,7 +25998,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một số thành viên bị ẩn, nên mục tiêu nhóm cũng bị ẩn.",
   "progress.months": "Chi tiết theo tháng ({year})",
   "progress.definition":
-    "Doanh số đã chốt là tổng giá trị các deal thắng trong kỳ, đồng bộ với số liệu trên Phân tích. Mục tiêu là tổng mục tiêu doanh số các tháng đã công bố trong kỳ. Mục tiêu năm cần đủ mười hai tháng.",
+    "Doanh số là tổng giá trị các deal thắng trong kỳ. Chỉ tiêu bằng tổng các chỉ tiêu tháng đã công bố. Cần đủ 12 tháng để tính chỉ tiêu năm.",
   "progress.work": "Công việc đang làm",
   "progress.work.leads": "Lead",
   "progress.work.deals": "Deal",
