@@ -328,7 +328,7 @@ A to-do list or a task inbox is called the **Worklist** in Margince. It is on **
 
 An API key or an access token for an AI agent is called a **passport** in Margince. You create one in Settings → **AI assistants**, under **For developers**.
 
-A writing style or tone profile is called **Voice DNA** in Margince. You set it up in Settings → **Writing voice**.
+Your writing style or tone is saved as a **writing profile** in Margince. You set it up in Settings → **Writing style**.
 
 A theme, dark mode or light mode is called **Appearance** in Margince settings, and **Theme** in the account menu.
 

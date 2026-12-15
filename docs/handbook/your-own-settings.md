@@ -284,20 +284,20 @@ Suggested times and personal links that still wait on a reply are listed on the 
 
 Your free times take private and internal busy time into account, without copying those details into Margince. Margince checks bookable hours, notice and free time around meetings when a guest books. **Creating your invitation…** means it has not gone out yet. **Calendar invitation created** means the calendar provider accepted it. The guest saying yes is a separate event. Open the meeting from its line on the timeline to move it, cancel it, or try again when sending it needs your help.
 
-## Writing voice
+## Writing style
 
-The Writing voice page in Settings holds your **Voice DNA**: your personal writing voice. It shapes drafts written for you, only you can see it, and it learns only from samples you add.
+The Writing style page in Settings holds your **writing profile**: your personal writing voice. It shapes drafts written for you, only you can see it, and it learns only from samples you add.
 
-### How do I set up my writing voice?
+### How do I set up my writing style?
 <!-- opens: settings/voice -->
-To set up your writing voice in Margince, open Settings → **Writing voice**, add writing samples, then choose **Build Voice DNA**.
+To set up your writing style in Margince, open Settings → **Writing style**, add writing samples, then choose **Create writing profile**.
 1. Under **Add your writing**, drop or pick files, several at once. After that, add more on the **Writing samples** tab. **Add writing** at the top takes you there.
 2. The files can be `.txt`, `.md`, `.pdf`, `.docx`, `.vtt`, `.srt` or `.json`. To add text without a file, paste it in **Paste text** and choose **Add text**.
    To use mail you sent, choose **Learn from sent mail**. Margince then reads up to your 200 most recent sent mails.
 3. Add at least 800 words of your own writing. The bar shows how far you are.
-4. At the top of the page, choose **Build Voice DNA**. It takes about 60 seconds, and goes on if you leave the page.
+4. At the top of the page, choose **Create writing profile**. It takes about 60 seconds, and goes on if you leave the page.
 
-When a build finishes, read what it learned at the top of the page. Then choose **Use this version** or **Discard this version**. The page has four tabs: **Your voice**, **Writing samples**, **Your rules** and **Builds**. After the first build, **Rebuild Voice DNA** is on the **Builds** tab. Notes on how you want to sound go in **Preferences** on the **Your rules** tab, then **Save preferences**. Also called: tone, writing style, Voice DNA, sound like me, learn from my email.
+When a build finishes, read what it learned at the top of the page. Then choose **Use this version** or **Discard this version**. The page has four tabs: **Your voice**, **Writing samples**, **Your rules** and **Builds**. After the first build, **Rebuild writing profile** is on the **Builds** tab. Notes on how you want to sound go in **Preferences** on the **Your rules** tab, then **Save preferences**. Also called: tone, writing style, writing profile, Voice DNA, sound like me, learn from my email.
 
 The best samples are emails you sent, then proposals and posts, then the written record of calls or meetings. Leave out text others wrote, and AI drafts: Margince learns a different voice from them. A read-only seat sees the page and cannot change it.
 

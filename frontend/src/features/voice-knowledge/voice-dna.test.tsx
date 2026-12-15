@@ -119,7 +119,9 @@ describe("the Settings Voice DNA card with no profile yet", () => {
       screen.getByText(englishCopy["settings.voice.worksTitle"]),
     ).toBeTruthy();
     expect(screen.getByText("At least 800 words")).toBeTruthy();
-    expect(screen.getByText(/which only you can see/)).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["settings.voice.emptyBody"]),
+    ).toBeTruthy();
     // A paste box beside the files, for text whose file will not open.
     expect(screen.getByRole("textbox", { name: /^Paste text/ })).toBeTruthy();
   });
@@ -139,7 +141,7 @@ describe("the Settings Voice DNA card with no profile yet", () => {
     // so its appearance is the proof the card left the dead end. Before any
     // build it is named for the first build, not a rebuild.
     expect(
-      await screen.findByRole("button", { name: /Build Voice DNA/ }),
+      await screen.findByRole("button", { name: /Create writing profile/ }),
     ).toBeTruthy();
     expect(calls.filter((c) => c === "POST /voice-profiles")).toHaveLength(1);
     expect(calls).toContain("POST /voice-profiles/vp-1/sources");
@@ -176,7 +178,7 @@ describe("the Settings Voice DNA card with no profile yet", () => {
       }),
     ]);
 
-    await screen.findByRole("button", { name: /Build Voice DNA/ });
+    await screen.findByRole("button", { name: /Create writing profile/ });
     release();
     expect(
       await screen.findByText(/^second\.txt: .* words added\.$/),
@@ -191,7 +193,7 @@ describe("the Settings Voice DNA card with no profile yet", () => {
     stubApi({ voice_profile: ["read"] });
     render(<VoiceDnaCard />);
     expect(
-      await screen.findByText(/Your role cannot change Voice DNA/i),
+      await screen.findByText(/Your role cannot change the writing profile/i),
     ).toBeTruthy();
     expect(
       screen.queryByLabelText(englishCopy["settings.voice.addFirstLabel"]),
@@ -199,16 +201,43 @@ describe("the Settings Voice DNA card with no profile yet", () => {
     expect(document.querySelector('input[type="file"]')).toBeNull();
   });
 
-  // An owner with no voice yet has one thing to do: add writing. The page says
-  // what that buys and takes it, and names no card over an empty body.
-  it("names only the promise and the first add, no subject the owner has nothing in yet", async () => {
+  // An owner with no profile yet has one thing to do: add writing. The first
+  // sample input comes before the optional mailbox import, and the import's
+  // consent is on screen before its button, never in a tooltip.
+  it("puts the first sample input before the mailbox import and shows its consent", async () => {
     stubApi();
     render(<VoiceDnaCard />);
+    const input = await screen.findByLabelText(
+      englishCopy["settings.voice.addFirstLabel"],
+    );
+    const importButton = screen.getByRole("button", {
+      name: englishCopy["settings.voice.sentMailButton"],
+    });
     expect(
-      await screen.findByRole("heading", {
-        name: englishCopy["settings.voice.start.title"],
-      }),
+      input.compareDocumentPosition(importButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    const consent = screen.getByText(
+      englishCopy["settings.voice.sentMailConsent"],
+    );
+    expect(consent.hasAttribute("role")).toBe(false);
+    expect(
+      consent.compareDocumentPosition(importButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["settings.voice.emptyBody"]),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("region", {
+        name: englishCopy["settings.voice.heroLabel"],
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("list", {
+        name: englishCopy["settings.voice.start.stepsLabel"],
+      }),
+    ).toBeNull();
     expect(
       screen.getByRole("heading", {
         name: englishCopy["settings.voice.start.addTitle"],
@@ -389,7 +418,7 @@ describe("a build that fails", () => {
   async function pressRebuild() {
     render(<VoiceDnaCard />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /Build Voice DNA/ }),
+      await screen.findByRole("button", { name: /Create writing profile/ }),
     );
   }
 
@@ -468,7 +497,9 @@ describe("a build that fails", () => {
 
     // The button is not natively disabled — that would drop it out of the tab
     // order mid-wait — but it announces itself busy and takes no second press.
-    const button = screen.getByRole("button", { name: /Build Voice DNA/ });
+    const button = screen.getByRole("button", {
+      name: /Create writing profile/,
+    });
     expect(button.getAttribute("aria-busy")).toBe("true");
     expect(button.hasAttribute("disabled")).toBe(false);
 
@@ -618,7 +649,7 @@ describe("what the build button is called", () => {
     stubWith({ ...PROFILE, maturity: "provisional" });
     render(<VoiceDnaCard />);
     expect(
-      await screen.findByRole("button", { name: /Build Voice DNA/ }),
+      await screen.findByRole("button", { name: /Create writing profile/ }),
     ).toBeTruthy();
   });
 
@@ -631,12 +662,12 @@ describe("what the build button is called", () => {
       name: englishCopy["settings.voice.heroLabel"],
     });
     const build = await within(hero).findByRole("button", {
-      name: /Build Voice DNA/,
+      name: /Create writing profile/,
     });
     expect(build.hasAttribute("disabled")).toBe(false);
-    expect(screen.getAllByRole("button", { name: /Build Voice DNA/ })).toEqual([
-      build,
-    ]);
+    expect(
+      screen.getAllByRole("button", { name: /Create writing profile/ }),
+    ).toEqual([build]);
     expect(
       screen.queryByText(englishCopy["settings.voice.buildRowLabel"]),
     ).toBeNull();
@@ -656,10 +687,10 @@ describe("what the build button is called", () => {
     const steps = within(hero).getByRole("list", {
       name: englishCopy["settings.voice.start.stepsLabel"],
     });
-    expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(2);
     expect(
       within(hero)
-        .getByRole("button", { name: /Build Voice DNA/ })
+        .getByRole("button", { name: /Create writing profile/ })
         .hasAttribute("disabled"),
     ).toBe(true);
     expect(
@@ -676,7 +707,7 @@ describe("what the build button is called", () => {
     });
     render(<VoiceDnaCard tab="builds" />);
     expect(
-      await screen.findByRole("button", { name: /Rebuild Voice DNA/ }),
+      await screen.findByRole("button", { name: /Rebuild writing profile/ }),
     ).toBeTruthy();
   });
 
@@ -716,12 +747,14 @@ describe("what the build button is called", () => {
     });
 
     await userEvent.click(
-      await within(hero).findByRole("button", { name: /Build Voice DNA/ }),
+      await within(hero).findByRole("button", {
+        name: /Create writing profile/,
+      }),
     );
 
     await waitFor(() =>
       expect(
-        within(hero).queryByRole("button", { name: /Build Voice DNA/ }),
+        within(hero).queryByRole("button", { name: /Create writing profile/ }),
       ).toBeNull(),
     );
   });
@@ -778,7 +811,7 @@ describe("a version awaiting review", () => {
       }),
     ).toBeTruthy();
     expect(
-      within(hero).queryByRole("button", { name: /Build Voice DNA/ }),
+      within(hero).queryByRole("button", { name: /Create writing profile/ }),
     ).toBeNull();
   });
 

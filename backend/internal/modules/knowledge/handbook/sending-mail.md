@@ -129,7 +129,7 @@ If Margince could not load the profile, the draft says so:
 
 Once a draft stands, the purpose Margince wrote it to stays above the draft. Change the purpose and press **Redraft** to get a draft for the new purpose.
 
-**Discard draft** marks the draft as a miss for your Voice DNA. Margince never keeps the text it wrote.
+**Discard draft** marks the draft as a miss for your writing profile. Margince never keeps the text it wrote.
 
 Margince keeps a message you have not finished as a draft while you type. The foot says **Draft saved**, and closing the window keeps it too. It does not send anything. **Delete draft** deletes the message.
 

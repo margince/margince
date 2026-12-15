@@ -12,7 +12,7 @@ import { useVoiceProfile } from "../../lib/voice-profile";
 import { useVoiceIntake, type VoiceIntake } from "./use-voice-intake";
 import { VoiceCorpusIntake, VoicePendingAsk } from "./voice-corpus-settings";
 import { VoiceStanding } from "./voice-dna.standing";
-import { SharpenStrip, VoiceHero, VoiceStart } from "./voice-hero";
+import { SharpenStrip, VoiceHero } from "./voice-hero";
 import {
   DraftShowcase,
   parseVoiceInsights,
@@ -128,12 +128,11 @@ function VoiceDnaPage({
         ) : (
           // A profile is minted by the first add rather than by a step of
           // its own, so the add control renders here too. Without it an owner
-          // who skipped the onboarding voice step could never start a Voice
-          // DNA at all, and everything the profile unlocks stayed unreachable.
+          // who skipped the onboarding voice step could never start a writing
+          // profile, and everything the profile unlocks stayed unreachable.
           // Every tab answers with the first add: there are no samples,
           // rules or builds yet, and the add is how they begin.
           <div className="vdna-page">
-            {open === "overview" && <VoiceStart />}
             <VoiceSection id={VOICE_SECTIONS.sharpen}>
               <Panel title={t("settings.voice.start.addTitle")}>
                 <PanelBody>
@@ -145,8 +144,8 @@ function VoiceDnaPage({
                   create grant rather than the update one. */}
                 {canCreate && (
                   <SettingList bleed="settings">
-                    <LearnFromSentMail learning={sentMail} />
                     <VoiceCorpusIntake first intake={intake} />
+                    <LearnFromSentMail learning={sentMail} />
                   </SettingList>
                 )}
               </Panel>
@@ -326,8 +325,8 @@ function VoiceSamplesPanel({
         />
         {canEdit && (
           <SettingList bleed="settings">
-            <LearnFromSentMail learning={sentMail} />
             <VoiceCorpusIntake intake={intake} />
+            <LearnFromSentMail learning={sentMail} />
           </SettingList>
         )}
       </Panel>
