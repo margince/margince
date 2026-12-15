@@ -13,7 +13,7 @@ import { BriefDeliveryPanel } from "./briefdelivery";
 function Page() {
   return (
     <SavePageProvider>
-      <BriefDeliveryPanel />
+      <BriefDeliveryPanel mailSends />
       <PageSaveBar />
     </SavePageProvider>
   );
@@ -60,15 +60,13 @@ it("keeps a refused routine choice drafted and says so on the save bar", async (
   });
   render(<Page />);
   const user = userEvent.setup();
-  const row = await screen.findByTestId("delivery-combine");
-  await user.click(within(row).getByRole("combobox"));
-  await user.click(
-    await screen.findByRole("option", { name: en["delivery.combined"] }),
-  );
+  const row = await screen.findByTestId("delivery-time");
+  const refused = within(row).getByRole("combobox");
+  await user.click(refused);
+  await user.click(await screen.findByRole("option", { name: "07:00" }));
   await user.click(screen.getByRole("button", { name: "Save" }));
   const alerts = await screen.findAllByRole("alert");
-  const refused = within(row).getByRole("combobox");
-  expect(refused.textContent).toContain(en["delivery.combined"]);
+  expect(refused).toHaveTextContent("07:00");
   // The refused control points at the notice that names the failed write.
   const named = (refused.getAttribute("aria-describedby") ?? "").split(" ");
   expect(alerts.some((alert) => named.includes(alert.id))).toBe(true);
@@ -82,14 +80,13 @@ it("does not offer inbox choices until the stored choices are known", async () =
         resolve = answer;
       }),
   });
-  render(<BriefDeliveryPanel />);
-  expect(screen.queryByRole("combobox")).toBeNull();
+  render(<BriefDeliveryPanel mailSends />);
+  expect(screen.queryByRole("switch")).toBeNull();
   await waitFor(() => expect(resolve).toBeDefined());
   resolve?.(jsonResponse({ morning_brief_delivery: "none" }));
-  const morning = await screen.findByTestId("delivery-morning");
-  expect(within(morning).getByRole("combobox").textContent).toContain(
-    en["delivery.none"],
-  );
+  expect(
+    await screen.findByRole("switch", { name: en["delivery.morningLabel"] }),
+  ).not.toBeChecked();
 });
 
 it("decides the team choices from /me and never assembles the worklist to do it", async () => {
@@ -226,7 +223,7 @@ it("says the team list failed instead of offering an empty choice", async () => 
   expect(within(row).queryByRole("combobox")).toBeNull();
 });
 
-it("gives every summaries control one width and, where its label is not enough, a description", async () => {
+it("gives every summaries answer one width and, where its label is not enough, a description", async () => {
   stubApi({
     "GET /me": () =>
       jsonResponse({ ...meFixture(), team_week: "every_team", teams: [] }),
@@ -238,45 +235,50 @@ it("gives every summaries control one width and, where its label is not enough, 
   render(<Page />);
   const team = await screen.findByTestId("delivery-team");
   await within(team).findByRole("combobox");
-  const controls = screen.getAllByRole("combobox");
+  const controls = [
+    ...screen.getAllByRole("combobox"),
+    ...screen.getAllByRole("switch"),
+  ];
   expect(controls).toHaveLength(SUMMARY_HELP.length + SELF_EXPLAINING.length);
-  for (const control of controls) {
+  for (const control of screen.getAllByRole("combobox")) {
     expect(control.className).toContain("settingrow-measure");
   }
   for (const [label, help] of SUMMARY_HELP) {
-    expect(
-      screen.getByRole("combobox", { name: en[label] }),
-    ).toHaveAccessibleDescription(en[help]);
+    expect(answerNamed(en[label])).toHaveAccessibleDescription(en[help]);
   }
   for (const label of SELF_EXPLAINING) {
-    expect(
-      screen.getByRole("combobox", { name: en[label] }),
-    ).not.toHaveAccessibleDescription();
+    expect(answerNamed(en[label])).not.toHaveAccessibleDescription();
   }
 });
 
+// A summaries answer is a dropdown or, for a yes-or-no setting, a switch.
+function answerNamed(name: string) {
+  return (
+    screen.queryByRole("combobox", { name }) ??
+    screen.getByRole("switch", { name })
+  );
+}
+
 // Controls whose label and options say everything, so no help sits under them.
-const SELF_EXPLAINING: readonly MessageKey[] = [
-  "delivery.morningLabel",
-  "delivery.quietLabel",
-  "delivery.scopeLabel",
-];
+const SELF_EXPLAINING: readonly MessageKey[] = ["delivery.scopeLabel"];
 
 // Each other summaries control, by its label, and the help that describes it.
 const SUMMARY_HELP: ReadonlyArray<readonly [MessageKey, MessageKey]> = [
+  ["delivery.morningLabel", "delivery.morningHelp"],
   ["delivery.weeklyLabel", "delivery.weeklyHelp"],
   ["delivery.hourLabel", "delivery.scheduleHelp"],
+  ["delivery.quietLabel", "delivery.quietHelp"],
   ["delivery.weekdayLabel", "delivery.weekdayHelp"],
   ["delivery.combineLabel", "delivery.combineHelp"],
   ["teamweekly.pickTeam", "delivery.teamHelp"],
 ];
 
 it.each([
-  { stored: false, option: "delivery.quietAlso", saved: true },
-  { stored: true, option: "delivery.onlyUseful", saved: false },
+  { stored: false, saved: true },
+  { stored: true, saved: false },
 ] as const)(
-  "saves quiet_day_notice $saved when the quiet-day row picks $option",
-  async ({ stored, option, saved }) => {
+  "writes quiet_day_notice $saved when the quiet-day switch is turned from $stored",
+  async ({ stored, saved }) => {
     const calls = stubApi({
       "GET /me/brief-delivery": () =>
         jsonResponse({ quiet_day_notice: stored }),
@@ -284,10 +286,9 @@ it.each([
     });
     render(<Page />);
     const user = userEvent.setup();
-    const row = await screen.findByTestId("delivery-quiet");
-    await user.click(within(row).getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: en[option] }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(
+      await screen.findByRole("switch", { name: en["delivery.quietLabel"] }),
+    );
     await waitFor(() =>
       expect(
         calls.filter((call) => call.method === "PUT").map((call) => call.body),
@@ -295,3 +296,64 @@ it.each([
     );
   },
 );
+
+// A saved team the list no longer holds may be gone; "No team" would say the
+// reader chose none.
+it("names a saved team missing from the list as unavailable while email is off", async () => {
+  stubApi({
+    "GET /me": () =>
+      jsonResponse({ ...meFixture(), team_week: "every_team", teams: [] }),
+    "GET /teams": () =>
+      jsonResponse({ data: [ledTeam], page: { has_more: false } }),
+    "GET /me/brief-delivery": () =>
+      jsonResponse({
+        routine_mail_scope: "team",
+        routine_mail_team_id: otherTeam.id,
+      }),
+  });
+  render(<BriefDeliveryPanel mailSends={false} />);
+
+  const row = await screen.findByTestId("delivery-team");
+  await waitFor(() =>
+    expect(row).toHaveTextContent(en["delivery.teamUnavailable"]),
+  );
+});
+
+// The read-only name comes from every team the reader can see. A team they
+// may not pick still shows by name.
+it("names a saved team the reader may not pick while email is off", async () => {
+  stubApi({
+    "GET /me": () =>
+      jsonResponse({
+        ...meFixture(),
+        team_week: "teams_led",
+        teams: [ledTeam.id],
+      }),
+    "GET /teams": () =>
+      jsonResponse({ data: [ledTeam, otherTeam], page: { has_more: false } }),
+    "GET /me/brief-delivery": () =>
+      jsonResponse({
+        routine_mail_scope: "team",
+        routine_mail_team_id: otherTeam.id,
+      }),
+  });
+  render(<BriefDeliveryPanel mailSends={false} />);
+
+  const row = await screen.findByTestId("delivery-team");
+  await waitFor(() => expect(row).toHaveTextContent(otherTeam.name));
+  expect(row).not.toHaveTextContent(en["delivery.teamUnavailable"]);
+});
+
+// The server keeps a legacy hour until a routine time is chosen, and that
+// hour times the Morning brief alone, until midnight.
+it("says what a legacy hour still times", async () => {
+  stubApi({
+    "GET /me/brief-delivery": () => jsonResponse({ delivery_hour_local: 7 }),
+  });
+  render(<Page />);
+  const row = await screen.findByTestId("delivery-time");
+
+  expect(within(row).getByRole("combobox")).toHaveAccessibleDescription(
+    en["delivery.legacyHelp"],
+  );
+});

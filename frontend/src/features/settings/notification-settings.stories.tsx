@@ -68,20 +68,26 @@ function story(items: Preference[], refuseWrites = false, mailSends = true) {
           ),
       }),
     });
-    return (
-      <StoryProviders>
-        {/* A pick waits on the page's one save bar, as on Settings. */}
-        <SavePageProvider>
-          <NotificationSettingsCard />
-          <PageSaveBar />
-        </SavePageProvider>
-      </StoryProviders>
-    );
+    return <Page />;
   };
 }
 
+function Page() {
+  return (
+    <StoryProviders>
+      {/* A pick waits on the page's one save bar, as on Settings. */}
+      <SavePageProvider>
+        <div className="settings-stack">
+          <NotificationSettingsCard />
+        </div>
+        <PageSaveBar />
+      </SavePageProvider>
+    </StoryProviders>
+  );
+}
+
 const meta: Meta<typeof NotificationSettingsCard> = {
-  title: "Settings/You/Notifications/Delivery by kind",
+  title: "Settings/You/Notifications/What reaches you",
   component: NotificationSettingsCard,
 };
 export default meta;
@@ -92,10 +98,41 @@ export const StandingDefaults: Story = {
   render: story(standingDefaults()),
 };
 
-// An installation that sends no email: the page says so once, and a row offers
-// no mailed choice beyond the one it already holds.
+// No email on this installation. The page says so once, and a row says a mailed
+// choice it holds is not sent. Nudges keep one choice and show it as words.
 export const NoEmailOnThisInstallation: Story = {
   render: story(standingDefaults(), false, false),
+};
+
+export const NoEmailOnThisInstallationPhone: Story = {
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  render: story(standingDefaults(), false, false),
+};
+
+// With no mail, nudges keep one choice and show it as words. A stored
+// once-a-day email stays on its dropdown and says it is not sent.
+export const OneChoiceLeft: Story = {
+  render: story(
+    [
+      preference("coach", "in_app", false),
+      preference("automation", "digest", true),
+    ],
+    false,
+    false,
+  ),
+};
+
+// The read failed: one sentence, the request reference and Retry.
+export const LoadFailed: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({}),
+      "GET /me/notification-preferences": () =>
+        jsonResponse({ status: 503, code: "service_unavailable" }, 503),
+    });
+    return <Page />;
+  },
 };
 
 // Decisions the seat has made, beside classes still following the default. The
@@ -132,7 +169,7 @@ export const AsQuietAsItGets: Story = {
   ]),
 };
 
-// Six dropdown faces down one column, in dark. The closed face is this card's
+// Ten dropdown faces down one column, in dark. The closed face is this card's
 // only ink beside the labels, so a wrong control token shows here first.
 export const StandingDefaultsDark: Story = {
   globals: { theme: "dark" },
