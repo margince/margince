@@ -36,8 +36,8 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	if in.mailIdentities, err = listMailSeatIdentities(ctx, tx, in); err != nil {
 		return nil, err
 	}
-	if in.InactiveDealOwnerMail && in.RequestCurrentAsOf != nil {
-		if in.ownerMailIdentities, err = inactiveOwnersMail(ctx, tx, dealIDs); err != nil {
+	if len(in.InactiveDealOwners) > 0 && in.RequestCurrentAsOf != nil {
+		if in.ownerMailIdentities, err = storekit.InactiveOwnerMailIdentities(ctx, tx, in.InactiveDealOwners); err != nil {
 			return nil, err
 		}
 	}
@@ -75,20 +75,6 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 
 // batchDealOwnerSQL is the owner of the deal a batched read's row is read for.
 const batchDealOwnerSQL = "d.owner_id"
-
-// inactiveOwnersMail reads the addresses of the deals' owners who no longer
-// sign in. They count only on those owners' own deals, so no other read sees them.
-func inactiveOwnersMail(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[string][]string, error) {
-	rows, err := tx.Query(ctx, `SELECT DISTINCT owner_id FROM deal WHERE id = ANY($1) AND owner_id IS NOT NULL`, dealIDs)
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading the deals' owners: %w", err)
-	}
-	owners, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading the deals' owners: %w", err)
-	}
-	return storekit.InactiveOwnerMailIdentities(ctx, tx, owners)
-}
 
 func readableDealBatchSQL(ctx context.Context, dealIDs []ids.UUID, arg func(any) int) (string, error) {
 	where := fmt.Sprintf("d.id = ANY($%d) AND d.archived_at IS NULL", arg(dealIDs))

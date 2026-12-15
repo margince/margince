@@ -5,6 +5,7 @@ package storekit
 
 import (
 	"context"
+	"fmt"
 	"maps"
 
 	"github.com/jackc/pgx/v5"
@@ -32,7 +33,11 @@ func InactiveOwnerMailIdentities(ctx context.Context, tx pgx.Tx, owners []ids.UU
 	}
 	taken := mailSeatClaims(workspace)
 	inactive := inactiveOwnerSQL + workforce.ActivatableMemberSQL("u") + `)`
-	records, err := queryMailSeatIdentities(ctx, tx, mailSeatFilter{logins: inactive, claims: inactive, args: []any{owners}})
+	// A standing's request and task reads ask for the same owners in one transaction.
+	key := mailSeatIdentitiesMemo + ":inactive:" + fmt.Sprint(owners)
+	records, err := RememberCaptureFact(ctx, tx, key, func() ([]mailSeatIdentity, error) {
+		return queryMailSeatIdentities(ctx, tx, mailSeatFilter{logins: inactive, claims: inactive, args: []any{owners}})
+	})
 	if err != nil {
 		return nil, err
 	}
