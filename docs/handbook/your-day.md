@@ -161,9 +161,10 @@ Each item names its record and shows the facts that call for action. A line besi
 - **Leads** lists your open leads, and leads nobody holds whose first reply is late. A lead with nothing due today folds into one line, such as "8 more leads, next due Mon 14 Dec". A row shows the time left to reply, such as "42m left", or the day of your next call, and a three-bar score mark. A lead whose address is a contact on one of your deals shows under that deal only.
 - **Other work** lists tasks and meetings that belong to no open deal and are due today. It also lists every decision that waits for you, also one about your own deal. Later ones fold into one line, such as "2 more, next due Friday". Each row offers **Done**, **Snooze**, **Dismiss**, **Open** or **Review**, as the item allows. A count of system issues offers **Show**, which opens the Worklist on **System**.
 - Press the name or main button of a deal, lead or task to open the Worklist panel on it. **Work through N** opens the panel on the first item. **Add task**, beside it, adds a task that names no record yet. Stage change notices stay in the notification center.
-- The right column holds **External meetings**, **Done for you** and **Customer payments**.
-- **External meetings** shows today's meetings with someone from outside your company, not meetings among colleagues, each with its account and contacts. With none it says "Nothing booked". Each opens from its name.
-- The next meeting says how soon it starts and offers **Prepare for meeting**, which writes the brief for that meeting and opens it. A meeting still to come and not prepared shows **Needs prep**; a meeting that has started drops it.
+- The right column holds **Done for you** and **Customer payments**.
+- **Your day** sits under the greeting. It shows today as a line of hours, from 08:00 to 20:00 and wider when something falls outside. **Their side** is above the line and **Your side** below it. Meetings with someone from outside your company are on it, not meetings among colleagues. A meeting you have not prepared for is marked, and a mark shows now.
+- On **Your day**, items with no time wait in **Any time**, later ones in **Later** and overdue ones in **Late**. With nothing planned it says "Nothing is planned for today."
+- Press an item on **Your day** to read it. A meeting offers **Prepare for meeting**. It writes the brief for that meeting and opens it. The item of a deal opens the Worklist panel on that deal.
 
 
 ### What comes first on Today?

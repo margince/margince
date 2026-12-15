@@ -19,10 +19,9 @@ report's parts are:
 - **Closed deals**: the deals won and lost, each with what it closed at, and a bar of won against
   lost.
 - **Pipeline movement**: the deals that changed stage, and the stage each reached.
-- **Activity this week**: what you did on each day, as columns. It counts emails you sent, calls
+- **Day by day**: the days of the week in one line. Deals won, lost or moved are above the line on their day. Your work is below it: emails you sent, calls
   you logged and meetings credited to you, as host or as a guest who took part. Emails you received
-  do not count. The last two days of the week show only when you worked on them. Reports written before this chart existed
-  do not have it, and neither does a reader who may not see activities.
+  do not count. Press a day to see its work and deals. Reports written before this chart existed do not have it, and neither does a reader who may not see activities.
 - **Forecast**: one table of the forecast for the week, month and quarter.
 - **Figures**: **Scorecard and all figures** opens the scorecard, every figure beside the week
   before, and each other reading on a row of its own. The columns name the weeks by number, such as
@@ -116,7 +115,7 @@ Margince writes a team's week on the Monday after it, from the weeks of its memb
 - **Leads answered**, **Meetings with follow-up**, **Commitments kept**, **Won** and
   **Members counted**;
 - the **Monday agenda**: one item per member, in the order to raise them. **Copy agenda** copies it.
-- **Week activity**, the forecast, **Deal value coverage** and **Record quality**.
+- **Day by day**, the forecast, **Deal value coverage** and **Record quality**.
 
 Pick any day in the date field to open the week it falls in. A team with no closed week yet says
 so. If you lose access to a team while the page is open, the page says that you can no longer
