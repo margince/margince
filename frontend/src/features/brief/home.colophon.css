@@ -1,5 +1,6 @@
-/* The paper's foot: a short rule, the end line in the ink, the imprint and any
-   correction in the secondary ink at the sheet's one small size. */
+/* The paper's foot: a rule across the sheet, the end line in the ink, the
+   imprint and any correction in the secondary ink at the sheet's one small
+   size. */
 .edition-colophon {
   display: grid;
   gap: var(--space-2);
@@ -22,8 +23,8 @@
 }
 
 /* Each part carries the dot after it, so a wrapped line never opens on one. */
-:is(.edition-colophon-end, .edition-colophon-imprint) > :not(:last-child)::after {
-  content: "·";
+:is(.edition-colophon-end, .edition-colophon-imprint)
+  > :not(:last-child)::after {
   content: "·" / "";
   margin-inline-start: var(--space-2);
   color: var(--textSecondary);

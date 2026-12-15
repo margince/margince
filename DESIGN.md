@@ -1027,8 +1027,9 @@ sheet. The centre's head is "Front page" on both papers.
   side section prints its briefs first, then the lines that fold the rest: a count and what they
   wait on ("3 more deals ready to buy · Show"), never a cut sentence. Text is ragged right and
   breaks long words in decks and bodies by the page's language.
-- **The end and the colophon**: the paper closes under every column, in the centre's track, on an
-  end line ("End of today's edition · Work through 37 ▸") and an imprint: the edition's time, who
+- **The end and the colophon**: the paper closes across the sheet under every column, below where
+  the column rules end, on an end line ("End of today's edition · Work through 37 ▸") under a rule
+  as wide as the sheet, and an imprint: the edition's time, who
   wrote it ("Written by Margince by fixed rules"), and when its sources were read. Each part that
   failed adds a sentence after a small-caps "Correction". The Weekly closes the same way.
 - **Your team**: a seat that may open a team's week reads one brief in the right column, the team's

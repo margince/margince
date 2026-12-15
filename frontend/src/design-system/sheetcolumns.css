@@ -37,14 +37,12 @@
     gap: 0;
   }
 
-  /* The foot stands in the centre's track under the tallest column, its rule
-     continued, so the sheet ends where its centre does. */
+  /* The foot is the page's: across every column under the tallest, where the
+     column rules have ended. */
   .sheet-columns:not([data-sides="0"]) > .sheet-foot {
-    grid-column: 1;
+    grid-column: 1 / -1;
     grid-row: var(--sheet-foot-2);
     padding-block-start: var(--sheet-interval);
-    padding-inline-end: var(--sheet-gutter);
-    border-inline-end: 1px solid var(--groundEdge);
   }
 
   .sheet-columns:not([data-sides="0"]) > .sheet-run {
@@ -58,7 +56,8 @@
     border-inline-end: 1px solid var(--groundEdge);
   }
 
-  .sheet-columns:not([data-sides="0"]) > .sheet-run:not([data-column="centre"]) {
+  .sheet-columns:not([data-sides="0"])
+    > .sheet-run:not([data-column="centre"]) {
     grid-column: 2;
     padding-inline-start: var(--sheet-gutter);
   }
@@ -73,10 +72,7 @@
   }
 
   .sheet-columns[data-sides="2"] > .sheet-foot {
-    grid-column: 2;
     grid-row: var(--sheet-foot-3);
-    padding-inline: var(--sheet-gutter);
-    border-inline: 1px solid var(--groundEdge);
   }
 
   .sheet-columns[data-sides="2"] > .sheet-run {
