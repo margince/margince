@@ -30,6 +30,14 @@ export function readerOpens(row: Pick<Activity, "content_state">): boolean {
   return row.content_state !== "withheld";
 }
 
+/** A meeting is booked when its status is missing, null or `booked`: a calendar
+ *  meeting arrives with none, and the server counts it the same way. */
+export function isBookedMeeting(
+  row: Pick<Activity, "meeting_status">,
+): boolean {
+  return row.meeting_status == null || row.meeting_status === "booked";
+}
+
 /** The soonest meeting booked ahead of `asOf`, if the page holds one. */
 export function nextBookedMeeting(
   activities: readonly Activity[],
@@ -41,7 +49,7 @@ export function nextBookedMeeting(
     .filter(
       (row) =>
         row.kind === "meeting" &&
-        row.meeting_status === "booked" &&
+        isBookedMeeting(row) &&
         readerOpens(row) &&
         activityIsAhead(row.occurred_at, row.occurred_precision, now, record),
     )

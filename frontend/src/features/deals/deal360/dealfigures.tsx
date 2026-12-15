@@ -33,7 +33,11 @@ import {
 import { taskDueClocks, useCompanyZone } from "../../../lib/companyzone";
 import { labelFor } from "../../../lib/labelfor";
 import { recordsAnotherMeeting } from "../../../lib/meetingrecord";
-import { activityMarks, readerOpens } from "../../../lib/standingmarks";
+import {
+  activityMarks,
+  isBookedMeeting,
+  readerOpens,
+} from "../../../lib/standingmarks";
 import { useViewerZone } from "../../../lib/viewerzone";
 import { closeEvent } from "./dealcloseevent";
 import { useDealStageHistory } from "./dealstagehistory";
@@ -193,7 +197,7 @@ export function timelineEvents(
     .filter(
       (row) =>
         row.kind === "meeting" &&
-        row.meeting_status === "booked" &&
+        isBookedMeeting(row) &&
         activityIsAhead(row.occurred_at, row.occurred_precision, now, zone),
     )
     .map(

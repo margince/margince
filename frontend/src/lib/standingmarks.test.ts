@@ -220,4 +220,40 @@ describe("nextBookedMeeting", () => {
     ];
     expect(nextBookedMeeting(rows, words.asOf, words.record)?.id).toBe("soon");
   });
+
+  it("counts a future meeting with a null or missing status as booked", () => {
+    const at = "2026-08-15T09:00:00Z";
+    const withNull = row({
+      id: "n",
+      kind: "meeting",
+      meeting_status: null,
+      occurred_at: at,
+    });
+    const missing = row({ id: "m", kind: "meeting", occurred_at: at });
+    expect(nextBookedMeeting([withNull], words.asOf, words.record)?.id).toBe(
+      "n",
+    );
+    expect(nextBookedMeeting([missing], words.asOf, words.record)?.id).toBe(
+      "m",
+    );
+  });
+
+  it("drops a past meeting and one that was held or called off, status or not", () => {
+    const rows = [
+      row({ id: "p", kind: "meeting", occurred_at: "2026-08-10T09:00:00Z" }),
+      row({
+        id: "h",
+        kind: "meeting",
+        meeting_status: "held",
+        occurred_at: "2026-08-15T09:00:00Z",
+      }),
+      row({
+        id: "r",
+        kind: "meeting",
+        meeting_status: "rescheduled",
+        occurred_at: "2026-08-15T09:00:00Z",
+      }),
+    ];
+    expect(nextBookedMeeting(rows, words.asOf, words.record)).toBeUndefined();
+  });
 });

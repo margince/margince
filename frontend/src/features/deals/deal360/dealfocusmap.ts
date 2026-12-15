@@ -254,7 +254,7 @@ function recordedSignal(
 /** The signals of an open deal: value with its close, stage with its age, the
  *  next meeting, and who is engaged. A tile with nothing to say is left out. */
 export function openDealSignals(
-  { deal, stages, activities, asOf, coverage }: DealStandingInputs,
+  { deal, stages, activities, asOf, coverage, card }: DealStandingInputs,
   stageTime: StageTime | undefined,
   { t, locale, zone }: DealFocusWords,
 ): FocusSignal[] {
@@ -276,7 +276,17 @@ export function openDealSignals(
           },
         ]
       : []),
-    meetingSignal(activities, asOf, { t, locale, zone }),
+    ...meetingSignal(
+      activities,
+      asOf,
+      card?.evidence?.next_meeting,
+      {
+        t,
+        locale,
+        zone,
+      },
+      card?.evidence != null,
+    ),
     ...committeeSignal(
       committeeOf(coverage.coverage, coverage.withheld),
       coverage,
@@ -331,36 +341,41 @@ function valueSignal(
   };
 }
 
-// The booked meeting ahead of the read. None booked is a fact on an open deal,
-// so the tile stays and says so.
+// The booked meeting ahead of the read: the server's answer first, then the
+// loaded rows. "None booked" is a fact only when the server answered.
+// A page that read no card does not know, so the tile is left out.
 function meetingSignal(
   activities: DealStandingInputs["activities"],
   asOf: string,
+  served: components["schemas"]["DealAdviceMeeting"] | undefined,
   { t, locale, zone }: DealFocusWords,
-): FocusSignal {
-  const next = nextBookedMeeting(activities, asOf, zone);
+  answered: boolean,
+): FocusSignal[] {
   const label = t("deal.focus.meeting");
+  const next = served ?? nextBookedMeeting(activities, asOf, zone);
   if (!next) {
-    return {
+    return answered
+      ? [
+          {
+            key: "meeting",
+            label,
+            value: t("deal.focus.noMeeting"),
+            absent: true,
+          },
+        ]
+      : [];
+  }
+  const at = "at" in next ? next.at : next.occurred_at;
+  const precision = "at" in next ? next.at_precision : next.occurred_precision;
+  return [
+    {
       key: "meeting",
       label,
-      value: t("deal.focus.noMeeting"),
-      absent: true,
-    };
-  }
-  return {
-    key: "meeting",
-    label,
-    value: activityDay(
-      next.occurred_at,
-      next.occurred_precision,
-      locale,
-      zone,
-      formatDayMonth,
-    ),
-    detail: next.subject ?? undefined,
-    tone: "success",
-  };
+      value: activityDay(at, precision, locale, zone, formatDayMonth),
+      detail: next.subject ?? undefined,
+      tone: "success",
+    },
+  ];
 }
 
 // Who on the buying side is engaged, by name. A committee the page could not

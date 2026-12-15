@@ -276,8 +276,73 @@ describe("an open deal's signals", () => {
     expect(signals[3]).toMatchObject({ value: "1 of 2", detail: "Dana" });
   });
 
-  it("says no meeting is booked, and leaves out a committee it could not read", () => {
+  const withEvidence = (
+    evidence: components["schemas"]["DealStatusCard"]["evidence"],
+  ) =>
+    ({
+      card: { ...called("on_track").card, evidence },
+    }) as Partial<DealStandingInputs>;
+
+  it("names a calendar meeting that came in with no status", () => {
+    const calendar = meeting({ meeting_status: undefined, id: "cal" });
+    const signals = openDealSignals(
+      inputs({ activities: [calendar] }),
+      undefined,
+      words,
+    );
+    expect(signals.find((s) => s.key === "meeting")).toMatchObject({
+      value: "4 Jun",
+      detail: "Walkthrough",
+    });
+  });
+
+  it("does not name a canceled, past or null-status past meeting", () => {
+    const rows = [
+      meeting({ id: "a", meeting_status: "canceled" }),
+      meeting({
+        id: "b",
+        meeting_status: null,
+        occurred_at: "2026-05-01T09:00:00Z",
+      }),
+    ];
+    const signals = openDealSignals(
+      inputs({ activities: rows, ...withEvidence({}) }),
+      undefined,
+      words,
+    );
+    expect(signals.find((s) => s.key === "meeting")?.value).toBe(
+      t("deal.focus.noMeeting"),
+    );
+  });
+
+  it("names the meeting the server answered even when no loaded row holds it", () => {
+    const signals = openDealSignals(
+      inputs(
+        withEvidence({
+          next_meeting: {
+            activity_id: "m9",
+            subject: "Kickoff",
+            at: "2026-06-09T09:00:00Z",
+            at_precision: "instant",
+          },
+        }),
+      ),
+      undefined,
+      words,
+    );
+    expect(signals.find((s) => s.key === "meeting")).toMatchObject({
+      value: "9 Jun",
+      detail: "Kickoff",
+    });
+  });
+
+  it("leaves the tile out when no card was read and no loaded row shows a meeting", () => {
     const signals = openDealSignals(inputs(), undefined, words);
+    expect(signals.some((signal) => signal.key === "meeting")).toBe(false);
+  });
+
+  it("says no meeting is booked, and leaves out a committee it could not read", () => {
+    const signals = openDealSignals(inputs(withEvidence({})), undefined, words);
     expect(signals.find((signal) => signal.key === "meeting")?.value).toBe(
       t("deal.focus.noMeeting"),
     );

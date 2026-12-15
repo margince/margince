@@ -156,6 +156,21 @@ describe("what the axis marks", () => {
     ]);
   });
 
+  it("places a future calendar meeting with no status among the stops ahead", () => {
+    expect(
+      marks({
+        activities: [
+          row({
+            id: "cal",
+            kind: "meeting",
+            meeting_status: null,
+            occurred_at: "2026-06-10T09:00:00Z",
+          }),
+        ],
+      }),
+    ).toContainEqual(["cal", "ahead"]);
+  });
+
   it("dates a task with only a date on the company's day, as it counts it late", () => {
     // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
     const task = timelineEvents(
