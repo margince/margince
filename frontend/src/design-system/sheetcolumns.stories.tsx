@@ -282,6 +282,7 @@ export const Wide: Story = {
 
 export const WideDark: Story = {
   ...Wide,
+  tags: ["uat-wide"],
   globals: { ...Wide.globals, theme: "dark" },
 };
 

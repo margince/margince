@@ -54,8 +54,7 @@ export const Closed: Story = {
     // state: the largest outcome of the week leads the page
     const lead = rankedOutcomes(wholeWeek)[0];
     if (!lead) throw new Error("the fixture week closed nothing");
-    await expect(
-      within(canvasElement).getAllByRole("heading", { level: 2 })[0],
-    ).toHaveTextContent(lead.label);
+    const stories = within(canvasElement).getAllByRole("heading", { level: 2 });
+    await expect(stories[1]).toHaveTextContent(lead.label);
   },
 };
