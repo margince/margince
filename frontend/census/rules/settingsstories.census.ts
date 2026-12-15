@@ -16,6 +16,7 @@ import { defaultExportObject, literalAt } from "../../scripts/lib/story-title";
 import { en } from "../../src/i18n/en";
 import { SETTINGS_PAGES } from "../../src/lib/settingscatalog";
 import { type CensusFile, type CensusRule, frontendRoot } from "../tree";
+import { pinnedCountFindings } from "./pinned-count";
 
 // The group/page pairs the catalog declares, as the sidebar spells them. Pairs,
 // because `Settings/AI/Capture/Card` names a real group and a real page and is
@@ -51,7 +52,9 @@ const ACROSS_PAGE_STORIES = new Set([
 ]);
 
 // Pinned rather than floored: a story retitled away from `Settings/` drops out
-// of the corpus, and only an exact count notices it go.
+// of the corpus, and only an exact count notices it go. A move rewrites the
+// line directly below this one (pinned-count.ts says why).
+// Moved by the Connect with Meta stories.
 export const SETTINGS_STORY_COUNT = 321;
 
 // Read off Storybook's own globs, so a new kind of story file joins the corpus.
@@ -94,12 +97,17 @@ const isSettingsStory = (file: CensusFile) =>
 export const rule: CensusRule = {
   name: "settingsstories",
   corpus: (tree) => tree.files.filter(isSettingsStory),
-  floors: (corpus) =>
-    corpus.length === SETTINGS_STORY_COUNT
+  floors: (corpus) => [
+    ...(corpus.length === SETTINGS_STORY_COUNT
       ? []
       : [
           `read ${corpus.length} settings stories, expected ${SETTINGS_STORY_COUNT}; update SETTINGS_STORY_COUNT if the change is meant`,
-        ],
+        ]),
+    ...pinnedCountFindings(
+      "census/rules/settingsstories.census.ts",
+      "SETTINGS_STORY_COUNT",
+    ),
+  ],
   visit: (file) => {
     const title = titleOf(file) ?? "";
     const wrong = misfiling(title);

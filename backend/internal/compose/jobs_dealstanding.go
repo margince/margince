@@ -141,9 +141,15 @@ func EnqueueDealStandingBackfill(ctx context.Context, pool *pgxpool.Pool, queue 
 	})
 }
 
+// DealStandingSeat is the seat a deal's stored standing and its Home sentence are
+// computed as: the deal owner's grants, whatever the owner's status.
+func DealStandingSeat(pool *pgxpool.Pool) dealstatus.SeatContext {
+	return dealstanding.OwnerReadingSeat(IdentityService(pool))
+}
+
 func newDealStandingPasses(pool *pgxpool.Pool, log *slog.Logger) *dealstanding.Passes {
 	store := deals.NewStore(InstallationDB(pool), DealsInstallation())
-	stored := dealstatus.NewStoredStandings(newDealStatusService(pool, time.Now), store, dealstanding.OwnerSeat(IdentityService(pool)))
+	stored := dealstatus.NewStoredStandings(newDealStatusService(pool, time.Now), store, DealStandingSeat(pool))
 	stored = stored.WithMoves(dealstanding.NewBuyerNotices(notices.NewStore(nil), log).OnMove)
 	reviews := dealstanding.NewHolderReviews(dealstanding.OwnerSeat(IdentityService(pool)), store, store, activities.NewStore(InstallationDB(pool)))
 	return dealstanding.NewPasses(pool, stored, store, log).WithHolderReviews(reviews)

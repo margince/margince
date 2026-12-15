@@ -48,6 +48,24 @@ func TestADealWithATaskAndAMailIsOneRowInDealsAndNoneInOtherWork(t *testing.T) {
 	}
 }
 
+func TestADecisionAboutTheReadersDealStaysInOtherWorkAndCountsToday(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+	expires := now.AddDate(0, 0, 2)
+	mine := ids.UUID{1}
+	approval := crmcontracts.WorklistItem{
+		Id: "approval", Source: crmcontracts.WorklistItemSourceApproval, Category: categoryDecisions,
+		Subject: aboutRecord(subjectDeal, mine), DueAt: &expires,
+	}
+	other, _, _ := sortHomeDay([]crmcontracts.WorklistItem{approval}, map[ids.UUID]bool{mine: true})
+	if len(other) != 1 || other[0].Id != "approval" {
+		t.Fatalf("other work = %v, want the decision: a deal row has no place to show it", other)
+	}
+	if c := homeCounts(nil, other, 0, 0, now, time.UTC); c.OtherThings != 1 {
+		t.Errorf("other things = %d, want 1: a decision's date is when it expires, and it is owed now", c.OtherThings)
+	}
+}
+
 func TestTheCountsAreOnePassOverTheRowsOfTheAnswer(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)

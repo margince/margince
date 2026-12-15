@@ -135,3 +135,23 @@ func TestASeatThatSwitchedTheClassOffSeesNoBuyerNotice(t *testing.T) {
 		t.Errorf("a seat with the class off has %d unread, want 0", page)
 	}
 }
+
+func TestAnOwnerWhoCannotSignInGetsNoBuyerNoticeButKeepsTheStanding(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	seeded := seedThirtyDeals(t, e)
+	x := newStoredEnv(t, e, seeded.now)
+	x.withNotices()
+	deal := askedDeal(t, seeded)
+	x.mailsHappened(t, deal, 5*time.Minute)
+	e.WsExec(t, `UPDATE app_user SET status = 'invited', archived_at = NULL WHERE id = $1`, e.Rep1)
+
+	x.forgetStanding(t, deal.id)
+	x.recompute(t, []ids.UUID{deal.id})
+	if got := e.WsScalar(t, `SELECT (standing IS NOT NULL)::text FROM deal WHERE id = $1`, deal.id); got != "true" {
+		t.Errorf("the invited owner's deal has no stored standing")
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM notice WHERE kind = 'buyer_activity'`); got != 0 {
+		t.Errorf("an invited owner got %d buyer notices, want none", got)
+	}
+}
