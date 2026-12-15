@@ -410,21 +410,38 @@ func (r *Registry) CancelBackfill(ctx context.Context, mailbox Mailbox, userID i
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `
-			UPDATE capture_backfill SET status = 'cancelled', completed_at = now()`+clearBackfillAdmission+resetInflightProgress+`
-			WHERE connection_id = $1 AND status IN ('queued','running') AND `+chosenWindowRun, connID)
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() == 0 {
-			return fmt.Errorf("there is no running history import to cancel: %w", apperrors.ErrConflict)
-		}
-		return nil
+		return cancelLiveBackfillsTx(ctx, tx, connID)
 	})
 	if err != nil {
 		return nil, err
 	}
 	return r.BackfillStatus(ctx, mailbox, userID)
+}
+
+func cancelLiveBackfillsTx(ctx context.Context, tx pgx.Tx, connID ids.UUID) error {
+	// The start path takes this lock before it declares the file key; keep that order.
+	if err := lockConnectionTx(ctx, tx, connID); err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `
+		UPDATE capture_backfill SET status = 'cancelled', completed_at = now()`+clearBackfillAdmission+resetInflightProgress+`
+		WHERE connection_id = $1 AND status IN ('queued','running') AND `+chosenWindowRun+` RETURNING id`, connID)
+	if err != nil {
+		return err
+	}
+	cancelled, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	if err != nil {
+		return err
+	}
+	if len(cancelled) == 0 {
+		return fmt.Errorf("there is no running history import to cancel: %w", apperrors.ErrConflict)
+	}
+	for _, id := range cancelled {
+		if err := queueFinishedHistoryFileTx(ctx, tx, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // LiveBackfills answers the runs this workspace still owes work on: every row
