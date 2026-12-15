@@ -104,6 +104,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "record.details.team",
   ],
   de: [
+    // The member knows a human being personally; no record is meant.
+    "consent.reason.known_personally",
     // Reviewed work names its human author, never a contact record.
     "homeRepair.reason.adopted",
     // The one admin left is a human being who can be made another admin.

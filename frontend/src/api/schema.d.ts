@@ -22383,6 +22383,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contacts/{id}/consent/known-personally": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a contact as known personally, for your own one-to-one mail.
+         * @description A standing basis for the signed-in member's own one-to-one business mail to this
+         *     contact, with the member's reason as the evidence. It has no time window and stands
+         *     until `unmarkContactKnownPersonally` takes it back.
+         *
+         *     What it covers is narrow. `getContactConsentGuard` answers `allowed` with the reason
+         *     code `known_personally` for business correspondence, and only for the member who
+         *     set it, or an agent working on that member's passport. A colleague's check, an
+         *     automation and every marketing or newsletter purpose never see it. An objection, a
+         *     restriction, a subject request or a withdrawal still block first. A send-anyway
+         *     reason given in the composer still covers one send only.
+         *
+         *     The member is the signed-in user, never a field of the body. Marking again while
+         *     a mark stands returns it unchanged. An agent asks its user first, and the row names
+         *     the member the agent works for.
+         */
+        put: operations["markContactKnownPersonally"];
+        post?: never;
+        /**
+         * Take back your known-personally mark on a contact.
+         * @description Ends the signed-in member's own mark. The row stays on the record with the moment and
+         *     the member who took it back, and the check goes back to what the record shows.
+         *     A colleague's mark is not the caller's to remove: it answers 404, the same as no mark.
+         */
+        delete: operations["unmarkContactKnownPersonally"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/leads/{id}/consent/qualifying-events": {
         parameters: {
             query?: never;
@@ -42622,7 +42664,7 @@ export interface components {
              *     `reason_at` when the date is known.
              * @enum {string}
              */
-            reason_code: "objection" | "suppressed_objection" | "suppressed_restricted" | "suppressed_subject_request" | "suppressed_hard_bounce" | "suppressed" | "contract_notice" | "no_call_path" | "said_we_may_write" | "unconfirmed_double_opt_in" | "no_connection" | "qualifying_event" | "consent_confirmed" | "consent_withdrawn" | "no_consent_exception_not_offered" | "no_consent" | "existing_customer" | "opt_out_allowed";
+            reason_code: "objection" | "suppressed_objection" | "suppressed_restricted" | "suppressed_subject_request" | "suppressed_hard_bounce" | "suppressed" | "contract_notice" | "no_call_path" | "said_we_may_write" | "unconfirmed_double_opt_in" | "no_connection" | "qualifying_event" | "known_personally" | "consent_confirmed" | "consent_withdrawn" | "no_consent_exception_not_offered" | "no_consent" | "existing_customer" | "opt_out_allowed";
             /**
              * Format: date-time
              * @description When the objection behind an `objection` reason was recorded, when the record carries it.
@@ -42644,7 +42686,7 @@ export interface components {
              */
             id?: string;
             /** @enum {string} */
-            kind: "inbound_message" | "inquiry" | "active_deal" | "in_person" | "meeting" | "requested_by_subject";
+            kind: "inbound_message" | "inquiry" | "active_deal" | "in_person" | "meeting" | "requested_by_subject" | "known_personally";
             /** Format: date-time */
             occurred_at: string;
             /** @enum {string|null} */
@@ -52929,6 +52971,11 @@ export interface components {
              */
             asks_for_quote: boolean;
         };
+        /** @description The member's reason for knowing the contact personally. */
+        MarkKnownPersonallyRequest: {
+            /** @description How you know them, in your own words. Required: it is the only evidence the mark has. */
+            note: string;
+        };
         /** @description A recorded exchange, as it now stands on the contact. */
         QualifyingEventRecord: {
             /**
@@ -52937,7 +52984,7 @@ export interface components {
              */
             id: string;
             /** @enum {string} */
-            kind: "inbound_message" | "inquiry" | "active_deal" | "in_person" | "meeting" | "requested_by_subject";
+            kind: "inbound_message" | "inquiry" | "active_deal" | "in_person" | "meeting" | "requested_by_subject" | "known_personally";
             /** @description The contact asked for a quote or an offer. */
             asks_for_quote: boolean;
             /** @description The exchange was withdrawn. Recording it again returns it withdrawn; no send rests on it. */
@@ -106171,6 +106218,70 @@ export interface operations {
              * @description No live hand-recorded exchange with this id is on this contact: none exists, it is
              *     derived rather than recorded by hand, or it was already withdrawn.
              */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    markContactKnownPersonally: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkKnownPersonallyRequest"];
+            };
+        };
+        responses: {
+            /** @description The member's mark on this contact. This sends no message and grants no marketing consent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualifyingEventRecord"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    unmarkContactKnownPersonally: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taken back. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The contact is not visible to the caller, or the caller holds no live mark on it. */
             404: {
                 headers: {
                     [name: string]: unknown;

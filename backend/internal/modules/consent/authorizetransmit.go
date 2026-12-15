@@ -193,6 +193,10 @@ func (g *Gate) decideRecipients(ctx context.Context, tx pgx.Tx, req commsauthz.T
 	if err != nil {
 		return commsauthz.DecisionSet{}, err
 	}
+	member, err := deliverySendingMember(ctx, tx, req.DeliveryID)
+	if err != nil {
+		return commsauthz.DecisionSet{}, err
+	}
 	// Every address's cap lock, sorted, before the first recipient is counted.
 	// Taking them inside the loop would order them by the caller's To list, and
 	// two messages naming the same pair in opposite orders would deadlock.
@@ -204,7 +208,9 @@ func (g *Gate) decideRecipients(ctx context.Context, tx pgx.Tx, req commsauthz.T
 		return commsauthz.DecisionSet{}, err
 	}
 	for i, r := range req.Recipients {
-		d, err := g.decideOneIn(ctx, tx, r, stagedRequestFor(req, r, claims, threadKey, links), commsauthz.PhaseTransmit, countries[i])
+		staged := stagedRequestFor(req, r, claims, threadKey, links)
+		staged.SendingMember = member
+		d, err := g.decideOneIn(ctx, tx, r, staged, commsauthz.PhaseTransmit, countries[i])
 		if err != nil {
 			return commsauthz.DecisionSet{}, err
 		}

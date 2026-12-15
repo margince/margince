@@ -25,6 +25,7 @@ const REASON: Record<GuardEntry["reason_code"], MessageKey> = {
   unconfirmed_double_opt_in: "consent.reason.unconfirmed_double_opt_in",
   no_connection: "consent.reason.no_connection",
   qualifying_event: "consent.reason.qualifying_event",
+  known_personally: "consent.knownPersonally",
   consent_confirmed: "consent.reason.consent_confirmed",
   consent_withdrawn: "consent.reason.consent_withdrawn",
   no_consent_exception_not_offered:
@@ -74,6 +75,9 @@ export function consentReason(
     return key
       ? t(key, { date: date(event.occurred_at), note: event.note ?? "" })
       : entry.reason;
+  }
+  if (entry.reason_code === "known_personally" && event?.note) {
+    return t("consent.reason.known_personally", { note: event.note });
   }
   if (entry.reason_code === "objection" && entry.reason_at) {
     return t("consent.reason.objectionOn", { date: date(entry.reason_at) });

@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 246.8 KB |
+| Tool catalog | 247.3 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64583 |
+| Approx. wire tokens | 64701 |
 | Largest tool | `read_details` (16.2 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -33,10 +33,10 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
-| Descriptions (incl. governance clause) | 51.7 KB | 20% | Yes, every step |
-| Input schemas | 151.0 KB | 61% | Yes, every step |
+| Descriptions (incl. governance clause) | 51.8 KB | 20% | Yes, every step |
+| Input schemas | 151.3 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **202.6 KB** | **82%** | **the recurring cost** |
+| **Description + input schema** | **203.1 KB** | **82%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -71,7 +71,7 @@ descriptions and input schemas are what each step pays for.
 | [`change_activities`](#change_activities) | Log, plan and file activities |  |  | 3072 |
 | [`change_attention`](#change_attention) | Act on proposals, notices and the weekly plan |  |  | 1825 |
 | [`change_capture`](#change_capture) | Decide what comes into the CRM |  |  | 1985 |
-| [`change_compliance`](#change_compliance) | Record consent, stops, holds and privacy work |  |  | 1287 |
+| [`change_compliance`](#change_compliance) | Record consent, stops, holds and privacy work |  |  | 1389 |
 | [`change_lists`](#change_lists) | Make and change lists |  |  | 620 |
 | [`change_my_settings`](#change_my_settings) | Change the user's own preferences and voice |  |  | 867 |
 | [`change_offers`](#change_offers) | Work offers, contracts and deal rooms |  |  | 1066 |
@@ -1339,20 +1339,22 @@ stop, take back a standing exception, record an exchange with a lead or contact,
 send, open or update a data subject request, assign a disclosure duty, confirm a source, accept or
 decline what a subject proposed, place a legal hold and pin an activity to the retention floor.
 record_consent, revoke_override, lift_suppression, record_qualifying_event,
-retract_qualifying_event, record_lead_qualifying_event, retract_lead_qualifying_event,
-retract_acquisition_request and record_communication_context have legal weight: tell the user what
-you will record and call only after they say yes. The proof names you as its author. Record only
-what the user or the contact said, never your reading of their tone. Fulfilling an erasure request,
-lifting a legal hold, releasing a restricted record, restoring a change and retention policy are
-done in the app. Use send_outbound double_opt_in, privacy_notice or details_confirmation to mail the
-contact, read_details contact_consent, contact_consent_guard or contact_stops to check a contact
-before you record, read_workspace topics data_subject_requests, notice_cases, audit_log, legal_holds
-and restricted_records to read the queues, and read_workspace topic record_history for one record's
+retract_qualifying_event, mark_contact_known_personally, unmark_contact_known_personally,
+record_lead_qualifying_event, retract_lead_qualifying_event, retract_acquisition_request and
+record_communication_context have legal weight: tell the user what you will record and call only
+after they say yes. The proof names you as its author. Record only what the user or the contact
+said, never your reading of their tone. Fulfilling an erasure request, lifting a legal hold,
+releasing a restricted record, restoring a change and retention policy are done in the app. Use
+send_outbound double_opt_in, privacy_notice or details_confirmation to mail the contact,
+read_details contact_consent, contact_consent_guard or contact_stops to check a contact before you
+record, read_workspace topics data_subject_requests, notice_cases, audit_log, legal_holds and
+restricted_records to read the queues, and read_workspace topic record_history for one record's
 trail. (Ask the user first for the actions confirm_notice_source, lift_lead_suppression,
-lift_suppression, open_data_subject_request, pin_activity_to_floor, place_legal_hold,
-record_communication_context, record_consent, record_lead_qualifying_event, record_qualifying_event,
-resolve_confirm_submission, retract_acquisition_request, retract_lead_qualifying_event,
-retract_qualifying_event, revoke_override, suppress_contact, update_data_subject_request.)
+lift_suppression, mark_contact_known_personally, open_data_subject_request, pin_activity_to_floor,
+place_legal_hold, record_communication_context, record_consent, record_lead_qualifying_event,
+record_qualifying_event, resolve_confirm_submission, retract_acquisition_request,
+retract_lead_qualifying_event, retract_qualifying_event, revoke_override, suppress_contact,
+unmark_contact_known_personally, update_data_subject_request.)
 ```
 
 <details><summary>Input schema</summary>
@@ -1361,13 +1363,14 @@ retract_qualifying_event, revoke_override, suppress_contact, update_data_subject
 {
   "properties": {
     "action": {
-      "description": "read_workspace topic actions lists each action's body\nassign_notice_case: Give a privacy notice already owed (from notice_cases, GET /privacy/notice-cases) an owner\nassign_notice_case_review: Give a contact's privacy-notice case (from notice_case_reviews, GET /privacy/notice-case-reviews) an owner\nconfirm_notice_source: Confirm where a contact came from (bought list, import, their own enquiry), which decides whether a privacy notice is owed\nlift_lead_suppression: Take back a stop on a lead, if you outrank the level that set it\nlift_suppression: Take back a stop, if you outrank the level that set it\nopen_data_subject_request: Open a data-subject request (access/rectify/erasure)\npin_activity_to_floor: Pin an activity to the retention floor, restricting it\nplace_legal_hold: Place a legal hold on a record\nrecord_communication_context: Answer a refusal by saying what happened away from the system\nrecord_consent: Grant or withdraw consent for one purpose: writes an append-only proof row\nrecord_lead_qualifying_event: Record an exchange with a lead\nrecord_qualifying_event: Record an exchange for scoped correspondence\nresolve_confirm_submission: Accept or decline what a subject proposed\nretract_acquisition_request: Take back the request the contact's acquisition records\nretract_lead_qualifying_event: Take back a recorded lead exchange\nretract_qualifying_event: Take back an exchange a colleague recorded by hand\nrevoke_override: Take back a standing override, if your level may revoke the one that recorded it\nsuppress_contact: Record that this contact asked not to be written to\nupdate_data_subject_request: Update a data-subject request's status / assignee / resolution",
+      "description": "read_workspace topic actions lists each action's body\nassign_notice_case: Give a privacy notice already owed (from notice_cases, GET /privacy/notice-cases) an owner\nassign_notice_case_review: Give a contact's privacy-notice case (from notice_case_reviews, GET /privacy/notice-case-reviews) an owner\nconfirm_notice_source: Confirm where a contact came from (bought list, import, their own enquiry), which decides whether a privacy notice is owed\nlift_lead_suppression: Take back a stop on a lead, if you outrank the level that set it\nlift_suppression: Take back a stop, if you outrank the level that set it\nmark_contact_known_personally: Mark a contact as known personally, for your own one-to-one mail\nopen_data_subject_request: Open a data-subject request (access/rectify/erasure)\npin_activity_to_floor: Pin an activity to the retention floor, restricting it\nplace_legal_hold: Place a legal hold on a record\nrecord_communication_context: Answer a refusal by saying what happened away from the system\nrecord_consent: Grant or withdraw consent for one purpose: writes an append-only proof row\nrecord_lead_qualifying_event: Record an exchange with a lead\nrecord_qualifying_event: Record an exchange for scoped correspondence\nresolve_confirm_submission: Accept or decline what a subject proposed\nretract_acquisition_request: Take back the request the contact's acquisition records\nretract_lead_qualifying_event: Take back a recorded lead exchange\nretract_qualifying_event: Take back an exchange a colleague recorded by hand\nrevoke_override: Take back a standing override, if your level may revoke the one that recorded it\nsuppress_contact: Record that this contact asked not to be written to\nunmark_contact_known_personally: Take back your known-personally mark on a contact\nupdate_data_subject_request: Update a data-subject request's status / assignee / resolution",
       "enum": [
         "assign_notice_case",
         "assign_notice_case_review",
         "confirm_notice_source",
         "lift_lead_suppression",
         "lift_suppression",
+        "mark_contact_known_personally",
         "open_data_subject_request",
         "pin_activity_to_floor",
         "place_legal_hold",
@@ -1381,6 +1384,7 @@ retract_qualifying_event, revoke_override, suppress_contact, update_data_subject
         "retract_qualifying_event",
         "revoke_override",
         "suppress_contact",
+        "unmark_contact_known_personally",
         "update_data_subject_request"
       ],
       "type": "string"
@@ -1390,7 +1394,7 @@ retract_qualifying_event, revoke_override, suppress_contact, update_data_subject
       "type": "string"
     },
     "id": {
-      "description": "assign_notice_case, assign_notice_case_review, confirm_notice_source, lift_lead_suppression, lift_suppression, record_communication_context, record_consent, record_lead_qualifying_event, record_qualifying_event, resolve_confirm_submission, retract_acquisition_request, retract_lead_qualifying_event, retract_qualifying_event, revoke_override, suppress_contact, update_data_subject_request only",
+      "description": "assign_notice_case, assign_notice_case_review, confirm_notice_source, lift_lead_suppression, lift_suppression, mark_contact_known_personally, record_communication_context, record_consent, record_lead_qualifying_event, record_qualifying_event, resolve_confirm_submission, retract_acquisition_request, retract_lead_qualifying_event, retract_qualifying_event, revoke_override, suppress_contact, unmark_contact_known_personally, update_data_subject_request only",
       "type": "string"
     },
     "idempotency_key": {
@@ -1402,7 +1406,7 @@ retract_qualifying_event, revoke_override, suppress_contact, update_data_subject
       "type": "string"
     },
     "request_body": {
-      "description": "assign_notice_case, assign_notice_case_review, confirm_notice_source, lift_lead_suppression, lift_suppression, open_data_subject_request, pin_activity_to_floor, place_legal_hold, record_communication_context, record_consent, record_lead_qualifying_event, record_qualifying_event, resolve_confirm_submission, revoke_override, suppress_contact, update_data_subject_request only: The chosen action's request body; read_workspace topic actions lists its shape",
+      "description": "assign_notice_case, assign_notice_case_review, confirm_notice_source, lift_lead_suppression, lift_suppression, mark_contact_known_personally, open_data_subject_request, pin_activity_to_floor, place_legal_hold, record_communication_context, record_consent, record_lead_qualifying_event, record_qualifying_event, resolve_confirm_submission, revoke_override, suppress_contact, update_data_subject_request only: The chosen action's request body; read_workspace topic actions lists its shape",
       "type": "object"
     }
   },

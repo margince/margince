@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
@@ -17,10 +18,13 @@ import (
 // reply window.
 type qualifyingBatch struct {
 	found map[ids.UUID]bool
+	// known holds the contacts the sending member marked as known personally.
+	known map[ids.UUID]bool
 }
 
-// queueQualifyingEvents queues the three arms of latestQualifyingEvent for a
-// list of contacts onto batch. They are a recorded statement or inquiry, a
+// queueQualifyingEvents queues the three arms of latestQualifyingEvent and the
+// sending member's known-personally mark for a list of contacts onto batch.
+// The three arms are a recorded statement or inquiry, a
 // message the contact wrote and a meeting they were in. The arms run the SQL
 // fragments of the single read, asked about the contact with no address, as
 // the contact page does. Each contact's window is its own country's reply
@@ -37,7 +41,7 @@ func queueQualifyingEvents(
 	for i, id := range contactIDs {
 		since[i] = asOf.Add(-packRulesFor(countries[id]).reply)
 	}
-	out := qualifyingBatch{found: map[ids.UUID]bool{}}
+	out := qualifyingBatch{found: map[ids.UUID]bool{}, known: map[ids.UUID]bool{}}
 	collect := func(rows pgx.Rows) error {
 		for rows.Next() {
 			var contact ids.UUID
@@ -47,6 +51,21 @@ func queueQualifyingEvents(
 			out.found[contact] = true
 		}
 		return nil
+	}
+	if member := storekit.SenderOf(ctx); !member.IsZero() {
+		batch.Queue(`
+			SELECT DISTINCT q.contact_id FROM consent_qualifying_event q
+			WHERE q.contact_id = ANY($1) AND `+knownPersonallySQL("q", "$2", "$3"),
+			contactIDs, markerOf(member), entity).Query(func(rows pgx.Rows) error {
+			for rows.Next() {
+				var contact ids.UUID
+				if err := rows.Scan(&contact); err != nil {
+					return err
+				}
+				out.known[contact] = true
+			}
+			return nil
+		})
 	}
 	windows := `JOIN unnest($1::uuid[], $2::timestamptz[]) w(contact_id, since)`
 

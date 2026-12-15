@@ -1,0 +1,10 @@
+{
+  "verb": "unmark_contact_known_personally",
+  "checks": [
+    "contact.update"
+  ],
+  "takes": [
+    "contact",
+    "known_personally_contact"
+  ]
+}

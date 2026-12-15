@@ -26,6 +26,7 @@ package migrations
 import (
 	"io/fs"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -104,9 +105,13 @@ func checkPlainConstraintScans(t *testing.T, namespace string, dir fs.FS) {
 	t.Helper()
 	var examined, skipped int
 	// A rollback restores the validated check at its own schema version.
-	rollbackSwaps := map[string]string{
-		"core/1794412054_a_google_docs_connection_reads_meeting_notes.down.sql":        "capture_connection.capture_connection_provider_check",
-		"core/1795826345_record_pickers_can_open_reportable_extension_fields.down.sql": "custom_field.custom_field_reportable_type_check",
+	rollbackSwaps := map[string][]string{
+		"core/1794412054_a_google_docs_connection_reads_meeting_notes.down.sql":        {"capture_connection.capture_connection_provider_check"},
+		"core/1795826345_record_pickers_can_open_reportable_extension_fields.down.sql": {"custom_field.custom_field_reportable_type_check"},
+		"core/1797333300_a_member_knows_a_contact_personally.down.sql": {
+			"consent_qualifying_event.consent_qualifying_event_evidence",
+			"consent_qualifying_event.consent_qualifying_event_kind_check",
+		},
 	}
 	err := fs.WalkDir(dir, ".", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || !strings.HasSuffix(path, ".sql") {
@@ -122,11 +127,11 @@ func checkPlainConstraintScans(t *testing.T, namespace string, dir fs.FS) {
 		}
 		examined++
 		findings := scansUnderExclusiveLock(string(body))
-		validatedCheck, rollbackSwap := rollbackSwaps[namespace+"/"+path]
-		restored := false
+		validatedChecks, rollbackSwap := rollbackSwaps[namespace+"/"+path]
+		restored := 0
 		for _, finding := range findings {
-			if rollbackSwap && finding.table+"."+finding.constraint == validatedCheck {
-				restored = true
+			if rollbackSwap && slices.Contains(validatedChecks, finding.table+"."+finding.constraint) {
+				restored++
 				continue
 			}
 			t.Errorf("%s/%s adds %s to %s, which it did not create, without NOT VALID.\n"+
@@ -136,7 +141,7 @@ func checkPlainConstraintScans(t *testing.T, namespace string, dir fs.FS) {
 				"lock for longer, which is what notvalidsplit_test.go refuses.",
 				namespace, path, finding.constraint, finding.table)
 		}
-		if rollbackSwap && !restored {
+		if rollbackSwap && restored != len(validatedChecks) {
 			t.Error("the rollback validation exception is stale")
 		}
 		return nil

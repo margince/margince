@@ -19,8 +19,12 @@ import {
   matchesConfigurationFilter,
   type SettingName,
 } from "./configurationentries";
-import { ALIASES, PROFILE_ALIASES } from "./settingssearchaliases";
 import { matchedTab, tabAliases } from "./settingssearchtabs";
+import {
+  ALIASES,
+  LEGACY_CAPTION,
+  PROFILE_ALIASES,
+} from "./settingssearchwords";
 import { settingsSectionKeys } from "./settingssections";
 
 /**
@@ -36,17 +40,6 @@ import { settingsSectionKeys } from "./settingssections";
  * installation's setting names are the one list the server holds, and the
  * caller passes them in.
  */
-
-// Pages whose tile caption was shortened. The earlier caption stays in the
-// catalog as search-only text, so every word it carried still finds the page.
-const LEGACY_CAPTION: Partial<Record<SettingsPageId, MessageKey>> = {
-  voice: "settings.page.voice.search",
-  agents: "settings.page.agents.search",
-  records: "settings.page.records.search",
-  integrations: "settings.page.integrations.search",
-  seats: "settings.page.seats.search",
-  "web-forms": "settings.page.web-forms.search",
-};
 
 /**
  * What the search needs to know about the reader asking: whether they see the

@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { MessageKey } from "../../i18n/en";
 import type { SettingsPageId } from "../../lib/settingscatalog";
+
+// The words settings search answers to beyond each page's own name.
+
+// Pages whose tile caption was shortened. The earlier caption stays in the
+// catalog as search-only text, so every word it carried still finds the page.
+export const LEGACY_CAPTION: Partial<Record<SettingsPageId, MessageKey>> = {
+  voice: "settings.page.voice.search",
+  agents: "settings.page.agents.search",
+  records: "settings.page.records.search",
+  integrations: "settings.page.integrations.search",
+  seats: "settings.page.seats.search",
+  "web-forms": "settings.page.web-forms.search",
+};
 
 // Old names and the nouns a reader types, in English: a translated query already
 // matches the translated label. The rail's search and the palette share them.

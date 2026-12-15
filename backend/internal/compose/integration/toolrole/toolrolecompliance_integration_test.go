@@ -52,6 +52,10 @@ var complianceFixtures = map[string]func(p *recordPool) map[string]any{
 		return map[string]any{"id": p.fact(event, "contact"), "event_id": event}
 	},
 	"retract_acquisition_request": byID("acquisition_contact"),
+	"mark_contact_known_personally": func(p *recordPool) map[string]any {
+		return map[string]any{"id": p.take("contact"), "request_body": map[string]any{"note": "Studied together."}}
+	},
+	"unmark_contact_known_personally": byID("known_personally_contact"),
 	"lift_contact_suppression": func(p *recordPool) map[string]any {
 		stop := p.take("suppression")
 		return map[string]any{"id": p.fact(stop, "contact"), "suppressionId": stop, "request_body": map[string]any{"reason": "They asked us to carry on."}}
@@ -169,6 +173,16 @@ func complianceSeeders(s sweepSeed) map[string]func() string {
 			contact := s.create["contact"]()
 			s.ownerExec(`INSERT INTO contact_acquisition_evidence (contact_id, kind, occurred_at, captured_by)
 				VALUES ($1, 'requested_quote_or_meeting', $2, 'system')`, contact, clocktest.Now(s.t))
+			return contact
+		},
+		// A mark only its own member takes back, so the sweep's own user holds it.
+		"known_personally_contact": func() string {
+			contact := s.create["contact"]()
+			s.ownerExec(`INSERT INTO consent_qualifying_event
+				(contact_id, kind, note, occurred_at, source, captured_by, recorded_for_entities)
+				VALUES ($1, 'known_personally', 'Studied together.', $2, 'human', 'human:' || $3::text,
+				        ARRAY[(SELECT id FROM legal_entity WHERE is_default)])`,
+				contact, clocktest.Now(s.t), apptest.SessionUserID(s.t, s.e))
 			return contact
 		},
 		// A stop is lifted only by a level above the one it was recorded at.

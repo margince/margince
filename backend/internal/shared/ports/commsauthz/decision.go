@@ -177,6 +177,15 @@ type Request struct {
 	// DeliveryID is the delivery being decided. The engine sets it from its own
 	// argument at staging and from the transmit request; a caller's is replaced.
 	DeliveryID ids.UUID
+	// SendingMember is the member whose mailbox sends the message. The engine
+	// sets it, from the signed-in sender at staging and from the delivery row at
+	// transmit; a caller's value is replaced. Only that member's own standing
+	// marks on a contact can count, so zero means none do.
+	SendingMember ids.UUID
+	// Addressees is how many recipients the whole message has, To, Cc and Bcc
+	// together. The engine sets it from the recipient list it was given. A
+	// member's mark counts only when it is one, so zero admits nothing on a mark.
+	Addressees int
 }
 
 // ExistingCustomerGround is the sale and the collection-notice declaration a

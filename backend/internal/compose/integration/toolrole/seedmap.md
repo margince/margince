@@ -99,6 +99,7 @@ Each kind of record the role sweep hands a call, the function that seeds it, the
 | `intro_request` | `toolroleseed_integration_test.go configSeeders` | `/v1/contacts/` | `contact` `user` |  |
 | `invitation` | `toolroleseedwork_integration_test.go meetingSeeders` | `/v1/scheduling/invitations` |  |  |
 | `invited_user` | `toolroleseedmembers_integration_test.go memberSeeders` |  |  |  |
+| `known_personally_contact` | `toolrolecompliance_integration_test.go complianceSeeders` |  |  | yes |
 | `lead` | `toolroleseed_integration_test.go toolRoleSeeders` | `/v1/leads` |  |  |
 | `lead_disqualify_reason` | `toolroleseed_integration_test.go configSeeders` | `/v1/lead-disqualify-reasons` |  |  |
 | `lead_origin` | `toolroleseed_integration_test.go configSeeders` | `/v1/lead-origins` |  |  |

@@ -53,7 +53,7 @@ var generatedKind = regexp.MustCompile(`ConsentQualifyingEventKind\w+\s+ConsentQ
 func TestTheNoConnectionSentenceNamesOnlyEvidenceTheGuardReads(t *testing.T) {
 	// Hand-listed because the reader is SQL. A new arm there is caught by
 	// TestAnOpenDealAloneIsNoConnectionForTheGuard, not here.
-	read := map[string]bool{kindInboundMessage: true, KindInquiry: true, KindMeeting: true}
+	read := map[string]bool{kindInboundMessage: true, KindInquiry: true, KindMeeting: true, KindKnownPersonally: true}
 	for kind := range handRecordedKinds {
 		read[kind] = true
 	}
@@ -62,6 +62,7 @@ func TestTheNoConnectionSentenceNamesOnlyEvidenceTheGuardReads(t *testing.T) {
 		"in_person":            {"met", "in person"},
 		"inbound_message":      {"written", "wrote"},
 		"inquiry":              {"inquiry", "asked"},
+		"known_personally":     {"personally"},
 		"meeting":              {"met", "meeting"},
 		"requested_by_subject": {"asked"},
 	}

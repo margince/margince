@@ -23,8 +23,8 @@ func TestConsentRoutesSplitByWhoseDecisionTheyHold(t *testing.T) {
 	writes := map[string]weight{
 		"recordConsent": {scopeWrite, true}, "revokeOverride": {scopeWrite, true},
 		"liftSuppression": {scopeWrite, true}, "recordQualifyingEvent": {scopeWrite, true},
-		"retractQualifyingEvent": {scopeWrite, true},
-		"issueDoubleOptIn":       {scopeSend, true}, "sendPrivacyNotice": {scopeSend, true}, "requestDetailsConfirmation": {scopeSend, true},
+		"retractQualifyingEvent": {scopeWrite, true}, "markContactKnownPersonally": {scopeWrite, true}, "unmarkContactKnownPersonally": {scopeWrite, true},
+		"issueDoubleOptIn": {scopeSend, true}, "sendPrivacyNotice": {scopeSend, true}, "requestDetailsConfirmation": {scopeSend, true},
 		// A contact asking to stop has legal weight. The marker asks the model; the server still records it at once.
 		"suppressContact": {scopeWrite, true},
 	}

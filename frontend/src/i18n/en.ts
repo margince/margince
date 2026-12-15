@@ -4151,6 +4151,19 @@ export const en = {
   "consent.retractRequestTitle": "Take back this request?",
   "consent.retractRequestBody":
     "Sends stop resting on it, including a message already queued on it. The request stays on the record as withdrawn and cannot be restored.",
+  "consent.knownPersonally": "Known personally",
+  "consent.knownPersonallyTitle": "Mark as known personally",
+  "consent.knownPersonallyBody":
+    "Your own one-to-one business mail to this contact is then allowed until you remove the mark. It does not cover marketing or newsletters, and it does not cover your colleagues' mail.",
+  "consent.knownPersonallyReason": "How do you know them?",
+  "consent.knownPersonallySave": "Mark as known personally",
+  "consent.knownPersonallyRemove": "Remove",
+  "consent.knownPersonallyRemoveTitle": "Remove “Known personally”?",
+  "consent.knownPersonallyRemoveBody":
+    "Your mail to this contact goes back to what the record shows. The mark stays on the record as withdrawn.",
+  "consent.reason.known_personally": "You know them personally: {note}",
+  "contact.consent.fact.knownPersonally": "Known personally",
+  "history.value.exchange.knownPersonally": "Known personally",
   "consent.acquisitionRequest":
     "When this contact was added, they asked for a quote or a meeting, or said face to face that they may be written to.",
   "consent.exceptionUnknownOrigin": "Original author and date unavailable.",
