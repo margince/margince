@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -12,6 +17,7 @@ import {
 } from "../../design-system/recordpicker";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
+import { refreshCompanyContacts } from "../../lib/companycontacts.keys";
 import { today, useEmploymentZone } from "../../lib/employmentcurrency";
 import { blankRequired, unwrap } from "../../lib/problem";
 import { invalidateRecord } from "../../lib/recordwritekeys";
@@ -26,6 +32,7 @@ import "../../design-system/querystates.css";
 
 type Item = components["schemas"]["EmploymentImportItem"];
 type Request = components["schemas"]["EmploymentImportRequest"];
+type Report = components["schemas"]["EmploymentImportReport"];
 type Contact360 = components["schemas"]["Contact360"];
 
 // The bought episodes no linked employment answers yet. The panel's empty line
@@ -62,6 +69,20 @@ export function useEmploymentImport(view: Contact360, enabled: boolean) {
 
 export type EmploymentImport = ReturnType<typeof useEmploymentImport>;
 
+// A job filed under a company moves its counts; the report names each company.
+async function refreshMatchedCompanies(
+  client: QueryClient,
+  report: Report,
+): Promise<void> {
+  const companies = new Set(
+    report.items.flatMap((item) => (item.company_id ? [item.company_id] : [])),
+  );
+  if (companies.size === 0) return refreshCompanyContacts(client, undefined);
+  await Promise.all(
+    [...companies].map((id) => refreshCompanyContacts(client, id)),
+  );
+}
+
 export function ImportedEmploymentHistory({
   view,
   canEdit,
@@ -94,7 +115,7 @@ export function ImportedEmploymentHistory({
     onSuccess: async (report) => {
       client.setQueryData(["employmentImport", report.contact_id], report);
       await invalidateRecord(client, "contact", report.contact_id);
-      await client.invalidateQueries({ queryKey: ["companies"] });
+      await refreshMatchedCompanies(client, report);
       await client.invalidateQueries({
         queryKey: ["contactEmployments", report.contact_id],
       });

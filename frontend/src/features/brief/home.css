@@ -123,7 +123,7 @@ div.home-main,
   display: block;
   min-width: 6px;
   border-radius: var(--r-xs);
-  transition: opacity var(--dur-enter, 0.15s);
+  transition: opacity var(--dur-enter);
 }
 
 .home-bar > i[data-dim] {
@@ -296,7 +296,7 @@ div.home-main,
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
   color: var(--accentText);
-  animation: home-row-new-in var(--dur-move, 0.3s) ease-out 1;
+  animation: home-row-new-in var(--dur-move) var(--ease-out) 1;
 }
 
 .home-row-new::before {

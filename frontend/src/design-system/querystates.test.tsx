@@ -361,6 +361,17 @@ describe("WriteRefused", () => {
     expect(within(alert).getByText("The connection dropped.")).toBeTruthy();
   });
 
+  it("fills a parameterised heading with the caller's words", () => {
+    render(
+      <WriteRefused
+        titleKey="create.notSavedNamed"
+        titleValues={{ record: "Company" }}
+        message="The server said no."
+      />,
+    );
+    expect(screen.getByText("Company not saved")).toBeTruthy();
+  });
+
   it("offers a failed read its retry", () => {
     const retry = vi.fn();
     render(

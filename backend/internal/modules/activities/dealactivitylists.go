@@ -16,7 +16,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
-	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
 // DealActivityList retains the limit for each deal, rather than cutting a shared page.
@@ -37,8 +36,8 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	if in.mailIdentities, err = listMailSeatIdentities(ctx, tx, in); err != nil {
 		return nil, err
 	}
-	if in.InactiveDealOwnerMail && in.RequestCurrentAsOf != nil {
-		if in.ownerMailIdentities, err = inactiveOwnersMail(ctx, tx, dealIDs); err != nil {
+	if len(in.InactiveDealOwners) > 0 && in.RequestCurrentAsOf != nil {
+		if in.ownerMailIdentities, err = storekit.InactiveOwnerMailIdentities(ctx, tx, in.InactiveDealOwners); err != nil {
 			return nil, err
 		}
 	}
@@ -67,32 +66,14 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `SELECT `+columns+`, d.id AS linked_deal_id
-		FROM `+from+` WHERE `+deals+` ORDER BY d.id, `+strings.TrimPrefix(order, " ORDER BY "), waitingListArgs(ctx, in, args)...)
+		FROM `+from+` WHERE `+deals+` ORDER BY d.id, `+strings.TrimPrefix(order, " ORDER BY "), listPlanArgs(ctx, in, args)...)
 	if err != nil {
 		return nil, err
 	}
 	return collectDealActivityLists(ctx, tx, rows, in, limit)
 }
 
-// batchDealOwnerSQL is the owner of the deal a batched read's row is read for.
 const batchDealOwnerSQL = "d.owner_id"
-
-// inactiveOwnersMail reads the addresses of the deals' owners who no longer
-// sign in. They count only on those owners' own deals, so no other read sees them.
-func inactiveOwnersMail(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[string][]string, error) {
-	// Skip both identity reads when every owner can still sign in or accept an invitation.
-	rows, err := tx.Query(ctx, `SELECT DISTINCT d.owner_id FROM deal d
- JOIN app_user u ON u.id = d.owner_id
- WHERE d.id = ANY($1) AND u.removed_at IS NULL AND NOT (`+workforce.ActivatableMemberSQL("u")+`)`, dealIDs)
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading the deals' owners: %w", err)
-	}
-	owners, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading the deals' owners: %w", err)
-	}
-	return storekit.InactiveOwnerMailIdentities(ctx, tx, owners)
-}
 
 func readableDealBatchSQL(ctx context.Context, dealIDs []ids.UUID, arg func(any) int) (string, error) {
 	where := fmt.Sprintf("d.id = ANY($%d) AND d.archived_at IS NULL", arg(dealIDs))

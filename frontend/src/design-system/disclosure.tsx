@@ -21,6 +21,7 @@ import "./atoms.css";
 /** A section the reader opens when they want it: a one-off tool, configuration or a deep read, kept to one line until asked for. */
 export function Disclosure({
   summary,
+  caption,
   action,
   open,
   onToggle,
@@ -29,6 +30,8 @@ export function Disclosure({
 }: Readonly<{
   /** A row, so it may carry a count or a status chip beside the name. */
   summary: ReactNode;
+  /** What the section holds, under its name, so a reader knows before opening it. */
+  caption?: ReactNode;
   /** A section-level action stays outside summary to avoid nested controls and
    * remains visible while the section is closed. */
   action?: ReactNode;
@@ -76,7 +79,16 @@ export function Disclosure({
           }
         }}
       >
-        <span className="disclosure-label">{summary}</span>
+        <span className="disclosure-label">
+          {caption === undefined ? (
+            summary
+          ) : (
+            <>
+              <span>{summary}</span>
+              <span className="t-caption disclosure-caption">{caption}</span>
+            </>
+          )}
+        </span>
         <ExpanderChevron />
       </summary>
       {/* Inert through the close, so Tab and a screen reader agree with the summary. */}

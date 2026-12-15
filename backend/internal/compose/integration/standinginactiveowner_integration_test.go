@@ -8,7 +8,7 @@ package integration_test
 // A deal whose owner was suspended, deactivated or archived still owes the
 // buyer's unanswered mail to that owner. The deal's standing counts it, with
 // its reply reminder. Every other reader, and the workspace's map of who
-// answers which address, leaves that mail to nobody, as it did before.
+// answers which address, leaves that mail to nobody.
 
 import (
 	"encoding/json"
@@ -101,15 +101,13 @@ func (x *awayOwner) identities(t *testing.T, seats ...ids.UUID) (workspace, owne
 	return workspace, owners
 }
 
-// dealReads runs the two batched deal reads the standing makes. It reports
-// whether they found the request and its reminder.
-func (x *awayOwner) dealReads(t *testing.T, ownersMail bool) (request, reminder bool) {
+func (x *awayOwner) dealReads(t *testing.T, owners ...ids.UUID) (request, reminder bool) {
 	t.Helper()
 	e := x.w.e
 	mail, limit := "email", 8
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		requests, err := activities.ListActivitiesByDealTx(e.Admin(), tx, []ids.UUID{x.deal}, activities.ListActivitiesInput{
-			Kind: &mail, Limit: &limit, RequestCurrentAsOf: &x.now, ReadableOnly: true, InactiveDealOwnerMail: ownersMail,
+			Kind: &mail, Limit: &limit, RequestCurrentAsOf: &x.now, ReadableOnly: true, InactiveDealOwners: owners,
 		})
 		if err != nil {
 			return err
@@ -119,7 +117,7 @@ func (x *awayOwner) dealReads(t *testing.T, ownersMail bool) (request, reminder 
 		}
 		tasks, err := activities.OpenTasksByDealTx(e.Admin(), tx, []ids.UUID{x.deal}, activities.ListOpenTasksInput{
 			AsOf: x.now, Limit: 8, ExcludeSystemMinted: true, KeepSourceSystem: activities.EmailRequestTaskSource,
-			AssignedToDealOwner: true, InactiveDealOwnerMail: ownersMail,
+			AssignedToDealOwner: true, InactiveDealOwners: owners,
 		})
 		if err != nil {
 			return err
@@ -166,7 +164,7 @@ func TestOnlyTheStandingCountsAnInactiveOwnersMail(t *testing.T) {
 	if !slices.Contains(workspace[e.Rep2.String()], address) || len(owners) != 0 {
 		t.Fatalf("an active owner: workspace %v, inactive owners %v; want the address in the workspace's map and no inactive owner", workspace[e.Rep2.String()], owners)
 	}
-	if request, reminder := x.dealReads(t, true); !request || !reminder {
+	if request, reminder := x.dealReads(t, e.Rep2); !request || !reminder {
 		t.Fatalf("an active owner's deal read request %v, reminder %v; want both", request, reminder)
 	}
 
@@ -178,10 +176,10 @@ func TestOnlyTheStandingCountsAnInactiveOwnersMail(t *testing.T) {
 	if !slices.Contains(owners[e.Rep2.String()], address) || len(owners[e.Rep1.String()]) != 0 {
 		t.Errorf("the inactive owners' map is %v, want only the deactivated owner's address", owners)
 	}
-	if request, reminder := x.dealReads(t, false); request || reminder {
+	if request, reminder := x.dealReads(t); request || reminder {
 		t.Errorf("a deal read without the owner's addresses found request %v, reminder %v; every other reader must leave them to nobody", request, reminder)
 	}
-	if request, reminder := x.dealReads(t, true); !request || !reminder {
+	if request, reminder := x.dealReads(t, e.Rep2); !request || !reminder {
 		t.Errorf("the standing's deal read found request %v, reminder %v; want both", request, reminder)
 	}
 
@@ -208,7 +206,7 @@ func TestAnAddressALiveColleagueHoldsStaysTheirs(t *testing.T) {
 	if len(owners) != 0 {
 		t.Errorf("the inactive owner still holds %v, which the live colleague answers for", owners)
 	}
-	if request, reminder := x.dealReads(t, true); !request || reminder {
+	if request, reminder := x.dealReads(t, e.Rep2); !request || reminder {
 		t.Errorf("the standing's deal read found request %v, reminder %v; want the colleague's request and not the old owner's reminder", request, reminder)
 	}
 }

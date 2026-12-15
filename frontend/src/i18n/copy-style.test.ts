@@ -83,6 +83,18 @@ const RETIRED_WORDS = [
   "promise",
   "Parts of this record",
   "deployment",
+  "seamless",
+  "seamlessly",
+  "effortless",
+  "effortlessly",
+  "elevate",
+  "empower",
+  "leverage",
+  "supercharge",
+  "streamline",
+  "delve",
+  "something went wrong",
+  "oops",
 ];
 
 // Keys where a retired word keeps a sense the table does not retire.

@@ -40,8 +40,8 @@ func OpenTasksByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in Li
 	if err != nil {
 		return nil, err
 	}
-	if in.InactiveDealOwnerMail {
-		owners, err := inactiveOwnersMail(ctx, tx, dealIDs)
+	if len(in.InactiveDealOwners) > 0 {
+		owners, err := storekit.InactiveOwnerMailIdentities(ctx, tx, in.InactiveDealOwners)
 		if err != nil {
 			return nil, err
 		}

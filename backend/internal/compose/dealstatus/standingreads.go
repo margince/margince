@@ -39,12 +39,16 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 	if len(dealIDs) == 0 {
 		return out, nil
 	}
+	hoursOf, away, err := ownersHours(ctx, tx, user, current)
+	if err != nil {
+		return nil, err
+	}
 	limit := standingRequestCap
 	mail := string(crmcontracts.ActivityKindEmail)
 	// Mail to an owner who no longer signs in is still owed on their deal. Only
 	// the standing counts it; every other read leaves it to nobody.
 	requests, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true, InactiveDealOwnerMail: true,
+		Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true, InactiveDealOwners: away,
 	})
 	if err != nil {
 		return nil, err
@@ -54,16 +58,12 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 	// first, so a cut never hides the earliest.
 	tasks, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
 		AsOf: now, Limit: standingTaskCap, ExcludeSystemMinted: true,
-		KeepSourceSystem: activities.EmailRequestTaskSource, AssignedToDealOwner: true, InactiveDealOwnerMail: true,
+		KeepSourceSystem: activities.EmailRequestTaskSource, AssignedToDealOwner: true, InactiveDealOwners: away,
 	})
 	if err != nil {
 		return nil, err
 	}
 	readiness, contradicted, err := readinessOf(ctx, tx, dealIDs)
-	if err != nil {
-		return nil, err
-	}
-	hoursOf, err := ownersHours(ctx, tx, user, current)
 	if err != nil {
 		return nil, err
 	}
@@ -145,9 +145,10 @@ func ownerOf(f facts) ids.UUID {
 }
 
 // ownersHours reads the working hours of each deal owner once. An unowned deal
-// uses the reader's.
-func ownersHours(ctx context.Context, tx pgx.Tx, reader ids.UserID, current map[ids.UUID]facts) (map[ids.UUID]sellerHours, error) {
+// uses the reader's. The same read lists the owners who no longer sign in.
+func ownersHours(ctx context.Context, tx pgx.Tx, reader ids.UserID, current map[ids.UUID]facts) (map[ids.UUID]sellerHours, []ids.UUID, error) {
 	out := map[ids.UUID]sellerHours{}
+	var away []ids.UUID
 	for _, f := range current {
 		owner := ownerOf(f)
 		if _, done := out[owner]; done {
@@ -157,13 +158,16 @@ func ownersHours(ctx context.Context, tx pgx.Tx, reader ids.UserID, current map[
 		if owner != (ids.UUID{}) {
 			who = ids.From[ids.UserKind](owner)
 		}
-		hours, err := sellerHoursOf(ctx, tx, who)
+		hours, gone, err := sellerHoursOf(ctx, tx, who)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		out[owner] = hours
+		if gone && owner != (ids.UUID{}) {
+			away = append(away, owner)
+		}
 	}
-	return out, nil
+	return out, away, nil
 }
 
 // buyersOwnMail keeps the readiness rows whose cited activity holds the buyer's
@@ -223,16 +227,16 @@ func contradictedAtOf(ctx context.Context, tx pgx.Tx, found map[ids.UUID][]signa
 }
 
 // sellerHoursOf reads the seller's own working hours, or the default ones,
-// whatever the seller's status. A stored standing is computed as the deal
-// owner, who may be invited or gone.
-func sellerHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (sellerHours, error) {
-	hours, _, err := identity.OwnerWorkingHoursOf(ctx, tx, user)
+// whatever the seller's status, and whether the seller no longer signs in. A
+// stored standing is computed as the deal owner, who may be invited or gone.
+func sellerHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (sellerHours, bool, error) {
+	hours, away, err := identity.OwnerHoursAndAbsenceOf(ctx, tx, user)
 	if err != nil {
-		return sellerHours{}, err
+		return sellerHours{}, false, err
 	}
 	loc, err := hours.Location()
 	if err != nil {
-		return sellerHours{}, err
+		return sellerHours{}, false, err
 	}
-	return sellerHours{StartMinute: hours.StartMinute, EndMinute: hours.EndMinute, Days: hours.Days, Loc: loc}, nil
+	return sellerHours{StartMinute: hours.StartMinute, EndMinute: hours.EndMinute, Days: hours.Days, Loc: loc}, away, nil
 }

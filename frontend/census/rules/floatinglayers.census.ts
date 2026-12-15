@@ -40,7 +40,10 @@ const lands = (body: string) =>
 const hangs = (body: string) =>
   declaredValues(body, "position").some(
     (v) => v === "fixed" || v === "absolute",
-  ) || declaredValues(body, "z-index").some((v) => /^[1-9]\d*$/.test(v));
+  ) ||
+  declaredValues(body, "z-index").some(
+    (v) => /^[1-9]\d*$/.test(v) || /var\(--z-[a-z-]+\)/.test(v),
+  );
 
 /** A layer hangs over the page when it is lifted and casts the pop shadow. */
 export function floatingLayers(rules: readonly Rule[]): string[] {

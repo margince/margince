@@ -315,7 +315,7 @@
   background: var(--overlayScrim);
   display: grid;
   place-items: center;
-  z-index: 50;
+  z-index: var(--z-overlay);
 }
 /* Every dialog and drawer is drawn on the page card's ground: its rung is pinned
    in the ladder. */
@@ -697,6 +697,12 @@
     background: var(--ground);
     box-shadow: 0 var(--space-6) 0 var(--ground);
     padding-top: var(--space-3);
+  }
+  /* Three verbs or more do not fit a phone's row, and a wrap strands one of
+     them on a line alone. They stack full-width instead, the confirm on top. */
+  .modal .drawer-foot.actions:has(> :nth-child(3)) {
+    flex-direction: column-reverse;
+    align-items: stretch;
   }
 }
 
@@ -1875,6 +1881,10 @@ span.error-line {
   flex: 1;
   min-inline-size: 0;
 }
+/* The caption takes its own line under the name. */
+.disclosure-caption {
+  display: block;
+}
 .disclosure-summary::-webkit-details-marker {
   display: none;
 }
@@ -1998,11 +2008,11 @@ span.error-line {
    its own overflow cannot clip it. */
 .overflow-menu-items {
   position: fixed;
-  /* Above the phone layout's fixed bottom rail (shell.css, z-index 30) and
-     below the modal overlay (50): a record's actions opening BEHIND the
+  /* Above the phone layout's fixed bottom rail (`--z-rail`) and
+     below the modal overlay (`--z-overlay`): a record's actions opening BEHIND the
      navigation are unreachable, and only on the layout where the record page
      is longest. */
-  z-index: 35;
+  z-index: var(--z-menu);
   /* The menu anatomy's floor (tokens.css; the note on `.lt-menu` in
      listtable.css is where it is spelled out), not a width of this panel's own:
      a menu that states its own is the second answer this token replaced. It

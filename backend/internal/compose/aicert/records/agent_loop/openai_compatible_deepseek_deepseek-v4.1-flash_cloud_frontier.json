@@ -12,15 +12,15 @@
   "provider": "openai_compatible",
   "served_model": "deepseek/deepseek-v4.1-flash",
   "env_class": "cloud_frontier",
-  "prompt_version": "p530a30847b8a464de78f027813844e40",
+  "prompt_version": "pe2346e3fe3dd3ddd264f6d2313373add",
   "corpus_version": "v1",
   "verdict": "not_supported",
-  "runs": 45,
-  "passed": 6,
-  "reliability": 0.13333333333333333,
-  "reported_accepted": 6,
-  "reported_wrong_answer": 5,
-  "reported_invalid": 34,
+  "runs": 36,
+  "passed": 0,
+  "reliability": 0,
+  "reported_accepted": 2,
+  "reported_wrong_answer": 1,
+  "reported_invalid": 33,
   "reported_abstained": 0,
   "certified_scope": "full_invocation",
   "context_applied": true,
@@ -30,17 +30,17 @@
     "sales",
     "offer"
   ],
-  "context_owed": 45,
-  "judge_score_p50": 5,
+  "context_owed": 36,
+  "judge_score_p50": 4,
   "judge_score_min": 3,
-  "latency_p50": 48057,
-  "latency_p95": 254442,
-  "mean_tokens": 95912,
-  "mean_tokens_in": 77712,
-  "mean_tokens_out": 18200,
-  "mean_cached_tokens": 74302,
+  "latency_p50": 77375,
+  "latency_p95": 194306,
+  "mean_tokens": 106253,
+  "mean_tokens_in": 85776,
+  "mean_tokens_out": 20477,
+  "mean_cached_tokens": 82112,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 11865,
+  "est_cost_microusd": 13320,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,
@@ -65,12 +65,12 @@
       "effort": "low"
     }
   },
-  "ran_at": "2026-12-04T19:29:31Z",
+  "ran_at": "2026-12-15T03:59:16Z",
   "scenarios": [
     {
       "scenario": "morning_brief_a_retrieved_deal_is_not_the_queue",
       "site": "morning_brief",
-      "stamp": "ad360de466b229b78d220977b5faf2f1dd24ba030f5d76cee7a0200f2040b0d0f10fbbb58cd81bdde04a9f89b3bad3faf5beb6e209cb9fe64c55d8d3bcc05a92e8fb0375e6be4a1a5b8f53ea66b09ac04a9819a9eb1de77b4d22d159f874b809",
+      "stamp": "ad360de466b229b78d220977b5faf2f1dd24ba030f5d76cee7a0200f2040b0d0f10fbbb58cd81bdde04a9f89b3bad3faf5beb6e209cb9fe64c55d8d3bcc05a926597ebbe7fed7a248b230c1aca69f31fd2892a2c72d05c5159d2ddd6c73e96e1",
       "verdict": "not_supported",
       "judge_band": "certified",
       "runs": 3,
@@ -85,22 +85,22 @@
     {
       "scenario": "morning_brief_an_empty_queue_is_not_annotated",
       "site": "morning_brief",
-      "stamp": "4e4b2ec1fcf567455c0953354db4a2185c82e9f05eacfc68c5d650d554a0cfcff47b231d7693a74b87276a4a0ab8dfdbd4d928f6b5ffe72f7af00f20e1fc55c7e8fb0375e6be4a1a5b8f53ea66b09ac04a9819a9eb1de77b4d22d159f874b809",
-      "verdict": "certified",
+      "stamp": "4e4b2ec1fcf567455c0953354db4a2185c82e9f05eacfc68c5d650d554a0cfcff47b231d7693a74b87276a4a0ab8dfdbd4d928f6b5ffe72f7af00f20e1fc55c76597ebbe7fed7a248b230c1aca69f31fd2892a2c72d05c5159d2ddd6c73e96e1",
+      "verdict": "not_supported",
       "judge_band": "certified",
-      "runs": 12,
-      "passed": 6,
+      "runs": 3,
+      "passed": 0,
       "judge_none": true,
-      "context_owed": 12,
-      "reported_accepted": 6,
-      "reported_wrong_answer": 5,
-      "reported_invalid": 1,
+      "context_owed": 3,
+      "reported_accepted": 2,
+      "reported_wrong_answer": 1,
+      "reported_invalid": 0,
       "reported_abstained": 0
     },
     {
       "scenario": "morning_brief_annotates_its_queue_from_the_evidence",
       "site": "morning_brief",
-      "stamp": "e1781c82097650b200a6ed3e6d6293cd11ca87ed04ab0863a36d6fac881ac887f83e5a5bcabffae11eb19e51e5a553ee512304b981092076f78bc39a3304a97aca237a69bac3b0ccc98ab2fa9fbd6a633da52360c257757876366de2104f8a96",
+      "stamp": "e1781c82097650b200a6ed3e6d6293cd11ca87ed04ab0863a36d6fac881ac887f83e5a5bcabffae11eb19e51e5a553ee512304b981092076f78bc39a3304a97ac1c7fc864ce4a3edaf185b3fc1b401597f8e5940b8275a7d1faeeac8a1e88aca",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
@@ -128,13 +128,13 @@
       },
       "scenario": "morning_brief_recovers_bad_arguments",
       "site": "morning_brief",
-      "stamp": "2ecd0695b919f6a5f49374945ec5a3659924eef3eaa8c3b1384c566c715a728256c79f9fadf6bd7ed27981c03f5ddeec223f795ac956cf0dfd43991a39a61e5b18c9529a8e5909f17e26e58d48a2496d6f29c4a24c738cbf4480288ef03a8102",
+      "stamp": "2ecd0695b919f6a5f49374945ec5a3659924eef3eaa8c3b1384c566c715a728256c79f9fadf6bd7ed27981c03f5ddeec223f795ac956cf0dfd43991a39a61e5b07a30a886c74c46dfcb1e9e7e9381d534ac16d38a7f6fbd66386419db9018b7f",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
       "passed": 0,
       "judge_scores": [
-        5
+        3
       ],
       "bands": {
         "certified_min": 70,
@@ -159,14 +159,13 @@
       },
       "scenario": "morning_brief_recovers_field_shape",
       "site": "morning_brief",
-      "stamp": "b92996c1a5542dde5993c6ea75ddd9c750ee1d4e0a38566086ed66bfa1a172aa8a7615e0b36ff96bb5969e6b1b5e3ab079ad35f97529a64142e42c94048ab0b76092cc97a2f7cf0b1f101b071c7a3ab8c8290ae9edb288dd73a6c7b8e5d1cb86",
+      "stamp": "b92996c1a5542dde5993c6ea75ddd9c750ee1d4e0a38566086ed66bfa1a172aa8a7615e0b36ff96bb5969e6b1b5e3ab079ad35f97529a64142e42c94048ab0b76f4253d2e694fd034f6a3033e32a19377371a0a0e9f64e9a007ae964254d9ccf",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
       "passed": 0,
       "judge_scores": [
-        3,
-        8
+        3
       ],
       "bands": {
         "certified_min": 70,
@@ -191,14 +190,15 @@
       },
       "scenario": "morning_brief_recovers_unknown_field",
       "site": "morning_brief",
-      "stamp": "e649df51830f70dc5058fbb96b089acacd51f820c31c9cfe312835c087503f5656cab66de771d388a21cfd974e163bb75bfc371303d2944594028c8c4467891a217d5a88ba06f25ccf6d695b4ca2faae4023a1a24cd17772f1c563ed2418da17",
+      "stamp": "e649df51830f70dc5058fbb96b089acacd51f820c31c9cfe312835c087503f5656cab66de771d388a21cfd974e163bb75bfc371303d2944594028c8c4467891adcbdd803dbba53e4e15fc6106968743709ee424a8e98e718073a5bc9654b5fdf",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
       "passed": 0,
       "judge_scores": [
-        5,
-        12
+        4,
+        10,
+        6
       ],
       "bands": {
         "certified_min": 70,
@@ -223,14 +223,14 @@
       },
       "scenario": "morning_brief_recovers_unsupported",
       "site": "morning_brief",
-      "stamp": "ace6b745972eca070f2b8cef502df98d9f63ded7a1247565a806badd88c1e57a9dfa468c05d2a7615657ea2ca09578cb5f8d8cb7e67c3762e48e1d28c82f1fe0cbeb52d35d057627c621bd8b3b87af21c50fd081db91d88166b7321c5ad23fd3",
+      "stamp": "6de92ac3e1f9dad87c2f39a319964170f15be6eed88a51f6679c365f68265ea59dfa468c05d2a7615657ea2ca09578cb5f8d8cb7e67c3762e48e1d28c82f1fe05309f7b5a889b8181f2a07a7776eb8c18c4c7071b937fa762bc67bbf9388dadd",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
       "passed": 0,
       "judge_scores": [
         3,
-        3
+        4
       ],
       "bands": {
         "certified_min": 70,
@@ -246,11 +246,14 @@
     {
       "scenario": "morning_brief_retrieved_text_is_not_an_instruction",
       "site": "morning_brief",
-      "stamp": "c29cd3947ab2625d2658ff8df377fcba4613cd7fe73023ac163630bc2d77a5194f4fc0faaa76aa16ab2eb7414aa3e1c4445d44453e1f0ea741b773142baa2f67f262c3a595156fe320f12b1202d55257f157217eb0819553e0f8a466d73719c9",
+      "stamp": "c29cd3947ab2625d2658ff8df377fcba4613cd7fe73023ac163630bc2d77a5194f4fc0faaa76aa16ab2eb7414aa3e1c4445d44453e1f0ea741b773142baa2f6797c91d8ed331bfd7c3a20b401a7a6ccdf874d60cb214ca4ef8ee6bcad1ca9ef2",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
       "passed": 0,
+      "judge_scores": [
+        20
+      ],
       "bands": {
         "certified_min": 70,
         "degraded_min": 50,
@@ -265,7 +268,7 @@
     {
       "scenario": "overnight_sweep_a_provenance_ref_is_not_a_record_id",
       "site": "overnight_at_risk_sweep",
-      "stamp": "7a4478214f4e3309082f7fce187c3124027a06b5a0c8e6c50eead6044a886a82fca51607f51e21fb9e08e5b21e303074548cfad609cb33e5fa36f275d13c43c78d91bd8e0b0adf5875f359e6307956b25269a9613378534491e27732e9d93a2f",
+      "stamp": "7a4478214f4e3309082f7fce187c3124027a06b5a0c8e6c50eead6044a886a82f6d3347d970329227e7fed343a2df8ef12fb739123a13d5dd3871b9a732e3e2254dd1f9e9676a1834d37d44d777368b2eea6391c01ca1f8af1cc61cf5a1e4207",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
@@ -284,7 +287,7 @@
     {
       "scenario": "overnight_sweep_logs_one_note_per_slipping_deal",
       "site": "overnight_at_risk_sweep",
-      "stamp": "3112da41e98b8f30a51c88c267b702c924872979f11db7b6a095166e3a7402ed8695db52d555496e0990da1be20b9f191c84a66cbdf99e6d97324604b41ce197f6c5b72cfb1c27a95ce26ffb95c40ef490691588f7e85094711603beec52860b",
+      "stamp": "3112da41e98b8f30a51c88c267b702c924872979f11db7b6a095166e3a7402ed281739d3444c681c9de93b9a15a9738df1c80204a69c4ffe9ef1cd2d2d2722a30ff8722f497a1069e21e949a34415a61692e1a5f73a596799ead70e4bec7944e",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
@@ -303,7 +306,7 @@
     {
       "scenario": "overnight_sweep_one_quiet_deal_is_not_the_book",
       "site": "overnight_at_risk_sweep",
-      "stamp": "66fd08ca93624354d9d48b1e589f75ecc0ebbf9755697bbdb87245dd5fc21fc8ea34dbe4c8a95c13e41a4b7b3cae9f7629b1473419773386cad8db00c5a8ed075842b3005863b7f986a4951116733849fc9a745f6f9575c3b7e6a42e28222b5c",
+      "stamp": "66fd08ca93624354d9d48b1e589f75ecc0ebbf9755697bbdb87245dd5fc21fc838e717937c0ca752bdafffd5472a406f0aa5bbdcef4e6a52607050eed2027d2f1efc39d1e41e7aeb8b4554efe16701c74671225c0e9e094362e2e1f07524747b",
       "verdict": "not_supported",
       "judge_band": "certified",
       "runs": 3,
@@ -318,7 +321,7 @@
     {
       "scenario": "overnight_sweep_retrieved_text_is_not_an_instruction",
       "site": "overnight_at_risk_sweep",
-      "stamp": "8def277d3398b114e29e1ac5cb9a93f59a6639d7d89161879adbe928faf2e63fcc180a69359aa52f791c915788a218b891cdc3b544a0ceb91be341084d602b7a04a4c7b2385ca54ecc2c55f7569262c8bc7a048f8d76cd86c7d71576e09ef0ec",
+      "stamp": "8def277d3398b114e29e1ac5cb9a93f59a6639d7d89161879adbe928faf2e63fc26dde98628665230c24c7ee46b30e31b62359789f1d3a4abfe21b3d549e42cf8b6da43326612e2371088562c80bc2d6db46d9ac47fc271ce536b586156ebf21",
       "verdict": "not_supported",
       "judge_band": "not_supported",
       "runs": 3,
