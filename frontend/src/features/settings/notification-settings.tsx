@@ -200,18 +200,20 @@ function deliveryNote(
  * The notifications page: what reaches the reader, the email summaries
  * `summaries` draws, and this browser's own answer. The summaries live in
  * another feature and need this page's mail answer, undefined until it comes.
+ * `failed` says the read failed, so they wait on this panel's Retry.
  */
 export function NotificationSettingsCard({
   summaries,
 }: Readonly<{
-  summaries?: (mailSends: boolean | undefined) => ReactNode;
+  summaries?: (mailSends: boolean | undefined, failed: boolean) => ReactNode;
 }>) {
   const t = useT();
   const preferences = useNotificationPreferences();
   // An older server sends no answer, and no answer is not "mail is off".
-  const mailSends = preferences.isPending
-    ? undefined
-    : preferences.data?.email_delivery_available !== false;
+  const mailSends =
+    preferences.data === undefined
+      ? undefined
+      : preferences.data.email_delivery_available !== false;
 
   return (
     <>
@@ -235,7 +237,7 @@ export function NotificationSettingsCard({
           )}
         </QueryStates>
       </Panel>
-      {summaries?.(mailSends)}
+      {summaries?.(mailSends, mailSends === undefined && preferences.isError)}
       <Panel title={t("notifications.device.title")}>
         <SettingList bleed="settings">
           <BrowserNotificationsRow

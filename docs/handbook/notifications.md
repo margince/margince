@@ -63,6 +63,8 @@ Pick a choice on one or more rows. Then choose **Save** in the bar at the foot o
 **Discard** puts every row back as it was.
 Margince saves the rows one at a time. If it refuses one, the page says "“Approvals waiting on you” was not saved", with the name of the row it refused. Rows after it stay as you left them, and **Save** tries again.
 
+A switch under **Email summaries** saves the moment you turn it, and needs no **Save**.
+
 ### What is the Browser notifications row?
 The last section of the page, **On this device**, holds the **Browser notifications** row. It says whether this browser may show a due task reminder while Margince is open in a tab.
 - Until you decide, the row offers **Allow**. Press it, then answer the browser's own question.
@@ -74,6 +76,8 @@ This row needs no **Save**. Your browser holds the answer.
 
 ### Where are the morning brief and weekly review settings?
 They sit on the same page, under **Email summaries**, between **What reaches you** and **On this device**. See [Your own settings](your-own-settings.md#how-do-i-change-my-notifications) for each row.
+
+The **Morning brief** sends the deals that need you today and what Margince changed overnight. If **What reaches you** does not load, **Email summaries** waits under it until **Retry** brings it back.
 
 ### What does the morning email say about my deals?
 The email reads the same deal list as **Home**, so a deal shows the same buyer, reason and date in both.

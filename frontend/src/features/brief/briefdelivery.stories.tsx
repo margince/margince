@@ -17,7 +17,8 @@ import { BriefDeliveryPanel } from "./briefdelivery";
 function story(
   delivery: Record<string, string | boolean>,
   routes: RouteMap = {},
-  mailSends = true,
+  mailSends: boolean | undefined = true,
+  mailFailed = false,
 ) {
   return () => {
     installFetchStub({
@@ -29,10 +30,10 @@ function story(
     return (
       <StoryProviders>
         <div className="settings-stack">
-          {/* The panel drafts and the bar writes, so a story without the bar
-              cannot show a save at all, refused or not. */}
+          {/* A dropdown's pick drafts and the bar writes it, so a story
+              without the bar cannot show that save. */}
           <SavePageProvider>
-            <BriefDeliveryPanel mailSends={mailSends} />
+            <BriefDeliveryPanel mailSends={mailSends} mailFailed={mailFailed} />
             <PageSaveBar />
           </SavePageProvider>
         </div>
@@ -88,6 +89,11 @@ export const LoadFailed: Story = {
   ),
 };
 
+// The page's own read failed: its Retry sits above, so this panel only waits.
+export const WaitingOnFailedSettings: Story = {
+  render: story({}, {}, undefined, true),
+};
+
 export const NeverChosenDark: Story = {
   globals: { theme: "dark" },
   render: story({}),
@@ -99,8 +105,8 @@ export const NeverChosenPhone: Story = {
   render: story({}),
 };
 
-// A refused save is said under the rows, with the server's reason, and the rows
-// it covered point at it.
+// A refused write is said under the rows, with the server's reason, and the
+// switch it covered turns back and points at it.
 export const SaveRefused: Story = {
   render: story(
     {},
@@ -116,16 +122,13 @@ export const SaveRefused: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
-    // state: the save is refused only after the reader changes a choice and presses Save
+    // state: the write is refused only after the reader turns a switch
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
-      await page.findByRole("checkbox", {
+      await page.findByRole("switch", {
         name: englishCopy["delivery.morningLabel"],
       }),
     );
-    // The page writes through the save bar, so the choice alone drafts and
-    // refuses nothing. The notice answers the write.
-    await userEvent.click(await page.findByRole("button", { name: "Save" }));
     await page.findAllByRole("alert");
   },
 };

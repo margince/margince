@@ -691,6 +691,26 @@ describe("the summaries slot", () => {
       expect(await screen.findByText(said)).toBeInTheDocument();
     },
   );
+
+  // A failed read is not "mail sends": the summaries wait on this panel's Retry.
+  it("hands the summaries no answer, and the failure, when the read fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({ status: 503, code: "service_unavailable" }, 503),
+      ),
+    );
+    const summaries = vi.fn((sends: boolean | undefined, failed: boolean) => (
+      <p>{failed && sends === undefined ? "waiting" : "answered"}</p>
+    ));
+    render(<NotificationSettingsCard summaries={summaries} />);
+
+    expect(await screen.findByText("waiting")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: en["common.retry"] }),
+    ).toBeInTheDocument();
+    expect(summaries).toHaveBeenLastCalledWith(undefined, true);
+  });
 });
 
 describe("Browser notifications", () => {

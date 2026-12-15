@@ -4,13 +4,13 @@
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { describedByIds } from "../../design-system/describedby";
-import { Checkbox } from "../../design-system/field";
 import { QueryStates } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import {
   type SettingControlProps,
   SettingRow,
 } from "../../design-system/settingrow";
+import { Switch } from "../../design-system/switch";
 import { identifierNumber } from "../../format/format";
 import { useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
@@ -24,6 +24,10 @@ type Control = (props: SettingControlProps) => ReactNode;
 export type SummaryRowProps = Readonly<{
   settings: Delivery;
   save: (patch: Delivery) => void;
+  /** A yes-or-no answer is a `Switch`, so it writes when turned. */
+  write: (patch: Delivery) => void;
+  /** The answer still being written, which its switch shows as pending. */
+  writing?: Delivery;
   /** Email is off: each row shows the value it holds and offers no control. */
   readOnly: boolean;
   refusalFor?: (field: keyof Delivery) => string | undefined;
@@ -56,7 +60,8 @@ const scopes = ["personal", "team", "combined"] as const;
 /** Whether a morning with nothing to act on still gets the Morning brief. */
 export function QuietDayRow({
   settings,
-  save,
+  write,
+  writing,
   readOnly,
   refusalFor,
 }: SummaryRowProps) {
@@ -71,18 +76,16 @@ export function QuietDayRow({
         readOnly,
         t(quiet ? "delivery.quietAlso" : "delivery.onlyUseful"),
         (control) => (
-          <Checkbox
-            id={control.id}
+          <Switch
             label={t("delivery.quietLabel")}
             labelHidden
-            aria-describedby={describedByIds(
+            describedBy={describedByIds(
               control["aria-describedby"],
               refusalFor?.("quiet_day_notice"),
             )}
             checked={quiet}
-            onChange={(event) =>
-              save({ quiet_day_notice: event.target.checked })
-            }
+            pending={writing?.quiet_day_notice !== undefined}
+            onChange={(next) => write({ quiet_day_notice: next })}
           />
         ),
       )}
@@ -136,6 +139,8 @@ export function WeekdayRow({
 export function RoutineDeliveryRows({
   settings,
   save,
+  write,
+  writing,
   readOnly,
   refusalFor,
 }: SummaryRowProps) {
@@ -210,18 +215,16 @@ export function RoutineDeliveryRows({
           readOnly,
           t(combined ? "delivery.combined" : "delivery.separate"),
           (control) => (
-            <Checkbox
-              id={control.id}
+            <Switch
               label={t("delivery.combineLabel")}
               labelHidden
-              aria-describedby={describedByIds(
+              describedBy={describedByIds(
                 control["aria-describedby"],
                 refusalFor?.("combine_routine_email"),
               )}
               checked={combined}
-              onChange={(event) =>
-                save({ combine_routine_email: event.target.checked })
-              }
+              pending={writing?.combine_routine_email !== undefined}
+              onChange={(next) => write({ combine_routine_email: next })}
             />
           ),
         )}

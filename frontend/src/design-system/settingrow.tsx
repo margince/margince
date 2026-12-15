@@ -140,7 +140,7 @@ export function SettingList({
   // Spans the pane when standing straight in a `Panel`, inert inside a body.
   // `records` (one row per thing) takes a table row's hover; `settings` none.
   bleed?: "settings" | "records";
-  // `even` gives every `settingrow-measure` control and every bare value one
+  // `even` gives every measured control, bare value and lone switch one
   // width, so the answers start at one x instead of one per label length.
   measure?: "even";
   children: ReactNode;

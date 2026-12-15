@@ -10587,6 +10587,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.loadFailed":
     "Die Zusammenfassungen per E-Mail wurden nicht geladen.",
   "delivery.morningLabel": "Morgenbericht",
+  "delivery.morningHelp":
+    "Sendet heute anstehende Deals und nächtliche Änderungen von Margince.",
   "delivery.weeklyLabel": "Wochenrückblick",
   "delivery.weeklyHelp":
     "Sendet die letzte abgeschlossene Berichtswoche an deinem gewählten Arbeitstag.",
@@ -10613,7 +10615,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.scope.team": "Gewähltes Team",
   "delivery.scope.combined": "Meine Arbeit und gewähltes Team",
   "delivery.teamHelp":
-    "Wähle ein Team, bevor du seine Ansicht aktivierst. Der Zugriff wird beim Versand erneut geprüft.",
+    "Über dieses Team berichten deine Routine-E-Mails, wenn der Umfang ein Team einschließt.",
   "delivery.noTeam": "Kein Team",
   "delivery.teamGone": "Dieses Team gibt es nicht mehr. Wähle ein anderes.",
   "delivery.weekday1": "Montag",
@@ -10624,6 +10626,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.weekday6": "Samstag",
   "delivery.weekday7": "Sonntag",
   "delivery.panelTitle": "Zusammenfassungen per E-Mail",
+  "delivery.waitingOnSettings":
+    "Erscheint, sobald die Benachrichtigungseinstellungen oben geladen sind.",
   "delivery.mailOff":
     "Kein Versand, solange E-Mail aus ist. Diese Einstellungen gelten, sobald E-Mail eingerichtet ist.",
   "settings.appearance": "Darstellung",

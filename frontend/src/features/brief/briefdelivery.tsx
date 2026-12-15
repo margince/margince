@@ -11,12 +11,12 @@ import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { describedByIds } from "../../design-system/describedby";
-import { Checkbox } from "../../design-system/field";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { QueryStates } from "../../design-system/querystates";
 import { useSaveDraft } from "../../design-system/savepage";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
+import { Switch } from "../../design-system/switch";
 import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import {
@@ -29,17 +29,19 @@ import {
 type BriefDelivery = components["schemas"]["BriefDelivery"];
 type Sent = "morning_brief_delivery" | "weekly_delivery";
 
-/**
- * The summaries panel. `mailSends` is whether the installation sends mail at
- * all, and undefined while the page is still asking.
- */
-export function BriefDeliveryPanel({
-  mailSends,
-}: Readonly<{ mailSends: boolean | undefined }>) {
+type MailAnswer = Readonly<{
+  /** Whether the installation sends mail, undefined while the page asks. */
+  mailSends: boolean | undefined;
+  /** The page's read failed, and its own Retry sits above this panel. */
+  mailFailed?: boolean;
+}>;
+
+/** The summaries panel, drawn once the page knows whether mail sends. */
+export function BriefDeliveryPanel({ mailSends, mailFailed }: MailAnswer) {
   const t = useT();
   return (
     <Panel title={t("delivery.panelTitle")}>
-      <BriefDeliveryRows mailSends={mailSends} />
+      <BriefDeliveryRows mailSends={mailSends} mailFailed={mailFailed} />
     </Panel>
   );
 }
@@ -51,9 +53,7 @@ export function BriefDeliveryPanel({
  * server tells "never chose" from "chose none", and the row shows what happens
  * today. Saving a pick turns that default into a decision.
  */
-function BriefDeliveryRows({
-  mailSends,
-}: Readonly<{ mailSends: boolean | undefined }>) {
+function BriefDeliveryRows({ mailSends, mailFailed }: MailAnswer) {
   const t = useT();
   const queryClient = useQueryClient();
   const refusalId = useId();
@@ -79,9 +79,18 @@ function BriefDeliveryRows({
       setDraft({});
     },
   });
+  const flip = useMutation({
+    mutationFn: async (patch: BriefDelivery) => {
+      unwrap(await api.PUT("/me/brief-delivery", { body: patch }));
+    },
+    // Awaited, so the switch holds its new place until the read confirms it.
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["me", "brief-delivery"] }),
+  });
+  const writing = flip.isPending ? flip.variables : undefined;
 
   const stored = settings.data ?? {};
-  const shown: BriefDelivery = { ...stored, ...draft };
+  const shown: BriefDelivery = { ...stored, ...draft, ...writing };
   const changed = Object.fromEntries(
     Object.entries(draft).filter(
       ([key, value]) => value !== stored[key as keyof BriefDelivery],
@@ -89,23 +98,27 @@ function BriefDeliveryRows({
   );
   useSaveDraft({
     dirty: Object.keys(changed).length > 0,
-    save: () => save.mutateAsync(changed),
+    save: () => {
+      flip.reset();
+      return save.mutateAsync(changed);
+    },
     discard: () => {
       save.reset();
       setDraft({});
     },
   });
 
-  // The refused write's keys name themselves. The bar holds the one summary, and
-  // each control that was in the write points at the notice under the list.
+  // The refused write's keys name themselves: each control that was in it
+  // points at the one notice under the list.
+  const refused = flip.isError ? flip : save.isError ? save : undefined;
   const refusedBy = (setting: keyof BriefDelivery) =>
-    save.isError && save.variables?.[setting] !== undefined
-      ? refusalId
-      : undefined;
+    refused?.variables?.[setting] === undefined ? undefined : refusalId;
   const readOnly = mailSends === false;
   const rowProps = {
     settings: shown,
     save: (patch: BriefDelivery) => setDraft((held) => ({ ...held, ...patch })),
+    write: (patch: BriefDelivery) => flip.mutate(patch),
+    writing,
     readOnly,
     refusalFor: refusedBy,
   };
@@ -115,25 +128,27 @@ function BriefDeliveryRows({
       readOnly,
       t(sends(key) ? "delivery.byEmail" : "delivery.none"),
       (control) => (
-        <Checkbox
-          id={control.id}
+        <Switch
           label={label}
           labelHidden
-          aria-describedby={describedByIds(
+          describedBy={describedByIds(
             control["aria-describedby"],
             refusedBy(key),
           )}
           checked={sends(key)}
-          onChange={(event) =>
-            setDraft((held) => ({
-              ...held,
-              [key]: event.target.checked ? "email" : "none",
-            }))
-          }
+          pending={writing?.[key] !== undefined}
+          onChange={(next) => flip.mutate({ [key]: next ? "email" : "none" })}
         />
       ),
     );
 
+  if (mailFailed) {
+    return (
+      <PanelBody>
+        <PanelIntro>{t("delivery.waitingOnSettings")}</PanelIntro>
+      </PanelBody>
+    );
+  }
   return (
     <QueryStates
       query={{
@@ -155,6 +170,7 @@ function BriefDeliveryRows({
       <SettingList bleed="settings" measure="even">
         <SettingRow
           label={t("delivery.morningLabel")}
+          description={t("delivery.morningHelp")}
           testId="delivery-morning"
           {...sentRow("morning_brief_delivery", t("delivery.morningLabel"))}
         />
@@ -170,13 +186,13 @@ function BriefDeliveryRows({
       </SettingList>
       <PanelNotices
         refused={
-          save.isError
-            ? {
+          refused === undefined
+            ? undefined
+            : {
                 title: t("settings.saveFailed"),
-                error: save.error,
+                error: refused.error,
                 id: refusalId,
               }
-            : undefined
         }
       />
     </QueryStates>

@@ -10292,6 +10292,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.signatureCancel": "Hủy",
   "delivery.loadFailed": "Không tải được bản tóm tắt qua email.",
   "delivery.morningLabel": "Bản tin sáng",
+  "delivery.morningHelp": "Gửi deal cần xử lý hôm nay và thay đổi qua đêm.",
   "delivery.weeklyLabel": "Tổng kết tuần",
   "delivery.weeklyHelp":
     "Gửi báo cáo tổng kết tuần vừa qua vào ngày làm việc bạn chọn.",
@@ -10318,7 +10319,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "delivery.scope.team": "Nhóm đã chọn",
   "delivery.scope.combined": "Việc của tôi và nhóm đã chọn",
   "delivery.teamHelp":
-    "Chọn nhóm trước khi bật chế độ xem. Quyền truy cập được kiểm tra lại khi gửi.",
+    "Nhóm mà email định kỳ của bạn bao quát khi phạm vi có nhóm.",
   "delivery.noTeam": "Không có nhóm",
   "delivery.teamGone": "Nhóm này không còn tồn tại. Hãy chọn nhóm khác.",
   "delivery.weekday1": "Thứ Hai",
@@ -10329,6 +10330,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "delivery.weekday6": "Thứ Bảy",
   "delivery.weekday7": "Chủ Nhật",
   "delivery.panelTitle": "Bản tóm tắt qua email",
+  "delivery.waitingOnSettings":
+    "Hiện khi phần cài đặt thông báo ở trên tải xong.",
   "delivery.mailOff":
     "Không gửi khi email đang tắt. Các lựa chọn này áp dụng khi email được thiết lập.",
   "settings.appearance": "Giao di\u1ec7n",

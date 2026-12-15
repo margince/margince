@@ -10478,6 +10478,8 @@ export const en = {
   "settings.signatureCancel": "Cancel",
   "delivery.loadFailed": "Email summaries did not load.",
   "delivery.morningLabel": "Morning brief",
+  "delivery.morningHelp":
+    "Sends the deals that need you today and Margince’s overnight changes.",
   "delivery.weeklyLabel": "Weekly review",
   "delivery.weeklyHelp":
     "Sends the last closed reporting week on your chosen working day.",
@@ -10503,7 +10505,7 @@ export const en = {
   "delivery.scope.team": "Selected team",
   "delivery.scope.combined": "My work and selected team",
   "delivery.teamHelp":
-    "Choose a team before enabling its view. Access is checked again when mail is sent.",
+    "The team your routine emails cover when the scope includes one.",
   "delivery.noTeam": "No team",
   "delivery.teamGone": "This team no longer exists. Choose another.",
   "delivery.weekday1": "Monday",
@@ -10514,6 +10516,8 @@ export const en = {
   "delivery.weekday6": "Saturday",
   "delivery.weekday7": "Sunday",
   "delivery.panelTitle": "Email summaries",
+  "delivery.waitingOnSettings":
+    "Shows once the notification settings above load.",
   "delivery.mailOff":
     "Not sent while email is off. These choices apply once it is set up.",
   "settings.appearance": "Appearance",

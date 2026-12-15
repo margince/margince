@@ -22,7 +22,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Personal: Story = {
-  args: { settings: {}, save: () => {}, readOnly: false },
+  args: { settings: {}, save: () => {}, write: () => {}, readOnly: false },
   render: (args) => {
     installFetchStub({
       "GET /me": meRoute({}),
@@ -53,6 +53,7 @@ export const TeamChosen: Story = {
   args: {
     settings: { routine_mail_scope: "team", routine_mail_team_id: BERLIN.id },
     save: () => {},
+    write: () => {},
     readOnly: false,
   },
   render: (args) => {

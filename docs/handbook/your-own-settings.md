@@ -48,17 +48,17 @@ Also called: save settings, changes not saved, undo changes.
 <!-- opens: settings/notifications -->
 To change your notifications in Margince, open Settings → **Notifications**.
 1. Under **What reaches you**, pick how each kind reaches you: **Off**, **In the app**, **Email** or **Email, once a day**. Not every kind offers every choice. A kind with only one choice shows it as words, with no menu.
-2. Under **Email summaries**, tick **Morning brief** and **Weekly review** to get them by email. Clear a box to stop that email.
-3. Choose **Save** in the bar at the foot of the page.
+2. Under **Email summaries**, turn **Morning brief** and **Weekly review** on or off. A switch saves at once.
+3. Choose **Save** in the bar at the foot of the page for the menus you changed.
 
 For due reminders from the browser too, press **Allow** in **Browser notifications** under **On this device**, at the foot of the page. Then allow it in the browser's own question. This needs no **Save**. The browser then shows a due reminder on one of your tasks while Margince is open in a tab. To turn it off, block notifications for this site in your browser settings. If the browser blocks them, the row says so and offers no **Allow**.
 
 The other rows under **Email summaries** decide how those emails come:
-- **Mornings with nothing to act on**: tick it for a short summary on a quiet morning. Clear it, and no email comes that morning. It shows only while **Morning brief** is ticked.
-- **Weekly review day**: the day the Weekly review is sent. On a day you do not work, it comes on your next working day. It shows only while **Weekly review** is ticked.
+- **Mornings with nothing to act on**: turn it on for a short summary on a quiet morning. Off, no email comes that morning. It shows only while **Morning brief** is on.
+- **Weekly review day**: the day the Weekly review is sent. On a day you do not work, it comes on your next working day. It shows only while **Weekly review** is on.
 - **Routine email time**: the hour they are sent, or **Start of my working hours**. They arrive within three hours of it, on your working days and in your time zone. **Email, once a day** comes at this time too.
-- **Combine routine emails**: tick it for one routine email per reporting day instead of several. Approvals still come on their own.
-- **Routine email scope** and **Choose a team**: whose work the emails cover, yours, a team you review, or both. These rows show only if you review a team.
+- **Combine routine emails**: turn it on for one routine email per reporting day instead of several. Approvals still come on their own.
+- **Routine email scope** and **Choose a team**: whose work the emails cover, yours, a team you review, or both. **Choose a team** names that team. These rows show only if you review a team.
 
 If this installation sends no email, a line under **Email summaries** says so. Each row then shows your choice as words, and you cannot change it until email is set up.
 

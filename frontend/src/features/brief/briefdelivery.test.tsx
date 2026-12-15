@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
@@ -30,11 +30,22 @@ function renderPage(mailSends: boolean | undefined) {
   );
 }
 
-async function pickWeeklyNone(user: ReturnType<typeof userEvent.setup>) {
+async function flipWeekly(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
-    await screen.findByRole("checkbox", { name: en["delivery.weeklyLabel"] }),
+    await screen.findByRole("switch", { name: en["delivery.weeklyLabel"] }),
   );
 }
+
+async function pickTuesday(user: ReturnType<typeof userEvent.setup>) {
+  const row = await screen.findByTestId("delivery-weekday");
+  await user.click(within(row).getByRole("combobox"));
+  await user.click(
+    await screen.findByRole("option", { name: en["delivery.weekday2"] }),
+  );
+}
+
+const puts = (calls: ReturnType<typeof stubApi>) =>
+  calls.filter((call) => call.method === "PUT").map((call) => call.body);
 
 describe("the delivery settings", () => {
   it("shows what happens today for a reader who has never chosen", async () => {
@@ -45,15 +56,13 @@ describe("the delivery settings", () => {
     renderRows();
 
     expect(
-      await screen.findByRole("checkbox", {
-        name: en["delivery.morningLabel"],
-      }),
+      await screen.findByRole("switch", { name: en["delivery.morningLabel"] }),
     ).toBeChecked();
   });
 
-  // Only the touched setting goes out. A body carrying the other too would turn
-  // its standing default into a decision the reader never made.
-  it("sends only the setting that was touched, once Save is pressed", async () => {
+  // A switch is the action. Its body is that setting alone: one carrying the
+  // other too would turn a standing default into a decision nobody made.
+  it("writes a turned switch at once, and only its own setting", async () => {
     const calls = stubApi({
       "GET /me/brief-delivery": () =>
         jsonResponse({
@@ -63,53 +72,66 @@ describe("the delivery settings", () => {
       "PUT /me/brief-delivery": () => jsonResponse({}),
     });
     renderRows();
-    const user = userEvent.setup();
-    await pickWeeklyNone(user);
+    await flipWeekly(userEvent.setup());
 
-    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: en["saveBar.save"] }));
-
-    await waitFor(() => {
-      const saves = calls.filter((call) => call.method === "PUT");
-      expect(saves).toHaveLength(1);
-      expect(saves[0].body).toEqual({ weekly_delivery: "none" });
-    });
+    await waitFor(() =>
+      expect(puts(calls)).toEqual([{ weekly_delivery: "none" }]),
+    );
+    expect(
+      screen.queryByRole("button", { name: en["saveBar.save"] }),
+    ).toBeNull();
   });
 
-  it("puts the stored choice back on Discard and sends nothing", async () => {
+  it("sends a picked day only once Save is pressed", async () => {
     const calls = stubApi({
       "GET /me/brief-delivery": () =>
         jsonResponse({ weekly_delivery: "email" }),
+      "PUT /me/brief-delivery": () => jsonResponse({}),
     });
     renderRows();
     const user = userEvent.setup();
-    await pickWeeklyNone(user);
+    await pickTuesday(user);
+
+    expect(puts(calls)).toEqual([]);
+    await user.click(screen.getByRole("button", { name: en["saveBar.save"] }));
+    await waitFor(() =>
+      expect(puts(calls)).toEqual([{ weekly_delivery_day: 2 }]),
+    );
+  });
+
+  it("puts the stored day back on Discard and sends nothing", async () => {
+    const calls = stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ weekly_delivery: "email", weekly_delivery_day: 1 }),
+    });
+    renderRows();
+    const user = userEvent.setup();
+    await pickTuesday(user);
     await user.click(
       screen.getByRole("button", { name: en["saveBar.discard"] }),
     );
 
-    expect(
-      screen.getByRole("checkbox", { name: en["delivery.weeklyLabel"] }),
-    ).toBeChecked();
-    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(0);
+    expect(screen.getByTestId("delivery-weekday")).toHaveTextContent(
+      en["delivery.weekday1"],
+    );
+    expect(puts(calls)).toEqual([]);
   });
 
-  it("points the refused row at the notice that answers the refused write", async () => {
+  it("turns a refused switch back and points it at the notice", async () => {
     stubApi({
       "GET /me/brief-delivery": () =>
-        jsonResponse({ morning_brief_delivery: "email" }),
+        jsonResponse({ weekly_delivery: "email" }),
       "PUT /me/brief-delivery": () =>
         jsonResponse({ status: 503, code: "service_unavailable" }, 503),
     });
     renderRows();
-    const user = userEvent.setup();
-    await pickWeeklyNone(user);
-    await user.click(screen.getByRole("button", { name: en["saveBar.save"] }));
+    await flipWeekly(userEvent.setup());
 
     const alerts = await screen.findAllByRole("alert");
-    const weekly = screen.getByRole("checkbox", {
+    const weekly = screen.getByRole("switch", {
       name: en["delivery.weeklyLabel"],
     });
+    await waitFor(() => expect(weekly).toBeChecked());
     const describes = weekly.getAttribute("aria-describedby") ?? "";
     expect(
       alerts.some(
@@ -120,12 +142,18 @@ describe("the delivery settings", () => {
 
   // A row that only matters while its email goes out shows only then.
   it("shows the weekday and the quiet-morning rows only while their email is on", async () => {
+    let stored: Record<string, unknown> = {
+      morning_brief_delivery: "none",
+      weekly_delivery: "email",
+    };
     stubApi({
-      "GET /me/brief-delivery": () =>
-        jsonResponse({
-          morning_brief_delivery: "none",
-          weekly_delivery: "email",
-        }),
+      "GET /me/brief-delivery": () => jsonResponse(stored),
+      "PUT /me/brief-delivery": (body) => {
+        if (typeof body === "object" && body !== null) {
+          stored = { ...stored, ...body };
+        }
+        return jsonResponse(stored);
+      },
     });
     renderRows();
     const user = userEvent.setup();
@@ -134,12 +162,13 @@ describe("the delivery settings", () => {
     expect(screen.queryByTestId("delivery-quiet")).toBeNull();
 
     await user.click(
-      screen.getByRole("checkbox", { name: en["delivery.morningLabel"] }),
+      screen.getByRole("switch", { name: en["delivery.morningLabel"] }),
     );
-    await pickWeeklyNone(user);
-
-    expect(screen.getByTestId("delivery-quiet")).toBeInTheDocument();
-    expect(screen.queryByTestId("delivery-weekday")).toBeNull();
+    expect(await screen.findByTestId("delivery-quiet")).toBeInTheDocument();
+    await flipWeekly(user);
+    await waitFor(() =>
+      expect(screen.queryByTestId("delivery-weekday")).toBeNull(),
+    );
   });
 
   // No mail leaves: a control would change an email that never goes out.
@@ -151,7 +180,7 @@ describe("the delivery settings", () => {
     renderPage(false);
 
     expect(await screen.findByText(en["delivery.mailOff"])).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.getByTestId("delivery-morning")).toHaveTextContent(
       en["delivery.byEmail"],
@@ -203,5 +232,24 @@ describe("the delivery settings", () => {
     expect(
       screen.getByRole("button", { name: en["common.retry"] }),
     ).toBeInTheDocument();
+  });
+
+  // The page's Retry above reads the mail answer; a second Retry here would
+  // ask the reader to fix one failure twice.
+  it("waits on the page's failed read with one line and no Retry", async () => {
+    stubApi({ "GET /me/brief-delivery": () => jsonResponse({}) });
+    render(
+      <SavePageProvider>
+        <BriefDeliveryPanel mailSends={undefined} mailFailed />
+      </SavePageProvider>,
+    );
+
+    expect(
+      await screen.findByText(en["delivery.waitingOnSettings"]),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: en["common.retry"] }),
+    ).toBeNull();
+    expect(screen.queryByTestId("delivery-morning")).toBeNull();
   });
 });

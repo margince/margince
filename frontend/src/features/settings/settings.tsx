@@ -55,7 +55,9 @@ export const SETTINGS_PAGE_VIEWS = {
       ]),
     ([{ NotificationSettingsCard }, { BriefDeliveryPanel }]) => (
       <NotificationSettingsCard
-        summaries={(mailSends) => <BriefDeliveryPanel mailSends={mailSends} />}
+        summaries={(mailSends, failed) => (
+          <BriefDeliveryPanel mailSends={mailSends} mailFailed={failed} />
+        )}
       />
     ),
   ),

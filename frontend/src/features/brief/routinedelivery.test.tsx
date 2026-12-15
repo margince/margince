@@ -60,13 +60,13 @@ it("keeps a refused routine choice drafted and says so on the save bar", async (
   });
   render(<Page />);
   const user = userEvent.setup();
-  const refused = await screen.findByRole("checkbox", {
-    name: en["delivery.combineLabel"],
-  });
+  const row = await screen.findByTestId("delivery-time");
+  const refused = within(row).getByRole("combobox");
   await user.click(refused);
+  await user.click(await screen.findByRole("option", { name: "07:00" }));
   await user.click(screen.getByRole("button", { name: "Save" }));
   const alerts = await screen.findAllByRole("alert");
-  expect(refused).toBeChecked();
+  expect(refused).toHaveTextContent("07:00");
   // The refused control points at the notice that names the failed write.
   const named = (refused.getAttribute("aria-describedby") ?? "").split(" ");
   expect(alerts.some((alert) => named.includes(alert.id))).toBe(true);
@@ -81,11 +81,11 @@ it("does not offer inbox choices until the stored choices are known", async () =
       }),
   });
   render(<BriefDeliveryPanel mailSends />);
-  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(screen.queryByRole("switch")).toBeNull();
   await waitFor(() => expect(resolve).toBeDefined());
   resolve?.(jsonResponse({ morning_brief_delivery: "none" }));
   expect(
-    await screen.findByRole("checkbox", { name: en["delivery.morningLabel"] }),
+    await screen.findByRole("switch", { name: en["delivery.morningLabel"] }),
   ).not.toBeChecked();
 });
 
@@ -237,7 +237,7 @@ it("gives every summaries answer one width and, where its label is not enough, a
   await within(team).findByRole("combobox");
   const controls = [
     ...screen.getAllByRole("combobox"),
-    ...screen.getAllByRole("checkbox"),
+    ...screen.getAllByRole("switch"),
   ];
   expect(controls).toHaveLength(SUMMARY_HELP.length + SELF_EXPLAINING.length);
   for (const control of screen.getAllByRole("combobox")) {
@@ -251,22 +251,20 @@ it("gives every summaries answer one width and, where its label is not enough, a
   }
 });
 
-// A summaries answer is a dropdown or, for a yes-or-no setting, a checkbox.
+// A summaries answer is a dropdown or, for a yes-or-no setting, a switch.
 function answerNamed(name: string) {
   return (
     screen.queryByRole("combobox", { name }) ??
-    screen.getByRole("checkbox", { name })
+    screen.getByRole("switch", { name })
   );
 }
 
 // Controls whose label and options say everything, so no help sits under them.
-const SELF_EXPLAINING: readonly MessageKey[] = [
-  "delivery.morningLabel",
-  "delivery.scopeLabel",
-];
+const SELF_EXPLAINING: readonly MessageKey[] = ["delivery.scopeLabel"];
 
 // Each other summaries control, by its label, and the help that describes it.
 const SUMMARY_HELP: ReadonlyArray<readonly [MessageKey, MessageKey]> = [
+  ["delivery.morningLabel", "delivery.morningHelp"],
   ["delivery.weeklyLabel", "delivery.weeklyHelp"],
   ["delivery.hourLabel", "delivery.scheduleHelp"],
   ["delivery.quietLabel", "delivery.quietHelp"],
@@ -279,7 +277,7 @@ it.each([
   { stored: false, saved: true },
   { stored: true, saved: false },
 ] as const)(
-  "saves quiet_day_notice $saved when the quiet-day box is turned from $stored",
+  "writes quiet_day_notice $saved when the quiet-day switch is turned from $stored",
   async ({ stored, saved }) => {
     const calls = stubApi({
       "GET /me/brief-delivery": () =>
@@ -289,9 +287,8 @@ it.each([
     render(<Page />);
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("checkbox", { name: en["delivery.quietLabel"] }),
+      await screen.findByRole("switch", { name: en["delivery.quietLabel"] }),
     );
-    await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(
         calls.filter((call) => call.method === "PUT").map((call) => call.body),
