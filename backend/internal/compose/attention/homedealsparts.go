@@ -97,10 +97,10 @@ func sortHomeDay(
 	return other, meetings, system
 }
 
-// dueOnHomeDay says other work is due by the end of the reader's day. A decision
+// DueOnHomeDay says other work is due by the end of the reader's day. A decision
 // and work with no date are owed now; a decision's date is when it expires.
 // frontend/src/lib/homerows.ts dueToday mirrors this.
-func dueOnHomeDay(item crmcontracts.WorklistItem, asOf time.Time, loc *time.Location) bool {
+func DueOnHomeDay(item crmcontracts.WorklistItem, asOf time.Time, loc *time.Location) bool {
 	if item.DueAt == nil || item.Category == categoryDecisions {
 		return true
 	}
@@ -111,7 +111,7 @@ func dueOnHomeDay(item crmcontracts.WorklistItem, asOf time.Time, loc *time.Loca
 // Other work section can say "work outside today".
 func hasLaterWork(queue []crmcontracts.WorklistItem, asOf time.Time, loc *time.Location) bool {
 	for _, item := range queue {
-		if !dueOnHomeDay(item, asOf, loc) {
+		if !DueOnHomeDay(item, asOf, loc) {
 			return true
 		}
 	}
@@ -151,7 +151,7 @@ func homeCounts(
 		}
 	}
 	for _, item := range other {
-		if dueOnHomeDay(item, asOf, loc) {
+		if DueOnHomeDay(item, asOf, loc) {
 			c.OtherThings++
 		}
 	}
