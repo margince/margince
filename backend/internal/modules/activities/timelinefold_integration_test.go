@@ -123,7 +123,7 @@ func TestACollapsedPageFoldsOnlyTheCandidatesNearItsRows(t *testing.T) {
 			t.Fatal(err)
 		}
 		var raw string
-		args := waitingListArgs(ctx, in, page.args)
+		args := listPlanArgs(ctx, in, page.args)
 		if err := e.owner.QueryRow(context.Background(), "EXPLAIN (ANALYZE, FORMAT JSON) "+page.sql, args...).Scan(&raw); err != nil {
 			t.Fatalf("planning the page: %v", err)
 		}

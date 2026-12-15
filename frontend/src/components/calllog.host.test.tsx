@@ -277,7 +277,7 @@ describe("a call started inside a surface that logs in place", () => {
     ).toHaveProperty("value", "Busy");
   });
 
-  it("asks before Close throws away typed words, and keeps them on Cancel", async () => {
+  it("asks before Close throws away typed words, and keeps them on Keep editing", async () => {
     const user = userEvent.setup();
     mountInline(vi.fn());
 
@@ -294,7 +294,11 @@ describe("a call started inside a surface that logs in place", () => {
     const question = await screen.findByRole("dialog", {
       name: englishCopy["unsaved.title"],
     });
-    await user.click(within(question).getByRole("button", { name: "Cancel" }));
+    await user.click(
+      within(question).getByRole("button", {
+        name: englishCopy["unsaved.keepEditing"],
+      }),
+    );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(
       await screen.findByRole("region", { name: englishCopy["log.title"] }),

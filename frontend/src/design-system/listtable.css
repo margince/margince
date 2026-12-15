@@ -566,7 +566,7 @@
   position: absolute;
   top: calc(100% + var(--space-1));
   left: 0;
-  z-index: 20;
+  z-index: var(--z-chrome);
   display: none;
   min-inline-size: var(--menuMinInlineSize, 250px);
   /* A workspace has more companies than fit on a screen, so the menu scrolls
@@ -592,7 +592,7 @@
 .lt-menu.anchored.right {
   position: fixed;
   right: auto;
-  z-index: 35;
+  z-index: var(--z-menu);
 }
 
 /* WHAT THIS MENU IS ASKING, above its options. The anatomy's own inset down the
@@ -1782,7 +1782,6 @@
   .lt-title {
     width: 100%;
   }
-
   /* The view rail is ONE row that continues sideways, never two rows that
      wrap — the same rule the record page's tab strip keeps, and for the same
      reason: wrapped tabs read as two rows of navigation rather than one row

@@ -326,6 +326,7 @@ function LeaveQuestion({
         open={open}
         title={t("unsaved.title")}
         confirmLabel={t("unsaved.discard")}
+        cancelLabel={t("unsaved.keepEditing")}
         confirmVariant="danger"
         onClose={onStay}
         onConfirm={onLeave}

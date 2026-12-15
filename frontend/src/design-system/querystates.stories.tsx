@@ -210,6 +210,20 @@ export const Refused: Story = {
   ),
 };
 
+/** A heading that names the object: the title key takes parameters, here a
+ *  create's record noun. */
+export const RefusedNamingTheRecord: Story = {
+  render: () => (
+    <StoryProviders>
+      <WriteRefused
+        titleKey="create.notSavedNamed"
+        titleValues={{ record: "Contact" }}
+        message="What you typed is kept. Try again."
+      />
+    </StoryProviders>
+  ),
+};
+
 /** The same refusal where the reader has a move: the verb sits at the end of
  *  the heading's line, and drops under the body on a phone. */
 export const RefusedWithRetry: Story = {

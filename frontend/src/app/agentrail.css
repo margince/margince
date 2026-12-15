@@ -412,7 +412,7 @@
   /* Over the page, under the phone menu and its scrim (29/30, shell.css): a
      panel that stayed lit over a dimmed page would read as the one thing still
      live while the menu was open. */
-  z-index: 28;
+  z-index: var(--z-agent-panel);
   animation: arpanelin 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* It arrives FROM the card, which is to its left: a panel that faded in place
@@ -466,7 +466,7 @@
     border-bottom: 1px solid var(--borderSubtle);
     border-bottom-right-radius: var(--r-xs); /* the notch's own tip */
     background: var(--bgField);
-    z-index: 28;
+    z-index: var(--z-agent-panel);
     /* Opacity alone. The notch already carries `rotate` and `translate` of its
        own, and `transform` composes AFTER both — so the panel's 6px rise would
        reach this element as a 6px slide along its own rotated axis, which is
@@ -707,8 +707,8 @@
   min-width: 0;
   text-decoration: none;
   transition:
-    background 0.16s ease-out,
-    border-color 0.16s ease-out;
+    background var(--dur-state) var(--ease-out),
+    border-color var(--dur-state) var(--ease-out);
 }
 .artile:hover {
   border-color: color-mix(in srgb, var(--arTone) 45%, var(--borderSubtle));

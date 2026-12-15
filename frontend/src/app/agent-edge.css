@@ -38,9 +38,9 @@
 
      Safe to sit this high because it can only ever be seen and never touched:
      `pointer-events: none` and `aria-hidden` throughout, one translucent rim on
-     the window's extreme edge. The skip link (100, shell.css) stays above it,
+     the window's extreme edge. The skip link (`--z-skiplink`) stays above it,
      because a keyboard affordance being visible outranks a decoration. */
-  z-index: 90;
+  z-index: var(--z-edge);
   pointer-events: none;
 }
 
