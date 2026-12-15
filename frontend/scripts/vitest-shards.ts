@@ -5,7 +5,7 @@
 // count and leaves the time to chance. The few files that type-check the whole
 // tree cost minutes each, so this splits by expected cost instead.
 
-import { globSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TestSequencer, TestSpecification, Vitest } from "vitest/node";
 import { stable } from "../src/format/collate";
@@ -57,6 +57,30 @@ export async function compilerTests(frontendRoot: string): Promise<string[]> {
   const costs = testCosts(files.map((file) => join(frontendRoot, file)));
   return files
     .filter((file) => costs.get(join(frontendRoot, file))?.kind !== "render")
+    .sort(stable);
+}
+
+// A file that touches any of these changes state a later file in the same
+// worker would see, so it keeps its own module graph.
+const SHARES_STATE =
+  /@vitest-environment|\bvi\.(?:mock|doMock|hoisted|stubGlobal|stubEnv|resetModules|useFakeTimers|spyOn)\b/;
+
+/**
+ * The logic-only test files under `frontendRoot`, as paths relative to it: a
+ * `.test.ts` that picks no DOM environment and mocks nothing. They hold no
+ * state worth isolating, so a worker can load the app's modules once for all.
+ */
+export function logicTests(
+  frontendRoot: string,
+  skip: readonly string[],
+): string[] {
+  const skipped = new Set(skip);
+  return globSync("src/**/*.test.ts", { cwd: frontendRoot })
+    .filter(
+      (file) =>
+        !skipped.has(file) &&
+        !SHARES_STATE.test(readFileSync(join(frontendRoot, file), "utf8")),
+    )
     .sort(stable);
 }
 

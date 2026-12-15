@@ -24,6 +24,7 @@ import { startupStyles } from "./scripts/vite-startup-styles.ts";
 import {
   CostSequencer,
   compilerTests,
+  logicTests,
   shuffledTests,
 } from "./scripts/vitest-shards.ts";
 import { bookingSlugFromPath } from "./src/lib/bookingaddress.ts";
@@ -144,6 +145,10 @@ const nodeRealm = [
   "src/design-system/fontsloaded.test.ts",
   "src/lib/voice-corpus-file.test.ts",
 ];
+// Logic-only files share one module graph per worker; see logicTests.
+const logicOnly = process.env.VITEST
+  ? logicTests(frontendRoot, [...sourceScans, ...nodeRealm])
+  : [];
 
 export default defineConfig({
   build: {
@@ -452,7 +457,17 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          exclude: [...testExclude, ...sourceScans, ...nodeRealm],
+          exclude: [...testExclude, ...sourceScans, ...nodeRealm, ...logicOnly],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "logic",
+          include: logicOnly,
+          isolate: false,
+          // Only the threads pool can skip isolation.
+          pool: "threads",
         },
       },
       {
