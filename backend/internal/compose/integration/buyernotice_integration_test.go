@@ -144,7 +144,7 @@ func TestAnOwnerWhoCannotSignInGetsNoBuyerNoticeButKeepsTheStanding(t *testing.T
 	x.withNotices()
 	deal := askedDeal(t, seeded)
 	x.mailsHappened(t, deal, 5*time.Minute)
-	e.WsExec(t, `UPDATE app_user SET status = 'invited' WHERE id = $1`, e.Rep1)
+	e.WsExec(t, `UPDATE app_user SET status = 'invited', archived_at = NULL WHERE id = $1`, e.Rep1)
 
 	x.forgetStanding(t, deal.id)
 	x.recompute(t, []ids.UUID{deal.id})

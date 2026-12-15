@@ -53,13 +53,13 @@ func TestAnOpenDealGetsAStandingWhateverItsOwnersStatus(t *testing.T) {
 		t.Fatal("an active owner's open deal has no stored standing")
 	}
 	for _, status := range []struct{ name, set string }{
-		{"invited", `UPDATE app_user SET status = 'invited' WHERE id = $1`},
-		{"suspended", `UPDATE app_user SET status = 'suspended' WHERE id = $1`},
-		{"deactivated", `UPDATE app_user SET status = 'deactivated' WHERE id = $1`},
+		{"invited", `UPDATE app_user SET status = 'invited', archived_at = NULL WHERE id = $1`},
+		{"suspended", `UPDATE app_user SET status = 'suspended', archived_at = NULL WHERE id = $1`},
+		{"deactivated", `UPDATE app_user SET status = 'deactivated', archived_at = NULL WHERE id = $1`},
 		{"archived", `UPDATE app_user SET status = 'active', archived_at = now() WHERE id = $1`},
 	} {
 		e.WsExec(t, status.set, owner)
-		// The seat for a person's own acts refuses this owner and clears the standing.
+		// The seat for a member's own acts refuses this owner and clears the standing.
 		if recompute(status.name+" live", live) {
 			t.Errorf("%s: the live seat still stored a standing, so this case proves nothing", status.name)
 		}
