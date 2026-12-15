@@ -20,6 +20,11 @@ import {
   type SettingName,
 } from "./configurationentries";
 import { matchedTab, tabAliases } from "./settingssearchtabs";
+import {
+  ALIASES,
+  LEGACY_CAPTION,
+  PROFILE_ALIASES,
+} from "./settingssearchwords";
 import { settingsSectionKeys } from "./settingssections";
 
 /**
@@ -35,202 +40,6 @@ import { settingsSectionKeys } from "./settingssections";
  * installation's setting names are the one list the server holds, and the
  * caller passes them in.
  */
-
-// Old names and the nouns a reader types, in English: a translated query already
-// matches the translated label. The rail's search and the palette share them.
-const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
-  account: [
-    "password",
-    "name",
-    "email",
-    "language",
-    "signature",
-    "profile",
-    "theme",
-    "appearance",
-    "dark mode",
-    "light mode",
-    "timezone",
-    "install",
-  ],
-  meetings: [
-    "calendar",
-    "availability",
-    "working hours",
-    "timezone",
-    "booking",
-    "buffer",
-    "notice",
-  ],
-  voice: ["writing style", "tone", "drafts"],
-  agents: [
-    "agents",
-    "ai",
-    "claude",
-    "chatgpt",
-    "copilot",
-    "gemini",
-    "connector",
-    "passport",
-    "token",
-    "api",
-    "api key",
-    "mcp",
-    "credentials",
-    "automation",
-    "ai access",
-  ],
-  notifications: [
-    "notifications",
-    "alerts",
-    "automations",
-    "digest",
-    "email",
-    "brief",
-    "home",
-  ],
-  connections: [
-    "mailbox",
-    "imap",
-    "gmail",
-    "outlook",
-    "email",
-    "linkedin",
-    "oauth",
-    "calendar",
-    "mail",
-  ],
-  company: [
-    "general",
-    "installation",
-    "workspace",
-    "currency",
-    "timezone",
-    "fiscal year",
-  ],
-  authentication: [
-    "sign in",
-    "sign-in",
-    "login",
-    "sso",
-    "oidc",
-    "oauth app",
-    "google",
-    "microsoft",
-    "token",
-    "sign-in and apps",
-    "security",
-    "mfa",
-  ],
-  members: [
-    "users",
-    "contacts",
-    "roster",
-    "invite",
-    "seat",
-    "deactivate",
-    "roles",
-  ],
-  teams: ["team", "group", "manager"],
-  roles: ["role", "permission", "access", "rights", "scope", "grant"],
-  seats: ["license", "licence", "entitlement", "capacity", "headcount"],
-  deals: ["stages", "deal stages", "funnel", "won", "lost"],
-  leads: [
-    "lead sources",
-    "vocabulary",
-    "qualification",
-    "disqualify",
-    "lead handling",
-  ],
-  records: [
-    "custom fields",
-    "custom-fields",
-    "data model",
-    "schema",
-    "column",
-    "attribute",
-    "labels",
-    "vocabulary",
-  ],
-  products: [
-    "product",
-    "offer templates",
-    "offer-templates",
-    "price list",
-    "rate card",
-    "catalog",
-  ],
-  capture: [
-    "mail",
-    "email",
-    "email capture",
-    "domain",
-    "sharing",
-    "inbox",
-    "rules",
-    "website",
-    "enrichment",
-    "limit",
-    "capture rules",
-  ],
-  integrations: ["webhook", "api"],
-  "web-forms": ["website", "form", "contact form", "enquiry", "lead form"],
-  knowledge: ["documents", "handbook", "corpus", "rag", "upload"],
-  import: ["csv", "upload", "migration", "bulk"],
-  models: [
-    "ai",
-    "routing",
-    "providers",
-    "anthropic",
-    "openai",
-    "keys",
-    "embeddings",
-  ],
-  automations: ["rules", "workflow", "triggers", "automation"],
-  usage: ["spend", "cost", "budget", "tokens", "money"],
-  mcp: [
-    "agent",
-    "mcp",
-    "oauth",
-    "client id",
-    "client secret",
-    "claude",
-    "chatgpt",
-    "codex",
-    "gemini",
-    "copilot",
-    "dcr",
-    "cimd",
-    "token",
-  ],
-  "model-calls": ["trace", "logs", "calls", "debug", "prompt"],
-  privacy: ["gdpr", "dsr", "consent", "retention", "erasure", "purpose"],
-  jurisdiction: ["country", "law", "legal", "pack", "deadline", "floor"],
-  audit: ["trail", "log", "who", "history", "compliance"],
-  "system-health": ["jobs", "queue", "reindex", "maintenance", "stuck"],
-  configuration: [
-    "environment",
-    "variable",
-    "env",
-    "env file",
-    "flag",
-    "yaml",
-    "source",
-    "locked",
-  ],
-  extensions: ["units", "plugins", "modules", "extension"],
-  reset: ["empty", "wipe", "delete everything", "danger"],
-  about: ["version", "build", "commit", "license", "licenses", "release"],
-};
-
-// The company-context card's own words. That card draws only where
-// `companyContextShown` says, so another reader would land on a page without them.
-const PROFILE_ALIASES: readonly string[] = [
-  "logo",
-  "vat",
-  "address",
-  "context",
-];
 
 /**
  * What the search needs to know about the reader asking: whether they see the
@@ -371,6 +180,8 @@ export function settingsSearch(
     const label = t(`settings.tab.${page.id}`);
     const group = t(groupHeadingKey(page.group));
     const sub = t(`settings.page.${page.id}.sub`);
+    const legacyKey = LEGACY_CAPTION[page.id];
+    const legacy = legacyKey === undefined ? "" : t(legacyKey);
     const sectionKeys = pageSectionKeys(page.id, reader);
     const sections = sectionKeys.map((key) => t(key));
     const aliases = settingsPageAliases(page.id, reader);
@@ -383,7 +194,7 @@ export function settingsSearch(
       ...aliases.map(fold),
       ...tabWords.map(([, word]) => fold(word)),
     ];
-    const fields = [...named, ...sections.map(fold), fold(sub)];
+    const fields = [...named, ...sections.map(fold), fold(sub), fold(legacy)];
     // Every word, or the page does not answer. Ranked by the BEST field any
     // one word reached, so "email signature" ranks under the same rule a
     // single word would — and a page matching only half the phrase is out

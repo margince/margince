@@ -50,6 +50,14 @@ func (x *SignalExtractor) withRestatedCommitment(ctx context.Context, tx pgx.Tx,
 	if err != nil {
 		return Commitment{}, false, err
 	}
+	message, found := citedMessage(thread, id)
+	if !found {
+		return Commitment{}, false, nil
+	}
+	if message.emptyNotice() {
+		// A replay may cite a reminder. Keep the original promise without renewing it.
+		return commitment, true, nil
+	}
 	parties, err := x.messages.PartiesOf(extractorContext(ctx, signalScanActor), tx, id)
 	if err != nil {
 		return Commitment{}, false, err
@@ -57,10 +65,6 @@ func (x *SignalExtractor) withRestatedCommitment(ctx context.Context, tx pgx.Tx,
 	verified := verifiedCommitmentParties(parties)
 	if !samePromiser(commitment, verified) {
 		return Commitment{}, false, errRefusedReading
-	}
-	message, found := citedMessage(thread, id)
-	if !found {
-		return Commitment{}, false, nil
 	}
 	if commitment.Seat != nil {
 		// The renewal must be the sender's own words too. A later "Robin will

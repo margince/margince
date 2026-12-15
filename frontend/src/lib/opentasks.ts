@@ -67,6 +67,8 @@ export function useOpenTasks(
 ) {
   return useQuery({
     ...openTasksQuery(recordType, recordId ?? ""),
+    // A task added on another screen within the stale time must still show.
+    refetchOnMount: "always",
     enabled: recordId !== null,
   });
 }

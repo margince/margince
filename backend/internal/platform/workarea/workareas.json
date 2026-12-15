@@ -445,6 +445,7 @@
     "getRetentionSettings": "compliance",
     "getRevenueByMonth": "business",
     "getSalesGoalPlan": "business",
+    "getSalesGoalYear": "business",
     "getSalesInitiative": "business",
     "getSalesProgress": "business",
     "getSavedView": "business",
@@ -657,6 +658,7 @@
     "markBookingPageShared": "business",
     "markBriefItemActed": "business",
     "markBriefItemDismissed": "business",
+    "markContactKnownPersonally": "compliance",
     "markNoticeRead": "business",
     "markWorklistRowsDone": "business",
     "mergeCompany": "business",
@@ -876,6 +878,7 @@
     "unhideDealDocument": "business",
     "unlinkChannel": "capture",
     "unlinkFinanceSourceCustomer": "capture",
+    "unmarkContactKnownPersonally": "compliance",
     "unpinWorklistRow": "business",
     "unsnoozeBriefItem": "business",
     "updateAcquisitionSource": "admin_settings",
@@ -1489,6 +1492,7 @@
     "getRetentionSettings": "retention",
     "getRevenueByMonth": "forecast",
     "getSalesGoalPlan": "reports",
+    "getSalesGoalYear": "reports",
     "getSalesInitiative": "reports",
     "getSalesProgress": "reports",
     "getSavedView": "lists",
@@ -1755,6 +1759,7 @@
     "markBookingPageShared": "scheduling",
     "markBriefItemActed": "worklist",
     "markBriefItemDismissed": "worklist",
+    "markContactKnownPersonally": "consent",
     "markNoticeRead": "worklist",
     "markWorklistRowsDone": "worklist",
     "mergeCompany": "companies",
@@ -2048,6 +2053,7 @@
     "setProjectCompany": "projects",
     "setProjectStakeholder": "projects",
     "setRoleObjectGrant": "members",
+    "setSalesGoalYear": "reports",
     "setThreadAudience": "activities",
     "setTransitionPolicy": "pipelines",
     "setUpPartner": "companies",
@@ -2093,6 +2099,7 @@
     "unhideDealDocument": "documents",
     "unlinkChannel": "connectors",
     "unlinkFinanceSourceCustomer": "finance_source",
+    "unmarkContactKnownPersonally": "consent",
     "unpinWorklistRow": "worklist",
     "unsnoozeBriefItem": "worklist",
     "updateAcquisitionSource": "sales_lists",
@@ -3462,6 +3469,9 @@
     "mark_brief_item_dismissed": [
       "worklist"
     ],
+    "mark_contact_known_personally": [
+      "consent"
+    ],
     "mark_notice_read": [
       "worklist"
     ],
@@ -4197,6 +4207,9 @@
     ],
     "unlink_finance_customer": [
       "finance_source"
+    ],
+    "unmark_contact_known_personally": [
+      "consent"
     ],
     "unpin_worklist_row": [
       "worklist"
@@ -5629,6 +5642,9 @@
     "mark_brief_item_dismissed": [
       "business"
     ],
+    "mark_contact_known_personally": [
+      "compliance"
+    ],
     "mark_notice_read": [
       "business"
     ],
@@ -6333,6 +6349,9 @@
     ],
     "unlink_finance_customer": [
       "capture"
+    ],
+    "unmark_contact_known_personally": [
+      "compliance"
     ],
     "unpin_worklist_row": [
       "business"

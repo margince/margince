@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { manyDeals, mockCallHome, scoredLeads } from "./homeoutcomes";
+import { homeWalkDeals } from "./mockapi/home";
 
 /**
  * Home for the keyboard, a screen reader, reduced motion and enlarged text
@@ -10,13 +11,17 @@ import { manyDeals, mockCallHome, scoredLeads } from "./homeoutcomes";
  */
 
 test.use({ locale: "en-US" });
+test.skip(
+  Boolean(process.env.BASE_URL),
+  "Home's rows come from the mock API's fixture.",
+);
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
 });
 
-const opener = (page: Page, count: number) =>
-  page.getByRole("button", { name: `Work through ${count}`, exact: true });
+const opener = (page: Page) =>
+  page.getByRole("button", { name: "Open Worklist", exact: true });
 
 test("the score mark is named Hot, Warm or Cool on a row and in the drawer", async ({
   page,
@@ -28,7 +33,7 @@ test("the score mark is named Hot, Warm or Cool on a row and in the drawer", asy
   for (const [at, band] of ["Hot", "Warm", "Cool"].entries()) {
     await expect(leads.nth(at).getByRole("img", { name: band })).toBeVisible();
   }
-  await opener(page, 3).focus();
+  await opener(page).focus();
   await page.keyboard.press("Enter");
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByRole("img", { name: "Hot" })).toBeVisible();
@@ -39,7 +44,7 @@ test("opening the drawer moves focus into it and keeps it there, and closing ret
 }) => {
   await mockCallHome(page);
   await page.goto("/");
-  const button = opener(page, 6);
+  const button = opener(page);
   await button.focus();
   await page.keyboard.press("Enter");
   const drawer = page.getByRole("dialog");
@@ -79,7 +84,7 @@ test("the arrow keys act in the drawer and do nothing on Home behind it", async 
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await page.evaluate(() => location.hash)).toBe(before);
-  await opener(page, 6).press("Enter");
+  await opener(page).press("Enter");
   const selected = page.locator(".home-q[aria-current='true']");
   await expect(selected).toContainText("Nordwind pilot");
   await page.keyboard.press("ArrowDown");
@@ -121,7 +126,7 @@ test("the drawer and the bar's fades are still under reduced motion and move wit
   await page.goto("/");
   await page.locator(".home-row").first().waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await opener(page, 6).press("Enter");
+  await opener(page).press("Enter");
   const drawer = page.getByRole("dialog");
   await expect(drawer.locator(".home-q").first()).toBeVisible();
   const moving = () =>
@@ -144,7 +149,7 @@ test("the drawer and the bar's fades are still under reduced motion and move wit
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await opener(page, 6).press("Enter");
+  await opener(page).press("Enter");
   const arrived = await page.evaluate(() =>
     document.getAnimations().some((a) => a.playState === "running"),
   );
@@ -219,7 +224,7 @@ test("at 200% text the rows stay distinct, on Home and in the queue", async ({
     const next = edges[at + 1];
     if (next) expect(edge.bottom).toBeLessThanOrEqual(next.top + 1);
   }
-  await opener(page, 5).press("Enter");
+  await opener(page).press("Enter");
   const queue = page.locator(".home-q");
   await expect(queue.first()).toBeVisible();
   expect(await clipped(page, ".home-q b, .home-q-about")).toEqual([]);
@@ -257,7 +262,7 @@ test("on a desktop the panel shows the buyer's number as text beside the call co
 }) => {
   await mockCallHome(page);
   await page.goto("/");
-  await opener(page, 6).press("Enter");
+  await opener(page).press("Enter");
   const panel = page.locator(".home-focus-call");
   await expect(panel.getByRole("link", { name: /^Call Mira/ })).toBeVisible();
   const number = panel.getByText("+49 30 1234567");
@@ -272,7 +277,7 @@ test.describe("on a phone", () => {
   }) => {
     await mockCallHome(page);
     await page.goto("/");
-    await page.getByRole("button", { name: /^Work through/ }).tap();
+    await page.getByRole("button", { name: "Open Worklist" }).tap();
     await page.locator(".home-q").first().tap();
     const panel = page.locator(".home-focus-call");
     await expect(panel.getByRole("link", { name: /^Call Mira/ })).toBeVisible();
@@ -284,4 +289,118 @@ test.describe("on a phone", () => {
     await expect(page.getByText("+49 30 1234567")).toBeHidden();
     await expect(page.getByText("+49 30 7654321")).toBeHidden();
   });
+});
+
+test("other deals show the owner on a phone and a desktop without clipping the name", async ({
+  page,
+}) => {
+  const [mine, other, hidden] = manyDeals(3);
+  const owner = "Alexandra-Maria Oberhausen-Rheinland";
+  await mockCallHome(page, {
+    deals: [
+      mine,
+      {
+        ...other,
+        state: "waiting",
+        reader_role: "account_owner",
+        counts_for_today: false,
+        action: undefined,
+        colleague: { answering: { id: "owner", name: owner } },
+      },
+      {
+        ...hidden,
+        state: "review",
+        reader_role: "account_owner",
+        counts_for_today: false,
+        action: undefined,
+        colleague: { answering: { id: "", name: "" } },
+      },
+    ],
+  });
+  await page.goto("/");
+  const group = page.getByRole("region", {
+    name: "Other deals at my companies",
+  });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(group.getByText(owner, { exact: false })).toBeVisible();
+    await expect(group.getByText("A colleague’s deal")).toBeVisible();
+    expect(await clipped(page, ".home-row-owner")).toEqual([]);
+    expect(
+      await group.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  }
+});
+
+test("choosing a meeting shows the record and its outcomes in the same drawer", async ({
+  page,
+}) => {
+  const id = "00000000-0000-4000-8000-000000000072";
+  const title = "Renewal planning";
+  const at = "2026-12-10T08:00:00Z";
+  await mockCallHome(page, { deals: [] });
+  await page.route(/\/v1\/home\/deals(\?.*)?$/, (route) =>
+    route.fulfill({
+      json: {
+        ...homeWalkDeals,
+        deals: [],
+        leads: { rows: [] },
+        other_work: [
+          {
+            id,
+            title,
+            source: "meeting_outcome",
+            category: "meetings",
+            level: 2,
+            band: "keep_momentum",
+            occurred_at: at,
+            occurred_precision: "instant",
+            actions: ["decide", "cancel"],
+            version: 1,
+            because: [{ kind: "outcome_unrecorded" }],
+          },
+        ],
+        counts: {
+          ...homeWalkDeals.counts,
+          deals_need_you: 0,
+          leads_need_you: 0,
+          suggested: 0,
+          other_things: 1,
+          work_through: 1,
+        },
+      },
+    }),
+  );
+  await page.route("**/v1/activities/" + id, (route) =>
+    route.fulfill({
+      json: {
+        id,
+        kind: "meeting",
+        subject: title,
+        body: "Check the renewal schedule.",
+        occurred_at: at,
+        occurred_precision: "instant",
+        version: 1,
+        links: [],
+        writable: true,
+        meeting_status: "booked",
+        source: "manual",
+        captured_by: "user",
+        created_at: at,
+        updated_at: at,
+      },
+    }),
+  );
+  await page.goto("/");
+  await opener(page).click();
+  const panel = page.locator(".home-focus");
+  await expect(
+    panel.getByText("Check the renewal schedule.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: /^It happened/ }),
+  ).toBeVisible();
+  await expect(panel.getByRole("button", { name: "No-show" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^Open:/ })).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
 });

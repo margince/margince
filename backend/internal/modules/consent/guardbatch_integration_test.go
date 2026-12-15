@@ -99,6 +99,7 @@ func TestTheChannelGuardsAgreeWithTheContactGuard(t *testing.T) {
 				t.Fatal(err)
 			}
 		}, VerdictAllowed},
+		{"the member's own mark", func(t *testing.T, e *qualifyingEnv) { e.mark(t) }, VerdictAllowed},
 		{"an explicit yes", func(t *testing.T, e *qualifyingEnv) { e.grant(t, "granted") }, VerdictAllowed},
 	}
 	for _, c := range cases {

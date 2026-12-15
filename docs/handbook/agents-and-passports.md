@@ -20,7 +20,7 @@ To connect your AI tool to Margince, open **Settings → AI assistants** and ans
 1. Open the account menu, choose **Settings**, then **AI assistants**.
 2. Under **Which AI do you use?**, choose your AI. For a tool not listed, choose **Another AI tool**: the card gives the address and how it signs in.
 3. If the card asks **Where do you use it?**, choose the app, editor or terminal.
-4. For a chat app, under **Whose plan is it?**, choose **My company’s** or **My own**. If the card says "First, your admin.", choose **Download guide for your admin** and send them the file. It holds their steps and your Margince address.
+4. For a chat app, under **Which subscription do you use?**, choose **Company subscription** or **Personal subscription**. If the card offers **Download guide for your admin**, choose it and send them the file. It holds their steps and your Margince address.
 5. To paste the address, a command or text for a file, choose **Copy address** or **Copy**.
 6. Follow the numbered steps the card shows for that one case.
 7. When Margince opens, sign in. **Authorize access** ticks all five permissions; **Send messages** sends only on your approval or request. Clear any permissions the tool should not get, then choose **Authorize**.

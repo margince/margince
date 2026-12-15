@@ -40,7 +40,7 @@ describe("configuredModelLabel", () => {
         { tier: "premium", provider: "anthropic", model: "claude-opus-4" },
       ],
     });
-    expect(configuredModelLabel(three, "unavailable", en)).toBe(
+    expect(configuredModelLabel(three, en)).toBe(
       "gemini/gemini-3.1-flash-lite · cloud, efficient + " +
         "ollama/qwen3-32b · local, fast + " +
         "anthropic/claude-opus-4 · premium reasoning",
@@ -52,14 +52,10 @@ describe("configuredModelLabel", () => {
       configured_models: [],
       providers: ["anthropic", "gemini"],
     });
-    expect(configuredModelLabel(providersOnly, "unavailable", en)).toBe(
-      "anthropic + gemini",
-    );
+    expect(configuredModelLabel(providersOnly, en)).toBe("anthropic + gemini");
   });
 
-  it("hands back the unavailable label while the profile has not loaded", () => {
-    expect(configuredModelLabel(undefined, "unavailable", en)).toBe(
-      "unavailable",
-    );
+  it("names nothing while the profile is unreadable or not loaded", () => {
+    expect(configuredModelLabel(undefined, en)).toBe("");
   });
 });

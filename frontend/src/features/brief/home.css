@@ -13,6 +13,14 @@
   gap: var(--space-6);
 }
 
+/* Keep today's counts readable from the first frame, as in the weekly brief. */
+@media (prefers-reduced-motion: no-preference) {
+  .home > .home-top {
+    animation-name: ds-arrive-rise;
+    animation-duration: var(--dur-move);
+  }
+}
+
 .home-meta {
   display: flex;
   gap: var(--space-2);
@@ -30,6 +38,10 @@
   margin: var(--space-1) 0 0;
   font: var(--fontVoiceLead);
   color: var(--textPrimary);
+}
+
+.home-count-suggested {
+  display: block;
 }
 
 .home-count-jump {
@@ -242,6 +254,28 @@ div.home-main,
   }
 }
 
+.home-ownership-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--borderSubtle);
+}
+
+.home-ownership-title .t-num,
+.home-row-owner {
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+}
+
+.home-row-owner {
+  padding-inline-start: var(--space-2);
+  border-inline-start: 1px solid var(--borderStrong);
+  min-width: 0;
+}
+
 .home-row-context {
   color: var(--textSecondary);
 }
@@ -422,7 +456,7 @@ div.home-main,
   }
 }
 
-/* The detail of a waiting or scheduled deal. It has no action. */
+/* The detail of a waiting or scheduled deal. */
 .home-detail-meta {
   display: flex;
   justify-content: space-between;
@@ -434,6 +468,10 @@ div.home-main,
 .home-detail {
   display: grid;
   gap: var(--space-3);
+}
+
+.disclosure.home-evidence {
+  margin-bottom: 0;
 }
 
 .home-detail-say {
@@ -551,10 +589,6 @@ div.home-main,
     grid-column: 2 / -1;
     grid-row: 3;
   }
-
-  .home-row-action:empty {
-    display: none;
-  }
 }
 
 .home-section-meta {
@@ -606,12 +640,28 @@ div.home-main,
   border-color: transparent;
 }
 
-/* A quiet row (Scheduled, Waiting): the name on the first line, then
-   Margince's sentence under it on at most two lines, cut with an ellipsis
-   after that. The whole of it is in the detail. The name that tells two rows
-   apart is never cut: a long German company name and deal name wrap. */
+@media (min-width: 721px) and (max-width: 1360px) {
+  .home-row.panel-row:not(.home-row-quiet):has(> .home-row-action:empty) {
+    grid-template-columns: var(--space-1) minmax(0, 1fr) 6.5rem;
+  }
+}
+
+@media (min-width: 1361px) {
+  .home-row.panel-row:has(> .home-row-action:empty) {
+    grid-template-columns: var(--space-1) minmax(0, 1fr) fit-content(10rem) 6.5rem;
+  }
+}
+
+.home-row .home-row-action:empty {
+  display: none;
+}
+
 .home-row-quiet .home-row-line {
   flex-wrap: wrap;
+}
+
+.home-row-quiet .home-row-flags {
+  flex: none;
 }
 
 .home-row-quiet .home-row-title {
@@ -619,12 +669,7 @@ div.home-main,
   min-width: 0;
 }
 
-.home-row-quiet .home-row-flags {
-  flex: none;
-}
-
 .home-row-quiet .home-row-say-inline {
-  flex: 1 1 100%;
   min-width: 0;
   color: var(--textSecondary);
   white-space: normal;

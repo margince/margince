@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { DealAction } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { FilterPills } from "../../design-system/filterpills";
+import { Heading } from "../../design-system/heading";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatMoneyWhole, formatNumber } from "../../format/format";
@@ -13,11 +14,16 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import { BOARD_STATE_PARAM } from "../../lib/deals.queries";
 import {
   amountOf,
-  colleagueNotes,
   dealHref,
+  dealSentence,
+  dealStateWord,
+  displayState,
   dueText,
+  exchangeNotes,
   heldText,
   isUrgent,
+  ownerText,
+  readersOwn,
   softNotes,
   sourceText,
   stateWord,
@@ -91,13 +97,14 @@ function DealRow({
   const amount = amountOf(row, locale);
   const mails = useMailsOut();
   const common = {
-    mark: row.state,
+    mark: displayState(row),
     title: row.name,
-    sentence: row.sentence.text,
+    owner: ownerText(row, t),
+    sentence: dealSentence(row),
     amount,
     selected,
   } as const;
-  if (!isFullRow(row.state)) {
+  if (!isFullRow(displayState(row))) {
     return (
       <HomeRow
         {...common}
@@ -109,10 +116,10 @@ function DealRow({
       />
     );
   }
-  // A row the drawer's queue holds opens the drawer on itself, by its title and
-  // by its main action. One the queue leaves out (no permitted channel) keeps
-  // its own action and its link.
+  // A row without a proposed action can still open its tasks in the drawer.
+  // A blocked contact keeps the direct link to the deal.
   const inQueue = row.counts_for_today;
+  const opensDrawer = readersOwn(row) && (inQueue || !row.action);
   const checking = mails.get(row.id) === "checking";
   const task = row.action?.kind === "open_task" ? row.action.task_id : null;
   const show = () => openQueue(task ? `task:${task}` : `deal:${row.id}`);
@@ -133,16 +140,22 @@ function DealRow({
   return (
     <HomeRow
       {...common}
-      titleHref={inQueue ? undefined : dealHref(row)}
-      onTitle={inQueue ? show : undefined}
-      context={isFullRow(row.state) ? row.company?.name : undefined}
-      stateLabel={stateWord(row.state, t)}
+      titleHref={opensDrawer ? undefined : dealHref(row)}
+      onTitle={opensDrawer ? show : undefined}
+      context={row.company?.name}
+      stateLabel={dealStateWord(row, t)}
       source={sourceText(row, words)}
-      notes={[...colleagueNotes(row, words), ...softNotes(row, t)]}
+      notes={[...exchangeNotes(row, words), ...softNotes(row, t)]}
       due={dueText(row, words)}
       urgent={isUrgent(row, now)}
       action={checking ? undefined : action}
-      held={checking ? t("compose.checkingSent") : heldText(row, words)}
+      held={
+        checking
+          ? t("compose.checkingSent")
+          : readersOwn(row)
+            ? heldText(row, words)
+            : undefined
+      }
       fresh={fresh}
       flag={row.unchanged_since_brief ? t("home.row.unchanged") : undefined}
     />
@@ -206,7 +219,14 @@ export function DealsSection({
   const counts = stateCounts(deals);
   const shown = dealsIn(deals, filter);
   const open = (id: string) => setOpened((seen) => new Set([...seen, id]));
-  const fullRows = deals.filter((deal) => isFullRow(deal.state)).length;
+  const groups = [
+    { label: t("home.deals.mine"), rows: shown.filter(readersOwn) },
+    {
+      label: t("home.deals.accounts"),
+      rows: shown.filter((row) => !readersOwn(row)),
+    },
+  ];
+  const pending = deals.filter((row) => row.assessment_pending).length;
   return (
     <Panel
       title={t("home.deals.title")}
@@ -260,19 +280,42 @@ export function DealsSection({
         loadingLabel={t("home.deals.title")}
         detail={view.detail}
       >
-        {fullRows === 0 && (
-          <p className="home-foot">{t("home.deals.nothingNeedsYou")}</p>
+        {pending > 0 && (
+          <p className="home-foot">
+            {plural("home.deals.pending", pending, {
+              count: formatNumber(pending, locale),
+            })}
+          </p>
         )}
-        {fullRows === 0 && <HomeWorkNext items={data?.work_next} />}
-        {shown.map((row) => (
-          <DealRow
-            key={row.id}
-            row={row}
-            fresh={row.new_since_brief && !opened.has(row.id)}
-            selected={row.id === selected}
-            onOpen={open}
-          />
-        ))}
+        {!deals.some((row) => row.counts_for_today && readersOwn(row)) && (
+          <HomeWorkNext items={data?.work_next} />
+        )}
+        {groups.map(
+          ({ label, rows }, index) =>
+            (rows.length > 0 ||
+              (index === 0 && filter === "all" && deals.length > 0)) && (
+              <section key={label} aria-label={label}>
+                <Heading as="h3" size="small" className="home-ownership-title">
+                  {label}{" "}
+                  <span className="t-num">
+                    {formatNumber(rows.length, locale)}
+                  </span>
+                </Heading>
+                {rows.length === 0 && (
+                  <p className="home-foot">{t("home.deals.noOwned")}</p>
+                )}
+                {rows.map((row) => (
+                  <DealRow
+                    key={row.id}
+                    row={row}
+                    fresh={row.new_since_brief && !opened.has(row.id)}
+                    selected={row.id === selected}
+                    onOpen={open}
+                  />
+                ))}
+              </section>
+            ),
+        )}
         {shown.length === 0 && deals.length > 0 && (
           <p className="home-foot">{t("home.deals.noneInState")}</p>
         )}

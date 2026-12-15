@@ -286,7 +286,7 @@ func ListRecordHistory(ctx context.Context, db *database.DB, f RecordHistoryFilt
 			page.NextCursor = next
 		}
 		for _, row := range rows {
-			page.Entries = append(page.Entries, recordHistoryEntry(row, mask, edgeMask))
+			page.Entries = append(page.Entries, recordHistoryEntry(ownWordsOnly(ctx, row), mask, edgeMask))
 		}
 		return attachPhaseReasons(ctx, tx, f.EntityType, mask, page.Entries)
 	})
@@ -368,4 +368,13 @@ func queryRecordHistoryWindow(ctx context.Context, tx pgx.Tx, f RecordHistoryFil
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// ownWordsOnly strips a member's private words from a row's images unless the
+// reader is that member (storekit.WithholdMemberNote).
+func ownWordsOnly(ctx context.Context, row recordAuditRow) recordAuditRow {
+	reader := storekit.SenderOf(ctx)
+	row.before = storekit.WithholdMemberNote(row.before, row.actorID, row.onBehalfOf, reader)
+	row.after = storekit.WithholdMemberNote(row.after, row.actorID, row.onBehalfOf, reader)
+	return row
 }

@@ -7,10 +7,12 @@ import { Button } from "../../design-system/atoms";
 import type { Translator } from "../../i18n";
 import {
   actionText,
+  dealSentence,
+  dealStateWord,
+  displayState,
   dueText,
   type RowWords,
   sourceText,
-  stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import type { DealStandingHead } from "./deal360/dealhowitstands";
@@ -58,9 +60,11 @@ export function homeRowHead(
   return {
     ...head,
     verdict: {
-      word: stateWord(row.state, words.t),
-      tone: row.state === "act_now" ? "warning" : "neutral",
-      sentence: <span className="deal-home-say">{row.sentence.text}</span>,
+      word: dealStateWord(row, words.t),
+      tone: displayState(row) === "act_now" ? "warning" : "neutral",
+      sentence: dealSentence(row) ? (
+        <span className="deal-home-say">{dealSentence(row)}</span>
+      ) : null,
     },
     receipts,
     receiptIds: undefined,

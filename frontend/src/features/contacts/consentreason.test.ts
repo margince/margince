@@ -27,6 +27,7 @@ const EVERY_CODE: Record<ReasonCode, true> = {
   unconfirmed_double_opt_in: true,
   no_connection: true,
   qualifying_event: true,
+  known_personally: true,
   consent_confirmed: true,
   consent_withdrawn: true,
   no_consent_exception_not_offered: true,

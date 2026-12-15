@@ -47,3 +47,18 @@ type RootReader interface {
 	Thread(context.Context, string, string, string) (ThreadPage, error)
 	Audience(context.Context, string) (messaging.Conversation, error)
 }
+
+// ReplyTally is the exact state of one root's replies, or what was read before
+// the reader was told to stop.
+type ReplyTally struct {
+	Replies   int
+	UpdatedAt time.Time
+	// Complete is false when the reader stopped before the last reply page.
+	Complete bool
+}
+
+// ReplyCounter reads a root's reply pages. Before every provider call it asks
+// more, and stops with Complete false when more answers no.
+type ReplyCounter interface {
+	CountReplies(ctx context.Context, channel, root string, more func() bool) (ReplyTally, error)
+}

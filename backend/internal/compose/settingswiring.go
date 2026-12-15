@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/privacy"
+	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/deployconfig"
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/platform/sweepreach"
@@ -54,7 +55,7 @@ var settingsDefinitions = sync.OnceValue(func() []settings.Definition {
 // configuration registry. The census gate names each with its reason
 // (gates/settingsdefineexceptions_test.go).
 func defineExceptions() []settings.Definition {
-	return slices.Concat(ai.Definitions(), capture.Definitions(), identity.Definitions(), privacy.Definitions())
+	return slices.Concat(ai.Definitions(), capture.Definitions(), identity.Definitions(), privacy.Definitions(), reporting.Definitions())
 }
 
 // NewSettingsStore builds a store over the pool and the assembled catalog.

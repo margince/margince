@@ -17,7 +17,7 @@ import { Heading } from "../../design-system/heading";
 import { IdentityFact, IdentityLine } from "../../design-system/identityline";
 import { useJumpTo } from "../../design-system/jumpbar";
 import { LanguageSelect } from "../../design-system/languageselect";
-import { Panel, PanelBody } from "../../design-system/panel";
+import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { RoleBadge } from "../../design-system/rbac";
 import { useSaveDraft } from "../../design-system/savepage";
@@ -185,6 +185,9 @@ function LanguagePanel() {
   return (
     <div id={ACCOUNT_LANGUAGE_SECTION} tabIndex={-1}>
       <Panel title={t("account.languageCard")}>
+        <PanelBody>
+          <PanelIntro>{t("account.languageScope")}</PanelIntro>
+        </PanelBody>
         <SettingList bleed="settings">
           <LanguageSettingRow />
           <TimeZoneSettingRow />
@@ -247,7 +250,6 @@ function LanguageSettingRow() {
   return (
     <SettingRow
       label={t("locale.switchLabel")}
-      description={t("account.languageHelp")}
       control={(control) => (
         <div className="form-stack settingrow-measure">
           <LanguageSelect

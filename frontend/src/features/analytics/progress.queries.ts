@@ -23,6 +23,7 @@ export type SalesProgressMonth = components["schemas"]["SalesProgressMonth"];
 export type SalesGoalPlan = components["schemas"]["SalesGoalPlan"];
 export type SalesGoalRoster = components["schemas"]["SalesGoalRoster"];
 export type SalesGoalMonths = components["schemas"]["SalesGoalMonths"];
+export type SalesGoalYear = components["schemas"]["SalesGoalYear"];
 export type SalesGoalDraftInput = components["schemas"]["SalesGoalDraftInput"];
 
 /** The period and population a Progress read asks about. */
@@ -153,6 +154,24 @@ export function useSalesGoalWrites() {
     onSuccess,
   });
   return { save, discard, publish, withdraw };
+}
+
+/** Sets the day won deals start to count toward a goal year. */
+export function useSetGoalYearCountsFrom() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { year: number; countsFrom: string }) =>
+      unwrap(
+        await api.PUT("/analytics/sales-goal-years/{year}", {
+          params: { path: { year: input.year } },
+          body: { counts_from: input.countsFrom },
+        }),
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: GOALS_KEY });
+      void client.invalidateQueries({ queryKey: PROGRESS_KEY });
+    },
+  });
 }
 
 /**

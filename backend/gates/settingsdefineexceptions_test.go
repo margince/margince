@@ -19,6 +19,8 @@ const (
 	bootFieldsApart = "its boot source is several per-field settings one stored setting cannot carry; compose locks it while they set it"
 	// proseText is a long text an administrator writes in the app.
 	proseText = "an administrator's text of up to 20000 characters, written in the app; a boot environment variable is no place for it"
+	// keyedByYear is a map whose keys are the goal years a team sets.
+	keyedByYear = "one day per goal year, keyed by the year; a boot setting cannot name the years a team sets"
 	// keyedByUnit is a map whose keys the composed units decide, which no
 	// boot setting can name.
 	keyedByUnit = "one entry per composed unit, keyed by the unit's name; a boot setting cannot name keys the build decides"
@@ -41,9 +43,10 @@ var settingsDefineExceptions = map[string]string{
 	"identity.extension_overwrites_edited_fields": keyedByUnit,
 	"identity.extension_setting_values":           keyedByUnit,
 
-	"ai.price_sync_last_run":         productState,
-	"ai.team_rules":                  proseText,
-	"privacy.retention_floor_carry":  productState,
-	"installation.smtp_password_ref": productState,
-	"installation.license_token_ref": productState,
+	"ai.price_sync_last_run":          productState,
+	"ai.team_rules":                   proseText,
+	"privacy.retention_floor_carry":   productState,
+	"reporting.goal_year_counts_from": keyedByYear,
+	"installation.smtp_password_ref":  productState,
+	"installation.license_token_ref":  productState,
 }

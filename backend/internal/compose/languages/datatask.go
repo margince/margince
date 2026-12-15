@@ -54,7 +54,7 @@ var columns = []column{
 	// A status line is keyed by the record it describes, so that record is
 	// what a reader is pointed to.
 	{table: "standing_line", name: "language", id: "entity_id"},
-	// A stored Home sentence is keyed by its deal and owner, so the deal is what
+	// A stored Home sentence is keyed by its deal and reader, so the deal is what
 	// a reader is pointed to.
 	{table: "deal_advice", name: "language", id: "deal_id"},
 	// A product's translations have no row id of their own, so the product is

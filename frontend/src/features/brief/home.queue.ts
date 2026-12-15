@@ -3,6 +3,7 @@
 
 import type { components } from "../../api/schema";
 import type { Locale } from "../../i18n";
+import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
 import { viewOfCategory } from "../../lib/worklistviews";
@@ -44,7 +45,7 @@ export const isDecision = (entry: QueueEntry): boolean =>
   entry.kind === "other" && viewOfCategory(entry.item.category) === "decisions";
 
 /**
- * The drawer's queue: the same items Home counts on "Work through". Deals in
+ * The drawer's queue: the same items Home counts for "Open Worklist". Deals in
  * Act now, Suggested and Review that have a permitted channel, and other work
  * due today. The item with the earliest deadline is first, whoever set it, so
  * a first reply due in five minutes comes before a callback due at 11:00.
@@ -60,7 +61,10 @@ export function buildQueue(
   if (!data) return [];
   const deals: QueueEntry[] = [...data.deals]
     .sort((a, b) => a.rank - b.rank)
-    .filter((deal) => isFullRow(deal.state) && deal.counts_for_today)
+    .filter(
+      (deal) =>
+        isFullRow(deal.state) && deal.counts_for_today && readersOwn(deal),
+    )
     .map((deal) => ({
       key: `deal:${deal.id}`,
       kind: "deal" as const,
@@ -82,19 +86,8 @@ export function buildQueue(
       item,
       at: item.due_at ?? undefined,
     }));
-  const colleagues = (entry: QueueEntry) =>
-    entry.kind === "deal" && !readersOwn(entry.deal);
-  const mine = [...deals, ...leads, ...others];
-  // The reader's own items come first, then a colleague's deals, each group
-  // by deadline with the undated in Home's order.
-  return [
-    ...byDeadline(mine.filter((entry) => !colleagues(entry))),
-    ...byDeadline(mine.filter(colleagues)),
-  ];
+  return byDeadline([...deals, ...leads, ...others]);
 }
-
-const readersOwn = (deal: HomeDealRow): boolean =>
-  deal.reader_role === "deal_owner" || deal.reader_role === "both";
 
 function byDeadline(all: readonly QueueEntry[]): QueueEntry[] {
   const dated = all
@@ -123,7 +116,13 @@ export function nextCommitment(
   const inQueue = new Set(queue.map((entry) => entry.key));
   const coming: Commitment[] = [];
   for (const deal of data.deals) {
-    if (inQueue.has(`deal:${deal.id}`) || !deal.due) continue;
+    if (
+      !readersOwn(deal) ||
+      inQueue.has(`deal:${deal.id}`) ||
+      deal.pause_ends_at ||
+      !deal.due
+    )
+      continue;
     coming.push({ deal, at: deal.due.at });
   }
   for (const item of data.other_work) {

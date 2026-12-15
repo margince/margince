@@ -543,6 +543,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /analytics/progress` | getSalesProgress | Closed revenue against the sales goal for one seller or team, by month or calendar year. | Read records | at once |
 | `GET /analytics/progress/deals` | listSalesProgressDeals | The open deals of one seller or team as Progress lists them, each with its sale type and next task. | Read records | at once |
 | `GET /analytics/sales-goals` | listSalesGoalSellers | The sellers whose sales goals the caller may read for one calendar year. | Read records | at once |
+| `GET /analytics/sales-goal-years/{year}` | getSalesGoalYear | The day won deals start to count toward a goal year. | Read records | at once |
 | `GET /analytics/sales-goals/{owner_id}/{year}` | getSalesGoalPlan | One seller's sales goal plan for a calendar year. | Read records | at once |
 | `GET /analytics/framework` | getReportingFramework | Get reporting framework | Read records | at once |
 | `PUT /analytics/framework` | publishReportingFramework | Publish reporting framework | Change records | at once |
@@ -967,6 +968,8 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /contacts/{id}/consent/confirm-request` | requestDetailsConfirmation | Mail this contact a single-use link to see what is held about them, correct it, and answer on marketing. | Send messages | at once |
 | `POST /contacts/{id}/consent/qualifying-events` | recordQualifyingEvent | Record an exchange for scoped correspondence. | Change records | at once |
 | `POST /contacts/{id}/consent/qualifying-events/{event_id}/retract` | retractQualifyingEvent | Take back an exchange a colleague recorded by hand. | Change records | at once |
+| `PUT /contacts/{id}/consent/known-personally` | markContactKnownPersonally | Mark a contact as known personally, for your own one-to-one mail. | Change records | at once |
+| `DELETE /contacts/{id}/consent/known-personally` | unmarkContactKnownPersonally | Take back your known-personally mark on a contact. | Change records | at once |
 | `POST /leads/{id}/consent/qualifying-events` | recordLeadQualifyingEvent | Record an exchange with a lead. | Change records | at once |
 | `POST /leads/{id}/consent/qualifying-events/{event_id}/retract` | retractLeadQualifyingEvent | Take back a recorded lead exchange. | Change records | at once |
 | `POST /contacts/{id}/acquisition-request/retract` | retractAcquisitionRequest | Take back the request the contact's acquisition records. | Change records | at once |

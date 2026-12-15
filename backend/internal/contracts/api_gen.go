@@ -8518,6 +8518,7 @@ const (
 	ConsentQualifyingEventKindInPerson           ConsentQualifyingEventKind = "in_person"
 	ConsentQualifyingEventKindInboundMessage     ConsentQualifyingEventKind = "inbound_message"
 	ConsentQualifyingEventKindInquiry            ConsentQualifyingEventKind = "inquiry"
+	ConsentQualifyingEventKindKnownPersonally    ConsentQualifyingEventKind = "known_personally"
 	ConsentQualifyingEventKindMeeting            ConsentQualifyingEventKind = "meeting"
 	ConsentQualifyingEventKindRequestedBySubject ConsentQualifyingEventKind = "requested_by_subject"
 )
@@ -8532,6 +8533,8 @@ func (e ConsentQualifyingEventKind) Valid() bool {
 	case ConsentQualifyingEventKindInboundMessage:
 		return true
 	case ConsentQualifyingEventKindInquiry:
+		return true
+	case ConsentQualifyingEventKindKnownPersonally:
 		return true
 	case ConsentQualifyingEventKindMeeting:
 		return true
@@ -9088,6 +9091,7 @@ const (
 	ContactConsentGuardEntryReasonCodeConsentWithdrawn             ContactConsentGuardEntryReasonCode = "consent_withdrawn"
 	ContactConsentGuardEntryReasonCodeContractNotice               ContactConsentGuardEntryReasonCode = "contract_notice"
 	ContactConsentGuardEntryReasonCodeExistingCustomer             ContactConsentGuardEntryReasonCode = "existing_customer"
+	ContactConsentGuardEntryReasonCodeKnownPersonally              ContactConsentGuardEntryReasonCode = "known_personally"
 	ContactConsentGuardEntryReasonCodeNoCallPath                   ContactConsentGuardEntryReasonCode = "no_call_path"
 	ContactConsentGuardEntryReasonCodeNoConnection                 ContactConsentGuardEntryReasonCode = "no_connection"
 	ContactConsentGuardEntryReasonCodeNoConsent                    ContactConsentGuardEntryReasonCode = "no_consent"
@@ -9114,6 +9118,8 @@ func (e ContactConsentGuardEntryReasonCode) Valid() bool {
 	case ContactConsentGuardEntryReasonCodeContractNotice:
 		return true
 	case ContactConsentGuardEntryReasonCodeExistingCustomer:
+		return true
+	case ContactConsentGuardEntryReasonCodeKnownPersonally:
 		return true
 	case ContactConsentGuardEntryReasonCodeNoCallPath:
 		return true
@@ -22366,6 +22372,7 @@ const (
 	QualifyingEventRecordKindInPerson           QualifyingEventRecordKind = "in_person"
 	QualifyingEventRecordKindInboundMessage     QualifyingEventRecordKind = "inbound_message"
 	QualifyingEventRecordKindInquiry            QualifyingEventRecordKind = "inquiry"
+	QualifyingEventRecordKindKnownPersonally    QualifyingEventRecordKind = "known_personally"
 	QualifyingEventRecordKindMeeting            QualifyingEventRecordKind = "meeting"
 	QualifyingEventRecordKindRequestedBySubject QualifyingEventRecordKind = "requested_by_subject"
 )
@@ -22380,6 +22387,8 @@ func (e QualifyingEventRecordKind) Valid() bool {
 	case QualifyingEventRecordKindInboundMessage:
 		return true
 	case QualifyingEventRecordKindInquiry:
+		return true
+	case QualifyingEventRecordKindKnownPersonally:
 		return true
 	case QualifyingEventRecordKindMeeting:
 		return true
@@ -57867,20 +57876,23 @@ type HomeDealParty struct {
 
 // HomeDealRow One open deal as a finished row. Nothing in it needs a second request.
 type HomeDealRow struct {
-	// Action The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted.
+	// Action The action available to the reader. Ownership alone does not show that a colleague has replied.
 	Action *HomeDealAction `json:"action,omitempty"`
 
 	// Amount The deal amount. Null with `amount_masked` true when the reader may not see it.
-	Amount       *Money             `json:"amount,omitempty"`
-	AmountMasked *bool              `json:"amount_masked,omitempty"`
-	Colleague    *HomeDealColleague `json:"colleague,omitempty"`
-	Company      *struct {
+	Amount       *Money `json:"amount,omitempty"`
+	AmountMasked *bool  `json:"amount_masked,omitempty"`
+
+	// AssessmentPending The standing has not been calculated yet.
+	AssessmentPending *bool              `json:"assessment_pending,omitempty"`
+	Colleague         *HomeDealColleague `json:"colleague,omitempty"`
+	Company           *struct {
 		Id   openapi_types.UUID `json:"id"`
 		Name string             `json:"name"`
 	} `json:"company,omitempty"`
 	Contact *HomeDealContact `json:"contact,omitempty"`
 
-	// CountsForToday False for a deal whose contact may be neither called nor mailed.
+	// CountsForToday True for the reader’s own deal with a next action and either no contact or a permitted contact channel.
 	CountsForToday bool               `json:"counts_for_today"`
 	Due            *HomeDealDue       `json:"due,omitempty"`
 	Id             openapi_types.UUID `json:"id"`
@@ -57896,6 +57908,9 @@ type HomeDealRow struct {
 
 	// NotRight Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere.
 	NotRight *HomeDealNotRight `json:"not_right,omitempty"`
+
+	// PauseEndsAt The end of an active pause on the deal.
+	PauseEndsAt *time.Time `json:"pause_ends_at,omitempty"`
 
 	// Rank The place of this row in the order of the whole list, from 0.
 	Rank int `json:"rank" minimum:"0"`
@@ -57975,6 +57990,12 @@ type HomeDealSource struct {
 
 	// Ref The record that opens the cited passage. Null when the reader may not open it.
 	Ref *AttentionSubject `json:"ref,omitempty"`
+
+	// TaskAssignee Visible name of the team member assigned the cited open task.
+	TaskAssignee *string `json:"task_assignee,omitempty"`
+
+	// TaskTitle Subject of the cited open task when the reader may see it.
+	TaskTitle *string `json:"task_title,omitempty"`
 }
 
 // HomeDealSourceKind defines model for HomeDealSource.Kind.
@@ -63324,6 +63345,12 @@ type MarginceChangeSummary struct {
 
 	// UndoableDeals Deals among `deals` with at least one change Undo can still take back. Absent on older responses.
 	UndoableDeals *int `json:"undoable_deals,omitempty"`
+}
+
+// MarkKnownPersonallyRequest The member's reason for knowing the contact personally.
+type MarkKnownPersonallyRequest struct {
+	// Note How you know them, in your own words. Required: it is the only evidence the mark has.
+	Note string `json:"note"`
 }
 
 // MeResponse defines model for MeResponse.
@@ -71358,6 +71385,9 @@ type SalesGoalPlan struct {
 		Edit bool `json:"edit"`
 	} `json:"capabilities"`
 
+	// CountsFrom The day won deals start to count toward this year, the same for every seller. 1 January unless the team set an earlier day.
+	CountsFrom openapi_types.Date `json:"counts_from"`
+
 	// Currency The reporting currency the goals are kept in.
 	Currency string             `json:"currency"`
 	Draft    *SalesGoalRevision `json:"draft,omitempty"`
@@ -71454,6 +71484,25 @@ type SalesGoalSeller struct {
 
 	// TotalMinor The published yearly goal.
 	TotalMinor *int64 `json:"total_minor,omitempty"`
+}
+
+// SalesGoalYear defines model for SalesGoalYear.
+type SalesGoalYear struct {
+	// CountsFrom The day won deals start to count toward this year for the whole workspace. 1 January unless set.
+	CountsFrom openapi_types.Date `json:"counts_from"`
+
+	// Earliest The earliest day the year may count from: twelve months before 1 January.
+	Earliest openapi_types.Date `json:"earliest"`
+
+	// Latest The latest day the year may count from: 1 January.
+	Latest openapi_types.Date `json:"latest"`
+	Year   int                `json:"year"`
+}
+
+// SalesGoalYearInput defines model for SalesGoalYearInput.
+type SalesGoalYearInput struct {
+	// CountsFrom The day won deals start to count toward the year, from twelve months before 1 January up to 1 January.
+	CountsFrom openapi_types.Date `json:"counts_from"`
 }
 
 // SalesInitiative defines model for SalesInitiative.
@@ -71573,7 +71622,10 @@ type SalesInitiativeStatus string
 type SalesProgress struct {
 	// ActualWindow From the period start to the cutoff. Absent before the period starts.
 	ActualWindow *ReportingWindow `json:"actual_window,omitempty"`
-	Capabilities struct {
+
+	// BeforeJanuary Of closed revenue, what was won from `counts_from` up to 1 January. Given only for a year reading whose `counts_from` is before 1 January.
+	BeforeJanuary *SalesProgressAmount `json:"before_january,omitempty"`
+	Capabilities  struct {
 		// WriteGoals Whether the caller may set this scope's goals.
 		WriteGoals bool `json:"write_goals"`
 	} `json:"capabilities"`
@@ -71591,9 +71643,12 @@ type SalesProgress struct {
 	Closed SalesProgressAmount `json:"closed"`
 
 	// Completion Closed revenue divided by the goal, given only for a complete positive goal over complete revenue. It is not capped at 1.
-	Completion *float64  `json:"completion,omitempty" minimum:"0"`
-	Currency   string    `json:"currency"`
-	Cutoff     time.Time `json:"cutoff"`
+	Completion *float64 `json:"completion,omitempty" minimum:"0"`
+
+	// CountsFrom The day won deals start to count toward the selected year. 1 January unless the team set an earlier day.
+	CountsFrom openapi_types.Date `json:"counts_from"`
+	Currency   string             `json:"currency"`
+	Cutoff     time.Time          `json:"cutoff"`
 
 	// DeltaMinor Closed revenue minus the goal, given only with a complete goal over complete revenue.
 	DeltaMinor *int64 `json:"delta_minor,omitempty"`
@@ -71728,6 +71783,9 @@ type SalesProgressGoalStatus string
 
 // SalesProgressMember defines model for SalesProgressMember.
 type SalesProgressMember struct {
+	// BeforeJanuary Of closed revenue, what was won from the year's counting start up to 1 January. Given only when the year counts from before 1 January.
+	BeforeJanuary *SalesProgressAmount `json:"before_january,omitempty"`
+
 	// Closed `ok` is a complete amount. `partial` is a known amount that leaves out records whose value
 	// the caller may not see or that has none. `withheld` gives no amount. `not_started` is a
 	// period that has not begun.
@@ -92618,6 +92676,9 @@ type ExplainReportRunCellJSONRequestBody = ReportRunCell
 // SearchReportEvidenceJSONRequestBody defines body for SearchReportEvidence for application/json ContentType.
 type SearchReportEvidenceJSONRequestBody = ReportEvidenceSearchRequest
 
+// SetSalesGoalYearJSONRequestBody defines body for SetSalesGoalYear for application/json ContentType.
+type SetSalesGoalYearJSONRequestBody = SalesGoalYearInput
+
 // SaveSalesGoalDraftJSONRequestBody defines body for SaveSalesGoalDraft for application/json ContentType.
 type SaveSalesGoalDraftJSONRequestBody = SalesGoalDraftInput
 
@@ -93025,6 +93086,9 @@ type RequestDetailsConfirmationJSONRequestBody = ControllerMailSend
 
 // IssueDoubleOptInJSONRequestBody defines body for IssueDoubleOptIn for application/json ContentType.
 type IssueDoubleOptInJSONRequestBody IssueDoubleOptInJSONBody
+
+// MarkContactKnownPersonallyJSONRequestBody defines body for MarkContactKnownPersonally for application/json ContentType.
+type MarkContactKnownPersonallyJSONRequestBody = MarkKnownPersonallyRequest
 
 // SendPrivacyNoticeJSONRequestBody defines body for SendPrivacyNotice for application/json ContentType.
 type SendPrivacyNoticeJSONRequestBody = ControllerMailSend
@@ -108820,6 +108884,12 @@ type ServerInterface interface {
 	// Which records behind a saved run carry the words, and which do not.
 	// (POST /analytics/runs/{run_id}/evidence-search)
 	SearchReportEvidence(w http.ResponseWriter, r *http.Request, runId openapi_types.UUID)
+	// The day won deals start to count toward a goal year.
+	// (GET /analytics/sales-goal-years/{year})
+	GetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int)
+	// Set the day won deals start to count toward a goal year.
+	// (PUT /analytics/sales-goal-years/{year})
+	SetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int)
 	// The sellers whose sales goals the caller may read for one calendar year.
 	// (GET /analytics/sales-goals)
 	ListSalesGoalSellers(w http.ResponseWriter, r *http.Request, params ListSalesGoalSellersParams)
@@ -109777,6 +109847,12 @@ type ServerInterface interface {
 	// Whether this contact may be written to right now, per purpose and channel, with the reason.
 	// (GET /contacts/{id}/consent/guard)
 	GetContactConsentGuard(w http.ResponseWriter, r *http.Request, id Id)
+	// Take back your known-personally mark on a contact.
+	// (DELETE /contacts/{id}/consent/known-personally)
+	UnmarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id Id)
+	// Mark a contact as known personally, for your own one-to-one mail.
+	// (PUT /contacts/{id}/consent/known-personally)
+	MarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id Id)
 	// Show the exact mail `confirm-request` or `privacy-notice` would send, without sending it.
 	// (GET /contacts/{id}/consent/mail-preview)
 	PreviewControllerMail(w http.ResponseWriter, r *http.Request, id Id, params PreviewControllerMailParams)
@@ -113044,6 +113120,18 @@ func (_ Unimplemented) SearchReportEvidence(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// The day won deals start to count toward a goal year.
+// (GET /analytics/sales-goal-years/{year})
+func (_ Unimplemented) GetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Set the day won deals start to count toward a goal year.
+// (PUT /analytics/sales-goal-years/{year})
+func (_ Unimplemented) SetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // The sellers whose sales goals the caller may read for one calendar year.
 // (GET /analytics/sales-goals)
 func (_ Unimplemented) ListSalesGoalSellers(w http.ResponseWriter, r *http.Request, params ListSalesGoalSellersParams) {
@@ -114955,6 +115043,18 @@ func (_ Unimplemented) IssueDoubleOptIn(w http.ResponseWriter, r *http.Request, 
 // Whether this contact may be written to right now, per purpose and channel, with the reason.
 // (GET /contacts/{id}/consent/guard)
 func (_ Unimplemented) GetContactConsentGuard(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take back your known-personally mark on a contact.
+// (DELETE /contacts/{id}/consent/known-personally)
+func (_ Unimplemented) UnmarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Mark a contact as known personally, for your own one-to-one mail.
+// (PUT /contacts/{id}/consent/known-personally)
+func (_ Unimplemented) MarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -127201,6 +127301,72 @@ func (siw *ServerInterfaceWrapper) SearchReportEvidence(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SearchReportEvidence(w, r, runId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSalesGoalYear operation middleware
+func (siw *ServerInterfaceWrapper) GetSalesGoalYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "year" -------------
+	var year int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", chi.URLParam(r, "year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSalesGoalYear(w, r, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSalesGoalYear operation middleware
+func (siw *ServerInterfaceWrapper) SetSalesGoalYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "year" -------------
+	var year int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", chi.URLParam(r, "year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSalesGoalYear(w, r, year)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -141096,6 +141262,74 @@ func (siw *ServerInterfaceWrapper) GetContactConsentGuard(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetContactConsentGuard(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnmarkContactKnownPersonally operation middleware
+func (siw *ServerInterfaceWrapper) UnmarkContactKnownPersonally(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnmarkContactKnownPersonally(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MarkContactKnownPersonally operation middleware
+func (siw *ServerInterfaceWrapper) MarkContactKnownPersonally(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MarkContactKnownPersonally(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -174812,6 +175046,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/analytics/runs/{run_id}/evidence-search", wrapper.SearchReportEvidence)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/analytics/sales-goal-years/{year}", wrapper.GetSalesGoalYear)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/analytics/sales-goal-years/{year}", wrapper.SetSalesGoalYear)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/analytics/sales-goals", wrapper.ListSalesGoalSellers)
 	})
 	r.Group(func(r chi.Router) {
@@ -175767,6 +176007,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/contacts/{id}/consent/guard", wrapper.GetContactConsentGuard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/contacts/{id}/consent/known-personally", wrapper.UnmarkContactKnownPersonally)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/contacts/{id}/consent/known-personally", wrapper.MarkContactKnownPersonally)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/contacts/{id}/consent/mail-preview", wrapper.PreviewControllerMail)

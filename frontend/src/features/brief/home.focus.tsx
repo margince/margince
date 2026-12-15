@@ -16,11 +16,14 @@ import {
   actionText,
   amountOf,
   colleagueNotes,
+  dealSentence,
+  dealStateWord,
+  displayState,
   dueText,
   heldText,
   isUrgent,
+  type RowWords,
   sourceText,
-  stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -65,7 +68,6 @@ type Props = Readonly<{
   onSent: () => void;
   onBack: () => void;
   onOpenTask: (id: string) => void;
-  onOpenItem: (item: WorklistItem) => void;
 }>;
 
 /**
@@ -84,7 +86,6 @@ export function HomeFocus({
   onSent,
   onBack,
   onOpenTask,
-  onOpenItem,
 }: Props) {
   const t = useT();
   const outcome = target ?? (entry && outcomeTarget(entry, t));
@@ -106,7 +107,7 @@ export function HomeFocus({
         <LeadFocus entry={entry} onDial={onDial} />
       )}
       {!settled && entry?.kind === "other" && (
-        <OtherFocus entry={entry} onOpenItem={onOpenItem} />
+        <OtherFocus key={entry.key} entry={entry} />
       )}
       {mail && (
         <HomeDraft key={`mail:${mail.id}`} deal={mail} onSent={onSent} />
@@ -215,16 +216,42 @@ export function HomeTaskViewFocus({
   );
 }
 
-/** A waiting or scheduled deal opened from its Home row: its read-only detail, no action. */
+/** A preview stays outside the queue and never starts a draft. */
 export function HomeViewFocus({
   row,
   onBack,
-}: Readonly<{ row: HomeDealRow; onBack: () => void }>) {
+  onOpenTask,
+}: Readonly<{
+  row: HomeDealRow;
+  onBack: () => void;
+  onOpenTask: (id: string) => void;
+}>) {
   return (
     <div className="home-focus-body">
       <BackToQueue onBack={onBack} />
-      <HomeDealDetail row={row} />
+      <HomeDealDetail row={row} onOpenTask={onOpenTask} />
     </div>
+  );
+}
+
+function DealEvidence({
+  deal,
+  words,
+}: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
+  const sentence = dealSentence(deal);
+  const source = sourceText(deal, words);
+  const cited = deal.source.ref
+    ? subjectHref({ subject: deal.source.ref })
+    : undefined;
+  return (
+    <>
+      {sentence && <p className="home-focus-say">{sentence}</p>}
+      {source && (
+        <p className="home-focus-source t-caption">
+          {cited ? <AppLink href={cited}>{source}</AppLink> : source}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -247,10 +274,6 @@ function DealFocus({
   const words = { t, locale, zone, now };
   const { deal } = entry;
   const amount = amountOf(deal, locale);
-  const source = sourceText(deal, words);
-  const cited = deal.source.ref
-    ? subjectHref({ subject: deal.source.ref })
-    : undefined;
   const held = heldText(deal, words);
   const dialled =
     deal.action?.kind === "call" && deal.contact?.call.permitted
@@ -265,8 +288,8 @@ function DealFocus({
     <>
       <div className="home-focus-meta">
         <span className="home-focus-who">
-          <span className="home-chip" data-mark={deal.state}>
-            {stateWord(deal.state, t)}
+          <span className="home-chip" data-mark={displayState(deal)}>
+            {dealStateWord(deal, t)}
           </span>
           {deal.company?.name}
           {deal.new_since_brief && (
@@ -293,21 +316,13 @@ function DealFocus({
           {updatedLine}
         </p>
       )}
-      <p className="home-focus-say">{deal.sentence.text}</p>
-      {source && (
-        <p className="home-focus-source t-caption">
-          {cited ? <AppLink href={cited}>{source}</AppLink> : source}
-        </p>
-      )}
+      <DealEvidence deal={deal} words={words} />
       {colleagueNotes(deal, words).map((note) => (
         <p key={note.text} className="home-focus-source t-caption">
           {note.text}
         </p>
       ))}
       <SoftSignalLine row={deal} />
-      <dl className="home-detail-facts">
-        <SentenceMadeBy row={deal} />
-      </dl>
       <div className="home-focus-go">
         <div className="home-focus-call">
           {!mailed && (
@@ -332,6 +347,7 @@ function DealFocus({
         <DealClocks row={deal} />
         {held && <p className="home-row-held">{held}</p>}
         <NotRight row={deal} />
+        <SentenceMadeBy row={deal} />
       </div>
     </>
   );
@@ -383,12 +399,18 @@ export function mayAct(
   );
 }
 
+const WorklistDetailPane = lazy(
+  async () => ({
+    default: (await import("../worklist/taskdetailmodal")).WorklistDetailPane,
+  }),
+  "complete",
+  Quiet,
+);
+
 function OtherItemFocus({
   entry,
-  onOpenItem,
 }: Readonly<{
   entry: Extract<QueueEntry, { kind: "other" }>;
-  onOpenItem: (item: WorklistItem) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -396,12 +418,7 @@ function OtherItemFocus({
   const { item } = entry;
   const due = useWhen()(item, now);
 
-  const { action, aside } = useOtherVerbs(
-    item,
-    onOpenItem,
-    undefined,
-    "home-main",
-  );
+  const { aside } = useOtherVerbs(item, () => {});
   return (
     <>
       <div className="home-focus-meta">
@@ -413,28 +430,21 @@ function OtherItemFocus({
           {itemTitle(item, t, locale)}
         </Heading>
       </div>
-      {(item.detail ?? item.why?.text) && (
-        <p className="home-focus-say">{item.detail ?? item.why?.text}</p>
-      )}
-      <div className="home-focus-go">
-        {action}
-        {aside}
-      </div>
+      <WorklistDetailPane item={item} />
+      <div className="home-focus-go">{aside}</div>
     </>
   );
 }
 
 function OtherFocus({
   entry,
-  onOpenItem,
 }: Readonly<{
   entry: Extract<QueueEntry, { kind: "other" }>;
-  onOpenItem: (item: WorklistItem) => void;
 }>) {
   const { item } = entry;
   return item.source === "task" ? (
     <HomeTaskPane activityId={item.id} item={item} />
   ) : (
-    <OtherItemFocus entry={entry} onOpenItem={onOpenItem} />
+    <OtherItemFocus entry={entry} />
   );
 }

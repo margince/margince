@@ -57,7 +57,7 @@ func (s *Service) Get(ctx context.Context, roomID ids.DealRoomID) (crmcontracts.
 	if err != nil {
 		return crmcontracts.DealRoomBrief{}, err
 	}
-	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
+	lang := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	lane, _ := ai.ReadLane(ctx, s.lane)
 	sentences, by := Write(ai.WithSubject(ctx, roomID.Ref(), in.Title), lane, in, lang)
 	return crmcontracts.DealRoomBrief{

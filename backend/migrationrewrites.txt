@@ -423,3 +423,4 @@
 1797200100_a_reader_says_why_advice_was_not_right.down.sql | * | drops that column and restores the two text-limit triggers; it changes no row
 1797205100_a_deal_keeps_one_advice_sentence_per_owner.up.sql | * | creates one new empty table and its two text-limit triggers; no existing row is read or changed
 1797205200_a_sellers_home_has_one_day_version.up.sql | * | creates one new empty table, its functions and triggers; the triggers touch rows only as later writes arrive, and no existing row is read or changed
+1797333300_a_member_knows_a_contact_personally.down.sql | consent_qualifying_event | runs only on a rollback and deletes the known-personally marks; a mark is one row per member and contact, set by hand, so the set is small

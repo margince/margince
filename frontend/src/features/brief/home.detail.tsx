@@ -1,28 +1,74 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQueryClient } from "@tanstack/react-query";
+import { LogActivityAction } from "../../components/logactivity.action";
 import { AppLink } from "../../design-system/applink";
+import { Button } from "../../design-system/atoms";
+import { Disclosure } from "../../design-system/disclosure";
 import { Heading } from "../../design-system/heading";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
+import { useCan, useCanWrite } from "../../lib/capability";
 import {
   colleagueNotes,
+  dealHref,
+  dealSentence,
+  dealStateWord,
+  displayState,
   dueText,
+  readersOwn,
   sourceText,
-  stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
+import { homeDealsKey } from "../../lib/homedeals";
+import { useOpenTasks } from "../../lib/opentasks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { notRightNote } from "./home.notright";
 
-/**
- * A waiting or scheduled deal, read only, in the drawer's panel. It shows why
- * the deal waits and the source behind that. It holds no button that changes
- * the deal, so nothing on it can be acted on by mistake.
- */
-export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
+function DealTasks({
+  id,
+  open,
+}: Readonly<{ id: string; open: (id: string) => void }>) {
+  const t = useT();
+  const client = useQueryClient();
+  const canRead = useCan("activity", "read");
+  const canAdd = useCanWrite("activity", "create");
+  const tasks = useOpenTasks("deal", canRead ? id : null);
+  // A cached answer waits for this mount's first read, so a task added
+  // elsewhere never shows Add task. A later read keeps an open form mounted.
+  if (!canRead || !tasks.isSuccess) return null;
+  if (tasks.isFetching && !tasks.isFetchedAfterMount) return null;
+  if (tasks.data.length)
+    return (
+      <>
+        {tasks.data.map((task) => (
+          <Button key={task.id} onClick={() => open(task.id)}>
+            {t("deal360.openTask")} · {task.subject}
+          </Button>
+        ))}
+      </>
+    );
+  return canAdd ? (
+    <LogActivityAction
+      entityType="deal"
+      entityId={id}
+      askedKind="task"
+      onLogged={() => {
+        client.invalidateQueries({ queryKey: homeDealsKey });
+        client.invalidateQueries({ queryKey: ["deal-status", id] });
+        client.invalidateQueries({ queryKey: ["activities", "deal", id] });
+      }}
+    />
+  ) : null;
+}
+
+export function HomeDealDetail({
+  row,
+  onOpenTask,
+}: Readonly<{ row: HomeDealRow; onOpenTask?: (id: string) => void }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -39,8 +85,8 @@ export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
     <div className="home-detail">
       <div className="home-detail-meta">
         <span className="home-focus-who">
-          <span className="home-chip" data-mark={row.state}>
-            {stateWord(row.state, t)}
+          <span className="home-chip" data-mark={displayState(row)}>
+            {dealStateWord(row, t)}
           </span>
           {row.company?.name}
         </span>
@@ -50,8 +96,18 @@ export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
           {row.name}
         </Heading>
       </div>
-      <p className="home-detail-say">{row.sentence.text}</p>
+      {dealSentence(row) && (
+        <p className="home-detail-say">{dealSentence(row)}</p>
+      )}
       {refused && <p className="home-held-note">{refused}</p>}
+      <div className="form-actions">
+        <AppLink className="btn btn-primary" href={dealHref(row)}>
+          {t("compose.why.openDeal")}
+        </AppLink>
+        {onOpenTask && readersOwn(row) && (
+          <DealTasks key={row.id} id={row.id} open={onOpenTask} />
+        )}
+      </div>
       <dl className="home-detail-facts">
         {due && (
           <>
@@ -73,8 +129,8 @@ export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
             ))}
           </>
         )}
-        <SentenceMadeBy row={row} />
       </dl>
+      <SentenceMadeBy row={row} />
     </div>
   );
 }
@@ -84,17 +140,21 @@ export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  if (!dealSentence(row) || (row.source.task_title && !row.pause_ends_at))
+    return null;
   return (
-    <>
-      <dt>{t("home.detail.madeBy")}</dt>
-      <dd>
+    <Disclosure className="home-evidence" summary={t("home.detail.madeBy")}>
+      {row.mail_coverage_partial && (
+        <p className="t-caption">{t("home.detail.mailScope")}</p>
+      )}
+      <p className="t-caption">
         {t(
           row.sentence.made_by === "model"
             ? "home.detail.madeByModel"
             : "home.detail.madeByRule",
           { when: formatDateTime(row.sentence.made_at, locale, zone) },
         )}
-      </dd>
-    </>
+      </p>
+    </Disclosure>
   );
 }

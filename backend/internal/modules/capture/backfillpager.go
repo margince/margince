@@ -414,10 +414,21 @@ func (r *Registry) failBackfill(ctx context.Context, backfillID ids.UUID, cause 
 	failCtx, cancel := detachedWrite(ctx)
 	defer cancel()
 	return r.db.Tx(failCtx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(failCtx, `
+		if err := lockBackfillConnectionTx(failCtx, tx, backfillID); err != nil {
+			return err
+		}
+		var noPage bool
+		err := tx.QueryRow(failCtx, `
 			UPDATE capture_backfill SET status = 'error', last_error_class = $2, completed_at = now()`+clearBackfillAdmission+resetInflightProgress+`
-			WHERE id = $1 AND status = 'running'`, backfillID, string(class))
-		return err
+			WHERE id = $1 AND status = 'running' RETURNING cursor IS NULL`, backfillID, string(class)).Scan(&noPage)
+		if errors.Is(err, pgx.ErrNoRows) || err == nil && !noPage {
+			// Ended under us, or a page was kept: a start again continues it, so the file stays.
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return queueFinishedHistoryFileTx(failCtx, tx, backfillID)
 	})
 }
 
@@ -439,10 +450,16 @@ func backfillPageCursor(cursor []byte) (string, error) {
 }
 
 func cancelReboundBackfillTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
+	if err := lockBackfillConnectionTx(ctx, tx, id); err != nil {
+		return err
+	}
 	args := []any{id}
 	// A run already ended needs no second cancellation.
-	_, err := tx.Exec(ctx, `UPDATE capture_backfill SET status='cancelled', completed_at=now()`+clearBackfillAdmission+resetInflightProgress+` WHERE id=`+storekit.Placeholders(args)+` AND status IN ('queued','running')`, args...)
-	return err
+	tag, err := tx.Exec(ctx, `UPDATE capture_backfill SET status='cancelled', completed_at=now()`+clearBackfillAdmission+resetInflightProgress+` WHERE id=`+storekit.Placeholders(args)+` AND status IN ('queued','running')`, args...)
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
+	}
+	return queueFinishedHistoryFileTx(ctx, tx, id)
 }
 
 // backfillFinished says whether a run's status leaves no page to pull.

@@ -9,6 +9,7 @@ package deals
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -27,6 +28,7 @@ type HomeDeal struct {
 	CompanyName    *string
 	CompanyOwnerID *ids.UUID
 	StageLabel     string
+	PauseEndsAt    *time.Time
 	// AmountMinor and Currency are the reader's masked view of the deal's own
 	// money. AmountMasked says a mask withheld an amount that exists.
 	AmountMinor  *int64
@@ -124,7 +126,7 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	rows, err := tx.Query(ctx, `SELECT d.id, d.name, d.owner_id,
 			CASE WHEN `+visibleCompany+` THEN c.id END, CASE WHEN `+visibleCompany+` THEN c.display_name END,
 			CASE WHEN `+visibleCompany+` THEN c.owner_id END,
-			st.name, `+amount+`, `+currency+`, d.amount_minor IS NOT NULL AND `+amount+` IS NULL, `+value+`
+			st.name, `+PauseEndsSQL("d")+`, `+amount+`, `+currency+`, d.amount_minor IS NOT NULL AND `+amount+` IS NULL, `+value+`
 		FROM deal d
 		JOIN stage st ON st.id = d.stage_id
 		LEFT JOIN company c ON c.id = d.company_id
@@ -139,7 +141,7 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	for rows.Next() {
 		var d HomeDeal
 		if err := rows.Scan(&d.ID, &d.Name, &d.OwnerID, &d.CompanyID, &d.CompanyName, &d.CompanyOwnerID,
-			&d.StageLabel, &d.AmountMinor, &d.Currency, &d.AmountMasked, &d.BaseMinor); err != nil {
+			&d.StageLabel, &d.PauseEndsAt, &d.AmountMinor, &d.Currency, &d.AmountMasked, &d.BaseMinor); err != nil {
 			return nil, err
 		}
 		out = append(out, d)

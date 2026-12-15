@@ -79,7 +79,7 @@ export function untilNextHomeDue(
   const pool = data?.leads.rows.some((lead) => lead.unassigned);
   return untilNextDue(
     [
-      ...(data?.deals ?? []).map((row) => row.due?.at),
+      ...(data?.deals ?? []).flatMap((row) => [row.due?.at, row.pause_ends_at]),
       ...(data?.other_work ?? []).map((item: WorklistItem) => item.due_at),
       ...(data?.leads.rows ?? []).flatMap((lead) => [
         lead.reply?.sla_deadline_at,
@@ -95,11 +95,29 @@ export function untilNextHomeDue(
 // A buyer's reply then reaches the row within about a minute.
 export const HOME_FOLLOW_MS = 60_000;
 
+// During a rolling update an older server may still count a colleague's
+// deal. Remove just those contributions, keeping partial section totals.
+function personalWork(home: HomeDeals): HomeDeals {
+  const counts = { ...home.counts };
+  const deals = home.deals.map((row) => {
+    if (row.reader_role !== "account_owner" || !row.counts_for_today)
+      return row;
+    if (row.state === "suggested")
+      counts.suggested = Math.max(0, counts.suggested - 1);
+    else if (row.state === "act_now" || row.state === "review")
+      counts.deals_need_you = Math.max(0, counts.deals_need_you - 1);
+    else return row;
+    counts.work_through = Math.max(0, counts.work_through - 1);
+    return { ...row, counts_for_today: false };
+  });
+  return { ...home, counts, deals };
+}
+
 export function homeDealsOptions(seat: string) {
   return queryOptions({
     queryKey: homeDealsKeyFor(seat),
     queryFn: async ({ signal }) =>
-      unwrap(await api.GET("/home/deals", { signal })),
+      personalWork(unwrap(await api.GET("/home/deals", { signal }))),
     staleTime: HOME_FOLLOW_MS,
     refetchOnWindowFocus: true,
     refetchInterval: (query) =>
@@ -146,7 +164,10 @@ export function homeDealRowsOptions(seat: string, dealIds: readonly string[]) {
     refetchOnWindowFocus: true,
     refetchInterval: (query) =>
       untilNextDue(
-        (query.state.data?.deals ?? []).map((row) => row.due?.at),
+        (query.state.data?.deals ?? []).flatMap((row) => [
+          row.due?.at,
+          row.pause_ends_at,
+        ]),
         Date.now(),
       ),
     // Cards that load later change the ids. The rows read before stay drawn.

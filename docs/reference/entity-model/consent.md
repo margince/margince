@@ -527,7 +527,7 @@ The 23 tables owned by `consent`, as the migrations build them. [Back to the ent
 | `about_deal_id` | `uuid` |  |  |
 | `asks_for_quote` | `boolean`, default `false` | yes |  |
 | `contact_id` | `uuid` |  | Points at `contact.id`. |
-| `kind` | `text` | yes | One of `inbound_message`, `inquiry`, `active_deal`, `in_person`, `meeting`, `requested_by_subject`. |
+| `kind` | `text` | yes | One of `inbound_message`, `inquiry`, `active_deal`, `in_person`, `meeting`, `requested_by_subject` and 1 more. |
 | `lead_id` | `uuid` |  | Points at `lead.id`. |
 | `note` | `text` |  | The typed evidence for a hand-recorded exchange (`in_person` or `requested_by_subject`), where a named human's note is the record. |
 | `occurred_at` | `timestamp with time zone` | yes |  |
@@ -550,8 +550,8 @@ The 23 tables owned by `consent`, as the migrations build them. [Back to the ent
 
 **Rules**
 
-- `consent_qualifying_event_evidence`: `CHECK ((((kind = ANY (ARRAY['in_person', 'requested_by_subject'])) AND (note IS NOT NULL)) OR ((kind <> ALL (ARRAY['in_person', 'requested_by_subject'])) AND (source_entity_type IS NOT NULL) AND (source_entity_id IS NOT NULL))))`
-- `consent_qualifying_event_kind_check`: `CHECK ((kind = ANY (ARRAY['inbound_message', 'inquiry', 'active_deal', 'in_person', 'meeting', 'requested_by_subject'])))`
+- `consent_qualifying_event_evidence`: `CHECK ((((kind = ANY (ARRAY['in_person', 'requested_by_subject', 'known_personally'])) AND (note IS NOT NULL)) OR ((kind <> ALL (ARRAY['in_person', 'requested_by_subject', 'known_personally'])) AND (source_entity_type IS NOT NULL) AND (source_entity_id IS NOT NULL))))`
+- `consent_qualifying_event_kind_check`: `CHECK ((kind = ANY (ARRAY['inbound_message', 'inquiry', 'active_deal', 'in_person', 'meeting', 'requested_by_subject', 'known_personally'])))`
 - `consent_qualifying_event_one_subject`: `CHECK ((num_nonnulls(contact_id, lead_id) = 1))`
 - `consent_qualifying_event_source_entity_type_check`: `CHECK ((source_entity_type = ANY (ARRAY['activity', 'deal'])))`
 

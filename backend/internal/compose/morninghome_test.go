@@ -36,7 +36,7 @@ func morningDeal(name string, state crmcontracts.HomeDealRowState, sentence stri
 
 func loadedHome(rows ...crmcontracts.HomeDealRow) crmcontracts.HomeDeals {
 	loaded := crmcontracts.HomeSectionState{State: crmcontracts.HomeSectionStateStateLoaded}
-	return crmcontracts.HomeDeals{Deals: rows, Sections: crmcontracts.HomeDealsSections{Deals: loaded, OtherWork: loaded, Meetings: loaded}}
+	return crmcontracts.HomeDeals{Deals: rows, Sections: crmcontracts.HomeDealsSections{Deals: loaded, Leads: loaded, OtherWork: loaded, Meetings: loaded}}
 }
 
 // morningFrom renders the morning from Home's answer the way the send does.
@@ -73,7 +73,7 @@ func TestActNowAndReviewAreSeparatedFromTheSuggestionAndTheRestIsCounted(t *test
 		rows = append(rows, morningDeal(fmt.Sprintf("Act deal %d", i), crmcontracts.HomeDealRowStateActNow, "The buyer's request is due today.", morningNow))
 	}
 	rows = append(rows,
-		morningDeal("Review deal", crmcontracts.HomeDealRowStateReview, "Something new arrived on this deal that you have not seen.", morningNow),
+		morningDeal("Review deal", crmcontracts.HomeDealRowStateReview, "Review the message.", morningNow),
 		morningDeal("Suggested deal", crmcontracts.HomeDealRowStateSuggested, "A call is suggested.", morningNow),
 		morningDeal("Waiting deal", crmcontracts.HomeDealRowStateWaiting, "Waiting for the buyer.", morningNow))
 	text, _ := morningFrom(t, loadedHome(rows...), nil, identity.Delivery{}, nil)
@@ -241,7 +241,7 @@ func TestAGermanSellersMorningMailHasNoEnglishSentenceExceptTheBuyersWords(t *te
 	rows[0].Contact = &crmcontracts.HomeDealContact{Name: "Mira Keller"}
 	text := germanMorningFrom(t, loadedHome(rows...))
 	words := mailcopy.For("de")
-	for _, want := range []string{"Nordwind Erneuerung", words.MorningDeals, words.MorningSuggested, words.MorningBuyer + ": Mira Keller", words.MailDue, "Die Anfrage der Käuferseite", "Kaufbereitschaft", "Zu diesem Deal ist etwas Neues eingegangen"} {
+	for _, want := range []string{"Nordwind Erneuerung", words.MorningDeals, words.MorningSuggested, words.MorningBuyer + ": Mira Keller", words.MailDue, "Die Anfrage der Käuferseite", "Kaufbereitschaft", "Prüfe die Nachricht"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the German mail does not carry %q:\n%s", want, text)
 		}
@@ -251,7 +251,7 @@ func TestAGermanSellersMorningMailHasNoEnglishSentenceExceptTheBuyersWords(t *te
 			t.Errorf("the German mail carries the English line %q:\n%s", english, text)
 		}
 	}
-	for _, english := range []string{"The buyer's request", "A call is suggested", "Waiting for the buyer", "Something new arrived"} {
+	for _, english := range []string{"The buyer's request", "A call is suggested", "Waiting for the buyer", "Review the message"} {
 		if strings.Contains(text, english) {
 			t.Errorf("the German mail carries the English sentence %q:\n%s", english, text)
 		}
@@ -328,5 +328,45 @@ func TestEveryMorningMailStateReadsGermanForAGermanSeller(t *testing.T) {
 		if words := langcopytest.EnglishWordsIn(message.Text); len(words) > 0 {
 			t.Errorf("%s: the German mail holds the English %v:\n%s", name, words, message.Text)
 		}
+	}
+}
+
+func TestAMorningWithOnlyDueLeadsIsWorthAMailAndNamesThem(t *testing.T) {
+	t.Parallel()
+	company := "Peltier"
+	home := loadedHome()
+	home.Leads.Rows = []crmcontracts.HomeLeadRow{{Id: openapi_types.UUID(ids.NewV7()), Name: "Anna Weber", Company: &company}}
+	text, useful := morningFrom(t, home, nil, identity.Delivery{}, nil)
+	if !useful {
+		t.Fatal("a day with one due lead was not worth a mail")
+	}
+	for _, want := range []string{mailcopy.For("en").MorningLeads, "Anna Weber", "Peltier", "/#/leads/" + home.Leads.Rows[0].Id.String()} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the mail does not carry %q:\n%s", want, text)
+		}
+	}
+}
+
+func TestAHomeWhoseLeadsSectionFailedIsNotComplete(t *testing.T) {
+	t.Parallel()
+	home := loadedHome()
+	home.Sections.Leads = crmcontracts.HomeSectionState{State: crmcontracts.HomeSectionStateStateFailed}
+	if homeSectionsLoaded(home.Sections) {
+		t.Fatal("a failed leads section counted as a complete read")
+	}
+}
+
+func TestAMorningWithSevenDueLeadsNamesFiveAndCountsTwo(t *testing.T) {
+	t.Parallel()
+	home := loadedHome()
+	for i := range 7 {
+		home.Leads.Rows = append(home.Leads.Rows, crmcontracts.HomeLeadRow{Id: openapi_types.UUID(ids.NewV7()), Name: fmt.Sprintf("Lead number %d", i)})
+	}
+	text, _ := morningFrom(t, home, nil, identity.Delivery{}, nil)
+	if got := strings.Count(text, "Lead number"); got != morningDealLines {
+		t.Errorf("the mail names %d leads, want %d:\n%s", got, morningDealLines, text)
+	}
+	if want := fmt.Sprintf(mailcopy.For("en").MorningMoreLeads, 2); !strings.Contains(text, want) {
+		t.Errorf("the mail does not say %q:\n%s", want, text)
 	}
 }

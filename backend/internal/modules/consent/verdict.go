@@ -146,6 +146,19 @@ type MarketingContext struct {
 	// OptOut says the recipient's country allows advertising until they refuse.
 	// A refusal on record has already blocked before it is read.
 	OptOut bool
+	// Member is the sending member, whose own standing mark on the contact may
+	// count. Zero for a send no member stands behind, and then no mark does.
+	Member ids.UUID
+	// OneToOne says the message has no addressee besides this recipient. A mark
+	// admits a mail the member writes to that one contact.
+	// A copy to anyone else, and any list, bulk or sequence send, gets no mark.
+	OneToOne bool
+}
+
+// sentBy names who sends and whether the message has one addressee.
+func (m MarketingContext) sentBy(member ids.UUID, oneToOne bool) MarketingContext {
+	m.Member, m.OneToOne = member, oneToOne
+	return m
 }
 
 // VerdictForRecipient is the decision. The guard endpoint and the transmit gate
@@ -216,7 +229,7 @@ func verdictFor(ctx context.Context, tx pgx.Tx, contactID string, address *strin
 		return said(Verdict{State: VerdictAllowed, ReasonCode: ReasonContractNotice}), nil
 
 	case ClassBusinessCorrespondence:
-		return correspondenceVerdict(ctx, tx, contactID, address, purpose, since, asOf, marketing.SendingEntity)
+		return correspondenceVerdict(ctx, tx, contactID, address, purpose, since, asOf, marketing)
 
 	case ClassPhoneOutreach:
 		// Dormant by decision: the purpose exists so the model is complete. A
@@ -245,7 +258,8 @@ func verdictFor(ctx context.Context, tx pgx.Tx, contactID string, address *strin
 // The implied arm below is unchanged and stays second: it is the Art 6(1)(f)
 // reading of a relationship the subject started, and it is what answers for the
 // overwhelming majority of contacts, who never record an answer either way.
-func correspondenceVerdict(ctx context.Context, tx pgx.Tx, contactID string, address *string, purpose PurposeRow, since, asOf time.Time, entity ids.UUID) (Verdict, error) {
+func correspondenceVerdict(ctx context.Context, tx pgx.Tx, contactID string, address *string, purpose PurposeRow, since, asOf time.Time, marketing MarketingContext) (Verdict, error) {
+	entity := marketing.SendingEntity
 	// requiresDOI is passed as the purpose declares it rather than as a
 	// constant false. Correspondence does not demand the round trip today, and
 	// hard-coding that here would silently ignore an installation that turned
@@ -262,6 +276,16 @@ func correspondenceVerdict(ctx context.Context, tx pgx.Tx, contactID string, add
 		// round trip for this purpose. Falling through to the implied arm
 		// would let the timeline supply what the confirmation did not.
 		return said(Verdict{State: VerdictBlocked, ReasonCode: ReasonUnconfirmedDOI, Code: BlockUnconfirmedDOI}), nil
+	}
+	// The sending member's own standing mark, ahead of the timeline: it needs no
+	// stamp and holds without a window. It is read only here, so only business
+	// correspondence ever sees it.
+	mark, known, err := knownPersonallyMark(ctx, tx, contactID, address, marketing)
+	if err != nil {
+		return Verdict{}, err
+	}
+	if known {
+		return said(Verdict{State: VerdictAllowed, ReasonCode: ReasonKnownPersonally, Qualifying: &mark}), nil
 	}
 	event, source, err := latestQualifyingEvent(ctx, tx, contactID, since, asOf, address, entity)
 	if err != nil {

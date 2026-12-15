@@ -35,7 +35,7 @@ func (g *Gate) legacyTransmitAnswer(ctx context.Context, req commsauthz.Transmit
 	// It decides only when no recipient's category is enforced. The shipped
 	// setting never does that; an operator moving a category back to observe
 	// does, and the rollback depends on it.
-	legacyErr := g.checkGrantedRecipients(ctx, req.Recipients, req.PurposeKey, record, countries)
+	legacyErr := g.checkGrantedRecipients(ctx, req.Recipients, req.PurposeKey, record, countries, req.DeliveryID)
 	// Three outcomes: granted, not granted, and no answer. No answer is not a
 	// refusal. Whether it matters depends on the modes, which are read inside
 	// the transaction, so it is carried there as a value.

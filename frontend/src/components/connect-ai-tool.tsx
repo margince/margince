@@ -92,6 +92,7 @@ function Picker({
     key === "other" ? t("aiAccess.choice.other") : AI_CHOICE_NAMES[key];
   return (
     <div className="aiconnect">
+      <p>{t("aiAccess.connect.actsAsYou")}</p>
       <div className="aiconnect-pickers">
         <Field label={t("aiAccess.connect.toolQuestion")}>
           {(control) => (
@@ -371,9 +372,7 @@ function AdminRow({
   return (
     <div className="aiconnect-admin">
       <div className="aiconnect-admin-text">
-        <p>
-          <strong>{t("aiAccess.connect.adminFirst")}</strong> {t(line)}
-        </p>
+        <p>{t(line)}</p>
         <p className="t-caption">{t("aiAccess.connect.adminSend")}</p>
       </div>
       <Button onClick={download}>

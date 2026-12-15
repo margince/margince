@@ -17718,6 +17718,55 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /analytics/sales-goal-years/{year}:
+    parameters:
+    - name: year
+      in: path
+      required: true
+      schema: { type: integer, minimum: 2000, maximum: 2200 }
+    get:
+      tags: [Reports]
+      operationId: getSalesGoalYear
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      summary: The day won deals start to count toward a goal year.
+      description: |
+        One day for the whole workspace. It is 1 January of the year unless the team set an
+        earlier day, from twelve months before 1 January on. Won deals from that day on count toward
+        the year, and the year before counts only what was won earlier.
+      x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
+      responses:
+        '200':
+          description: The goal year.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalesGoalYear' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    put:
+      tags: [Reports]
+      operationId: setSalesGoalYear
+      security: [ { cookieAuth: [] } ]
+      summary: Set the day won deals start to count toward a goal year.
+      description: |
+        Whoever may set sales goals may set it. A day after 1 January of the year, or more than
+        twelve months before it, is refused. 1 January returns the year to its usual count.
+      x-agent-access: human-only
+      x-human-only-reason: security
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalesGoalYearInput' }
+      responses:
+        '200':
+          description: The goal year as it now counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalesGoalYear' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
   /analytics/sales-goals/{owner_id}/{year}:
     parameters: &salesGoalPath
     - name: owner_id
@@ -33334,6 +33383,68 @@ paths:
           description: |
             No live hand-recorded exchange with this id is on this contact: none exists, it is
             derived rather than recorded by hand, or it was already withdrawn.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /contacts/{id}/consent/known-personally:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Compliance]
+      operationId: markContactKnownPersonally
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: mark_contact_known_personally, router: change_compliance, action: mark_contact_known_personally, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
+      summary: Mark a contact as known personally, for your own one-to-one mail.
+      description: |
+        A standing basis for the signed-in member's own one-to-one business mail to this
+        contact, with the member's reason as the evidence. It has no time window and stands
+        until `unmarkContactKnownPersonally` takes it back.
+
+        What it covers is narrow. `getContactConsentGuard` answers `allowed` with the reason
+        code `known_personally` for business correspondence, and only for the member who
+        set it, or an agent working on that member's passport. A colleague's check, an
+        automation and every marketing or newsletter purpose never see it. An objection, a
+        restriction, a subject request or a withdrawal still block first. A send-anyway
+        reason given in the composer still covers one send only.
+
+        The member is the signed-in user, never a field of the body. Marking again while
+        a mark stands returns it unchanged. An agent asks its user first, and the row names
+        the member the agent works for.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MarkKnownPersonallyRequest' }
+      responses:
+        '200':
+          description: The member's mark on this contact. This sends no message and grants no marketing consent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualifyingEventRecord' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Compliance]
+      operationId: unmarkContactKnownPersonally
+      x-archives: false
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: unmark_contact_known_personally, router: change_compliance, action: unmark_contact_known_personally, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
+      summary: Take back your known-personally mark on a contact.
+      description: |
+        Ends the signed-in member's own mark. The row stays on the record with the moment and
+        the member who took it back, and the check goes back to what the record shows.
+        A colleague's mark is not the caller's to remove: it answers 404, the same as no mark.
+      responses:
+        '204':
+          description: Taken back.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: The contact is not visible to the caller, or the caller holds no live mark on it.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -60721,6 +60832,7 @@ components:
             - unconfirmed_double_opt_in
             - no_connection
             - qualifying_event
+            - known_personally
             - consent_confirmed
             - consent_withdrawn
             - no_consent_exception_not_offered
@@ -60752,7 +60864,7 @@ components:
             the one kind POST /contacts/{id}/consent/qualifying-events/{event_id}/retract takes back.
         kind:
           type: string
-          enum: [inbound_message, inquiry, active_deal, in_person, meeting, requested_by_subject]
+          enum: [inbound_message, inquiry, active_deal, in_person, meeting, requested_by_subject, known_personally]
           x-extensible-enum: true
         occurred_at: { type: string, format: date-time }
         source_entity_type: { type: [string, 'null'], enum: [activity, deal, null], x-extensible-enum: true }
@@ -72931,6 +73043,18 @@ components:
             and only such a request bears out a quote sent before any deal exists. A request to be
             called back supports a follow-up and not a quote.
 
+    MarkKnownPersonallyRequest:
+      type: object
+      additionalProperties: false
+      required: [note]
+      description: The member's reason for knowing the contact personally.
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 'How you know them, in your own words. Required: it is the only evidence the mark has.'
+
     QualifyingEventRecord:
       type: object
       required: [id, kind, occurred_at, note, asks_for_quote, retracted]
@@ -72940,7 +73064,7 @@ components:
           type: string
           format: uuid
           description: The exchange's own id, which POST .../qualifying-events/{event_id}/retract takes.
-        kind: { type: string, enum: [inbound_message, inquiry, active_deal, in_person, meeting, requested_by_subject], x-extensible-enum: true }
+        kind: { type: string, enum: [inbound_message, inquiry, active_deal, in_person, meeting, requested_by_subject, known_personally], x-extensible-enum: true }
         asks_for_quote: { type: boolean, description: The contact asked for a quote or an offer. }
         retracted:
           type: boolean
@@ -75646,6 +75770,9 @@ components:
         closed: { $ref: '#/components/schemas/SalesProgressAmount' }
         planned: { $ref: '#/components/schemas/SalesProgressAmount' }
         delta_minor: { type: integer, format: int64 }
+        before_january:
+          allOf: [{ $ref: '#/components/schemas/SalesProgressAmount' }]
+          description: Of closed revenue, what was won from the year's counting start up to 1 January. Given only when the year counts from before 1 January.
     SalesProgressDealPage:
       type: object
       additionalProperties: false
@@ -75689,7 +75816,7 @@ components:
     SalesProgress:
       type: object
       additionalProperties: false
-      required: [scope, period, horizon, cutoff, timezone, currency, state, closed, goal, categories, planned, planned_valued_at, months, members, members_withheld, capabilities]
+      required: [scope, period, horizon, counts_from, cutoff, timezone, currency, state, closed, goal, categories, planned, planned_valued_at, months, members, members_withheld, capabilities]
       properties:
         scope: { $ref: '#/components/schemas/ReportingScope' }
         period:
@@ -75701,6 +75828,10 @@ components:
             year: { type: integer }
             month: { type: integer, minimum: 1, maximum: 12 }
         horizon: { $ref: '#/components/schemas/ReportingWindow' }
+        counts_from: { type: string, format: date, description: 'The day won deals start to count toward the selected year. 1 January unless the team set an earlier day.' }
+        before_january:
+          allOf: [{ $ref: '#/components/schemas/SalesProgressAmount' }]
+          description: Of closed revenue, what was won from `counts_from` up to 1 January. Given only for a year reading whose `counts_from` is before 1 January.
         actual_window:
           allOf: [{ $ref: '#/components/schemas/ReportingWindow' }]
           description: From the period start to the cutoff. Absent before the period starts.
@@ -75797,11 +75928,12 @@ components:
     SalesGoalPlan:
       type: object
       additionalProperties: false
-      required: [owner_id, owner_name, year, currency, state, version, live_months, history, capabilities]
+      required: [owner_id, owner_name, year, counts_from, currency, state, version, live_months, history, capabilities]
       properties:
         owner_id: { type: string, format: uuid }
         owner_name: { type: string }
         year: { type: integer }
+        counts_from: { type: string, format: date, description: 'The day won deals start to count toward this year, the same for every seller. 1 January unless the team set an earlier day.' }
         currency: { type: string, description: 'The reporting currency the goals are kept in.' }
         state: { $ref: '#/components/schemas/SalesGoalPlanState' }
         version: { type: integer, format: int64, description: 'The plan version a write sends in If-Match; 0 before the first draft.' }
@@ -75817,6 +75949,21 @@ components:
           required: [edit]
           properties:
             edit: { type: boolean, description: 'Whether the caller may draft, publish, discard and withdraw this plan.' }
+    SalesGoalYear:
+      type: object
+      additionalProperties: false
+      required: [year, counts_from, earliest, latest]
+      properties:
+        year: { type: integer }
+        counts_from: { type: string, format: date, description: 'The day won deals start to count toward this year for the whole workspace. 1 January unless set.' }
+        earliest: { type: string, format: date, description: 'The earliest day the year may count from: twelve months before 1 January.' }
+        latest: { type: string, format: date, description: 'The latest day the year may count from: 1 January.' }
+    SalesGoalYearInput:
+      type: object
+      additionalProperties: false
+      required: [counts_from]
+      properties:
+        counts_from: { type: string, format: date, description: 'The day won deals start to count toward the year, from twelve months before 1 January up to 1 January.' }
     SalesGoalDraftInput:
       type: object
       additionalProperties: false
@@ -91824,6 +91971,8 @@ components:
           type: string
           enum: [act_now, suggested, review, scheduled, waiting]
           x-extensible-enum: true
+        assessment_pending: { type: boolean, description: 'The standing has not been calculated yet.' }
+        pause_ends_at: { type: string, format: date-time, description: 'The end of an active pause on the deal.' }
         rank: { type: integer, minimum: 0, description: 'The place of this row in the order of the whole list, from 0.' }
         reader_role:
           type: string
@@ -91837,7 +91986,7 @@ components:
         more_requests: { type: integer, minimum: 0, description: 'The open requests beyond the cited one that the reader may open.' }
         more_requests_at_least: { type: boolean }
         action:
-          description: The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted.
+          description: The action available to the reader. Ownership alone does not show that a colleague has replied.
           allOf: [{ $ref: '#/components/schemas/HomeDealAction' }]
         contact:
           allOf: [{ $ref: '#/components/schemas/HomeDealContact' }]
@@ -91852,7 +92001,7 @@ components:
           x-extensible-enum: true
           description: Null until the overnight score is stored for deals.
         new_since_brief: { type: boolean }
-        counts_for_today: { type: boolean, description: 'False for a deal whose contact may be neither called nor mailed.' }
+        counts_for_today: { type: boolean, description: 'True for the reader’s own deal with a next action and either no contact or a permitted contact channel.' }
         recommendation_id:
           type: [string, 'null']
           pattern: '^[0-9a-f]{64}$'
@@ -92001,6 +92150,8 @@ components:
         party:
           allOf: [{ $ref: '#/components/schemas/HomeDealParty' }]
         at: { type: [string, 'null'], format: date-time }
+        task_title: { type: string, description: 'Subject of the cited open task when the reader may see it.' }
+        task_assignee: { type: string, description: 'Visible name of the team member assigned the cited open task.' }
         activity_kind:
           type: [string, 'null']
           description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'

@@ -5,10 +5,12 @@ import { DealAction } from "../../components/homedealaction";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import {
+  dealSentence,
+  dealStateWord,
+  displayState,
   dueText,
   type RowWords,
   sourceText,
-  stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -32,9 +34,11 @@ export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
     (line): line is string => !!line,
   );
   return (
-    <span className="deal-home" data-state={row.state}>
-      <span className="deal-home-state">{stateWord(row.state, t)}</span>
-      <span className="deal-home-say">{row.sentence.text}</span>
+    <span className="deal-home" data-state={displayState(row)}>
+      <span className="deal-home-state">{dealStateWord(row, t)}</span>
+      {dealSentence(row) && (
+        <span className="deal-home-say">{dealSentence(row)}</span>
+      )}
       {facts.map((line) => (
         <span key={line} className="deal-home-fact">
           {line}

@@ -11,7 +11,6 @@ import {
   useRef,
   useState,
 } from "react";
-import type { components } from "../../api/schema";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -41,8 +40,6 @@ import { HomeQueueList } from "./home.queuelist";
 import { HomeSystem } from "./home.system";
 import { FocusPane } from "./home.workpane";
 import "./home.drawer.css";
-
-type WorklistItem = components["schemas"]["WorklistItem"];
 
 export type DrawerView = "today" | "decisions" | "system";
 
@@ -128,19 +125,17 @@ const TYPING = "input, textarea, select, [contenteditable='true']";
  */
 export function HomeDrawerBody({
   view,
-  onOpenItem,
 }: Readonly<{
   view: DrawerView;
-  onOpenItem: (item: WorklistItem) => void;
 }>) {
   if (view === "system") return <HomeSystem />;
-  return <HomeQueue view={view} onOpenItem={onOpenItem} />;
+  return <HomeQueue view={view} />;
 }
 
 /**
  * The entry a Home row that opened the drawer named in the address. It is read
  * once and then taken off the address. It is a row of the queue (selected, on
- * the item's step) or a deal that waits (shown read only, no queue row marked).
+ * the item's step) or a deal that waits (shown separately, no queue row marked).
  */
 function useAskedEntry(shown: readonly QueueEntry[]) {
   const [params] = useUrlParams();
@@ -171,7 +166,7 @@ function useLaterRequest(
 
 /**
  * What a Home row or link asked the drawer to show that the queue does not
- * hold: a deal that waits, or a task. Both are read only views of the panel.
+ * hold: a deal that waits, or a task.
  */
 function unlistedView(
   shown: readonly QueueEntry[],
@@ -260,46 +255,21 @@ function firstState(asked: string | null, inQueue: boolean) {
     picked: inQueue ? asked : null,
     viewKey: asked !== null && !inQueue ? asked : null,
     step: asked !== null ? ("detail" as const) : ("queue" as const),
-    extraKey:
-      asked !== null && !inQueue && asked.startsWith(DEAL_KEY) ? asked : null,
   };
-}
-
-const DEAL_KEY = "deal:";
-
-/** The queue with the opened deal first, when the queue does not list it. */
-function withOpenedDeal(
-  queue: readonly QueueEntry[],
-  data: HomeDeals | undefined,
-  today: boolean,
-  key: string | null,
-): readonly QueueEntry[] {
-  if (!today || key === null || queue.some((entry) => entry.key === key)) {
-    return queue;
-  }
-  const deal = data?.deals.find((row) => `${DEAL_KEY}${row.id}` === key);
-  if (!deal) return queue;
-  return [{ key, kind: "deal", deal, at: deal.due?.at }, ...queue];
 }
 
 function HomeQueue({
   view,
-  onOpenItem,
 }: Readonly<{
   view: Exclude<DrawerView, "system">;
-  onOpenItem: (item: WorklistItem) => void;
 }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const { data, queue, now } = useQueue();
-  const listed = view === "decisions" ? queue.filter(isDecision) : queue;
-  const { asked, live, inQueue } = useAskedEntry(listed);
+  const shown = view === "decisions" ? queue.filter(isDecision) : queue;
+  const { asked, live, inQueue } = useAskedEntry(shown);
   const first = firstState(asked, inQueue);
-  // A deal opened from Home that the queue does not list is shown as the
-  // first row. It is not queued, so no count or progress figure includes it.
-  const [extraKey, setExtraKey] = useState<string | null>(first.extraKey);
-  const shown = withOpenedDeal(listed, data, view === "today", extraKey);
   const [picked, setPicked] = useState<string | null>(first.picked);
   const [viewKey, setViewKey] = useState<string | null>(first.viewKey);
   const [step, setStep] = useState<"queue" | "detail">(first.step);
@@ -313,8 +283,7 @@ function HomeQueue({
   const { pinned, leave } = panel;
   // A deal's task is that task's view: a queue row where it is one, else view mode.
   const show = (key: string) => {
-    const inList = listed.some((entry) => entry.key === key);
-    setExtraKey(!inList && key.startsWith(DEAL_KEY) ? key : null);
+    const inList = shown.some((entry) => entry.key === key);
     setViewKey(inList ? null : key);
     if (inList) setPicked(key);
     setStep("detail");
@@ -355,7 +324,7 @@ function HomeQueue({
     const move = (event: KeyboardEvent) => {
       const step = arrowStep(event, root.current);
       if (step === 0) return;
-      const next = beside(step);
+      const next = viewed ? selected : beside(step);
       if (!next) return;
       event.preventDefault();
       leave();
@@ -369,7 +338,7 @@ function HomeQueue({
     };
     document.addEventListener("keydown", move);
     return () => document.removeEventListener("keydown", move);
-  }, [beside, leave]);
+  }, [beside, leave, selected, viewed]);
   useAnnounceOutcome(shown, selected, root);
   // On a phone the queue is hidden while the item shows, and a hidden list
   // forgets its place. Back puts the place and the selected row's focus back.
@@ -384,6 +353,7 @@ function HomeQueue({
   };
   const back = () => {
     leave();
+    setViewKey(null);
     setStep("queue");
     requestAnimationFrame(() => {
       const list = queueEl();
@@ -418,7 +388,6 @@ function HomeQueue({
           now={now}
           onBack={back}
           onOpenTask={showTask}
-          onOpenItem={onOpenItem}
         />
         <HomeOutcomeLog />
         <p className="home-drawer-foot t-caption">

@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
 
@@ -466,6 +467,41 @@ func TestASecondReadingSendsEveryMessageAndWhatTheFirstRecorded(t *testing.T) {
 	content := extractRequest(focused, string(textlang.English)).Messages[0].Content
 	if !strings.Contains(content, "Already recorded, so report none of it again: new_opportunity in m2.") {
 		t.Errorf("the second reading is not told what the first recorded:\n%s", content)
+	}
+}
+
+// requestLane answers every reading with no events and keeps what it was asked.
+type requestLane struct{ asked *[]model.Request }
+
+func (l requestLane) Complete(_ context.Context, req model.Request) (model.Response, error) {
+	*l.asked = append(*l.asked, req)
+	return model.Response{Text: `{"events":[]}`}, nil
+}
+
+func (requestLane) AttachmentMIMEs() []string { return nil }
+
+func TestAFocusedReadingNeverNamesAMessageItDoesNotShow(t *testing.T) {
+	promise, notice := ids.NewV7(), ids.NewV7()
+	thread := settledThread{Key: "t-1", CompanyID: ids.NewV7(), Messages: []threadMessage{
+		{ID: promise, Direction: "outbound", Body: "I will send the recording."},
+		{ID: notice, Machine: true},
+	}}
+	var asked []model.Request
+	x := &SignalExtractor{brain: requestLane{asked: &asked}}
+
+	thread.Focus = []ids.UUID{promise, notice}
+	if _, err := x.askReading(t.Context(), thread); err != nil {
+		t.Fatal(err)
+	}
+	if len(asked) != 1 || strings.Contains(asked[0].Messages[0].Content, notice.String()) {
+		t.Fatalf("%d readings sent; the focus must not name a notice the prompt does not show", len(asked))
+	}
+	thread.Focus = []ids.UUID{notice}
+	if _, err := x.askReading(t.Context(), thread); err != nil {
+		t.Fatal(err)
+	}
+	if len(asked) != 1 {
+		t.Errorf("a focus on empty notices alone was sent as an ordinary reading:\n%s", asked[len(asked)-1].Messages[0].Content)
 	}
 }
 

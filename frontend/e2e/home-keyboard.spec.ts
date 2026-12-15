@@ -46,8 +46,8 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const opener = (page: Page, count = names.length) =>
-  page.getByRole("button", { name: `Work through ${count}`, exact: true });
+const opener = (page: Page) =>
+  page.getByRole("button", { name: "Open Worklist", exact: true });
 
 async function openByKeyboard(page: Page) {
   await mockCallHome(page);
@@ -123,7 +123,7 @@ test("each finished item is announced once, with the result and the next buyer",
 test("the last item says nothing else is due", async ({ page }) => {
   await mockCallHome(page, { deals: callDeals.slice(0, 1) });
   await page.goto("/");
-  await opener(page, 1).focus();
+  await opener(page).focus();
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("dialog").getByRole("heading", { name: names[0], level: 2 }),
@@ -140,7 +140,7 @@ test("after reopening Home the drawer says nothing again and Undo still works by
 }) => {
   const fake = await mockCallHome(page, { deals: callDeals.slice(0, 2) });
   await page.goto("/");
-  await opener(page, 2).focus();
+  await opener(page).focus();
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("dialog").getByRole("heading", { name: names[0], level: 2 }),
@@ -154,7 +154,7 @@ test("after reopening Home the drawer says nothing again and Undo still works by
   await page.evaluate(() => {
     (window as unknown as { spoken: string[] }).spoken.length = 0;
   });
-  await opener(page, 1).focus();
+  await opener(page).focus();
   await page.keyboard.press("Enter");
   const undo = page.getByRole("button", {
     name: `Undo No answer, ${names[0]}`,
@@ -186,7 +186,7 @@ test("finishing the last deal moves focus to the lead that follows it", async ({
   };
   await mockCallHome(page, { deals: [early], leads: scoredLeads });
   await page.goto("/");
-  await opener(page, 4).focus();
+  await opener(page).focus();
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("dialog").getByRole("heading", { name: names[0], level: 2 }),

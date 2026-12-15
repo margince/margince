@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -22,8 +23,8 @@ func qualifyingCarryDuplicate(column string) string {
 }
 
 func previewCarriedQualifyingEvents(ctx context.Context, tx pgx.Tx, source, target ids.ContactID) ([]commsauthz.CarriedQualifyingEvent, error) {
-	rows, err := tx.Query(ctx, `SELECT a.id,a.kind,a.source_entity_type,a.source_entity_id,a.note,a.occurred_at,
- `+qualifyingCarryDuplicate("contact_id")+` FROM consent_qualifying_event a WHERE a.contact_id=@source ORDER BY a.id LIMIT 501`, pgx.NamedArgs{carrySourceArg: source, carryTargetArg: target})
+	rows, err := tx.Query(ctx, `SELECT a.id,a.kind,a.source_entity_type,a.source_entity_id,CASE WHEN a.kind=@known AND a.captured_by IS DISTINCT FROM @own THEN NULL ELSE a.note END,a.occurred_at,
+ `+qualifyingCarryDuplicate("contact_id")+` FROM consent_qualifying_event a WHERE a.contact_id=@source ORDER BY a.id LIMIT 501`, pgx.NamedArgs{carrySourceArg: source, carryTargetArg: target, "known": KindKnownPersonally, "own": markerOf(storekit.SenderOf(ctx))})
 	if err != nil {
 		return nil, err
 	}

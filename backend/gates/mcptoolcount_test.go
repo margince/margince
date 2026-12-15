@@ -137,7 +137,11 @@ const publishedToolCeiling = 48
 // recorded run passed with nothing in tools/list to name it.
 // Raised by 500 bytes for three read_details actions GPT and Gemini runs called
 // the same way, and for run_research naming file_channel_message.
-const publishedCatalogByteCeiling = 252_700
+// Raised by 100 bytes for the read tool of the day a goal year starts counting won deals.
+// Raised by 500 bytes for the mark_contact_known_personally and
+// unmark_contact_known_personally actions of change_compliance, which set and
+// take back a member's own standing basis for one-to-one mail.
+const publishedCatalogByteCeiling = 253_300
 
 type mcpInfoFile struct {
 	Totals struct {
