@@ -139,7 +139,7 @@ const (
 	// Raised by 1 for the boot check of the chat hook reasons (chathooks_preflight_test.go).
 	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
 	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
-	composeRootTestFiles = 1_971
+	composeRootTestFiles = 1_972
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
