@@ -933,6 +933,39 @@ and verbs with the more button. It has five readings where the page has figures,
 - the drawer to write a message: the agent's draft with the note that an agent wrote it. You edit
   then confirm, send later, or link it again.
 
+### The front page is one sheet
+
+Home is a newspaper front page: *The Margince Daily*, and *The Margince Weekly* for the week. Each
+edition is one sheet on the content card, the first rung of the ladder. Rules and white space part
+its sections: a double rule over the nameplate and a single one under it, a thin rule under each
+section head, and hairlines in `--groundEdge` between the columns. No section is a box. The one
+exception is a table of figures, such as Payments, which reads down its columns and keeps a light
+frame on the ladder (`SheetSection boxed`).
+
+This is a chosen exception to the zone rule. Everywhere else a titled box in a page's column is a
+`Panel` (section 1, "Everything as a box", and the `Card` row of the catalog), and
+`census/rules/cardzones.census.ts` holds it. A `SheetSection` draws no box and no `Card` title, so
+the gate does not read it. Do not put a front-page section back in a `Panel`.
+
+The front page also takes two exceptions from section 10. The nameplate is centred, as a paper's is.
+Section heads and story kickers are set in small caps, from `--fontSheetSection` and
+`--fontSheetKicker`.
+
+- **Masthead**: the ear line (date and edition, the Daily and Weekly switch), the nameplate as the
+  page's `h1` at `--fontVoiceGreeting`, the sub-line in the sans face, then the index line and the
+  verbs.
+- **Stories**: a lead, then secondary stories, then briefs. The headline is the record's name in
+  Fraunces: 40/44 for the lead (28/32 on a phone), 24/28 for a secondary story, 17/22 for a brief.
+  The deck is the row's sentence at 18/26. Byline and dateline are small sans, and lateness is
+  words in the danger ink. Only the lead's body opens on a drop cap. Text is ragged right and
+  breaks long words by the page's language.
+- **Columns**: three at 1:2:1 once the sheet is 960px wide (a 1280px window with the sidebar open),
+  the centre beside one side column from 700px, and one column below that. On one column the page
+  sets the order of every piece.
+- **Motion**: the sheet lays out at once, with no rise and no stagger. A finished story folds its
+  height away and what stands under it moves up, over `--dur-move`. Nothing moves under reduced
+  motion.
+
 ## 8. Components, said again in this language
 
 The primitives in the catalog keep their names and `props`; this is how each one looks now.
@@ -972,8 +1005,8 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 `--ease-spring` stay too. What this language adds is where motion is *spent*:
 
 - A page's sections come in with the stagger, from a resting state you can see (an 8px move up and a
-  fade), never from `opacity: 0`. Home's sections rise without fading, and its first decision
-  paints without moving when its data arrives.
+  fade), never from `opacity: 0`. Home is the exception: its sheet lays out at once ("The front
+  page is one sheet").
 - A row lights up on hover in `--dur-state`; nothing else on a row moves.
 - The agent's card, when it arrives, draws its dashed edge in over `--dur-enter`. That is the one
   show of motion, and it reports a fact: a proposal just landed.
@@ -1001,8 +1034,8 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
   row of the sidebar are the only cases.
 - Does not tint anything indigo that a human wrote.
 - Does not set a number in the proportional face.
-- Does not centre a title, a section or a table.
-- Does not use upper case outside an eyebrow, a reading label and the kind in the timeline. Does not use
+- Does not centre a title, a section or a table. The front page's nameplate is the one centred title.
+- Does not use upper case outside an eyebrow, a reading label, the kind in the timeline and the front page's small caps. Does not use
   weight 700 outside a heading and a few cases of emphasis.
 - Does not add a fifth typeface. Does not set a label or a buyer's word in Fraunces.
 - Does not use an emoji glyph, a gradient hero, or a shadow under a shadow.

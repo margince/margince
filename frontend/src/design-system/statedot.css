@@ -1,0 +1,24 @@
+/* One colour per state, so a dot reads the same in a row, a kicker and a
+   brief. "other" keeps the dot's room and draws nothing. */
+.state-dot {
+  display: inline-block;
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+}
+.state-dot[data-mark="act_now"] {
+  background: var(--warning);
+}
+.state-dot[data-mark="suggested"] {
+  background: var(--ai);
+}
+.state-dot[data-mark="review"] {
+  background: var(--accent);
+}
+.state-dot[data-mark="waiting"] {
+  background: color-mix(in srgb, var(--accent) 35%, var(--borderStrong));
+}
+.state-dot[data-mark="scheduled"] {
+  box-shadow: inset 0 0 0 1.5px var(--textSecondary);
+}

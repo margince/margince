@@ -5,6 +5,7 @@ import { Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppLink } from "../../design-system/applink";
 import { PanelRow } from "../../design-system/panel";
+import { StateDot } from "../../design-system/statedot";
 import { useT } from "../../i18n";
 import type {
   HomeMark,
@@ -67,7 +68,7 @@ function RowFlags({
     <span className="home-row-flags">
       {stateLabel && (
         <span className="home-row-state">
-          <i className="home-row-dot" data-mark={mark} aria-hidden="true" />
+          <StateDot mark={mark} />
           {stateLabel}
         </span>
       )}

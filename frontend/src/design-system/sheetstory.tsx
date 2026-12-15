@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { type ReactNode, useRef } from "react";
+import type { HomeMark } from "../lib/homedealrow";
+import { Eyebrow } from "./eyebrow";
+import { Heading } from "./heading";
+import { usePresence } from "./presence";
+import { StateDot } from "./statedot";
+import "./sheetstory.css";
+
+export type SheetStorySize = "lead" | "secondary" | "brief";
+
+const HEADLINE_ELEMENT = { 2: "h2", 3: "h3", 4: "h4" } as const;
+
+type Parts = Readonly<{
+  /** The state and the company, set in small caps after the state's dot. */
+  kicker?: ReactNode;
+  mark?: HomeMark;
+  /** The record's name, as the button or link that opens it. */
+  headline: ReactNode;
+  level?: 2 | 3 | 4;
+  /** The row's sentence. */
+  deck?: ReactNode;
+  /** Who and what it came from, and when. */
+  byline?: ReactNode;
+  /** When it is due and what it is worth. */
+  dateline?: ReactNode;
+  /** How late it is, in words, set in the danger ink after the dateline. */
+  late?: ReactNode;
+  /** The closing verb, such as "Open task →". */
+  action?: ReactNode;
+  /** The work is done: the story folds away and what stands under it moves up. */
+  finished?: boolean;
+}>;
+
+/** A story on a front page; only the lead carries a body, opened by a drop cap. */
+export function SheetStory(
+  props: Parts &
+    (
+      | Readonly<{ size: "lead"; body?: ReactNode }>
+      | Readonly<{ size: "secondary" | "brief"; body?: never }>
+    ),
+) {
+  const { size, finished = false } = props;
+  const root = useRef<HTMLElement>(null);
+  const { mounted, state } = usePresence({ open: !finished, element: root });
+  if (!mounted) return null;
+  return (
+    <article
+      ref={root}
+      className="sheet-story"
+      data-size={size}
+      data-state={state}
+      inert={state === "closing"}
+    >
+      <div className="sheet-story-inner">
+        <StoryText {...props} />
+      </div>
+    </article>
+  );
+}
+
+function StoryText({
+  size,
+  kicker,
+  mark,
+  headline,
+  level = 3,
+  deck,
+  byline,
+  dateline,
+  late,
+  body,
+  action,
+}: Parts & Readonly<{ size: SheetStorySize; body?: ReactNode }>) {
+  const hasDateline = dateline !== undefined || late !== undefined;
+  return (
+    <>
+      {kicker !== undefined && (
+        <Eyebrow className="sheet-story-kicker">
+          {mark !== undefined && <StateDot mark={mark} />}
+          {kicker}
+        </Eyebrow>
+      )}
+      <Heading size="medium" as={HEADLINE_ELEMENT[level]} className="sheet-story-headline">
+        {headline}
+      </Heading>
+      {deck !== undefined && <p className="sheet-story-deck">{deck}</p>}
+      {byline !== undefined && <p className="sheet-story-line">{byline}</p>}
+      {hasDateline && (
+        <p className="sheet-story-line">
+          {dateline !== undefined && <span>{dateline}</span>}
+          {late !== undefined && (
+            <span className="sheet-story-late">{late}</span>
+          )}
+        </p>
+      )}
+      {size === "lead" && body !== undefined && (
+        <div className="sheet-story-body sheet-story-dropcap">
+          {typeof body === "string" ? <p>{body}</p> : body}
+        </div>
+      )}
+      {action !== undefined && (
+        <div className="sheet-story-action">{action}</div>
+      )}
+    </>
+  );
+}

@@ -58,7 +58,7 @@ function useJumpToHeading(): (id: string) => void {
 function Jump({ to, children }: Readonly<{ to: string; children: ReactNode }>) {
   const jump = useJumpToHeading();
   return (
-    <button type="button" className="home-count-jump" onClick={() => jump(to)}>
+    <button type="button" className="quiet-link" onClick={() => jump(to)}>
       {children}
     </button>
   );

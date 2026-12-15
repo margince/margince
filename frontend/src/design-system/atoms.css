@@ -1096,6 +1096,43 @@
   text-align: start;
 }
 
+/* A count or a name inside a sentence that opens what it names: the words keep
+   the sentence's type and ink, and a 1px underline says they can be pressed. */
+.quiet-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline 1px currentColor;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  transition: background-color var(--dur-state);
+}
+.quiet-link:hover:not(:disabled, [aria-disabled="true"]),
+.quiet-link:focus-visible {
+  background: var(--accentLight);
+}
+.quiet-link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+/* A thumb presses it through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .quiet-link {
+    position: relative;
+  }
+  .quiet-link::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
+}
+
 /* Not `display: flex`: a cap stands inside a sentence (kbd.stories.tsx), and a
    block box would break the line around it. */
 .kbd {

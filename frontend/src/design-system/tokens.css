@@ -688,6 +688,28 @@
   /* The sentence of a row, a "Done for you" line and a draft. */
   --fontVoice: var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilySerif);
 
+  /* The front page's type (DESIGN.md "The front page is one sheet"). The lead
+     story's headline grows from 28/32 on a phone to 40/44 at 1440 wide. */
+  --fontSheetHeadlineLead:
+    var(--fontWeightRegular) clamp(1.75rem, 1.471rem + 1.143vw, 2.5rem) /
+    clamp(2rem, 1.721rem + 1.143vw, 2.75rem) var(--fontFamilySerif);
+  --fontSheetHeadline:
+    var(--fontWeightRegular) 1.5rem / 1.75rem var(--fontFamilySerif);
+  --fontSheetBrief:
+    var(--fontWeightRegular) 1.0625rem / 1.375rem var(--fontFamilySerif);
+  --fontSheetDeck:
+    var(--fontWeightRegular) 1.125rem / 1.625rem var(--fontFamilySerif);
+  /* Small caps live here because type-source.census.ts refuses them anywhere
+     else: a section's head and a story's kicker. */
+  --fontSheetSection:
+    small-caps var(--fontWeightMedium) 0.9375rem / 1.25rem
+    var(--fontFamilyBody);
+  --fontSheetKicker:
+    small-caps var(--fontWeightMedium) 0.8125rem / 1rem var(--fontFamilyBody);
+  /* The lead story's first letter where initial-letter is missing: three
+     lines of --fontVoice, set solid. */
+  --fontDropCap: var(--fontWeightRegular) 4.25rem / 1 var(--fontFamilySerif);
+
   /* The Focus card's state light: how much stronger its glow is in this
      theme (dark needs more to read on the dark pane), and the tint of the
      signal the state rests on. */

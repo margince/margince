@@ -1,0 +1,16 @@
+.sheet-section {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.sheet-section-head {
+  padding-block-end: var(--space-1);
+  border-block-end: 1px solid var(--borderStrong);
+}
+
+.heading.sheet-section-title[data-size] {
+  font: var(--fontSheetSection);
+  color: var(--textPrimary);
+}

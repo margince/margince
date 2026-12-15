@@ -1,0 +1,19 @@
+.index-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.index-line-entry {
+  white-space: nowrap;
+}
+.index-line-dot {
+  padding-inline: var(--space-2);
+}
+.index-line-figure {
+  color: var(--textPrimary);
+}

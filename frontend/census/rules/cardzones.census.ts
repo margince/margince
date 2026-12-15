@@ -11,6 +11,9 @@
 //
 // An untitled `Card` is not judged. A list item, an inset or a dialog body is
 // still the one card surface, and only the head band claims a zone.
+//
+// Home's front page is one sheet of `SheetSection`s with no box (DESIGN.md, "The
+// front page is one sheet"); its sections are not zones, so do not make them Panels.
 
 import ts from "typescript";
 import { SCREEN_ROOTS } from "../../src/testing/screenfiles";

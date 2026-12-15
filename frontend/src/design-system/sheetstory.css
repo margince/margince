@@ -1,0 +1,150 @@
+/* A story folds by its row track, so what stands under it moves up as it goes. */
+.sheet-story {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-inline-size: 0;
+}
+
+.sheet-story-inner {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-block-size: 0;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.sheet-story[data-state="closing"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.sheet-story[data-state="closing"] > .sheet-story-inner {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-story {
+    transition:
+      grid-template-rows var(--dur-move) var(--ease-out),
+      opacity var(--dur-state) var(--ease-out);
+  }
+}
+
+.t-eyebrow.sheet-story-kicker {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font: var(--fontSheetKicker);
+  color: var(--textSecondary);
+}
+
+/* The dot sits on the kicker's first line when a long company name wraps. */
+.sheet-story-kicker > .state-dot {
+  margin-block-start: var(--space-1);
+}
+
+.heading.sheet-story-headline[data-size] {
+  font: var(--fontSheetHeadline);
+  color: var(--textPrimary);
+  text-wrap: pretty;
+}
+
+.sheet-story[data-size="lead"] .heading.sheet-story-headline[data-size] {
+  font: var(--fontSheetHeadlineLead);
+}
+
+.sheet-story[data-size="brief"] .heading.sheet-story-headline[data-size] {
+  font: var(--fontSheetBrief);
+}
+
+/* The caller's link or button takes the headline's type and ink. */
+.sheet-story-headline > :is(a, button) {
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.sheet-story-headline > :is(a, button):hover {
+  text-decoration: underline 1px;
+  text-underline-offset: 0.15em;
+}
+
+.sheet-story-headline > :is(a, button):focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sheet-story-deck {
+  margin: 0;
+  font: var(--fontSheetDeck);
+  color: var(--textPrimary);
+  text-wrap: pretty;
+}
+
+.sheet-story[data-size="brief"] .sheet-story-deck {
+  font: var(--fontVoice);
+  color: var(--textSecondary);
+}
+
+.sheet-story-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+.sheet-story-line > * + *::before {
+  content: "·";
+  content: "·" / "";
+  margin-inline-end: var(--space-2);
+}
+
+.sheet-story-late {
+  color: var(--dangerText);
+}
+
+.sheet-story-body {
+  max-inline-size: 38rem;
+  margin-block-start: var(--space-2);
+  font: var(--fontVoice);
+  color: var(--textPrimary);
+}
+
+.sheet-story-body > p {
+  margin: 0;
+}
+
+.sheet-story-body > p + p {
+  margin-block-start: var(--paragraphSpacing);
+}
+
+.sheet-story-dropcap > p:first-of-type::first-letter {
+  float: inline-start;
+  margin-block-start: 0.06em;
+  margin-inline-end: 0.08em;
+  font: var(--fontDropCap);
+}
+
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .sheet-story-dropcap > p:first-of-type::first-letter {
+    float: none;
+    margin: 0;
+    margin-inline-end: 0.08em;
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+  }
+}
+
+.sheet-story-action {
+  margin-block-start: var(--space-1);
+  font: var(--fontBodySmall);
+}

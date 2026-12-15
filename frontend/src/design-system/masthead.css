@@ -1,0 +1,68 @@
+.masthead {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.masthead-ear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+.masthead-ear-start {
+  min-inline-size: 0;
+}
+
+.masthead-ear-end {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+/* Centred between a double rule and a single one, as a paper's nameplate is:
+   the front page's exception to "never centre a title" (DESIGN.md). */
+.heading.masthead-name[data-size] {
+  padding-block: var(--space-3);
+  border-block-start: 4px double var(--textPrimary);
+  border-block-end: 1px solid var(--textPrimary);
+  font: var(--fontVoiceGreeting);
+  text-align: center;
+  text-wrap: balance;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.masthead-sub {
+  max-inline-size: 40rem;
+  margin: 0 auto;
+  font: var(--fontHeadlineLead);
+  color: var(--textSecondary);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.masthead-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-6);
+}
+
+.masthead-index {
+  min-inline-size: 0;
+}
+
+.masthead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* With verbs beside it the index takes the start and the verbs the end. */
+.masthead-foot:has(> .masthead-actions) {
+  justify-content: space-between;
+}
