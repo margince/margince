@@ -214,7 +214,7 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   const user = userEvent.setup();
   renderGerman(<BriefScreen />);
   await user.click(
-    await screen.findByRole("button", { name: de["home.fold.show"] }),
+    await screen.findByRole("button", { name: / anzeigen$/ }),
   );
   await user.click(await screen.findByRole("button", { name: "Deal w" }));
   const dialog = await screen.findByRole("dialog");
@@ -315,6 +315,9 @@ function leafTexts(): Set<string> {
 const FROM_THE_DATA =
   /^(The sentence for |Deals$|Leads$|Worklist$|Deal |Company |Lead |Vertrag|Mira|Felix|Anna|Jonas|Proposal|[\d\s.,:€$%+\-·]+$)/;
 
+// The paper's nameplate and its state marks read alike in every language.
+const SAME_IN_EVERY_LANGUAGE = new Set([de["home.daily.name"], "■", "◆", "*"]);
+
 const everyState: HomeDealRow[] = [
   callRow("act_now", {
     name: "Deal act",
@@ -405,7 +408,10 @@ it("renders no rendered Home sentence in German that is the English one, for eve
   const german = await read("de");
   expect(english.size).toBeGreaterThan(25);
   const stayed = [...german].filter(
-    (text) => english.has(text) && !FROM_THE_DATA.test(text),
+    (text) =>
+      english.has(text) &&
+      !FROM_THE_DATA.test(text) &&
+      !SAME_IN_EVERY_LANGUAGE.has(text),
   );
   expect(stayed).toEqual([]);
 });

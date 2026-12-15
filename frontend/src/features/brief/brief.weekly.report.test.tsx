@@ -135,9 +135,7 @@ describe("BriefScreen — the weekly report", () => {
   it("leaves out a section with nothing to say", async () => {
     openReport(["2026-06-29"]);
 
-    await screen.findByRole("heading", {
-      name: new RegExp(en["brief.weekly.zoom.title"]),
-    });
+    await screen.findByTestId("weekly-strip");
     // No deal closed this week, so there is no section for closed deals.
     expect(
       screen.queryByRole("heading", {
@@ -179,7 +177,7 @@ describe("BriefScreen — the weekly report", () => {
     await waitFor(() =>
       expect(window.location.hash).toContain("week=2026-06-22"),
     );
-    expect(await screen.findByText(earlierWeek)).toBeTruthy();
+    expect((await screen.findAllByText(earlierWeek)).length).toBeGreaterThan(0);
   });
 
   // A run that stopped leaves the newest week behind and its next date past.
@@ -250,7 +248,7 @@ describe("BriefScreen — the weekly report", () => {
     await user.click(
       await screen.findByRole("button", { name: en["brief.report.earlier"] }),
     );
-    expect(await screen.findByText(earlierWeek)).toBeTruthy();
+    expect((await screen.findAllByText(earlierWeek)).length).toBeGreaterThan(0);
     expect(
       screen.getByText(
         new RegExp(

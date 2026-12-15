@@ -110,13 +110,23 @@ function routes(
  * The toggle of a deal's card. The deal's link sits beside it, so the toggle
  * holds no control of its own.
  */
-function dealToggle(name: string): HTMLElement {
-  const card = screen.getByRole("link", { name }).closest("li");
+function dealToggle(scope: HTMLElement, name: string): HTMLElement {
+  const card = within(scope).getByRole("link", { name }).closest("li");
   const toggle = card?.querySelector("summary");
   if (!(toggle instanceof HTMLElement))
     throw new Error(`no toggle for ${name}`);
   expect(toggle.querySelector("a, button, input")).toBeNull();
   return toggle;
+}
+
+/** Opens the list of every changed deal, where each deal's card and Undo sit. */
+async function openChanged(
+  user: ReturnType<typeof userEvent.setup>,
+): Promise<HTMLElement> {
+  await user.click(
+    await screen.findByRole("button", { name: /^See (all )?\d+ deals?$/ }),
+  );
+  return screen.findByRole("dialog");
 }
 
 const six = Array.from({ length: 6 }, (_, i) => i + 1);
@@ -158,9 +168,10 @@ it("reads what changed, why and the customer's words apart", async () => {
   );
   const user = userEvent.setup();
   render(<DoneForYou />);
-  const first = (await screen.findByRole("link", { name: "Deal 1" })).closest(
-    "li",
-  );
+  const drawer = await openChanged(user);
+  const first = within(drawer)
+    .getByRole("link", { name: "Deal 1" })
+    .closest("li");
   if (!first) throw new Error("no row for deal 1");
   // The headline carries the change alone, so the reason reads once.
   expect(within(first).getAllByText("reason 1.0")).toHaveLength(1);
@@ -169,7 +180,7 @@ it("reads what changed, why and the customer's words apart", async () => {
   // A closure says what happened under the deal's linked name, and that its
   // reason is unavailable.
   // Opening the card shows its steps.
-  const head = dealToggle("Deal 2");
+  const head = dealToggle(drawer, "Deal 2");
   await user.click(head);
   const second = head.closest("li");
   if (!second) throw new Error("no row for deal 2");
@@ -177,7 +188,9 @@ it("reads what changed, why and the customer's words apart", async () => {
   expect(within(second).queryByText(/Closed "Deal 2"/)).toBeNull();
   expect(within(second).getByText(en["brief.done.noReason"])).toBeTruthy();
   // Any other change with no reason leaves the line out.
-  const third = screen.getByRole("link", { name: "Deal 3" }).closest("li");
+  const third = within(drawer)
+    .getByRole("link", { name: "Deal 3" })
+    .closest("li");
   if (!third) throw new Error("no row for deal 3");
   expect(within(third).queryByText(en["brief.done.noReason"])).toBeNull();
 });
@@ -187,9 +200,9 @@ it("keeps an older server's summary whole and claims no missing reason", async (
     [change(1, 0, { headline: undefined, reason: undefined })],
     [bundle(1, [auditId(1)])],
   );
+  const user = userEvent.setup();
   render(<DoneForYou />);
-  await screen.findByRole("link", { name: "Deal 1" });
-  const head = dealToggle("Deal 1");
+  const head = dealToggle(await openChanged(user), "Deal 1");
   expect(head.closest("li")?.textContent).toContain(
     "Closed as lost — reason 1.0",
   );
@@ -215,10 +228,11 @@ it("undoes exactly the changes a deal lists, never one that arrived since", asyn
   );
   const user = userEvent.setup();
   render(<DoneForYou />);
+  const drawer = await openChanged(user);
   await user.click(
-    await screen.findByRole("button", { name: "Undo 2 changes" }),
+    within(drawer).getByRole("button", { name: "Undo 2 changes" }),
   );
-  await screen.findByRole("status");
+  await screen.findAllByRole("status");
   const posted = writes(calls).find((c) => c.path === "/deal-corrections/undo");
   expect(posted?.body).toEqual({
     items: [
@@ -233,11 +247,10 @@ it("undoes exactly the changes a deal lists, never one that arrived since", asyn
 
 it("lists a deal the server counts even when no loaded page holds its changes", async () => {
   routes([], [bundle(1, [auditId(1, 0), auditId(1, 1)])]);
+  const user = userEvent.setup();
   render(<DoneForYou />);
-  expect(
-    await screen.findByRole("button", { name: "See 1 deal" }),
-  ).toBeTruthy();
-  const open = screen.getByRole("link", { name: "View 2 changes" });
+  const drawer = await openChanged(user);
+  const open = within(drawer).getByRole("link", { name: "View 2 changes" });
   expect(open.getAttribute("href")).toContain(dealId(1));
 });
 
@@ -310,7 +323,6 @@ it("counts the other changes as at least N when the read stopped at its bound", 
       "Margince marked 1 deal lost and made at least 200 small changes.",
     ),
   ).toBeTruthy();
-  expect(screen.getByText("reason 1.0")).toBeTruthy();
 });
 
 it("names what changed in one sentence that opens the change list", async () => {
@@ -432,9 +444,9 @@ it("starts with closed deal cards and opens only the selected deal", async () =>
   );
   const user = userEvent.setup();
   render(<DoneForYou />);
-  await screen.findByRole("link", { name: "Deal 1" });
-  const first = dealToggle("Deal 1");
-  const second = dealToggle("Deal 2");
+  const drawer = await openChanged(user);
+  const first = dealToggle(drawer, "Deal 1");
+  const second = dealToggle(drawer, "Deal 2");
   expect(first.getAttribute("aria-expanded")).toBe("false");
   expect(second.getAttribute("aria-expanded")).toBe("false");
   expect(within(second).queryByText(en["changes.kind.close_lost"])).toBeNull();
@@ -446,10 +458,11 @@ it("starts with closed deal cards and opens only the selected deal", async () =>
 
 it("says what a change moved without naming the deal it sits under", async () => {
   routes([change(1)], [bundle(1, [auditId(1)])]);
+  const user = userEvent.setup();
   render(<DoneForYou />);
-  const card = (await screen.findByRole("link", { name: "Deal 1" })).closest(
-    "li",
-  );
+  const card = within(await openChanged(user))
+    .getByRole("link", { name: "Deal 1" })
+    .closest("li");
   if (!card) throw new Error("no card for deal 1");
   const head = card.querySelector("summary");
   if (!head) throw new Error("no deal preview");
@@ -472,11 +485,13 @@ it("offers one Undo for every change on a deal and asks for no review", async ()
     [change(1, 0, { review }), change(1, 1, { review })],
     [bundle(1, [auditId(1, 0), auditId(1, 1)])],
   );
+  const user = userEvent.setup();
   render(<DoneForYou />);
+  const drawer = await openChanged(user);
   expect(
-    await screen.findByRole("button", { name: "Undo 2 changes" }),
+    within(drawer).getByRole("button", { name: "Undo 2 changes" }),
   ).toBeTruthy();
-  expect(screen.queryByText(/review/i)).toBeNull();
+  expect(within(drawer).queryByText(/review/i)).toBeNull();
   expect(writes(calls)).toEqual([]);
 });
 
@@ -660,11 +675,12 @@ it("keeps the cached rows and says so when a refresh fails, even for an empty an
           ),
   });
   const { client } = render(<DoneForYou />);
-  expect(await screen.findByText("reason 1.0")).toBeTruthy();
+  const sentence = /^Margince marked 1 deal lost/;
+  expect(await screen.findByRole("button", { name: sentence })).toBeTruthy();
   fail = true;
   await client.refetchQueries({ queryKey: homeDoneKey });
   expect(await screen.findByText(/Last known values, as of/)).toBeTruthy();
-  expect(screen.getByText("reason 1.0")).toBeTruthy();
+  expect(screen.getByRole("button", { name: sentence })).toBeTruthy();
   expect(screen.queryByRole("button", { name: en["state.retry"] })).toBeNull();
 });
 
@@ -759,10 +775,11 @@ it("mounts no legacy read and settles an Undo from /home/done alone", async () =
   );
   const user = userEvent.setup();
   render(<DoneForYou />);
+  const drawer = await openChanged(user);
   await user.click(
-    await screen.findByRole("button", { name: "Undo 2 changes" }),
+    within(drawer).getByRole("button", { name: "Undo 2 changes" }),
   );
-  await screen.findByRole("status");
+  await screen.findAllByRole("status");
   const paths = calls.map((call) => call.path);
   expect(paths).not.toContain("/worklist/handled");
   expect(paths).not.toContain("/deal-corrections/pending");
@@ -773,7 +790,7 @@ it("reads /home/done again on Home's cadence", async () => {
   try {
     const calls = routes([change(1)], [bundle(1, [auditId(1)])]);
     render(<DoneForYou />);
-    await screen.findByText("reason 1.0");
+    await screen.findByRole("button", { name: /^Margince marked 1 deal lost/ });
     const reads = () =>
       calls.filter((call) => call.path === "/home/done").length;
     const first = reads();

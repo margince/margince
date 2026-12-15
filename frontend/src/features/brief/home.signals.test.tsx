@@ -107,7 +107,9 @@ it("offers all four reasons and no free text", async () => {
 
 it("has no Not right link where the row gives no advice to refuse", async () => {
   await openDrawer(homeDeals([callable({ recommendation_id: null })]), 1);
-  await screen.findByRole("heading", { name: "Deal d1" });
+  await within(await screen.findByRole("dialog")).findByRole("heading", {
+    name: "Deal d1",
+  });
   expect(
     screen.queryByRole("button", { name: en["home.notRight.label"] }),
   ).toBeNull();
@@ -143,7 +145,12 @@ it("says so when the buyer's time zone is not known", async () => {
 
 it("marks advice unchanged where the New mark would sit", async () => {
   await openDrawer(homeDeals([callable({ unchanged_since_brief: true })]), 1);
-  const drawer = await screen.findByRole("heading", { name: "Deal d1" });
+  const drawer = await within(await screen.findByRole("dialog")).findByRole(
+    "heading",
+    {
+      name: "Deal d1",
+    },
+  );
   expect(
     within(drawer.closest(".home-focus") as HTMLElement).getByText(
       en["home.row.unchanged"],
@@ -193,7 +200,9 @@ it("names a lead's planned retry as the next commitment and does not say all cle
   stubApi({ "GET /home/deals": () => jsonResponse(day) });
   render(<BriefScreen />);
   expect(
-    await screen.findByText(/Nothing is due now\. Next: Leads, /),
+    await screen.findByText(
+      new RegExp(`Nothing is due now\\. Next: ${en["home.leads.title"]}, `),
+    ),
   ).toBeTruthy();
   expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
 });

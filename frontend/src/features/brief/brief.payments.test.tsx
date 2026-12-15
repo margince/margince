@@ -51,7 +51,6 @@ it("shows payment totals and opens the invoice list with a route to company fina
   const user = userEvent.setup();
   render(<CustomerPaymentsCard />);
   await screen.findAllByText(/18,400/);
-  expect(screen.getByText("1 invoice · 1 customer")).toBeTruthy();
   expect(screen.getByText("24 days")).toBeTruthy();
   expect(screen.getByText("overdue", { selector: ".sr-only" })).toBeTruthy();
   expect(

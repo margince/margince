@@ -78,7 +78,7 @@ describe("a day's line", () => {
     expect(first).not.toBe(second);
     expect(first).toHaveAttribute("data-prep");
     expect(first).toHaveAccessibleName(
-      `Meeting, 13:00, ${englishCopy["standing.day.theirs"]}`,
+      `Meeting, 13:00, ${englishCopy["standing.day.theirs"]}, ${englishCopy["standing.mark.notPrepared"]}`,
     );
   });
 

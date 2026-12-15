@@ -8,6 +8,7 @@ import {
   jsonResponse,
   render,
   stubApi,
+  unfoldedText,
 } from "../../testing/brief.testkit";
 import { BriefScreen } from "./brief";
 import "../../testing/homepieces";
@@ -65,9 +66,7 @@ it.each([
       .getByText(en["brief.weekly.leadsAnswered"])
       .closest("tr");
     if (!leadRow) throw new Error("lead figure row is absent");
-    const cells = within(leadRow)
-      .getAllByRole("cell")
-      .map((cell) => cell.textContent);
+    const cells = within(leadRow).getAllByRole("cell").map(unfoldedText);
     if (current) expect(cells[1]).toBe(en["reporting.unavailable"]);
     else expect(cells[1]).not.toBe(en["reporting.unavailable"]);
     if (prior) expect(cells[2]).toBe(en["reporting.unavailable"]);

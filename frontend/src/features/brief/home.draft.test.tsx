@@ -144,7 +144,9 @@ async function openDraft() {
       <BriefScreen />
     </ChannelReplyHost>,
   );
-  await user.click(await screen.findByRole("button", { name: /Work through/ }));
+  await user.click(
+    await screen.findByRole("button", { name: /^Work through \d+$/ }),
+  );
   const pane = await screen.findByRole("region", {
     name: en["home.draft.title"],
   });
@@ -166,7 +168,9 @@ it("asks the model for nothing until the seller presses its draft control", asyn
       <BriefScreen />
     </ChannelReplyHost>,
   );
-  await user.click(await screen.findByRole("button", { name: /Work through/ }));
+  await user.click(
+    await screen.findByRole("button", { name: /^Work through \d+$/ }),
+  );
   const pane = await screen.findByRole("region", {
     name: en["home.draft.title"],
   });
@@ -192,7 +196,11 @@ it("sends nothing on Enter or Cmd+Enter in the draft, and the arrows stay in the
     fireEvent.keyDown(body, key);
   }
   expect(keys).toEqual([]);
-  expect(screen.getByRole("heading", { name: "Deal a" })).not.toBeNull();
+  expect(
+    within(screen.getByRole("dialog")).getByRole("heading", {
+      name: "Deal a",
+    }),
+  ).not.toBeNull();
 });
 
 it("sends on Send reply, moves on to the next row and lists the mail as Sent without Undo", async () => {
@@ -203,7 +211,11 @@ it("sends on Send reply, moves on to the next row and lists the mail as Sent wit
     expect(sendButton(pane).hasAttribute("disabled")).toBe(false),
   );
   await user.click(sendButton(pane));
-  expect(await screen.findByRole("heading", { name: "Deal b" })).not.toBeNull();
+  expect(
+    await within(screen.getByRole("dialog")).findByRole("heading", {
+      name: "Deal b",
+    }),
+  ).not.toBeNull();
   expect(keys).toHaveLength(1);
   const log = screen.getByRole("region", { name: en["home.outcome.logged"] });
   expect(within(log).getByText("Sent: Deal a")).not.toBeNull();
@@ -239,7 +251,11 @@ it("asks again with the same key when the connection is cut, and holds the words
   expect(keys[0]).not.toBeNull();
   expect(keys[1]).toBe(keys[0]);
   answer(jsonResponse({ ...activity202, id: "sent-1" }, 202));
-  expect(await screen.findByRole("heading", { name: "Deal b" })).not.toBeNull();
+  expect(
+    await within(screen.getByRole("dialog")).findByRole("heading", {
+      name: "Deal b",
+    }),
+  ).not.toBeNull();
   expect(keys).toHaveLength(2);
 });
 
@@ -315,7 +331,9 @@ it("offers no new conversation when the message to answer cannot be read", async
       <BriefScreen />
     </ChannelReplyHost>,
   );
-  await user.click(await screen.findByRole("button", { name: /Work through/ }));
+  await user.click(
+    await screen.findByRole("button", { name: /^Work through \d+$/ }),
+  );
   expect(await screen.findByText(en["compose.threadFailed"])).not.toBeNull();
   expect(
     screen.queryByRole("region", { name: en["home.draft.title"] }),
@@ -381,5 +399,9 @@ it("stays on the next row when Home lists the answered deal again for another re
       within(queue).getByRole("button", { name: /Deal a.*Review/ }),
     ).not.toBeNull(),
   );
-  expect(screen.getByRole("heading", { name: "Deal b" })).not.toBeNull();
+  expect(
+    within(screen.getByRole("dialog")).getByRole("heading", {
+      name: "Deal b",
+    }),
+  ).not.toBeNull();
 });

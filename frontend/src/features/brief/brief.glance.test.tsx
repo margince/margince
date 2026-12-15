@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
-import { cleanup, render as rtlRender, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Heading } from "../../design-system/heading";
 import { LocaleProvider } from "../../i18n";
@@ -12,6 +14,16 @@ import {
 } from "../../testing/brief.fixtures";
 import { BriefGlance, Greeting } from "./brief.glance";
 import type { BriefView } from "./brief.view";
+
+// The weekly's head reads the week index, so every case renders with a client.
+const rtlRender = (ui: ReactElement) =>
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      {ui}
+    </QueryClientProvider>,
+  );
 
 afterEach(() => {
   cleanup();

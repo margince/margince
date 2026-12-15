@@ -19,6 +19,7 @@ import {
   render,
   run,
   stubApi,
+  unfoldedText,
 } from "../../testing/brief.testkit";
 import { weekLine } from "../../testing/brief.weekfixtures";
 import { BriefScreen } from "./brief";
@@ -46,9 +47,7 @@ function row(table: HTMLElement, label: string): (string | null)[] {
       (each) => within(each).queryAllByRole("cell")[0]?.textContent === label,
     );
   if (!found) throw new Error(`no row labelled ${label}`);
-  return within(found)
-    .getAllByRole("cell")
-    .map((cell) => cell.textContent);
+  return within(found).getAllByRole("cell").map(unfoldedText);
 }
 
 afterEach(() => {
@@ -207,7 +206,7 @@ describe("BriefScreen — the weekly retrospective", () => {
     // +2.500,00 € on 12.500 against 10.000, and the SIGN is always drawn: a
     // bare figure beside last week's leaves the direction to be guessed.
     expect(
-      await screen.findByText(/\+2\.500,00\s*€|\+€2,500\.00/),
+      await screen.findByText(/^(\+2\.500,00\s*€|\+€2,500\.00)$/),
     ).toBeTruthy();
   });
 
@@ -235,7 +234,7 @@ describe("BriefScreen — the weekly retrospective", () => {
     });
     render(<BriefScreen />);
 
-    expect(await screen.findByText(/±0,00\s*€|±€0\.00/)).toBeTruthy();
+    expect(await screen.findByText(/^(±0,00\s*€|±€0\.00)$/)).toBeTruthy();
   });
 
   // A PRIOR WEEK NOBODY COULD PRICE yields no comparison — not a change
@@ -692,7 +691,7 @@ describe("BriefScreen — the week against the one before", () => {
       screen.getByRole("table", { name: en["brief.report.chapter.figures"] }),
     )
       .getAllByRole("columnheader")
-      .map((cell) => cell.textContent);
+      .map(unfoldedText);
     expect(headers).toContain(
       en["brief.report.col.week"].replace("{week}", "27"),
     );
@@ -708,7 +707,7 @@ describe("BriefScreen — the week against the one before", () => {
       screen.getByRole("table", { name: en["brief.report.chapter.figures"] }),
     )
       .getAllByRole("columnheader")
-      .map((cell) => cell.textContent);
+      .map(unfoldedText);
     expect(headers).toContain(
       en["brief.report.col.week"].replace("{week}", "1"),
     );

@@ -58,7 +58,7 @@ it("prints the head of the queue as stories, briefs five more, then a line for t
   expect(screen.getByText("1 waiting and 1 scheduled")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Deal j" })).toBeNull();
   const shows = within(dealsPane()).getAllByRole("button", {
-    name: en["home.fold.show"],
+    name: new RegExp(`^${en["home.fold.show"]} `),
   });
   await user.click(shows[0] as HTMLElement);
   expect(await screen.findByRole("button", { name: "Deal k" })).toBeTruthy();
@@ -101,7 +101,7 @@ it("says three deals with one sentence once, by what they wait on, and names the
   const user = userEvent.setup();
   await user.click(
     within(fold.closest("p") ?? document.body).getByRole("button", {
-      name: en["home.fold.show"],
+      name: new RegExp(`^${en["home.fold.show"]} `),
     }),
   );
   for (const name of ["Deal e", "Deal f", "Deal g"]) {

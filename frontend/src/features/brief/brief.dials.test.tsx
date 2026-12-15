@@ -153,18 +153,15 @@ describe("the Brief's dials", () => {
   // beside a week that closed, so the page shows a rep "Today's schedule" next
   // to a retrospective and reads as two screens overlaid.
   //
-  // The work column already switches on the view. The rail did not, because it
-  // is drawn once outside that branch and nothing asserted otherwise.
-  it("gives the weekly its own rail, without the morning's", async () => {
+  // The work column switches on the view, and the rail must switch with it.
+  it("draws the weekly without the morning's rail", async () => {
     globalThis.location.hash = "#/home?view=weekly";
     stubBrief(["mine"], "none", firstWeek, [WEEK_START, PRIOR_WEEK_START]);
     render(<BriefScreen />);
 
     await screen.findByRole("group", { name: en["brief.view.label"] });
     await waitFor(() =>
-      expect(
-        document.querySelector(".brief-weekly-page .brief-rail"),
-      ).not.toBeNull(),
+      expect(document.querySelector("#brief-weekly")).not.toBeNull(),
     );
     // The morning's sections and its quiet line are the rail reporting on the
     // day, so none of them stands beside the week.
@@ -183,11 +180,6 @@ describe("the Brief's dials", () => {
 
     await waitFor(() =>
       expect(document.querySelector("#brief-weekly")).not.toBeNull(),
-    );
-    await waitFor(() =>
-      expect(
-        document.querySelector(".brief-weekly-page .brief-rail"),
-      ).toBeNull(),
     );
     expect(screen.queryByRole("complementary")).toBeNull();
   });

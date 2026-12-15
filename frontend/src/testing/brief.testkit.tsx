@@ -208,7 +208,8 @@ function activityRoute(route: string): string {
  */
 /**
  * The read behind Done for you for these receipts: one entry per changed deal,
- * with the receipts of its changes, as the server sends them.
+ * with the receipts of its changes, as the server sends them. A server never
+ * lists a deal without the kind of change it holds, so each names a stage move.
  */
 export function homeDoneFor(receipts: readonly Receipt[]) {
   const deals = new Map<string, HomeDoneDeal>();
@@ -221,7 +222,7 @@ export function homeDoneFor(receipts: readonly Receipt[]) {
       version: 1,
       audit_log_ids: [],
       undoable_audit_log_ids: [],
-      kinds: [],
+      kinds: ["stage_move"],
       latest_at: receipt.occurred_at,
       receipts: [],
       unloaded: 0,
@@ -335,6 +336,11 @@ async function readBody(
  * exclusion stays because what makes a report POST not a write is its shape,
  * which does not change with the caller.
  */
+/** A table cell as drawn wide; a fold's copy of the figure with its unit is left out. */
+export function unfoldedText(cell: HTMLElement): string | null {
+  return (cell.querySelector(".datatable-unfolded") ?? cell).textContent;
+}
+
 export function writes(calls: readonly Call[]): Call[] {
   return calls.filter(
     (call) => call.method !== "GET" && !call.path.startsWith("/reports/"),

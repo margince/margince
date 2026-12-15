@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ReceiptVerbs } from "../../components/receiptverbs";
@@ -23,7 +23,18 @@ import { DoneForYou } from "./brief.doneforyou";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.location.hash = "";
 });
+
+/** Opens the list of every changed deal, where each change's Undo sits. */
+async function openChanged(): Promise<HTMLElement> {
+  await userEvent
+    .setup()
+    .click(
+      await screen.findByRole("button", { name: /^See (all )?\d+ deals?$/ }),
+    );
+  return screen.findByRole("dialog");
+}
 
 it("offers a change's Undo and asks for no review of it", async () => {
   const change = automaticStageReceipt;
@@ -35,8 +46,9 @@ it("offers a change's Undo and asks for no review of it", async () => {
       jsonResponse({ name: "PIM Rollout" }),
   });
   render(<DoneForYou />);
-  expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
-  expect(screen.queryByText(/review/i)).toBeNull();
+  const drawer = await openChanged();
+  expect(within(drawer).getByRole("button", { name: "Undo" })).toBeTruthy();
+  expect(within(drawer).queryByText(/review/i)).toBeNull();
   expect(writes(calls)).toEqual([]);
 });
 
@@ -91,15 +103,16 @@ it("dates a change from today by its hour and an older one by its day", async ()
     occurred_at: "2026-09-09T14:00:00Z",
   };
   stubApi({
+    "GET /me": () => jsonResponse(meFixture({ allow: { deal: ["read"] } })),
     "GET /home/done": () => jsonResponse(homeDoneFor([today, older])),
     [`GET /deals/${today.subject?.id}`]: () =>
       jsonResponse({ name: "PIM Rollout" }),
   });
-  const { container } = render(<DoneForYou />);
-  await screen.findByRole("list", { name: en["brief.done.dealsLabel"] });
+  render(<DoneForYou />);
+  const drawer = await openChanged();
   const zone = browserZone();
   expect(
-    [...container.querySelectorAll(".brief-done-change time")].map(
+    [...drawer.querySelectorAll(".brief-done-change time")].map(
       (time) => time.textContent,
     ),
   ).toEqual([
@@ -140,7 +153,8 @@ it("keeps an undo-only applied change visible until it is reversed", async () =>
       jsonResponse({ name: "PIM Rollout" }),
   });
   render(<DoneForYou />);
-  expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
+  const drawer = await openChanged();
+  expect(within(drawer).getByRole("button", { name: "Undo" })).toBeTruthy();
 });
 
 it("asks before an opened deal's receipt archives the team's work, as the change list does", async () => {

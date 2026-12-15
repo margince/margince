@@ -514,7 +514,7 @@ it("does not say all clear or show the counts as current after a refresh failed"
       "Last known values, as of",
     ),
   );
-  await user.click(await screen.findByRole("button", { name: /Work through/ }));
+  await user.click(await screen.findByRole("button", { name: /^Work through \d+$/ }));
   expect(document.getElementById("brief-today")?.textContent).not.toContain(
     en["home.sentence.allClear"],
   );
@@ -568,7 +568,7 @@ it("names each verb by its item, and each side section by its head", async () =>
   renderHome();
   expect(
     await screen.findByRole("button", {
-      name: `${en["home.other.open"]}: Deal a`,
+      name: `${en["home.action.openTask"]}: Deal a`,
     }),
   ).toBeTruthy();
   expect(

@@ -204,7 +204,7 @@ it("shows a lead that was answered today as waiting for an answer, not as a row"
 });
 
 it("says leads that share their sentence and source once, and lists them on Show", async () => {
-  // The deal and the first three leads are the stories; the rest are briefs.
+  // The deal and the first two leads are the stories; the rest fold.
   const alike = ["a", "b", "c", "d", "e", "f", "g"].map((id, rank) =>
     leadRow(id, { rank, reply: undefined }),
   );
@@ -220,13 +220,15 @@ it("says leads that share their sentence and source once, and lists them on Show
   const user = userEvent.setup();
   render(<BriefScreen />);
   expect(
-    await screen.findByText("4 new leads from the website form to answer"),
+    await screen.findByText("5 new leads from the website form to answer"),
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Lead d" })).toBeNull();
   expect(screen.getByRole("button", { name: "Lead own" })).toBeTruthy();
   const pane = screen.getByRole("region", { name: en["home.leads.title"] });
   await user.click(
-    within(pane).getByRole("button", { name: en["home.fold.show"] }),
+    within(pane).getByRole("button", {
+      name: new RegExp(`^${en["home.fold.show"]} `),
+    }),
   );
   expect(await screen.findByRole("button", { name: "Lead d" })).toBeTruthy();
 });

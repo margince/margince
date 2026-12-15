@@ -592,7 +592,9 @@ it("draws the reader's own System view from Home's read, with or without queue_s
   render(<BriefScreen />);
   window.location.hash = "#/home?queue=1&queue_scope=mine&queue_view=system";
   expect(
-    await screen.findByText("Discovery calls failed 2 times"),
+    await within(await screen.findByRole("dialog")).findByText(
+      "Discovery calls failed 2 times",
+    ),
   ).toBeTruthy();
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
 });
@@ -758,7 +760,11 @@ it("opens a planned deal from its title with Add task closed", async () => {
   );
   render(<BriefScreen />);
   await openDrawer(1);
-  expect(await screen.findByRole("heading", { name: "Deal p" })).toBeTruthy();
+  expect(
+    await within(await screen.findByRole("dialog")).findByRole("heading", {
+      name: "Deal p",
+    }),
+  ).toBeTruthy();
   expect(screen.queryByRole("dialog", { name: en["log.addTask"] })).toBeNull();
 });
 
