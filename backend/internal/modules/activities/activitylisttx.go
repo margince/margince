@@ -95,6 +95,9 @@ func FinishActivityRows(ctx context.Context, tx pgx.Tx, columns CustomColumns, a
 	if err := StampActivityAffordances(ctx, tx, activities, asOf); err != nil {
 		return err
 	}
+	if err := stampChangeOverruled(ctx, tx, activities); err != nil {
+		return err
+	}
 	return withCustomValues(ctx, tx, columns.cols, pageOf(activities))
 }
 

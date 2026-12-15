@@ -39,7 +39,7 @@ const SAYS_NOTHING = new Set(["calendar", "sending_system", "bulk"]);
  * The newest thing said on the record, read off the timeline its page holds.
  * That is a note, the notes of a call or meeting held, or a message's text.
  * A task is a promise, not a state, and withheld or noise rows say nothing a
- * reader may see. Undefined when nothing on the page says anything.
+ * reader may see. Nor does a note of a Margince change since overruled or undone. Undefined when nothing on the page says anything.
  */
 export function latestWord(
   rows: readonly Activity[] | undefined,
@@ -111,7 +111,7 @@ export function rowEvidence(
   row: Activity,
   words: LatestWords,
 ): FocusEvidence | undefined {
-  if (!readerOpens(row)) {
+  if (!readerOpens(row) || row.change_overruled) {
     return undefined;
   }
   const text = saidIn(row) ?? (displayedSubject(row)?.trim() || undefined);
@@ -180,6 +180,7 @@ function saidIn(row: Activity): string | undefined {
   if (
     row.kind === "task" ||
     row.archived_at ||
+    row.change_overruled ||
     !readerOpens(row) ||
     ["other", "noise"].includes(row.capture_label ?? "") ||
     SAYS_NOTHING.has(row.automatic_kind ?? "")
