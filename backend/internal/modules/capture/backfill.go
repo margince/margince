@@ -410,14 +410,23 @@ func (r *Registry) CancelBackfill(ctx context.Context, mailbox Mailbox, userID i
 		if err != nil {
 			return err
 		}
-		tag, err := tx.Exec(ctx, `
+		rows, err := tx.Query(ctx, `
 			UPDATE capture_backfill SET status = 'cancelled', completed_at = now()`+clearBackfillAdmission+resetInflightProgress+`
-			WHERE connection_id = $1 AND status IN ('queued','running') AND `+chosenWindowRun, connID)
+			WHERE connection_id = $1 AND status IN ('queued','running') AND `+chosenWindowRun+` RETURNING id`, connID)
 		if err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
+		cancelled, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+		if err != nil {
+			return err
+		}
+		if len(cancelled) == 0 {
 			return fmt.Errorf("there is no running history import to cancel: %w", apperrors.ErrConflict)
+		}
+		for _, id := range cancelled {
+			if err := queueFinishedHistoryFileTx(ctx, tx, id); err != nil {
+				return err
+			}
 		}
 		return nil
 	})

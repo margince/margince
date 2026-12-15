@@ -71,3 +71,29 @@ func TestAStartRefusesAFileTheReaperAlreadyClaimed(t *testing.T) {
 		t.Fatalf("a start over a claimed file = %v, want not found", err)
 	}
 }
+
+func TestACancelledFileRunQueuesItsFileAndIndexForTheReaper(t *testing.T) {
+	t.Parallel()
+	ctx, reg, _ := admissionRunWith(t, &checkpointHistory{})
+	owner, _ := setupCaptureDB(t)
+	if _, err := owner.Exec(ctx, `UPDATE capture_backfill SET window_months = NULL, source = '{"file":"ws/u/cancel-1.pst"}' WHERE status IN ('queued','running')`); err != nil {
+		t.Fatal(err)
+	}
+	actor, _ := principal.Actor(ctx)
+	if _, err := reg.CancelBackfill(ctx, capture.ProviderMailbox("gmail"), ids.From[ids.UserKind](actor.UserID)); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := owner.Query(ctx, `SELECT storage_key FROM stored_object_intent WHERE kind = 'history_file' AND reaped_at IS NULL`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"ws/u/cancel-1.pst", "ws/u/cancel-1.json"} {
+		if !slices.Contains(keys, want) {
+			t.Errorf("ledger keys %v lack %s", keys, want)
+		}
+	}
+}
