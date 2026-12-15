@@ -33,6 +33,8 @@ type homeParts struct {
 	homeChanges PendingChanges
 	// workspaceHealth reads the System issues of colleagues for a reader with job_health read.
 	workspaceHealth WorkspaceHealth
+	// ownMessaging names the account behind each of the reader's own chat seat issues.
+	ownMessaging OwnMessagingHealth
 }
 
 // homeComesDueWithin is how soon a deadline must fall for Home to draw its row.

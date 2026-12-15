@@ -61,3 +61,26 @@ func TestAppMessageFieldsJudgesEachFieldOnItsOwn(t *testing.T) {
 		}
 	}
 }
+
+// Meta keeps a paused subscription in the list with active false, and sends
+// it nothing, so it counts as no subscription.
+func TestAnInactiveAppSubscriptionCountsAsNone(t *testing.T) {
+	graph, client := whatsapptest.New(t)
+	app := whatsapp.SignupApp{ID: "app1", Secret: "the-apps-secret"}
+	graph.Apps[app.ID] = app.Secret
+	graph.AppFields[app.ID] = []string{"messages", "smb_message_echoes"}
+	graph.AppCallbacks[app.ID] = "https://crm.example/v1/channel-events/whatsapp"
+	graph.AppInactive[app.ID] = true
+	ctx := context.Background()
+
+	if got, err := client.AppMessageFields(ctx, app); err != nil || got != (whatsapp.AppMessageFields{}) {
+		t.Errorf("an inactive subscription's fields read %+v, %v; want none", got, err)
+	}
+	if callback, err := client.AppCallback(ctx, app); err != nil || callback != "" {
+		t.Errorf("an inactive subscription's callback read %q, %v; want none", callback, err)
+	}
+	graph.AppInactive[app.ID] = false
+	if callback, err := client.AppCallback(ctx, app); err != nil || callback == "" {
+		t.Errorf("the active subscription's callback read %q, %v; want its address", callback, err)
+	}
+}

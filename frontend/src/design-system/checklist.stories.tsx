@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Minus, X } from "lucide-react";
 import { Badge, Button, Card } from "./atoms";
 import { Checklist, ChecklistStep } from "./checklist";
 import { DataTable } from "./datatable";
@@ -52,6 +53,34 @@ export const MixedStates: Story = {
 export const MixedStatesDark: Story = {
   ...MixedStates,
   globals: { theme: "dark" },
+};
+
+/** Answers of a check, not steps in order: each mark holds a glyph in place
+ *  of its number. */
+export const ResultGlyphs: Story = {
+  render: () => (
+    <Card title="What the check confirmed">
+      <Checklist>
+        <ChecklistStep state="done" title="Token accepted" />
+        <ChecklistStep
+          state="open"
+          glyph={<X size={14} />}
+          title="Webhook field missing"
+          action={
+            <Badge job="status" tone="danger">
+              Failed
+            </Badge>
+          }
+        />
+        <ChecklistStep
+          state="waiting"
+          glyph={<Minus size={14} />}
+          waitingLabel="Not run"
+          title="Return address"
+        />
+      </Checklist>
+    </Card>
+  ),
 };
 
 /** A step nobody here can move: the grey badge takes the action's place, in

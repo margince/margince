@@ -131,3 +131,17 @@ func TestARoleWithoutAReceiverAnswers503(t *testing.T) {
 		}
 	}
 }
+
+// Each kind a signup records reaches the wire as a value the contract lists,
+// and a number entered by hand reaches it as no kind.
+func TestEverySignupKindIsOneTheContractLists(t *testing.T) {
+	for _, coexistence := range []bool{false, true} {
+		kind := WhatsAppGrant{Coexistence: coexistence}.kind()
+		if wired := wireSignupKind(kind); wired == nil || !wired.Valid() || string(*wired) != string(*kind) {
+			t.Errorf("a signup with coexistence %v records %v and wires %v, want a value the contract lists", coexistence, *kind, wired)
+		}
+	}
+	if wired := wireSignupKind(nil); wired != nil {
+		t.Errorf("a number entered by hand wires the kind %v, want none", *wired)
+	}
+}

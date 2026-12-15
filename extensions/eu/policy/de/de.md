@@ -7,6 +7,7 @@ instruments:
   - name: "Gesetz gegen den unlauteren Wettbewerb (UWG)"
     provision: "§ 7"
     source-url: https://www.gesetze-im-internet.de/uwg_2004/__7.html
+    text-version: current
     text-digest: db10cb20f0621dc694ed05728d7901f527b54c735493d685056b26203c360996
     text-fetched: 2026-12-09
 record-confirmation-without-news: true

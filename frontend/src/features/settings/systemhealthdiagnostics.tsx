@@ -19,6 +19,10 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCan } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
+import {
+  healthSectionForSource,
+  healthSourceForSection,
+} from "../../lib/systemhealthlinks";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { AutomaticWorkHealthCard } from "./automaticworkhealth";
@@ -34,10 +38,6 @@ import { healthSourceLabels } from "./systemhealth.copy";
 import { useJobHistory } from "./systemhealth.queries";
 import { jobRunEvidence } from "./systemhealth.report";
 import { FindingPanel } from "./systemhealthfinding";
-import {
-  healthSectionForSource,
-  healthSourceForSection,
-} from "./systemhealthnavigation";
 import { VacuumHealthCard } from "./vacuumhealth";
 
 type Report = components["schemas"]["SystemHealth"];

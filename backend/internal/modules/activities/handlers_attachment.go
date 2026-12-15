@@ -165,7 +165,8 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 
 	hold, badHold := formFlag(r, "hold_for_chat_capture")
 	reuse, badReuse := formFlag(r, "reuse_identical")
-	if bad := cmp.Or(badHold, badReuse); bad != nil {
+	forSend, badForSend := formFlag(r, "for_send")
+	if bad := cmp.Or(badHold, badReuse, badForSend); bad != nil {
 		httperr.Write(w, r, bad)
 		return
 	}
@@ -182,6 +183,7 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 		ContractID:  contractID,
 
 		HoldForChatCapture: hold,
+		ForSend:            forSend,
 	}
 	// 200, not 201, when the sender asked for a file the record already holds
 	// instead of a copy, and it was there.

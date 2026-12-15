@@ -17,27 +17,45 @@ import (
 // list it renders from has to be the column's, read from the head catalog a
 // fresh installation is migrated to.
 func TestBackfillStatusesAreTheColumnsConstraint(t *testing.T) {
-	catalog, err := os.ReadFile("../../../migrations/testdata/head_catalog.txt")
-	if err != nil {
-		t.Fatalf("reading the head catalog: %v", err)
-	}
-	var check string
-	for line := range strings.SplitSeq(string(catalog), "\n") {
-		if strings.HasPrefix(line, "public.capture_backfill.capture_backfill_status_check ") {
-			check = line
-		}
-	}
-	if check == "" {
-		t.Fatal("the head catalog records no capture_backfill status CHECK")
-	}
-	var constrained []string
-	for _, m := range regexp.MustCompile(`'([a-z_]+)'::text`).FindAllStringSubmatch(check, -1) {
-		constrained = append(constrained, m[1])
-	}
+	constrained := columnCheckValues(t, "capture_backfill.capture_backfill_status_check")
 	if got, want := slices.Sorted(slices.Values(BackfillStatuses)), slices.Sorted(slices.Values(constrained)); !slices.Equal(got, want) {
 		t.Errorf("BackfillStatuses = %v, the column admits %v", got, want)
 	}
 }
+
+// headCatalog is the schema a fresh installation is migrated to.
+const headCatalog = "../../../migrations/testdata/head_catalog.txt"
+
+// columnCheckValues reads the values a CHECK constraint of the head catalog
+// admits, named as table.constraint. Every writer of the column passes it.
+func columnCheckValues(t *testing.T, constraint string) []string {
+	t.Helper()
+	catalog, err := os.ReadFile(headCatalog)
+	if err != nil {
+		t.Fatalf("reading the head catalog: %v", err)
+	}
+	values := checkValues(string(catalog), constraint)
+	if len(values) == 0 {
+		t.Fatalf("the head catalog records no %s admitting a value", constraint)
+	}
+	return values
+}
+
+// checkValues is the text values of the catalog's line for constraint.
+func checkValues(catalog, constraint string) []string {
+	var values []string
+	for line := range strings.SplitSeq(catalog, "\n") {
+		if !strings.HasPrefix(line, "public."+constraint+" ") {
+			continue
+		}
+		for _, m := range checkValue.FindAllStringSubmatch(line, -1) {
+			values = append(values, m[1])
+		}
+	}
+	return values
+}
+
+var checkValue = regexp.MustCompile(`'([a-z_]+)'::text`)
 
 // A message the sink stored without tracing a decision is counted as the
 // trace's own captured, so the two never read as separate outcomes.
