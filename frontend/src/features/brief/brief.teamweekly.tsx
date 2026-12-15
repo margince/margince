@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { TrendingUp } from "lucide-react";
 import { StatCard } from "../../design-system/atoms";
 import { DateInput, isISODate } from "../../design-system/dateinput";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -100,10 +99,7 @@ function TeamWeek({
       {measured && (
         <>
           <TeamAgenda review={review} />
-          <ReportCard
-            icon={TrendingUp}
-            title={t("brief.report.chapter.forecast")}
-          >
+          <ReportCard title={t("brief.report.chapter.forecast")}>
             <PanelBody>
               <OutlookPanel
                 outlook={review.outlook ?? []}

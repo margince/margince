@@ -6,7 +6,9 @@ import { en } from "../../i18n/en";
 import {
   firstWeek,
   meetingRow,
+  PRIOR_WEEK_START,
   readingsDay,
+  WEEK_START,
   type WeeklyReview,
   waitingRow,
 } from "../../testing/brief.fixtures";
@@ -75,8 +77,10 @@ function stubBrief(
     ? "teams_led"
     : "none",
   review: WeeklyReview | null = null,
+  weeks: readonly string[] = [],
 ) {
   return stubApi({
+    "GET /weekly-reviews": () => jsonResponse({ weeks }),
     "GET /worklist": () => jsonResponse(worklist(scopeOptions, teamWeek)),
     "GET /worklist/team": () =>
       jsonResponse({
@@ -153,7 +157,7 @@ describe("the Brief's dials", () => {
   // is drawn once outside that branch and nothing asserted otherwise.
   it("gives the weekly its own rail, without the morning's", async () => {
     globalThis.location.hash = "#/home?view=weekly";
-    stubBrief(["mine"], "none", firstWeek);
+    stubBrief(["mine"], "none", firstWeek, [WEEK_START, PRIOR_WEEK_START]);
     render(<BriefScreen />);
 
     await screen.findByRole("group", { name: en["brief.view.label"] });

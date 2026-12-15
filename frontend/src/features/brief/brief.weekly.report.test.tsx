@@ -4,7 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { CompanyZoneProvider } from "../../lib/companyzone";
-import { zeroWeekCounts } from "../../testing/brief.fixtures";
+import {
+  beforeHistoryWeeklyNumbers,
+  firstWeek,
+  zeroWeekCounts,
+} from "../../testing/brief.fixtures";
 import {
   fleetDeal,
   jsonResponse,
@@ -266,5 +270,41 @@ describe("BriefScreen — the weekly report", () => {
         ),
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("BriefScreen — a reported week with no record of any source", () => {
+  it("calls the week quiet, tiles nothing, and keeps the zoom's line short", async () => {
+    const none = { status: "not_recorded" as const };
+    stubApi({
+      "GET /weekly-reviews/latest": () =>
+        jsonResponse({
+          ...firstWeek,
+          counts: zeroWeekCounts,
+          deals: [],
+          numeric_summary: {
+            ...beforeHistoryWeeklyNumbers,
+            figure_coverage: {
+              deals: none,
+              tasks: none,
+              meetings: none,
+              leads: none,
+              commitments: none,
+            },
+          },
+        }),
+      "GET /weekly-reviews": () => jsonResponse({ weeks: ["2026-06-29"] }),
+      "GET /deals": () => jsonResponse({ data: [fleetDeal] }),
+    });
+    render(<BriefScreen />);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("glance-sentence").textContent).toBe(
+        en["brief.week.quiet"],
+      ),
+    );
+    expect(screen.queryByTestId("weekly-strip")).toBeNull();
+    const [lead] = en["brief.weekly.zoom.empty"].split("{week}");
+    expect(screen.getByText(new RegExp(`^${lead}`))).toBeTruthy();
   });
 });

@@ -9,6 +9,7 @@ import {
   busyWeek,
   emptyWeek,
   quietWeek,
+  weekLine,
 } from "../../testing/brief.weekfixtures";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import { WeekZoom } from "./brief.weekly.activity";
@@ -32,9 +33,6 @@ const meta: Meta<typeof WeekZoom> = {
 export default meta;
 type Story = StoryObj<typeof WeekZoom>;
 
-const label = (week: string) =>
-  en["brief.weekly.zoom.label"].replace("{week}", week);
-
 // A line no taller than this is the one sentence, never a plot.
 const ONE_LINE_MAX_PX = 64;
 
@@ -44,7 +42,7 @@ export const Busy: Story = {
   play: async ({ canvasElement }) => {
     // browser: layout, the key names both halves over a drawn week
     const line = within(canvasElement).getByRole("group", {
-      name: label("29 Jun"),
+      name: weekLine(en["brief.weekly.zoom.label"], false),
     });
     await expect(line).toHaveTextContent(en["standing.week.outcomes"]);
     await expect(line).toHaveTextContent(en["standing.week.work"]);
@@ -64,10 +62,10 @@ export const Empty: Story = {
   play: async ({ canvasElement }) => {
     // browser: layout, one line stands where the plot would
     const line = within(canvasElement).getByRole("group", {
-      name: label("29 Jun"),
+      name: weekLine(en["brief.weekly.zoom.label"], false),
     });
     await expect(line).toHaveTextContent(
-      en["brief.weekly.zoom.empty"].replace("{week}", "29 Jun"),
+      weekLine(en["brief.weekly.zoom.empty"], false),
     );
     await expect(line.getBoundingClientRect().height).toBeLessThanOrEqual(
       ONE_LINE_MAX_PX,

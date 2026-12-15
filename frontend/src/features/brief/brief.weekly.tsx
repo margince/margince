@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  type LucideIcon,
-  Sparkles,
-  TrendingUp,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge, Button, Card, Disclosure } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -21,7 +13,7 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { openAnalyticsSection } from "../../lib/analytics.address";
 import { useUrlParams } from "../../lib/urlstate";
-import { beforeRecordedHistory, weeklyNumericStatus } from "./brief.numeric";
+import { nothingRecorded, weeklyNumericStatus } from "./brief.numeric";
 import {
   useWeeklyReview,
   useWeeklyReviewIndex,
@@ -72,7 +64,6 @@ export function WeeklySection({
       <article id="brief-weekly" className="brief-report">
         {data && <WeeklyNarrative review={data} />}
         <WeeklyBody review={data} state={readState(review)} />
-        {data && <NextReport />}
       </article>
       {plan &&
         (pastWeek ? (
@@ -80,6 +71,7 @@ export function WeeklySection({
         ) : (
           plan
         ))}
+      {data && <NextReport />}
     </>
   );
 }
@@ -184,8 +176,8 @@ function WeeklyBody({
   );
   return (
     <>
-      {/* A week no source had reached yet has no figure to tile. */}
-      {!beforeRecordedHistory(numeric.figures) && (
+      {/* A week no source counted has no figure to tile. */}
+      {!nothingRecorded(numeric.figures) && (
         <Panel
           className="brief-report-summary"
           footer={
@@ -196,21 +188,16 @@ function WeeklyBody({
           <FiguresBreakdown review={review} figures={numeric.figures} />
         </Panel>
       )}
-      {reportSections(review).map((section) =>
-        section.icon ? (
-          <ReportCard
-            key={section.key}
-            icon={section.icon}
-            title={t(section.title)}
-            aside={section.aside}
-            footer={section.footer}
-          >
-            {section.body}
-          </ReportCard>
-        ) : (
-          <section key={section.key}>{section.body}</section>
-        ),
-      )}
+      {reportSections(review).map((section) => (
+        <ReportCard
+          key={section.key}
+          title={t(section.title)}
+          aside={section.aside}
+          footer={section.footer}
+        >
+          {section.body}
+        </ReportCard>
+      ))}
     </>
   );
 }
@@ -218,8 +205,6 @@ function WeeklyBody({
 type Section = Readonly<{
   key: string;
   title: MessageKey;
-  // A section that brings its own card, as the plan does, has none.
-  icon?: LucideIcon;
   aside?: ReactNode;
   footer?: ReactNode;
   body: ReactNode;
@@ -237,20 +222,17 @@ function reportSections(review: WeeklyReview): readonly Section[] {
   return [
     {
       key: "zoom",
-      icon: CalendarDays,
       title: "brief.weekly.zoom.title",
       body: <WeekZoom review={review} />,
     },
     ...optional(closed.length > 0, {
       key: "closed",
-      icon: Check,
       title: "brief.report.chapter.closed",
       aside: <ClosedTotal review={review} />,
       body: <ClosedDeals review={review} deals={closed} />,
     }),
     ...optional(moved.length > 0, {
       key: "movement",
-      icon: TrendingUp,
       title: "brief.report.chapter.movement",
       // The lines are capped for reading; the frozen count is complete.
       aside: <MovedCount count={review.counts.deals_moved} />,
@@ -258,14 +240,12 @@ function reportSections(review: WeeklyReview): readonly Section[] {
     }),
     ...optional(learnings?.items.length, {
       key: "observations",
-      icon: Sparkles,
       title: "brief.report.chapter.observations",
       aside: <AiTag />,
       body: <LearningsPanel learnings={learnings} />,
     }),
     {
       key: "forecast",
-      icon: TrendingUp,
       title: "brief.report.chapter.forecast",
       body: (
         <PanelBody>

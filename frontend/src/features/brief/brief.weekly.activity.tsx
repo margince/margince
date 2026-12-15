@@ -8,7 +8,8 @@ import {
   type WeekOutcome,
 } from "../../design-system/standingtimeline";
 import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
-import { formatDayMonth, formatMoneyWhole } from "../../format/format";
+import { formatDayRange, formatMoneyWhole } from "../../format/format";
+import { startOfDayInZone } from "../../format/timezone";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { dealHref } from "../../lib/homedealrow";
@@ -64,7 +65,14 @@ export function WeekZoom({ review }: Readonly<{ review: WeeklyReview }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useCompanyZone();
-  const week = formatDayMonth(review.local_week_start, locale, zone);
+  const start = review.local_week_start;
+  const week = formatDayRange(
+    start,
+    startOfDayInZone(start, zone, 6),
+    locale,
+    zone,
+    "short",
+  );
   return (
     <PanelBody>
       <StandingTimeline

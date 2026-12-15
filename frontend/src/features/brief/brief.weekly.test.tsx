@@ -20,6 +20,7 @@ import {
   run,
   stubApi,
 } from "../../testing/brief.testkit";
+import { weekLine } from "../../testing/brief.weekfixtures";
 import { BriefScreen } from "./brief";
 import "../../testing/homepieces";
 
@@ -337,7 +338,7 @@ describe("BriefScreen — the weekly retrospective", () => {
     );
 
     const written = en["brief.report.ofMonday"].replace("{time}", "13:00");
-    expect(await screen.findByText(written)).toBeTruthy();
+    expect(await screen.findByText(new RegExp(` ${written}$`))).toBeTruthy();
   });
 
   // No review, no report to date.
@@ -866,9 +867,7 @@ describe("BriefScreen — figures whose source had not started", () => {
     );
 
     // No tile of zeros: the week's one line says nothing was logged.
-    await screen.findByText(
-      en["brief.weekly.zoom.empty"].replace("{week}", "29 Jun"),
-    );
+    await screen.findByText(weekLine(en["brief.weekly.zoom.empty"]));
     expect(screen.queryByTestId("weekly-strip")).toBeNull();
     // The headline names the gap instead of reading the zeros as a quiet week.
     const glance = screen.getByTestId("brief-glance");

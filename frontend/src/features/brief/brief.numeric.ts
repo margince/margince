@@ -155,9 +155,23 @@ export function figureShown(state: FigureState): boolean {
   return state.kind === "measured" || state.kind === "partial";
 }
 
-/** Every figure's source began after the week: there is no week to judge. */
-export function beforeRecordedHistory(figures: WeeklyFigures): boolean {
+/** No figure counted anything: every source stated it held no record. */
+export function nothingRecorded(figures: WeeklyFigures): boolean {
   return FIGURES.every((figure) => figures[figure].kind === "unrecorded");
+}
+
+/**
+ * Every figure's source began after the week: there is no week to judge. A
+ * scope with no record of any source dates no start, so its week was quiet.
+ */
+export function beforeRecordedHistory(figures: WeeklyFigures): boolean {
+  return (
+    nothingRecorded(figures) &&
+    FIGURES.some((figure) => {
+      const state = figures[figure];
+      return state.kind === "unrecorded" && state.since !== undefined;
+    })
+  );
 }
 
 /** Whether any figure's source had not started by the end of the week. */

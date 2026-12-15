@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { SquareCheck } from "lucide-react";
 import { useState } from "react";
 import { EntityRef } from "../../components/entityref";
 import { Badge, Button, Checkbox, TextInput } from "../../design-system/atoms";
@@ -29,7 +28,6 @@ import {
 import { AddCommitment } from "./brief.plan.add";
 import { PlanContract, planEditable } from "./brief.plan.contract";
 import { hasFoot, PlanFoot } from "./brief.plan.foot";
-import { ReportTitle } from "./brief.reportcard";
 
 import "./brief.plan.css";
 
@@ -207,13 +205,11 @@ export function PlanSection({
       <Panel
         flatHead
         title={
-          <ReportTitle icon={SquareCheck}>
-            {plan.data
-              ? t("plan.title", {
-                  dates: weekDays(plan.data.local_week_start, locale, zone),
-                })
-              : t("plan.titleThisWeek")}
-          </ReportTitle>
+          plan.data
+            ? t("plan.title", {
+                dates: weekDays(plan.data.local_week_start, locale, zone),
+              })
+            : t("plan.titleThisWeek")
         }
         titleAction={
           editable && !adding ? (

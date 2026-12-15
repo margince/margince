@@ -5,6 +5,7 @@ import { UTC_ZONE } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { firstWeek, narratedWeek } from "../../testing/brief.fixtures";
 import { render } from "../../testing/brief.testkit";
+import { weekLine } from "../../testing/brief.weekfixtures";
 import { WeekZoom, weekDays } from "./brief.weekly.activity";
 
 afterEach(cleanup);
@@ -64,9 +65,7 @@ describe("the week zoom", () => {
   it("says the empty week in one line instead of drawing it", () => {
     render(<WeekZoom review={firstWeek} />);
     expect(
-      screen.getByText(
-        en["brief.weekly.zoom.empty"].replace("{week}", "29 Jun"),
-      ),
+      screen.getByText(weekLine(en["brief.weekly.zoom.empty"])),
     ).toBeTruthy();
     expect(screen.queryByText(en["standing.week.outcomes"])).toBeNull();
   });

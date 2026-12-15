@@ -183,20 +183,22 @@ export function formatDateAbbrevRange(
 }
 
 /**
- * A run of calendar days as one span, "29 June – 5 July". Intl's own range
- * form, so each locale joins and shortens the two ends its own way.
+ * A run of calendar days as one span, "29 June – 5 July", or "29 Jun – 5 Jul"
+ * with `month` short. Intl's own range form, so each locale joins and shortens
+ * the two ends its own way.
  */
 export function formatDayRange(
   from: string,
   to: string,
   locale: Locale,
   zone: string,
+  month: "long" | "short" = "long",
 ): string {
   assertIanaZone(zone);
   return dateTimeFormat(locale, {
     timeZone: zone,
     day: "numeric",
-    month: "long",
+    month,
   }).formatRange(displayDay(from, zone), displayDay(to, zone));
 }
 

@@ -86,6 +86,66 @@ export const teamWeek: components["schemas"]["TeamWeeklyReview"] = {
     commitments_due: 4,
     commitments_kept: 3,
   },
-  reps: [],
-  agenda: [],
+  reps: [
+    {
+      user_id: "00000000-0000-4000-8000-0000000000b1",
+      display_name: "Lena Fischer",
+      deals_won: 2,
+      leads_breached: 0,
+      meetings_held: 6,
+      commitments_due: 2,
+      commitments_kept: 2,
+      help_requested: 0,
+      focus_kind: "strong_week",
+      focus_label: "Fastest first response on the team",
+      patterns: [],
+    },
+    {
+      user_id: "00000000-0000-4000-8000-0000000000b2",
+      display_name: "Tobias Kern",
+      deals_won: 1,
+      leads_breached: 1,
+      meetings_held: 4,
+      commitments_due: 2,
+      commitments_kept: 1,
+      help_requested: 1,
+      focus_kind: "help_requested",
+      focus_label: "Asked for help on the Hansa renewal",
+      patterns: [],
+    },
+  ],
+  agenda: [
+    "00000000-0000-4000-8000-0000000000b2",
+    "00000000-0000-4000-8000-0000000000b1",
+  ],
+  quality: {
+    proposals_accepted: 4,
+    proposals_rejected: 1,
+    auto_change_reversals: 0,
+  },
+  coverage: [
+    {
+      period_kind: "month",
+      base_currency: "EUR",
+      basis: "historical_median",
+      coverage_bp: 8_200,
+      replan_recommended: true,
+    },
+    {
+      period_kind: "quarter",
+      base_currency: "EUR",
+      absent: "insufficient_history",
+      replan_recommended: false,
+    },
+  ],
 };
+
+/** A catalog line holding the fixtures' week as the zoom writes it, as a
+ *  pattern: Intl puts its own spaces around the range's dash. */
+export function weekLine(template: string, anchored = true): RegExp {
+  const [before = "", after = ""] = template
+    .split("{week}")
+    .map((part) => part.replace(/[.*+?^$()|[\]\\]/g, "\\$&"));
+  const line = `${before}29 Jun\\s*[–-]\\s*5 Jul${after}`;
+  return new RegExp(anchored ? `^${line}$` : line);
+}

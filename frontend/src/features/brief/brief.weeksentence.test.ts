@@ -227,6 +227,24 @@ describe("weekSentence: a source that had not started is no verdict", () => {
     expect(say(review)).toBe(en["brief.week.beforeHistory"]);
   });
 
+  it("calls a reported week with no record of any source quiet", () => {
+    const none = { status: "not_recorded" as const };
+    const review = {
+      ...week({}),
+      numeric_summary: {
+        ...beforeHistoryWeeklyNumbers,
+        figure_coverage: {
+          deals: none,
+          tasks: none,
+          meetings: none,
+          leads: none,
+          commitments: none,
+        },
+      },
+    };
+    expect(say(review)).toBe(en["brief.week.quiet"]);
+  });
+
   it("skips an unrecorded family when choosing what led the week", () => {
     const review = {
       ...week({ deals_won: 0, deals_lost: 0, leads_routed: 4 }),

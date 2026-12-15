@@ -39,8 +39,7 @@
 .brief-report {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding-block-end: var(--space-10);
+  gap: var(--space-6);
 }
 /* A section's name, led by the small mark of what it counts. */
 .brief-report-stepper {
@@ -191,14 +190,13 @@
 }
 .brief-report-closing {
   margin: 0;
-  padding-inline: var(--space-1);
 }
 
 .brief-weekly-page > .brief-main,
 .brief-weekly-page > .brief-rail {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 
 /* The headline's comparison line, on the report panel's own inset. */
@@ -294,17 +292,31 @@
   flex: none;
 }
 /* On a phone the switch keeps Today's place at the end of the meta line, and
-   the team select stands under it. */
+   the team select waits under the sentence so the head stays short. */
 @media (max-width: 700px) {
-  .brief-weekly-head .home-meta {
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
+  .brief-weekly-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
+  .brief-weekly-head .home-meta,
   .brief-weekly-head .home-meta > .brief-dials {
     display: contents;
   }
-  .brief-weekly-head .brief-dials > * {
-    margin-inline-start: auto;
+  .brief-weekly-head .home-meta > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--textSecondary);
+    font: var(--fontBodySmall);
+  }
+  .brief-weekly-head > :not(.home-meta),
+  .brief-weekly-head .brief-dials > :not(.segmented) {
+    grid-column: 1 / -1;
+  }
+  .brief-weekly-head .brief-dials > :not(.segmented) {
+    order: 1;
+    justify-self: start;
+    inline-size: auto;
+    max-inline-size: 100%;
   }
 }
 /* A figure with nothing to count says so in words, in the figure's place. */

@@ -314,20 +314,22 @@ function WeekHeadShell({
     <header className="home-top brief-weekly-head" data-testid="brief-glance">
       <div className="home-meta">
         <span>
-          {weekStart && (
-            <span className="home-meta-day">
-              {formatDayRange(
-                weekStart,
-                startOfDayInZone(weekStart, zone, 6),
-                locale,
-                zone,
-              )}
-              {generatedAt && " · "}
-            </span>
-          )}
-          {generatedAt && (
-            <ReportOf at={generatedAt} weekStart={weekStart} now={now} />
-          )}
+          <span className="home-meta-day">
+            <WeekMeta
+              weekStart={weekStart}
+              generatedAt={generatedAt}
+              now={now}
+              month="long"
+            />
+          </span>
+          <span className="home-meta-day-short">
+            <WeekMeta
+              weekStart={weekStart}
+              generatedAt={generatedAt}
+              now={now}
+              month="short"
+            />
+          </span>
         </span>
         {controls}
       </div>
@@ -346,12 +348,54 @@ function WeekHeadShell({
   );
 }
 
+/** "7 – 13 December · Report of Monday 04:10", or "7–13 Dec · Report of Mon
+ *  04:10" where the line is short. */
+function WeekMeta({
+  weekStart,
+  generatedAt,
+  now,
+  month,
+}: Readonly<{
+  weekStart: string | undefined;
+  generatedAt: string | undefined;
+  now: Date;
+  month: "long" | "short";
+}>) {
+  const { locale } = useLocale();
+  const zone = useCompanyZone();
+  const range =
+    weekStart &&
+    formatDayRange(
+      weekStart,
+      startOfDayInZone(weekStart, zone, 6),
+      locale,
+      zone,
+      month,
+    );
+  const report = generatedAt && (
+    <ReportOf at={generatedAt} weekStart={weekStart} now={now} month={month} />
+  );
+  return (
+    <>
+      {range}
+      {range && report && " · "}
+      {report}
+    </>
+  );
+}
+
 /** "Report of Monday 04:10": the report's own Monday by name, else its date. */
 function ReportOf({
   at,
   weekStart,
   now,
-}: Readonly<{ at: string; weekStart: string | undefined; now: Date }>) {
+  month,
+}: Readonly<{
+  at: string;
+  weekStart: string | undefined;
+  now: Date;
+  month: "long" | "short";
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useCompanyZone();
@@ -360,7 +404,10 @@ function ReportOf({
     weekStart &&
     calendarDay(new Date(at), zone) === shiftCalendarDay(weekStart, 7)
   )
-    return t("brief.report.ofMonday", { time });
+    return t(
+      month === "long" ? "brief.report.ofMonday" : "brief.report.ofMondayShort",
+      { time },
+    );
   return t("brief.report.of", {
     date: formatDayMonthNearYear(at, locale, zone, now),
     time,
