@@ -99,20 +99,24 @@ var readableBookings = []crmcontracts.ReportingStatus{
 }
 
 // beforeHistory is the panel's beforeRecordedHistory: every family the review
-// prints stated not_recorded. A family with no statement counts as measured,
-// so a review that could not state one is never called a week before history.
+// prints stated not_recorded, and at least one dates its first record after the
+// week. A family with no statement counts as measured, so a review that could
+// not state one is never called a week before history. A scope with no record
+// of any source dates no start, so its week was quiet.
 func (f mailFigures) beforeHistory() bool {
 	if f.leadsWithheld {
 		return false
 	}
+	dated := false
 	for _, family := range []*crmcontracts.WeeklyFigureCoverage{
 		f.set.Deals, f.set.Tasks, f.set.Meetings, f.set.Leads, f.set.Commitments,
 	} {
 		if family == nil || family.Status != crmcontracts.WeeklyFigureCoverageStatusNotRecorded {
 			return false
 		}
+		dated = dated || family.RecordedSince != nil
 	}
-	return true
+	return dated
 }
 
 func (f mailFigures) date(at time.Time) string {

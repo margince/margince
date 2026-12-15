@@ -96,6 +96,24 @@ func TestAWeekWithAnUnstatedFamilyIsNotCalledBeforeHistory(t *testing.T) {
 	}
 }
 
+// A scope with no record of any source dates no start. The panel reads its
+// week as quiet, never as a week before the records.
+func TestAQuietWeekWithNoRecordsIsNotCalledBeforeHistory(t *testing.T) {
+	empty := coverageOf(crmcontracts.WeeklyFigureCoverageStatusNotRecorded, nil)
+	set := crmcontracts.WeeklyFigureCoverageSet{
+		Deals: empty, Tasks: empty, Meetings: empty, Leads: empty, Commitments: empty,
+	}
+
+	body := MailBody(coveredFixture(set), "", english)
+
+	if strings.Contains(body, "falls before the first records") {
+		t.Errorf("a scope with no records produced the before-history line:\n%s", body)
+	}
+	if !strings.Contains(body, "Not recorded · No information recorded for this part of the report") {
+		t.Errorf("the undated figures lost their own statement:\n%s", body)
+	}
+}
+
 func TestAPartialWeekKeepsItsCountAndSaysWhenCountingBegan(t *testing.T) {
 	recorded := coverageOf(crmcontracts.WeeklyFigureCoverageStatusRecorded, &firstRecord)
 	partial := coverageOf(crmcontracts.WeeklyFigureCoverageStatusPartial, &firstRecord)
