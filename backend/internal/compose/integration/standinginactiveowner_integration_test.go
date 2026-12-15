@@ -101,9 +101,6 @@ func (x *awayOwner) identities(t *testing.T, seats ...ids.UUID) (workspace, owne
 	return workspace, owners
 }
 
-// dealReads runs the two batched deal reads the standing makes, with owners as
-// the deals' inactive owners. It reports whether they found the request and
-// its reminder.
 func (x *awayOwner) dealReads(t *testing.T, owners ...ids.UUID) (request, reminder bool) {
 	t.Helper()
 	e := x.w.e

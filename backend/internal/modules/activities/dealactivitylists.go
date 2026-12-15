@@ -73,7 +73,6 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	return collectDealActivityLists(ctx, tx, rows, in, limit)
 }
 
-// batchDealOwnerSQL is the owner of the deal a batched read's row is read for.
 const batchDealOwnerSQL = "d.owner_id"
 
 func readableDealBatchSQL(ctx context.Context, dealIDs []ids.UUID, arg func(any) int) (string, error) {
