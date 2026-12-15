@@ -25,7 +25,7 @@ import (
 func MailedLeadsTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, mailed []ids.UUID, now time.Time, onTeam string) (map[ids.UUID]int64, error) {
 	listed, err := HomeLeadsTx(ctx, tx, seat, now, onTeam)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		return nil, nil
+		return map[ids.UUID]int64{}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -59,7 +59,7 @@ func (l HomeLead) mailFingerprint() int64 {
 		}
 		_, _ = fmt.Fprintf(sum, " %d", at.UnixMicro())
 	}
-	return int64(sum.Sum64()) //nolint:gosec // A fingerprint is compared for equality only, so a wrapped sign loses nothing.
+	return int64(sum.Sum64())
 }
 
 // HoldMailedLeadTx takes a share lock on the lead, so a change of its owner or

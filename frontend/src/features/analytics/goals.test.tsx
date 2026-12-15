@@ -235,7 +235,12 @@ describe("the day a year counts won deals from", () => {
     });
     const user = userEvent.setup();
     render(
-      <GoalEditor plan={{ ...draftPlan, capabilities: { edit: true, set_counts_from: true } }} />,
+      <GoalEditor
+        plan={{
+          ...draftPlan,
+          capabilities: { edit: true, set_counts_from: true },
+        }}
+      />,
     );
     const day = screen.getByLabelText<HTMLInputElement>(
       englishCopy["goals.countsFrom"],
