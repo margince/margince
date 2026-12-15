@@ -13,12 +13,14 @@ package capture
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"math/big"
 	"slices"
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -130,10 +132,14 @@ func (s *ChannelStore) WhatsAppSignupNumbers(ctx context.Context, app whatsapp.S
 		if !ok {
 			continue
 		}
-		out[i].Connection = &id
-		if out[i].Renewal, err = s.whatsappRenewal(ctx, id, app); err != nil {
+		renewal, err := s.whatsappRenewal(ctx, id, app)
+		if errors.Is(err, apperrors.ErrNotFound) {
+			continue // disconnected since the live read, so it connects anew
+		}
+		if err != nil {
 			return nil, err
 		}
+		out[i].Connection, out[i].Renewal = &id, renewal
 	}
 	return out, nil
 }

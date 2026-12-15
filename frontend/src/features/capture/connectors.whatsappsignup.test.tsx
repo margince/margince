@@ -45,6 +45,7 @@ function mount(
     expired?: boolean;
     /** The list shows the number connected, but another admin disconnects it. */
     disconnectedMeanwhile?: boolean;
+    enteredByHandMeanwhile?: boolean;
   } = {},
 ) {
   globalThis.location.hash = options.landing
@@ -97,7 +98,14 @@ function mount(
           data: [
             options.disconnectedMeanwhile && writes.length === 0
               ? { wabaId: "w1", number, connectionId: "c9" }
-              : { wabaId: "w1", number },
+              : options.enteredByHandMeanwhile && writes.length > 0
+                ? {
+                    wabaId: "w1",
+                    number,
+                    connectionId: "c9",
+                    renewal: "entered_by_hand",
+                  }
+                : { wabaId: "w1", number },
           ],
         });
       if (path.endsWith("/channel-connections/whatsapp"))
@@ -106,7 +114,10 @@ function mount(
       const body = (await request.json()) as { readerTeamId?: string };
       writes.push({ path, body });
       if (path.endsWith("/signup")) return json({ authorize_url: dialog });
-      if (options.disconnectedMeanwhile && writes.length === 1)
+      if (
+        (options.disconnectedMeanwhile || options.enteredByHandMeanwhile) &&
+        writes.length === 1
+      )
         return json(
           {
             status: 409,
@@ -382,6 +393,27 @@ describe("connecting WhatsApp with Meta", () => {
         { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
       ]),
     );
+  });
+
+  it("drops a pick the fresh list no longer lets the admin renew", async () => {
+    const writes = mount({
+      configId: "cfg",
+      landing: "ready",
+      enteredByHandMeanwhile: true,
+    });
+    const user = userEvent.setup({ delay: null });
+    await pickNumber(user);
+    const connect = screen.getByRole("button", {
+      name: en["connectors.whatsapp.signupConnect"],
+    });
+    await user.click(connect);
+    const refused = await screen.findByRole("radio", {
+      name: new RegExp(en["connectors.whatsapp.signupEnteredByHand"]),
+    });
+    expect(refused).toBeDisabled();
+    expect(refused).not.toBeChecked();
+    await user.click(connect);
+    expect(writes).toHaveLength(1);
   });
 
   it("offers Connect with Meta again beside the expiry once the login it held is gone", async () => {

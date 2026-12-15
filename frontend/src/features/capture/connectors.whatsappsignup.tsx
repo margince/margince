@@ -228,9 +228,13 @@ export function SignupNumberPicker({
     },
   });
   const choices = (numbers.data ?? []).map((entry) => numberChoice(entry, t));
+  // A fresh list can refuse the number picked before it; that pick is dropped.
+  const pick = choices.some((c) => c.value === picked && !c.disabled)
+    ? picked
+    : "";
   // A number connected already is renewed in place and keeps its readers.
   const renews = (numbers.data ?? []).find(
-    ({ wabaId, number }) => `${wabaId}/${number.id}` === picked,
+    ({ wabaId, number }) => `${wabaId}/${number.id}` === pick,
   )?.connectionId;
   const renewing = renews !== undefined;
   // An expired login leaves nothing to pick: the form gives way to the restart.
@@ -252,7 +256,7 @@ export function SignupNumberPicker({
       {choices.length > 0 && (
         <ChoiceList
           legend={t("connectors.whatsapp.pickNumber")}
-          value={picked}
+          value={pick}
           onChange={(value) => {
             setPicked(value);
             faults.edited("picked");
@@ -288,7 +292,7 @@ export function SignupNumberPicker({
             pending={connect.isPending}
             onClick={() => {
               const blank = blankRequired(locale, {
-                picked: [t("connectors.whatsapp.pickNumber"), picked],
+                picked: [t("connectors.whatsapp.pickNumber"), pick],
                 ...(renewing
                   ? {}
                   : {
@@ -301,7 +305,7 @@ export function SignupNumberPicker({
               if (!faults.show(blank)) {
                 connect.mutate(
                   {
-                    picked,
+                    picked: pick,
                     readerTeamId: renewing ? undefined : readerTeamId,
                     renewsConnectionId: renews,
                   },

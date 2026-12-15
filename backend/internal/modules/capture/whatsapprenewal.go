@@ -31,9 +31,9 @@ const (
 // whatsappRenewalOf decides by the Meta app's id, never its secret, which an
 // admin may reset in Meta while every number keeps the old one.
 //
-// A number stored before signups kept the app id has none. Only a signup
-// records a token end, so such a number with one is renewed. Its signup ran
-// through this installation's Meta app, and the renewal records that app's id.
+// A number stored before app ids has none. Only a signup records a token end,
+// so one with an end renews. One without reads as entered by hand, even an old
+// signup whose token never ends: Replace credentials still serves it.
 func whatsappRenewalOf(conn WhatsAppConnection, stored whatsappSecrets, app whatsapp.SignupApp) WhatsAppRenewal {
 	switch {
 	case stored.AppID != "" && stored.AppID != app.ID:
