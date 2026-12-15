@@ -195,6 +195,9 @@ func hostOf(item crmcontracts.AttentionItem) ids.UUID {
 	return ids.UUID(*item.HostUserId)
 }
 
+// calendarManagedKind is the sub-type of an outcome row whose meeting came from a calendar invitation.
+const calendarManagedKind = "calendar_managed"
+
 // meetingAwaitingOutcomeItem draws one meeting that happened and owes an answer.
 //
 // The counterpart of meetingItem, and deliberately thinner. That row is about
@@ -222,6 +225,11 @@ func meetingAwaitingOutcomeItem(meeting MeetingAwaitingOutcome) crmcontracts.Att
 		Version:    meeting.Version,
 		// Read with the time it describes: a day meeting has no start hour.
 		OccurredPrecision: dayOnly(meeting.Precision),
+	}
+	// The client says "cancel from the invitation" only for a meeting that has one.
+	if meeting.CalendarManaged {
+		kind := calendarManagedKind
+		item.Kind = &kind
 	}
 	// The same owner the forward lane names, for the same reason: a row that
 	// says whose meeting it was is one a manager can read a team's day from.

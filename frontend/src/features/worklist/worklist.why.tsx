@@ -8,6 +8,7 @@
 // ranks against the rest of the queue.
 
 import { type ReactNode, useId } from "react";
+import { useCanAddSuggestedContacts } from "../../components/conversationsuggestions";
 import { Button } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
@@ -129,6 +130,7 @@ function RowWhy({
 }>) {
   const t = useT();
   const clock = useHappenedClock();
+  const reader = { canAddContacts: useCanAddSuggestedContacts() };
   const { lines: happened, told } = happenedLines(item, t, clock, groundsShown);
   const reasons = whyReasons(
     item,
@@ -141,7 +143,7 @@ function RowWhy({
   const open = saysOpen(item);
   const deadline = consequenceLine(item, t);
   const detail = codedDetail(item, t);
-  const todo = open ? todoLine(item, t, told) : null;
+  const todo = open ? todoLine(item, t, told, reader) : null;
   // Plain, the title is an h3 of its own, so each part sits a level under it.
   const subLevel = plain ? "h4" : "h3";
   // The legal deadline reads with the event it belongs to, and stands alone

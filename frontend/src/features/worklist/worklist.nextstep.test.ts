@@ -36,14 +36,24 @@ describe("a meeting without a recorded outcome", () => {
     ).toEqual(["Sonya Beck · 7 Nov · No outcome recorded"]);
   });
 
-  it("keeps only the calendar route once the controls answer the rest", () => {
-    expect(todoLine(dated, t, true)).toBe(
+  it("keeps only the calendar route for a calendar meeting once the controls answer the rest", () => {
+    expect(todoLine({ ...dated, kind: "calendar_managed" }, t, true)).toBe(
       "You can also cancel from the calendar invitation.",
     );
   });
 
+  it("names no invitation for a meeting logged by hand", () => {
+    expect(todoLine(dated, t, true)).toBeNull();
+    expect(askSentence(row({ source: "meeting_outcome" }), t)).toBe(
+      "Record the outcome or mark the meeting as not held.",
+    );
+  });
+
   it("asks for the outcome and names the route when no date was told", () => {
-    const undated = row({ source: "meeting_outcome" });
+    const undated = row({
+      source: "meeting_outcome",
+      kind: "calendar_managed",
+    });
     expect(askSentence(undated, t)).toBe(
       "Record the outcome or mark the meeting as not held. You can also cancel from the calendar invitation.",
     );
@@ -75,10 +85,15 @@ describe("a stock ask that yields to what the row already says", () => {
     ).toBeNull();
   });
 
-  it("asks a reader who can add recipients, and nobody else", () => {
+  it("asks only a reader who may create contacts", () => {
     const bare = row({ source: "recipient_suggestion" });
-    expect(askSentence(bare, t)).toBe("Add anyone to Contacts?");
-    expect(askKey({ ...bare, because: READ_ONLY })).toBeNull();
-    expect(askKey({ ...bare, detail: "Two people on the thread" })).toBeNull();
+    const may = { canAddContacts: true };
+    expect(askSentence(bare, t, may)).toBe("Add anyone to Contacts?");
+    expect(askKey(bare, { canAddContacts: false })).toBeNull();
+    expect(askKey(bare)).toBeNull();
+    expect(askKey({ ...bare, because: READ_ONLY }, may)).toBeNull();
+    expect(
+      askKey({ ...bare, detail: "Two people on the thread" }, may),
+    ).toBeNull();
   });
 });

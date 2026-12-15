@@ -53,7 +53,11 @@ function draw(item: WorklistItem, status = 200) {
 }
 
 async function sent(fetch: ReturnType<typeof vi.fn>, call: number) {
-  const [input] = fetch.mock.calls[call] ?? [];
+  // The row reads the signed-in user to know what it may offer; that read is not a write.
+  const writes = fetch.mock.calls.filter(
+    ([request]) => (request as Request).method !== "GET",
+  );
+  const [input] = writes[call] ?? [];
   const request = input as Request;
   return {
     route: `${request.method} ${new URL(request.url).pathname}`,
@@ -82,7 +86,10 @@ describe("I'm ready on a meeting the reader still has to prepare", () => {
       }),
     );
     await waitFor(() =>
-      expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(2),
+      expect(
+        fetch.mock.calls.filter(([r]) => (r as Request).method !== "GET")
+          .length,
+      ).toBeGreaterThanOrEqual(2),
     );
     const undo = await sent(fetch, 1);
     expect(undo.route).toMatch(/POST .*\/worklist\/ready\/undo$/);
@@ -130,8 +137,10 @@ describe("an undo that fails", () => {
     const statuses = [200, 500];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
-        const status = statuses.shift() ?? 500;
+      vi.fn(async (request: Request) => {
+        // The row's own read of the signed-in user must not use up a status.
+        const status =
+          request.method === "GET" ? 200 : (statuses.shift() ?? 500);
         return new Response(
           status === 200 ? "{}" : '{"title":"Internal","status":500}',
           { status, headers: { "content-type": "application/json" } },
