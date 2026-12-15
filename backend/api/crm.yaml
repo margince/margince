@@ -17714,6 +17714,55 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /analytics/sales-goal-years/{year}:
+    parameters:
+    - name: year
+      in: path
+      required: true
+      schema: { type: integer, minimum: 2000, maximum: 2200 }
+    get:
+      tags: [Reports]
+      operationId: getSalesGoalYear
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      summary: The day won deals start to count toward a goal year.
+      description: |
+        One day for the whole workspace. It is 1 January of the year unless the team set an
+        earlier day, from twelve months before 1 January on. Won deals from that day on count toward
+        the year, and the year before counts only what was won earlier.
+      x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
+      responses:
+        '200':
+          description: The goal year.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalesGoalYear' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    put:
+      tags: [Reports]
+      operationId: setSalesGoalYear
+      security: [ { cookieAuth: [] } ]
+      summary: Set the day won deals start to count toward a goal year.
+      description: |
+        Whoever may set sales goals may set it. A day after 1 January of the year, or more than
+        twelve months before it, is refused. 1 January returns the year to its usual count.
+      x-agent-access: human-only
+      x-human-only-reason: security
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SalesGoalYearInput' }
+      responses:
+        '200':
+          description: The goal year as it now counts.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalesGoalYear' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
   /analytics/sales-goals/{owner_id}/{year}:
     parameters: &salesGoalPath
     - name: owner_id
@@ -75602,6 +75651,9 @@ components:
         closed: { $ref: '#/components/schemas/SalesProgressAmount' }
         planned: { $ref: '#/components/schemas/SalesProgressAmount' }
         delta_minor: { type: integer, format: int64 }
+        before_january:
+          allOf: [{ $ref: '#/components/schemas/SalesProgressAmount' }]
+          description: Of closed revenue, what was won from the year's counting start up to 1 January. Given only when the year counts from before 1 January.
     SalesProgressDealPage:
       type: object
       additionalProperties: false
@@ -75645,7 +75697,7 @@ components:
     SalesProgress:
       type: object
       additionalProperties: false
-      required: [scope, period, horizon, cutoff, timezone, currency, state, closed, goal, categories, planned, planned_valued_at, months, members, members_withheld, capabilities]
+      required: [scope, period, horizon, counts_from, cutoff, timezone, currency, state, closed, goal, categories, planned, planned_valued_at, months, members, members_withheld, capabilities]
       properties:
         scope: { $ref: '#/components/schemas/ReportingScope' }
         period:
@@ -75657,6 +75709,10 @@ components:
             year: { type: integer }
             month: { type: integer, minimum: 1, maximum: 12 }
         horizon: { $ref: '#/components/schemas/ReportingWindow' }
+        counts_from: { type: string, format: date, description: 'The day won deals start to count toward the selected year. 1 January unless the team set an earlier day.' }
+        before_january:
+          allOf: [{ $ref: '#/components/schemas/SalesProgressAmount' }]
+          description: Of closed revenue, what was won from `counts_from` up to 1 January. Given only for a year reading whose `counts_from` is before 1 January.
         actual_window:
           allOf: [{ $ref: '#/components/schemas/ReportingWindow' }]
           description: From the period start to the cutoff. Absent before the period starts.
@@ -75753,11 +75809,12 @@ components:
     SalesGoalPlan:
       type: object
       additionalProperties: false
-      required: [owner_id, owner_name, year, currency, state, version, live_months, history, capabilities]
+      required: [owner_id, owner_name, year, counts_from, currency, state, version, live_months, history, capabilities]
       properties:
         owner_id: { type: string, format: uuid }
         owner_name: { type: string }
         year: { type: integer }
+        counts_from: { type: string, format: date, description: 'The day won deals start to count toward this year, the same for every seller. 1 January unless the team set an earlier day.' }
         currency: { type: string, description: 'The reporting currency the goals are kept in.' }
         state: { $ref: '#/components/schemas/SalesGoalPlanState' }
         version: { type: integer, format: int64, description: 'The plan version a write sends in If-Match; 0 before the first draft.' }
@@ -75773,6 +75830,21 @@ components:
           required: [edit]
           properties:
             edit: { type: boolean, description: 'Whether the caller may draft, publish, discard and withdraw this plan.' }
+    SalesGoalYear:
+      type: object
+      additionalProperties: false
+      required: [year, counts_from, earliest, latest]
+      properties:
+        year: { type: integer }
+        counts_from: { type: string, format: date, description: 'The day won deals start to count toward this year for the whole workspace. 1 January unless set.' }
+        earliest: { type: string, format: date, description: 'The earliest day the year may count from: twelve months before 1 January.' }
+        latest: { type: string, format: date, description: 'The latest day the year may count from: 1 January.' }
+    SalesGoalYearInput:
+      type: object
+      additionalProperties: false
+      required: [counts_from]
+      properties:
+        counts_from: { type: string, format: date, description: 'The day won deals start to count toward the year, from twelve months before 1 January up to 1 January.' }
     SalesGoalDraftInput:
       type: object
       additionalProperties: false

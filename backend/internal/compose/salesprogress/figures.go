@@ -42,12 +42,20 @@ func metricAmount(evaluation reporting.Evaluation, metric crmcontracts.Reporting
 func fillFigures(frame progressFrame, headline reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *crmcontracts.SalesProgress) {
 	out.Goal = goals.Over(sellers.Owners, frame.months(), frame.period.yearly())
 	out.Planned = metricAmount(headline, crmcontracts.ReportingMetricIDOpenPipeline)
+	if frame.empty() {
+		none := int64(0)
+		out.Planned = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusOk, AmountMinor: &none}
+	}
 	out.Closed = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusNotStarted}
 	out.Categories = crmcontracts.SalesProgressCategories{Status: crmcontracts.SalesProgressCategoriesStatusNotStarted, ProductItems: []string{}, ServiceItems: []string{}}
 	if !frame.started() {
 		return
 	}
 	out.Closed = metricAmount(headline, crmcontracts.ReportingMetricIDBookingsWon)
+	if frame.empty() {
+		none := int64(0)
+		out.Closed = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusOk, AmountMinor: &none}
+	}
 	out.Completion, out.DeltaMinor = compared(out.Closed, out.Goal)
 	out.Categories.Status = crmcontracts.SalesProgressCategoriesStatus(out.Closed.Status)
 	if out.Closed.AmountMinor == nil {
@@ -73,18 +81,22 @@ func fillFigures(frame progressFrame, headline reporting.Evaluation, goals repor
 	out.Categories.InvalidDeals = len(invalid)
 }
 
-// fillMonths adds the twelve months of the selected year from the year's
-// reading, each month's actuals placed by the close date's local month.
+// fillMonths adds the twelve calendar months of the selected year from the
+// year's reading, each month's actuals placed by the close date's local month.
+// A deal won before 1 January counts toward the year but sits in no month of it.
 func fillMonths(frame progressFrame, year reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *crmcontracts.SalesProgress) {
 	closed := map[int]int64{}
 	status := metricAmount(year, crmcontracts.ReportingMetricIDBookingsWon).Status
+	if frame.empty() {
+		status = crmcontracts.SalesProgressAmountStatusOk
+	}
 	for _, fact := range year.Facts {
-		if fact.Metric == crmcontracts.ReportingMetricIDBookingsWon && fact.ContextID == contextInterval && fact.Money != nil && fact.At() != nil {
+		if fact.Metric == crmcontracts.ReportingMetricIDBookingsWon && fact.ContextID == contextInterval && fact.Money != nil && fact.At() != nil && !fact.At().Before(frame.calendar.StartAt) {
 			closed[int(fact.At().In(frame.zone).Month())] += *fact.Money
 		}
 	}
 	for month := 1; month <= 12; month++ {
-		start := frame.year.StartAt.AddDate(0, month-1, 0)
+		start := frame.calendar.StartAt.AddDate(0, month-1, 0)
 		row := crmcontracts.SalesProgressMonth{
 			Month: month, Window: crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)},
 			State: crmcontracts.SalesProgressMonthStateEnded, Goal: goals.Over(sellers.Owners, []int{month}, false),
@@ -108,6 +120,32 @@ func fillMonths(frame progressFrame, year reporting.Evaluation, goals reporting.
 	}
 }
 
+// fillBeforeJanuary adds what a year that counts from before 1 January won
+// before it, in total and for each seller. The year's closed revenue already
+// holds it, so the figure is a part of that total and never an addition.
+func fillBeforeJanuary(frame progressFrame, headline reporting.Evaluation, out *crmcontracts.SalesProgress) {
+	if !frame.beforeJanuary() || !frame.started() {
+		return
+	}
+	var total int64
+	bySeller := map[ids.UUID]int64{}
+	for _, fact := range headline.Facts {
+		if fact.Metric != crmcontracts.ReportingMetricIDBookingsWon || fact.ContextID != contextInterval || fact.Money == nil || fact.At() == nil || !fact.At().Before(frame.calendar.StartAt) {
+			continue
+		}
+		total += *fact.Money
+		if !fact.OwnerWithheld {
+			bySeller[fact.OwnerID] += *fact.Money
+		}
+	}
+	before := memberAmount(out.Closed.Status, total)
+	out.BeforeJanuary = &before
+	for index := range out.Members {
+		member := memberAmount(out.Closed.Status, bySeller[ids.UUID(out.Members[index].OwnerId)])
+		out.Members[index].BeforeJanuary = &member
+	}
+}
+
 // fillMembers lists a team's members one by one, each with the facts the
 // headline counted for them, in name order.
 func (h Reading) fillMembers(ctx context.Context, tx pgx.Tx, frame progressFrame, headline reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *crmcontracts.SalesProgress) error {
@@ -127,7 +165,7 @@ func (h Reading) fillMembers(ctx context.Context, tx pgx.Tx, frame progressFrame
 		switch {
 		case fact.Metric == crmcontracts.ReportingMetricIDBookingsWon && fact.ContextID == contextInterval:
 			closed[fact.OwnerID] += *fact.Money
-		case fact.Metric == crmcontracts.ReportingMetricIDOpenPipeline && fact.ContextID == contextState:
+		case fact.Metric == crmcontracts.ReportingMetricIDOpenPipeline && fact.ContextID == contextState && !frame.empty():
 			planned[fact.OwnerID] += *fact.Money
 		}
 	}

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Badge, Button, Field } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { DateInput, isoOrBlank } from "../../design-system/dateinput";
 import { ErrorLine } from "../../design-system/errorline";
 import { Checkbox, Textarea } from "../../design-system/field";
 import { refuseUnreadableField } from "../../design-system/formvalidity";
@@ -24,6 +25,7 @@ import {
   monthsTotal,
   type SalesGoalPlan,
   useSalesGoalWrites,
+  useSetGoalYearCountsFrom,
 } from "./progress.queries";
 
 type Months = (number | null)[];
@@ -111,6 +113,7 @@ export function GoalEditor({
           setProposed(true);
         }}
       />
+      <CountsFromField plan={plan} />
       <GoalBars months={months} />
       <div className="goal-editor-months">
         {months.map((month, index) => (
@@ -236,6 +239,43 @@ export function GoalEditor({
         <WithdrawConfirm plan={plan} onClose={() => setConfirming(null)} />
       )}
     </div>
+  );
+}
+
+// The day won deals start to count toward the year, the same for every
+// seller. It saves on its own, since it is no part of one seller's draft.
+function CountsFromField({ plan }: Readonly<{ plan: SalesGoalPlan }>) {
+  const t = useT();
+  const set = useSetGoalYearCountsFrom();
+  return (
+    <>
+      <Field
+        label={t("goals.countsFrom")}
+        hint={t("goals.countsFromHint", {
+          year: identifierNumber(plan.year),
+          previous: identifierNumber(plan.year - 1),
+        })}
+      >
+        {(field) => (
+          <DateInput
+            {...field}
+            value={isoOrBlank(plan.counts_from)}
+            min={`${plan.year - 1}-01-01`}
+            max={`${plan.year}-01-01`}
+            today={`${plan.year}-01-01`}
+            disabled={!plan.capabilities.edit || set.isPending}
+            onChange={(event) => {
+              // A cleared field returns the year to counting from 1 January.
+              set.mutate({
+                year: plan.year,
+                countsFrom: event.target.value || `${plan.year}-01-01`,
+              });
+            }}
+          />
+        )}
+      </Field>
+      {set.isError && <ErrorLine error={set.error} />}
+    </>
   );
 }
 

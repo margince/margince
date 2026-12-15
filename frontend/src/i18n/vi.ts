@@ -25969,6 +25969,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "progress.goalMonthsSet": "{set}/{needed}",
   "progress.ofGoal": "Doanh số đã chốt của {name} so với mục tiêu",
   "progress.yearLine": "{year} đến nay: {closed}/{goal} ({percent}%)",
+  "progress.beforeJanuary": "Trước tháng Một",
   "progress.work.note": "Việc đang mở hiện tại, không tính theo kỳ.",
   "progress.work.saleProduct": "Sản phẩm",
   "progress.work.saleService": "Dịch vụ",
@@ -26026,6 +26027,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "goals.sumDiffers":
     "Các tháng cộng lại là {total}, không bằng mục tiêu năm {yearly}.",
   "goals.reason": "Lý do",
+  "goals.countsFrom": "Deal thắng được tính từ",
+  "goals.countsFromHint":
+    "Áp dụng cho mọi nhân viên bán hàng. Deal thắng từ ngày này được tính cho {year}, còn {previous} chỉ tính những deal thắng trước đó. Từ 1 tháng 1 {previous} đến 1 tháng 1 {year}; được lưu ngay khi chọn.",
   "goals.reasonHint": "Được lưu cùng thay đổi và hiện trong lịch sử.",
   "goals.reasonNeeded": "Hãy viết lý do trước.",
   "goals.sellerReads":

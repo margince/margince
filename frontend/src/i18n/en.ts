@@ -26177,6 +26177,7 @@ export const en = {
   "progress.goalMonthsSet": "{set} of {needed}",
   "progress.ofGoal": "Sales won by {name} against the goal",
   "progress.yearLine": "{year} so far: {closed} of {goal} ({percent}%)",
+  "progress.beforeJanuary": "Before January",
   "progress.work.note": "Open now, whatever the period.",
   "progress.work.saleProduct": "Product",
   "progress.work.saleService": "Service",
@@ -26234,6 +26235,9 @@ export const en = {
   "goals.sumDiffers":
     "The months add up to {total}, not the yearly goal of {yearly}.",
   "goals.reason": "Reason",
+  "goals.countsFrom": "Won deals count from",
+  "goals.countsFromHint":
+    "For every seller. Deals won from this day count toward {year}, and {previous} counts only what was won before it. Between 1 January {previous} and 1 January {year}; it saves as you pick it.",
   "goals.reasonHint": "Saved with the change and shown in the history.",
   "goals.reasonNeeded": "Write a reason first.",
   "goals.sellerReads":

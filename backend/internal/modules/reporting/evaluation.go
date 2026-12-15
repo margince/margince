@@ -328,6 +328,10 @@ func (s *Service) checkedEvaluation(ctx context.Context, tx pgx.Tx, selection cr
 	if err != nil {
 		return Evaluation{}, err
 	}
+	ctx, err = s.goalYearReplay(ctx, tx, selection)
+	if err != nil {
+		return Evaluation{}, err
+	}
 	evaluation, err := s.evaluateAt(ctx, tx, selection, framework, expectation.At)
 	if err != nil {
 		return Evaluation{}, err

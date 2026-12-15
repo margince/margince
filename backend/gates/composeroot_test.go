@@ -339,7 +339,8 @@ const (
 	// Raised by 6 for the one seat the deal standing and Home sentence jobs share (DealStandingSeat).
 	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
 	// Raised by 5 for the assessment taking the language its facts were built in.
-	composeRootProductionLines = 238_068
+	// Raised by 2 for handing the goal-year settings store to the reporting service and registering its entry.
+	composeRootProductionLines = 238_070
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

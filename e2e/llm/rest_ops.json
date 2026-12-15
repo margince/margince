@@ -142,6 +142,7 @@
     "GET /v1/analytics/reports/{id}/schedules": "read_view",
     "GET /v1/analytics/runs": "list_report_runs",
     "GET /v1/analytics/runs/{run_id}": "get_report_run",
+    "GET /v1/analytics/sales-goal-years/{year}": "read_view",
     "GET /v1/analytics/sales-goals": "read_view",
     "GET /v1/analytics/sales-goals/{owner_id}/{year}": "read_view",
     "GET /v1/analytics/schema": "get_analytics_schema",

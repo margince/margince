@@ -71322,6 +71322,9 @@ type SalesGoalPlan struct {
 		Edit bool `json:"edit"`
 	} `json:"capabilities"`
 
+	// CountsFrom The day won deals start to count toward this year, the same for every seller. 1 January unless the team set an earlier day.
+	CountsFrom openapi_types.Date `json:"counts_from"`
+
 	// Currency The reporting currency the goals are kept in.
 	Currency string             `json:"currency"`
 	Draft    *SalesGoalRevision `json:"draft,omitempty"`
@@ -71418,6 +71421,25 @@ type SalesGoalSeller struct {
 
 	// TotalMinor The published yearly goal.
 	TotalMinor *int64 `json:"total_minor,omitempty"`
+}
+
+// SalesGoalYear defines model for SalesGoalYear.
+type SalesGoalYear struct {
+	// CountsFrom The day won deals start to count toward this year for the whole workspace. 1 January unless set.
+	CountsFrom openapi_types.Date `json:"counts_from"`
+
+	// Earliest The earliest day the year may count from: twelve months before 1 January.
+	Earliest openapi_types.Date `json:"earliest"`
+
+	// Latest The latest day the year may count from: 1 January.
+	Latest openapi_types.Date `json:"latest"`
+	Year   int                `json:"year"`
+}
+
+// SalesGoalYearInput defines model for SalesGoalYearInput.
+type SalesGoalYearInput struct {
+	// CountsFrom The day won deals start to count toward the year, from twelve months before 1 January up to 1 January.
+	CountsFrom openapi_types.Date `json:"counts_from"`
 }
 
 // SalesInitiative defines model for SalesInitiative.
@@ -71537,7 +71559,10 @@ type SalesInitiativeStatus string
 type SalesProgress struct {
 	// ActualWindow From the period start to the cutoff. Absent before the period starts.
 	ActualWindow *ReportingWindow `json:"actual_window,omitempty"`
-	Capabilities struct {
+
+	// BeforeJanuary Of closed revenue, what was won from `counts_from` up to 1 January. Given only for a year reading whose `counts_from` is before 1 January.
+	BeforeJanuary *SalesProgressAmount `json:"before_january,omitempty"`
+	Capabilities  struct {
 		// WriteGoals Whether the caller may set this scope's goals.
 		WriteGoals bool `json:"write_goals"`
 	} `json:"capabilities"`
@@ -71555,9 +71580,12 @@ type SalesProgress struct {
 	Closed SalesProgressAmount `json:"closed"`
 
 	// Completion Closed revenue divided by the goal, given only for a complete positive goal over complete revenue. It is not capped at 1.
-	Completion *float64  `json:"completion,omitempty" minimum:"0"`
-	Currency   string    `json:"currency"`
-	Cutoff     time.Time `json:"cutoff"`
+	Completion *float64 `json:"completion,omitempty" minimum:"0"`
+
+	// CountsFrom The day won deals start to count toward the selected year. 1 January unless the team set an earlier day.
+	CountsFrom openapi_types.Date `json:"counts_from"`
+	Currency   string             `json:"currency"`
+	Cutoff     time.Time          `json:"cutoff"`
 
 	// DeltaMinor Closed revenue minus the goal, given only with a complete goal over complete revenue.
 	DeltaMinor *int64 `json:"delta_minor,omitempty"`
@@ -71692,6 +71720,9 @@ type SalesProgressGoalStatus string
 
 // SalesProgressMember defines model for SalesProgressMember.
 type SalesProgressMember struct {
+	// BeforeJanuary Of closed revenue, what was won from the year's counting start up to 1 January. Given only when the year counts from before 1 January.
+	BeforeJanuary *SalesProgressAmount `json:"before_january,omitempty"`
+
 	// Closed `ok` is a complete amount. `partial` is a known amount that leaves out records whose value
 	// the caller may not see or that has none. `withheld` gives no amount. `not_started` is a
 	// period that has not begun.
@@ -92567,6 +92598,9 @@ type ExplainReportRunCellJSONRequestBody = ReportRunCell
 // SearchReportEvidenceJSONRequestBody defines body for SearchReportEvidence for application/json ContentType.
 type SearchReportEvidenceJSONRequestBody = ReportEvidenceSearchRequest
 
+// SetSalesGoalYearJSONRequestBody defines body for SetSalesGoalYear for application/json ContentType.
+type SetSalesGoalYearJSONRequestBody = SalesGoalYearInput
+
 // SaveSalesGoalDraftJSONRequestBody defines body for SaveSalesGoalDraft for application/json ContentType.
 type SaveSalesGoalDraftJSONRequestBody = SalesGoalDraftInput
 
@@ -108769,6 +108803,12 @@ type ServerInterface interface {
 	// Which records behind a saved run carry the words, and which do not.
 	// (POST /analytics/runs/{run_id}/evidence-search)
 	SearchReportEvidence(w http.ResponseWriter, r *http.Request, runId openapi_types.UUID)
+	// The day won deals start to count toward a goal year.
+	// (GET /analytics/sales-goal-years/{year})
+	GetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int)
+	// Set the day won deals start to count toward a goal year.
+	// (PUT /analytics/sales-goal-years/{year})
+	SetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int)
 	// The sellers whose sales goals the caller may read for one calendar year.
 	// (GET /analytics/sales-goals)
 	ListSalesGoalSellers(w http.ResponseWriter, r *http.Request, params ListSalesGoalSellersParams)
@@ -112990,6 +113030,18 @@ func (_ Unimplemented) ExplainReportRunCell(w http.ResponseWriter, r *http.Reque
 // Which records behind a saved run carry the words, and which do not.
 // (POST /analytics/runs/{run_id}/evidence-search)
 func (_ Unimplemented) SearchReportEvidence(w http.ResponseWriter, r *http.Request, runId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// The day won deals start to count toward a goal year.
+// (GET /analytics/sales-goal-years/{year})
+func (_ Unimplemented) GetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Set the day won deals start to count toward a goal year.
+// (PUT /analytics/sales-goal-years/{year})
+func (_ Unimplemented) SetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -127150,6 +127202,72 @@ func (siw *ServerInterfaceWrapper) SearchReportEvidence(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SearchReportEvidence(w, r, runId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSalesGoalYear operation middleware
+func (siw *ServerInterfaceWrapper) GetSalesGoalYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "year" -------------
+	var year int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", chi.URLParam(r, "year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSalesGoalYear(w, r, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSalesGoalYear operation middleware
+func (siw *ServerInterfaceWrapper) SetSalesGoalYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "year" -------------
+	var year int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", chi.URLParam(r, "year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSalesGoalYear(w, r, year)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -174759,6 +174877,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/analytics/runs/{run_id}/evidence-search", wrapper.SearchReportEvidence)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/analytics/sales-goal-years/{year}", wrapper.GetSalesGoalYear)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/analytics/sales-goal-years/{year}", wrapper.SetSalesGoalYear)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/analytics/sales-goals", wrapper.ListSalesGoalSellers)
