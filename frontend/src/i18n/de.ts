@@ -23466,10 +23466,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{name} kam am {when} als Lead herein und hat noch keine erste Antwort.",
   "worklist.happened.lead_response.bare":
     "Dieser Lead kam am {when} herein und hat noch keine erste Antwort.",
-  "worklist.happened.meeting_outcome":
-    "{name} · {when} · Ergebnis fehlt",
-  "worklist.happened.meeting_outcome.bare":
-    "{when} · Ergebnis fehlt",
+  "worklist.happened.meeting_outcome": "{name} · {when} · Ergebnis fehlt",
+  "worklist.happened.meeting_outcome.bare": "{when} · Ergebnis fehlt",
   "worklist.happened.meeting_follow_up":
     "Du hast {name} am {when} getroffen. Danach ging nichts an den Kontakt raus.",
   "worklist.happened.meeting_follow_up.bare":
@@ -23590,16 +23588,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.relationship_decay": "Schon länger kein Kontakt",
   "worklist.ask.failed_approval": "Freigegebene Aktion nicht ausgeführt",
   "worklist.ask.dsr": "Innerhalb der gesetzlichen Frist antworten.",
-  "worklist.ask.notice_case":
-    "Datenschutzhinweis fällig",
+  "worklist.ask.notice_case": "Datenschutzhinweis fällig",
   "worklist.ask.booking_health":
     "Buchungen pausiert. Verbinde einen Kalender, in dem du Termine erstellen kannst.",
   "worklist.ask.capture_health.calendar":
     "Verbinde deinen Kalender erneut, um Termine abzugleichen.",
   "worklist.ask.capture_health":
     "Verbinde dein Postfach erneut, damit E-Mails wieder erfasst werden.",
-  "worklist.ask.domain_question":
-    "Domain prüfen",
+  "worklist.ask.domain_question": "Domain prüfen",
   "worklist.ask.ai_work_health":
     "Eine KI-Aufgabe schlägt wiederholt fehl. Prüfe ihren KI-Anbieter in den Einstellungen.",
   "worklist.ask.bounce": "E-Mail unzustellbar",
@@ -23608,7 +23604,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.introduction_request": "Vorstellung gewünscht",
   "worklist.ask.meeting_outcome":
     "Ergebnis eintragen oder den Termin als ausgefallen markieren.",
-  "worklist.ask.meeting_outcome.cancel": "Du kannst den Termin auch über die Einladung absagen.",
+  "worklist.ask.meeting_outcome.cancel":
+    "Du kannst den Termin auch über die Einladung absagen.",
   "worklist.ask.meeting_outcome.read_only":
     "Nur die organisierende Person kann das Ergebnis eintragen.",
   "worklist.ask.awaiting_reply": "Letzte Nachricht noch unbeantwortet",
@@ -26024,8 +26021,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.contactCase.unowned": "Niemand verantwortlich.",
   "worklist.contactCase.notYours":
     "Du kannst sie nicht zusammenführen. Die Prüfung zeigt, wer es kann.",
-  "worklist.ask.contact_case":
-    "Mögliche Dublette",
+  "worklist.ask.contact_case": "Mögliche Dublette",
   "worklist.untitled.contact_case": "Mögliche doppelte Kontakte",
   "brief.coverage.source.contact_case": "Doppelte Kontakte",
   "list.viewSharedWithMe": "Mit dir geteilt",

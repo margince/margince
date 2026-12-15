@@ -89,8 +89,7 @@ describe("I'm ready on a meeting the reader still has to prepare", () => {
       expect(
         fetch.mock.calls.filter(
           (call: unknown[]) => (call[0] as Request).method !== "GET",
-        )
-          .length,
+        ).length,
       ).toBeGreaterThanOrEqual(2),
     );
     const undo = await sent(fetch, 1);

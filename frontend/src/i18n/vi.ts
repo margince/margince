@@ -5045,8 +5045,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã gửi thủ công. Margince đã dừng bản thư đang chờ.",
   "brief.coverage.source.recipient_suggestion": "Người trong cuộc trao đổi",
   "worklist.untitled.recipient_suggestion": "Người trong cuộc trao đổi",
-  "worklist.ask.recipient_suggestion":
-    "Bạn muốn thêm ai vào danh bạ?",
+  "worklist.ask.recipient_suggestion": "Bạn muốn thêm ai vào danh bạ?",
   "deals.workStarts": "Ngày bắt đầu công việc",
   "deals.winBillingMissingTotal":
     "Nhập tổng doanh thu và tiền tệ trên deal trước khi chọn cách thanh toán.",
@@ -22860,8 +22859,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Lead này đến vào {when} và chưa được trả lời lần đầu.",
   "worklist.happened.meeting_outcome":
     "{name} · {when} · Chưa ghi nhận kết quả",
-  "worklist.happened.meeting_outcome.bare":
-    "{when} · Chưa ghi nhận kết quả",
+  "worklist.happened.meeting_outcome.bare": "{when} · Chưa ghi nhận kết quả",
   "worklist.happened.meeting_follow_up":
     "Bạn đã gặp {name} vào {when} và sau đó chưa gửi gì cho họ.",
   "worklist.happened.meeting_follow_up.bare":
@@ -22976,16 +22974,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.relationship_decay": "Đã lâu chưa liên hệ",
   "worklist.ask.failed_approval": "Thao tác đã duyệt nhưng không chạy được",
   "worklist.ask.dsr": "Cần trả lời trong thời hạn luật định.",
-  "worklist.ask.notice_case":
-    "Đến hạn thông báo về quyền riêng tư",
+  "worklist.ask.notice_case": "Đến hạn thông báo về quyền riêng tư",
   "worklist.ask.booking_health":
     "Đã tạm dừng nhận lịch hẹn. Hãy kết nối lịch cho phép tạo sự kiện.",
   "worklist.ask.capture_health.calendar":
     "Kết nối lại lịch để đồng bộ cuộc họp.",
   "worklist.ask.capture_health":
     "Kết nối lại hộp thư để Margince tiếp tục lưu email.",
-  "worklist.ask.domain_question":
-    "Kiểm tra tên miền này",
+  "worklist.ask.domain_question": "Kiểm tra tên miền này",
   "worklist.ask.ai_work_health":
     "Một tác vụ AI liên tục thất bại. Kiểm tra nhà cung cấp AI của tác vụ trong Cài đặt.",
   "worklist.ask.bounce": "Thư bị trả lại",
@@ -22994,7 +22990,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.introduction_request": "Đồng nghiệp nhờ giới thiệu",
   "worklist.ask.meeting_outcome":
     "Ghi nhận kết quả hoặc đánh dấu cuộc họp không diễn ra.",
-  "worklist.ask.meeting_outcome.cancel": "Bạn cũng có thể hủy cuộc họp ngay trong thư mời.",
+  "worklist.ask.meeting_outcome.cancel":
+    "Bạn cũng có thể hủy cuộc họp ngay trong thư mời.",
   "worklist.ask.meeting_outcome.read_only":
     "Chỉ người tổ chức mới có quyền ghi nhận kết quả cuộc họp.",
   "worklist.ask.awaiting_reply": "Chưa ai trả lời tin nhắn gần nhất của bạn",
@@ -25346,8 +25343,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.contactCase.unowned": "Chưa giao cho ai.",
   "worklist.contactCase.notYours":
     "Bạn không thể gộp các liên hệ này. Phần xem lại cho biết ai có thể.",
-  "worklist.ask.contact_case":
-    "Có thể trùng liên hệ",
+  "worklist.ask.contact_case": "Có thể trùng liên hệ",
   "worklist.untitled.contact_case": "Liên hệ có thể trùng",
   "brief.coverage.source.contact_case": "Liên hệ trùng",
   "list.viewSharedWithMe": "Được chia sẻ với bạn",
