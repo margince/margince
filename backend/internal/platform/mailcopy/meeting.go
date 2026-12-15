@@ -11,8 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/emailview"
 )
 
-// MeetingMessage keeps event facts and the management action together in each language.
-func (c Copy) MeetingMessage(title, description, location, link string, start, end time.Time) emailview.Message {
+func (c Copy) meetingWords() (string, string, string) {
 	prefix, intro, action := "Reminder: ", "Your meeting is coming up.", "Reschedule or cancel"
 	switch c.Language {
 	case German:
@@ -20,6 +19,26 @@ func (c Copy) MeetingMessage(title, description, location, link string, start, e
 	case Vietnamese:
 		prefix, intro, action = "Nhắc cuộc hẹn: ", "Sắp đến cuộc hẹn của quý khách.", "Đổi lịch hoặc hủy cuộc hẹn"
 	}
+	return prefix, intro, action
+}
+
+// IsMeetingReminder recognizes the generated mail even after a mailbox import has lost its headers.
+func IsMeetingReminder(subject, opening string) bool {
+	if !strings.Contains(subject, " · ") {
+		return false
+	}
+	for _, words := range catalog {
+		prefix, intro, _ := words.meetingWords()
+		if strings.HasPrefix(subject, prefix) && strings.HasPrefix(opening, intro) {
+			return true
+		}
+	}
+	return false
+}
+
+// MeetingMessage renders the reminder sent before a booking starts.
+func (c Copy) MeetingMessage(title, description, location, link string, start, end time.Time) emailview.Message {
+	prefix, intro, action := c.meetingWords()
 	unit := "min"
 	if c.Language == German {
 		unit = "Min."

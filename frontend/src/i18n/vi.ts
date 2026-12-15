@@ -26495,6 +26495,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.lead.takeFailed": "Không thể nhận lead này. Hãy thử lại.",
   "home.lead.replySent": "Đã trả lời, đang chờ phản hồi",
   "home.queue.lead": "Lead",
+  "home.deals.mine": "Deal của tôi",
+  "home.deals.accounts": "Deal khác của khách hàng tôi phụ trách",
   "home.deals.title": "Deal",
   "home.deals.meta_one": "{count} deal đang mở · {total}",
   "home.deals.meta_other": "{count} deal đang mở · {total}",

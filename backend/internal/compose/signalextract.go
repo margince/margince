@@ -423,6 +423,14 @@ func (x *SignalExtractor) ask(ctx context.Context, thread settledThread) ([]extr
 
 // askReading is the call itself, over a thread whose participants are read.
 func (x *SignalExtractor) askReading(ctx context.Context, thread settledThread) ([]extractedEvent, error) {
+	// The cursor and visibility checks need every envelope. Neither reading
+	// should send empty machine notices to the model, including on replay.
+	if slices.ContainsFunc(thread.Messages, threadMessage.emptyNotice) {
+		thread.Messages = slices.DeleteFunc(slices.Clone(thread.Messages), threadMessage.emptyNotice)
+		if len(thread.Messages) == 0 {
+			return nil, nil
+		}
+	}
 	req := extractRequest(thread, identity.BaseLanguageForPrompt(ctx, x.pool))
 	validate := extractShapeValid(thread)
 	// A conversation is several messages and one account, so the call names the

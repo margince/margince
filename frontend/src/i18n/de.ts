@@ -27202,6 +27202,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Lead konnte nicht übernommen werden. Versuche es noch einmal.",
   "home.lead.replySent": "Antwort gesendet, wartet auf Rückmeldung",
   "home.queue.lead": "Lead",
+  "home.deals.mine": "Meine Deals",
+  "home.deals.accounts": "Weitere Deals meiner Kunden",
   "home.deals.title": "Deals",
   "home.deals.meta_one": "{count} offener Deal · {total}",
   "home.deals.meta_other": "{count} offene Deals · {total}",

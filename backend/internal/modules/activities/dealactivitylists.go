@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
 // DealActivityList retains the limit for each deal, rather than cutting a shared page.
@@ -79,7 +80,10 @@ const batchDealOwnerSQL = "d.owner_id"
 // inactiveOwnersMail reads the addresses of the deals' owners who no longer
 // sign in. They count only on those owners' own deals, so no other read sees them.
 func inactiveOwnersMail(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[string][]string, error) {
-	rows, err := tx.Query(ctx, `SELECT DISTINCT owner_id FROM deal WHERE id = ANY($1) AND owner_id IS NOT NULL`, dealIDs)
+	// Skip both identity reads when every owner can still sign in or accept an invitation.
+	rows, err := tx.Query(ctx, `SELECT DISTINCT d.owner_id FROM deal d
+ JOIN app_user u ON u.id = d.owner_id
+ WHERE d.id = ANY($1) AND u.removed_at IS NULL AND NOT (`+workforce.ActivatableMemberSQL("u")+`)`, dealIDs)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the deals' owners: %w", err)
 	}

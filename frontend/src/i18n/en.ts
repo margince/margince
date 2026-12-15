@@ -26698,6 +26698,8 @@ export const en = {
   "home.lead.takeFailed": "The lead could not be taken. Try again.",
   "home.lead.replySent": "Reply sent, waiting for an answer",
   "home.queue.lead": "Lead",
+  "home.deals.mine": "My deals",
+  "home.deals.accounts": "Other deals on my accounts",
   "home.deals.title": "Deals",
   "home.deals.meta_one": "{count} open deal · {total}",
   "home.deals.meta_other": "{count} open deals · {total}",

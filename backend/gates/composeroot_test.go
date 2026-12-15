@@ -459,7 +459,8 @@ const (
 	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
 	// Raised by 5 for the warm Home read before an expiring grant starts its clock.
 	// Raised by 27 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
-	composeRootTestLines = 373_779
+	// Raised by 35 for a replay with an invitation, a human reply and an imported reminder through legacyThread.
+	composeRootTestLines = 373_814
 )
 
 // A read under these floors stopped early or read the wrong place, and would

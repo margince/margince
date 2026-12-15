@@ -286,22 +286,16 @@ test.describe("§3.8: 390px mobile", () => {
       page.getByRole("button", { name: "E-Mail freigeben", exact: true }),
     ).toHaveCount(0);
 
-    // The queue row opens the panel, and the panel's Prüfen opens the decision.
+    // Selecting the proposal shows the draft and its answers in this drawer.
     await page.locator(".home-queue li button.home-q").first().click();
-    await page
-      .getByRole("dialog")
-      .getByRole("link", { name: /^Prüfen/ })
-      .click();
-
-    const decision = page.getByRole("dialog", {
-      name: "Deine Entscheidung",
-      exact: true,
-    });
-    await expect(decision).toBeVisible();
-    // The same card the record page draws, with its verdicts on it.
-    await expect(
-      decision.getByRole("button", { name: "E-Mail freigeben", exact: true }),
-    ).toBeVisible();
+    const decision = page.getByRole("dialog");
+    await expect(decision).toHaveCount(1);
+    await expect(decision.getByText("Hi Anna", { exact: false })).toBeVisible();
+    for (const name of [de["decision.reject"], de["brief.approval.email"]]) {
+      await expect(
+        decision.getByRole("button", { name, exact: true }),
+      ).toBeVisible();
+    }
   });
 
   // The height a row is allowed to take before it has to fold.

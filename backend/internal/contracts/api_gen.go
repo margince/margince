@@ -57840,7 +57840,7 @@ type HomeDealRow struct {
 	} `json:"company,omitempty"`
 	Contact *HomeDealContact `json:"contact,omitempty"`
 
-	// CountsForToday False for a deal whose contact may be neither called nor mailed.
+	// CountsForToday True for the reader’s own deal with a next action and either no contact or a permitted contact channel.
 	CountsForToday bool               `json:"counts_for_today"`
 	Due            *HomeDealDue       `json:"due,omitempty"`
 	Id             openapi_types.UUID `json:"id"`

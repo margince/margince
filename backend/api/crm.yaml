@@ -91799,7 +91799,7 @@ components:
           x-extensible-enum: true
           description: Null until the overnight score is stored for deals.
         new_since_brief: { type: boolean }
-        counts_for_today: { type: boolean, description: 'False for a deal whose contact may be neither called nor mailed.' }
+        counts_for_today: { type: boolean, description: 'True for the reader’s own deal with a next action and either no contact or a permitted contact channel.' }
         recommendation_id:
           type: [string, 'null']
           pattern: '^[0-9a-f]{64}$'
