@@ -18863,6 +18863,8 @@ export const en = {
   "oauthApp.drawer.step3Title": "Paste the client ID and secret",
   "oauthApp.drawer.secretHint":
     "Stored encrypted and never shown again. To change it later, replace the app.",
+  "oauthApp.drawer.secretHintReplace":
+    "Stored encrypted and never shown again. Saving replaces the value stored now.",
   "oauthApp.drawer.foot": "Takes effect for everyone as soon as it is saved.",
   "confirmPhrase.risk": "I am aware of the risk",
   "confirmPhrase.riskPrompt": "Type this sentence to confirm:",

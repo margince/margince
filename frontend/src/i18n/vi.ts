@@ -18577,6 +18577,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.step3Title": "Dán client ID và secret",
   "oauthApp.drawer.secretHint":
     "Được lưu mã hóa và không bao giờ hiển thị lại. Muốn đổi sau này, hãy thay ứng dụng.",
+  "oauthApp.drawer.secretHintReplace":
+    "Được lưu mã hóa và không bao giờ hiển thị lại. Khi lưu, giá trị mới sẽ thay cho giá trị đang được lưu.",
   "oauthApp.drawer.foot": "Có hiệu lực cho tất cả ngay khi lưu.",
   "confirmPhrase.risk": "Tôi hiểu rõ rủi ro này",
   "confirmPhrase.riskPrompt": "Nhập câu này để xác nhận:",

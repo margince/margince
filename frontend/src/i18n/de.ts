@@ -19104,6 +19104,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.step3Title": "Client-ID und Clientschlüssel einfügen",
   "oauthApp.drawer.secretHint":
     "Wird verschlüsselt gespeichert und nie wieder angezeigt. Um ihn später zu ändern, ersetze die App.",
+  "oauthApp.drawer.secretHintReplace":
+    "Wird verschlüsselt gespeichert und nie wieder angezeigt. Speichern ersetzt den bisher gespeicherten Wert.",
   "oauthApp.drawer.foot": "Gilt für alle, sobald es gespeichert ist.",
   "confirmPhrase.risk": "Mir ist das Risiko bewusst",
   "confirmPhrase.riskPrompt": "Gib zur Bestätigung diesen Satz ein:",

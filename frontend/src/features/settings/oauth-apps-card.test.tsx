@@ -111,6 +111,25 @@ describe("the Google and Microsoft apps card", () => {
     ).toBeTruthy();
   });
 
+  // Only Meta's row says App ID, in its dashboard's words; these keep Client.
+  it("names a stored Google or Microsoft app by its client, never an App ID", async () => {
+    mount(app("google", "stored"), app("microsoft", "stored"));
+    for (const [name, id] of [
+      ["Google app", GOOGLE_ID],
+      ["Microsoft app", ENTRA_ID],
+    ] as const) {
+      const found = await row(name);
+      expect(
+        within(found).getByText(
+          englishCopy["oauthApp.clientLine"].replace("{clientId}", id),
+        ),
+      ).toBeTruthy();
+      expect(found.textContent).not.toContain(
+        englishCopy["oauthApp.appIdLine"].replace("{clientId}", ""),
+      );
+    }
+  });
+
   it("heads each vendor's row one level under the card's title", async () => {
     mount(app("google", "none"), app("microsoft", "stored"));
     for (const name of ["Google app", "Microsoft app"])

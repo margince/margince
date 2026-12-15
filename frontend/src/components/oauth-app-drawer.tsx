@@ -20,6 +20,7 @@ import { DiscardDraftQuestion, Modal } from "../design-system/modal";
 import { QueryGate, WriteRefused } from "../design-system/querystates";
 import { Chip } from "../design-system/readings";
 import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import { useCanWrite } from "../lib/capability";
 import { useCompanyPhrase } from "../lib/company-phrase";
 import {
@@ -245,7 +246,7 @@ function SetupForm({
           </Field>
           <Field
             label={t(copy.secretLabel)}
-            hint={t("oauthApp.drawer.secretHint")}
+            hint={t(secretHint(state?.origin))}
           >
             {(control) => (
               <TextInput
@@ -328,6 +329,16 @@ function SetupForm({
       />
     </>
   );
+}
+
+// A stored app is the one being replaced, so "replace it later" would point at
+// the drawer already open.
+function secretHint(
+  origin: ReturnType<typeof vendorAppState>["origin"] | undefined,
+): MessageKey {
+  return origin === "stored"
+    ? "oauthApp.drawer.secretHintReplace"
+    : "oauthApp.drawer.secretHint";
 }
 
 /**
