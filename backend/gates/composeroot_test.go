@@ -479,8 +479,8 @@ const (
 	// Raised by 123 for the cases of the centre copy's heads and the hand-off's holder authority.
 	// Raised by 35 for a replay with an invitation, a human reply and an imported reminder through legacyThread.
 	// Raised by 131 for the reader-language cases of the sales assessment.
-	// Raised by 40 for the morning mail cases of due leads, a failed leads section and seven leads.
 	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
+	// Raised by 40 for the morning mail cases of due leads, a failed leads section and seven leads.
 	composeRootTestLines = 374_415
 )
 
