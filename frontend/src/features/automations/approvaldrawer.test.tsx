@@ -133,6 +133,9 @@ describe("a link to one decision", () => {
       await screen.findByText(englishCopy["worklist.decision.gone"]),
     ).toBeVisible();
     expect(
+      screen.getByText(englishCopy["worklist.decision.goneNext"]),
+    ).toBeVisible();
+    expect(
       screen
         .getByRole("link", { name: englishCopy["worklist.decision.goneLink"] })
         .getAttribute("href"),

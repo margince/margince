@@ -23750,7 +23750,9 @@ export const en = {
   "worklist.decision.title": "Your decision",
   "worklist.decision.loading": "Loading proposal…",
   "worklist.decision.unavailable": "This request did not load.",
-  "worklist.decision.gone": "This request was already answered or withdrawn.",
+  "worklist.decision.gone": "Already answered or withdrawn",
+  "worklist.decision.goneNext":
+    "To see what happened to it, open the change history.",
   "worklist.decision.goneLink": "Open change history",
   "worklist.verb.merge": "Merge",
   "worklist.verb.open": "Open",

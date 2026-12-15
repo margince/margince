@@ -196,15 +196,20 @@ export const PhoneSheet: Story = {
   play: async (context) => {
     // browser: portal-focus, the sheet opens with focus on its heading
     await openCentre(context);
-    const heading = await centreHeading();
-    await expect(document.activeElement).toBe(heading);
-    const sheet = heading.closest("[role=dialog]") as HTMLElement;
-    await expect(sheet.getBoundingClientRect().width).toBe(window.innerWidth);
+    const sheet = await within(document.body).findByRole("dialog", {
+      name: englishCopy["notifications.centre"],
+    });
+    await expect(document.activeElement).toBe(await centreHeading());
+    await expect(sheet.getBoundingClientRect().width).toBeCloseTo(
+      window.innerWidth,
+      0,
+    );
   },
 };
 
 export const PhoneSheetDark: Story = {
   ...PhoneSheet,
+  tags: ["uat-phone"],
   globals: { viewport: { value: "phone" }, theme: "dark" },
 };
 

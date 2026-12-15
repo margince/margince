@@ -475,6 +475,9 @@ describe("NotificationBell", () => {
         .getByRole("button", { name: englishCopy["notifications.filter.all"] })
         .getAttribute("aria-pressed"),
     ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: englishCopy["notifications.unread"] }),
+    ).toBeTruthy();
     // With nothing unread, a bulk settle would write over an empty set.
     expect(
       screen.queryByRole("button", {

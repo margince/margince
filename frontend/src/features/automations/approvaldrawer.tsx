@@ -1,7 +1,8 @@
 import { Stamp } from "lucide-react";
 import { useId } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Button, EmptyState, Modal } from "../../design-system/atoms";
+import { Button, Modal } from "../../design-system/atoms";
+import { Callout } from "../../design-system/callout";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { WriteRefused } from "../../design-system/querystates";
@@ -91,16 +92,18 @@ export function ApprovalDecision({
   // withdrawn request, and only another failure is worth a retry.
   if (!approval.isError || isGone(approval.error)) {
     return (
-      <EmptyState
-        glyph={Stamp}
-        action={
+      <Callout
+        kind="standing"
+        icon={Stamp}
+        title={t("worklist.decision.gone")}
+        actions={
           <AppLink className="btn btn-link" href={worklistHistoryHref()}>
             {t("worklist.decision.goneLink")}
           </AppLink>
         }
       >
-        {t("worklist.decision.gone")}
-      </EmptyState>
+        {t("worklist.decision.goneNext")}
+      </Callout>
     );
   }
   return (

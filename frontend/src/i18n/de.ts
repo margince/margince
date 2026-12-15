@@ -24182,8 +24182,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.decision.title": "Deine Entscheidung",
   "worklist.decision.loading": "Vorschlag wird geladen…",
   "worklist.decision.unavailable": "Diese Anfrage wurde nicht geladen.",
-  "worklist.decision.gone":
-    "Diese Anfrage wurde schon beantwortet oder zurückgezogen.",
+  "worklist.decision.gone": "Schon beantwortet oder zurückgezogen",
+  "worklist.decision.goneNext":
+    "Was daraus wurde, siehst du im Änderungsverlauf.",
   "worklist.decision.goneLink": "Änderungsverlauf öffnen",
   "worklist.verb.merge": "Zusammenführen",
   "worklist.verb.open": "Öffnen",

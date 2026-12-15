@@ -90,7 +90,9 @@ export function NotificationCentre({
           {
             value: "unread",
             label: t("notifications.unread"),
-            count: query.data === undefined ? undefined : unread,
+            // No "0", as the bell draws none: the pill stays so the head
+            // holds still while the reader clears the last notice.
+            count: unread > 0 ? unread : undefined,
           },
           { value: "all", label: t("notifications.filter.all") },
         ]}

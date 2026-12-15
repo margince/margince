@@ -160,9 +160,6 @@ export function NoticeRow({
       </div>
       {(failed || unsettled) && (
         <div className="notifrow-aside">
-          {failed && (
-            <StatusBadge kind="failure" label={t("notifications.failed")} />
-          )}
           {unsettled && (
             <IconAction
               action="markRead"
@@ -171,6 +168,9 @@ export function NoticeRow({
               pending={settling}
               onClick={() => onSettle(notice.id)}
             />
+          )}
+          {failed && (
+            <StatusBadge kind="failure" label={t("notifications.failed")} />
           )}
         </div>
       )}

@@ -43,14 +43,12 @@
   box-shadow: var(--shadow-pop);
 }
 
-.notifbell-head {
+.notifbell-loose .notifbell-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
-}
-.notifbell-loose .notifbell-head {
   flex: none;
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--groundSeam);
@@ -71,6 +69,15 @@
   gap: var(--space-2);
   margin-inline-start: auto;
 }
+/* A phone sheet is too narrow for one line, so the filters start under the
+   title, with the gear at the end. */
+.drawer-head.notifbell-head {
+  gap: var(--space-3);
+}
+.drawer-head > .notifbell-tools {
+  justify-content: space-between;
+  margin-inline-start: 0;
+}
 
 .notifbell-scroll {
   display: flex;
@@ -84,6 +91,13 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--space-3) var(--space-4);
+}
+/* A failed read is a sentence in the panel's own inset, as the empty line is,
+   not a card inside the card. */
+.notifbell-scroll > .empty:not(.empty-line) {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 /* The wait holds about three rows of room, so the list does not jump in. */
 .notifbell-scroll:has(> .pending) {
@@ -310,10 +324,6 @@
   flex-direction: column;
   align-items: flex-end;
   gap: var(--space-1);
-  min-height: 100%;
-}
-.notifrow-aside > .icon-action:last-child {
-  margin-top: auto;
 }
 
 /* A phone opens the centre as a sheet: the list runs to the sheet's edges and
