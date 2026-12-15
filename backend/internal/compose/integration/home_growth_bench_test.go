@@ -44,13 +44,14 @@ const (
 	growthWarmSamples = 5
 )
 
-// The demo corpus held 450 MiB in contexts at cce7d1a7a5 and up to 524 MiB in
-// RssAnon at f70e355c38. Each memory budget sits about 5% above its figure.
+// With Home's six reads, homeCalls plus the team view, the demo corpus held
+// 518 MiB in contexts and up to 568 MiB in RssAnon at f68ae288d4. Each memory
+// budget sits about 5% above its figure.
 var growthBudgets = growthLimits{
 	Line:              10 * time.Second,
 	WarmServer:        2400 * time.Millisecond,
-	ConnectionMemory:  475 << 20,
-	ConnectionPrivate: 550 << 20,
+	ConnectionMemory:  545 << 20,
+	ConnectionPrivate: 600 << 20,
 }
 
 // growthRead is one Home read, sent by the seat that opens it.

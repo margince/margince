@@ -102,8 +102,20 @@ function declared(rule: Rule, property: string): string | undefined {
  */
 function layer(rule: Rule): number {
   const value = declared(rule, "z-index");
-  return value === undefined ? 0 : Number(value);
+  if (value === undefined) return 0;
+  const rung = /^var\((--z-[a-z-]+)\)$/.exec(value)?.[1];
+  return rung ? Number(zRungs.get(rung)) : Number(value);
 }
+
+// The stacking rungs, read from tokens.css so a layer that names one compares.
+const zRungs = new Map(
+  [
+    ...readFileSync(
+      resolve(dirname(shellSheet), "../design-system/tokens.css"),
+      "utf8",
+    ).matchAll(/(--z-[a-z-]+)\s*:\s*(\d+)/g),
+  ].map((m) => [m[1], m[2]]),
+);
 
 const sheet = readFileSync(shellSheet, "utf8");
 const shell = rules(sheet);

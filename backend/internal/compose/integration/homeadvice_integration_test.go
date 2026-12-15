@@ -259,7 +259,7 @@ func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *te
 	if first.Code != http.StatusOK || tag == "" {
 		t.Fatalf("the first read answered %d with the tag %q", first.Code, tag)
 	}
-	database.ForgetInstallationProofs()
+	database.ForgetInstallationProof(w.e.Pool)
 	metered, meter := database.WithStatementMeter(reader)
 	idle := get(metered, tag)
 	if idle.Code != http.StatusNotModified || idle.Body.Len() != 0 {

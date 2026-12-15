@@ -81,7 +81,8 @@ const (
 	// Raised by 1 for the hourly fold of the Home counter rows.
 	// Raised by 1 for the colleagues a Home row names, split from the row builder.
 	// Raised by 1 for the Check Meta app seam, which binds the stored app's sealed secret to the Graph check.
-	composeRootProductionFiles = 1_431
+	// Raised by 1 for the replay target types, kept apart from the replay scope table so each file stays under the 500-line cap.
+	composeRootProductionFiles = 1_432
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -335,7 +336,8 @@ const (
 	// Raised by 34 for the reply context pin and the sight check of a subject-less activity.
 	// Raised by 45 for the Check Meta app seam and its wiring.
 	// Raised by 6 for the one seat the deal standing and Home sentence jobs share (DealStandingSeat).
-	composeRootProductionLines = 238_043
+	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
+	composeRootProductionLines = 238_063
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -457,10 +459,11 @@ const (
 	// Raised by 5 for the Home messaging issue that names its channel and opens the account row.
 	// Raised by 141 for the REST door cases of the reply tier and the reply approval preview, which drive the unexported gate and preview reader.
 	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
-	// Raised by 5 for the warm Home read before an expiring grant starts its clock.
 	// Raised by 27 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
 	// Raised by 19 for the forecast-call case that keeps its two days inside the call's quarter.
-	composeRootTestLines = 373_798
+	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
+	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
+	composeRootTestLines = 373_957
 )
 
 // A read under these floors stopped early or read the wrong place, and would

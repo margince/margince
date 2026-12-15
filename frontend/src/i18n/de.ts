@@ -3418,8 +3418,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "common.valueNotInteger": "Gib eine ganze Zahl ein.",
   "common.fieldNotNumber": "Gib für {field} eine Zahl ein.",
   "common.valueNotNumber": "Gib eine Zahl ein.",
-  "common.fieldNotEmail": "Gib für {field} eine E-Mail-Adresse ein.",
-  "common.valueNotEmail": "Gib eine E-Mail-Adresse ein.",
+  "common.fieldNotEmail":
+    "Gib für {field} eine vollständige Adresse ein, etwa name@firma.de.",
+  "common.valueNotEmail":
+    "Gib eine vollständige Adresse ein, etwa name@firma.de.",
   "common.fieldNotDate": "Gib für {field} ein gültiges Datum ein.",
   "common.valueNotDate": "Gib ein gültiges Datum ein.",
   "common.fieldNotDateTime":
@@ -8336,8 +8338,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "vcardImport.companyPhotoTitle": "Fotos werden keinem Unternehmen zugeordnet",
   "vcardImport.companyPhoto":
     "Eine aus einem Foto gelesene Karte wartet auf deine Freigabe und wird keinem Unternehmen zugeordnet. Wähle hier eine .vcf-Datei oder importiere das Foto aus der Kontaktliste.",
-  "create.quickCapture": "Schnellerfassung",
-  "create.quickCaptureSaved": "{name} gespeichert",
+  "create.saveContact": "Kontakt erstellen",
+  "create.saveAnother": "Erstellen und weiteren hinzufügen",
+  "create.reachBy": "Erreichbar über",
+  "create.reachByHint": "Eine Angabe genügt.",
+  "create.moreDetails": "Weitere Angaben",
+  "create.moreDetailsHint":
+    "Anredeform, Namensteile, weitere E-Mails, Telefone und mehr",
+  "create.moreEmails": "Weitere E-Mail-Adressen",
+  "create.morePhones": "Weitere Telefonnummern",
+  "create.emailInBox":
+    "{value} steht schon im Feld E-Mail. Entferne diese Zeile.",
+  "create.contactAt": "Neuer Kontakt bei {company}",
+  "contact.duplicate.named": "{name} hat diese Adresse bereits.",
+  "contact.duplicate.open": "{name} öffnen",
+  "create.failedKept": "Deine Eingaben bleiben erhalten. Versuche es erneut.",
+  "create.notSavedNamed": "{record} nicht gespeichert",
   "create.company": "Neues Unternehmen",
   "create.lead": "Neuer Lead",
   "create.deal": "Neuer Deal",
@@ -8460,6 +8476,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Frage das Mitglied, dem der Lead gehört, ihn umzuwandeln.",
   "contact.leadHeld.convert": "Lead umwandeln",
   "contact.leadHeld.open": "Lead öffnen",
+  "contact.savedBefore.title": "Dieser Kontakt existiert möglicherweise schon",
+  "contact.savedBefore.body":
+    "Ein früherer Versuch hat ihn möglicherweise schon erstellt. Prüfe die Kontakte, bevor du ihn erneut erstellst.",
+  "contact.savedBefore.createAnyway": "Trotzdem erstellen",
+  "contact.savedBefore.openList": "Kontakte öffnen",
   "approval.preview.leadHoldsEmail":
     "Ein Lead hat diese E-Mail-Adresse oder dieses LinkedIn-Profil schon. Wandle den Lead um, statt einen Kontakt zu erstellen.",
   "dedupe.viewExisting": "Vorhandenen Datensatz ansehen",
@@ -10482,6 +10503,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "unsaved.discard": "Änderungen verwerfen",
   "unsaved.saveTitle": "Änderungen speichern?",
   "unsaved.stay": "Bleiben",
+  "unsaved.keepEditing": "Weiter bearbeiten",
   "unsaved.saveRefused":
     "Nicht gespeichert. Bleibe auf der Seite, um den Grund zu sehen.",
   "settings.addedItem": "„{name}“ hinzugefügt",
@@ -16312,7 +16334,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "auto.runs.reasonCode.no_consent": "der Kontakt hat dem nicht zugestimmt",
   "auto.runs.reasonCode.budget_exhausted": "das Budget dafür ist ausgeschöpft",
   "auto.runs.reasonCode.not_completed":
-    "beim Ausführen ist etwas schiefgegangen",
+    "die Aktion ließ sich nicht abschließen",
+  "auto.runs.reasonCode.unconfirmed":
+    "die Änderung wurde nicht bestätigt, sie kann also schon gespeichert sein; prüfe den Datensatz, bevor du sie noch einmal ausführst",
   "auto.runs.reasonCode.blocked":
     "eine Berechtigungsprüfung oder eine abgelehnte Freigabe hat sie gestoppt",
   "auto.runs.outcome": "Ergebnis",

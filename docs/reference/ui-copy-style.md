@@ -163,6 +163,7 @@ nouns and are not reworded. Internal jargon never reaches the screen.
 | Tabs of a record | (tab labels only) | `Parts of this record` |
 | Something a party said they would do | `commitment` | `promise` |
 | The running Margince system | `installation` | `deployment` |
+| An empty claim in place of what happened | the plain verb and the fact | `seamless`, `seamlessly`, `effortless`, `effortlessly`, `elevate`, `empower`, `leverage`, `supercharge`, `streamline`, `delve`, `something went wrong`, `oops` |
 
 ## Message shapes
 

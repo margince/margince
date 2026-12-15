@@ -20,6 +20,9 @@ import (
 // ListActivitiesInput narrows a timeline read: the page, the kind, the
 // transport, and the record the activities hang off.
 type ListActivitiesInput struct {
+	// KeepPlan says the caller's transaction reuses generic plans, so the
+	// connection keeps the list's statement. listPlanArgs reads it.
+	KeepPlan         bool
 	InteractionsAsOf *time.Time
 	// ClockDirection with DirectionClockAsOf keeps the rows that move the
 	// "they last wrote" or "we last wrote" clock in that direction.
@@ -233,6 +236,12 @@ type ListActivitiesInput struct {
 	RequestCurrentAsOf *time.Time
 	// RequestReviewAsOf reads request evidence independently of current-work admission.
 	RequestReviewAsOf *time.Time
+	// InactiveDealOwners, in a per-deal RequestCurrentAsOf read, are deal owners
+	// who are suspended, deactivated or archived. Mail to one of them counts as
+	// owed on that owner's own deals. Only the batched deal read honours it.
+	InactiveDealOwners []ids.UUID
+	// ownerMailIdentities is the addresses of InactiveDealOwners, keyed by owner.
+	ownerMailIdentities map[string][]string
 	// positions, set by ListActivitiesPositioned, receives the cursor that
 	// resumes the list after each row it returns.
 	positions *[]string

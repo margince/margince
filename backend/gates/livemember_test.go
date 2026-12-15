@@ -93,6 +93,7 @@ var deliberatelyNotLiveness = gatekit.Waive(map[string]string{
 	"internal/modules/identity/invitemail.go":                                  "the invitation mail asks whether a seat is still INVITED, the set an invitation link belongs to: status invited, a human, not archived. An active member is exactly who must not get the mail, so the liveness pair is the wrong set here",
 	"internal/modules/identity/reset.go":                                       "OperatorResetPassword is the operator CLI's lockout path, never exposed over HTTP; it must reach an account whose status is not active, which is what administrator lockout means. Login itself calls the helper (lockout.go)",
 	"internal/compose/integration/standingownerstatus_integration_test.go":     "the fixture moves one deal owner through every status that is not live, one at a time, to prove a deal's standing does not depend on it; each statement sets both halves",
+	"internal/compose/integration/standinginactiveowner_integration_test.go":   "the fixture sets a deal owner's status to each one that is not live, to prove only the standing still counts the mail that owner owes; no statement asks who is live",
 	"internal/compose/integration/agentaccess/oauth_grant_integration_test.go": "the fixture deactivates every seat that CAN still act, to prove revocation binds mid-session; the archived half would narrow nothing, because every seat in it was created by the harness moments earlier and none is archived",
 })
 

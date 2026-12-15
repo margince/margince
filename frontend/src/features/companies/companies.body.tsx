@@ -247,7 +247,11 @@ export function CompanyRecordBody({
             <CompanyContactsList
               companyId={company.id}
               hidden={view?.contacts_hidden}
-              mayCreate={canWriteCompany}
+              newContact={
+                canWriteCompany
+                  ? { companyName: company.display_name }
+                  : undefined
+              }
               bandSlot={(narrow) => (
                 // Keyed by company: a picked deal belongs to the company it was picked on.
                 <CoverageBand

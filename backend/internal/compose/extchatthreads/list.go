@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/pkg/extension"
@@ -94,7 +95,9 @@ func open(ctx context.Context, r Reads) (chatlinks.Session, chatwire.RootReader,
 	if r.Open == nil {
 		return chatlinks.Session{}, nil, errors.New("extchatthreads: this role bound no chat, so a unit cannot list chat threads here")
 	}
-	session, err := r.Open(ctx, chatlinks.ProviderTeams)
+	// The session is resolved on the unit's own transaction: a second pooled
+	// acquire while this one is held could wait on a saturated pool.
+	session, err := r.Open(database.WithHeldTx(ctx, r.Tx), chatlinks.ProviderTeams)
 	if errors.Is(err, chatlinks.ErrBotNotConnected) {
 		return chatlinks.Session{}, nil, extension.ErrNotFound
 	}

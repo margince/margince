@@ -252,8 +252,8 @@ describe("CreateAction email boxes", () => {
   // The browser's own check answers in the browser's language and marks
   // nothing, so the form checks the address itself, in the app's language.
   it.each([
-    ["en", "Enter an email address for Email."],
-    ["de", "Gib für E-Mail eine E-Mail-Adresse ein."],
+    ["en", "Enter a full address for Email, like name@company.com."],
+    ["de", "Gib für E-Mail eine vollständige Adresse ein, etwa name@firma.de."],
   ] as const)(
     "refuses an address with no @ in its own words (%s)",
     async (locale, sentence) => {
@@ -312,7 +312,9 @@ describe("CreateAction email boxes", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     expect(
-      await screen.findByText("Enter an email address for Email."),
+      await screen.findByText(
+        "Enter a full address for Email, like name@company.com.",
+      ),
     ).toBeTruthy();
     expect(sent).toHaveLength(0);
   });

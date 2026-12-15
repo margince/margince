@@ -646,7 +646,11 @@ describe("useExitAsking", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     dockFills();
-    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["unsaved.keepEditing"],
+      }),
+    );
     fireEvent.change(screen.getByRole("textbox", { name: /Message/ }), {
       target: { value: "" },
     });
@@ -764,7 +768,9 @@ describe("UnsavedGuard holding a history entry", () => {
     render(<Addressed onKeep={onKeep} />);
     await user.type(screen.getByRole("textbox", { name: /Signature/ }), "J");
     fireEvent.click(screen.getByRole("button", { name: "go #/elsewhere" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["unsaved.keepEditing"] }),
+    );
 
     expect(onKeep).toHaveBeenCalledWith("#/form?tab=a", 4);
   });
@@ -789,7 +795,9 @@ describe("UnsavedGuard holding a history entry", () => {
     render(<Addressed onKeep={vi.fn()} />);
     await user.type(screen.getByRole("textbox", { name: /Signature/ }), "J");
     fireEvent.click(screen.getByRole("button", { name: "go #/elsewhere" }));
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["unsaved.keepEditing"] }),
+    );
 
     expect(dialog()).not.toBeNull();
     fireEvent.click(

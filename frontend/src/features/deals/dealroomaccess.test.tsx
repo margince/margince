@@ -235,14 +235,20 @@ describe("the invite form", () => {
     await user.click(screen.getByRole("button", { name: "Invite" }));
 
     expect(
-      await screen.findByText("Enter an email address for Email."),
+      await screen.findByText(
+        "Enter a full address for Email, like name@company.com.",
+      ),
     ).toBeTruthy();
     expect(email.getAttribute("aria-invalid")).toBe("true");
     await waitFor(() => expect(document.activeElement).toBe(email));
     expect(posted).toEqual([]);
 
     await user.type(email, "@example.com");
-    expect(screen.queryByText("Enter an email address for Email.")).toBeNull();
+    expect(
+      screen.queryByText(
+        "Enter a full address for Email, like name@company.com.",
+      ),
+    ).toBeNull();
   });
 
   it("says the one-time link was not copied when the clipboard is missing", async () => {
@@ -322,7 +328,9 @@ describe("the invite form", () => {
     await user.click(screen.getByRole("button", { name: "Invite" }));
 
     expect(
-      await screen.findByText("Enter an email address for Email."),
+      await screen.findByText(
+        "Enter a full address for Email, like name@company.com.",
+      ),
     ).toBeTruthy();
     expect(screen.queryByText(/`email`/)).toBeNull();
   });

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, Field, Radio } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import { ordinalNumber } from "../format/format";
@@ -14,6 +14,7 @@ import {
   fieldLabel,
   type SubField,
 } from "./create";
+import { withRefusals } from "./create.controls";
 import { withPrimaryMarked, withRowMoved, withRowUpdated } from "./createrows";
 import "./repeatablerowsfield.css";
 
@@ -30,6 +31,8 @@ export function RepeatableRowsField({
   setRows,
   labelHidden,
   error,
+  refusalId: outerRefusalId,
+  below,
 }: Readonly<{
   field: CreateField;
   formId: string;
@@ -39,6 +42,10 @@ export function RepeatableRowsField({
   labelHidden?: boolean;
   /** What the server refused in these rows, said under them. */
   error?: string;
+  /** A refusal said outside the rows, such as their section's. */
+  refusalId?: string;
+  /** Drawn under the refusal, inside the group, so it reads with the rows it is about. */
+  below?: ReactNode;
 }>) {
   const t = useT();
   const [valueField, ...detailFields] = field.rowFields ?? [];
@@ -126,20 +133,13 @@ export function RepeatableRowsField({
 
   // The refusal names the rows' values, so each value box points at it.
   const refusalId = `${formId}-${field.key}-refusal`;
-  function refusedControl<T extends { "aria-describedby"?: string }>(
-    control: T,
-  ): T {
-    if (!error) return control;
-    const described = [control["aria-describedby"], refusalId];
-    return {
-      ...control,
-      "aria-invalid": true,
-      "aria-describedby": described.filter(Boolean).join(" "),
-    };
-  }
+  const refusals = [error ? refusalId : undefined, outerRefusalId];
+  // Rows to order or choose between only once there are two.
+  const several = rows.length > 1;
 
   function subFieldControl(subField: SubField, index: number) {
     const row = rows[index] ?? {};
+    const Icon = subField.icon;
     return (
       <Field
         key={subField.key}
@@ -149,12 +149,15 @@ export function RepeatableRowsField({
             : "repeatablerowsfield-detail"
         }
         label={t(subField.label)}
+        // One row's value is named by the group's label above it.
+        labelHidden={subField === valueField && !several && !labelHidden}
         required={subField.required}
+        icon={Icon && <Icon />}
       >
         {(control) =>
           fieldControl(
             subField,
-            subField === valueField ? refusedControl(control) : control,
+            subField === valueField ? withRefusals(control, refusals) : control,
             row[subField.key] ?? "",
             (next) => updateRow(index, subField.key, next),
             t,
@@ -186,7 +189,7 @@ export function RepeatableRowsField({
                 {detailFields.map((subField) =>
                   subFieldControl(subField, index),
                 )}
-                {primaryKey && (
+                {primaryKey && several && (
                   <Radio
                     className="t-label repeatablerowsfield-primary"
                     name={`${formId}-${field.key}-primary`}
@@ -196,34 +199,38 @@ export function RepeatableRowsField({
                   />
                 )}
                 <div className="repeatablerowsfield-actions">
-                  <Button
-                    type="button"
-                    variant="bare"
-                    iconOnly
-                    data-move="up"
-                    data-row={index}
-                    disabled={index === 0}
-                    aria-label={t("field.moveRowUp", {
-                      n: ordinalNumber(index + 1),
-                    })}
-                    onClick={() => moveRow(index, "up")}
-                  >
-                    <ChevronUp aria-hidden />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="bare"
-                    iconOnly
-                    data-move="down"
-                    data-row={index}
-                    disabled={index === rows.length - 1}
-                    aria-label={t("field.moveRowDown", {
-                      n: ordinalNumber(index + 1),
-                    })}
-                    onClick={() => moveRow(index, "down")}
-                  >
-                    <ChevronDown aria-hidden />
-                  </Button>
+                  {several && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="bare"
+                        iconOnly
+                        data-move="up"
+                        data-row={index}
+                        disabled={index === 0}
+                        aria-label={t("field.moveRowUp", {
+                          n: ordinalNumber(index + 1),
+                        })}
+                        onClick={() => moveRow(index, "up")}
+                      >
+                        <ChevronUp aria-hidden />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="bare"
+                        iconOnly
+                        data-move="down"
+                        data-row={index}
+                        disabled={index === rows.length - 1}
+                        aria-label={t("field.moveRowDown", {
+                          n: ordinalNumber(index + 1),
+                        })}
+                        onClick={() => moveRow(index, "down")}
+                      >
+                        <ChevronDown aria-hidden />
+                      </Button>
+                    </>
+                  )}
                   <Button
                     type="button"
                     variant="bare"
@@ -243,6 +250,7 @@ export function RepeatableRowsField({
         </div>
       )}
       {error && <ErrorLine id={refusalId}>{error}</ErrorLine>}
+      {below}
       <Button
         type="button"
         className="repeatablerowsfield-add"

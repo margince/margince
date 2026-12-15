@@ -62,9 +62,9 @@ type stageDelta struct {
 // reads its parallel siblings run add nothing to it. The installation proof
 // lapses on the wall clock, so every metered read pays it cold and two reads
 // compare equal.
-func meterRead(ctx context.Context, t *testing.T, read func(context.Context) error) (stageDelta, database.StatementCost) {
+func meterRead(ctx context.Context, t *testing.T, pool *pgxpool.Pool, read func(context.Context) error) (stageDelta, database.StatementCost) {
 	t.Helper()
-	database.ForgetInstallationProofs()
+	database.ForgetInstallationProof(pool)
 	ctx, meter := database.WithStatementMeter(ctx)
 	ctx, stages := attention.WithStageCostLog(ctx)
 	if err := read(ctx); err != nil {
@@ -105,7 +105,7 @@ func seedOpenTask(t *testing.T, e *Env) {
 // meteredAttention is the attention service on a pool of its own that counts
 // protocol round trips. Idle pings and retirement are off, so only request
 // work is measured.
-func meteredAttention(t *testing.T, e *Env, at time.Time) (*attention.Service, *atomic.Int64) {
+func meteredAttention(t *testing.T, e *Env, at time.Time) (*attention.Service, *pgxpool.Pool, *atomic.Int64) {
 	t.Helper()
 	cfg := e.Pool.Config()
 	cfg.ShouldPing = func(context.Context, pgxpool.ShouldPingParams) bool { return false }
@@ -121,7 +121,7 @@ func meteredAttention(t *testing.T, e *Env, at time.Time) (*attention.Service, *
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	return compose.NewAttentionService(pool, approvals.NewService(database.BindTo(pool, ids.From[ids.WorkspaceKind](e.WS))), func() time.Time { return at }), trips
+	return compose.NewAttentionService(pool, approvals.NewService(database.BindTo(pool, ids.From[ids.WorkspaceKind](e.WS))), func() time.Time { return at }), pool, trips
 }
 
 // The stages of one worklist read account for every statement the pool's
@@ -130,7 +130,7 @@ func TestAWorklistReadsStatementsAddUpToWhatThePoolSaw(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	seedOpenTask(t, e)
-	service, trips := meteredAttention(t, e, clocktest.Now(t).UTC())
+	service, pool, trips := meteredAttention(t, e, clocktest.Now(t).UTC())
 	read := func(ctx context.Context) error {
 		_, err := service.Worklist(ctx, "mine", "all", ids.UUID{}, 0, "")
 		return err
@@ -142,7 +142,7 @@ func TestAWorklistReadsStatementsAddUpToWhatThePoolSaw(t *testing.T) {
 	}
 
 	beforeTrips := trips.Load()
-	delta, seen := meterRead(e.Admin(), t, read)
+	delta, seen := meterRead(e.Admin(), t, pool, read)
 	roundTrips := trips.Load() - beforeTrips
 	t.Logf("worklist protocol round trips=%d", roundTrips)
 	if roundTrips < seen.Exchanges || roundTrips > worklistRoundTripBudget {
@@ -212,7 +212,7 @@ func TestHomesReadStaysWithinItsStatementAndRoundTripBudgets(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	seedOpenTask(t, e)
-	service, trips := meteredAttention(t, e, clocktest.Now(t).UTC())
+	service, pool, trips := meteredAttention(t, e, clocktest.Now(t).UTC())
 	home := service.OmittingRelationships().ShapedForHome()
 	read := func(ctx context.Context) error {
 		_, err := home.WorklistView(ctx, "today", "mine", "all", ids.UUID{}, 100, "")
@@ -223,7 +223,7 @@ func TestHomesReadStaysWithinItsStatementAndRoundTripBudgets(t *testing.T) {
 	}
 
 	beforeTrips := trips.Load()
-	delta, seen := meterRead(e.Admin(), t, read)
+	delta, seen := meterRead(e.Admin(), t, pool, read)
 	roundTrips := trips.Load() - beforeTrips
 	t.Logf("home statements=%d exchanges=%d round trips=%d", seen.Statements, seen.Exchanges, roundTrips)
 	if seen.Statements == 0 || delta.statements != seen.Statements {
@@ -259,7 +259,7 @@ func TestTeamExceptionsChargesTheDayItReadsToItselfOnce(t *testing.T) {
 	at := clocktest.Now(t).UTC()
 	service := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return at })
 
-	delta, seen := meterRead(e.Admin(), t, func(ctx context.Context) error {
+	delta, seen := meterRead(e.Admin(), t, e.Pool, func(ctx context.Context) error {
 		_, err := service.TeamExceptions(ctx)
 		return err
 	})
@@ -343,12 +343,12 @@ func TestACutWaitingScanAsksForTheDealsPastItOnce(t *testing.T) {
 	e := Setup(t)
 	at := clocktest.Now(t).UTC()
 	c := seedCutScan(t, e, at)
-	service, _ := meteredAttention(t, e, at)
+	service, pool, _ := meteredAttention(t, e, at)
 	stage := attention.StageKey{Read: attention.ReadWorklist, Stage: "waiting_customers"}
 	read := func() (int64, int64, map[string]bool) {
 		t.Helper()
 		var page crmcontracts.Worklist
-		delta, _ := meterRead(c.rep1, t, func(ctx context.Context) error {
+		delta, _ := meterRead(c.rep1, t, pool, func(ctx context.Context) error {
 			var err error
 			page, err = service.Worklist(ctx, "mine", "all", ids.UUID{}, 0, "")
 			return err
