@@ -111,6 +111,17 @@ func (c commsAdapter) ReplyAddress(ctx context.Context, anchor ids.UUID) (string
 	return to, err
 }
 
+// ReplyName is the name of the contact ReplyAddress answers, read under the
+// same ranking, colleague filter and authority.
+func (c commsAdapter) ReplyName(ctx context.Context, anchor ids.UUID) (string, error) {
+	own, err := c.own.Colleagues(ctx)
+	if err != nil {
+		return "", fmt.Errorf("compose: reading who counts as a colleague: %w", err)
+	}
+	recipient, err := c.store.ReplyRecipientFor(ctx, ids.From[ids.ActivityKind](anchor), own.Covers)
+	return recipient.FullName, err
+}
+
 func (c commsAdapter) DraftEmail(ctx context.Context, anchor ids.UUID, intent string) (string, string, error) {
 	if c.draft != nil {
 		return c.draft.DraftEmail(ctx, anchor, intent)

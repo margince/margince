@@ -35,6 +35,45 @@ function approval(status: string) {
   };
 }
 
+function mount(locale: Locale = "en") {
+  globalThis.location.hash = approvalHref("ap1");
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial={locale}>
+        <ToastProvider>
+          <LinkedApprovalDrawer />
+          <ToastRegion />
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+}
+
+function refusedWith(status: number) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            type: "about:blank",
+            title: status === 404 ? "Not Found" : "Internal Server Error",
+            status,
+            code: status === 404 ? "not_found" : "internal",
+          }),
+          {
+            status,
+            headers: { "Content-Type": "application/problem+json" },
+          },
+        ),
+    ),
+  );
+  mount();
+}
+
 function openAt(
   status: string,
   kind = "close_date_correction",
@@ -69,20 +108,7 @@ function openAt(
         ),
     ),
   );
-  globalThis.location.hash = approvalHref("ap1");
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  render(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial={locale}>
-        <ToastProvider>
-          <LinkedApprovalDrawer />
-          <ToastRegion />
-        </ToastProvider>
-      </LocaleProvider>
-    </QueryClientProvider>,
-  );
+  mount(locale);
 }
 
 beforeEach(() => {
@@ -98,6 +124,34 @@ describe("a link to one decision", () => {
   it("opens that decision, answerable", async () => {
     openAt("pending");
     expect(await screen.findByRole("button", { name: "Approve" })).toBeTruthy();
+  });
+
+  // A notice outlives the request it announced, so a 404 is an answer.
+  it("says a request answered or withdrawn since is gone, and where it went", async () => {
+    refusedWith(404);
+    expect(
+      await screen.findByText(englishCopy["worklist.decision.gone"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(englishCopy["worklist.decision.goneNext"]),
+    ).toBeVisible();
+    expect(
+      screen
+        .getByRole("link", { name: englishCopy["worklist.decision.goneLink"] })
+        .getAttribute("href"),
+    ).toContain("queue=1");
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("offers a retry when the request failed to load", async () => {
+    refusedWith(500);
+    expect(
+      await screen.findByText(englishCopy["worklist.decision.unavailable"]),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+    expect(
+      screen.queryByText(englishCopy["worklist.decision.gone"]),
+    ).toBeNull();
   });
 
   it("shows a decision already answered as answered, with nothing to press", async () => {

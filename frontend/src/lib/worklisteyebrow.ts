@@ -4,6 +4,7 @@ import type { MessageKey } from "../i18n/en";
 import { aiTaskLabel } from "./ai-task-label";
 import { changeBadge } from "./calendarchange";
 import { labelFor } from "./labelfor";
+import { noticeKindLabel } from "./noticekind";
 import type { WorklistItem } from "./worklisttypes";
 
 /** The signals the overnight run can name, and the only ones this eyebrow trusts. */
@@ -40,7 +41,8 @@ export function eyebrowKeyFor(item: WorklistItem): MessageKey {
   if (nonBuyerRequest(item)) return "worklist.source.awaiting_reply";
   const calendar = calendarKind(item);
   if (calendar) return calendar;
-  if (item.source === "notice") return "brief.updates.title";
+  if (item.source === "notice")
+    return noticeKindLabel(item.kind ?? "", item.notice_origin);
   if (item.source === "domain_question")
     return "worklist.source.domain_question";
   if (item.source === "weekly_commitment")

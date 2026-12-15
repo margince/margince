@@ -63,7 +63,7 @@ The other rows under **Email summaries** decide how those emails come:
 - **Combine routine emails**: one routine email per reporting day instead of several. Approvals still come on their own.
 - **Routine email scope** and **Choose a team**: whose work the emails cover, yours, a team you review, or both. These rows show only if you review a team.
 
-Every notice also stays in the notification center under the bell, whatever you pick. **Nudges from colleagues** cannot be turned off. The brief and the review always appear on **Home**, and what you still need to do waits on your Worklist there.
+Every notice also stays in the notification center under the bell, whatever you pick. A notice leaves the center once somebody else settles what it asked for, such as an approval a colleague decided. **Nudges from colleagues** cannot be turned off. The brief and the review always appear on **Home**, and what you still need to do waits on your Worklist there.
 
 Morning and weekly emails use your saved account language. Without a saved language, they use the company language. Password links use the account language too; invitations for a new account use the company language.
 

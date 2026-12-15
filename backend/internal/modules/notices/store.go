@@ -266,25 +266,24 @@ func (s *Store) insertNoticeTx(ctx context.Context, tx pgx.Tx, in NewNotice, evi
 	}, true, nil
 }
 
-// inTheReadersLane is what the product may put in front of a reader without
-// being asked: not a stage move they made themselves, not a class they switched
-// off, and not a line whose subject stopped being answerable.
+// inTheReadersCentre is what the centre lists: not the reader's own stage move,
+// and not a notice taken back, whose request somebody else already settled.
+const inTheReadersCentre = notTheReadersOwnStageMove + " AND retracted_at IS NULL"
+
+// inTheReadersLane is what may interrupt a reader: a line the centre lists, of
+// a class they did not switch off, whose subject is still answerable.
 //
-// ONE FRAGMENT because every lane reader composes both halves — the Worklist's
-// unread query, the notification centre's badge, and the figure the bulk settle
-// answers with. A reader that composed one and forgot the other would either
-// interrupt a colleague who asked not to be, or report a number about rows they
-// were never shown.
-//
-// It narrows the LANE and not the table. The centre's own list composes
-// notTheReadersOwnStageMove alone, because a muted notice is still the reader's
-// to find — that is the whole difference between governing delivery and
-// governing existence.
-//
-// The muted kinds arrive as one text[] argument rather than a rendered list, so
-// nothing off a preference row is ever formatted into a statement.
+// The Worklist, the badge and the bulk settle's figure all compose it whole. The
+// centre lists muted lines anyway, because a preference governs delivery and not
+// existence. The muted kinds arrive as one text[] argument, never formatted in.
 func inTheReadersLane(mutedAt int) string {
-	return notTheReadersOwnStageMove + fmt.Sprintf(" AND kind <> ALL($%d) AND retracted_at IS NULL", mutedAt) + " AND (kind <> 'lead_sla' OR NOT EXISTS (SELECT 1 FROM lead ld WHERE target_type = 'lead' AND ld.id = target_id AND NOT (" + auth.LiveLeadInquiryClause("ld") + ")))"
+	return inTheReadersCentre + fmt.Sprintf(" AND kind <> ALL($%d)", mutedAt) + " AND (kind <> 'lead_sla' OR NOT EXISTS (SELECT 1 FROM lead ld WHERE target_type = 'lead' AND ld.id = target_id AND NOT (" + auth.LiveLeadInquiryClause("ld") + ")))"
+}
+
+// countedOnTheBadge is the badge's predicate. Its count and each centre line's
+// counted flag both read it, so the unread marks a panel draws add up to the bell.
+func countedOnTheBadge(mutedAt int) string {
+	return "(read_at IS NULL AND " + inTheReadersLane(mutedAt) + ")"
 }
 
 // UnreadFor answers the CALLING contact's own unread notices, newest first,
@@ -418,9 +417,9 @@ func (s *Store) MarkRead(ctx context.Context, id ids.UUID) error {
 	})
 }
 
-// Retract takes back every seat's copy of one announcement: the thing it asked
-// for was settled by somebody else, so it leaves the lanes that interrupt a
-// reader while staying in the history that says they were told.
+// Retract takes back every seat's copy of one announcement, whose request
+// somebody else settled. It leaves the lanes and the centre; the row stays as
+// the record that they were told.
 //
 // Keyed by the DEDUPE KEY, which is what already names one announcement across
 // its recipients — the producer composes it from the subject's own id, so a

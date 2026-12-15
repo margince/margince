@@ -17,7 +17,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
-	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // uuidArgs widens a repeated uuid query parameter to the store's own shape.
@@ -282,11 +281,6 @@ func (h Handlers) QuickCaptureContact(w http.ResponseWriter, r *http.Request, _ 
 	in.Email = emailArg(req.Email)
 
 	captured, err := h.store.QuickCapture(r.Context(), in)
-	if refused, ok := errors.AsType[*values.ParseError](err); ok && refused.Code == MachineAddressCode {
-		// This request names its one address `email`, not `emails`.
-		httperr.Write(w, r, httperr.Validation("email", refused.Code, refused.Message))
-		return
-	}
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return

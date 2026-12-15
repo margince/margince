@@ -65042,7 +65042,14 @@ type NotificationDelivery string
 // whether they have already answered it.
 type NotificationItem struct {
 	// Body The notice's own words beneath the headline. Absent when it had none.
-	Body      *string            `json:"body,omitempty"`
+	Body *string `json:"body,omitempty"`
+
+	// Counted Whether the page's `unread_count` includes this line: true exactly when it is unread
+	// and the badge counts it. Draw the unread mark from this and not from `read_at`, so
+	// the marks a reader sees add up to the badge. An unread line of a class set to `off`,
+	// or a response-time alert on a lead with no live incoming message left, is listed with
+	// `counted: false`.
+	Counted   bool               `json:"counted"`
 	CreatedAt time.Time          `json:"created_at"`
 	Id        openapi_types.UUID `json:"id"`
 
@@ -65093,8 +65100,9 @@ type NotificationItem struct {
 // NotificationPage One window of the calling contact's notification center.
 type NotificationPage struct {
 	// Items Newest first, read and unread, including the classes this reader set to `off`:
-	// those reach no lane and no badge, and this is where they remain findable. Empty is
-	// the honest answer for a seat nothing has told anything.
+	// those reach no lane and no badge, and this is where they remain findable. A notice
+	// that was taken back, because somebody else settled what it asked for, is absent.
+	// Empty is the honest answer for a seat nothing has told anything.
 	Items []NotificationItem `json:"items"`
 
 	// NextCursor Send this back as `cursor` to continue past the last line of this page.
@@ -65112,7 +65120,8 @@ type NotificationPage struct {
 	// own stage moves are outside it, as they are outside `items`. A class they set to
 	// `off` is outside it too and still listed in `items`: the count is the interruption
 	// they declined, and the line is the record they did not. So one page can show more
-	// unsettled lines than the count, and the count can exceed what any one page holds:
+	// unsettled lines than the count (each line's `counted` says which ones it holds), and
+	// the count can exceed what any one page holds:
 	// what it never counts is a row `items` would not reach on some page, because a badge
 	// numbering rows the panel cannot list is a badge nobody can clear.
 	UnreadCount int `json:"unread_count"`

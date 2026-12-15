@@ -33183,7 +33183,7 @@ components:
       description: |-
         One line of the notification center: a durable notice addressed to the caller, and
         whether they have already answered it.
-      required: [id, kind, subject, created_at]
+      required: [id, kind, subject, created_at, counted]
       properties:
         system_display:
           $ref: '#/components/schemas/SystemDisplay'
@@ -33208,6 +33208,14 @@ components:
             When the reader settled it. ABSENT means unread. The instant rather than a flag,
             because the center renders history: "you read this on Tuesday" is what tells a reader
             they are looking at something they already dealt with, and a flag cannot say when.
+        counted:
+          type: boolean
+          description: |-
+            Whether the page's `unread_count` includes this line: true exactly when it is unread
+            and the badge counts it. Draw the unread mark from this and not from `read_at`, so
+            the marks a reader sees add up to the badge. An unread line of a class set to `off`,
+            or a response-time alert on a lead with no live incoming message left, is listed with
+            `counted: false`.
         target:
           type: object
           description: |-
@@ -33241,8 +33249,9 @@ components:
           items: {$ref: '#/components/schemas/NotificationItem'}
           description: |-
             Newest first, read and unread, including the classes this reader set to `off`:
-            those reach no lane and no badge, and this is where they remain findable. Empty is
-            the honest answer for a seat nothing has told anything.
+            those reach no lane and no badge, and this is where they remain findable. A notice
+            that was taken back, because somebody else settled what it asked for, is absent.
+            Empty is the honest answer for a seat nothing has told anything.
         next_cursor:
           type: string
           description: |-

@@ -5,6 +5,7 @@ import { Button } from "../design-system/atoms";
 import { IconAction } from "../design-system/iconaction";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import { derivedRecordKeys } from "../lib/activitykeys";
 import { catalogOfRecord } from "../lib/customfields.logic";
 import { sameEditValue } from "../lib/independentedit";
@@ -130,6 +131,7 @@ export function EditRecordModal({
   pending,
   error,
   fieldRefusals,
+  refusedRows,
   refusedAt,
   existing,
   resolveExisting,
@@ -147,7 +149,8 @@ export function EditRecordModal({
   error: string | null;
   // What the server refused per field, keyed by field key, beside that field.
   fieldRefusals?: ReadonlyMap<string, string>;
-  // See RecordFormBody.
+  // See RecordFormBody, as `refusedRows` is.
+  refusedRows?: ReadonlyMap<string, number>;
   refusedAt?: number;
   existing?: { id: string; code: string } | null;
   resolveExisting?: (code: string, id: string) => Route;
@@ -268,6 +271,7 @@ export function EditRecordModal({
         pending={pending}
         error={error}
         fieldRefusals={fieldRefusals}
+        refusedRows={refusedRows}
         refusedAt={refusedAt}
         existing={existing}
         resolveExisting={resolveExisting}
@@ -361,13 +365,6 @@ export function EditAction<Updated extends { id: string }>({
     mutation.error instanceof ProblemError
       ? problemExistingId(mutation.error.problem)
       : null;
-  const refused = fieldRefusals(
-    mutation.error,
-    fields,
-    t,
-    conflict,
-    typedValues(mutation.variables?.values),
-  );
   const open = () => {
     mutation.reset();
     setEditing(true);
@@ -405,9 +402,7 @@ export function EditAction<Updated extends { id: string }>({
         fields={fields}
         record={record}
         pending={mutation.isPending}
-        error={mutation.isError && !refused.allPlaced ? refused.rest : null}
-        fieldRefusals={refused.byField}
-        refusedAt={mutation.isError ? mutation.submittedAt : undefined}
+        {...refusedSave(mutation, fields, t, conflict)}
         existing={existing}
         resolveExisting={resolveExisting}
         onValuesChange={onValuesChange}
@@ -417,6 +412,31 @@ export function EditAction<Updated extends { id: string }>({
       />
     </>
   );
+}
+
+type RefusedWrite = Readonly<{
+  error: unknown;
+  isError: boolean;
+  submittedAt: number;
+  variables?: Readonly<{ values?: Readonly<Record<string, unknown>> }>;
+}>;
+
+// A refused save as EditRecordModal says it. Each sentence stands beside the
+// field or row it names; only what no field claims goes to the foot.
+export function refusedSave(
+  write: RefusedWrite,
+  fields: readonly CreateField[],
+  t: (key: MessageKey) => string,
+  conflict?: CreateConflict,
+) {
+  const sent = typedValues(write.variables?.values);
+  const refused = fieldRefusals(write.error, fields, t, conflict, sent);
+  return {
+    error: write.isError && !refused.allPlaced ? refused.rest : null,
+    fieldRefusals: refused.byField,
+    refusedRows: refused.rows,
+    refusedAt: write.isError ? write.submittedAt : undefined,
+  };
 }
 
 // The form's own answers out of a write's variables, which a screen may widen.

@@ -4,14 +4,10 @@
 import { type ReactNode, useState } from "react";
 import { type Locale, useLocale, useT } from "../i18n";
 import type { CfObject } from "../lib/customfields.logic";
-import {
-  ProblemError,
-  problemExistingId,
-  problemMessageOf,
-} from "../lib/problem";
+import { ProblemError, problemExistingId } from "../lib/problem";
 import type { CreateField } from "./create";
 import { useSettledOpen } from "./create.dialog";
-import { EditRecordModal } from "./edit";
+import { EditRecordModal, refusedSave } from "./edit";
 import { prefillFromRecord } from "./edit.prefill";
 import type { RailEdit } from "./railfield";
 import { dateDisplay, groupValue } from "./recordfieldvalues";
@@ -45,7 +41,7 @@ export function useFieldsDialog(
       fields={[...fields]}
       record={edit.record}
       pending={mutation.isPending}
-      error={mutation.error ? problemMessageOf(mutation.error, t) : null}
+      {...refusedSave(mutation, fields, t)}
       existing={
         mutation.error instanceof ProblemError
           ? problemExistingId(mutation.error.problem)

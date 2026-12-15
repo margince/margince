@@ -20,6 +20,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -155,6 +157,31 @@ func TestAMorningDigestIsOnlyReadableByItsOwnRecipient(t *testing.T) {
 	}
 	if len(held) != 1 || held[0].Subject != "A proposal you own was accepted" {
 		t.Fatalf("the recipient's own digest holds %+v", held)
+	}
+}
+
+func TestAMorningDigestLeavesOutANoticeThatWasTakenBack(t *testing.T) {
+	t.Parallel()
+	e := setupNotices(t)
+	reader := e.asUser(e.recipient)
+	if _, err := e.store.SaveNotificationPreference(reader, classAutomation, DeliveryDigest); err != nil {
+		t.Fatalf("routing the class into the batch: %v", err)
+	}
+	kept := e.raiseAutomation(t, e.recipient, "A proposal you own was accepted")
+	e.raiseAutomation(t, e.recipient, "A proposal somebody else answered")
+	if err := e.store.db.Tx(e.engineCtx(), func(tx pgx.Tx) error {
+		_, err := e.store.Retract(e.engineCtx(), tx, "digest_claim_suite:"+e.recipient.String()+":A proposal somebody else answered")
+		return err
+	}); err != nil {
+		t.Fatalf("taking the notice back: %v", err)
+	}
+
+	held, err := e.store.DigestBody(reader, e.recipient, digestWindow)
+	if err != nil {
+		t.Fatalf("reading the morning digest: %v", err)
+	}
+	if len(held) != 1 || held[0].ID != kept {
+		t.Fatalf("the morning digest holds %+v, want only the notice still standing (%s)", held, kept)
 	}
 }
 
