@@ -77,5 +77,18 @@
     "reasons": [
       "kept_core_answer"
     ]
+  },
+  "chat_hooks": {
+    "counterparty": true,
+    "reads": [
+      "provider",
+      "channel",
+      "sender",
+      "text"
+    ],
+    "text_characters": 2000,
+    "reasons": [
+      "kept_core_answer"
+    ]
   }
 }

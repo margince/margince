@@ -136,8 +136,9 @@ const (
 	// Raised by 1 for the Home day-version HTTP tests.
 	// Raised by 1 for the first-write readiness case, which drives the unexported recordReadinessSignal.
 	// Raised by 1 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
+	// Raised by 1 for the boot check of the chat hook reasons (chathooks_preflight_test.go).
 	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
-	composeRootTestFiles = 1_970
+	composeRootTestFiles = 1_971
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -338,8 +339,9 @@ const (
 	// Raised by 45 for the Check Meta app seam and its wiring.
 	// Raised by 6 for the one seat the deal standing and Home sentence jobs share (DealStandingSeat).
 	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
+	// Raised by 5 for the chat hook seam: its wiring in capture.go and its boot check.
 	// Raised by 81 for the centre copy's subject-first heads and the hand-off's holder authority.
-	composeRootProductionLines = 238_144
+	composeRootProductionLines = 238_149
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -466,8 +468,9 @@ const (
 	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
 	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
 	// Raised by 70 for the owner and colleague cases of a refused number's seat on Home, which drive the attention wiring.
+	// Raised by 21 test lines for the boot check of the chat hook reasons.
 	// Raised by 123 for the cases of the centre copy's heads and the hand-off's holder authority.
-	composeRootTestLines = 374_150
+	composeRootTestLines = 374_171
 )
 
 // A read under these floors stopped early or read the wrong place, and would
