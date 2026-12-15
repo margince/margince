@@ -129,14 +129,36 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 	if err := auth.Require(ctx, "job_health", principal.ActionRead); err != nil {
 		return nil, err
 	}
+	return messagingAccountConcernsTx(ctx, tx, now, "", pgx.NamedArgs{})
+}
+
+// ownSeatAccountsSQL keeps the accounts that file through the reader's own
+// seats, and the bots their links read through, so a refused bot still stands
+// for its links.
+const ownSeatAccountsSQL = ` AND (channel_connection.seat_id IN (SELECT id FROM capture_connection WHERE user_id = @me)
+ OR channel_connection.id IN (SELECT link.parent_connection_id FROM channel_connection link
+  JOIN capture_connection seat ON seat.id = link.seat_id WHERE seat.user_id = @me))`
+
+// OwnMessagingAccountConcernsTx lists what MessagingAccountConcernsTx lists, for
+// the accounts the reader's own seats file through. The owner of a seat sees its
+// account's cause without job_health read.
+func OwnMessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) ([]MessagingConcern, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || !actor.HumanOrItsAgent() {
+		return nil, apperrors.ErrPermissionDenied
+	}
+	return messagingAccountConcernsTx(ctx, tx, now, ownSeatAccountsSQL, pgx.NamedArgs{"me": actor.UserID})
+}
+
+func messagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time, narrow string, args pgx.NamedArgs) ([]MessagingConcern, error) {
 	rows, err := tx.Query(ctx, `SELECT channel_connection.id, channel_connection.provider, channel_connection.channel_label,
  channel_connection.status, channel_connection.capture_enabled, sync.last_error_class, `+retainedChatWorkSQL+`,
  coalesce(sync.refused_deliveries, 0), coalesce(channel_connection.last_polled_at, channel_connection.updated_at), sync.failing_since,
  channel_connection.seat_id, channel_connection.parent_connection_id, `+whatsappTokenExpiresAtSQL+`
  FROM channel_connection
  LEFT JOIN capture_sync_state sync ON sync.connection_id = channel_connection.seat_id
- WHERE channel_connection.archived_at IS NULL AND channel_connection.status <> '`+channelStatusDisconnected+`'
- ORDER BY channel_connection.created_at, channel_connection.id`)
+ WHERE channel_connection.archived_at IS NULL AND channel_connection.status <> '`+channelStatusDisconnected+`'`+narrow+`
+ ORDER BY channel_connection.created_at, channel_connection.id`, args)
 	if err != nil {
 		return nil, fmt.Errorf("capture: reading messaging account health: %w", err)
 	}
