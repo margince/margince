@@ -5046,7 +5046,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.coverage.source.recipient_suggestion": "Người trong cuộc trao đổi",
   "worklist.untitled.recipient_suggestion": "Người trong cuộc trao đổi",
   "worklist.ask.recipient_suggestion":
-    "Thư này có những người thuộc công ty bạn đã biết. Thêm họ làm liên hệ nếu cần lưu trong Margince.",
+    "Bạn muốn thêm ai vào danh bạ?",
   "deals.workStarts": "Ngày bắt đầu công việc",
   "deals.winBillingMissingTotal":
     "Nhập tổng doanh thu và tiền tệ trên deal trước khi chọn cách thanh toán.",
@@ -22859,9 +22859,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.happened.lead_response.bare":
     "Lead này đến vào {when} và chưa được trả lời lần đầu.",
   "worklist.happened.meeting_outcome":
-    "Cuộc họp với {name} được lên lịch vào {when} và chưa ghi lại kết quả.",
+    "{name} · {when} · Chưa ghi nhận kết quả",
   "worklist.happened.meeting_outcome.bare":
-    "Cuộc họp được lên lịch vào {when} và chưa ghi lại kết quả.",
+    "{when} · Chưa ghi nhận kết quả",
   "worklist.happened.meeting_follow_up":
     "Bạn đã gặp {name} vào {when} và sau đó chưa gửi gì cho họ.",
   "worklist.happened.meeting_follow_up.bare":
@@ -22977,7 +22977,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.failed_approval": "Thao tác đã duyệt nhưng không chạy được",
   "worklist.ask.dsr": "Cần trả lời trong thời hạn luật định.",
   "worklist.ask.notice_case":
-    "Liên hệ này cần nhận thông báo về quyền riêng tư. Gửi thông báo, đề nghị xác nhận thông tin, hoặc kết thúc nghĩa vụ.",
+    "Đến hạn thông báo về quyền riêng tư",
   "worklist.ask.booking_health":
     "Đã tạm dừng nhận lịch hẹn. Hãy kết nối lịch cho phép tạo sự kiện.",
   "worklist.ask.capture_health.calendar":
@@ -22985,7 +22985,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.capture_health":
     "Kết nối lại hộp thư để Margince tiếp tục lưu email.",
   "worklist.ask.domain_question":
-    "Margince không xác định được liên hệ này làm việc cho công ty nào. Hãy xác nhận một công ty, chọn công ty, hoặc ngừng ghi nhận tên miền.",
+    "Kiểm tra tên miền này",
   "worklist.ask.ai_work_health":
     "Một tác vụ AI liên tục thất bại. Kiểm tra nhà cung cấp AI của tác vụ trong Cài đặt.",
   "worklist.ask.bounce": "Thư bị trả lại",
@@ -22993,7 +22993,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.automation_run": "Quy trình tự động gặp lỗi",
   "worklist.ask.introduction_request": "Đồng nghiệp nhờ giới thiệu",
   "worklist.ask.meeting_outcome":
-    "Cuộc họp này đã kết thúc và chưa có ghi nhận nào về kết quả. Ghi lại kết quả. Nếu cuộc họp không diễn ra, chọn “Không diễn ra”, hoặc hủy qua lời mời trên lịch.",
+    "Ghi nhận kết quả hoặc đánh dấu cuộc họp không diễn ra.",
+  "worklist.ask.meeting_outcome.cancel": "Bạn cũng có thể hủy cuộc họp ngay trong thư mời.",
   "worklist.ask.meeting_outcome.read_only":
     "Chỉ người tổ chức mới có quyền ghi nhận kết quả cuộc họp.",
   "worklist.ask.awaiting_reply": "Chưa ai trả lời tin nhắn gần nhất của bạn",
@@ -25346,7 +25347,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.contactCase.notYours":
     "Bạn không thể gộp các liên hệ này. Phần xem lại cho biết ai có thể.",
   "worklist.ask.contact_case":
-    "Các liên hệ này có vẻ là cùng một người. Xem lại và gộp những liên hệ trùng.",
+    "Có thể trùng liên hệ",
   "worklist.untitled.contact_case": "Liên hệ có thể trùng",
   "brief.coverage.source.contact_case": "Liên hệ trùng",
   "list.viewSharedWithMe": "Được chia sẻ với bạn",

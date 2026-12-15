@@ -93,7 +93,24 @@ export function askSentence(item: WorklistItem, t: Translator): string | null {
   const meeting = meetingAsk(item, t);
   if (meeting) return meeting;
   const key = askKey(item);
-  return key ? t(key) : null;
+  if (!key) return null;
+  return key === OUTCOME_ASK ? outcomeAsk(t, false) : t(key);
+}
+
+const OUTCOME_ASK: MessageKey = "worklist.ask.meeting_outcome";
+
+/**
+ * What an editable outcome row says. The outcome controls draw the first
+ * sentence, but not calling the meeting off by its invitation, so `told` keeps that one.
+ */
+export function outcomeAsk(t: Translator, told: boolean): string {
+  const cancel = t("worklist.ask.meeting_outcome.cancel");
+  return told ? cancel : `${t(OUTCOME_ASK)} ${cancel}`;
+}
+
+/** Whether this key is the editable outcome ask. */
+export function isOutcomeAsk(key: MessageKey): boolean {
+  return key === OUTCOME_ASK;
 }
 
 /** What a changed meeting asks, or undefined for a row about no meeting change. */
@@ -143,7 +160,27 @@ export function askKey(item: WorklistItem): MessageKey | null {
   // The organizer answers it; an attendee who cannot change it is reminded.
   if (item.source === "meeting_outcome" && mayOnlyRead(item))
     return "worklist.ask.meeting_outcome.read_only";
-  return valueFor(ASK_BY_SOURCE, item.source, null);
+  const key = valueFor(ASK_BY_SOURCE, item.source, null);
+  return key && !stockAskYields(item) ? key : null;
+}
+
+// These asks are a fallback. A row yields its ask once its title, its coded
+// facts or a reader who cannot act already settle the question.
+function stockAskYields(item: WorklistItem): boolean {
+  switch (item.source) {
+    case "contact_case":
+    case "notice_case":
+      // The untitled row is named "Possible duplicate contacts" or "Privacy notice owed".
+      return !item.title;
+    case "domain_question":
+      return Boolean(
+        item.domain_reason_code || item.domain_note || item.domain_context,
+      );
+    case "recipient_suggestion":
+      return mayOnlyRead(item) || Boolean(item.detail || item.summary_parts);
+    default:
+      return false;
+  }
 }
 
 function briefAskKey(item: WorklistItem): MessageKey | null {

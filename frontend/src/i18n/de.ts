@@ -5190,7 +5190,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.coverage.source.recipient_suggestion": "Personen in Gesprächen",
   "worklist.untitled.recipient_suggestion": "Personen in einem Gespräch",
   "worklist.ask.recipient_suggestion":
-    "Diese E-Mail enthält Personen aus einem bekannten Unternehmen. Füge sie bei Bedarf als Kontakte hinzu.",
+    "Wen möchtest du als Kontakt hinzufügen?",
   "deals.workStarts": "Arbeitsbeginn",
   "deals.winBillingMissingTotal":
     "Trage zuerst die Vertragssumme und Währung am Deal ein.",
@@ -23467,9 +23467,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.happened.lead_response.bare":
     "Dieser Lead kam am {when} herein und hat noch keine erste Antwort.",
   "worklist.happened.meeting_outcome":
-    "Der Termin mit {name} war am {when}, und nichts hält fest, wie er lief.",
+    "{name} · {when} · Ergebnis fehlt",
   "worklist.happened.meeting_outcome.bare":
-    "Der Termin war am {when}, und nichts hält fest, wie er lief.",
+    "{when} · Ergebnis fehlt",
   "worklist.happened.meeting_follow_up":
     "Du hast {name} am {when} getroffen. Danach ging nichts an den Kontakt raus.",
   "worklist.happened.meeting_follow_up.bare":
@@ -23591,7 +23591,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.failed_approval": "Freigegebene Aktion nicht ausgeführt",
   "worklist.ask.dsr": "Innerhalb der gesetzlichen Frist antworten.",
   "worklist.ask.notice_case":
-    "Diesem Kontakt steht ein Datenschutzhinweis zu. Sende ihn, fordere eine Bestätigung der Daten an oder beende die Pflicht.",
+    "Datenschutzhinweis fällig",
   "worklist.ask.booking_health":
     "Buchungen pausiert. Verbinde einen Kalender, in dem du Termine erstellen kannst.",
   "worklist.ask.capture_health.calendar":
@@ -23599,7 +23599,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.capture_health":
     "Verbinde dein Postfach erneut, damit E-Mails wieder erfasst werden.",
   "worklist.ask.domain_question":
-    "Margince konnte nicht erkennen, für welches Unternehmen dieser Kontakt arbeitet. Bestätige ein Unternehmen, wähle eines oder stoppe die Erfassung der Domain.",
+    "Domain prüfen",
   "worklist.ask.ai_work_health":
     "Eine KI-Aufgabe schlägt wiederholt fehl. Prüfe ihren KI-Anbieter in den Einstellungen.",
   "worklist.ask.bounce": "E-Mail unzustellbar",
@@ -23607,7 +23607,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.automation_run": "Automatisierung fehlgeschlagen",
   "worklist.ask.introduction_request": "Vorstellung gewünscht",
   "worklist.ask.meeting_outcome":
-    "Dieser Termin ist vorbei, und nichts hält fest, wie er gelaufen ist. Halte das Ergebnis fest. Fand er nicht statt, wähle „Hat nicht stattgefunden“ oder sage ihn über die Kalendereinladung ab.",
+    "Ergebnis eintragen oder den Termin als ausgefallen markieren.",
+  "worklist.ask.meeting_outcome.cancel": "Du kannst den Termin auch über die Einladung absagen.",
   "worklist.ask.meeting_outcome.read_only":
     "Nur die organisierende Person kann das Ergebnis eintragen.",
   "worklist.ask.awaiting_reply": "Letzte Nachricht noch unbeantwortet",
@@ -26024,7 +26025,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.contactCase.notYours":
     "Du kannst sie nicht zusammenführen. Die Prüfung zeigt, wer es kann.",
   "worklist.ask.contact_case":
-    "Diese Kontakte sehen nach derselben Person aus. Prüfe sie und führe die passenden zusammen.",
+    "Mögliche Dublette",
   "worklist.untitled.contact_case": "Mögliche doppelte Kontakte",
   "brief.coverage.source.contact_case": "Doppelte Kontakte",
   "list.viewSharedWithMe": "Mit dir geteilt",

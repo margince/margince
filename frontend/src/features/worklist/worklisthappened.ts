@@ -18,7 +18,7 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { useViewerZone } from "../../lib/viewerzone";
 import { dealFactsText, partyName, type T } from "../../lib/worklistcopy";
 import type { WorklistItem } from "../../lib/worklisttypes";
-import { askKey, meetingAsk } from "./worklistask";
+import { askKey, isOutcomeAsk, meetingAsk, outcomeAsk } from "./worklistask";
 
 type Clock = Readonly<{
   locale: Locale;
@@ -213,6 +213,12 @@ const WHOLE_ASKS: ReadonlySet<MessageKey> = new Set<MessageKey>([
   "worklist.ask.meeting_outcome.read_only",
 ]);
 
+// An ask a told row still says in full, or the outcome row's calendar route.
+function wholeAsk(ask: MessageKey, t: T, told: boolean): string | null {
+  if (WHOLE_ASKS.has(ask)) return t(ask);
+  return isOutcomeAsk(ask) ? outcomeAsk(t, told) : null;
+}
+
 /**
  * What a row asks, by name where it knows one, or null when its event already
  * says it. A bounce, a provider failure and a failed history import keep their
@@ -228,7 +234,8 @@ export function todoLine(
   const meeting = meetingAsk(item, t);
   if (meeting) return meeting;
   const ask = askKey(item);
-  if (ask && WHOLE_ASKS.has(ask)) return t(ask);
+  const whole = ask && wholeAsk(ask, t, told);
+  if (whole) return whole;
   const advice = adviceFor(item);
   if (advice) {
     const name = todoName(item);
