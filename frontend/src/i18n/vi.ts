@@ -16345,7 +16345,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.page.account.sub":
     "Quản lý thông tin hiển thị, phương thức đăng nhập, ngôn ngữ và giao diện sử dụng.",
   "settings.page.voice.sub": "Mẫu văn bản và quy tắc viết",
+  "settings.page.voice.search": "Phong cách viết dùng khi soạn thảo thay bạn.",
   "settings.page.agents.sub": "Kết nối trợ lý AI",
+  "settings.page.agents.search":
+    "Dùng Margince ngay trong công cụ AI bạn đang dùng. Công cụ làm việc với tư cách của bạn, chỉ xem và sửa được những gì bạn được phép.",
   "settings.page.notifications.sub":
     "Các loại thông báo bạn nhận và hình thức gửi, cùng Bản tin sáng và Tổng kết tuần qua email.",
   "settings.page.connections.sub":
@@ -16360,15 +16363,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.page.roles.sub":
     "Mỗi vai trò được làm gì, và được truy cập hồ sơ của ai.",
   "settings.page.seats.sub": "Số tài khoản đang dùng và giới hạn cho phép",
+  "settings.page.seats.search":
+    "Số tài khoản đang dùng so với số tài khoản bản cài đặt này được cấp phép.",
   "settings.page.leads.sub":
     "Nguồn lead, lý do loại lead và thời gian phản hồi đầu tiên.",
   "settings.page.products.sub": "Sản phẩm công ty đang bán, và mẫu báo giá.",
   "settings.page.capture.sub":
     "Quy định email nào được lưu vào CRM, email nào bị bỏ qua và ai có quyền xem.",
   "settings.page.integrations.sub": "Trao đổi dữ liệu với hệ thống khác",
+  "settings.page.integrations.search":
+    "Các hệ thống trao đổi dữ liệu với hệ thống này.",
   "settings.page.knowledge.sub":
     "Nguồn tài liệu dùng để tạo bản nháp và trả lời câu hỏi.",
   "settings.page.web-forms.sub": "Yêu cầu từ trang web",
+  "settings.page.web-forms.search":
+    "Biểu mẫu trên trang web gửi mỗi yêu cầu vào thành một lead, hoặc thành ghi chú trên lead hay liên hệ đã gửi nó.",
   "settings.page.import.sub": "Nhập hồ sơ từ tệp, mỗi lần một đợt.",
   "settings.page.models.sub":
     "Nhà cung cấp nào xử lý từng loại việc, và nhà cung cấp đó có khả dụng không.",
@@ -16471,6 +16480,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Các giai đoạn của pipeline, nguồn tiếp cận deal và lý do thắng hoặc thua.",
   "settings.tab.records": "Hồ sơ và trường",
   "settings.page.records.sub": "Trường tùy chỉnh, thẻ dùng chung và vai trò",
+  "settings.page.records.search":
+    "Trường tùy chỉnh, thẻ dùng chung và vai trò gắn với hồ sơ.",
   "settings.partsLabel": "Các phần của trang này",
   "settings.part.voice.overview": "Giọng văn của bạn",
   "settings.part.voice.samples": "Văn mẫu",

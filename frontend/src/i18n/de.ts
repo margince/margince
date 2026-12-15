@@ -16811,7 +16811,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.page.account.sub":
     "Wie andere im Team dich sehen, wie du dich anmeldest und in welcher Sprache und Darstellung Margince für dich erscheint.",
   "settings.page.voice.sub": "Schreibproben und Stilregeln",
+  "settings.page.voice.search":
+    "Die Formulierungen, die Entwürfe verwenden, wenn sie in deinem Namen schreiben.",
   "settings.page.agents.sub": "KI-Assistenten verbinden",
+  "settings.page.agents.search":
+    "Nutze Margince aus dem KI-Assistenten, den du schon verwendest. Er arbeitet als du und sieht und ändert nur, was du darfst.",
   "settings.page.notifications.sub":
     "Welche Benachrichtigungstypen dich wie erreichen, dazu Morgenbericht und Wochenrückblick per E-Mail.",
   "settings.page.connections.sub":
@@ -16827,6 +16831,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.page.roles.sub":
     "Was jede Rolle darf und auf welche Datensätze sie zugreifen kann.",
   "settings.page.seats.sub": "Belegte Plätze und Lizenzgrenze",
+  "settings.page.seats.search":
+    "Belegte Plätze im Verhältnis zum Lizenzumfang dieser Installation.",
   "settings.page.leads.sub":
     "Woher Leads kommen, warum sie disqualifiziert werden und wie schnell sie eine erste Antwort bekommen.",
   "settings.page.products.sub":
@@ -16834,9 +16840,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.page.capture.sub":
     "Welche E-Mails zu einem Datensatz werden, welche ignoriert werden und wer sie lesen kann.",
   "settings.page.integrations.sub": "Datenaustausch mit anderen Systemen",
+  "settings.page.integrations.search":
+    "Systeme, mit denen diese Installation Datensätze austauscht.",
   "settings.page.knowledge.sub":
     "Dokumente, die Entwürfe und Antworten verwenden dürfen.",
   "settings.page.web-forms.sub": "Anfragen über die Website",
+  "settings.page.web-forms.search":
+    "Formulare auf deiner Website, die jede Anfrage als Lead senden, oder als Notiz am Lead oder Kontakt, von dem sie kommt.",
   "settings.page.import.sub":
     "Datensätze aus einer Datei importieren, ein Lauf nach dem anderen.",
   "settings.page.models.sub":
@@ -16939,6 +16949,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wie Deals laufen, woher sie kommen und warum sie gewonnen oder verloren werden.",
   "settings.tab.records": "Datensätze und Felder",
   "settings.page.records.sub": "Eigene Felder, gemeinsame Tags und Rollen",
+  "settings.page.records.search":
+    "Eigene Felder, gemeinsame Tags und die Zuständigkeiten, die Datensätze tragen.",
   "settings.partsLabel": "Bereiche dieser Seite",
   "settings.part.voice.overview": "Dein Schreibstil",
   "settings.part.voice.samples": "Schreibproben",

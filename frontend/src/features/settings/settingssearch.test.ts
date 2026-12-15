@@ -106,6 +106,31 @@ describe("settingsSearch", () => {
     expect(activity[0]?.tab).toBe("activity");
   });
 
+  // Every word an earlier, longer caption carried still finds its page, in
+  // each language.
+  it.each(["en", "de", "vi"] as const)(
+    "finds a shortened page by every word of its earlier caption in %s",
+    (locale) => {
+      const tr = (key: MessageKey) => translate(locale, key);
+      const pages = [
+        ["voice", "settings.page.voice.search"],
+        ["agents", "settings.page.agents.search"],
+        ["records", "settings.page.records.search"],
+        ["integrations", "settings.page.integrations.search"],
+        ["seats", "settings.page.seats.search"],
+        ["web-forms", "settings.page.web-forms.search"],
+      ] as const;
+      for (const [id, key] of pages) {
+        const words = tr(key)
+          .split(/[\s,.]+/)
+          .filter((word) => word.length > 2);
+        for (const word of words) {
+          expect(ids(word, ALL, tr), `${locale} ${id} ${word}`).toContain(id);
+        }
+      }
+    },
+  );
+
   // A setting answers to the words printed on it, and opens on its own tab.
   it.each([
     ["exchange rate", "company", "money"],

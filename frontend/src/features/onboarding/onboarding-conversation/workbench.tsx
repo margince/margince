@@ -70,7 +70,8 @@ export function useConfiguredModel(shown = true): string {
     },
     staleTime: Number.POSITIVE_INFINITY,
   });
-  return configuredModelLabel(profile.data, t);
+  // A disabled query still exposes cached data, so the permission decides.
+  return canReadProfile ? configuredModelLabel(profile.data, t) : "";
 }
 
 // The read the restore found at mount. A read started later is shown by its

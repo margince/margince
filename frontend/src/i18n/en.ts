@@ -16657,7 +16657,11 @@ export const en = {
   "settings.page.account.sub":
     "How colleagues see you, how you sign in, and the language and look Margince uses for you.",
   "settings.page.voice.sub": "Writing samples and style rules",
+  "settings.page.voice.search":
+    "The wording drafts use when they write as you.",
   "settings.page.agents.sub": "Connect an AI assistant",
+  "settings.page.agents.search":
+    "Use Margince from the AI assistant you already use. It works as you, and can only see and change what you can.",
   "settings.page.notifications.sub":
     "Which notices reach you and how, plus the Morning brief and Weekly review by email.",
   "settings.page.connections.sub":
@@ -16672,6 +16676,8 @@ export const en = {
   "settings.page.roles.sub":
     "What each role may do, and whose records it reaches.",
   "settings.page.seats.sub": "Seats in use and license limit",
+  "settings.page.seats.search":
+    "Seats in use against this installation’s entitlement.",
   "settings.page.leads.sub":
     "Where leads come from, why they are disqualified, and how fast they get a first reply.",
   "settings.page.products.sub":
@@ -16679,8 +16685,12 @@ export const en = {
   "settings.page.capture.sub":
     "Which mail becomes a record, which is ignored, and who can read it.",
   "settings.page.integrations.sub": "Data exchange with other systems",
+  "settings.page.integrations.search":
+    "Systems this installation exchanges records with.",
   "settings.page.knowledge.sub": "Documents that drafts and answers may use.",
   "settings.page.web-forms.sub": "Website enquiries",
+  "settings.page.web-forms.search":
+    "Forms on your website that send each enquiry in as a lead, or as a note on the lead or contact it comes from.",
   "settings.page.import.sub": "Import records from a file, one run at a time.",
   "settings.page.models.sub":
     "Which provider handles each kind of work, and whether it is available.",
@@ -16781,6 +16791,8 @@ export const en = {
     "How deals move, where they come from, and why they are won or lost.",
   "settings.tab.records": "Records and fields",
   "settings.page.records.sub": "Custom fields, shared tags and roles",
+  "settings.page.records.search":
+    "Custom fields, shared tags and the responsibility roles records carry.",
   "settings.partsLabel": "Parts of this page",
   "settings.part.voice.overview": "Your voice",
   "settings.part.voice.samples": "Writing samples",
@@ -19097,7 +19109,8 @@ export const en = {
   "overnightGrant.choiceHelp":
     "Margince reads your deals and mail overnight to rank today’s priorities and writes notes back. It never sends. Saved when you continue with mail connected.",
   "overnightGrant.off": "Off",
-  "overnightGrant.offNote": "Your morning brief will not be prepared in advance.",
+  "overnightGrant.offNote":
+    "Your morning brief will not be prepared in advance.",
   "linkedinImport.addProfile": "Add profile",
   "linkedinImport.notImported": "Not imported",
   "linkedinImport.importedCount_one": "{count} imported",
