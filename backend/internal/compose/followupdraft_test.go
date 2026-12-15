@@ -102,7 +102,7 @@ func TestADraftedReplyIsHeadedByWhomItAnswersAndShownInTheReadersLanguage(t *tes
 		headlines[draftedReplyHeadline(english, name, "Re: Pricing").parts.Sentence] = true
 	}
 	if len(headlines) != 4 {
-		t.Fatalf("four replies to four people read as %d headlines: %v", len(headlines), headlines)
+		t.Fatalf("four replies to four contacts read as %d headlines: %v", len(headlines), headlines)
 	}
 	named := draftedReplyHeadline(english, "Jonas Becker", "Re: Pricing")
 	wantFields := []crmcontracts.ApprovalSummaryField{{Field: "intent", Value: "No next step planned"}, {Field: "subject", Value: "Re: Pricing"}}

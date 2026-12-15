@@ -37,7 +37,7 @@ func TestTheCentresUnreadMarksAddUpToItsBadge(t *testing.T) {
 	}
 	withdrawn := e.seedWithdrawn(t)
 
-	lines, badges := e.walkCentre(t, reader)
+	lines, badges := e.walkCentre(reader, t)
 	if _, listed := lines[withdrawn]; listed {
 		t.Errorf("the withdrawn notice %s is still listed in the centre", withdrawn)
 	}
@@ -67,7 +67,7 @@ func TestTheCentresUnreadMarksAddUpToItsBadge(t *testing.T) {
 
 // walkCentre reads every page of the centre through the wire shape, two lines
 // at a time. It answers each line's counted flag and each page's badge.
-func (e *noticeEnv) walkCentre(t *testing.T, reader context.Context) (map[ids.UUID]bool, []int) {
+func (e *noticeEnv) walkCentre(reader context.Context, t *testing.T) (map[ids.UUID]bool, []int) {
 	t.Helper()
 	lines := map[ids.UUID]bool{}
 	var badges []int
