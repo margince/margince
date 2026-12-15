@@ -38,20 +38,31 @@ func (f ownWork) dayMeeting(t *testing.T, subject string, at time.Time, attendee
 
 func (f ownWork) loggedMeeting(t *testing.T, subject string, at time.Time, precision string, attendees []ids.UUID) ids.UUID {
 	t.Helper()
+	in := f.meetingInput(subject, at, precision)
+	for _, seat := range attendees {
+		in.AttendeeUserIDs = append(in.AttendeeUserIDs, ids.From[ids.UserKind](seat))
+	}
+	return f.log(t, attendees[0], in)
+}
+
+func (f ownWork) meetingInput(subject string, at time.Time, precision string) activities.LogActivityInput {
 	status := "booked"
-	logged, _, err := f.e.Activities.LogActivity(f.e.Admin(), activities.LogActivityInput{
+	return activities.LogActivityInput{
 		Kind: "meeting", Subject: &subject, MeetingStatus: &status, OccurredAt: &at, OccurredPrecision: precision,
 		Source: "manual",
 		Links:  []activities.ActivityLinkInput{{EntityType: "contact", EntityID: f.contact.UUID}},
-	})
+	}
+}
+
+// log writes the meeting as the seat, so the seat is its host.
+func (f ownWork) log(t *testing.T, seat ids.UUID, in activities.LogActivityInput) ids.UUID {
+	t.Helper()
+	ctx := f.e.As(seat, []ids.UUID{f.e.Team1}, integration.AdminPerms)
+	logged, _, err := f.e.Activities.LogActivity(ctx, in)
 	if err != nil {
-		t.Fatalf("logging the meeting %q: %v", subject, err)
+		t.Fatalf("logging the meeting: %v", err)
 	}
-	id := ids.UUID(logged.Id)
-	for _, seat := range attendees {
-		f.e.WsExec(t, `INSERT INTO activity_participant (activity_id, user_id, role) VALUES ($1, $2, 'attendee')`, id, seat)
-	}
-	return id
+	return ids.UUID(logged.Id)
 }
 
 // leadsWithMeeting fails unless the reader's card on both pages is the prep

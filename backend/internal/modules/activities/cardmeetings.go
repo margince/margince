@@ -70,19 +70,19 @@ func CardMeetingsTx(ctx context.Context, tx pgx.Tx, in CardMeetingsInput) (CardM
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		WITH booked AS (
 		  SELECT a.id, a.subject, a.occurred_at, a.occurred_precision, %[1]s AS starts,
-		         ARRAY(SELECT DISTINCT ap.user_id FROM activity_participant ap
-		                 JOIN app_user u ON u.id = ap.user_id AND NOT u.is_agent
-		                WHERE ap.activity_id = a.id AND ap.role IN (%[2]s)
-		                  AND %[3]s AND NOT %[4]s
-		                ORDER BY ap.user_id) AS seats
-		    FROM activity a WHERE %[5]s)
+		         ARRAY(SELECT seat.id FROM (
+		                 SELECT a.host_user_id AS id
+		                 UNION SELECT ap.user_id FROM activity_participant ap WHERE ap.activity_id = a.id
+		                 UNION SELECT inv.host_user_id FROM meeting_invitation inv WHERE inv.activity_id = a.id) seat
+		                 JOIN app_user u ON u.id = seat.id AND NOT u.is_agent
+		                WHERE %[2]s ORDER BY seat.id) AS seats
+		    FROM activity a WHERE %[3]s)
 		(SELECT true, id, subject, occurred_at, occurred_precision, seats FROM booked
-		  WHERE $%[6]d = ANY(seats) ORDER BY starts, id LIMIT 1)
+		  WHERE $%[4]d = ANY(seats) ORDER BY starts, id LIMIT 1)
 		UNION ALL
 		(SELECT false, id, subject, occurred_at, occurred_precision, seats FROM booked
-		  WHERE NOT $%[6]d = ANY(seats) AND cardinality(seats) > 0 ORDER BY starts, id LIMIT 1)`,
-		occurredday.StartSQL("a"), storekit.MeetingAttendingRolesSQL,
-		auth.ParticipantStandsSQL("ap", "a"), auth.MeetingSeatDeclinedSQL("a", "ap.user_id"),
+		  WHERE NOT $%[4]d = ANY(seats) AND cardinality(seats) > 0 ORDER BY starts, id LIMIT 1)`,
+		occurredday.StartSQL("a"), storekit.MeetingResponsibilitySQL("a", "seat.id"),
 		joinAnd(where), reader), args...)
 	if err != nil {
 		return CardMeetings{}, fmt.Errorf("read the meetings the card names: %w", err)

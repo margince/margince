@@ -64,3 +64,31 @@ func TestTheColleagueMeetingLineCountsSeveralAndNamesTheDay(t *testing.T) {
 		}
 	}
 }
+
+func TestADateOnlyMeetingNamesItsOwnDateInEveryZone(t *testing.T) {
+	record := openapi_types.UUID(ids.NewV7())
+	today := time.Date(2026, 3, 2, 12, 0, 0, 0, time.UTC)
+	for name, tc := range map[string]struct {
+		zone *time.Location
+		now  time.Time
+		want string
+	}{
+		"UTC+14 on the date":   {time.FixedZone("+14", 14*3600), time.Date(2026, 3, 2, 3, 0, 0, 0, time.UTC), "today"},
+		"UTC+14 evening local": {time.FixedZone("+14", 14*3600), time.Date(2026, 3, 2, 9, 0, 0, 0, time.UTC), "today"},
+		"UTC-12 on the date":   {time.FixedZone("-12", -12*3600), time.Date(2026, 3, 2, 20, 0, 0, 0, time.UTC), "today"},
+		"UTC-12 day before":    {time.FixedZone("-12", -12*3600), time.Date(2026, 3, 2, 8, 0, 0, 0, time.UTC), "tomorrow"},
+	} {
+		var moment crmcontracts.ContactMoment
+		meeting := activities.CardMeeting{
+			BookedMeeting: activities.BookedMeeting{StartsAt: today, Precision: "day"},
+			Colleagues:    []ids.UUID{ids.NewV7(), ids.NewV7()},
+		}
+		if _, err := ColleagueMeeting(context.Background(), nil, langcopy.For("en"), tc.zone, tc.now, meeting,
+			crmcontracts.ContactMomentDestinationEntityTypeCompany, record, &moment); err != nil {
+			t.Fatal(err)
+		}
+		if want := "2 colleagues have a meeting here " + tc.want; moment.Headline != want {
+			t.Errorf("%s: line = %q, want %q", name, moment.Headline, want)
+		}
+	}
+}

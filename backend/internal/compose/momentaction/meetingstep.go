@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 )
 
@@ -126,7 +127,7 @@ func ColleagueMeeting(
 			return false, err
 		}
 	}
-	when := meetingDay(said, zone, now, meeting.StartsAt)
+	when := meetingDay(said, zone, now, meeting.BookedMeeting)
 	switch {
 	case len(meeting.Colleagues) > 1:
 		moment.Headline = fmt.Sprintf(said.Say(meetingWords.Several), len(meeting.Colleagues), when)
@@ -150,9 +151,16 @@ func ColleagueMeeting(
 }
 
 // meetingDay names the calendar day in the installation zone. A date-only
-// meeting counts by its date.
-func meetingDay(said langcopy.Spoken, zone *time.Location, now, startsAt time.Time) string {
-	days := elapsed.Days(now, startsAt, zone)
+// meeting stores noon UTC of its date, so it is compared by that date and
+// never as an instant.
+func meetingDay(said langcopy.Spoken, zone *time.Location, now time.Time, meeting activities.BookedMeeting) string {
+	today := elapsed.CalendarDay(now, zone)
+	var days int
+	if occurredday.IsDay(meeting.Precision) {
+		days = int(occurredday.Date(meeting.StartsAt).Sub(today).Hours() / 24)
+	} else {
+		days = elapsed.Days(now, meeting.StartsAt, zone)
+	}
 	switch {
 	case days <= 0:
 		return said.Say(meetingWords.Today)
