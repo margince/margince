@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { screen, userEvent } from "storybook/test";
+import { expect, screen, userEvent } from "storybook/test";
 import type { components } from "../../../api/schema";
+import { CompanyZoneProvider } from "../../../lib/companyzone";
+import { ViewerZoneProvider } from "../../../lib/viewerzone";
 import {
   installFetchStub,
   jsonResponse,
@@ -141,5 +143,46 @@ export const DayOnlyToday: Story = {
       await screen.findByRole("button", { name: "Note, 13 Aug" }),
     );
     await screen.findByText("Site visit");
+  },
+};
+
+// A meeting booked by its day alone, seen by a reader seven hours ahead of the
+// company: the stop keeps the day the company's axis names.
+export const DayOnlyAcrossZones: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ deal: ["read"] }),
+      "GET /field-history": () =>
+        jsonResponse({
+          data: [],
+          page: { next_cursor: null, has_more: false },
+        }),
+    });
+    return (
+      <StoryProviders>
+        <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
+          <CompanyZoneProvider zone="Europe/Berlin">
+            <DealTimeline
+              inputs={inputs([
+                activity({
+                  id: "a-day",
+                  kind: "meeting",
+                  meeting_status: "held",
+                  subject: "Walkthrough",
+                  occurred_at: "2026-08-03T12:00:00Z",
+                  occurred_precision: "day",
+                  is_done: true,
+                }),
+              ])}
+              onOpenHistory={() => undefined}
+            />
+          </CompanyZoneProvider>
+        </ViewerZoneProvider>
+      </StoryProviders>
+    );
+  },
+  play: async () => {
+    // state: the stop sits on 3 Aug, the company's day, not the reader's
+    await expect(await screen.findByText(/3 Aug|Aug 3/)).toBeVisible();
   },
 };

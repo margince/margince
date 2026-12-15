@@ -61,8 +61,9 @@ function useQueue() {
     () => buildQueue(data, now, locale, zone),
     [data, now, locale, zone],
   );
-  // A refresh that failed leaves the last read on screen, so the drawer says how old it is.
-  const staleSince = query.isRefetchError ? query.dataUpdatedAt : undefined;
+  // A cache patch moves dataUpdatedAt, so the age comes from the server's own read time.
+  const staleSince =
+    query.isRefetchError && data ? Date.parse(data.as_of) : undefined;
   return { data, queue, now, pending: query.isPending, staleSince };
 }
 
