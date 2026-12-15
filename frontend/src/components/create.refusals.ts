@@ -22,6 +22,9 @@ export type FieldRefusals = Readonly<{
   rest: string | null;
   // The field a conflict landed on, by field key.
   conflictAt?: string;
+  // The one row a row list's refusal names, by field key: its place in the
+  // list as sent. A list refused whole, or in two rows, has no entry.
+  rows: ReadonlyMap<string, number>;
 }>;
 
 type WireConflict = NonNullable<
@@ -55,7 +58,7 @@ export function fieldRefusals(
   // The values the refused submit carried, for a limit that reads them.
   sent: Readonly<Record<string, string>> = {},
 ): FieldRefusals {
-  const { labels, fieldKeys } = wireLabels(error, fields, t, sent);
+  const { labels, fieldKeys, rowOfWire } = wireLabels(error, fields, t, sent);
   const placed = placedConflict(error, t, conflict);
   const refused = refusalSentences(
     error,
@@ -72,7 +75,26 @@ export function fieldRefusals(
     allPlaced: byField.size > 0 && refused.rest === null,
     rest: refused.rest,
     conflictAt: placed?.field,
+    rows: refusedRows(refused.byField.keys(), fieldKeys, rowOfWire),
   };
+}
+
+// The row each refused list names, kept only where every refusal of that
+// list names the same row.
+function refusedRows(
+  wires: Iterable<string>,
+  fieldKeys: ReadonlyMap<string, string>,
+  rowOfWire: ReadonlyMap<string, number>,
+): ReadonlyMap<string, number> {
+  const rows = new Map<string, number | null>();
+  for (const wire of wires) {
+    const key = fieldKeys.get(wire) ?? wire;
+    const row = rowOfWire.get(wire) ?? null;
+    rows.set(key, rows.has(key) && rows.get(key) !== row ? null : row);
+  }
+  return new Map(
+    [...rows].filter((entry): entry is [string, number] => entry[1] !== null),
+  );
 }
 
 // Each wire name the refusal may use, with its field's label and key.
@@ -84,6 +106,7 @@ function wireLabels(
 ) {
   const labels: Record<string, FieldLabel> = {};
   const fieldKeys = new Map<string, string>();
+  const rowOfWire = new Map<string, number>();
   for (const field of fields) {
     for (const wire of wireKeys(field)) {
       if (fieldKeys.has(wire)) continue;
@@ -96,26 +119,29 @@ function wireLabels(
     }
   }
   for (const { field: wire } of problemFieldErrorsOf(error)) {
-    const list = rowListOf(wire, fields);
-    if (list === undefined || fieldKeys.has(wire)) continue;
-    labels[wire] = fieldLabel(list, t);
-    fieldKeys.set(wire, list.key);
+    const named = rowListOf(wire, fields);
+    if (named === undefined || fieldKeys.has(wire)) continue;
+    labels[wire] = fieldLabel(named.list, t);
+    fieldKeys.set(wire, named.list.key);
+    rowOfWire.set(wire, named.row);
   }
-  return { labels, fieldKeys };
+  return { labels, fieldKeys, rowOfWire };
 }
 
-// The row list a refusal names by one of its rows, as `phones[1].phone`.
+// The row list a refusal names by one of its rows, as `phones[1].phone`, and
+// that row's place in the list as sent.
 function rowListOf(
   wire: string,
   fields: readonly CreateField[],
-): CreateField | undefined {
-  const row = /^([^[\]]+)\[\d+\]\.([^.[\]]+)$/.exec(wire);
-  if (!row) return undefined;
-  const [, list, key] = row;
-  return fields.find(
+): { list: CreateField; row: number } | undefined {
+  const named = /^([^[\]]+)\[(\d+)\]\.([^.[\]]+)$/.exec(wire);
+  if (!named) return undefined;
+  const [, listKey, row, key] = named;
+  const list = fields.find(
     (field) =>
-      field.key === list && field.rowFields?.some((sub) => sub.key === key),
+      field.key === listKey && field.rowFields?.some((sub) => sub.key === key),
   );
+  return list && { list, row: Number(row) };
 }
 
 // The conflict this refusal answers, its sentence read. Asked of

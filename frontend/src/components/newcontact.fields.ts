@@ -174,7 +174,8 @@ export function footFieldOf(box: string): string {
 }
 
 // The box a refused wire field stands beside. An address or number may be named
-// by its place in the list, where the Email and Phone boxes come first.
+// by its place in the list, where the Email and Phone boxes come first. A row
+// under More keeps that place, counted from its own first row.
 function boxOf(
   field: string,
   code: string,
@@ -187,7 +188,10 @@ function boxOf(
   if (!channel) return field;
   const [, box = "", index] = channel;
   const inBox = stated(sent[box]);
-  if (index !== undefined) return index === "0" && inBox ? box : `${box}s`;
+  if (index !== undefined) {
+    const row = Number(index) - (inBox ? 1 : 0);
+    return row < 0 ? box : `${box}s[${row}].${box}`;
+  }
   if (!rowsHold(rows, `${box}s`, box)) return inBox ? box : `${box}s`;
   // An erased address or a list past its cap is refused for the whole list.
   // Neither the box nor a row can claim it, so it stands at the foot.

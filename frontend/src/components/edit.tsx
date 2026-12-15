@@ -130,6 +130,7 @@ export function EditRecordModal({
   pending,
   error,
   fieldRefusals,
+  refusedRows,
   refusedAt,
   existing,
   resolveExisting,
@@ -147,7 +148,8 @@ export function EditRecordModal({
   error: string | null;
   // What the server refused per field, keyed by field key, beside that field.
   fieldRefusals?: ReadonlyMap<string, string>;
-  // See RecordFormBody.
+  // See RecordFormBody, as `refusedRows` is.
+  refusedRows?: ReadonlyMap<string, number>;
   refusedAt?: number;
   existing?: { id: string; code: string } | null;
   resolveExisting?: (code: string, id: string) => Route;
@@ -268,6 +270,7 @@ export function EditRecordModal({
         pending={pending}
         error={error}
         fieldRefusals={fieldRefusals}
+        refusedRows={refusedRows}
         refusedAt={refusedAt}
         existing={existing}
         resolveExisting={resolveExisting}
@@ -407,6 +410,7 @@ export function EditAction<Updated extends { id: string }>({
         pending={mutation.isPending}
         error={mutation.isError && !refused.allPlaced ? refused.rest : null}
         fieldRefusals={refused.byField}
+        refusedRows={refused.rows}
         refusedAt={mutation.isError ? mutation.submittedAt : undefined}
         existing={existing}
         resolveExisting={resolveExisting}

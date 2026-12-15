@@ -157,6 +157,7 @@ export function FieldRow({
   setRows,
   setValues,
   error,
+  refusedRow,
   labelHidden,
   answerlessRow,
   refusalId,
@@ -172,6 +173,8 @@ export function FieldRow({
   setRows: (key: string, next: FormRow[]) => void;
   setValues: (next: Record<string, string>) => void;
   error?: string;
+  // The one row of a row list that `error` names.
+  refusedRow?: number;
   labelHidden: boolean;
   answerlessRow?: (field: CreateField) => ReactNode;
   // The refusal of the section the field is in.
@@ -193,6 +196,7 @@ export function FieldRow({
         formId={formId}
         labelHidden={labelHidden}
         error={error}
+        refusedRow={refusedRow}
         refusalId={refusalId}
         rows={rows[field.key] ?? []}
         setRows={(next) => setRows(field.key, next)}

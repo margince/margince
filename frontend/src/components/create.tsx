@@ -264,6 +264,7 @@ export function CreateAction<Created extends { id: string }>({
           mutation.isError ? footLine(mutation.error, fieldRefused, t) : null
         }
         fieldRefusals={fieldRefused.byField}
+        refusedRows={fieldRefused.rows}
         refusedAt={mutation.isError ? mutation.submittedAt : undefined}
         existing={existing}
         resolveExisting={resolveExisting}
@@ -352,6 +353,7 @@ export function CreateRecordModal({
   pending,
   error,
   fieldRefusals,
+  refusedRows,
   refusedAt,
   existing,
   resolveExisting,
@@ -373,6 +375,7 @@ export function CreateRecordModal({
   pending: boolean;
   error: string | null;
   fieldRefusals?: ReadonlyMap<string, string>;
+  refusedRows?: ReadonlyMap<string, number>;
   refusedAt?: number;
   existing?: { id: string; code: string } | null;
   resolveExisting?: (code: string, id: string) => Route;
@@ -439,6 +442,7 @@ export function CreateRecordModal({
       pending={pending}
       error={error}
       fieldRefusals={fieldRefusals}
+      refusedRows={refusedRows}
       refusedAt={refusedAt}
       existing={existing}
       resolveExisting={resolveExisting}

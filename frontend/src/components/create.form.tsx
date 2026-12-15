@@ -70,6 +70,7 @@ export function RecordFormBody({
   pending,
   error,
   fieldRefusals,
+  refusedRows,
   refusedAt,
   existing,
   resolveExisting,
@@ -97,6 +98,8 @@ export function RecordFormBody({
   error: string | null;
   // What the server refused per field, shown beside the field it names.
   fieldRefusals?: ReadonlyMap<string, string>;
+  // The one row of a row list the server refused, by field key.
+  refusedRows?: ReadonlyMap<string, number>;
   // When the submit the server refused was sent; each new one moves focus.
   refusedAt?: number;
   // A duplicate (409)'s collided record and the screen's route to it: both
@@ -224,6 +227,9 @@ export function RecordFormBody({
     const hidden = entry?.fromValidate === true && !edited && empty;
     return (hidden ? undefined : refusals.get(key)) ?? faults.of(key);
   };
+  // A row the server named is marked only while its refusal is the one said.
+  const refusedRow = (key: string) =>
+    said(key) === refusals.get(key) ? undefined : refusedRows?.get(key);
   // A refusal lands at the foot of a long stack, out of sight of a pinned Save.
   useEffect(() => {
     if (error) {
@@ -304,6 +310,7 @@ export function RecordFormBody({
       }}
       setValues={setVisibleValues}
       error={said(field.key)}
+      refusedRow={refusedRow(field.key)}
       labelHidden={titledByDialog}
       answerlessRow={answerlessRow}
       refusalId={refusalId}

@@ -282,6 +282,53 @@ describe("New contact refusals", () => {
     expect(screen.getAllByText(sentence)).toHaveLength(1);
   });
 
+  it.each([
+    {
+      channel: "phone",
+      label: "Phone *",
+      kind: "tel" as const,
+      wire: "phones[2].phone",
+      code: "phone_needs_country_code",
+      typed: ["+49301234567", "+49301234568", "0301234567"],
+      sentence: englishCopy["common.phone.needsCountryCode"],
+    },
+    {
+      channel: "email",
+      label: "Email *",
+      kind: "email" as const,
+      wire: "emails[2].email",
+      code: "email_names_no_one",
+      typed: [
+        "dana@brandt.example",
+        "ops@brandt.example",
+        "noreply@brandt.example",
+      ],
+      sentence: englishCopy["create.emailNamesNoOne"],
+    },
+  ])(
+    "marks only the refused $channel row when More holds two",
+    async ({ channel, label, kind, wire, code, typed, sentence }) => {
+      stubApi(() => refusal(wire, code, "refused"));
+      const [inBox = "", first = "", refused = ""] = typed;
+      const user = await open();
+      await user.type(box(kind), inBox);
+      await moreDetails(user);
+      const add = screen.getByRole("button", { name: `Add ${channel}` });
+      await user.click(add);
+      await user.type(screen.getByLabelText(label), first);
+      await user.click(add);
+      const rows = screen.getAllByLabelText(label);
+      await user.type(rows[1] as HTMLElement, refused);
+      await submit(user);
+
+      expect(await screen.findByText(sentence)).toBeVisible();
+      const [kept, marked] = screen.getAllByLabelText(label);
+      expect(marked).toHaveAttribute("aria-invalid", "true");
+      expect(kept).not.toHaveAttribute("aria-invalid", "true");
+      expect(box(kind)).not.toHaveAttribute("aria-invalid", "true");
+    },
+  );
+
   it("says an erased address at the foot when the box and a row both hold one, since the refusal names no row", async () => {
     stubApi(() =>
       refusal(

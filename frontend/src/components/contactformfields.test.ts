@@ -51,11 +51,13 @@ describe("a refused row on the contact edit form", () => {
     { locale: "en" as const },
   );
 
-  function refusedOn(field: string, code: string) {
-    const problem = {
-      code: "validation_error",
-      details: { errors: [{ field, code, message: `${field} refused` }] },
-    };
+  function refusedOn(...wire: [field: string, code: string][]) {
+    const errors = wire.map(([field, code]) => ({
+      field,
+      code,
+      message: `${field} refused`,
+    }));
+    const problem = { code: "validation_error", details: { errors } };
     return fieldRefusals(
       new ProblemError(problem, english),
       contactEditFields(english),
@@ -64,17 +66,33 @@ describe("a refused row on the contact edit form", () => {
   }
 
   it.each([
-    ["phones[1].phone", "phone_needs_country_code", "phones"],
-    ["phones[0].phone", "phone_malformed", "phones"],
-    ["emails[2].email", "email_names_no_one", "emails"],
-  ])("stands %s beside its list, not at the foot", (field, code, list) => {
-    const refused = refusedOn(field, code);
+    ["phones[1].phone", "phone_needs_country_code", "phones", 1],
+    ["phones[0].phone", "phone_malformed", "phones", 0],
+    ["emails[2].email", "email_names_no_one", "emails", 2],
+  ])("stands %s beside its list, naming its row", (field, code, list, row) => {
+    const refused = refusedOn([field, code]);
     expect([...refused.byField.keys()]).toEqual([list]);
     expect(refused.allPlaced).toBe(true);
+    expect([...refused.rows]).toEqual([[list, row]]);
+  });
+
+  it("names no row when the list is refused whole", () => {
+    const refused = refusedOn(["emails", "address_erased"]);
+    expect([...refused.byField.keys()]).toEqual(["emails"]);
+    expect(refused.rows.size).toBe(0);
+  });
+
+  it("names no row when two rows of one list are refused", () => {
+    const refused = refusedOn(
+      ["phones[0].phone", "phone_malformed"],
+      ["phones[2].phone", "phone_needs_country_code"],
+    );
+    expect([...refused.byField.keys()]).toEqual(["phones"]);
+    expect(refused.rows.size).toBe(0);
   });
 
   it("keeps a row field no list holds at the foot", () => {
-    const refused = refusedOn("emails[0].phone", "phone_malformed");
+    const refused = refusedOn(["emails[0].phone", "phone_malformed"]);
     expect(refused.byField.size).toBe(0);
     expect(refused.allPlaced).toBe(false);
   });
