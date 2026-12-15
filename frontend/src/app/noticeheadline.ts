@@ -23,7 +23,7 @@ type NotificationItem = components["schemas"]["NotificationItem"];
 export function noticeHeadline(
   notice: Pick<
     NotificationItem,
-    "kind" | "subject" | "summary_parts" | "system_display" | "origin"
+    "kind" | "subject" | "body" | "summary_parts" | "system_display" | "origin"
   >,
   t: Translator,
 ): { headline: string; detail?: string; replacesBody?: true } {
@@ -46,18 +46,23 @@ export function noticeHeadline(
   return detail ? { headline, detail } : { headline };
 }
 
-// A stage-move body spells the two stages the origin carries. The headline and
-// its detail say them, so the body is dropped.
+// The server words a stage move whole. Older rows kept the bare deal name and
+// an "A → B" body, so their sentence is built here. The detail names the stage
+// it left, so a known one drops the body.
 function stageMoveHeadline(
-  notice: Pick<NotificationItem, "subject" | "system_display" | "origin">,
+  notice: Pick<
+    NotificationItem,
+    "subject" | "body" | "system_display" | "origin"
+  >,
   to: string,
   from: string | undefined,
   t: Translator,
-): { headline: string; detail?: string; replacesBody: true } {
-  const headline = t("notifications.stageMoved", {
-    deal: displayedSubject(notice) ?? notice.subject,
-    stage: to,
-  });
+): { headline: string; detail?: string; replacesBody?: true } {
+  const subject = displayedSubject(notice) ?? notice.subject;
+  const legacy = from !== undefined && notice.body === `${from} → ${to}`;
+  const headline = legacy
+    ? t("notifications.stageMoved", { deal: subject, stage: to })
+    : subject;
   const actor =
     notice.origin?.actor_type === "human"
       ? notice.origin.actor_name
@@ -68,7 +73,9 @@ function stageMoveHeadline(
   ]
     .filter((part) => part !== undefined)
     .join(" · ");
-  return detail
-    ? { headline, detail, replacesBody: true }
-    : { headline, replacesBody: true };
+  return {
+    headline,
+    ...(detail ? { detail } : {}),
+    ...(from === undefined ? {} : { replacesBody: true as const }),
+  };
 }

@@ -55,8 +55,13 @@ it("heads a stage move with the deal and where it went", () => {
           notice={{
             id: "move",
             kind: "automation",
-            subject: "Northwind rollout",
-            body: "Proposal → Won",
+            subject: "Northwind rollout moved to Won",
+            body: "Previous stage: Proposal",
+            system_display: {
+              locale: "en",
+              subject: "Northwind rollout moved to Won",
+              body: "Previous stage: Proposal",
+            },
             created_at: "2026-10-01T12:00:00Z",
             counted: false,
             read_at: "2026-10-01T12:30:00Z",
@@ -84,7 +89,7 @@ it("heads a stage move with the deal and where it went", () => {
     screen.getByRole("link", { name: "Northwind rollout moved to Won" }),
   ).toBeTruthy();
   expect(screen.getByText(/from Proposal/)).toBeTruthy();
-  expect(screen.queryByText("Proposal → Won")).toBeNull();
+  expect(screen.queryByText("Previous stage: Proposal")).toBeNull();
   expect(
     screen.getByText(englishCopy["notifications.kind.stageMove"]),
   ).toBeTruthy();

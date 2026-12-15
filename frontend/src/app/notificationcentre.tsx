@@ -77,9 +77,16 @@ export function NotificationCentre({
   onActivate: () => void;
 }>) {
   const t = useT();
-  const [chosen, setChosen] = useState<CentreView | null>(null);
-  // Unread is where a reader starts while anything waits, until they choose.
-  const view = chosen ?? (unread > 0 ? "unread" : "all");
+  // Unread is where a reader starts while anything waits. The start is held
+  // from the first answer, so settling the last one does not switch views.
+  const startView: CentreView = unread > 0 ? "unread" : "all";
+  const [chosen, setChosen] = useState<CentreView | null>(
+    query.data === undefined ? null : startView,
+  );
+  if (chosen === null && query.data !== undefined) {
+    setChosen(startView);
+  }
+  const view = chosen ?? startView;
   const tools = (
     <div className="notifbell-tools">
       <FilterPills

@@ -21,7 +21,6 @@ import {
 } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { meFixture } from "../testing/mefixture";
-import { noticeWhen } from "./noticewhen";
 import { NotificationBell } from "./notificationbell";
 
 // The chrome's notification centre: the count a reader sees without opening
@@ -320,29 +319,33 @@ describe("NotificationBell", () => {
   });
 
   it("says when each notice was raised, and the whole moment on hover", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-15T12:00:00Z"));
     vi.stubGlobal(
       "fetch",
       backendFor([notice("n1", "A lead is past its deadline")]).fetchMock,
     );
-    const user = userEvent.setup();
-    render(<NotificationBell />);
+    try {
+      const user = userEvent.setup();
+      render(<NotificationBell />);
 
-    await openCentre(user);
-    await screen.findByText("A lead is past its deadline");
+      await openCentre(user);
+      await screen.findByText("A lead is past its deadline");
 
-    const when = rowOf("A lead is past its deadline").querySelector("time");
-    expect(when?.getAttribute("datetime")).toBe("2026-09-15T09:00:00Z");
-    expect(when?.getAttribute("title")).toBe(
-      formatDateTime("2026-09-15T09:00:00Z", "en", browserZone()),
-    );
-    expect(when?.textContent).toBe(
-      noticeWhen("2026-09-15T09:00:00Z", new Date(), "en", browserZone()),
-    );
-    expect(
-      within(rowOf("A lead is past its deadline")).getByText(
-        englishCopy["notifications.kind.leadDeadline"],
-      ),
-    ).toBeTruthy();
+      const when = rowOf("A lead is past its deadline").querySelector("time");
+      expect(when?.getAttribute("datetime")).toBe("2026-09-15T09:00:00Z");
+      expect(when?.getAttribute("title")).toBe(
+        formatDateTime("2026-09-15T09:00:00Z", "en", browserZone()),
+      );
+      expect(when?.textContent).toBe("3 hours ago");
+      expect(
+        within(rowOf("A lead is past its deadline")).getByText(
+          englishCopy["notifications.kind.leadDeadline"],
+        ),
+      ).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("heads an approval notice with its sentence and lists the values from its parts", async () => {
@@ -542,6 +545,37 @@ describe("NotificationBell", () => {
         ),
       ).toBeNull(),
     );
+  });
+
+  it("stays on Unread when the reader settles the last unread notice", async () => {
+    const backend = backendFor([
+      notice("n1", "A lead is past its deadline"),
+      notice("n2", "An automation could not run", {
+        read_at: "2026-09-14T10:00:00Z",
+      }),
+    ]);
+    vi.stubGlobal("fetch", backend.fetchMock);
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await openCentre(user);
+    await screen.findByText("A lead is past its deadline");
+    await user.click(
+      within(rowOf("A lead is past its deadline")).getByRole("button", {
+        name: englishCopy["notifications.markRead"],
+      }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /waiting/i })).toBeNull(),
+    );
+    expect(
+      screen
+        .getByRole("button", { name: englishCopy["notifications.unread"] })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByText("A lead is past its deadline")).toBeTruthy();
+    expect(screen.queryByText("An automation could not run")).toBeNull();
   });
 
   it("names the notice a Mark read acts on", async () => {

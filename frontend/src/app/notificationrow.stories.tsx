@@ -5,7 +5,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { OpenSourceProvider } from "../lib/opensource";
 import { StoryProviders } from "../testing/story-utils";
 import { NoticeRow } from "./notificationrow";
-import { AGENT_ORIGIN, hoursAgo, notice } from "./notifications.storykit";
+import {
+  AGENT_ORIGIN,
+  hoursAgo,
+  notice,
+  stageMoveNotice,
+} from "./notifications.storykit";
 
 const DEAL = "22222222-2222-4222-8222-222222222222";
 
@@ -128,19 +133,16 @@ export const FailedDark: Story = { ...Failed, globals: { theme: "dark" } };
 
 export const StageMove: Story = {
   args: {
-    notice: notice("notice-1", "Northwind rollout", {
-      kind: "automation",
-      body: "Proposal → Negotiation",
-      target: { type: "deal", id: DEAL },
-      origin: {
-        event_id: "e1",
-        actor_type: "human",
-        actor_id: "human:1",
-        actor_name: "Lena Brandt",
-        occurred_at: hoursAgo(1),
-        stage_change: { from_name: "Proposal", to_name: "Negotiation" },
+    notice: stageMoveNotice(
+      "notice-1",
+      {
+        deal: "Northwind rollout",
+        from: "Proposal",
+        to: "Negotiation",
+        by: "Lena Brandt",
       },
-    }),
+      { target: { type: "deal", id: DEAL } },
+    ),
   },
 };
 

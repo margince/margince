@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { AppLink } from "../design-system/applink";
-import { Avatar } from "../design-system/avatar";
 import { ClampedText } from "../design-system/focuscard";
 import { IconAction } from "../design-system/iconaction";
 import { ProvenanceTag } from "../design-system/provenance";
@@ -199,14 +198,6 @@ function NoticeMark({
   family: NoticeFamily;
   failed: boolean;
 }>) {
-  // A stage move is the one notice whose subject is its record's own name.
-  if (family === "stageMove" && notice.target?.type === "deal") {
-    return (
-      <span className="notifrow-mark notifrow-mark-record" aria-hidden="true">
-        <Avatar name={notice.subject} identity={notice.target.id} kind="deal" />
-      </span>
-    );
-  }
   const Glyph = failed ? CircleAlert : FAMILY_GLYPH[family];
   return (
     <span

@@ -41,6 +41,31 @@ export function notice(
   };
 }
 
+// A stage move as the automation stores it: the server's English sentence and
+// the stage it left, with the reader's own wording beside them.
+export function stageMoveNotice(
+  id: string,
+  move: Readonly<{ deal: string; from: string; to: string; by: string }>,
+  extra: Partial<Notice> = {},
+): Notice {
+  const subject = `${move.deal} moved to ${move.to}`;
+  const body = `Previous stage: ${move.from}`;
+  return notice(id, subject, {
+    kind: "automation",
+    body,
+    system_display: { locale: "en", subject, body },
+    origin: {
+      event_id: `${id}-event`,
+      actor_type: "human",
+      actor_id: "human:1",
+      actor_name: move.by,
+      occurred_at: extra.created_at ?? hoursAgo(1),
+      stage_change: { from_name: move.from, to_name: move.to },
+    },
+    ...extra,
+  });
+}
+
 export const AGENT_ORIGIN: Notice["origin"] = {
   event_id: "44444444-4444-4444-8444-444444444444",
   actor_type: "agent",

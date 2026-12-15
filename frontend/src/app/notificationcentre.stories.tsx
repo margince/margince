@@ -15,6 +15,7 @@ import {
   noticesRoute,
   openCentre,
   refusal,
+  stageMoveNotice,
 } from "./notifications.storykit";
 
 // The centre is reached only through the bell, so each story mounts the bell
@@ -30,19 +31,16 @@ type Story = StoryObj<typeof NotificationCentre>;
 const DEAL = "22222222-2222-4222-8222-222222222222";
 
 const busyDay: Notice[] = [
-  notice("n1", "Northwind rollout", {
-    kind: "automation",
-    created_at: hoursAgo(0.2),
-    target: { type: "deal", id: DEAL },
-    origin: {
-      event_id: "e1",
-      actor_type: "human",
-      actor_id: "human:1",
-      actor_name: "Lena Brandt",
-      occurred_at: hoursAgo(0.2),
-      stage_change: { from_name: "Proposal", to_name: "Negotiation" },
+  stageMoveNotice(
+    "n1",
+    {
+      deal: "Northwind rollout",
+      from: "Proposal",
+      to: "Negotiation",
+      by: "Lena Brandt",
     },
-  }),
+    { created_at: hoursAgo(0.2), target: { type: "deal", id: DEAL } },
+  ),
   notice("n2", "Is boris@customer.example a contact worth keeping?", {
     kind: "approval_pending",
     created_at: hoursAgo(1),

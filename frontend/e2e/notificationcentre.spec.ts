@@ -16,12 +16,13 @@ test.beforeEach(async ({ page }) => {
 
 // The bell's centre, in its real popover and in its phone sheet: axe, and every
 // control big enough for the pointer it meets.
+const NOW = Date.parse("2026-12-11T12:00:00Z");
 const CENTRE_NOTICES = [
   {
     id: "n1",
     kind: "approval_pending",
     subject: "Ist boris@customer.example ein Kontakt?",
-    created_at: new Date(Date.now() - 3_600_000).toISOString(),
+    created_at: new Date(NOW - 3_600_000).toISOString(),
     counted: true,
     target: { type: "approval", id: "55555555-5555-4555-8555-555555555555" },
   },
@@ -30,15 +31,15 @@ const CENTRE_NOTICES = [
     kind: "data_task_failed",
     subject: "Hintergrundkorrektur angehalten",
     body: "Nach 5 Fehlversuchen in Folge angehalten.",
-    created_at: new Date(Date.now() - 30 * 3_600_000).toISOString(),
+    created_at: new Date(NOW - 30 * 3_600_000).toISOString(),
     counted: true,
   },
   {
     id: "n3",
     kind: "lead_sla",
     subject: "Ein Lead wartet auf Antwort",
-    created_at: new Date(Date.now() - 200 * 3_600_000).toISOString(),
-    read_at: new Date(Date.now() - 190 * 3_600_000).toISOString(),
+    created_at: new Date(NOW - 200 * 3_600_000).toISOString(),
+    read_at: new Date(NOW - 190 * 3_600_000).toISOString(),
     counted: false,
   },
 ];
@@ -47,6 +48,7 @@ async function openNoticeCentre(page: Page) {
   await page.route(/\/v1\/notices(\?.*)?$/, (route) =>
     route.fulfill({ json: { items: CENTRE_NOTICES, unread_count: 2 } }),
   );
+  await page.clock.setFixedTime(new Date(NOW));
   await page.goto("/#/home");
   await expectShellRendered(page);
   await page.getByRole("button", { name: /^Benachrichtigungen, 2/ }).click();

@@ -228,9 +228,6 @@
   background: var(--aiChip);
   color: var(--aiText);
 }
-.notifrow-mark-record {
-  background: none;
-}
 
 /* One column of lines, except that Show more ends the meta line rather than
    taking a line of its own. */
