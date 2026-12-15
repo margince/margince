@@ -211,13 +211,11 @@ export function PlanSection({
             : t("plan.titleThisWeek")
         }
         action={
-          editable && !adding ? (
-            <Button variant="ghost" onClick={() => setAdding(true)}>
-              {t("plan.add")}
-            </Button>
-          ) : readOnly ? (
-            <span className="plan-readonly">{t("plan.readOnly")}</span>
-          ) : undefined
+          <PlanAction
+            mayAdd={editable && !adding}
+            readOnly={readOnly}
+            onAdd={() => setAdding(true)}
+          />
         }
       >
         <SurfaceState
@@ -282,6 +280,25 @@ export function PlanSection({
       {withContract && <PlanContract plan={plan.data} editable={editable} />}
     </div>
   );
+}
+
+// The head's one verb: Add while the week takes one, else the read-only word.
+function PlanAction({
+  mayAdd,
+  readOnly,
+  onAdd,
+}: Readonly<{ mayAdd: boolean; readOnly: boolean; onAdd: () => void }>) {
+  const t = useT();
+  if (mayAdd) {
+    return (
+      <Button variant="ghost" onClick={onAdd}>
+        {t("plan.add")}
+      </Button>
+    );
+  }
+  return readOnly ? (
+    <span className="plan-readonly">{t("plan.readOnly")}</span>
+  ) : null;
 }
 
 function CommitmentRow({

@@ -59,13 +59,7 @@ const day = homeDeals(rows, [taskRow("t1", "Send the signed order form")]);
 const meeting = meetingRow("m1", false);
 
 function WholeScreen() {
-  return (
-    <HomeScreen
-      dials={null}
-      firstName="Sam"
-      onOpenMeeting={() => {}}
-    />
-  );
+  return <HomeScreen dials={null} firstName="Sam" onOpenMeeting={() => {}} />;
 }
 
 export const Screen: Story = { render: () => <WholeScreen /> };

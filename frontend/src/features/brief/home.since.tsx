@@ -12,16 +12,12 @@ import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
 import { useViewerId } from "../../lib/session";
-import {
-  readStoredJson,
-  STORAGE_KEYS,
-  writeStored,
-} from "../../lib/storage";
+import { readStoredJson, STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { openQueue } from "./brief.queue";
+import { useEditionWhen } from "./home.edition";
 import { dealQueueKey } from "./home.glance";
 import { rowKey } from "./home.otherdue";
 import { isNotice } from "./home.queue";
-import { useEditionWhen } from "./home.edition";
 
 /** One record as the reader last saw it: its state, and a print of what it says. */
 type Seen = Readonly<{ at: number; marks: Readonly<Record<string, string>> }>;
@@ -40,7 +36,8 @@ export type SinceLook = Readonly<{
 const FreshKeys = createContext<ReadonlySet<string>>(new Set());
 
 /** Whether the record under this key changed since the reader last looked. */
-export const useFresh = (key: string): boolean => useContext(FreshKeys).has(key);
+export const useFresh = (key: string): boolean =>
+  useContext(FreshKeys).has(key);
 
 export function FreshProvider({
   look,
@@ -59,7 +56,13 @@ function print(text: string): string {
   return (hash >>> 0).toString(36);
 }
 
-type Printed = Readonly<{ key: string; state: string; words: string; opens: string; reply: boolean }>;
+type Printed = Readonly<{
+  key: string;
+  state: string;
+  words: string;
+  opens: string;
+  reply: boolean;
+}>;
 
 /** The records Home prints, each with what would show the reader it moved. Notices are left out: they are no work. */
 function recordsOf(data: HomeDeals): Printed[] {
@@ -67,7 +70,12 @@ function recordsOf(data: HomeDeals): Printed[] {
     ...data.deals.map((deal) => ({
       key: `deal:${deal.id}`,
       state: deal.state,
-      words: [deal.source.ref?.id, deal.source.kind, deal.action?.kind, deal.due?.at].join("|"),
+      words: [
+        deal.source.ref?.id,
+        deal.source.kind,
+        deal.action?.kind,
+        deal.due?.at,
+      ].join("|"),
       opens: dealQueueKey(deal),
       reply: deal.source.is_reply === true,
     })),
@@ -92,7 +100,10 @@ function recordsOf(data: HomeDeals): Printed[] {
 
 const marksOf = (records: readonly Printed[]) =>
   Object.fromEntries(
-    records.map((record) => [record.key, `${record.state}~${print(record.words)}`]),
+    records.map((record) => [
+      record.key,
+      `${record.state}~${print(record.words)}`,
+    ]),
   );
 
 function parseSeen(value: unknown): Seen | null {
@@ -114,7 +125,8 @@ function compare(records: readonly Printed[], seen: Seen): Map<string, Change> {
     const was = seen.marks[record.key];
     const now = `${record.state}~${print(record.words)}`;
     if (was === undefined) changes.set(record.key, "added");
-    else if (was !== now) changes.set(record.key, record.reply ? "reply" : "changed");
+    else if (was !== now)
+      changes.set(record.key, record.reply ? "reply" : "changed");
   }
   return changes;
 }
@@ -196,7 +208,11 @@ export function SinceLine({ look }: Readonly<{ look: SinceLook }>) {
     <p className="home-since">
       <span>{`${head} ${parts.join(", ")}`}</span>
       {opens && (
-        <button type="button" className="quiet-link" onClick={() => openQueue(opens)}>
+        <button
+          type="button"
+          className="quiet-link"
+          onClick={() => openQueue(opens)}
+        >
           {t("home.since.show")}
         </button>
       )}

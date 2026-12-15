@@ -196,10 +196,10 @@ button.standing-timeline-day-column[aria-expanded="true"] {
   background: none;
   font-weight: var(--fontWeightRegular);
 }
-.standing-timeline[data-compact] .standing-timeline-stack:hover:where(
-  :not(:disabled, [aria-disabled="true"])
-),
-.standing-timeline[data-compact] .standing-timeline-stack[aria-expanded="true"] {
+.standing-timeline[data-compact]
+  .standing-timeline-stack:hover:where(:not(:disabled, [aria-disabled="true"])),
+.standing-timeline[data-compact]
+  .standing-timeline-stack[aria-expanded="true"] {
   border-color: transparent;
   text-decoration: underline 1px;
   text-underline-offset: 0.15em;

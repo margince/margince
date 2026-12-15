@@ -14,10 +14,7 @@ import {
 } from "../../testing/brief.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
-import {
-  DONE_REVIEW_PARAM,
-  DoneForYou,
-} from "./brief.doneforyou";
+import { DONE_REVIEW_PARAM, DoneForYou } from "./brief.doneforyou";
 
 type Bundle = components["schemas"]["MarginceChangeBundle"];
 

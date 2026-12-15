@@ -46,10 +46,38 @@ it("moves pieces next to each other in one column as one block", () => {
     />,
   );
   expect(runs(container)).toEqual([
-    { column: "centre", text: "leadstories", row2: "1", end2: "-1", row3: "1", end3: "-1" },
-    { column: "right", text: "tasks", row2: "1", end2: "auto", row3: "1", end3: "auto" },
-    { column: "left", text: "dealsleads", row2: "2", end2: "auto", row3: "1", end3: "-1" },
-    { column: "right", text: "paymentsovernight", row2: "3", end2: "-1", row3: "2", end3: "-1" },
+    {
+      column: "centre",
+      text: "leadstories",
+      row2: "1",
+      end2: "-1",
+      row3: "1",
+      end3: "-1",
+    },
+    {
+      column: "right",
+      text: "tasks",
+      row2: "1",
+      end2: "auto",
+      row3: "1",
+      end3: "auto",
+    },
+    {
+      column: "left",
+      text: "dealsleads",
+      row2: "2",
+      end2: "auto",
+      row3: "1",
+      end3: "-1",
+    },
+    {
+      column: "right",
+      text: "paymentsovernight",
+      row2: "3",
+      end2: "-1",
+      row3: "2",
+      end3: "-1",
+    },
   ]);
   const sheet = container.querySelector<HTMLElement>(".sheet-columns");
   expect(sheet?.style.getPropertyValue("--sheet-rows-2")).toBe("3");
@@ -57,9 +85,7 @@ it("moves pieces next to each other in one column as one block", () => {
 });
 
 it("counts no side for a sheet with only a centre", () => {
-  const { container } = render(
-    <SheetColumns centre={[piece("lead", 1)]} />,
-  );
+  const { container } = render(<SheetColumns centre={[piece("lead", 1)]} />);
   expect(
     container.querySelector(".sheet-columns")?.getAttribute("data-sides"),
   ).toBe("0");

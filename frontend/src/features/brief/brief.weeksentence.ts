@@ -5,12 +5,7 @@ import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
 import { formatDayLong, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { startOfDayInZone } from "../../format/timezone";
-import {
-  type Locale,
-  type PluralBase,
-  pluralKey,
-  useLocale,
-} from "../../i18n";
+import { type Locale, type PluralBase, pluralKey, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCompanyZone } from "../../lib/companyzone";
 import {

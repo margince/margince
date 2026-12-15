@@ -51,7 +51,11 @@ function useDayMarks(
 }
 
 /** A day draws its strip only when something is on today's clock (DESIGN: "Your day"). */
-function drawsStrip(items: readonly DayMark[], day: string, zone: string): boolean {
+function drawsStrip(
+  items: readonly DayMark[],
+  day: string,
+  zone: string,
+): boolean {
   return items.some(
     (item) => onTheClock(item) && dayInZone(Date.parse(item.at), zone) === day,
   );
@@ -71,7 +75,11 @@ export function DayIndex({ data }: Readonly<{ data: HomeDeals }>) {
   const day = dayInZone(Date.parse(data.as_of), zone);
   if (drawsStrip(items, day, zone)) return null;
   const groups = [
-    { key: "late", label: t("home.index.late"), marks: items.filter((item) => item.late) },
+    {
+      key: "late",
+      label: t("home.index.late"),
+      marks: items.filter((item) => item.late),
+    },
     {
       key: "any",
       label: t("home.index.anyTime"),

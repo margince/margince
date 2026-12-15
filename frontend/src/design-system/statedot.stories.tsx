@@ -15,7 +15,13 @@ export default meta;
 
 type Story = StoryObj<typeof StateDot>;
 
-const MARKS = ["act_now", "suggested", "review", "waiting", "scheduled"] as const;
+const MARKS = [
+  "act_now",
+  "suggested",
+  "review",
+  "waiting",
+  "scheduled",
+] as const;
 
 function AllMarks() {
   return (

@@ -51,10 +51,10 @@ it("prints the head of the queue as stories, briefs five more, then a line for t
   const stories = screen.getByRole("region", {
     name: en["home.daily.frontPage"],
   });
+  expect(within(stories).getByRole("button", { name: "Deal a" })).toBeTruthy();
   expect(
-    within(stories).getByRole("button", { name: "Deal a" }),
-  ).toBeTruthy();
-  expect(within(dealsPane()).queryByRole("button", { name: "Deal a" })).toBeNull();
+    within(dealsPane()).queryByRole("button", { name: "Deal a" }),
+  ).toBeNull();
   expect(screen.getByText("1 waiting and 1 scheduled")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Deal j" })).toBeNull();
   const shows = within(dealsPane()).getAllByRole("button", {

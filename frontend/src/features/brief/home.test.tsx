@@ -436,7 +436,9 @@ it("draws no axis for an empty day and leaves the saying to the lead", async () 
   answer(homeDeals());
   renderHome();
   expect(
-    await screen.findByRole("heading", { name: en["home.daily.nothingPlanned"] }),
+    await screen.findByRole("heading", {
+      name: en["home.daily.nothingPlanned"],
+    }),
   ).toBeTruthy();
   expect(
     screen.queryByRole("group", { name: en["home.day.label"] }),
@@ -585,7 +587,10 @@ it("leads with Act now and prints a notice only in Notices, never as a story", a
   };
   answer(
     homeDeals(
-      [dealRow("r", "review", { rank: 0 }), dealRow("a", "act_now", { rank: 1 })],
+      [
+        dealRow("r", "review", { rank: 0 }),
+        dealRow("a", "act_now", { rank: 1 }),
+      ],
       [notice, { ...notice, id: "n2" }],
     ),
   );
@@ -596,6 +601,8 @@ it("leads with Act now and prints a notice only in Notices, never as a story", a
   const [lead] = within(front).getAllByRole("heading", { level: 3 });
   expect(lead?.textContent).toBe("Deal a");
   expect(front.textContent).not.toContain("Captured mail");
-  const notices = screen.getByRole("region", { name: en["home.notices.title"] });
+  const notices = screen.getByRole("region", {
+    name: en["home.notices.title"],
+  });
   expect(within(notices).getAllByRole("listitem")).toHaveLength(1);
 });

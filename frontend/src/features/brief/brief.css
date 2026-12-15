@@ -898,7 +898,6 @@
 }
 
 .brief-done-all::after {
-  content: " ▸";
   content: " ▸" / "";
 }
 

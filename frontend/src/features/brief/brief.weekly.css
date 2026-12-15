@@ -275,7 +275,6 @@
   color: var(--textSecondary);
 }
 
-
 /* ── Weeks ──────────────────────────────────────────────────────────────── */
 /* The weeks to open, the one shown on a raised ground. */
 .brief-weekly-weeks {
@@ -358,4 +357,3 @@
   color: var(--textPrimary);
   font-weight: var(--fontWeightBold);
 }
-

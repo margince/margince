@@ -184,9 +184,6 @@ export const OtherWork: Story = {
 
 export const FoldedLine: Story = {
   render: () => (
-    <HomeFoldLine
-      text="3 deals: Has news since 11 Dec."
-      onShow={() => {}}
-    />
+    <HomeFoldLine text="3 deals: Has news since 11 Dec." onShow={() => {}} />
   ),
 };

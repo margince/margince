@@ -30,7 +30,11 @@ export { useOvernightSection, usePaymentsSection };
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
-type NoticeGroup = Readonly<{ key: string; first: WorklistItem; count: number }>;
+type NoticeGroup = Readonly<{
+  key: string;
+  first: WorklistItem;
+  count: number;
+}>;
 
 /** Notices of one kind that read alike are one line, with how many there are. */
 function groupNotices(items: readonly WorklistItem[]): NoticeGroup[] {
@@ -38,7 +42,12 @@ function groupNotices(items: readonly WorklistItem[]): NoticeGroup[] {
   for (const item of items.filter(isNotice)) {
     const key = [item.source, item.kind ?? "", item.title ?? ""].join("|");
     const seen = groups.get(key);
-    groups.set(key, seen ? { ...seen, count: seen.count + 1 } : { key, first: item, count: 1 });
+    groups.set(
+      key,
+      seen
+        ? { ...seen, count: seen.count + 1 }
+        : { key, first: item, count: 1 },
+    );
   }
   return [...groups.values()];
 }
@@ -119,8 +128,7 @@ function TeamBrief() {
   const { locale } = useLocale();
   const me = useMe().data;
   const teams = weekTeamsFor(useTeams().data ?? [], me);
-  const team =
-    teams.find((each) => me?.teams.includes(each.id)) ?? teams[0];
+  const team = teams.find((each) => me?.teams.includes(each.id)) ?? teams[0];
   const answer = useTeamWeeklyReview(team?.id);
   if (!team) return null;
   const review = answer.data?.kind === "review" ? answer.data.review : null;

@@ -28,7 +28,5 @@ function LeadFocusRead({
 }: Readonly<{ lead: Lead; part: "readings" | "prose" }>) {
   const [asOf] = useState(() => new Date().toISOString());
   const thread = useRecordTimeline("lead", lead.id);
-  return (
-    <LeadFocusCard lead={lead} thread={thread} asOf={asOf} part={part} />
-  );
+  return <LeadFocusCard lead={lead} thread={thread} asOf={asOf} part={part} />;
 }

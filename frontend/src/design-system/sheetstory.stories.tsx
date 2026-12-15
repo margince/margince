@@ -14,7 +14,9 @@ const meta: Meta<typeof SheetStory> = {
   // The document's language decides where a long word may break.
   decorators: [
     (Story, context) => (
-      <LocaleProvider initial={context.parameters.locale === "de" ? "de" : "en"}>
+      <LocaleProvider
+        initial={context.parameters.locale === "de" ? "de" : "en"}
+      >
         <Story />
       </LocaleProvider>
     ),
@@ -49,7 +51,11 @@ export const Lead: Story = {
         </p>
       </>
     ),
-    action: <button type="button" className="quiet-link">Open task →</button>,
+    action: (
+      <button type="button" className="quiet-link">
+        Open task →
+      </button>
+    ),
   },
   play: async ({ canvasElement }) => {
     // browser: resolved-value, the lead's first letter is set larger than its paragraph
@@ -75,7 +81,11 @@ export const Secondary: Story = {
     deck: "Margince drafted a follow-up after Jonas went quiet for nine days.",
     byline: "Margince · draft · 07:40",
     dateline: "€86,500",
-    action: <button type="button" className="quiet-link">Open draft →</button>,
+    action: (
+      <button type="button" className="quiet-link">
+        Open draft →
+      </button>
+    ),
   },
 };
 

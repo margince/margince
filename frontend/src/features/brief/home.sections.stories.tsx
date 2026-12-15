@@ -55,7 +55,10 @@ const answered = { pending: false, refreshFailed: false, onRetry: () => {} };
 type SectionRead = Parameters<typeof DealsSection>[0]["read"];
 
 /** Both sides with no story taken out of them, as on a day whose stories are elsewhere. */
-function Both({ data, read }: Readonly<{ data: HomeDeals; read: SectionRead }>) {
+function Both({
+  data,
+  read,
+}: Readonly<{ data: HomeDeals; read: SectionRead }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const none = new Set<string>();

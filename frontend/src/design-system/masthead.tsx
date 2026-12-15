@@ -53,9 +53,7 @@ export function Masthead({
       {sub !== undefined && <p className="masthead-sub">{sub}</p>}
       {hasFoot && (
         <div className="masthead-foot">
-          {index !== undefined && (
-            <div className="masthead-index">{index}</div>
-          )}
+          {index !== undefined && <div className="masthead-index">{index}</div>}
           {actions !== undefined && (
             <div className="masthead-actions">{actions}</div>
           )}

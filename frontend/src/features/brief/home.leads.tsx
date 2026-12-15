@@ -130,7 +130,9 @@ export function LeadsSection({
         >
           {briefsFirst(glance.shown).map((entry) => {
             if (entry.kind === "row") {
-              return <LeadStory key={entry.row.id} row={entry.row} size="brief" />;
+              return (
+                <LeadStory key={entry.row.id} row={entry.row} size="brief" />
+              );
             }
             const [first] = entry.rows;
             const words =

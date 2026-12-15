@@ -4,7 +4,7 @@
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
-import { type Words, useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, usePlural, useT, type Words } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { groupIssues, type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { labelFor, valueFor } from "../../lib/labelfor";

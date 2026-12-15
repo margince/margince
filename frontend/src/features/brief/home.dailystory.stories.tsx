@@ -39,9 +39,7 @@ const pilot = dealRow("a", "act_now", {
 });
 
 export const Lead: Story = {
-  render: () => (
-    <DealStory row={pilot} size="lead" onOpenActivity={() => {}} />
-  ),
+  render: () => <DealStory row={pilot} size="lead" onOpenActivity={() => {}} />,
 };
 
 export const Secondary: Story = {
@@ -55,7 +53,10 @@ export const Secondary: Story = {
 
 export const Brief: Story = {
   render: () => (
-    <OtherStory item={taskRow("t1", "Send the signed order form")} size="brief" />
+    <OtherStory
+      item={taskRow("t1", "Send the signed order form")}
+      size="brief"
+    />
   ),
 };
 

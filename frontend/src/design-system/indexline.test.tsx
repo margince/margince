@@ -63,6 +63,8 @@ it("prints its scope before the entries and leaves it to the list's name for a s
     />,
   );
   expect(screen.getByRole("list", { name: "Deals by state" })).toBeTruthy();
-  expect(screen.getByText("Your deals:").getAttribute("aria-hidden")).toBe("true");
+  expect(screen.getByText("Your deals:").getAttribute("aria-hidden")).toBe(
+    "true",
+  );
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
 });

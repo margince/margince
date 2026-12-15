@@ -28,7 +28,6 @@
 /* The pointer says the verb leads to another page, as a paper's "continued"
    line does; one that acts in place has none. */
 .sheet-section-head .eyebrow-head > a[href]::after {
-  content: " ▸";
   content: " ▸" / "";
 }
 
@@ -42,11 +41,15 @@
 }
 
 /* Briefs are parted by a hairline in the middle of the space between them. */
-.sheet-section-body > .sheet-story[data-size="brief"] + .sheet-story[data-size="brief"] {
+.sheet-section-body
+  > .sheet-story[data-size="brief"]
+  + .sheet-story[data-size="brief"] {
   position: relative;
 }
 
-.sheet-section-body > .sheet-story[data-size="brief"] + .sheet-story[data-size="brief"]::before {
+.sheet-section-body
+  > .sheet-story[data-size="brief"]
+  + .sheet-story[data-size="brief"]::before {
   content: "";
   position: absolute;
   inset-inline: 0;

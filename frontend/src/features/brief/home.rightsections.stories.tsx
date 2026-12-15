@@ -95,8 +95,7 @@ function done(deals: ReturnType<typeof doneDeal>[]) {
 function busy(): HomeDeals {
   stubWithSession(
     {
-      "GET /finance/customer-payments": () =>
-        jsonResponse(customerPayments()),
+      "GET /finance/customer-payments": () => jsonResponse(customerPayments()),
       "GET /home/done": () =>
         jsonResponse(
           done([
@@ -115,8 +114,7 @@ function busy(): HomeDeals {
 function empty(): HomeDeals {
   stubWithSession(
     {
-      "GET /finance/customer-payments": () =>
-        jsonResponse(noCustomerPayments),
+      "GET /finance/customer-payments": () => jsonResponse(noCustomerPayments),
       "GET /home/done": () => jsonResponse(done([])),
     },
     { finance: ["read"], company: ["read"], deal: ["read"] },
@@ -124,14 +122,16 @@ function empty(): HomeDeals {
   return homeDeals();
 }
 
-const render = (data: () => HomeDeals): Story["render"] => () => {
-  const deals = data();
-  return (
-    <StoryProviders>
-      <RightColumn data={deals} />
-    </StoryProviders>
-  );
-};
+const render =
+  (data: () => HomeDeals): Story["render"] =>
+  () => {
+    const deals = data();
+    return (
+      <StoryProviders>
+        <RightColumn data={deals} />
+      </StoryProviders>
+    );
+  };
 
 export const Busy: Story = { render: render(busy) };
 
@@ -140,7 +140,9 @@ export const Empty: Story = {
   play: async ({ canvasElement }) => {
     // state: a column with nothing to say draws no section, and no heading shows after the reads answer
     const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.queryAllByRole("heading")).toHaveLength(0));
+    await waitFor(() =>
+      expect(canvas.queryAllByRole("heading")).toHaveLength(0),
+    );
   },
 };
 

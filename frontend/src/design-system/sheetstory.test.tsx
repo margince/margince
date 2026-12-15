@@ -26,7 +26,11 @@ describe("the headline", () => {
 it("sets a drop cap on the lead's body and on nothing else", () => {
   const { container } = render(
     <>
-      <SheetStory size="lead" headline={open} body="The deal has stood still." />
+      <SheetStory
+        size="lead"
+        headline={open}
+        body="The deal has stood still."
+      />
       <SheetStory size="secondary" headline={open} deck="A deck." />
       <SheetStory size="brief" headline={open} deck="A brief." />
     </>,
@@ -72,9 +76,13 @@ it("sets byline, dateline and lateness on one line, with the verb under it", () 
     />,
   );
   const line = screen.getByText("Mira Brandt · email").closest("p");
-  expect(line?.textContent).toBe("Mira Brandt · emailDue today, 11:002 hours late");
+  expect(line?.textContent).toBe(
+    "Mira Brandt · emailDue today, 11:002 hours late",
+  );
   expect(
-    line?.nextElementSibling?.contains(screen.getByRole("button", { name: "Open →" })),
+    line?.nextElementSibling?.contains(
+      screen.getByRole("button", { name: "Open →" }),
+    ),
   ).toBe(true);
 });
 

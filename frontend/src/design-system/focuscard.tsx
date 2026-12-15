@@ -46,6 +46,22 @@ export { ClampedText } from "./focuscard.evidence";
 export { FocusCardSkeleton } from "./focuscard.skeleton";
 export * from "./focuscard.steps";
 
+// A step's insight is left out when the evidence already quotes its rows.
+const unquoted =
+  (evidence: FocusEvidence | undefined) =>
+  (each: FocusStep): FocusStep =>
+    quotedAlready(evidence, each.insightIds)
+      ? { ...each, insight: undefined }
+      : each;
+
+// A neutral status keeps the page's ink; any other takes its tone's.
+function toneVars(tone: FocusStatus["tone"]): ToneVars {
+  return {
+    "--focus-ink":
+      tone === "neutral" ? "var(--textPrimary)" : readingColours(tone).ink,
+  };
+}
+
 /**
  * The top of a record's Overview. The status line heads it, with the Breakdown
  * at its end. The next step is its largest words, beside the verbs that settle
@@ -106,19 +122,9 @@ export function FocusCard({
   const pointerLight = useRef<HTMLSpanElement>(null);
   const reveal = useFirstReveal(card);
   usePointerLight(card, pointerLight);
-  const [step, ...rest] = rankFocusSteps(
-    steps.map((each) =>
-      quotedAlready(evidence, each.insightIds)
-        ? { ...each, insight: undefined }
-        : each,
-    ),
-  );
+  const [step, ...rest] = rankFocusSteps(steps.map(unquoted(evidence)));
   const whole = part === "whole";
-  const colours = readingColours(status.tone);
-  const neutral = status.tone === "neutral";
-  const vars: ToneVars = {
-    "--focus-ink": neutral ? "var(--textPrimary)" : colours.ink,
-  };
+  const vars = toneVars(status.tone);
   const shown = signals.slice(0, FOCUS_SIGNAL_LIMIT);
   if (part === "prose") return <ReadingsProse signals={shown} />;
   return (

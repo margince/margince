@@ -9,7 +9,10 @@ import {
 } from "../../app/setup-reminder";
 import { stepTitleKey } from "../../components/setup-steps";
 import { AppLink } from "../../design-system/applink";
-import { type SheetPiece, SheetColumns } from "../../design-system/sheetcolumns";
+import {
+  SheetColumns,
+  type SheetPiece,
+} from "../../design-system/sheetcolumns";
 import { SheetSection } from "../../design-system/sheetsection";
 import { SheetStory } from "../../design-system/sheetstory";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -20,8 +23,11 @@ import type { HomeMark } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
+import { useSectionView } from "./home.currency";
+import { HomeColophon } from "./home.dailycolophon";
 import { QueueStory } from "./home.dailystory";
 import { DealsSection, dealsForSheet } from "./home.deals";
+import { useEditionWhen } from "./home.edition";
 import { useLinkedDeal } from "./home.focuslink";
 import { dealQueueKey } from "./home.glance";
 import { LeadsSection, leadsAside, leadsForSheet } from "./home.leads";
@@ -29,9 +35,6 @@ import { currencyOf, everySourceAnswered } from "./home.model";
 import { commitmentWords } from "./home.nothingdue";
 import { rowKey, useWhen } from "./home.otherdue";
 import { OtherWorkSection, tasksForSheet } from "./home.otherwork";
-import { useSectionView } from "./home.currency";
-import { useEditionWhen } from "./home.edition";
-import { HomeColophon } from "./home.dailycolophon";
 import {
   buildQueue,
   type Commitment,
@@ -51,7 +54,11 @@ import { leadMark } from "./homeleadrow";
 const STORIES = 4;
 
 /** The states that may lead the paper: work that needs the reader now. */
-const LEADING: ReadonlySet<HomeMark> = new Set(["act_now", "review", "suggested"]);
+const LEADING: ReadonlySet<HomeMark> = new Set([
+  "act_now",
+  "review",
+  "suggested",
+]);
 
 /** Work, not a notice: notices are printed in their own column, grouped. */
 const isWork = (entry: QueueEntry): boolean =>

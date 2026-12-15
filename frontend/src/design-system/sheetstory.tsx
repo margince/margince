@@ -119,7 +119,11 @@ function StoryText({
           )}
         </Eyebrow>
       )}
-      <Heading size="medium" as={HEADLINE_ELEMENT[level]} className="sheet-story-headline">
+      <Heading
+        size="medium"
+        as={HEADLINE_ELEMENT[level]}
+        className="sheet-story-headline"
+      >
         {headline}
       </Heading>
       {deck !== undefined && <p className="sheet-story-deck">{deck}</p>}

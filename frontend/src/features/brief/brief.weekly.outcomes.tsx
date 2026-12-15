@@ -204,8 +204,7 @@ function Narrative({
   const t = useT();
   return (
     <Tag className="brief-report-narrative">
-      {text}{" "}
-      <Sparkles role="img" aria-label={t("co.assistant.aiTag")} />
+      {text} <Sparkles role="img" aria-label={t("co.assistant.aiTag")} />
     </Tag>
   );
 }

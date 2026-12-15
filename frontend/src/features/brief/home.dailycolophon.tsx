@@ -57,7 +57,8 @@ export function HomeColophon({
   const total = sentenceCounts(data.counts).total;
   const made = data.brief_generated_at;
   const today =
-    !made || calendarDay(new Date(made), zone) === calendarDay(new Date(), zone);
+    !made ||
+    calendarDay(new Date(made), zone) === calendarDay(new Date(), zone);
   const byModel = data.deals.filter(
     (deal) => deal.sentence.made_by !== "rule",
   ).length;
@@ -76,8 +77,10 @@ export function HomeColophon({
   ].filter(Boolean);
   const sections = SECTION_NAMES.flatMap(([key, name]) => {
     const { state } = data.sections[key];
-    if (state === "failed") return [t("home.colophon.unread", { part: t(name) })];
-    if (state === "partial") return [t("home.colophon.partial", { part: t(name) })];
+    if (state === "failed")
+      return [t("home.colophon.unread", { part: t(name) })];
+    if (state === "partial")
+      return [t("home.colophon.partial", { part: t(name) })];
     return [];
   });
   const corrections = [

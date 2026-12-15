@@ -272,7 +272,9 @@ function TeamNumbers({
       />
       <p className="t-caption">
         {t(
-          basis === "brief.weekly.sharedDefinitions" ? "teamweekly.basis" : basis,
+          basis === "brief.weekly.sharedDefinitions"
+            ? "teamweekly.basis"
+            : basis,
         )}
       </p>
     </ReportCard>

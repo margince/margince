@@ -47,16 +47,12 @@ function rowOf(label: string): string[] {
 
 describe("the weekly scorecard", () => {
   it("draws nothing at all when the review carries no scorecard", () => {
-    const { container } = render(
-      <ScorecardPanel scorecard={undefined} />,
-    );
+    const { container } = render(<ScorecardPanel scorecard={undefined} />);
     expect(container.innerHTML).toBe("");
   });
 
   it("omits the lead block rather than drawing a rep zeros they did not earn", () => {
-    render(
-      <ScorecardPanel scorecard={{ deal: dealBlock }} />,
-    );
+    render(<ScorecardPanel scorecard={{ deal: dealBlock }} />);
     expect(
       screen.queryByText(en["brief.weekly.scorecard.advanced"]),
     ).toBeNull();
@@ -89,9 +85,7 @@ describe("the weekly scorecard", () => {
   });
 
   it("omits the deal block on its own terms too", () => {
-    render(
-      <ScorecardPanel scorecard={{ lead: leadBlock }} />,
-    );
+    render(<ScorecardPanel scorecard={{ lead: leadBlock }} />);
     expect(
       screen.queryByText(en["brief.weekly.scorecard.advances"]),
     ).toBeNull();
@@ -127,18 +121,14 @@ describe("the weekly scorecard", () => {
   });
 
   it("draws the median when there is one", () => {
-    render(
-      <ScorecardPanel scorecard={{ deal: dealBlock }} />,
-    );
+    render(<ScorecardPanel scorecard={{ deal: dealBlock }} />);
     expect(
       screen.getByText(en["brief.weekly.scorecard.medianDaysInStage"]),
     ).toBeTruthy();
   });
 
   it("names the open-deal denominator beside each coverage count", () => {
-    render(
-      <ScorecardPanel scorecard={{ deal: dealBlock }} />,
-    );
+    render(<ScorecardPanel scorecard={{ deal: dealBlock }} />);
     // "3 of 5 open deals" — the count is only judgeable against its
     // denominator, which is why the server sends counts and not a rate.
     expect(
@@ -299,9 +289,7 @@ describe("the weekly scorecard", () => {
   );
 
   it("says the meeting counts are a floor only when history is actually missing", () => {
-    render(
-      <ScorecardPanel scorecard={{ lead: leadBlock }} />,
-    );
+    render(<ScorecardPanel scorecard={{ lead: leadBlock }} />);
     expect(
       screen.queryByText(en["brief.weekly.scorecard.partialHistory"]),
     ).toBeNull();
@@ -334,9 +322,7 @@ describe("the weekly scorecard", () => {
     cleanup();
     // A week scored before the reconstruction existed sends no field at all.
     // It must read like the zero case rather than throwing or drawing "0".
-    render(
-      <ScorecardPanel scorecard={{ deal: dealBlock }} />,
-    );
+    render(<ScorecardPanel scorecard={{ deal: dealBlock }} />);
     expect(
       screen.queryByText(en["brief.weekly.scorecard.unreconstructible"]),
     ).toBeNull();

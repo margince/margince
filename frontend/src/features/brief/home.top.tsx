@@ -30,6 +30,8 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
 import { openQueue } from "./brief.queue";
 import { HOME_DAY_TIMING } from "./elementtiming";
+import { DayIndex } from "./home.day";
+import { useEditionWhen } from "./home.edition";
 import { dealQueueKey, dealsAtGlance } from "./home.glance";
 import { greetingText } from "./home.greeting";
 import {
@@ -42,9 +44,7 @@ import { commitmentWords } from "./home.nothingdue";
 import { useWhen } from "./home.otherdue";
 import { nextCommitment } from "./home.queue";
 import { sheetWords } from "./home.sheetwords";
-import { DayIndex } from "./home.day";
-import { useEditionWhen } from "./home.edition";
-import { type SinceLook, SinceLine } from "./home.since";
+import { SinceLine, type SinceLook } from "./home.since";
 import { useCompactMasthead } from "./mastheadview";
 
 /** "Felix at Peltier": the contact and the company of the one suggested call. */
@@ -149,7 +149,11 @@ export function CountSentence({
     parts.length === 0
       ? empty
       : `${listFormat(locale, { type: "conjunction" }).format(parts)} ${plural("home.sentence.needYou", deals + leads + others)}.`;
-  return [owed, suggestion, stale ? t("state.staleAsOf", { when: staleAsOf }) : ""]
+  return [
+    owed,
+    suggestion,
+    stale ? t("state.staleAsOf", { when: staleAsOf }) : "",
+  ]
     .filter(Boolean)
     .join(" ");
 }

@@ -17,9 +17,9 @@ it("names the page by its nameplate and adds no heading for the sub-line", () =>
   expect(screen.getAllByRole("heading")).toEqual([
     screen.getByRole("heading", { level: 1, name: "The Margince Daily" }),
   ]);
-  expect(screen.getByText("Good morning, Demo. 10 deals need you.").tagName).toBe(
-    "P",
-  );
+  expect(
+    screen.getByText("Good morning, Demo. 10 deals need you.").tagName,
+  ).toBe("P");
   expect(screen.getByRole("button", { name: "Work through" })).toBeTruthy();
 });
 
@@ -31,9 +31,16 @@ it("draws no ear and no foot when the caller gives none", () => {
 
 it("keeps its one h1 on the folio line of a compact edition", () => {
   const { container } = render(
-    <Masthead compact earStart="Tuesday 15 December" name="The Margince Daily" />,
+    <Masthead
+      compact
+      earStart="Tuesday 15 December"
+      name="The Margince Daily"
+    />,
   );
-  const name = screen.getByRole("heading", { level: 1, name: "The Margince Daily" });
+  const name = screen.getByRole("heading", {
+    level: 1,
+    name: "The Margince Daily",
+  });
   expect(container.querySelector(".masthead-ear")?.contains(name)).toBe(true);
   expect(screen.getAllByRole("heading")).toHaveLength(1);
 });

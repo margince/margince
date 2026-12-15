@@ -6,7 +6,7 @@ import { expect, within } from "storybook/test";
 import { Button, SegmentedControl } from "./atoms";
 import { IndexLine } from "./indexline";
 import { Masthead } from "./masthead";
-import { type SheetPiece, SheetColumns } from "./sheetcolumns";
+import { SheetColumns, type SheetPiece } from "./sheetcolumns";
 import { SheetSection } from "./sheetsection";
 import { SheetStory } from "./sheetstory";
 import { Stack } from "./stack";
@@ -230,12 +230,12 @@ const right: readonly SheetPiece[] = [
 
 /** The pieces in the order they stand on the page: top to bottom, then left to right. */
 function readingOrder(canvas: HTMLElement): string[] {
-  const heads = [
-    ...canvas.querySelectorAll<HTMLElement>(".sheet-piece"),
-  ].map((piece) => ({
-    name: piece.querySelector("h2, h3")?.textContent ?? "",
-    box: piece.getBoundingClientRect(),
-  }));
+  const heads = [...canvas.querySelectorAll<HTMLElement>(".sheet-piece")].map(
+    (piece) => ({
+      name: piece.querySelector("h2, h3")?.textContent ?? "",
+      box: piece.getBoundingClientRect(),
+    }),
+  );
   return heads
     .sort((a, b) => a.box.left - b.box.left || a.box.top - b.box.top)
     .map((piece) => piece.name);
@@ -279,7 +279,10 @@ export const Wide: Story = {
   },
 };
 
-export const WideDark: Story = { ...Wide, globals: { ...Wide.globals, theme: "dark" } };
+export const WideDark: Story = {
+  ...Wide,
+  globals: { ...Wide.globals, theme: "dark" },
+};
 
 export const Middle: Story = {
   globals: { viewport: { value: "sheetMiddle" } },

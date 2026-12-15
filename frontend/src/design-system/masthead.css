@@ -63,7 +63,6 @@
 }
 
 .masthead[data-compact] .masthead-name::after {
-  content: " · ";
   content: " · " / "";
   color: var(--textSecondary);
 }

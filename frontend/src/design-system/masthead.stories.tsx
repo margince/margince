@@ -16,7 +16,9 @@ const meta: Meta<typeof Masthead> = {
   // The document's language decides where a long word may break.
   decorators: [
     (Story, context) => (
-      <LocaleProvider initial={context.parameters.locale === "de" ? "de" : "en"}>
+      <LocaleProvider
+        initial={context.parameters.locale === "de" ? "de" : "en"}
+      >
         <Story />
       </LocaleProvider>
     ),

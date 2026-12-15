@@ -6,7 +6,6 @@ import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button, Modal } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
-import { SheetSection } from "../../design-system/sheetsection";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { Disclosure } from "../../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
@@ -17,6 +16,7 @@ import {
   QueryStates,
   WriteRefused,
 } from "../../design-system/querystates";
+import { SheetSection } from "../../design-system/sheetsection";
 import { sameCalendarDay } from "../../format/calendarday";
 import {
   formatDate,
@@ -125,7 +125,9 @@ function PaymentsSection({
           />
         )}
       </QueryStates>
-      {synced && !failed && <p className="brief-payments-synced t-caption">{synced}</p>}
+      {synced && !failed && (
+        <p className="brief-payments-synced t-caption">{synced}</p>
+      )}
       {open && !failed && (
         <Modal
           intent="drawer-reading"
