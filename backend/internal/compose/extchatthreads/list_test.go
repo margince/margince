@@ -280,7 +280,7 @@ func TestAReplyBetweenCallsLosesAndRepeatsNoThread(t *testing.T) {
 	for name, moving := range map[string]int{"a given thread": 1, "an unread thread": 2} {
 		chat := sevenRoots(base)
 		got := pageAll(t, chat, func() { reorder(chat, moving, base.Add(time.Hour)) })
-		seen := strings.Split(strings.ReplaceAll(got, ",,", ","), ",")
+		seen := strings.Split(got, ",")
 		slices.Sort(seen)
 		if want := "R0,R1,R2,R3,R4,R5,R6"; strings.Join(seen, ",") != want {
 			t.Errorf("%s moved: paged %s, want each of %s once", name, got, want)
