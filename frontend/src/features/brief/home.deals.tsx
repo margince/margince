@@ -227,9 +227,6 @@ export function DealsSection({
     },
   ];
   const pending = deals.filter((row) => row.assessment_pending).length;
-  const fullRows = deals.filter(
-    (deal) => isFullRow(displayState(deal)) && readersOwn(deal),
-  ).length;
   return (
     <Panel
       title={t("home.deals.title")}
