@@ -50,9 +50,10 @@ it("shows payment totals and opens the invoice list with a route to company fina
   servePayments();
   const user = userEvent.setup();
   render(<CustomerPaymentsCard />);
-  await screen.findByText(/18,400.00.*overdue/);
+  await screen.findByText(/18,400 overdue/);
   expect(screen.getByText("1 invoice · 1 customer")).toBeTruthy();
-  expect(screen.getByText("Oldest invoice 24 days overdue")).toBeTruthy();
+  expect(screen.getByText("24 days")).toBeTruthy();
+  expect(screen.getByText("overdue", { selector: ".sr-only" })).toBeTruthy();
   expect(
     screen.getByRole("link", { name: "Acme" }).getAttribute("href"),
   ).toContain("/finance");
@@ -60,10 +61,14 @@ it("shows payment totals and opens the invoice list with a route to company fina
     screen.getByRole("button", { name: en["payments.viewInvoices"] }),
   );
   const drawer = await screen.findByRole("dialog", {
-    name: en["payments.viewInvoices"],
+    name: en["payments.drawerTitle"],
   });
   expect(within(drawer).getByText("INV-001")).toBeTruthy();
   expect(within(drawer).getByRole("link", { name: "Acme" })).toBeTruthy();
+  expect(
+    within(drawer).getByRole("columnheader", { name: en["payments.daysLate"] }),
+  ).toBeTruthy();
+  expect(within(drawer).getByText(en["payments.total"])).toBeTruthy();
 });
 
 it("keeps currency totals separate and draws nothing for a settled ledger with nothing overdue", async () => {
@@ -76,8 +81,8 @@ it("keeps currency totals separate and draws nothing for a settled ledger with n
     }),
   );
   const { unmount } = render(<CustomerPaymentsCard />);
-  await screen.findByText(/500.00.*overdue/);
-  expect(screen.getByText(/900.00.*overdue/)).toBeTruthy();
+  await screen.findByText(/500 overdue/);
+  expect(screen.getByText(/900 overdue/)).toBeTruthy();
   expect(screen.queryByText(/1,400/)).toBeNull();
   unmount();
   servePayments(
@@ -132,7 +137,7 @@ it("labels first sync and failed sync without inventing a zero", async () => {
   servePayments(customerPayments({ state: "error" }));
   render(<CustomerPaymentsCard />);
   await screen.findByText(en["payments.syncFailed"]);
-  expect(screen.getByText(/18,400.00.*overdue/)).toBeTruthy();
+  expect(screen.getByText(/18,400 overdue/)).toBeTruthy();
   expect(screen.getByText(/synced/)).toBeTruthy();
 });
 
@@ -210,7 +215,7 @@ it("keeps the drawer and its rows when Load more fails, and retries that page", 
   );
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   const drawer = screen.getByRole("dialog", {
-    name: en["payments.viewInvoices"],
+    name: en["payments.drawerTitle"],
   });
   expect(await within(drawer).findByRole("alert")).toBeTruthy();
   expect(within(drawer).getByText(en["payments.moreFailed"])).toBeTruthy();
@@ -263,7 +268,7 @@ it("starts the invoice list over when the accounting connection was replaced", a
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   await waitFor(() => expect(firstPages).toBe(2));
   const drawer = await screen.findByRole("dialog", {
-    name: en["payments.viewInvoices"],
+    name: en["payments.drawerTitle"],
   });
   expect(await within(drawer).findByText("INV-001")).toBeTruthy();
   await waitFor(() => expect(within(drawer).queryByRole("alert")).toBeNull());
@@ -299,12 +304,10 @@ it("drops cached amounts as soon as the reader's authorization changes", async (
         : jsonResponse(customerPayments()),
   });
   const { client } = render(<CustomerPaymentsCard />);
-  await screen.findByText(/18,400.00.*overdue/);
+  await screen.findByText(/18,400 overdue/);
   refuse = true;
   client.setQueryData(["me"], meFixture({ allow: { company: ["read"] } }));
-  await waitFor(() =>
-    expect(screen.queryByText(/18,400.00.*overdue/)).toBeNull(),
-  );
+  await waitFor(() => expect(screen.queryByText(/18,400 overdue/)).toBeNull());
   expect(
     screen.queryByRole("heading", { name: en["payments.title"] }),
   ).toBeNull();
@@ -347,9 +350,9 @@ it("discards earlier invoice pages when the readable account set changes", async
   await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
   await screen.findByText("VISIBLE-002");
   await waitFor(() => expect(screen.queryByText("INV-001")).toBeNull());
-  expect(screen.queryByText(/18,400.00.*overdue/)).toBeNull();
+  expect(screen.queryByText(/18,400 overdue/)).toBeNull();
   expect(screen.queryByRole("link", { name: "Acme" })).toBeNull();
-  expect(screen.getByText(/500.00.*overdue/)).toBeTruthy();
+  expect(screen.getByText(/500 overdue/)).toBeTruthy();
 });
 
 it("starts with one fresh page after a long absence instead of replaying the whole ledger", async () => {
@@ -468,7 +471,7 @@ it("keeps old invoices inside the collapsed group and states its count and curre
     screen.getByRole("button", { name: en["payments.viewInvoices"] }),
   );
   const drawer = await screen.findByRole("dialog", {
-    name: en["payments.viewInvoices"],
+    name: en["payments.drawerTitle"],
   });
   const old = within(drawer).getByText("OLD-001");
   expect(old.closest("details")?.open).toBe(false);

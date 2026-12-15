@@ -906,10 +906,13 @@
   text-wrap: balance;
 }
 
-/* A small change names its record first on its line, so the record takes no
-   gap of its own before it. */
-.brief-done-small .magic-line-subject {
-  margin-inline-start: 0;
+.brief-done-summary {
+  margin: 0 0 var(--space-3);
+}
+.brief-done-summary .btn {
+  block-size: auto;
+  text-align: start;
+  white-space: normal;
 }
 
 /* The embedded receipt's caveat body stays out of the list when it has none. */
@@ -925,6 +928,52 @@
 }
 .brief-payments-total {
   font: var(--fontPlateFigure);
+}
+.brief-payments-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.brief-payments-synced {
+  margin: 0;
+}
+.brief-payments-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.brief-payments-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--borderSubtle);
+  font-weight: var(--fontWeightMedium);
+  overflow-wrap: anywhere;
+}
+.brief-payments-days {
+  min-inline-size: 6ch;
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightRegular);
+  color: var(--textSecondary);
+  text-align: end;
+  white-space: nowrap;
+}
+.brief-payments-figure {
+  font-weight: var(--fontWeightRegular);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.brief-payments-sum {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-3) 0 0;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--borderSubtle);
+  font-weight: var(--fontWeightMedium);
 }
 
 /* ── A decision waiting, as a Home task card ──────────────────────────────

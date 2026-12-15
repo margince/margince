@@ -321,8 +321,47 @@ it("counts the other changes as at least N when the read stopped at its bound", 
     maintenance: { count: 200, is_floor: true },
   });
   render(<DoneForYou />);
-  expect(await screen.findByText("200+ small changes")).toBeTruthy();
+  expect(
+    await screen.findByText(
+      "Margince marked 1 deal lost and made 200+ small changes.",
+    ),
+  ).toBeTruthy();
   expect(screen.getByText("reason 1.0")).toBeTruthy();
+});
+
+it("names what changed in one sentence that opens the change list", async () => {
+  const user = userEvent.setup();
+  routes(
+    [change(1), change(2)],
+    [
+      { ...bundle(1, [auditId(1)]), kinds: ["deal_close_date", "stage_move"] },
+      { ...bundle(2, [auditId(2)]), kinds: ["deal_close_date"] },
+    ],
+  );
+  render(<DoneForYou />);
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Margince moved 2 close dates and set 1 stage.",
+    }),
+  );
+  expect(window.location.hash).toContain(`${DONE_REVIEW_PARAM}=1`);
+  const drawer = await screen.findByRole("dialog");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(drawer.isConnected).toBe(false));
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: /^Margince moved 2 close dates/ }),
+    ),
+  );
+});
+
+it("links changes outside any deal to the Change history", async () => {
+  routes([], [], undefined, { maintenance: { count: 4, is_floor: false } });
+  render(<DoneForYou />);
+  const link = await screen.findByRole("link", {
+    name: "Margince made 4 small changes.",
+  });
+  expect(link.getAttribute("href")).toContain("queue_at=history");
 });
 
 it("names an unavailable source and does not draw the section as complete", async () => {

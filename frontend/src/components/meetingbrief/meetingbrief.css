@@ -201,8 +201,33 @@
   font: var(--fontHeadingXLarge);
   font-weight: var(--fontWeightRegular);
   color: var(--textSecondary);
-  /* A numeral at headline size sets the pace without competing with the words. */
-  opacity: 0.55;
+}
+
+.mb-kind {
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+/* Each source is its own chip on a line under the sentence it backs, so a
+   title never runs on from the last word. */
+.mb-sheet .co-brief-cites {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-block-start: var(--space-1);
+}
+
+.mb-sheet .co-brief-cite,
+.mb-sheet .co-brief-cite-flat {
+  display: inline-flex;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--borderSubtle);
+  border-radius: var(--r-full);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  text-decoration: none;
 }
 
 /* A model's plan numbers its steps in the writer's ink, as its labels do. */

@@ -14,8 +14,9 @@ import {
   ProjectPicker,
   ScopeLine,
 } from "../../design-system/projectpicker";
-import { formatActivityWhen } from "../../format/activitywhen";
-import { formatDate } from "../../format/format";
+import { formatDayMonthNearYear, formatTimeOfDay } from "../../format/format";
+import { useNow } from "../../format/now";
+import { UTC_ZONE } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import { ENTITY, isEntityKind } from "../../lib/entity";
 import { meetingBriefQuery } from "../../lib/meetingbriefquery";
@@ -73,6 +74,7 @@ export function MeetingBriefDrawer({
   // drawer: the locale and the record zone are this tier's to know. A caller's
   // pre-formatted string would be a second formatter.
   const zone = useViewerZone();
+  const now = useNow(60_000);
   // The project the reader chose to prepare for. It belongs to ONE meeting:
   // the same drawer is reused for the next meeting on the page, and a scope
   // chosen for a room about the ERP rollout must not narrow the brief for a
@@ -111,6 +113,7 @@ export function MeetingBriefDrawer({
       open={open}
       onClose={onClose}
       labelledBy="meeting-brief-title"
+      initialFocusTo={() => document.getElementById("meeting-brief-title")}
       intent="drawer-reading"
     >
       <MeetingBriefView
@@ -121,10 +124,20 @@ export function MeetingBriefDrawer({
         onOpenEmail={onOpenEmail}
         titleId="meeting-brief-title"
         onClose={onClose}
-        formatDay={(utcIso) => formatDate(utcIso, locale, zone)}
-        formatStart={(utcIso, precision) =>
-          formatActivityWhen(utcIso, precision, locale, zone)
+        formatDay={(utcIso) =>
+          formatDayMonthNearYear(utcIso, locale, zone, new Date(now))
         }
+        formatStart={(utcIso, precision) => {
+          const day = formatDayMonthNearYear(
+            utcIso,
+            locale,
+            precision === "day" ? UTC_ZONE : zone,
+            new Date(now),
+          );
+          return precision === "day"
+            ? day
+            : `${day}, ${formatTimeOfDay(utcIso, locale, zone)}`;
+        }}
         scopeSlot={
           <>
             {filedByMeeting && shown?.scope && (

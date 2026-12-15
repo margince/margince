@@ -84,6 +84,28 @@ describe("the meeting brief drawer", () => {
     ).toBeTruthy();
   });
 
+  it("opens with focus on the meeting's title and names the brief in a caption", async () => {
+    seen({
+      "GET /activities/a-1/meeting-brief": () => jsonResponse(briefReady),
+    });
+    render(
+      <StoryProviders>
+        <MeetingBriefDrawer
+          activityId="a-1"
+          open
+          onClose={() => {}}
+          meeting={{ subject: "APAC rollout planning" }}
+        />
+      </StoryProviders>,
+    );
+    const dialog = within(await screen.findByRole("dialog"));
+    const title = await dialog.findByRole("heading", {
+      name: "APAC rollout planning",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(title));
+    expect(dialog.getByText(englishCopy["contact.meeting.title"])).toBeTruthy();
+  });
+
   it("asks for nothing while it is closed", () => {
     const urls = seen({
       "GET /activities/a-1/meeting-brief": () => jsonResponse(briefReady),

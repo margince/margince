@@ -96,7 +96,10 @@ export function MeetingBriefView({
       <DrawerHead>
         <div className="mb-head">
           {brief && <WhenLine brief={brief} formatStart={formatStart} />}
-          <Heading size="xlarge" as="h2" id={titleId}>
+          {meeting?.subject && (
+            <p className="mb-kind">{t("contact.meeting.title")}</p>
+          )}
+          <Heading size="xlarge" as="h2" id={titleId} tabIndex={-1}>
             {meeting?.subject || t("contact.meeting.title")}
           </Heading>
           <BriefRoom

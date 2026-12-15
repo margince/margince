@@ -8,13 +8,19 @@
 // The first five deals show here and every one shows in the drawer of all.
 // Both draw the same rows, so a sixth deal loses nothing a third one had.
 
-import { type ComponentProps, useId, useState } from "react";
+import {
+  type ComponentProps,
+  type RefObject,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import {
   BundleUndo,
   UndoSettlesFromHome,
 } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
-import { Button, Card, Checkbox, Modal } from "../../design-system/atoms";
+import { Button, Checkbox, Modal } from "../../design-system/atoms";
 import {
   DrawerBody,
   DrawerFoot,
@@ -24,7 +30,6 @@ import { Heading } from "../../design-system/heading";
 import { OverviewCard } from "../../design-system/overviewcard";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
-import { floorFigure } from "../../format/figure";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import {
@@ -37,6 +42,7 @@ import { replaceDial, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
+import { doneSentence } from "./brief.doneforyou.sentence";
 import "./brief.feed.css";
 import { useSourceNames } from "./home.currency";
 
@@ -55,6 +61,8 @@ function DoneSection() {
   const t = useT();
   const { locale } = useLocale();
   const query = useHomeDone();
+  const opener = useRef("");
+  const sentenceId = useId();
   const data = query.data;
   const sources = useSourceNames(
     data?.sources_unavailable.map((entry) => entry.source) ?? [],
@@ -65,7 +73,6 @@ function DoneSection() {
   const zone = useViewerZone();
   if (query.isPending || (state === "empty" && !lastRun)) return null;
   const changed = data?.deals_total ?? 0;
-  // The count is said once, by See all.
   return (
     <OverviewCard
       className="brief-done"
@@ -77,7 +84,7 @@ function DoneSection() {
       }
       foot={
         data && changed > 0 ? (
-          <AllChanges data={data} />
+          <AllChanges data={data} opener={opener} />
         ) : state === "empty" && lastRun ? (
           <BundleUndo bundles={[]} remember label="" />
         ) : undefined
@@ -100,17 +107,52 @@ function DoneSection() {
         >
           {data && (
             <>
+              {data && (
+                <DoneSummary data={data} opener={opener} id={sentenceId} />
+              )}
               <DealChangeList
                 deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
                 currency={data.base_currency}
                 asOf={data.as_of}
               />
-              <Maintenance maintenance={data.maintenance} />
             </>
           )}
         </SurfaceState>
       )}
     </OverviewCard>
+  );
+}
+
+/** The sentence naming what changed; it opens the change list, or the history when no deal holds a change. */
+function DoneSummary({
+  data,
+  opener,
+  id,
+}: Readonly<{ data: HomeDone; opener: RefObject<string>; id: string }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const sentence = doneSentence(data, { t, plural, locale });
+  if (!sentence) return null;
+  return (
+    <p className="brief-done-summary">
+      {data.deals_total > 0 ? (
+        <Button
+          id={id}
+          variant="link"
+          onClick={() => {
+            opener.current = id;
+            replaceDial(DONE_REVIEW_PARAM, "1");
+          }}
+        >
+          {sentence}
+        </Button>
+      ) : (
+        <AppLink className="btn btn-link" href={worklistHistoryHref()}>
+          {sentence}
+        </AppLink>
+      )}
+    </p>
   );
 }
 
@@ -129,35 +171,14 @@ function doneState(
     : "ready";
 }
 
-/** The changes outside the listed deals, as one count; "at least" when cut short. */
-function Maintenance({
-  maintenance,
-}: Readonly<{ maintenance: HomeDone["maintenance"] }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  if (maintenance.count === 0) return null;
-  return (
-    <Card as="article" className="brief-done-deal brief-done-small">
-      <span className="brief-done-head">
-        <span className="brief-done-name">
-          {plural("brief.done.small", maintenance.count, {
-            count: floorFigure(
-              formatNumber(maintenance.count, locale),
-              maintenance.is_floor,
-              maintenance.count,
-            ),
-          })}
-        </span>
-      </span>
-    </Card>
-  );
-}
-
 /** The address dial that holds the drawer of all open, so Back reopens it. */
 export const DONE_REVIEW_PARAM = "done_review";
 
 /** The way into the drawer with the changed deals. */
-function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
+function AllChanges({
+  data,
+  opener,
+}: Readonly<{ data: HomeDone; opener: RefObject<string> }>) {
   const plural = usePlural();
   const { locale } = useLocale();
   const triggerId = useId();
@@ -168,7 +189,10 @@ function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
       <Button
         id={triggerId}
         variant="link"
-        onClick={() => replaceDial(DONE_REVIEW_PARAM, "1")}
+        onClick={() => {
+          opener.current = triggerId;
+          replaceDial(DONE_REVIEW_PARAM, "1");
+        }}
       >
         {data.truncated
           ? plural("brief.done.seeSome", data.deals.length, {
@@ -180,7 +204,7 @@ function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
             })}
       </Button>
       {params.get(DONE_REVIEW_PARAM) === "1" && (
-        <AllChangesDrawer data={data} triggerId={triggerId} />
+        <AllChangesDrawer data={data} opener={opener} fallbackId={triggerId} />
       )}
     </>
   );
@@ -194,8 +218,13 @@ function AllChanges({ data }: Readonly<{ data: HomeDone }>) {
  */
 function AllChangesDrawer({
   data,
-  triggerId,
-}: Readonly<{ data: HomeDone; triggerId: string }>) {
+  opener,
+  fallbackId,
+}: Readonly<{
+  data: HomeDone;
+  opener: RefObject<string>;
+  fallbackId: string;
+}>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -220,7 +249,9 @@ function AllChangesDrawer({
       open
       intent="drawer"
       labelledBy={titleId}
-      returnFocusTo={() => document.getElementById(triggerId)}
+      returnFocusTo={() =>
+        document.getElementById(opener.current || fallbackId)
+      }
       onClose={() => replaceDial(DONE_REVIEW_PARAM, undefined)}
     >
       <DrawerHead>
