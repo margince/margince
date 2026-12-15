@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -38,12 +39,33 @@ type Reads struct {
 	Spend func() bool
 }
 
-// cursor is where a list stopped: the provider's continuation and how many roots
-// of that page were already given. Version marks a token this list minted.
+// cursor is where a list stopped: the provider's continuation and the ids
+// already given from the page it names. Resuming by identity, not position or
+// activity, lets a page that reorders between calls neither skip nor repeat a
+// thread. Version marks a token this list minted.
 type cursor struct {
-	Version  int    `json:"v"`
-	Provider string `json:"p,omitempty"`
-	Skip     int    `json:"s,omitempty"`
+	Version  int      `json:"v"`
+	Provider string   `json:"p,omitempty"`
+	Given    []string `json:"g,omitempty"`
+}
+
+func (c cursor) remaining(roots []chatwire.RootRef) []chatwire.RootRef {
+	kept := []chatwire.RootRef{}
+	for _, root := range roots {
+		if !slices.Contains(c.Given, root.ID) {
+			kept = append(kept, root)
+		}
+	}
+	return kept
+}
+
+// given is the cursor after the roots were consumed from the page c names.
+func (c cursor) given(roots []chatwire.RootRef) cursor {
+	next := cursor{Provider: c.Provider, Given: slices.Clone(c.Given)}
+	for _, root := range roots {
+		next.Given = append(next.Given, root.ID)
+	}
+	return next
 }
 
 func (c cursor) encode() (string, error) {
@@ -59,7 +81,7 @@ func decode(token string) (cursor, error) {
 	if err != nil {
 		return cursor{}, err
 	}
-	if c.Version != 1 || c.Skip < 0 {
+	if c.Version != 1 {
 		return cursor{}, &storekit.MalformedCursorError{}
 	}
 	return c, nil
@@ -135,10 +157,7 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 		if err != nil {
 			return nil, "", readRefusal(err)
 		}
-		if at.Skip > len(page.Roots) {
-			return nil, "", &storekit.MalformedCursorError{}
-		}
-		roots := page.Roots[at.Skip:]
+		roots := at.remaining(page.Roots)
 		followed := map[string]bool{}
 		if q.Unlinked {
 			if followed, err = followedRoots(ctx, r, session, q.Channel, roots); err != nil {
@@ -147,7 +166,7 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 		}
 		for i, root := range roots {
 			if len(items) == want {
-				next, err := cursor{Provider: at.Provider, Skip: at.Skip + i}.encode()
+				next, err := at.given(roots[:i]).encode()
 				return items, next, err
 			}
 			if thread, keep := threadOf(q, root, followed[root.ID]); keep {
