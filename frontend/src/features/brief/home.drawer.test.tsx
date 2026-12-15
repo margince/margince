@@ -803,3 +803,86 @@ it("separates my deals from other owners on my accounts and respects withheld na
   expect(drawer.getByText("Mira Weber’s deal")).toBeTruthy();
   expect(drawer.queryByRole("button", { name: en["log.addTask"] })).toBeNull();
 });
+
+it("shows a shared account's deadline and task without assigning the reader work", async () => {
+  answer(
+    homeDeals([
+      dealRow("team", "act_now", {
+        reader_role: "account_owner",
+        counts_for_today: false,
+        mail_coverage_partial: true,
+        colleague: { answering: { id: "teamowner", name: "Robin Adler" } },
+        source: {
+          kind: "task",
+          activity_kind: "task",
+          task_title: "Check delivery dates",
+          task_assignee: "Sam May",
+          at: "2026-09-15T15:40:00Z",
+        },
+        due: { owner: "seller", at: "2026-12-03T12:30:00Z", has_time: false },
+      }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const shared = within(
+    await screen.findByRole("region", { name: en["home.deals.accounts"] }),
+  );
+  expect(screen.getByText(en["home.deals.noOwned"])).toBeTruthy();
+  expect(shared.getByText("Check delivery dates")).toBeTruthy();
+  expect(shared.getByText(/Assigned to Sam May · Task created/)).toBeTruthy();
+  expect(shared.getByText(/^Due /)).toBeTruthy();
+  expect(shared.getByText("Robin Adler’s deal")).toBeTruthy();
+  expect(
+    shared.queryByText(/Act now|Your follow-up|is answering|Mail is captured/),
+  ).toBeNull();
+  expect(screen.getByRole("button", { name: /^Act now\s*0/ })).toBeTruthy();
+});
+
+it("dates the review from its email even if it predates the brief", async () => {
+  answer(
+    homeDeals([
+      dealRow("review", "review", {
+        source: {
+          kind: "review",
+          activity_kind: "email",
+          at: "2026-03-18T09:30:00Z",
+          party: { id: "contact", name: "Mira Hoff" },
+        },
+      }),
+    ]),
+  );
+  render(<BriefScreen />);
+  expect(await screen.findByText(/Mail from Mira Hoff · /)).toBeTruthy();
+  expect(screen.queryByText(/New since the morning brief/)).toBeNull();
+  expect(screen.queryByText("The sentence for review.")).toBeNull();
+});
+
+it("keeps the summary when the reader has one for the cited mail", async () => {
+  const row = dealRow("summarized", "review", {
+    source: {
+      kind: "review",
+      activity_kind: "email",
+      at: "2026-03-18T09:30:00Z",
+    },
+  });
+  const sentence = {
+    ...row.sentence,
+    made_by: "model" as const,
+    text: "Mira asked for the updated delivery schedule.",
+  };
+  answer(homeDeals([{ ...row, sentence }]));
+  render(<BriefScreen />);
+  expect(await screen.findByText(sentence.text)).toBeTruthy();
+});
+
+it("keeps the unassessed deal visible without declaring the day clear", async () => {
+  answer(
+    homeDeals([dealRow("pending", "waiting", { assessment_pending: true })]),
+  );
+  render(<BriefScreen />);
+  await screen.findByText("Deal pending");
+  expect(document.getElementById("brief-today")?.textContent).toContain(
+    en["home.state.pending"],
+  );
+  expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+});

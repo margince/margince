@@ -15,6 +15,9 @@ import { BOARD_STATE_PARAM } from "../../lib/deals.queries";
 import {
   amountOf,
   dealHref,
+  dealSentence,
+  dealStateWord,
+  displayState,
   dueText,
   exchangeNotes,
   heldText,
@@ -94,14 +97,14 @@ function DealRow({
   const amount = amountOf(row, locale);
   const mails = useMailsOut();
   const common = {
-    mark: row.state,
+    mark: displayState(row),
     title: row.name,
     owner: ownerText(row, t),
-    sentence: row.sentence.text,
+    sentence: dealSentence(row),
     amount,
     selected,
   } as const;
-  if (!isFullRow(row.state)) {
+  if (!isFullRow(displayState(row))) {
     return (
       <HomeRow
         {...common}
@@ -140,7 +143,7 @@ function DealRow({
       titleHref={opensDrawer ? undefined : dealHref(row)}
       onTitle={opensDrawer ? show : undefined}
       context={row.company?.name}
-      stateLabel={stateWord(row.state, t)}
+      stateLabel={dealStateWord(row, t)}
       source={sourceText(row, words)}
       notes={[...exchangeNotes(row, words), ...softNotes(row, t)]}
       due={dueText(row, words)}
@@ -223,8 +226,9 @@ export function DealsSection({
       rows: shown.filter((row) => !readersOwn(row)),
     },
   ];
+  const pending = deals.filter((row) => row.assessment_pending).length;
   const fullRows = deals.filter(
-    (deal) => isFullRow(deal.state) && readersOwn(deal),
+    (deal) => isFullRow(displayState(deal)) && readersOwn(deal),
   ).length;
   return (
     <Panel
@@ -279,13 +283,23 @@ export function DealsSection({
         loadingLabel={t("home.deals.title")}
         detail={view.detail}
       >
-        {fullRows === 0 && (
+        {pending > 0 && (
+          <p className="home-foot">
+            {plural("home.deals.pending", pending, {
+              count: formatNumber(pending, locale),
+            })}
+          </p>
+        )}
+        {pending === 0 && fullRows === 0 && shown.some(readersOwn) && (
           <p className="home-foot">{t("home.deals.nothingNeedsYou")}</p>
         )}
-        {fullRows === 0 && <HomeWorkNext items={data?.work_next} />}
+        {!deals.some((row) => row.counts_for_today && readersOwn(row)) && (
+          <HomeWorkNext items={data?.work_next} />
+        )}
         {groups.map(
-          ({ label, rows }) =>
-            rows.length > 0 && (
+          ({ label, rows }, index) =>
+            (rows.length > 0 ||
+              (index === 0 && filter === "all" && deals.length > 0)) && (
               <section key={label} aria-label={label}>
                 <Heading as="h3" size="small" className="home-ownership-title">
                   {label}{" "}
@@ -293,6 +307,9 @@ export function DealsSection({
                     {formatNumber(rows.length, locale)}
                   </span>
                 </Heading>
+                {rows.length === 0 && (
+                  <p className="home-foot">{t("home.deals.noOwned")}</p>
+                )}
                 {rows.map((row) => (
                   <DealRow
                     key={row.id}

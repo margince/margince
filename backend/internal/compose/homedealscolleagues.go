@@ -11,7 +11,6 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -34,6 +33,7 @@ func homePartiesNamed(f homeFacts) []ids.UUID {
 	}
 	for _, s := range f.sources {
 		add(s.AuthorID)
+		add(s.TaskAssignee)
 	}
 	for _, a := range f.touches {
 		if by, ok := homeColleagueBy(a, ids.UUID{}); ok {
@@ -71,27 +71,8 @@ func homeParty(f homeFacts, id *ids.UUID) *crmcontracts.HomeDealParty {
 	return &crmcontracts.HomeDealParty{Id: openapi_types.UUID(*id), Name: name}
 }
 
-// homeNewestExchange gives a waiting standing the newest call, mail or meeting
-// on the deal, by anyone and in either direction. It applies only when that
-// exchange is newer than the one the stored standing cites. Notes do not count.
-// Only the sentence reads it. The stored standing and the row's source stay.
-func homeNewestExchange(f homeFacts, deal ids.UUID, shown dealstatus.Shown) dealstatus.Shown {
-	newest, ok := f.lastExchange[deal]
-	if !ok || shown.State != dealstatus.StateWaiting {
-		return shown
-	}
-	if shown.Source.Kind != dealstatus.SourceExchange && shown.Source.Kind != dealstatus.SourceNone {
-		return shown
-	}
-	if shown.EventAt != nil && !newest.After(*shown.EventAt) {
-		return shown
-	}
-	shown.Source.Kind, shown.EventAt = dealstatus.SourceExchange, &newest
-	return shown
-}
-
-// homeOwnerParty names the deal owner. An owner the reader may not name still
-// answers. That party carries no id and no name. The row then says "a
+// homeOwnerParty names the deal owner. An owner the reader may not name
+// carries no id and no name. The row then says "a
 // colleague's deal" and leaks nothing.
 func homeOwnerParty(f homeFacts, owner ids.UUID) *crmcontracts.HomeDealParty {
 	if who := homeParty(f, &owner); who != nil {

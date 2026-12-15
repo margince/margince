@@ -521,6 +521,8 @@ Home draws from one read, `GET /home/deals`. It answers the deals that need the 
 
 The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist's own key, so a write that refreshes the Worklist refreshes Home too. The screen is in `frontend/src/features/brief/home.*`.
 
+Home separates the reader's actions from deadlines on a colleague’s deal. Review shows the overdue task and its due date. The source shows who has the task only when the reader can see that name. Opening the summary shows how it was written. An exchange date alone does not say who owes a reply. A pause keeps the deal out of call suggestions.
+
 Home has four parts.
 
 - The top has the reader's name, one sentence that counts deals, leads and other work, and one button, `Work through N`. It opens the [Worklist drawer](worklist-drawer.md). Each count in the sentence links to its section.

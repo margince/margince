@@ -116,7 +116,12 @@ export function nextCommitment(
   const inQueue = new Set(queue.map((entry) => entry.key));
   const coming: Commitment[] = [];
   for (const deal of data.deals) {
-    if (!readersOwn(deal) || inQueue.has(`deal:${deal.id}`) || !deal.due)
+    if (
+      !readersOwn(deal) ||
+      inQueue.has(`deal:${deal.id}`) ||
+      deal.pause_ends_at ||
+      !deal.due
+    )
       continue;
     coming.push({ deal, at: deal.due.at });
   }

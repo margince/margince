@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
+import { Disclosure } from "../../design-system/disclosure";
 import { Heading } from "../../design-system/heading";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -13,10 +14,12 @@ import { useCan, useCanWrite } from "../../lib/capability";
 import {
   colleagueNotes,
   dealHref,
+  dealSentence,
+  dealStateWord,
+  displayState,
   dueText,
   readersOwn,
   sourceText,
-  stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { homeDealsKey } from "../../lib/homedeals";
@@ -79,8 +82,8 @@ export function HomeDealDetail({
     <div className="home-detail">
       <div className="home-detail-meta">
         <span className="home-focus-who">
-          <span className="home-chip" data-mark={row.state}>
-            {stateWord(row.state, t)}
+          <span className="home-chip" data-mark={displayState(row)}>
+            {dealStateWord(row, t)}
           </span>
           {row.company?.name}
         </span>
@@ -90,7 +93,9 @@ export function HomeDealDetail({
           {row.name}
         </Heading>
       </div>
-      <p className="home-detail-say">{row.sentence.text}</p>
+      {dealSentence(row) && (
+        <p className="home-detail-say">{dealSentence(row)}</p>
+      )}
       {refused && <p className="home-held-note">{refused}</p>}
       <div className="form-actions">
         <AppLink className="btn btn-primary" href={dealHref(row)}>
@@ -121,8 +126,8 @@ export function HomeDealDetail({
             ))}
           </>
         )}
-        <SentenceMadeBy row={row} />
       </dl>
+      <SentenceMadeBy row={row} />
     </div>
   );
 }
@@ -132,17 +137,21 @@ export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  if (!dealSentence(row) || (row.source.task_title && !row.pause_ends_at))
+    return null;
   return (
-    <>
-      <dt>{t("home.detail.madeBy")}</dt>
-      <dd>
+    <Disclosure className="home-evidence" summary={t("home.detail.madeBy")}>
+      {row.mail_coverage_partial && (
+        <p className="t-caption">{t("home.detail.mailScope")}</p>
+      )}
+      <p className="t-caption">
         {t(
           row.sentence.made_by === "model"
             ? "home.detail.madeByModel"
             : "home.detail.madeByRule",
           { when: formatDateTime(row.sentence.made_at, locale, zone) },
         )}
-      </dd>
-    </>
+      </p>
+    </Disclosure>
   );
 }

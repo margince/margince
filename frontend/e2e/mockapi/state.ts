@@ -47,7 +47,7 @@ export type MockApiOptions = Readonly<{
   // Home shows the click dummy's seven deals (the product run of the Home walk).
   homeWalk?: true;
   // The reader's language in the Home walk. English unless this says "de".
-  homeWalkLocale?: "en" | "de";
+  homeWalkLocale?: "en" | "de" | "vi";
 }>;
 
 export type LoggedActivity = {

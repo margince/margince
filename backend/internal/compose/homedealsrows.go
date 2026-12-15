@@ -170,14 +170,18 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	madeAt := read.ComputedAt
 	if !stored {
 		madeAt = f.now
+		row.AssessmentPending = new(true)
+	}
+	if d.PauseEndsAt != nil && d.PauseEndsAt.After(f.now) {
+		row.PauseEndsAt = d.PauseEndsAt
 	}
 	_, hidden := f.withheld[d.ID]
 	withheld := read.WithheldSource != nil && (hidden || f.withheld == nil)
 	row.Sentence = crmcontracts.HomeDealSentence{
-		Text:   dealstatus.HomeSentence(f.language, f.now, f.zones.For(d.OwnerID), homeNewestExchange(f, d.ID, shown), len(read.Readiness), withheld),
+		Text:   dealstatus.HomeContext(f.language, f.now, f.zones.For(d.OwnerID), shown, len(read.Readiness), dealstatus.HomeEvidence{Withheld: withheld, Stored: stored, Newest: f.lastExchange[d.ID], PauseEndsAt: row.PauseEndsAt}),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
 	}
-	if homeAdviceStands(f, shown, read) {
+	if stored && row.PauseEndsAt == nil && homeAdviceStands(f, shown, read) {
 		row.Sentence = crmcontracts.HomeDealSentence{
 			Text: read.Advice.Text, MadeBy: crmcontracts.HomeDealSentenceMadeByModel, MadeAt: read.Advice.WrittenAt,
 		}
@@ -198,9 +202,12 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 			action = offer
 		}
 	}
+	if row.PauseEndsAt != nil && (action == nil || action.Kind != crmcontracts.HomeDealActionKindOpenTask) {
+		action = nil
+	}
 	row.Contact = contact
-	row.CountsForToday = owner && action != nil && (contact == nil || contact.Call.Permitted || contact.Email.Permitted)
-	// The deal owner answers. A reader who is only the account owner sees who does.
+	row.CountsForToday = owner && action != nil && (action.Kind == crmcontracts.HomeDealActionKindOpenTask || contact == nil || contact.Call.Permitted || contact.Email.Permitted)
+	// The deal owner gets the action. Other readers see the owner.
 	if owner {
 		row.Action = action
 	} else if d.OwnerID != nil {
@@ -260,7 +267,14 @@ func homeSourceOf(f homeFacts, shown dealstatus.Shown) crmcontracts.HomeDealSour
 	if shown.Source.ActivityID == (ids.UUID{}) || !ok {
 		return src
 	}
+	src.TaskTitle = outline.TaskTitle
+	if who := homeParty(f, outline.TaskAssignee); who != nil && who.Name != "" {
+		src.TaskAssignee = &who.Name
+	}
 	src.At = &outline.OccurredAt
+	if src.Kind == crmcontracts.HomeDealSourceKindTask {
+		src.At = &outline.CreatedAt
+	}
 	src.ActivityKind = &outline.Kind
 	src.IsReply = &outline.IsReply
 	if outline.BookedByBuyer {

@@ -19,11 +19,13 @@ import (
 )
 
 // HomeSource is the outline of one activity a Home row cites: what kind it is,
-// when it happened and who it concerns. It carries no subject and no body.
+// when it happened and who it concerns. Only an open task carries its title and assignee.
 type HomeSource struct {
-	ID         ids.UUID
-	Kind       string
-	OccurredAt time.Time
+	TaskTitle    *string
+	TaskAssignee *ids.UUID
+	ID           ids.UUID
+	Kind         string
+	OccurredAt   time.Time
 	// Inbound is true when the exchange came from the other side.
 	Inbound bool
 	// AuthorID is the colleague who wrote it, when a colleague did.
@@ -61,6 +63,8 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 		where += " AND " + content
 	}
 	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
+            CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.subject END,
+            CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.assignee_id END,
 			(SELECT l.contact_id FROM activity_link l WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL
 			  ORDER BY l.created_at, l.id LIMIT 1),
 			(a.kind = 'meeting' AND a.captured_by = '`+publicBookingActor+`'), a.created_at,
@@ -73,7 +77,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	defer rows.Close()
 	for rows.Next() {
 		var s HomeSource
-		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
+		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
 			return nil, err
 		}
 		out[s.ID] = s
