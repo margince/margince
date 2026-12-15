@@ -182,7 +182,8 @@ func TestHomeDealsKeepsADecisionAboutTheReadersDealInOtherWork(t *testing.T) {
 			INSERT INTO approval (kind, status, proposed_by, on_behalf_of, summary, proposed_change, diff_hash,
 			                      expires_at, target_entity_type, target_entity_id, requested_decider_id, requested_decider_source)
 			VALUES ('send_email', 'pending', 'human:'||$1::text, $1::uuid, $2, '{}', $2,
-			        now() + interval '2 days', 'deal', $3::uuid, $1::uuid, 'on_behalf_of')`, decider, summary, deal)
+			        $4, 'deal', $3::uuid, $1::uuid, 'on_behalf_of')`, decider, summary, deal,
+			clocktest.Now(t).Add(48*time.Hour))
 	}
 
 	out := homeDealsFor(t, e, integration.AccountRepPerms)
