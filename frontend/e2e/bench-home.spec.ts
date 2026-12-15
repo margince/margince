@@ -96,11 +96,11 @@ const HOME_MARKS: JourneyMark[] = [
 // CSS for what runs inside the page (the frame sampler, the click probe),
 // where a role query does not exist. "The day is on screen" is the lead card
 // of a day with work, or the empty plate of a reader who has none. The rows
-// are the first deal or task row of Home's two sections.
+// are the stories on Home's sheet.
 const DAY_ON_SCREEN = EXPECTED.work
-  ? ".home-main .home-row"
-  : ".home-main .surfacestate-empty";
-const QUEUE_BUTTON = ".home-tools .btn-primary";
+  ? ".sheet-columns .sheet-story"
+  : ".brief-frame .surfacestate-empty";
+const QUEUE_BUTTON = ".home-workthrough .btn-primary";
 const QUEUE_OPEN = '[role="dialog"]';
 const HOME_LINK = 'nav a[href="/#/home"]';
 

@@ -273,7 +273,7 @@ function Ear({
   }
   if (updated) parts.push(t("home.meta.updated", { time: when(updated) }));
   return (
-    <span className="home-meta">
+    <span data-testid="home-meta">
       <span className="home-meta-day">{formatDayLong(at, locale, zone)}</span>
       <span className="home-meta-day-short">
         {formatDayMonthNearYear(at, locale, zone, new Date(now))}

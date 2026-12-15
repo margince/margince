@@ -235,7 +235,7 @@ export async function journeyMarks(
 }
 
 /** The top of Home, which names the reader. */
-export const HOME_TOP = ".home-top";
+export const HOME_TOP = ".masthead";
 
 /**
  * Samples the screen every frame until `stop`. A moment the day left the

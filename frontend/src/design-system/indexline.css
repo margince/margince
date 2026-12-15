@@ -18,6 +18,8 @@
   padding-inline-end: var(--space-2);
   color: var(--textPrimary);
 }
+/* A figure can be a sentence of clauses, so it wraps where a count would not. */
 .index-line-figure {
+  white-space: normal;
   color: var(--textPrimary);
 }

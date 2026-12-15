@@ -191,11 +191,11 @@ test("at 200% text the stories stay distinct, on Home and in the queue", async (
   const edges = await page
     .locator('.sheet-run[data-column="centre"] .sheet-story')
     .evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom };
-    }),
-  );
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom };
+      }),
+    );
   for (const [at, edge] of edges.entries()) {
     const next = edges[at + 1];
     if (next) expect(edge.bottom).toBeLessThanOrEqual(next.top + 1);
@@ -229,7 +229,10 @@ test.describe("on a phone", () => {
   }) => {
     await mockCallHome(page);
     await page.goto("/");
-    await page.getByRole("button", { name: /^Work through/ }).tap();
+    await page
+      .locator(".home-workthrough")
+      .getByRole("button", { name: /^Work through/ })
+      .tap();
     await page.locator(".home-q").first().tap();
     const panel = page.locator(".home-focus-call");
     await expect(panel.getByRole("link", { name: /^Call Mira/ })).toBeVisible();
@@ -243,7 +246,7 @@ test.describe("on a phone", () => {
   });
 });
 
-test("other deals show the owner on a phone and a desktop without clipping the name", async ({
+test("a colleague's deal names its owner on a phone and a desktop without clipping the name", async ({
   page,
 }) => {
   const [mine, other, hidden] = manyDeals(3);
@@ -270,16 +273,15 @@ test("other deals show the owner on a phone and a desktop without clipping the n
     ],
   });
   await page.goto("/");
-  const group = page.getByRole("region", {
-    name: "Other deals at my companies",
-  });
+  const sheet = page.locator(".sheet-columns");
+  await page.getByRole("button", { name: /^Show .*waiting/ }).click();
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(group.getByText(owner, { exact: false })).toBeVisible();
-    await expect(group.getByText("A colleague’s deal")).toBeVisible();
-    expect(await clipped(page, ".home-row-owner")).toEqual([]);
+    await expect(sheet.getByText(owner, { exact: false })).toBeVisible();
+    await expect(sheet.getByText("A colleague’s deal")).toBeVisible();
+    expect(await clipped(page, ".sheet-story-kicker")).toEqual([]);
     expect(
-      await group.evaluate((el) => el.scrollWidth - el.clientWidth),
+      await sheet.evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(1);
   }
 });

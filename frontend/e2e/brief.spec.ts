@@ -217,36 +217,18 @@ test.describe("the Brief — page shape", () => {
     );
   });
 
-  test("fills the weekly main pane beside its optional rail", async ({
-    page,
-  }) => {
+  test("sets the weekly sheet as wide as its head", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openWeekly(page);
     await expectShellRendered(page);
 
-    const fill = await page
-      .locator(".brief-weekly-page > .brief-main > .brief-report")
-      .evaluate((report) => {
-        const pane = report.parentElement;
-        if (!pane) throw new Error("the weekly report stands on no pane");
-        const style = getComputedStyle(pane);
-        const inset =
-          Number.parseFloat(style.paddingLeft) +
-          Number.parseFloat(style.paddingRight);
-        return {
-          inset,
-          report: report.getBoundingClientRect().width,
-          inner: pane.clientWidth - inset,
-        };
-      });
-    expect(fill.inset).toBeGreaterThanOrEqual(0);
-    expect(Math.abs(fill.report - fill.inner)).toBeLessThan(1);
-    const pane = await page.locator(".brief-weekly-page").boundingBox();
+    const sheet = await page.locator("#brief-weekly").boundingBox();
     const header = await page.locator(GLANCE).boundingBox();
-    if (!pane || !header) {
-      throw new Error("the weekly view drew no pane to measure");
+    if (!sheet || !header) {
+      throw new Error("the weekly view drew no sheet to measure");
     }
-    expect(Math.abs(pane.width - header.width)).toBeLessThan(1);
+    expect(Math.abs(sheet.width - header.width)).toBeLessThan(1);
+    expect(Math.abs(sheet.x - header.x)).toBeLessThan(1);
   });
 
   // The head stands over the panes in both views, so pressing the dial does

@@ -50,7 +50,7 @@ import * as insight from "./insight";
 import * as lists from "./lists";
 import * as records from "./records";
 import { recordReferences } from "./references";
-import { type MockRoute, nothingYet, page, reply } from "./server";
+import { type MockRoute, notFound, nothingYet, page, reply } from "./server";
 import * as session from "./session";
 import * as work from "./work";
 
@@ -273,6 +273,14 @@ export const routes: readonly MockRoute[] = [
   { path: "/companies/o-brandt", handle: reply(brandt) },
   { method: "GET", path: "/leads", handle: reply(page([seededLead])) },
   { method: "GET", path: "/leads/l-1", handle: reply(seededLead) },
+  {
+    method: "GET",
+    path: /^\/leads\/(00000000-[^/]+)$/,
+    handle: ({ params, json }) => {
+      const lead = home.homeLeadRecords.find((row) => row.id === params[0]);
+      return lead ? json(lead) : json(notFound, 404);
+    },
+  },
   { method: "GET", path: "/lead-sources", handle: reply(records.leadSources) },
   {
     method: "GET",

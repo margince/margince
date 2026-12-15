@@ -29,7 +29,7 @@ const productAdapter: HomeWalkAdapter = {
     await page.locator(".sheet-story").first().waitFor();
   },
   summary: (page) => page.locator("#brief-today"),
-  prepared: (page) => page.locator(".home-meta"),
+  prepared: (page) => page.getByTestId("home-meta"),
   section: (page, name) =>
     page
       .locator(".sheet-section")

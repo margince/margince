@@ -483,15 +483,11 @@ test.describe("§3.8: 390px mobile", () => {
           };
         };
         return {
-          top: census([".home-top"]),
+          top: census([".masthead"]),
           queue: census([".home-queue"]),
-          // Every control in Home's main region and its rail. That means the
-          // row titles (links and buttons), each row's verb and the head's
-          // buttons. It also means the Pipeline link and the meeting titles.
-          main: census(
-            [".home-main", ".home-rail", ".home-tools"],
-            [".home-row-title"],
-          ),
+          // Every control on Home's sheet. That means each headline (a link or
+          // a button), each story's verb and the folds' buttons.
+          main: census([".sheet-columns"], [".sheet-story-headline > a"]),
         };
       });
 
