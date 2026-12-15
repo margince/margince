@@ -8029,7 +8029,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.zoom.title": "Tag für Tag",
   "brief.weekly.nameplate": "The Margince Weekly",
   "brief.weekly.numbers": "Deine Zahlen",
-  "brief.weekly.lead.quiet": "Kein Deal wurde abgeschlossen oder hat die Phase gewechselt.",
+  "brief.weekly.lead.quiet":
+    "Kein Deal wurde abgeschlossen oder hat die Phase gewechselt.",
   "brief.weekly.firstEdition.kicker": "Erste Ausgabe",
   "brief.weekly.firstEdition.headline":
     "Das erste volle Wochenblatt erscheint am {date}",
@@ -25912,11 +25913,24 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "focus.prose.fit.score": "Er hat {score} Punkte.",
   "focus.prose.fit.scoreFor":
     "Er hat {score} Punkte, die meisten für „{factor}“.",
-  "focus.prose.source.from": "Er kam über „{source}“ herein.",
-  "focus.prose.source.high":
-    "Er kam über „{source}“ herein, eine Quelle mit klarer Absicht.",
-  "focus.prose.source.low":
-    "Er kam über „{source}“ herein, eine Quelle mit wenig Absicht.",
+  "focus.prose.source.webformNamed":
+    "Er kam am {date} über das Webformular „{name}“ herein.",
+  "focus.prose.source.importedFrom":
+    "Er wurde am {date} aus {upload} importiert.",
+  "focus.prose.source.import": "Er wurde am {date} importiert.",
+  "focus.prose.source.manual": "Er wurde am {date} von Hand angelegt.",
+  "focus.prose.source.siteread":
+    "Er wurde am {date} von der Website des Unternehmens übernommen.",
+  "focus.prose.source.webform": "Er kam am {date} über ein Webformular herein.",
+  "focus.prose.source.api": "Er kam am {date} über eine Integration herein.",
+  "focus.prose.source.automation":
+    "Eine Automatisierung hat ihn am {date} angelegt.",
+  "focus.prose.source.capture":
+    "Er wurde am {date} aus einem Gespräch erfasst.",
+  "focus.prose.source.other": "Er kam am {date} über {source} herein.",
+  "focus.prose.source.unknown": "Er kam am {date} herein.",
+  "focus.prose.source.high": "Seine Herkunft zeigt klare Kaufabsicht.",
+  "focus.prose.source.low": "Seine Herkunft zeigt wenig Kaufabsicht.",
   "focus.prose.company.unlinked":
     "Er nennt {company}, noch mit keinem Unternehmen verknüpft.",
   "deal.focus.driver.replyOwed": "Antwort offen",
@@ -27387,14 +27401,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.colophon.end": "Ende der heutigen Ausgabe",
   "home.colophon.edition": "Ausgabe von {when}",
   "home.colophon.writtenRules": "Von Margince nach festen Regeln geschrieben",
-  "home.colophon.writtenModel_one": "Von Margince geschrieben, {count} Satz vom KI-Modell",
-  "home.colophon.writtenModel_other": "Von Margince geschrieben, {count} Sätze vom KI-Modell",
+  "home.colophon.writtenModel_one":
+    "Von Margince geschrieben, {count} Satz vom KI-Modell",
+  "home.colophon.writtenModel_other":
+    "Von Margince geschrieben, {count} Sätze vom KI-Modell",
   "home.colophon.read": "Stand von Deals, Leads und Aufgaben: {when}",
   "home.colophon.meetings": "Termine",
-  "home.colophon.unread": "{part} konnte nicht gelesen werden, darum fehlt der Teil in dieser Ausgabe.",
+  "home.colophon.unread":
+    "{part} konnte nicht gelesen werden, darum fehlt der Teil in dieser Ausgabe.",
   "home.colophon.partial": "{part} wurde nur teilweise gelesen.",
   "home.colophon.failedWork": "{what} ist um {when} fehlgeschlagen.",
-  "home.colophon.stale": "Die letzte Aktualisierung ist fehlgeschlagen, darum zeigen die Zahlen den Stand von {when}.",
+  "home.colophon.stale":
+    "Die letzte Aktualisierung ist fehlgeschlagen, darum zeigen die Zahlen den Stand von {when}.",
   "home.when.yesterday": "gestern {time}",
   "home.when.on": "{date}, {time}",
   "home.meta.notOut": "Die heutige Ausgabe ist noch nicht erschienen",
@@ -27409,7 +27427,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.since.at": "Seit {when}:",
   "home.since.edition": "Seit dieser Ausgabe:",
   "home.since.nothing": "Nichts Neues seit {when}.",
-  "home.since.firstLook": "Dein erster Blick in diesem Browser, darum ist noch nichts als neu markiert.",
+  "home.since.firstLook":
+    "Dein erster Blick in diesem Browser, darum ist noch nichts als neu markiert.",
   "home.since.show": "Anzeigen",
   "home.since.new": "neu",
   "home.lead.kicker.dueToday": "Heute fällig",
@@ -27424,7 +27443,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.team.open": "Weekly des Teams öffnen",
   "home.team.noWeek": "Die erste Woche ist noch nicht abgeschlossen.",
   "home.daily.failed": "Diese Ausgabe konnte um {when} nicht gedruckt werden",
-  "home.daily.failedDeck": "Deine Deals, Leads und Aufgaben konnten nicht gelesen werden. Versuch es gleich noch einmal.",
+  "home.daily.failedDeck":
+    "Deine Deals, Leads und Aufgaben konnten nicht gelesen werden. Versuch es gleich noch einmal.",
   "home.daily.retry": "Erneut versuchen",
   "home.index.today": "Heute",
   "home.index.inPlayConverted": "{total} im Spiel, umgerechnet in {currency}",

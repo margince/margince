@@ -22,7 +22,7 @@ import {
 import { translatePlural } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { LeadDisqualifyReason } from "../../lib/leaddisqualifyreasons";
-import { addedViaFor } from "../../lib/leadorigins";
+import { addedViaFor, addedViaSentence } from "../../lib/leadorigins";
 import { scoreFactorLabel } from "./leadpresentation";
 import { firstResponseClock, leadStanding } from "./leadstanding";
 import { leadNext, type ReadingContext } from "./leadstandingparts";
@@ -217,7 +217,8 @@ function speedSignal(lead: Lead, ctx: ReadingContext): FocusSignal {
   };
 }
 
-// The score with the factor that put the most on it.
+// The score with the factor that put the most on it. A machine score of 0
+// with nothing behind it says nothing, so the prose leaves it out.
 function fitSignal(
   lead: Lead,
   factors: readonly ScoreFactor[] | undefined,
@@ -228,14 +229,16 @@ function fitSignal(
     .sort((a, b) => b.points - a.points)[0];
   const score = formatNumber(lead.score, locale);
   const factor = top ? scoreFactorLabel(top.factor, t) : undefined;
+  const unscored = lead.score === 0 && !factor && !lead.score_override_reason;
+  const sentence = factor
+    ? t("focus.prose.fit.scoreFor", { score, factor })
+    : t("focus.prose.fit.score", { score });
   return {
     key: "fit",
     label: t("lead.score"),
     value: score,
     detail: factor,
-    sentence: factor
-      ? t("focus.prose.fit.scoreFor", { score, factor })
-      : t("focus.prose.fit.score", { score }),
+    sentence: unscored ? null : sentence,
   };
 }
 
@@ -244,27 +247,29 @@ const INTENT_PROSE: Partial<Record<ScoreFactor["factor"], MessageKey>> = {
   low_intent_source: "focus.prose.source.low",
 };
 
-// Where the lead came from, with the intent the scorer read off that source.
+// How the lead reached Margince, with the intent the scorer read off its origin.
 function sourceSignal(
   lead: Lead,
   factors: readonly ScoreFactor[] | undefined,
-  { t }: ReadingContext,
+  { t, locale, zone }: ReadingContext,
 ): FocusSignal {
   const intent = (factors ?? []).find(
     (factor) =>
       factor.factor === "high_intent_source" ||
       factor.factor === "low_intent_source",
   );
-  const source = addedViaFor(lead, t);
+  const arrived = addedViaSentence(
+    lead,
+    formatDayMonth(lead.created_at, locale, zone),
+    t,
+  );
+  const intentKey = intent && INTENT_PROSE[intent.factor];
   return {
     key: "source",
     label: t("lead.focus.source"),
-    value: source,
+    value: addedViaFor(lead, t),
     detail: intent ? scoreFactorLabel(intent.factor, t) : undefined,
-    sentence: t(
-      (intent && INTENT_PROSE[intent.factor]) ?? "focus.prose.source.from",
-      { source },
-    ),
+    sentence: intentKey ? `${arrived} ${t(intentKey)}` : arrived,
   };
 }
 

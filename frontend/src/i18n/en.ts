@@ -7982,8 +7982,7 @@ export const en = {
   "brief.weekly.firstEdition.kicker": "First edition",
   "brief.weekly.firstEdition.headline":
     "The first full Weekly comes out on {date}",
-  "brief.weekly.firstEdition.out":
-    "The first full Weekly came out on {date}",
+  "brief.weekly.firstEdition.out": "The first full Weekly came out on {date}",
   "brief.weekly.firstEdition.deck":
     "It will hold the deals you closed and moved, your meetings and tasks, the leads you answered and how your plan held.",
   "brief.weekly.colophon.end": "End of this week’s edition",
@@ -25438,11 +25437,22 @@ export const en = {
   "focus.prose.speed.none": "No one has answered it yet.",
   "focus.prose.fit.score": "It scores {score}.",
   "focus.prose.fit.scoreFor": "It scores {score}, most of it for “{factor}”.",
-  "focus.prose.source.from": "It came in as “{source}”.",
-  "focus.prose.source.high":
-    "It came in as “{source}”, a source that shows intent.",
-  "focus.prose.source.low":
-    "It came in as “{source}”, a source that shows little intent.",
+  "focus.prose.source.webformNamed":
+    "It came in through the web form “{name}” on {date}.",
+  "focus.prose.source.importedFrom": "It was imported from {upload} on {date}.",
+  "focus.prose.source.import": "It was imported on {date}.",
+  "focus.prose.source.manual": "It was added by hand on {date}.",
+  "focus.prose.source.siteread":
+    "It was taken from the company's website on {date}.",
+  "focus.prose.source.webform": "It came in through a web form on {date}.",
+  "focus.prose.source.api": "It came in through an integration on {date}.",
+  "focus.prose.source.automation": "An automation added it on {date}.",
+  "focus.prose.source.capture":
+    "It was captured from a conversation on {date}.",
+  "focus.prose.source.other": "It came in from {source} on {date}.",
+  "focus.prose.source.unknown": "It came in on {date}.",
+  "focus.prose.source.high": "Its origin shows buying intent.",
+  "focus.prose.source.low": "Its origin shows little buying intent.",
   "focus.prose.company.unlinked":
     "It names {company}, not yet linked to a company.",
   "deal.focus.driver.replyOwed": "Reply owed",
@@ -26866,14 +26876,18 @@ export const en = {
   "home.colophon.end": "End of today's edition",
   "home.colophon.edition": "Edition of {when}",
   "home.colophon.writtenRules": "Written by Margince by fixed rules",
-  "home.colophon.writtenModel_one": "Written by Margince, {count} sentence by its AI model",
-  "home.colophon.writtenModel_other": "Written by Margince, {count} sentences by its AI model",
+  "home.colophon.writtenModel_one":
+    "Written by Margince, {count} sentence by its AI model",
+  "home.colophon.writtenModel_other":
+    "Written by Margince, {count} sentences by its AI model",
   "home.colophon.read": "Deals, leads and tasks as of {when}",
   "home.colophon.meetings": "Meetings",
-  "home.colophon.unread": "{part} could not be read, so this edition leaves it out.",
+  "home.colophon.unread":
+    "{part} could not be read, so this edition leaves it out.",
   "home.colophon.partial": "{part} was read only in part.",
   "home.colophon.failedWork": "{what} failed at {when}.",
-  "home.colophon.stale": "The last refresh failed, so the figures are as of {when}.",
+  "home.colophon.stale":
+    "The last refresh failed, so the figures are as of {when}.",
   "home.when.yesterday": "yesterday {time}",
   "home.when.on": "{date}, {time}",
   "home.meta.notOut": "Today's edition is not out yet",
@@ -26888,7 +26902,8 @@ export const en = {
   "home.since.at": "Since {when}:",
   "home.since.edition": "Since this edition:",
   "home.since.nothing": "Nothing new since {when}.",
-  "home.since.firstLook": "Your first look in this browser, so nothing is marked new yet.",
+  "home.since.firstLook":
+    "Your first look in this browser, so nothing is marked new yet.",
   "home.since.show": "Show",
   "home.since.new": "new",
   "home.lead.kicker.dueToday": "Due today",
@@ -26903,7 +26918,8 @@ export const en = {
   "home.team.open": "Open the team's Weekly",
   "home.team.noWeek": "Its first week has not closed yet.",
   "home.daily.failed": "This edition could not be printed at {when}",
-  "home.daily.failedDeck": "Your deals, leads and tasks could not be read. Try again in a moment.",
+  "home.daily.failedDeck":
+    "Your deals, leads and tasks could not be read. Try again in a moment.",
   "home.daily.retry": "Try again",
   "home.index.today": "Today",
   "home.index.inPlayConverted": "{total} in play, converted to {currency}",

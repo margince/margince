@@ -139,6 +139,59 @@ export function addedViaFor(
   return writtenByLabel(lead.source, t);
 }
 
+const ARRIVED_BY: Readonly<
+  Record<string, Parameters<ReturnType<typeof useT>>[0]>
+> = {
+  manual: "focus.prose.source.manual",
+  siteread: "focus.prose.source.siteread",
+  webform: "focus.prose.source.webform",
+  import: "focus.prose.source.import",
+  api: "focus.prose.source.api",
+  automation: "focus.prose.source.automation",
+  capture: "focus.prose.source.capture",
+};
+
+/**
+ * How the row got into Margince as a sentence, read by the branches of
+ * `addedViaFor`: "It was imported on 14 Dec.", never a label in quotes.
+ */
+export function addedViaSentence(
+  lead: Readonly<{
+    source?: string | null;
+    imported_from?: string | null;
+    web_form_name?: string | null;
+  }>,
+  date: string,
+  t: ReturnType<typeof useT>,
+): string {
+  if (lead.web_form_name) {
+    return t("focus.prose.source.webformNamed", {
+      name: lead.web_form_name,
+      date,
+    });
+  }
+  const imported =
+    lead.imported_from !== null && lead.imported_from !== undefined
+      ? { uploadName: lead.imported_from || undefined }
+      : importProvenance(lead.source);
+  if (imported) {
+    return imported.uploadName
+      ? t("focus.prose.source.importedFrom", {
+          upload: sourceSystemName(imported.uploadName),
+          date,
+        })
+      : t("focus.prose.source.import", { date });
+  }
+  if (!lead.source) return t("focus.prose.source.unknown", { date });
+  const channel =
+    ARRIVED_BY[lead.source] ?? ARRIVED_BY[lead.source.replace(/[_-]+/g, "")];
+  if (channel) return t(channel, { date });
+  return t("focus.prose.source.other", {
+    source: writtenByLabel(lead.source, t),
+    date,
+  });
+}
+
 /**
  * A stored `source` value in words, for a reader that has only the value (a
  * report's dimension). An import's stamp reads as an import, never as the

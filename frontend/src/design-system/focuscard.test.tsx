@@ -495,6 +495,7 @@ describe("the verb row", () => {
             detail: "1 overdue",
             sentence: "You owe one commitment, and it is overdue.",
           },
+          { key: "fit", label: "Score", value: "0", sentence: null },
         ]}
         timeline={<p>The deal's time</p>}
         part="prose"
@@ -503,7 +504,7 @@ describe("the verb row", () => {
     expect(container.querySelector(".focus-card")).toBeNull();
     expect(screen.queryByText("The deal's time")).toBeNull();
     expect(container.querySelector("p")?.textContent).toBe(
-      "Stage: Negotiation. You owe one commitment, and it is overdue.",
+      "Stage: Negotiation. You owe one commitment, and it is\xa0overdue.",
     );
   });
 });

@@ -25223,11 +25223,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "focus.prose.speed.none": "Chưa ai phản hồi lead này.",
   "focus.prose.fit.score": "Lead đạt {score} điểm.",
   "focus.prose.fit.scoreFor": "Lead đạt {score} điểm, phần lớn nhờ “{factor}”.",
-  "focus.prose.source.from": "Lead đến từ “{source}”.",
-  "focus.prose.source.high":
-    "Lead đến từ “{source}”, một nguồn cho thấy ý định rõ.",
-  "focus.prose.source.low":
-    "Lead đến từ “{source}”, một nguồn ít cho thấy ý định.",
+  "focus.prose.source.webformNamed":
+    "Lead đến qua biểu mẫu web “{name}” ngày {date}.",
+  "focus.prose.source.importedFrom": "Lead được nhập từ {upload} ngày {date}.",
+  "focus.prose.source.import": "Lead được nhập vào hệ thống ngày {date}.",
+  "focus.prose.source.manual": "Lead được thêm thủ công ngày {date}.",
+  "focus.prose.source.siteread":
+    "Lead được lấy từ trang web của công ty ngày {date}.",
+  "focus.prose.source.webform": "Lead đến qua một biểu mẫu web ngày {date}.",
+  "focus.prose.source.api": "Lead đến qua một tích hợp ngày {date}.",
+  "focus.prose.source.automation": "Tự động hóa đã thêm lead này ngày {date}.",
+  "focus.prose.source.capture":
+    "Lead được ghi nhận từ một cuộc trao đổi ngày {date}.",
+  "focus.prose.source.other": "Lead đến từ {source} ngày {date}.",
+  "focus.prose.source.unknown": "Lead đến ngày {date}.",
+  "focus.prose.source.high": "Nguồn gốc của lead cho thấy ý định mua rõ.",
+  "focus.prose.source.low": "Nguồn gốc của lead ít cho thấy ý định mua.",
   "focus.prose.company.unlinked":
     "Lead ghi tên {company}, chưa liên kết với công ty nào.",
   "deal.focus.driver.replyOwed": "Chưa phản hồi khách",
@@ -26664,14 +26675,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.colophon.end": "Hết số báo hôm nay",
   "home.colophon.edition": "Số ra lúc {when}",
   "home.colophon.writtenRules": "Margince viết theo quy tắc cố định",
-  "home.colophon.writtenModel_one": "Margince viết, {count} câu do mô hình AI viết",
-  "home.colophon.writtenModel_other": "Margince viết, {count} câu do mô hình AI viết",
+  "home.colophon.writtenModel_one":
+    "Margince viết, {count} câu do mô hình AI viết",
+  "home.colophon.writtenModel_other":
+    "Margince viết, {count} câu do mô hình AI viết",
   "home.colophon.read": "Deal, lead và việc tính đến {when}",
   "home.colophon.meetings": "Cuộc họp",
-  "home.colophon.unread": "Không đọc được {part}, nên số báo này bỏ qua phần đó.",
+  "home.colophon.unread":
+    "Không đọc được {part}, nên số báo này bỏ qua phần đó.",
   "home.colophon.partial": "{part} chỉ đọc được một phần.",
   "home.colophon.failedWork": "{what} bị lỗi lúc {when}.",
-  "home.colophon.stale": "Lần làm mới gần nhất bị lỗi, nên số liệu tính đến {when}.",
+  "home.colophon.stale":
+    "Lần làm mới gần nhất bị lỗi, nên số liệu tính đến {when}.",
   "home.when.yesterday": "hôm qua lúc {time}",
   "home.when.on": "{time} ngày {date}",
   "home.meta.notOut": "Số hôm nay chưa ra",
@@ -26686,7 +26701,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.since.at": "Từ {when}:",
   "home.since.edition": "Từ số báo này:",
   "home.since.nothing": "Không có gì mới từ {when}.",
-  "home.since.firstLook": "Đây là lần đầu bạn xem trên trình duyệt này, nên chưa có gì được đánh dấu mới.",
+  "home.since.firstLook":
+    "Đây là lần đầu bạn xem trên trình duyệt này, nên chưa có gì được đánh dấu mới.",
   "home.since.show": "Hiện",
   "home.since.new": "mới",
   "home.lead.kicker.dueToday": "Đến hạn hôm nay",
@@ -26701,10 +26717,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.team.open": "Mở Weekly của nhóm",
   "home.team.noWeek": "Tuần đầu tiên của nhóm chưa kết thúc.",
   "home.daily.failed": "Không in được số báo này lúc {when}",
-  "home.daily.failedDeck": "Không đọc được deal, lead và việc của bạn. Hãy thử lại sau giây lát.",
+  "home.daily.failedDeck":
+    "Không đọc được deal, lead và việc của bạn. Hãy thử lại sau giây lát.",
   "home.daily.retry": "Thử lại",
   "home.index.today": "Hôm nay",
-  "home.index.inPlayConverted": "{total} đang theo đuổi, quy đổi sang {currency}",
+  "home.index.inPlayConverted":
+    "{total} đang theo đuổi, quy đổi sang {currency}",
   "home.fold.showNamed": "Hiện {what}",
   "brief.done.atLeast": "ít nhất {count}",
   "home.index.late": "Trễ hạn",

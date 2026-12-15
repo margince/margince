@@ -128,6 +128,49 @@ describe("a lead's signals", () => {
   });
 });
 
+describe("a lead's readings as sentences", () => {
+  const sentenceOf = (key: string, over: Partial<Lead>) =>
+    leadFocusSignals(
+      newLead({ created_at: "2026-06-01T09:00:00Z", ...over }),
+      undefined,
+      ctx,
+    ).find((signal) => signal.key === key)?.sentence;
+
+  it("leaves a machine score of 0 with nothing behind it out of the prose", () => {
+    expect(sentenceOf("fit", { score: 0 })).toBeNull();
+    expect(
+      sentenceOf("fit", { score: 0, score_override_reason: "Known account" }),
+    ).toBe("It scores 0.");
+  });
+
+  it("says how the lead arrived and on which day, never a label in quotes", () => {
+    expect(
+      sentenceOf("source", { source: "import", imported_from: null }),
+    ).toBe("It was imported on 1 Jun.");
+    expect(
+      sentenceOf("source", { source: "import", imported_from: "fair.csv" }),
+    ).toBe("It was imported from fair.csv on 1 Jun.");
+    expect(
+      sentenceOf("source", { source: "manual", imported_from: null }),
+    ).toBe("It was added by hand on 1 Jun.");
+  });
+
+  it("adds the intent the scorer read off the origin as its own sentence", () => {
+    const [, , source] = leadFocusSignals(
+      newLead({
+        source: "manual",
+        imported_from: null,
+        created_at: "2026-06-01T09:00:00Z",
+      }),
+      [{ factor: "high_intent_source", points: 10 }],
+      ctx,
+    );
+    expect(source?.sentence).toBe(
+      "It was added by hand on 1 Jun. Its origin shows buying intent.",
+    );
+  });
+});
+
 describe("a lead's move", () => {
   it("asks for the first touch while there is none and no task", () => {
     expect(leadFocusMove(newLead(), ctx)).toMatchObject({

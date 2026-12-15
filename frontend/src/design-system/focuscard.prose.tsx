@@ -3,8 +3,13 @@
 
 import type { FocusSignal } from "./focuscard.steps";
 
-function sentenceOf({ label, value, detail, sentence }: FocusSignal): string {
-  if (sentence) return sentence;
+function sentenceOf({
+  label,
+  value,
+  detail,
+  sentence,
+}: FocusSignal): string | null {
+  if (sentence !== undefined) return sentence;
   return detail ? `${label}: ${value} (${detail}).` : `${label}: ${value}.`;
 }
 
@@ -14,7 +19,8 @@ function sentenceOf({ label, value, detail, sentence }: FocusSignal): string {
 export function ReadingsProse({
   signals,
 }: Readonly<{ signals: readonly FocusSignal[] }>) {
-  if (signals.length === 0) return null;
-  const text = signals.map(sentenceOf).join(" ");
+  const sentences = signals.map(sentenceOf).filter((said) => said !== null);
+  if (sentences.length === 0) return null;
+  const text = sentences.join(" ");
   return <p>{text.replace(/ (\S+)$/, "\xa0$1")}</p>;
 }
