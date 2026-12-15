@@ -410,6 +410,10 @@ func (r *Registry) CancelBackfill(ctx context.Context, mailbox Mailbox, userID i
 		if err != nil {
 			return err
 		}
+		// The start path takes this lock before it declares the file key; keep that order.
+		if err := lockConnectionTx(ctx, tx, connID); err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, `
 			UPDATE capture_backfill SET status = 'cancelled', completed_at = now()`+clearBackfillAdmission+resetInflightProgress+`
 			WHERE connection_id = $1 AND status IN ('queued','running') AND `+chosenWindowRun+` RETURNING id`, connID)

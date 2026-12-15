@@ -88,7 +88,6 @@ func TestAFailedLedgerWriteFailsTheFinishingCommit(t *testing.T) {
 	}
 }
 
-// updateTx answers every statement with the given command tag.
 type updateTx struct {
 	fileTx
 	tag string

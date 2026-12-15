@@ -414,6 +414,9 @@ func (r *Registry) failBackfill(ctx context.Context, backfillID ids.UUID, cause 
 	failCtx, cancel := detachedWrite(ctx)
 	defer cancel()
 	return r.db.Tx(failCtx, func(tx pgx.Tx) error {
+		if err := lockBackfillConnectionTx(failCtx, tx, backfillID); err != nil {
+			return err
+		}
 		var noPage bool
 		err := tx.QueryRow(failCtx, `
 			UPDATE capture_backfill SET status = 'error', last_error_class = $2, completed_at = now()`+clearBackfillAdmission+resetInflightProgress+`
@@ -447,6 +450,9 @@ func backfillPageCursor(cursor []byte) (string, error) {
 }
 
 func cancelReboundBackfillTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
+	if err := lockBackfillConnectionTx(ctx, tx, id); err != nil {
+		return err
+	}
 	args := []any{id}
 	// A run already ended needs no second cancellation.
 	tag, err := tx.Exec(ctx, `UPDATE capture_backfill SET status='cancelled', completed_at=now()`+clearBackfillAdmission+resetInflightProgress+` WHERE id=`+storekit.Placeholders(args)+` AND status IN ('queued','running')`, args...)
