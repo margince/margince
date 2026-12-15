@@ -47,7 +47,7 @@ func seatActingAs(user ids.UUID, scope principal.RowScope, agent bool) context.C
 	return principal.WithActor(principal.WithCorrelationID(context.Background(), ids.NewV7()), p)
 }
 
-func readsMailIn(t *testing.T, e *integration.Env, ctx context.Context, activity ids.UUID) bool {
+func readsMailIn(ctx context.Context, t *testing.T, e *integration.Env, activity ids.UUID) bool {
 	t.Helper()
 	got, err := e.Activities.GetActivity(ctx, ids.From[ids.ActivityKind](activity), storekit.LiveOnly)
 	if errors.Is(err, apperrors.ErrNotFound) {
@@ -138,10 +138,10 @@ func TestAStandInReadsOnlyMailOnRecordsTheirRoleLetsThemOpen(t *testing.T) {
 	handOverTo(t, e, e.Rep1, e.Rep2)
 	own := seatActingAs(e.Rep2, principal.RowScopeOwn, false)
 
-	if !readsMailIn(t, e, own, reachable) {
+	if !readsMailIn(own, t, e, reachable) {
 		t.Fatal("the stand-in cannot read mail filed under their own contact, so the case below proves nothing")
 	}
-	if readsMailIn(t, e, own, elsewhere) {
+	if readsMailIn(own, t, e, elsewhere) {
 		t.Fatal("a stand-in reads mail filed only under a record they cannot open")
 	}
 	if _, err := NewThreadAudienceSetter(e.Pool).DecideFor(own, "on-a-closed-record", true, e.Rep1); !errors.Is(err, apperrors.ErrNotFound) {
@@ -160,10 +160,10 @@ func TestAnAgentActsAsStandInOnlyForTheMemberItsPassportNames(t *testing.T) {
 	deactivate(t, e, e.Rep1)
 	handOverTo(t, e, e.Rep1, e.Rep2)
 
-	if !readsMailIn(t, e, seatActingAs(e.Rep2, principal.RowScopeAll, true), id) {
+	if !readsMailIn(seatActingAs(e.Rep2, principal.RowScopeAll, true), t, e, id) {
 		t.Fatal("an agent on the stand-in's passport cannot read the mail")
 	}
-	if readsMailIn(t, e, seatActingAs(e.Rep3, principal.RowScopeAll, true), id) {
+	if readsMailIn(seatActingAs(e.Rep3, principal.RowScopeAll, true), t, e, id) {
 		t.Fatal("an agent on another member's passport reads the departed member's mail")
 	}
 	if _, err := NewThreadAudienceSetter(e.Pool).DecideFor(seatActingAs(e.Rep3, principal.RowScopeAll, true), "held-agent", true, e.Rep1); !errors.Is(err, apperrors.ErrNotFound) {
