@@ -158,9 +158,8 @@ func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice2(t *testing.T) { check
 //testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
 func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice3(t *testing.T) { checkCensusSlice(t, 2) }
 
-// checkCensusSlice sends every censusSlices-th place, from the slice-th on,
-// and asserts the waivers its places own. The first slice also holds the
-// places it cannot send, which need no app.
+// Only the first slice holds the places no fixture can make a record for, so
+// their waivers have one owner.
 func checkCensusSlice(t *testing.T, slice int) {
 	places, unstated := archivedWriteCensus(t)
 	if len(unstated) > 0 {
@@ -203,7 +202,6 @@ func (c *censusContract) doorsNeeded(place recordPlace) []string {
 	return []string{place.door, leafDoorOf(c.writes[place.op].path, c.doors)}
 }
 
-// sendable is whether a fixture makes the record of every archive place needs.
 func (c *censusContract) sendable(place recordPlace) bool {
 	for _, door := range c.doorsNeeded(place) {
 		if _, ok := archiveFixtures[door]; !ok && door != "" {
@@ -213,8 +211,6 @@ func (c *censusContract) sendable(place recordPlace) bool {
 	return true
 }
 
-// holdUnsendable reports each archive with no fixture to make its record,
-// unless a waiver names the provider it needs.
 func (c *censusContract) holdUnsendable(t *testing.T, places []recordPlace) {
 	t.Helper()
 	for _, place := range places {
