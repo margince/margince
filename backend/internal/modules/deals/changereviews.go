@@ -116,9 +116,15 @@ func correctionFieldsUntouchedSQL() string {
 // changed one of its fields. cAlias names the deal_correction row and aAlias
 // its audit row.
 func laterWriteOnFieldsSQL(cAlias, aAlias string) string {
+	return laterWriteOnSQL(cAlias, aAlias, cAlias+".fields")
+}
+
+// laterWriteOnSQL is laterWriteOnFieldsSQL for a caller that asks about a
+// field set other than the correction's own moved columns.
+func laterWriteOnSQL(cAlias, aAlias, fieldsExpr string) string {
 	return storekit.SQLf(`SELECT 1 FROM audit_log later
  WHERE later.entity_type = 'deal' AND later.entity_id = %[1]s.deal_id AND later.id > %[2]s.id
-   AND later.source_xid <> %[2]s.source_xid AND later.after ?| %[1]s.fields`, cAlias, aAlias)
+   AND later.source_xid <> %[2]s.source_xid AND later.after ?| (%[3]s)`, cAlias, aAlias, fieldsExpr)
 }
 
 // correctionStageStillNewestSQL holds for a correction c that moved no stage,

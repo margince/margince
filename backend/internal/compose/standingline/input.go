@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/claims"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
@@ -71,6 +72,9 @@ func FromActivities(kind, previous string, rows []crmcontracts.Activity) Input {
 	for _, row := range rows {
 		if len(in.Recent) == RecentActivities {
 			break
+		}
+		if activities.ChangeOverruled(row) {
+			continue
 		}
 		if row.ContentState != nil && *row.ContentState == crmcontracts.ActivityContentStateWithheld {
 			continue

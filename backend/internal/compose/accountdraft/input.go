@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/draftcore"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
@@ -366,6 +367,9 @@ func foldRecent(view crmcontracts.Company360) []ActIn {
 	for _, act := range view.Activities.Data {
 		if len(out) == draftInputActivities {
 			break
+		}
+		if activities.ChangeOverruled(act) {
+			continue
 		}
 		item := ActIn{
 			ID:      act.Id.String(),

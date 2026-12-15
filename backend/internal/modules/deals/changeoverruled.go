@@ -13,6 +13,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// reportedFieldsSQL is the columns a correction's note speaks of: those it
+// moved, and the other half of a money figure. A verdict on the amount moves
+// only amount_minor, yet its note says "45,000 EUR", so a later currency write
+// overrules it too. Stage, probability and close date report only columns they
+// move.
+const reportedFieldsSQL = `c.fields || CASE WHEN c.fields && ARRAY['amount_minor', 'currency']
+ THEN ARRAY['amount_minor', 'currency'] ELSE ARRAY[]::text[] END`
+
 // NotesOfChangesNoLongerStanding answers which of these History notes report a
 // Margince change that was undone or that a later write overruled, by anyone.
 // One gone change among several is enough.
@@ -31,7 +39,7 @@ func NotesOfChangesNoLongerStanding(ctx context.Context, tx pgx.Tx, notes []ids.
  JOIN audit_log a ON a.id = c.audit_log_id AND a.entity_type = 'deal' AND a.entity_id = c.deal_id
  WHERE c.note_activity_id = ANY($1::uuid[])
    AND (c.reversed_at IS NOT NULL OR NOT (%s AND %s))`,
-		correctionStageStillNewestSQL(2), correctionFieldsUntouchedSQL())
+		correctionStageStillNewestSQL(2), "NOT EXISTS ("+laterWriteOnSQL("c", "a", reportedFieldsSQL)+")")
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("deals: reading which notes report a change that no longer holds: %w", err)

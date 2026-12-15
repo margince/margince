@@ -111,3 +111,42 @@ func TestAReaderWhoMayNotEditTheDealSeesTheSameFlag(t *testing.T) {
 		t.Fatal("a read-only colleague saw a different answer than the owner")
 	}
 }
+
+func TestANoteIsFlaggedWhenTheCurrencyItReportedIsRestated(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	v.run(t)
+	usd, same := "USD", int64(4_500_000)
+	if _, err := v.Deals.UpdateDeal(v.Admin(), ids.From[ids.DealKind](v.deal), deals.UpdateDealInput{Currency: &usd, AmountMinor: &same}); err != nil {
+		t.Fatal(err)
+	}
+	if !v.noteOverruled(t, v.Admin()) {
+		t.Fatal("the note still stands though the deal now says 45,000 USD")
+	}
+}
+
+func TestEveryListPathFlagsAnOverruledNote(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	v.run(t)
+	v.setAmount(t, 3_000_000)
+	entity := "deal"
+	for name, in := range map[string]activities.ListActivitiesInput{
+		"facts only":        {EntityType: &entity, EntityID: &v.deal, FactsOnly: true},
+		"linked facts only": {EntityType: &entity, EntityID: &v.deal, LinkedFactsOnly: true},
+	} {
+		rows, _, err := v.Activities.ListActivities(v.Admin(), in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		flagged := 0
+		for _, row := range rows {
+			if row.ChangeOverruled != nil && *row.ChangeOverruled {
+				flagged++
+			}
+		}
+		if flagged != 1 {
+			t.Errorf("%s: flagged rows = %d, want the one overruled note", name, flagged)
+		}
+	}
+}

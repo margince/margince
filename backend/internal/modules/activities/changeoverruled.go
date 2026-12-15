@@ -31,7 +31,8 @@ func UseOverruledNotes(read OverruledNotesReader) {
 	boundOverruledNotes.Store(&read)
 }
 
-// stampChangeOverruled sets change_overruled on the readable notes of a page
+// stampChangeOverruled runs first in WithEmailRowFacts, which every list path
+// calls, so no path skips it. It sets change_overruled on the readable notes of a page
 // with one query for the page. A withheld row carries no flag, since it would
 // tell a reader who cannot open the note that a change was made.
 func stampChangeOverruled(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
@@ -59,4 +60,10 @@ func stampChangeOverruled(ctx context.Context, tx pgx.Tx, page []crmcontracts.Ac
 		}
 	}
 	return nil
+}
+
+// ChangeOverruled is whether the row is a note of a Margince change that no
+// longer holds. A reader that builds text from the newest rows leaves it out.
+func ChangeOverruled(a crmcontracts.Activity) bool {
+	return a.ChangeOverruled != nil && *a.ChangeOverruled
 }
