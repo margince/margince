@@ -93,8 +93,8 @@ openapi: 3.1.0
 #     record kind it names, a list where a field beside it picks the kind, or `false` for a kind
 #     with no archive. A path parameter that ends an archive's own record path needs none, nor
 #     does an `{id}` that ends a path with no archive. TestEveryRequestIdStatesTheRecordItNames
-#     fails an id without the mark, and TestEveryWriteOnAnArchivedRecordAnswersArchived sends each
-#     marked write on an archived record of that kind.
+#     fails an id without the mark, and TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1 and
+#     its sibling slices send each marked write on an archived record of that kind.
 #
 # Deferred areas (NOT specified here — see data-model.md §12): sequences/cadences,
 # telephony/click-to-call, the dedicated embedding store, workflow-run records.

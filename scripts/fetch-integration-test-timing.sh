@@ -11,9 +11,12 @@
 # a download fails; the caller then splits by the committed file.
 #
 # Usage: REPO=owner/name scripts/fetch-integration-test-timing.sh OUT
+#   COMMITTED_TIMING names the committed weights (default
+#   scripts/integration-test-timing.txt).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+committed="${COMMITTED_TIMING:-$root/scripts/integration-test-timing.txt}"
 out="${1:?usage: $0 OUT}"
 repo="${REPO:?REPO must name owner/name}"
 runs="${TIMING_RUNS:-5}"
@@ -37,4 +40,10 @@ if ((n == 0)); then
   exit 1
 fi
 "$root/scripts/refresh-integration-test-timing.sh" -o "$work/timing.txt" "$work"/*/test-timing.txt
+# A test none of these runs ran, such as one this change adds, keeps its
+# committed weight instead of its package's mean.
+cat "$work"/*/test-timing.txt >"$work/ran.txt"
+awk -F'|' 'NR == FNR { ran[$1 "|" $2 "|" $3] = 1; next }
+  !/^#/ && NF == 4 && $3 != "*" && !(($1 "|" $2 "|" $3) in ran)' "$work/ran.txt" "$committed" >"$work/unrun.txt"
+cat "$work/unrun.txt" >>"$work/timing.txt"
 mv "$work/timing.txt" "$out"

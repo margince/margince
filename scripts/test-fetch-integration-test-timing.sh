@@ -25,7 +25,8 @@ https://zips/*) cat "$ZIPS/${2#https://zips/}.zip" ;;
 esac
 STUB
 chmod +x "$work/gh"
-export PATH="$work:$PATH" ZIPS="$work/zips" REPO=owner/repo
+export PATH="$work:$PATH" ZIPS="$work/zips" REPO=owner/repo COMMITTED_TIMING="$work/committed.txt"
+printf '%s\n' '# committed weights' 'backend|./p|*|0.500' 'backend|./p|TestSlow|1.00' 'backend|./p|TestNew|140.00' >"$COMMITTED_TIMING"
 mkdir -p "$ZIPS"
 
 # zip_of <name> <test-timing lines> — the artifact a fan-in uploads. Built with
@@ -81,6 +82,19 @@ expect "refuses when only forks and expired artifacts are left" 1 untouched \
   "$(artifact fork false false)" "$(artifact old true true)"
 expect "refuses and keeps OUT when a download fails" 1 untouched \
   "$(artifact a true false)" "$(artifact gone true false)"
+
+# A test no artifact ran keeps its committed weight; one they ran is never
+# weighed twice, and the committed package mean is not mixed in.
+ARTIFACTS_JSON="{\"artifacts\":[$(artifact a true false)]}" "$root/scripts/fetch-integration-test-timing.sh" "$work/out.txt" >"$work/log" 2>&1
+got="$(grep -v '^#' "$work/out.txt" | LC_ALL=C sort | tr '\n' ' ')"
+want='backend|./p|TestNew|140.00 backend|./p|TestSlow|300.00 '
+if [[ "$got" == "$want" ]]; then
+  echo "ok: a test no artifact ran keeps its committed weight"
+else
+  echo "FAIL: a test no artifact ran keeps its committed weight"
+  echo "  want '$want' got '$got'"
+  failures=$((failures + 1))
+fi
 
 if ((failures > 0)); then
   echo "FAIL: $failures case(s) of fetch-integration-test-timing.sh"

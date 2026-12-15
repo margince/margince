@@ -48,9 +48,10 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    no archive needs none either, because its kind has no archive.
    `TestEveryRequestIdStatesTheRecordItNames` fails an id without it.
 
-   `TestEveryWriteOnAnArchivedRecordAnswersArchived` then sends the write on a live
-   record and on an archived one, and wants `409 record_archived` on the archived one. When the
-   sampled request cannot reach a live record, add the missing fields in `censusRequestFixes`. Some
+   `TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1` and its two sibling tests then send the write
+   twice: on a live record and on an archived one. The archived one must answer `409 record_archived`.
+
+   When the sampled request cannot reach a live record, add the missing fields in `censusRequestFixes`. Some
    writes need a provider or state that the test app does not make. Add such a write to
    `requestsTheCensusCannotBuild` with the reason. When the archive fixture of the record cannot
    be made in the test app, name that archive in `writesOnRecordsThisAppCannotMake` instead. Each entry fails once its write

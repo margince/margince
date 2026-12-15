@@ -54,10 +54,10 @@ type censusRun struct {
 	me, colleague string
 }
 
-// censusSlices is how many apps the census places are dealt over. A place
+// censusSlices is how many tests the census places are dealt over. A place
 // costs more the more records the places before it made. So each slice runs
-// its share on an app and database of its own. The slices run side by side, up
-// to the lane's -parallel ceiling of 3 (scripts/lib-testdb.sh).
+// its share on an app and database of its own. As separate tests, the lane can
+// run the slices in separate processes at once.
 const censusSlices = 3
 
 // censusAnswer is what one census place answered.
@@ -150,45 +150,90 @@ func (p censusProblem) refusesAReference() bool {
 }
 
 //testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
-func TestEveryWriteOnAnArchivedRecordAnswersArchived(t *testing.T) {
+func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1(t *testing.T) { checkCensusSlice(t, 0) }
+
+//testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
+func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice2(t *testing.T) { checkCensusSlice(t, 1) }
+
+//testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
+func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice3(t *testing.T) { checkCensusSlice(t, 2) }
+
+// checkCensusSlice sends every censusSlices-th place, from the slice-th on,
+// and asserts the waivers its places own. The first slice also holds the
+// places it cannot send, which need no app.
+func checkCensusSlice(t *testing.T, slice int) {
 	places, unstated := archivedWriteCensus(t)
 	if len(unstated) > 0 {
 		t.Fatalf("%d request ids state no %s; TestEveryRequestIdStatesTheRecordItNames names them", len(unstated), namesRecordMark)
 	}
 	contract := newCensusContract(t)
-	// The waivers are asserted once every slice is done, so the slices run
-	// inside a group that returns only then.
-	t.Run("slices", func(t *testing.T) {
-		for slice := range censusSlices {
-			t.Run(fmt.Sprintf("%d of %d", slice+1, censusSlices), func(t *testing.T) {
-				t.Parallel()
-				run := contract.newRun(t)
-				for i := slice; i < len(places); i += censusSlices {
-					place := places[i]
-					t.Run(place.String(), func(t *testing.T) { run.check(t, place) })
-				}
-			})
+	if slice == 0 {
+		contract.holdUnsendable(t, places)
+	}
+	run := contract.newRun(t)
+	for i := slice; i < len(places); i += censusSlices {
+		if place := places[i]; contract.sendable(place) {
+			t.Run(place.String(), func(t *testing.T) { run.check(t, place) })
 		}
-	})
-	requestsTheCensusCannotBuild.AssertAllMatched(t)
+	}
+	owns := censusWaiverOwner(places, slice)
+	requestsTheCensusCannotBuild.AssertMatchedWhere(t, owns)
+	answersAsLiveOnArchived.AssertMatchedWhere(t, owns)
+	hiddenRecordAnswers.AssertMatchedWhere(t, owns)
+	refusedOtherwiseOnArchived.AssertMatchedWhere(t, owns)
+}
+
+// censusWaiverOwner is whether a waiver keyed `<place> answers …` belongs to
+// slice. The first slice owns a key whose place the census no longer has. So a
+// waiver left behind by a removed write is still reported.
+func censusWaiverOwner(places []recordPlace, slice int) func(string) bool {
+	sliceOf := make(map[string]int, len(places))
+	for i, place := range places {
+		sliceOf[place.String()] = i % censusSlices
+	}
+	return func(subject string) bool {
+		place, _, _ := strings.Cut(subject, " answers ")
+		return sliceOf[place] == slice
+	}
+}
+
+// doorsNeeded are the archives a place needs a record of. One is the archive
+// it names; the other makes the record its write is sent on.
+func (c *censusContract) doorsNeeded(place recordPlace) []string {
+	return []string{place.door, leafDoorOf(c.writes[place.op].path, c.doors)}
+}
+
+// sendable is whether a fixture makes the record of every archive place needs.
+func (c *censusContract) sendable(place recordPlace) bool {
+	for _, door := range c.doorsNeeded(place) {
+		if _, ok := archiveFixtures[door]; !ok && door != "" {
+			return false
+		}
+	}
+	return true
+}
+
+// holdUnsendable reports each archive with no fixture to make its record,
+// unless a waiver names the provider it needs.
+func (c *censusContract) holdUnsendable(t *testing.T, places []recordPlace) {
+	t.Helper()
+	for _, place := range places {
+		for _, door := range c.doorsNeeded(place) {
+			if _, ok := archiveFixtures[door]; !ok && door != "" {
+				if !writesOnRecordsThisAppCannotMake.Waived(t, door) {
+					t.Errorf("%s has no fixture to make its record", door)
+				}
+				break
+			}
+		}
+	}
 	writesOnRecordsThisAppCannotMake.AssertAllMatched(t)
-	answersAsLiveOnArchived.AssertAllMatched(t)
-	hiddenRecordAnswers.AssertAllMatched(t)
-	refusedOtherwiseOnArchived.AssertAllMatched(t)
 }
 
 // check holds one census place to its archived answer, or to the waiver that
 // names the answer it gives.
 func (run *censusRun) check(t *testing.T, place recordPlace) {
 	t.Helper()
-	for _, door := range []string{place.door, leafDoorOf(run.writes[place.op].path, run.doors)} {
-		if _, ok := archiveFixtures[door]; !ok && door != "" {
-			if !writesOnRecordsThisAppCannotMake.Waived(t, door) {
-				t.Errorf("%s has no fixture to make its record", door)
-			}
-			return
-		}
-	}
 	answer := run.answer(t, place)
 	if !answer.archived() && (answer.liveStatus < 200 || answer.liveStatus > 299) {
 		unreached := place.String() + " answers " + answerText(answer.liveStatus, answer.liveProblem, false) + " when live"

@@ -152,6 +152,18 @@ func TestAWaiverMatchingNothingIsReportedAsStale(t *testing.T) {
 	}
 }
 
+func TestAStaleWaiverIsReportedOnlyByTheTestThatOwnsIt(t *testing.T) {
+	w := Waive(map[string]string{
+		"mine stale":   "owned by the asserting test and never reached, so it is reported",
+		"theirs stale": "owned by another test, which reports it when it asserts its share",
+	})
+	rec := &recorder{TB: t}
+	w.AssertMatchedWhere(rec, func(subject string) bool { return strings.HasPrefix(subject, "mine") })
+	if len(rec.errs) != 1 || !strings.Contains(rec.errs[0], "mine stale") {
+		t.Fatalf("want one stale report naming the owned entry, got %d: %s", len(rec.errs), rec.joined())
+	}
+}
+
 // Enumeration is deterministic because a gate that walks its waivers reports
 // findings in that order, and an unstable order makes a failure unreadable.
 func TestSubjectsEnumeratesInADeterministicOrder(t *testing.T) {

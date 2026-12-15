@@ -307,7 +307,7 @@ writes the split is fixed; on a re-run, shards skip what passed and the fan-in r
 
 The fan-in uploads each test's time (`test-timing-integration`). The build packs each test's mean over
 the five newest with the binaries, or the committed file if it cannot read them. The fan-in fails shards
-with another digest. A cache entry would share a size limit with the build caches, which push it out. An unknown test counts as its package's mean.
+with another digest. A cache entry would share a size limit with the build caches, which push it out. A test none of the five ran keeps its committed time; a test in neither counts as its package's mean.
 
 ### The `ci` aggregate is the only required build context
 
