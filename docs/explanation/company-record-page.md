@@ -245,14 +245,14 @@ long list sees dismissed advice come back.
 
 ## What needs you, and the one answer it gives
 
-The moment fires on **owed promises only**. It leads the page as the Focus card's step above the needs list,
-so the list never repeats it. The list has two sources: the suggestions (or the scan's findings) first,
+The moment fires on a meeting the reader attends within 72 hours, then on owed promises. It leads the page as the Focus
+card's step above the needs list, so the list never repeats it. The list has two sources: the suggestions (or the scan's findings) first,
 then the moves made by hand. One rule stops the page disagreeing with itself:
 
 - **The quiet card claims only what it read.** It says *"Nothing is owed to this company"*, never "nothing needs you today", a claim
   about work it did not look at. Every client reads it, so the bound sits on the server. It ranks only the reader's own promises
   (`owedwork.Whose`). When only colleagues hold open work, it names the one holder or counts them (`momentaction.colleagueHeadline`).
-  It opens `task_list`, or for commitments alone, which the Tasks tab lacks, the contact the first one came from.
+  It opens `task_list`, or for commitments alone, which the Tasks tab lacks, the contact the first one came from. A colleague's meeting comes first there and opens `meeting_list`.
 
 The 360 is also a **live read**: every 60 seconds while the tab has focus. A page read once when it
 opens goes stale without any sign, and a stale "what needs you" looks like a current one. It is a poll on

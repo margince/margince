@@ -219,6 +219,7 @@ export function ContactPageV2({
   // The action loop. Every surface the contract can name routes to
   // `runContactMomentAction`, a standalone function rather than a closure here
   // so its switch's own branches are not this component's cognitive weight.
+  const openTab = (next: ContactTab) => openContactTab(id, next);
   const runAction = (action: ContactMomentAction) =>
     runContactMomentAction(action, t, {
       contactId: id,
@@ -226,6 +227,7 @@ export function ContactPageV2({
       setDrawer,
       openBrief,
       openTasks: () => showOpenWork(view.data),
+      openMeetings: () => openTab("meetings"),
       nextMeetingId: view.data.next_meeting?.activity_id ?? null,
     });
 
@@ -242,8 +244,6 @@ export function ContactPageV2({
       onMessage={replyVerb(activity, openComposer)}
     />
   );
-
-  const openTab = (next: ContactTab) => openContactTab(id, next);
 
   return (
     <div className="wrap">
