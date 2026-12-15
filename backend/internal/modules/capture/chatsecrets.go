@@ -27,7 +27,7 @@ import (
 // seals them in place of the number's own. The verify token is kept. A missing
 // subscription is made to webhookURL, as CheckWhatsAppSetup makes it. Margince
 // does not track when a pasted token ends, so the number keeps no expiry. It
-// keeps no signup's app id either, so it counts as entered by hand from then on.
+// keeps no signup's app id or kind either, so it counts as entered by hand from then on.
 func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UUID, accessToken, appSecret, webhookURL string) (WhatsAppConnection, error) {
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, err
@@ -47,9 +47,11 @@ func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UU
 
 // whatsappRotation is what a rotation seals in place of a number's own. It holds
 // the token Meta accepted, when it ends, the app's secret and the signup's app id.
+// SignupKind is the kind of number the signup connected, nil for a pasted token.
 type whatsappRotation struct {
 	AccessToken, AppSecret, AppID string
 	ExpiresAt                     *time.Time
+	SignupKind                    *WhatsAppSignupKind
 }
 
 // rotateWhatsAppCredentials seals next in place of the number's own. The verify
@@ -79,13 +81,13 @@ func (s *ChannelStore) rotateWhatsAppCredentials(ctx context.Context, id ids.UUI
 				return rotationDetail{}, err
 			}
 		}
-		if err := recordWhatsAppTokenExpiryTx(ctx, tx, id, next.ExpiresAt); err != nil {
+		if err := recordWhatsAppTokenTx(ctx, tx, id, next.ExpiresAt, next.SignupKind); err != nil {
 			return rotationDetail{}, err
 		}
 		out, err = readWhatsApp(ctx, tx, id)
 		return rotationDetail{
-			before: map[string]any{columnTokenExpiresAt: prior.TokenExpiresAt},
-			after:  map[string]any{columnTokenExpiresAt: out.TokenExpiresAt},
+			before: map[string]any{columnTokenExpiresAt: prior.TokenExpiresAt, columnSignupKind: prior.SignupKind},
+			after:  map[string]any{columnTokenExpiresAt: out.TokenExpiresAt, columnSignupKind: out.SignupKind},
 		}, err
 	})
 	return out, err

@@ -63,8 +63,13 @@ A renewal then takes two more steps:
 
 1. It refuses an account whose events another address receives, as a first connect does. It subscribes the app again
    with the number's own verify token, and confirms the subscription.
-2. It seals the new token, the app secret and the app id in place of the old ones and keeps the new end, in one
-   transaction with the audit row, which records the old and the new `token_expires_at`.
+2. It seals the new token, the app secret and the app id in place of the old ones. It keeps the new end and the kind
+   of number the signup chose, in one transaction with the audit row. The audit row records the old and the new
+   `token_expires_at` and `signup_kind`.
+
+`WhatsAppConnection.signupKind` is that kind: `coexistence` or `cloud_api`. A renewal sets it to the kind its own
+signup chose. It is absent for a number entered by hand and after **Replace credentials**, and for a number a signup
+connected before the column existed until its next signup.
 
 The connection id, seat, readers, verify token and filed messages stay, and the number is not registered again. When
 Meta refuses a step, nothing is written and the number keeps its old token until that token ends.
