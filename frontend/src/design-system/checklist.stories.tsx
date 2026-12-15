@@ -66,7 +66,11 @@ export const ResultGlyphs: Story = {
           state="open"
           glyph={<X size={14} />}
           title="Webhook field missing"
-          action={<Badge tone="danger">Failed</Badge>}
+          action={
+            <Badge job="status" tone="danger">
+              Failed
+            </Badge>
+          }
         />
         <ChecklistStep
           state="waiting"

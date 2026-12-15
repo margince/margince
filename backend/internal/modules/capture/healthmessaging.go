@@ -129,7 +129,7 @@ func MessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time) (
 	if err := auth.Require(ctx, "job_health", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	return messagingAccountConcernsTx(ctx, tx, now, "", pgx.NamedArgs{})
+	return concernsOfMessagingAccountsTx(ctx, tx, now, "", pgx.NamedArgs{})
 }
 
 // ownSeatAccountsSQL keeps the accounts that file through the reader's own
@@ -147,10 +147,10 @@ func OwnMessagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time
 	if !ok || !actor.HumanOrItsAgent() {
 		return nil, apperrors.ErrPermissionDenied
 	}
-	return messagingAccountConcernsTx(ctx, tx, now, ownSeatAccountsSQL, pgx.NamedArgs{"me": actor.UserID})
+	return concernsOfMessagingAccountsTx(ctx, tx, now, ownSeatAccountsSQL, pgx.NamedArgs{"me": actor.UserID})
 }
 
-func messagingAccountConcernsTx(ctx context.Context, tx pgx.Tx, now time.Time, narrow string, args pgx.NamedArgs) ([]MessagingConcern, error) {
+func concernsOfMessagingAccountsTx(ctx context.Context, tx pgx.Tx, now time.Time, narrow string, args pgx.NamedArgs) ([]MessagingConcern, error) {
 	rows, err := tx.Query(ctx, `SELECT channel_connection.id, channel_connection.provider, channel_connection.channel_label,
  channel_connection.status, channel_connection.capture_enabled, sync.last_error_class, `+retainedChatWorkSQL+`,
  coalesce(sync.refused_deliveries, 0), coalesce(channel_connection.last_polled_at, channel_connection.updated_at), sync.failing_since,

@@ -68,23 +68,31 @@ func (s *Store) RelinkThread(ctx context.Context, anchor ids.ActivityID, in Reli
 		if err := lockRelinkedAttendees(ctx, tx, in, conversation...); err != nil {
 			return err
 		}
-		for _, id := range members {
-			written, _, err := relinkActivityRow(ctx, tx, id, in, column)
-			switch {
-			case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied):
-				continue
-			case err != nil:
-				return err
-			case written:
-				out.Relinked++
-				if err := s.answerOnDealFiling(ctx, tx, id, in, project); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
+		out.Relinked, err = s.moveConversationMembers(ctx, tx, members, in, column, project)
+		return err
 	})
 	return out, err
+}
+
+// moveConversationMembers relinks each member the caller may write and counts
+// the rows written; a member it cannot see or write is skipped, never refused.
+func (s *Store) moveConversationMembers(ctx context.Context, tx pgx.Tx, members []ids.ActivityID, in RelinkActivityInput, column string, project ids.UUID) (int, error) {
+	moved := 0
+	for _, id := range members {
+		written, _, err := relinkActivityRow(ctx, tx, id, in, column)
+		switch {
+		case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied):
+			continue
+		case err != nil:
+			return moved, err
+		case written:
+			moved++
+			if err := s.answerOnDealFiling(ctx, tx, id, in, project); err != nil {
+				return moved, err
+			}
+		}
+	}
+	return moved, nil
 }
 
 // liveConversationMembers enumerates the anchor and the live rows of its

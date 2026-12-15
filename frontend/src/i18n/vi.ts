@@ -13844,7 +13844,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.accessEndedReason":
     "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi bạn kết nối lại với Meta và chọn số này.",
   "connectors.whatsapp.accessEndingAskReason":
-    "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy nhờ quản trị viên kết nối lại số này với Meta trước ngày đó để số tiếp tục hoạt động.",
+    "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy liên hệ quản trị viên để kết nối lại số này với Meta trước ngày đó, để số tiếp tục hoạt động.",
   "connectors.whatsapp.accessEndedAskReason":
     "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi quản trị viên kết nối lại số này với Meta.",
   "connectors.whatsapp.accessUntil": "Quyền truy cập Meta đến {date}",

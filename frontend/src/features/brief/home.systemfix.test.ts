@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
-import { settingsHealthHref } from "../settings/systemhealthnavigation";
+import { settingsHealthHref } from "../../lib/systemhealthlinks";
 import { systemFixHref } from "./home.systemfix";
 
 const NONE = { aiActivity: false, automation: false, messagingAccounts: false };

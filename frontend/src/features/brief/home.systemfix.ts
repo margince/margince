@@ -8,11 +8,11 @@ import { SYSTEM_RECORD_PARAM } from "../../lib/recordfocus";
 import { routeHash } from "../../lib/router";
 import { useCanOpenSettingsPage } from "../../lib/settingsreach";
 import { settingsHref } from "../../lib/settingsrouting";
-import { hashWithParams } from "../../lib/urlstate";
 import {
   healthSectionForSource,
   settingsHealthHref,
-} from "../settings/systemhealthnavigation";
+} from "../../lib/systemhealthlinks";
+import { hashWithParams } from "../../lib/urlstate";
 
 type HomeSystemFix = components["schemas"]["HomeSystemFix"];
 
