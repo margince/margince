@@ -30526,6 +30526,24 @@ func (e WhatsAppConnectionMailVisibility) Valid() bool {
 	}
 }
 
+// Defines values for WhatsAppConnectionSignupKind.
+const (
+	WhatsAppConnectionSignupKindCloudApi    WhatsAppConnectionSignupKind = "cloud_api"
+	WhatsAppConnectionSignupKindCoexistence WhatsAppConnectionSignupKind = "coexistence"
+)
+
+// Valid indicates whether the value is a known member of the WhatsAppConnectionSignupKind enum.
+func (e WhatsAppConnectionSignupKind) Valid() bool {
+	switch e {
+	case WhatsAppConnectionSignupKindCloudApi:
+		return true
+	case WhatsAppConnectionSignupKindCoexistence:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WhatsAppConnectionStatus.
 const (
 	WhatsAppConnectionStatusConnected      WhatsAppConnectionStatus = "connected"
@@ -79842,10 +79860,13 @@ type WhatsAppConnection struct {
 	// SeatId The seat the number's messages file through.
 	SeatId *openapi_types.UUID `json:"seatId,omitempty"`
 
+	// SignupKind The kind of number the Embedded Signup that gave the token connected: `coexistence` for a number that stays in use in the WhatsApp Business app, `cloud_api` for one on the Cloud API alone. Connect with Meta again sets it to the kind its signup chose. Absent for a number entered by hand, and after Replace credentials. A number a signup connected before this field existed reads absent until it is connected with Meta again.
+	SignupKind *WhatsAppConnectionSignupKind `json:"signupKind,omitempty"`
+
 	// Status `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 	Status WhatsAppConnectionStatus `json:"status"`
 
-	// TokenExpiresAt When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+	// TokenExpiresAt When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the token's own `expires_at`, never its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
 	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
 
 	// TokenWarnsAt When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.
@@ -79863,6 +79884,9 @@ type WhatsAppConnection struct {
 
 // WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
 type WhatsAppConnectionMailVisibility string
+
+// WhatsAppConnectionSignupKind The kind of number the Embedded Signup that gave the token connected: `coexistence` for a number that stays in use in the WhatsApp Business app, `cloud_api` for one on the Cloud API alone. Connect with Meta again sets it to the kind its signup chose. Absent for a number entered by hand, and after Replace credentials. A number a signup connected before this field existed reads absent until it is connected with Meta again.
+type WhatsAppConnectionSignupKind string
 
 // WhatsAppConnectionStatus `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 type WhatsAppConnectionStatus string

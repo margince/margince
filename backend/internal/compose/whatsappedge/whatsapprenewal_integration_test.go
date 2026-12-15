@@ -68,6 +68,9 @@ func TestConnectWithMetaAgainLeavesANumberEnteredByHandAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if kind := e.listedSignupKind(t, byHand.ID); kind != "" {
+		t.Errorf("a number entered by hand lists signupKind %q, want none", kind)
+	}
 	before := e.connectionState(t, byHand.ID)
 	grant := e.secondGrant(t, graph)
 	if listed := e.signupNumber(t, signupApp, grant); listed.Connection == nil || *listed.Connection != byHand.ID || listed.Renewal != capture.RenewalEnteredByHand {
@@ -187,6 +190,38 @@ func TestASignupNumberStoredWithoutItsAppIDStillRenewsAfterTheSecretReset(t *tes
 		t.Fatalf("the number seals %v, want no app id as a signup before them", sealed)
 	}
 	e.renewsWithResetSecret(t, graph, stored.ID)
+}
+
+// A renewal records the kind of number its own signup chose, and Replace
+// credentials, which pastes a token, records none.
+func TestConnectWithMetaAgainRecordsTheKindItsSignupChose(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withExpiringSignup(t, e)
+	first, _ := e.connectBySignup(t)
+	if kind := e.listedSignupKind(t, first.ID); kind != "cloud_api" {
+		t.Fatalf("the Cloud API signup lists signupKind %q, want cloud_api", kind)
+	}
+	graph.Tokens["biz-a2"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret, ExpiresAt: firstTokenEnd(t).AddDate(0, 0, 60)}
+	graph.Codes["code-a2"] = "biz-a2"
+	coexistence, err := e.store.ExchangeWhatsAppSignup(e.admin, signupApp, "code-a2", "https://crm.example/callback", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := e.renew(e.admin, first.ID, coexistence); err != nil {
+		t.Fatalf("renewing as a Coexistence number got %v, want it renewed", err)
+	}
+	if kind := e.listedSignupKind(t, first.ID); kind != "coexistence" {
+		t.Errorf("after a Coexistence renewal the number lists signupKind %q, want coexistence", kind)
+	}
+	graph.Tokens["pasted"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret}
+	if _, err := e.store.ReplaceWhatsAppCredentials(e.admin, first.ID, "pasted", signupApp.Secret, signupWebhook); err != nil {
+		t.Fatal(err)
+	}
+	if kind := e.listedSignupKind(t, first.ID); kind != "" {
+		t.Errorf("after Replace credentials the number lists signupKind %q, want none", kind)
+	}
 }
 
 // Renewal changes the connection, so a role that may only create one is

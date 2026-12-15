@@ -36731,9 +36731,14 @@ export interface components {
             mailVisibility?: "held" | "shared" | null;
             /**
              * Format: date-time
-             * @description When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+             * @description When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the token's own `expires_at`, never its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
              */
             readonly tokenExpiresAt?: string | null;
+            /**
+             * @description The kind of number the Embedded Signup that gave the token connected: `coexistence` for a number that stays in use in the WhatsApp Business app, `cloud_api` for one on the Cloud API alone. Connect with Meta again sets it to the kind its signup chose. Absent for a number entered by hand, and after Replace credentials. A number a signup connected before this field existed reads absent until it is connected with Meta again.
+             * @enum {string|null}
+             */
+            readonly signupKind?: "coexistence" | "cloud_api" | null;
             /**
              * Format: date-time
              * @description When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.

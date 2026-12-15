@@ -34,6 +34,25 @@ type WhatsAppGrant struct {
 	Coexistence bool `json:"coexistence,omitempty"`
 }
 
+// WhatsAppSignupKind is the kind of number an Embedded Signup connected.
+type WhatsAppSignupKind string
+
+const (
+	// SignupKindCoexistence is a number that stays in the WhatsApp Business app.
+	SignupKindCoexistence WhatsAppSignupKind = "coexistence"
+	// SignupKindCloudAPI is a number on the Cloud API alone.
+	SignupKindCloudAPI WhatsAppSignupKind = "cloud_api"
+)
+
+// kind is the kind of number the admin chose to connect with the grant.
+func (g WhatsAppGrant) kind() *WhatsAppSignupKind {
+	kind := SignupKindCloudAPI
+	if g.Coexistence {
+		kind = SignupKindCoexistence
+	}
+	return &kind
+}
+
 // WhatsAppSignupNumber is one number the grant reaches, with its account and,
 // when the number is connected already, its connection and whether a connect
 // renews it.
@@ -146,7 +165,7 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	}
 	connect := ConnectWhatsAppRequest{
 		WABAID: req.WABAID, PhoneNumberID: req.PhoneNumberID, DisplayPhone: numbers[at].DisplayPhoneNumber,
-		AccessToken: grant.Token, AppSecret: app.Secret, TokenExpiresAt: grant.ExpiresAt, AppID: app.ID, ReaderTeam: req.ReaderTeam,
+		AccessToken: grant.Token, AppSecret: app.Secret, TokenExpiresAt: grant.ExpiresAt, AppID: app.ID, SignupKind: grant.kind(), ReaderTeam: req.ReaderTeam,
 	}
 	live, err := s.liveChatAccounts(ctx, whatsapp.Provider, req.PhoneNumberID)
 	if err != nil {
@@ -218,7 +237,7 @@ func (s *ChannelStore) renewWhatsAppSignup(ctx context.Context, app whatsapp.Sig
 	}
 	// Replace credentials may have made the number one entered by hand since.
 	conn, err := s.rotateWhatsAppCredentials(ctx, id, whatsappRotation{
-		AccessToken: req.AccessToken, AppSecret: app.Secret, AppID: app.ID, ExpiresAt: req.TokenExpiresAt,
+		AccessToken: req.AccessToken, AppSecret: app.Secret, AppID: app.ID, ExpiresAt: req.TokenExpiresAt, SignupKind: req.SignupKind,
 	}, renews)
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
