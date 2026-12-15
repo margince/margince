@@ -136,7 +136,8 @@ const (
 	// Raised by 1 for the Home day-version HTTP tests.
 	// Raised by 1 for the first-write readiness case, which drives the unexported recordReadinessSignal.
 	// Raised by 1 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
-	composeRootTestFiles = 1_969
+	// Raised by 1 for the boot check of the chat hook reasons (chathooks_preflight_test.go).
+	composeRootTestFiles = 1_970
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -464,7 +465,8 @@ const (
 	// Raised by 19 for the forecast-call case that keeps its two days inside the call's quarter.
 	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
 	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
-	composeRootTestLines = 373_957
+	// Raised by 21 test lines for the boot check of the chat hook reasons.
+	composeRootTestLines = 373_978
 )
 
 // A read under these floors stopped early or read the wrong place, and would

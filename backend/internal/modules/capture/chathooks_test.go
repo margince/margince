@@ -18,7 +18,6 @@ func chatRequest() EnsureChannelRequest {
 	}
 }
 
-// answering is a hook that returns what it is told, and records the view.
 func answering(out ChatCounterparty, changes []HookChange, seen *ChatView) ChatHooks {
 	return ChatHooks{
 		Active: func() bool { return true },

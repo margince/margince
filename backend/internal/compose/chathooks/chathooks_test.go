@@ -14,8 +14,8 @@ import (
 
 type chatHook = func(context.Context, extension.ChatView, extension.ChatCounterparty) (extension.ChatCounterparty, error)
 
-func unit(name string, hook chatHook) extension.Extension {
-	return extension.Extension{Name: extension.Name(name), ChatHooks: extension.ChatHooks{Counterparty: hook, Reasons: []string{"declared"}}}
+func unit(hook chatHook) extension.Extension {
+	return extension.Extension{Name: "u", ChatHooks: extension.ChatHooks{Counterparty: hook, Reasons: []string{"declared"}}}
 }
 
 func serve(units ...extension.Extension) func() []extension.Extension {
@@ -36,7 +36,7 @@ func TestNoHookIsInactive(t *testing.T) {
 }
 
 func TestADeclaredReasonNarrowsTheCounterparty(t *testing.T) {
-	out, changes := New(serve(unit("u", linkOnly("declared")))).Counterparty(context.Background(), capture.ChatView{Sender: "Ann"}, capture.ChatCounterparty{DisplayName: "Ann"})
+	out, changes := New(serve(unit(linkOnly("declared")))).Counterparty(context.Background(), capture.ChatView{Sender: "Ann"}, capture.ChatCounterparty{DisplayName: "Ann"})
 	if !out.LinkOnly || out.DisplayName != "Ann" || len(changes) != 1 || changes[0].Result != capture.HookChanged || !changes[0].Declared {
 		t.Fatalf("out = %+v, changes = %+v", out, changes)
 	}
@@ -44,7 +44,7 @@ func TestADeclaredReasonNarrowsTheCounterparty(t *testing.T) {
 
 func TestAnUndeclaredOrMissingReasonIsIgnored(t *testing.T) {
 	for _, reason := range []string{"", "made_up"} {
-		out, changes := New(serve(unit("u", linkOnly(reason)))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
+		out, changes := New(serve(unit(linkOnly(reason)))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
 		if out.LinkOnly || len(changes) != 1 || changes[0].Result != capture.HookIgnored {
 			t.Errorf("reason %q: out = %+v, changes = %+v", reason, out, changes)
 		}
@@ -64,7 +64,7 @@ func TestAFailingOrSlowHookDecidesNothing(t *testing.T) {
 		return w, nil
 	}
 	for name, hook := range map[string]chatHook{"error": failing, "panic": panicking, "slow": slow} {
-		out, changes := New(serve(unit("u", hook))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
+		out, changes := New(serve(unit(hook))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
 		if out.LinkOnly || out.DisplayName != "Ann" || len(changes) != 1 || changes[0].Result != capture.HookFailed {
 			t.Errorf("%s: out = %+v, changes = %+v", name, out, changes)
 		}
@@ -85,7 +85,7 @@ func TestAHookThatRenamesTheContactIsAccepted(t *testing.T) {
 		w.DisplayName, w.Reason = "Ann Berg", "declared"
 		return w, nil
 	}
-	out, changes := New(serve(unit("u", rename))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
+	out, changes := New(serve(unit(rename))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
 	if out.DisplayName != "Ann Berg" || len(changes) != 1 || changes[0].Result != capture.HookChanged {
 		t.Fatalf("out = %+v, changes = %+v", out, changes)
 	}
@@ -95,14 +95,14 @@ func TestAnUnchangedAnswerRecordsNoChange(t *testing.T) {
 	keep := func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
 		return w, nil
 	}
-	out, changes := New(serve(unit("u", keep))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
+	out, changes := New(serve(unit(keep))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
 	if out.DisplayName != "Ann" || len(changes) != 0 {
 		t.Fatalf("out = %+v, changes = %+v", out, changes)
 	}
 }
 
 func TestAnActiveHookIsReportedActive(t *testing.T) {
-	if !New(serve(unit("u", linkOnly("declared")))).Active() {
+	if !New(serve(unit(linkOnly("declared")))).Active() {
 		t.Fatal("a unit with a chat hook must report the hook active")
 	}
 }
