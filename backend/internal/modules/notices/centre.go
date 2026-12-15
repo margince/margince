@@ -95,13 +95,12 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 	}
 
 	var page CentrePage
-	if err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		// The badge is its own statement rather than a window over the page,
-		// because a window can only count rows the page carried: on the second
-		// page of a long history it would report the tail and on an empty page
-		// nothing at all. Both statements run in one transaction, so the count
-		// and the window describe the same reader — a notice landing between
-		// them is the next open's business.
+	// Repeatable read gives the badge and the window one snapshot, so a notice
+	// landing between them reaches neither and the counted marks add up.
+	if err := s.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
+		// The badge is its own statement, not a window over the page. A window
+		// counts only the rows the page carried: the tail on a second page, and
+		// nothing on an empty one.
 		muted, err := mutedFor(ctx, tx, seat)
 		if err != nil {
 			return err

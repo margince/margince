@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/carddoer"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/automation"
@@ -35,12 +36,14 @@ type ChatRouting struct {
 	channels *capture.ChannelStore
 	// network names a chat provider id as a member reads it.
 	network func(provider string) string
+	// asHolder reads as the colleague a chat is handed to, who reads its notice.
+	asHolder carddoer.ColleagueAuthority
 }
 
 // NewChatRouting writes reply tasks and contact owners through their modules,
 // and asks channels who reads an account.
-func NewChatRouting(db *database.DB, records *contacts.Store, channels *capture.ChannelStore, network func(provider string) string) ChatRouting {
-	return ChatRouting{db: db, replies: activities.NewStore(db), records: records, channels: channels, network: network}
+func NewChatRouting(db *database.DB, records *contacts.Store, channels *capture.ChannelStore, network func(provider string) string, asHolder carddoer.ColleagueAuthority) ChatRouting {
+	return ChatRouting{db: db, replies: activities.NewStore(db), records: records, channels: channels, network: network, asHolder: asHolder}
 }
 
 var _ automation.ChatConversations = ChatRouting{}
@@ -147,7 +150,7 @@ func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.Ch
 	if err := r.replies.AssignBusinessReplyTx(ctx, tx, reply, holder, due, timed); err != nil {
 		return err
 	}
-	text, err := r.chatNoticeText(ctx, tx, reply)
+	text, err := r.chatNoticeText(ctx, tx, reply, holder)
 	if err != nil {
 		return err
 	}
@@ -155,16 +158,15 @@ func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.Ch
 }
 
 // chatNoticeText names the waiting contact and the network they wrote on,
-// each when it is known.
-func (r ChatRouting) chatNoticeText(ctx context.Context, tx pgx.Tx, reply activities.BusinessReply) (*systemtext.Message, error) {
+// each when it is known to holder.
+func (r ChatRouting) chatNoticeText(ctx context.Context, tx pgx.Tx, reply activities.BusinessReply, holder ids.UUID) (*systemtext.Message, error) {
 	text := &systemtext.Message{Version: 1, Subject: systemtext.Sentence("notice.chat_reply_assigned.subject"), Body: systemtext.Sentence("notice.chat_reply_assigned.body")}
 	if !reply.Contact.IsZero() {
-		// A hand-out run without contact read still tells the holder, unnamed.
-		names, err := r.records.ContactNamesTx(ctx, tx, []ids.ContactID{ids.From[ids.ContactKind](reply.Contact)})
-		if err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
+		name, err := r.contactNameFor(ctx, tx, holder, reply.Contact)
+		if err != nil {
 			return nil, err
 		}
-		if name := names[reply.Contact]; name != "" {
+		if name != "" {
 			text.Subject = systemtext.Sentence("notice.chat_reply_assigned.subject_named", systemtext.Text(name))
 		}
 	}
@@ -172,6 +174,20 @@ func (r ChatRouting) chatNoticeText(ctx context.Context, tx pgx.Tx, reply activi
 		text.Body = systemtext.Sentence("notice.chat_reply_assigned.body_on", systemtext.Text(network))
 	}
 	return text, nil
+}
+
+// contactNameFor reads the contact's name under holder's own grants, not the
+// plan owner's, and is empty for a contact holder may not open.
+func (r ChatRouting) contactNameFor(ctx context.Context, tx pgx.Tx, holder, contact ids.UUID) (string, error) {
+	var names map[ids.UUID]string
+	asHolder, err := r.asHolder(ctx, holder)
+	if err == nil {
+		names, err = r.records.ContactNamesTx(asHolder, tx, []ids.ContactID{ids.From[ids.ContactKind](contact)})
+	}
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+		return "", nil
+	}
+	return names[contact], err
 }
 
 // tellChatHolder puts the handed-out chat in the holder's notifications, so it

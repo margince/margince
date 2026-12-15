@@ -40,6 +40,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -80,6 +81,22 @@ type followUpReplySeam interface {
 	// ReplyName names whom ReplyAddress answers, empty when their contact
 	// cannot be read.
 	ReplyName(ctx context.Context, anchor ids.UUID) (string, error)
+}
+
+// ownerMayNotRead reports a refusal of the deal owner's own read: settled by
+// their grants, so the pass degrades instead of failing.
+func ownerMayNotRead(err error) bool {
+	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived)
+}
+
+// replyRecipientName is whom the draft answers, empty when the owner can no
+// longer read them, so the card is headed by the thread's subject instead.
+func replyRecipientName(ownerCtx context.Context, seam followUpReplySeam, anchor ids.UUID) (string, error) {
+	name, err := seam.ReplyName(ownerCtx, anchor)
+	if ownerMayNotRead(err) {
+		return "", nil
+	}
+	return name, err
 }
 
 // draftFollowUpReply builds the held-draft proposal for one email-evidenced

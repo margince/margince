@@ -23,13 +23,17 @@ import (
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/ports/authz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -242,6 +246,40 @@ func TestAPlanSavedByAnAdminOutsideTheReaderTeamHandsOutThroughTheAudienceGate(t
 	}
 	if n := p.e.WsCount(t, `SELECT count(*) FROM workflow_run WHERE handler = $1 AND status = 'applied'`, automation.ChatConversationRecipe); n != 1 {
 		t.Fatalf("%d applied runs of the plan, want the one hand-out", n)
+	}
+}
+
+func TestAHolderWhoCannotOpenTheContactIsToldOfTheChatUnnamed(t *testing.T) {
+	t.Parallel()
+	p := newPlanEnv(t)
+	p.e.WsExec(t, `WITH chats AS (
+		  INSERT INTO role (key, name, permissions)
+		  SELECT 'chat_answerer', 'Chat answerer', permissions #- '{objects,contact}' FROM role WHERE key = 'rep' AND is_system
+		  RETURNING id)
+		UPDATE role_assignment SET role_id = (SELECT id FROM chats) WHERE user_id = $1`, p.e.Rep2)
+	policy := p.policy(crmcontracts.WebsiteInquiryModeOneColleague, p.e.Rep1, p.e.Rep2)
+	if err := p.save(t, policy); err != nil {
+		t.Fatalf("save the plan: %v", err)
+	}
+	p.write(t, "960001")
+	held := p.conversation(t, "960001")
+	p.expectHeldBy(t, held, p.e.Rep2, policy)
+
+	member, err := authz.MemberPrincipal(p.admin, identity.NewServiceFor(p.e.DB()), p.e.Rep2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = contacts.NewStore(p.e.DB()).GetContact(principal.WithActor(p.admin, member), ids.From[ids.ContactKind](held.contact), storekit.LiveOnly)
+	if !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("the holder opens the customer (%v), so this proves nothing", err)
+	}
+	var subject string
+	if err := p.e.Pool.QueryRow(context.Background(), `SELECT subject FROM notice WHERE recipient_user_id = $1 AND kind = 'chat_reply_assigned'`,
+		p.e.Rep2).Scan(&subject); err != nil {
+		t.Fatal(err)
+	}
+	if subject != "A contact is waiting for your reply" {
+		t.Errorf("the holder's notice reads %q, want the contact they cannot open left unnamed", subject)
 	}
 }
 

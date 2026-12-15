@@ -122,3 +122,40 @@ func TestADraftedReplyIsHeadedByWhomItAnswersAndShownInTheReadersLanguage(t *tes
 		t.Errorf("a Vietnamese reader sees %q", shown)
 	}
 }
+
+// nameStub answers ReplyName with whatever the case under test needs.
+type nameStub struct {
+	addressStub
+	name string
+	err  error
+}
+
+func (s nameStub) ReplyName(context.Context, ids.UUID) (string, error) {
+	return s.name, s.err
+}
+
+func TestARecipientTheOwnerCanNoLongerReadLeavesTheReplyUnnamed(t *testing.T) {
+	cases := []struct {
+		name       string
+		stub       nameStub
+		want       string
+		wantFailed bool
+	}{
+		{name: "a readable recipient is named", stub: nameStub{name: "Jonas Becker"}, want: "Jonas Becker"},
+		{name: "a denied read leaves it unnamed", stub: nameStub{err: apperrors.ErrPermissionDenied}},
+		{name: "a thread gone from sight leaves it unnamed", stub: nameStub{err: apperrors.ErrNotFound}},
+		{name: "an archived thread leaves it unnamed", stub: nameStub{err: apperrors.ErrArchived}},
+		{name: "a database failure fails the deal", stub: nameStub{err: errors.New("connection reset")}, wantFailed: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := replyRecipientName(context.Background(), tc.stub, ids.NewV7())
+			if tc.wantFailed != (err != nil) {
+				t.Fatalf("err = %v, want failed %v", err, tc.wantFailed)
+			}
+			if got != tc.want {
+				t.Errorf("named %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
