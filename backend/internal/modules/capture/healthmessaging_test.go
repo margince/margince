@@ -4,11 +4,7 @@
 package capture
 
 import (
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -62,38 +58,30 @@ func TestEachChatErrorClassCountsUnderTheConcernItsRowNames(t *testing.T) {
 	}
 }
 
-// declaredErrorClasses reads every errorClass constant of the package, so a
-// new class fails the test that does not name it.
+// errorClassCheck is the CHECK every writer of a seat's error class passes,
+// whichever file or package it is in and however it spells the class.
+const errorClassCheck = "capture_sync_state.capture_sync_state_last_error_class_check"
+
+// declaredErrorClasses reads every class the column admits, so a new class
+// fails the test that does not name it.
 func declaredErrorClasses(t *testing.T) map[string]bool {
 	t.Helper()
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "syncstate.go", nil, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
 	classes := map[string]bool{}
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.CONST {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			value, ok := spec.(*ast.ValueSpec)
-			if !ok || len(value.Values) != 1 {
-				continue
-			}
-			if typ, ok := value.Type.(*ast.Ident); !ok || typ.Name != "errorClass" {
-				continue
-			}
-			if lit, ok := value.Values[0].(*ast.BasicLit); ok {
-				classes[strings.Trim(lit.Value, `"`)] = true
-			}
-		}
-	}
-	if len(classes) == 0 {
-		t.Fatal("found no errorClass constant in syncstate.go")
+	for _, class := range columnCheckValues(t, errorClassCheck) {
+		classes[class] = true
 	}
 	return classes
+}
+
+// The census reads the column's CHECK, so it holds a class no errorClass
+// constant names, as one a writer spells in its SQL.
+func TestTheErrorClassCensusHoldsAClassNoConstantNames(t *testing.T) {
+	catalog := "public." + errorClassCheck + " CHECK (((last_error_class IS NULL) OR " +
+		"(last_error_class = ANY (ARRAY['auth'::text, 'spelled_in_sql'::text]))))\n" +
+		"public.capture_sync_state.last_error_class text gen=- def=-"
+	if got := checkValues(catalog, errorClassCheck); !slices.Equal(got, []string{"auth", "spelled_in_sql"}) {
+		t.Errorf("the census of %q read %v, want both classes the CHECK admits", catalog, got)
+	}
 }
 
 // A refused credential is still the account's concern while capture is

@@ -7,10 +7,12 @@ instruments:
     effective: 2007-06-15
     provision: "s. 11 and Second Schedule"
     source-url: https://sso.agc.gov.sg/Act/SCA2007
+    text-version: current
   - name: Personal Data Protection Act 2012
     effective: 2014-07-02
     provision: "ss. 13 to 15"
     source-url: https://sso.agc.gov.sg/Act/PDPA2012
+    text-version: current
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

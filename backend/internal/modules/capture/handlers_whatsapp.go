@@ -204,7 +204,16 @@ func (h ChannelHandlers) wireWhatsAppNumber(c WhatsAppConnection, verifiedAt *ti
 		MailVisibility:     optionalWhatsAppVisibility(c.Visibility),
 		TokenExpiresAt:     c.TokenExpiresAt,
 		TokenWarnsAt:       whatsappTokenWarnsAt(c.TokenExpiresAt),
+		SignupKind:         wireSignupKind(c.SignupKind),
 	}
+}
+
+func wireSignupKind(kind *WhatsAppSignupKind) *crmcontracts.WhatsAppConnectionSignupKind {
+	if kind == nil {
+		return nil
+	}
+	wired := crmcontracts.WhatsAppConnectionSignupKind(*kind)
+	return &wired
 }
 
 func whatsappTokenWarnsAt(expiresAt *time.Time) *time.Time {

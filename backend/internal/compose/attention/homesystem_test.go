@@ -118,3 +118,21 @@ func TestAFailedLaneReachesSourcesUnavailableOfTheWorklist(t *testing.T) {
 		}
 	}
 }
+
+func TestAChatSeatRowIsAMessagingIssueFixedUnderMessagingAccounts(t *testing.T) {
+	t.Parallel()
+	seat := ids.NewV7()
+	row := systemRow(seat.String(), crmcontracts.WorklistItemSourceCaptureHealth, func(item *crmcontracts.WorklistItem) {
+		item.CauseRef = new("capture_health:sync_failing:" + seat.String())
+		item.Connection = &crmcontracts.AttentionConnectionFacts{Provider: "whatsapp", Medium: crmcontracts.AttentionConnectionFactsMediumMailbox}
+	})
+
+	issue := systemIssuesOf([]crmcontracts.WorklistItem{row}, false).Issues[0]
+
+	if issue.Kind != crmcontracts.HomeSystemIssueKindMessaging || issue.Fix.Screen != crmcontracts.HomeSystemFixScreenMessagingAccounts {
+		t.Errorf("kind %q screen %q, want a messaging issue fixed under Messaging accounts", issue.Kind, issue.Fix.Screen)
+	}
+	if issue.Fix.RecordId != nil {
+		t.Errorf("record %v, want none: the seat is no row on that page", issue.Fix.RecordId)
+	}
+}

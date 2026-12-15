@@ -50,6 +50,7 @@ func (c *Client) AppMessageFields(ctx context.Context, app SignupApp) (AppMessag
 type appEvents struct {
 	Object      string     `json:"object"`
 	CallbackURL string     `json:"callback_url"`
+	Active      bool       `json:"active"`
 	Fields      []appField `json:"fields"`
 }
 
@@ -62,7 +63,8 @@ type appField struct {
 }
 
 // appAccountEvents reads the app's subscription to account events, or the zero
-// value when the app has none. It reads with the app's token, its id and secret.
+// value when the app has none or Meta lists it inactive, which delivers nothing.
+// It reads with the app's token, its id and secret.
 func (c *Client) appAccountEvents(ctx context.Context, app SignupApp) (appEvents, error) {
 	raw, err := c.get(ctx, c.graphURL(app.ID, "subscriptions"), app.ID+"|"+app.Secret)
 	if err != nil {
@@ -75,7 +77,7 @@ func (c *Client) appAccountEvents(ctx context.Context, app SignupApp) (appEvents
 		return appEvents{}, fmt.Errorf("whatsapp: the app's subscriptions are unreadable: %w", ErrUnreachable)
 	}
 	for _, entry := range list.Data {
-		if entry.Object == objectWABA {
+		if entry.Object == objectWABA && entry.Active {
 			return entry, nil
 		}
 	}

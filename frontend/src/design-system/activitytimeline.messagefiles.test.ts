@@ -59,8 +59,11 @@ describe("a chat message that carried files", () => {
         message_files: [sentFile],
       }),
     );
-    expect(entry?.direction).toBe("outbound");
-    expect(entry?.messageFiles).toEqual([sentFile]);
+    expect(entry).toMatchObject({
+      side: "ours",
+      title: "Here is the list.",
+      messageFiles: [sentFile],
+    });
   });
 
   it("keeps the placeholder when no file was kept", () => {

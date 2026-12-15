@@ -9,16 +9,20 @@ instruments:
     provision: "ss. 16-18"
     source-url: https://www.legislation.gov.au/C2004A01214/latest/text
     text-url: https://www.legislation.gov.au/C2004A01214/2016-03-10/2016-03-10/text/original/epub/OEBPS/document_1/document_1.html
+    versions-url: "https://api.prod.legislation.gov.au/v1/Versions?%24filter=titleId%20eq%20%27C2004A01214%27&%24select=registerId,start&%24orderby=start"
     text-digest: 013e7d926da51b0284bd80138e13247344f07c7a32057b79b39acdd3b1bf019b
-    text-fetched: 2026-12-09
+    text-fetched: 2026-12-10
+    versions-digest: 0a86539fb05477d6cc13d141bd8da32af7c7c984984d746c2f1845422d08c586
   - name: Spam Regulations 2021 (Cth)
     source-url: https://www.legislation.gov.au/F2021L00285/latest/text
+    text-version: current
     text-digest: 33b490707eb088f69aec316e35f68ac188d33c466f7696ab4b265b384386a638
     text-fetched: 2026-12-09
   - name: "Privacy Act 1988 (Cth), Schedule 1"
     effective: 2014-03-12
     provision: "APP 7"
     source-url: https://www.legislation.gov.au/C2004A03712/latest/text
+    text-version: current
     text-digest: 3b9202fd4b89b5c5d2f1918496d25a7ac67435af7c8f78b91061c69f0fd514ba
     text-fetched: 2026-12-09
 reply-window: 8760h

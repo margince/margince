@@ -51,7 +51,7 @@ func flaggedUpload(t *testing.T, flag, value string) *httptest.ResponseRecorder 
 // A flag spelled other than true or false is refused. Read as off, a held
 // screenshot would be stored as a document every record reader sees.
 func TestAnUploadFlagSpelledOtherThanTrueOrFalseIsRefused(t *testing.T) {
-	for _, flag := range []string{"hold_for_chat_capture", "reuse_identical"} {
+	for _, flag := range []string{"hold_for_chat_capture", "reuse_identical", "for_send"} {
 		for _, value := range []string{"1", "True", "yes"} {
 			rec := flaggedUpload(t, flag, value)
 			if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), flag) {

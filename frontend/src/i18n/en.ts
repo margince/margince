@@ -9510,7 +9510,7 @@ export const en = {
   "compose.relinkConfirm": "Relink",
   "compose.relinkThread": "Move rest of thread",
   "compose.relinkThreadHint":
-    "Every message in this thread that you can edit moves in one step.",
+    "Every message in this thread that you can edit moves in one step. In a chat, a message already filed on another record stays there.",
   "compose.emptyRecipients": "Add at least one recipient.",
   "compose.missingSubject": "Enter a subject.",
   "compose.missingBody": "Enter a message before sending.",
@@ -14077,6 +14077,7 @@ export const en = {
     "While it is connected, new messages on this number are filed in Margince, also in existing private chats. Older messages are not imported.",
   "connectors.whatsapp.signupSafeNumber": "Which number is safe to connect",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
+  "connectors.whatsapp.signupChooseKind": "Choose the kind of number first.",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
   "connectors.whatsapp.signupExpired":
@@ -14084,6 +14085,10 @@ export const en = {
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
   "connectors.whatsapp.signupConnectedNumber": "Connected",
+  "connectors.whatsapp.signupEnteredByHand":
+    "Entered by hand, so Connect with Meta does not renew it. Replace credentials on its row changes the token.",
+  "connectors.whatsapp.signupOwnApp":
+    "Connected through another Meta app, so Connect with Meta does not renew it. Replace credentials on its row changes the token.",
   "connectors.whatsapp.signupRenews":
     "This number is connected already, so this renews its Meta access. Its readers and messages stay.",
   "connectors.whatsapp.reconnect": "Connect with Meta again",
@@ -14093,6 +14098,10 @@ export const en = {
     "Meta ends this number’s access on {date}. Connect with Meta again before then and pick this number, so it keeps working.",
   "connectors.whatsapp.accessEndedReason":
     "Meta ended this number’s access on {date}. Replies and setup checks fail until you connect with Meta again and pick this number.",
+  "connectors.whatsapp.accessEndingAskReason":
+    "Meta ends this number’s access on {date}. Ask an admin to connect it with Meta again before then, so it keeps working.",
+  "connectors.whatsapp.accessEndedAskReason":
+    "Meta ended this number’s access on {date}. Replies and setup checks fail until an admin connects it with Meta again.",
   "connectors.whatsapp.accessUntil": "Meta access until {date}",
   "connectors.whatsapp.signupStateExpired":
     "The signup ran out after ten minutes, or Meta’s return could not be verified, so nothing was connected. Start Connect with Meta again.",
@@ -14187,8 +14196,10 @@ export const en = {
     "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
   "connectors.business.refused.echoesOff":
     "The Meta app’s webhook does not subscribe to smb_message_echoes, so replies typed in the WhatsApp Business app are missed. Subscribe it in the App Dashboard, then check again.",
+  "connectors.business.refused.numberEnteredByHand":
+    "This number was entered by hand with its own token, so Connect with Meta does not renew it. Use Replace credentials on its row to change the token.",
   "connectors.business.refused.numberOnOwnApp":
-    "This number’s app secret is not the Meta app’s, so Connect with Meta cannot renew it. Use Replace credentials on its row.",
+    "A signup through another Meta app connected this number, so Connect with Meta cannot renew it. Use Replace credentials on its row.",
   "connectors.business.refused.selectionChanged":
     "Another admin changed this number after the list loaded. Pick it again from the refreshed list.",
   "connectors.business.refused.zaloOAMismatch":
@@ -18880,6 +18891,8 @@ export const en = {
   "oauthApp.drawer.step3Title": "Paste the client ID and secret",
   "oauthApp.drawer.secretHint":
     "Stored encrypted and never shown again. To change it later, replace the app.",
+  "oauthApp.drawer.secretHintReplace":
+    "Stored encrypted and never shown again. Saving replaces the value stored now.",
   "oauthApp.drawer.foot": "Takes effect for everyone as soon as it is saved.",
   "confirmPhrase.risk": "I am aware of the risk",
   "confirmPhrase.riskPrompt": "Type this sentence to confirm:",
@@ -26794,7 +26807,7 @@ export const en = {
   "home.system.messaging.token_refused":
     "The provider refused the saved credentials. Replace them on the account’s row.",
   "home.system.messaging.token_expiring":
-    "Meta ends this number’s access within two weeks. Choose Connect with Meta again on its row.",
+    "Meta ends this number’s access soon. Choose Connect with Meta again on its row.",
   "home.system.messaging.stopped":
     "It stopped receiving messages. Check its setup on the account’s row.",
   "home.system.messaging.permission_missing":

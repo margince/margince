@@ -9570,7 +9570,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.relinkConfirm": "Neu verknüpfen",
   "compose.relinkThread": "Restlichen Thread verschieben",
   "compose.relinkThreadHint":
-    "Jede Nachricht in diesem Thread, die du bearbeiten darfst, wird in einem Schritt verschoben.",
+    "Jede Nachricht in diesem Thread, die du bearbeiten darfst, wird in einem Schritt verschoben. In einem Chat bleibt eine Nachricht, die schon bei einem anderen Datensatz liegt, dort.",
   "compose.emptyRecipients": "Füge mindestens eine Empfangsadresse hinzu.",
   "compose.missingSubject": "Gib einen Betreff ein.",
   "compose.missingBody": "Gib vor dem Senden eine Nachricht ein.",
@@ -14213,6 +14213,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Solange die Nummer verbunden ist, werden ihre neuen Nachrichten in Margince abgelegt, auch in bestehenden privaten Chats. Ältere Nachrichten werden nicht importiert.",
   "connectors.whatsapp.signupSafeNumber": "Welche Nummer sicher ist",
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
+  "connectors.whatsapp.signupChooseKind": "Wähle zuerst die Art der Nummer.",
   "connectors.whatsapp.signupPickHelp":
     "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
   "connectors.whatsapp.signupExpired":
@@ -14220,6 +14221,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
   "connectors.whatsapp.signupConnectedNumber": "Verbunden",
+  "connectors.whatsapp.signupEnteredByHand":
+    "Von Hand eingetragen, daher erneuert Mit Meta verbinden sie nicht. Zugangsdaten ersetzen in ihrer Zeile ändert das Token.",
+  "connectors.whatsapp.signupOwnApp":
+    "Über eine andere Meta-App verbunden, daher erneuert Mit Meta verbinden sie nicht. Zugangsdaten ersetzen in ihrer Zeile ändert das Token.",
   "connectors.whatsapp.signupRenews":
     "Diese Nummer ist schon verbunden, das erneuert ihren Zugang zu Meta. Lesende und Nachrichten bleiben.",
   "connectors.whatsapp.reconnect": "Erneut mit Meta verbinden",
@@ -14229,6 +14234,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Meta beendet den Zugang dieser Nummer am {date}. Verbinde dich vorher erneut mit Meta und wähle diese Nummer, damit sie weiter funktioniert.",
   "connectors.whatsapp.accessEndedReason":
     "Meta hat den Zugang dieser Nummer am {date} beendet. Antworten und Einrichtungsprüfungen schlagen fehl, bis du dich erneut mit Meta verbindest und diese Nummer wählst.",
+  "connectors.whatsapp.accessEndingAskReason":
+    "Meta beendet den Zugang dieser Nummer am {date}. Frage einen Admin, sie vorher erneut mit Meta zu verbinden, damit sie weiter funktioniert.",
+  "connectors.whatsapp.accessEndedAskReason":
+    "Meta hat den Zugang dieser Nummer am {date} beendet. Antworten und Einrichtungsprüfungen schlagen fehl, bis ein Admin sie erneut mit Meta verbindet.",
   "connectors.whatsapp.accessUntil": "Meta-Zugang bis {date}",
   "connectors.whatsapp.signupStateExpired":
     "Die Anmeldung ist nach zehn Minuten abgelaufen oder die Rückkehr von Meta ließ sich nicht prüfen, daher wurde nichts verbunden. Starte „Mit Meta verbinden“ erneut.",
@@ -14322,8 +14331,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
   "connectors.business.refused.echoesOff":
     "Der Webhook der Meta-App abonniert smb_message_echoes nicht, also fehlen Antworten aus der WhatsApp-Business-App. Abonniere es im App Dashboard und prüfe dann erneut.",
+  "connectors.business.refused.numberEnteredByHand":
+    "Diese Nummer wurde von Hand mit eigenem Token eingetragen, daher erneuert Mit Meta verbinden sie nicht. Nutze Zugangsdaten ersetzen in ihrer Zeile, um das Token zu ändern.",
   "connectors.business.refused.numberOnOwnApp":
-    "Das App-Geheimnis dieser Nummer ist nicht das der Meta-App, daher kann Mit Meta verbinden sie nicht erneuern. Nutze Zugangsdaten ersetzen in ihrer Zeile.",
+    "Diese Nummer wurde über eine andere Meta-App verbunden, daher kann Mit Meta verbinden sie nicht erneuern. Nutze Zugangsdaten ersetzen in ihrer Zeile.",
   "connectors.business.refused.selectionChanged":
     "Ein anderer Admin hat diese Nummer geändert, nachdem die Liste geladen war. Wähle sie in der neuen Liste erneut.",
   "connectors.business.refused.zaloOAMismatch":
@@ -19123,6 +19134,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.step3Title": "Client-ID und Clientschlüssel einfügen",
   "oauthApp.drawer.secretHint":
     "Wird verschlüsselt gespeichert und nie wieder angezeigt. Um ihn später zu ändern, ersetze die App.",
+  "oauthApp.drawer.secretHintReplace":
+    "Wird verschlüsselt gespeichert und nie wieder angezeigt. Speichern ersetzt den bisher gespeicherten Wert.",
   "oauthApp.drawer.foot": "Gilt für alle, sobald es gespeichert ist.",
   "confirmPhrase.risk": "Mir ist das Risiko bewusst",
   "confirmPhrase.riskPrompt": "Gib zur Bestätigung diesen Satz ein:",
@@ -27306,7 +27319,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.system.messaging.token_refused":
     "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Ersetze sie in der Zeile des Kontos.",
   "home.system.messaging.token_expiring":
-    "Meta beendet den Zugang dieser Nummer innerhalb von zwei Wochen. Wähle in ihrer Zeile Erneut mit Meta verbinden.",
+    "Meta beendet den Zugang dieser Nummer bald. Wähle in ihrer Zeile Erneut mit Meta verbinden.",
   "home.system.messaging.stopped":
     "Das Konto empfängt keine Nachrichten mehr. Prüfe die Einrichtung in der Zeile des Kontos.",
   "home.system.messaging.permission_missing":

@@ -9310,7 +9310,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.relinkConfirm": "Chuyển",
   "compose.relinkThread": "Chuyển phần còn lại của chuỗi thư",
   "compose.relinkThreadHint":
-    "Mọi tin nhắn bạn có quyền sửa trong chuỗi thư này sẽ được chuyển trong một bước.",
+    "Mọi tin nhắn bạn có quyền sửa trong chuỗi thư này sẽ được chuyển trong một bước. Trong một cuộc trò chuyện, tin nhắn đã được lưu vào hồ sơ khác sẽ ở lại đó.",
   "compose.emptyRecipients": "Thêm ít nhất một người nhận.",
   "compose.missingSubject": "Nhập tiêu đề.",
   "compose.missingBody": "Nhập nội dung trước khi gửi.",
@@ -13822,6 +13822,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Khi số còn kết nối, tin nhắn mới trên số được ghi nhận vào Margince, kể cả trong các cuộc trò chuyện riêng đã có. Tin nhắn cũ không được nhập.",
   "connectors.whatsapp.signupSafeNumber": "Số nào an toàn để kết nối",
   "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
+  "connectors.whatsapp.signupChooseKind": "Hãy chọn loại số trước.",
   "connectors.whatsapp.signupPickHelp":
     "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
   "connectors.whatsapp.signupExpired":
@@ -13829,6 +13830,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
   "connectors.whatsapp.signupConnectedNumber": "Đã kết nối",
+  "connectors.whatsapp.signupEnteredByHand":
+    "Được nhập thủ công, nên Kết nối với Meta không gia hạn số này. Thay thông tin xác thực ở dòng của số sẽ đổi token.",
+  "connectors.whatsapp.signupOwnApp":
+    "Được kết nối qua một ứng dụng Meta khác, nên Kết nối với Meta không gia hạn số này. Thay thông tin xác thực ở dòng của số sẽ đổi token.",
   "connectors.whatsapp.signupRenews":
     "Số này đã được kết nối, nên thao tác này gia hạn quyền truy cập Meta của số. Nhóm đọc và tin nhắn vẫn giữ nguyên.",
   "connectors.whatsapp.reconnect": "Kết nối lại với Meta",
@@ -13838,6 +13843,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy kết nối lại với Meta trước ngày đó và chọn số này để số tiếp tục hoạt động.",
   "connectors.whatsapp.accessEndedReason":
     "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi bạn kết nối lại với Meta và chọn số này.",
+  "connectors.whatsapp.accessEndingAskReason":
+    "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy liên hệ quản trị viên để kết nối lại số này với Meta trước ngày đó, để số tiếp tục hoạt động.",
+  "connectors.whatsapp.accessEndedAskReason":
+    "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi quản trị viên kết nối lại số này với Meta.",
   "connectors.whatsapp.accessUntil": "Quyền truy cập Meta đến {date}",
   "connectors.whatsapp.signupStateExpired":
     "Đăng ký đã hết hạn sau mười phút, hoặc không xác minh được lần quay lại từ Meta, nên không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
@@ -13932,8 +13941,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Số này đã có mã PIN xác minh hai bước. Tắt mã trong WhatsApp Manager rồi kết nối lại số.",
   "connectors.business.refused.echoesOff":
     "Webhook của ứng dụng Meta không đăng ký smb_message_echoes nên câu trả lời gõ trong ứng dụng WhatsApp Business bị bỏ sót. Hãy đăng ký trong App Dashboard rồi kiểm tra lại.",
+  "connectors.business.refused.numberEnteredByHand":
+    "Số này được nhập thủ công với token riêng, nên Kết nối với Meta không gia hạn số này. Hãy dùng Thay thông tin xác thực ở dòng của số để đổi token.",
   "connectors.business.refused.numberOnOwnApp":
-    "Khóa bí mật ứng dụng của số này không phải của ứng dụng Meta, nên Kết nối với Meta không gia hạn được. Hãy dùng Thay thông tin xác thực ở dòng của số.",
+    "Số này được kết nối qua một ứng dụng Meta khác, nên Kết nối với Meta không gia hạn được. Hãy dùng Thay thông tin xác thực ở dòng của số.",
   "connectors.business.refused.selectionChanged":
     "Một quản trị viên khác đã thay đổi số này sau khi danh sách tải xong. Hãy chọn lại số trong danh sách mới.",
   "connectors.business.refused.zaloOAMismatch":
@@ -18594,6 +18605,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.step3Title": "Dán client ID và secret",
   "oauthApp.drawer.secretHint":
     "Được lưu mã hóa và không bao giờ hiển thị lại. Muốn đổi sau này, hãy thay ứng dụng.",
+  "oauthApp.drawer.secretHintReplace":
+    "Được lưu mã hóa và không bao giờ hiển thị lại. Khi lưu, giá trị mới sẽ thay cho giá trị đang được lưu.",
   "oauthApp.drawer.foot": "Có hiệu lực cho tất cả ngay khi lưu.",
   "confirmPhrase.risk": "Tôi hiểu rõ rủi ro này",
   "confirmPhrase.riskPrompt": "Nhập câu này để xác nhận:",
@@ -26592,7 +26605,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.system.messaging.token_refused":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy thay thông tin xác thực ở dòng của tài khoản.",
   "home.system.messaging.token_expiring":
-    "Meta sẽ kết thúc quyền truy cập của số này trong vòng hai tuần. Hãy chọn Kết nối lại với Meta ở dòng của số đó.",
+    "Meta sắp kết thúc quyền truy cập của số này. Hãy chọn Kết nối lại với Meta ở dòng của số đó.",
   "home.system.messaging.stopped":
     "Tài khoản đã ngừng nhận tin nhắn. Hãy kiểm tra thiết lập ở dòng của tài khoản.",
   "home.system.messaging.permission_missing":
