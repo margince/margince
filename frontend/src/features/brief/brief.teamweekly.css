@@ -1,16 +1,6 @@
-/* A team's frozen week, read as the personal report is: cards on one stack. */
-#brief-team-weekly {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gapCards);
-}
+/* A team's frozen week, on the same sheet as a rep's. */
 
-/* A date field is as wide as a date, not as the column it stands in. */
-.teamweekly-pick {
-  max-width: 16rem;
-}
-
-/* The summary and what the agenda holds: one stack, one interval. */
+/* The summary and what the agenda holds: one stack, set as a deck. */
 .teamweekly-reading {
   display: flex;
   flex-direction: column;
@@ -28,31 +18,22 @@
 }
 
 .teamweekly-summary {
+  font: var(--fontSheetDeck);
   color: var(--textPrimary);
 }
 
-/* An agenda item, a coverage horizon: words that wrap as one line. */
-.teamweekly-row,
-.teamweekly-agenda-item,
-.teamweekly-agenda-focus {
+/* A coverage horizon: words that wrap as one line. */
+.teamweekly-row {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.teamweekly-row,
-.teamweekly-agenda-item {
   width: 100%;
 }
 
-.teamweekly-agenda-ordinal {
-  font-variant-numeric: tabular-nums;
-}
-
-.teamweekly-agenda-funnel {
-  margin: 0;
-  padding-inline-start: var(--space-4);
-  width: 100%;
-  color: var(--textSecondary);
+/* The members stand apart as stories do, wider than a section's own rows. */
+.teamweekly-agenda {
+  display: grid;
+  gap: var(--space-6);
+  padding-block-start: var(--space-2);
 }

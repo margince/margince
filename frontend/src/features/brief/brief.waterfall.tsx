@@ -109,7 +109,7 @@ export function OutlookPanel({
   return (
     <>
       <DataTable
-        bleed
+        fold
         label={t("brief.weekly.outlook")}
         rowKey={(row: ForecastRow) => row.key}
         rows={rows}
@@ -118,6 +118,7 @@ export function OutlookPanel({
             key: "figure",
             header: t("brief.report.col.figure"),
             grow: true,
+            fold: "title",
             render: (row) => (
               <>
                 {row.label}
@@ -129,12 +130,17 @@ export function OutlookPanel({
               </>
             ),
           },
-          ...outlook.map((o) => ({
-            key: o.period_kind,
-            header: t(labelFor(PERIOD_LABEL, o.period_kind)),
-            align: "end" as const,
-            render: (row: ForecastRow) => money(o, row.minor(o)),
-          })),
+          ...outlook.map((o) => {
+            const period = t(labelFor(PERIOD_LABEL, o.period_kind));
+            return {
+              key: o.period_kind,
+              header: period,
+              align: "end" as const,
+              render: (row: ForecastRow) => money(o, row.minor(o)),
+              folded: (row: ForecastRow) =>
+                `${period} ${money(o, row.minor(o))}`,
+            };
+          }),
         ]}
       />
       <div className="brief-report-actions">

@@ -3,7 +3,6 @@
 
 import { EntityRef } from "../../components/entityref";
 import { Badge } from "../../design-system/atoms";
-import { PanelBody, PanelRow } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
@@ -41,7 +40,7 @@ export function LearningsPanel({
   // lesson the week did not teach.
   if (!learnings?.items.length) return null;
   return (
-    <>
+    <div className="brief-weekly-learnings">
       {learnings.items.map((item) => (
         <LearningItem
           // Keyed on what the learning RESTS ON, not its position. Every
@@ -50,39 +49,35 @@ export function LearningsPanel({
           learning={item}
         />
       ))}
-      <PanelBody>
-        <p className="t-caption">{t("brief.weekly.learnings.caveat")}</p>
-      </PanelBody>
-    </>
+      <p className="t-caption">{t("brief.weekly.learnings.caveat")}</p>
+    </div>
   );
 }
 
 function LearningItem({ learning }: Readonly<{ learning: Learning }>) {
   const t = useT();
   return (
-    <PanelRow>
-      <div className="brief-weekly-learning">
-        <Badge>{t(labelFor(KIND_LABEL, learning.kind))}</Badge>
-        <p>{learning.text}</p>
-        <ul className="weekly-learnings-citations">
-          {learning.citations.map((c) => (
-            <li key={`${c.subject_type}-${c.subject_id}`}>
-              {/* A deal links through to its record; a commitment is a row of the
-                rep's own plan with no 360 to send them to, so it is named and
-                not linked.
+    <div className="brief-weekly-learning">
+      <Badge>{t(labelFor(KIND_LABEL, learning.kind))}</Badge>
+      <p>{learning.text}</p>
+      <ul className="weekly-learnings-citations">
+        {learning.citations.map((c) => (
+          <li key={`${c.subject_type}-${c.subject_id}`}>
+            {/* A deal links through to its record; a commitment is a row of the
+              rep's own plan with no 360 to send them to, so it is named and
+              not linked.
 
-                Either way the label is the one FROZEN into the week, passed so
-                the link does not resolve today's name — a deal renamed in March
-                must not relabel the lesson it taught in January. */}
-              {c.subject_type === "deal" ? (
-                <EntityRef kind="deal" id={c.subject_id} name={c.label} />
-              ) : (
-                c.label
-              )}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </PanelRow>
+              Either way the label is the one FROZEN into the week, passed so
+              the link does not resolve today's name — a deal renamed in March
+              must not relabel the lesson it taught in January. */}
+            {c.subject_type === "deal" ? (
+              <EntityRef kind="deal" id={c.subject_id} name={c.label} />
+            ) : (
+              c.label
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

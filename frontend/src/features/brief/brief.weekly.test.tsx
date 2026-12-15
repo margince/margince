@@ -382,13 +382,13 @@ describe("BriefScreen — the weekly retrospective", () => {
 
     // The report formats local_week_start immediately, so a half-shaped answer
     // used to take the whole render down with it rather than drawing one honest
-    // empty section. What survives is the dial and the report's own title.
+    // empty section. What survives is the dial and the paper's own name.
     expect(
       await screen.findByRole("group", { name: en["brief.view.label"] }),
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", {
-        name: new RegExp(`^${en["brief.weekly.helloAlone"]}`),
+        name: en["brief.weekly.nameplate"],
         level: 1,
       }),
     ).toBeTruthy();

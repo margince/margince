@@ -41,10 +41,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: READ_ON });
 });
 
-// The week before today's is "Last week"; an earlier one is named by its Monday.
-const lastWeek = en["brief.weekly.helloAlone"];
-const weekOf = (date: string) =>
-  en["brief.weekly.weekOf"].replace("{date}", date);
+// The ear names the week the page shows, whichever week that is.
+const earlierWeek = /22\s*[–-]\s*28 June/;
 
 // ── The report's own shape ──
 
@@ -74,21 +72,21 @@ describe("BriefScreen — the weekly report", () => {
     );
   };
 
-  it("titles the week just closed as last week, and names its days", async () => {
+  it("names the paper, and the days of the week it reports", async () => {
     openReport(["2026-06-29"]);
 
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: new RegExp(`^${lastWeek}`),
+        name: en["brief.weekly.nameplate"],
       }),
     ).toBeTruthy();
     expect(await screen.findByText(/29 June\s*[–-]\s*5 July/)).toBeTruthy();
   });
 
-  // Each closed deal says how it ended and what it closed at; a lost one's
-  // worth is marked as what the week did not get.
-  it("lists each closed deal with its outcome and what it closed at", async () => {
+  // Each closed deal is a story: how it ended, and what it closed at. The
+  // largest leads, and a lost one's worth is marked as what the week did not get.
+  it("tells each closed deal with its outcome and what it closed at", async () => {
     stubApi({
       "GET /weekly-reviews/latest": () =>
         jsonResponse({
@@ -118,18 +116,18 @@ describe("BriefScreen — the weekly report", () => {
     render(<BriefScreen />);
 
     const won = (await screen.findByText("Weber Rahmenvertrag")).closest(
-      ".brief-report-deal",
+      ".sheet-story",
     );
+    expect(won?.getAttribute("data-size")).toBe("lead");
     expect(won?.textContent).toContain(en["brief.weekly.outcome.won"]);
-    expect(won?.querySelector(".brief-report-deal-amount")?.textContent).toBe(
+    expect(won?.querySelector(".brief-weekly-amount")?.textContent).toBe(
       "€72,000",
     );
-    const lost = screen.getByText("Aster Handel").closest(".brief-report-deal");
+    const lost = screen.getByText("Aster Handel").closest(".sheet-story");
+    expect(lost?.getAttribute("data-size")).toBe("secondary");
     expect(lost?.textContent).toContain(en["brief.weekly.outcome.lost"]);
     expect(
-      lost
-        ?.querySelector(".brief-report-deal-amount")
-        ?.getAttribute("data-outcome"),
+      lost?.querySelector(".brief-weekly-amount")?.getAttribute("data-outcome"),
     ).toBe("lost");
   });
 
@@ -181,12 +179,7 @@ describe("BriefScreen — the weekly report", () => {
     await waitFor(() =>
       expect(window.location.hash).toContain("week=2026-06-22"),
     );
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: weekOf("22 Jun"),
-      }),
-    ).toBeTruthy();
+    expect(await screen.findByText(earlierWeek)).toBeTruthy();
   });
 
   // A run that stopped leaves the newest week behind and its next date past.
@@ -257,12 +250,7 @@ describe("BriefScreen — the weekly report", () => {
     await user.click(
       await screen.findByRole("button", { name: en["brief.report.earlier"] }),
     );
-    expect(
-      await screen.findByRole("heading", {
-        level: 1,
-        name: weekOf("22 Jun"),
-      }),
-    ).toBeTruthy();
+    expect(await screen.findByText(earlierWeek)).toBeTruthy();
     expect(
       screen.getByText(
         new RegExp(

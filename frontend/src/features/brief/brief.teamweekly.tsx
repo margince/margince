@@ -1,19 +1,24 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { StatCard } from "../../design-system/atoms";
-import { DateInput, isISODate } from "../../design-system/dateinput";
-import { Panel, PanelBody } from "../../design-system/panel";
-import { StatStrip } from "../../design-system/statstrip";
+import type { ReactNode } from "react";
+import {
+  SheetColumns,
+  type SheetPiece,
+} from "../../design-system/sheetcolumns";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { shiftCalendarDay } from "../../format/calendarday";
 import { formatMoneyCompact, formatNumber } from "../../format/format";
-import { type Locale, useLocale, usePlural, useT } from "../../i18n";
+import {
+  type Locale,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { openAnalyticsSection } from "../../lib/analytics.address";
 import { useCompanyZone } from "../../lib/companyzone";
 import { coverageOfWire, hasGap } from "../../lib/moneycoverage";
-import { useUrlParams } from "../../lib/urlstate";
 import {
   figureReading,
   type WeeklyFigure,
@@ -23,12 +28,14 @@ import { ReportCard } from "./brief.reportcard";
 import { AgendaSummary, TeamAgenda } from "./brief.teamweeklyagenda";
 import { TeamCoverage, TeamQuality } from "./brief.teamweeklycoverage";
 import { OutlookPanel } from "./brief.waterfall";
+import { FigureList, type FigureRow } from "./brief.weekly.figurelist";
 import {
   type TeamWeeklyReview,
   useTeamWeeklyReview,
 } from "./teamweekly.queries";
 
 import "./brief.teamweekly.css";
+import "./brief.weekly.css";
 
 // A team's week, frozen. `/worklist/team` says what the team carries now; this
 // says what last week was, so two weeks compare and neither moves.
@@ -42,8 +49,11 @@ export function TeamWeeklySection({
   const review = answer.data?.kind === "review" ? answer.data.review : null;
   if (!review)
     return (
-      <section id="brief-team-weekly" data-testid="team-weekly">
-        <WeekPicker week={week} />
+      <section
+        id="brief-team-weekly"
+        data-testid="team-weekly"
+        className="brief-weekly-sheet"
+      >
         <SurfaceState
           state={
             answer.isPending ? "loading" : answer.isError ? "failed" : "empty"
@@ -60,60 +70,115 @@ export function TeamWeeklySection({
         </SurfaceState>
       </section>
     );
-  return <TeamWeek review={review} week={week} />;
+  return <TeamWeek review={review} />;
 }
 
-function TeamWeek({
-  review,
-  week,
-}: Readonly<{ review: TeamWeeklyReview; week?: string }>) {
-  const t = useT();
-  const { locale } = useLocale();
+// A piece's place in the one column of a phone.
+const PHONE = {
+  reading: 1,
+  agenda: 2,
+  numbers: 3,
+  quality: 4,
+  forecast: 5,
+  coverage: 6,
+};
+
+/** A team's week on the same sheet as a rep's: the agenda in the middle, the
+ *  team's numbers on the left, where it was landing on the right. */
+function TeamWeek({ review }: Readonly<{ review: TeamWeeklyReview }>) {
   const measured = review.counts.reps_counted > 0;
   const numeric = weeklyNumericStatus(
     review.numeric_summary,
     review.leads_withheld,
   );
+  const piece = (key: keyof typeof PHONE, node: ReactNode): SheetPiece => ({
+    key,
+    phoneOrder: PHONE[key],
+    node,
+  });
   return (
-    <section id="brief-team-weekly" data-testid="team-weekly">
-      <WeekPicker week={week ?? review.local_week_start} />
-      <Panel className="brief-report-summary">
-        <PanelBody className="teamweekly-reading">
-          {review.summary && (
-            <p className="teamweekly-summary" data-testid="teamweekly-summary">
-              {review.summary}
-            </p>
-          )}
-          <RepsUnread review={review} />
-          {measured && <AgendaSummary review={review} />}
-          {numeric.partial && (
-            <p className="t-sub">{t("brief.weekly.numericPartial")}</p>
-          )}
-        </PanelBody>
-        {measured && (
-          <PanelBody>
-            <Scorecard review={review} />
-          </PanelBody>
-        )}
-      </Panel>
-      {measured && (
-        <>
-          <TeamAgenda review={review} />
-          <ReportCard title={t("brief.report.chapter.forecast")}>
-            <PanelBody>
-              <OutlookPanel
-                outlook={review.outlook ?? []}
-                locale={locale}
-                onOpenForecast={() => openAnalyticsSection("forecast")}
-              />
-            </PanelBody>
-          </ReportCard>
-          <TeamCoverage review={review} />
-          <TeamQuality review={review} />
-        </>
-      )}
-      <p className="t-caption">{t(numeric.basis)}</p>
+    <section
+      id="brief-team-weekly"
+      data-testid="team-weekly"
+      className="brief-weekly-sheet"
+    >
+      <SheetColumns
+        centre={[
+          piece(
+            "reading",
+            <TeamReading
+              review={review}
+              measured={measured}
+              numeric={numeric}
+            />,
+          ),
+          ...(measured
+            ? [piece("agenda", <TeamAgenda review={review} />)]
+            : []),
+        ]}
+        left={
+          measured
+            ? [
+                piece(
+                  "numbers",
+                  <TeamNumbers review={review} basis={numeric.basis} />,
+                ),
+                piece("quality", <TeamQuality review={review} />),
+              ]
+            : []
+        }
+        right={
+          measured
+            ? [
+                piece("forecast", <TeamForecast review={review} />),
+                piece("coverage", <TeamCoverage review={review} />),
+              ]
+            : []
+        }
+      />
     </section>
+  );
+}
+
+/** What the snapshot says of itself, above the agenda. */
+function TeamReading({
+  review,
+  measured,
+  numeric,
+}: Readonly<{
+  review: TeamWeeklyReview;
+  measured: boolean;
+  numeric: ReturnType<typeof weeklyNumericStatus>;
+}>) {
+  const t = useT();
+  return (
+    <div className="teamweekly-reading">
+      {review.summary && (
+        <p className="teamweekly-summary" data-testid="teamweekly-summary">
+          {review.summary}
+        </p>
+      )}
+      <RepsUnread review={review} />
+      {measured && <AgendaSummary review={review} />}
+      {numeric.partial && (
+        <p className="t-sub">{t("brief.weekly.numericPartial")}</p>
+      )}
+      {!measured && <p className="t-caption">{t(numeric.basis)}</p>}
+    </div>
+  );
+}
+
+function TeamForecast({ review }: Readonly<{ review: TeamWeeklyReview }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  return (
+    <ReportCard title={t("brief.report.chapter.forecast")}>
+      <OutlookPanel
+        outlook={review.outlook ?? []}
+        locale={locale}
+        onOpenForecast={() => openAnalyticsSection("forecast")}
+      />
+    </ReportCard>
   );
 }
 
@@ -158,10 +223,30 @@ function wonValue(
     : figure;
 }
 
-function Scorecard({ review }: Readonly<{ review: TeamWeeklyReview }>) {
+/** The team's figures down one column, and what they rest on. */
+function TeamNumbers({
+  review,
+  basis,
+}: Readonly<{ review: TeamWeeklyReview; basis: MessageKey }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useCompanyZone();
+  return (
+    <ReportCard title={t("teamweekly.numbers")}>
+      <FigureList
+        testId="teamweekly-strip"
+        rows={teamFigures(review, { t, locale, zone })}
+      />
+      <p className="t-caption">{t(basis)}</p>
+    </ReportCard>
+  );
+}
+
+function teamFigures(
+  review: TeamWeeklyReview,
+  place: Readonly<{ t: Translator; locale: Locale; zone: string }>,
+): readonly FigureRow[] {
+  const { t, locale } = place;
   const counts = review.counts;
   const { figures } = weeklyNumericStatus(
     review.numeric_summary,
@@ -169,110 +254,73 @@ function Scorecard({ review }: Readonly<{ review: TeamWeeklyReview }>) {
   );
   const n = (value: number) => formatNumber(value, locale);
   const won = wonValue(review, locale, t("coverage.partial"));
-  const place = { t, locale, zone };
-  const reading = (
-    figure: WeeklyFigure,
-    shown: { value: string; detail?: string },
-  ) => figureReading(figures[figure], shown, place);
+  const row = (
+    key: string,
+    label: MessageKey,
+    figure: WeeklyFigure | undefined,
+    shown: Readonly<{ value: string; detail?: string }>,
+  ): FigureRow => {
+    const read = figure ? figureReading(figures[figure], shown, place) : shown;
+    return { key, label: t(label), value: read.value, caption: read.detail };
+  };
   // "0 of 0" is a rate nobody could have scored, so an empty population says
   // so and nothing else.
-  const share = (
-    part: number,
-    whole: number,
-    none: MessageKey,
-    basis: string,
-  ) =>
+  const share = (part: number, whole: number, none: MessageKey, why: string) =>
     whole === 0
-      ? { value: t(none), detail: undefined }
+      ? { value: t(none) }
       : {
           value: t("teamweekly.ofTotal", { part: n(part), whole: n(whole) }),
-          detail: basis,
+          detail: why,
         };
-  return (
-    <StatStrip testId="teamweekly-strip">
-      <StatCard
-        narrow="row"
-        label={t("teamweekly.card.firstResponse")}
-        {...reading(
-          "leads",
-          share(
-            counts.leads_answered_in_target,
-            counts.leads_routed,
-            "teamweekly.card.noLeads",
-            t("teamweekly.card.firstResponseBasis", {
-              breached: n(counts.leads_breached),
+  return [
+    row(
+      "firstResponse",
+      "teamweekly.card.firstResponse",
+      "leads",
+      share(
+        counts.leads_answered_in_target,
+        counts.leads_routed,
+        "teamweekly.card.noLeads",
+        t("teamweekly.card.firstResponseBasis", {
+          breached: n(counts.leads_breached),
+        }),
+      ),
+    ),
+    row(
+      "meetings",
+      "teamweekly.card.meetings",
+      "meetings",
+      share(
+        counts.meetings_with_next_step,
+        counts.meetings_held,
+        "teamweekly.card.noMeetings",
+        t("teamweekly.card.meetingsBasis"),
+      ),
+    ),
+    row(
+      "commitments",
+      "teamweekly.card.commitments",
+      "commitments",
+      share(
+        counts.commitments_kept,
+        counts.commitments_due,
+        "teamweekly.card.noCommitments",
+        t("teamweekly.card.commitmentsBasis"),
+      ),
+    ),
+    row("won", "teamweekly.card.won", "won", {
+      value: n(counts.deals_won),
+      detail:
+        won === undefined
+          ? t("teamweekly.card.wonBasis", { lost: n(counts.deals_lost) })
+          : t("teamweekly.card.wonBasisValue", {
+              value: won,
+              lost: n(counts.deals_lost),
             }),
-          ),
-        )}
-      />
-      <StatCard
-        narrow="row"
-        label={t("teamweekly.card.meetings")}
-        {...reading(
-          "meetings",
-          share(
-            counts.meetings_with_next_step,
-            counts.meetings_held,
-            "teamweekly.card.noMeetings",
-            t("teamweekly.card.meetingsBasis"),
-          ),
-        )}
-      />
-      <StatCard
-        narrow="row"
-        label={t("teamweekly.card.commitments")}
-        {...reading(
-          "commitments",
-          share(
-            counts.commitments_kept,
-            counts.commitments_due,
-            "teamweekly.card.noCommitments",
-            t("teamweekly.card.commitmentsBasis"),
-          ),
-        )}
-      />
-      <StatCard
-        narrow="row"
-        label={t("teamweekly.card.won")}
-        {...reading("won", {
-          value: n(counts.deals_won),
-          detail:
-            won === undefined
-              ? t("teamweekly.card.wonBasis", { lost: n(counts.deals_lost) })
-              : t("teamweekly.card.wonBasisValue", {
-                  value: won,
-                  lost: n(counts.deals_lost),
-                }),
-        })}
-      />
-      <StatCard
-        narrow="row"
-        label={t("teamweekly.card.reps")}
-        value={n(counts.reps_counted)}
-        detail={t("teamweekly.card.repsBasis")}
-      />
-    </StatStrip>
-  );
-}
-
-/** Any day picks the Monday of its week, which is what the snapshot is keyed on. */
-function WeekPicker({ week }: Readonly<{ week?: string }>) {
-  const [params, setParams] = useUrlParams();
-  const t = useT();
-  return (
-    <DateInput
-      className="teamweekly-pick"
-      aria-label={t("teamweekly.week")}
-      value={week && isISODate(week) ? week : ""}
-      onChange={(event) => {
-        const next = new Map(params);
-        const day = event.target.value;
-        if (isISODate(day)) {
-          const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
-          next.set("week", shiftCalendarDay(day, -((weekday + 6) % 7)));
-        } else next.delete("week");
-        setParams(next);
-      }}
-    />
-  );
+    }),
+    row("reps", "teamweekly.card.reps", undefined, {
+      value: n(counts.reps_counted),
+      detail: t("teamweekly.card.repsBasis"),
+    }),
+  ];
 }

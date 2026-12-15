@@ -36,11 +36,11 @@ const dealBlock = {
   forecast_down: 1,
 };
 
-/** The cells of the row a measure is named in, as the reader reads them. */
+/** The name, figure and caption of a measure, as the reader reads them. */
 function rowOf(label: string): string[] {
-  const row = screen.getByText(label).closest("tr");
-  if (!row) throw new Error(`no row named ${label}`);
-  return [...row.querySelectorAll("td, th")].map(
+  const row = screen.getByText(label).closest(".brief-weekly-figure");
+  if (!row) throw new Error(`no figure named ${label}`);
+  return [...row.querySelectorAll("dt, dd")].map(
     (cell) => cell.textContent ?? "",
   );
 }
@@ -48,25 +48,14 @@ function rowOf(label: string): string[] {
 describe("the weekly scorecard", () => {
   it("draws nothing at all when the review carries no scorecard", () => {
     const { container } = render(
-      <ScorecardPanel scorecard={undefined} weekStart="2026-06-01" />,
+      <ScorecardPanel scorecard={undefined} />,
     );
     expect(container.innerHTML).toBe("");
   });
 
-  it("names the reviewed week by its number, not as this week", () => {
-    render(
-      <ScorecardPanel scorecard={{ deal: dealBlock }} weekStart="2026-06-01" />,
-    );
-    expect(
-      screen.getByRole("columnheader", {
-        name: en["brief.report.col.week"].replace("{week}", "23"),
-      }),
-    ).toBeTruthy();
-  });
-
   it("omits the lead block rather than drawing a rep zeros they did not earn", () => {
     render(
-      <ScorecardPanel scorecard={{ deal: dealBlock }} weekStart="2026-06-01" />,
+      <ScorecardPanel scorecard={{ deal: dealBlock }} />,
     );
     expect(
       screen.queryByText(en["brief.weekly.scorecard.advanced"]),
@@ -88,7 +77,6 @@ describe("the weekly scorecard", () => {
             meetings_no_show: 0,
           },
         }}
-        weekStart="2026-06-01"
         meetingsWithheld
       />,
     );
@@ -102,7 +90,7 @@ describe("the weekly scorecard", () => {
 
   it("omits the deal block on its own terms too", () => {
     render(
-      <ScorecardPanel scorecard={{ lead: leadBlock }} weekStart="2026-06-01" />,
+      <ScorecardPanel scorecard={{ lead: leadBlock }} />,
     );
     expect(
       screen.queryByText(en["brief.weekly.scorecard.advances"]),
@@ -118,7 +106,6 @@ describe("the weekly scorecard", () => {
         scorecard={{
           lead: { ...leadBlock, advanced: 0, answered_in_target: 0 },
         }}
-        weekStart="2026-06-01"
       />,
     );
     // Present and zero: the rep HAD leads and moved none, which the panel must
@@ -132,7 +119,6 @@ describe("the weekly scorecard", () => {
     render(
       <ScorecardPanel
         scorecard={{ deal: { ...dealBlock, median_days_in_stage: null } }}
-        weekStart="2026-06-01"
       />,
     );
     expect(
@@ -142,7 +128,7 @@ describe("the weekly scorecard", () => {
 
   it("draws the median when there is one", () => {
     render(
-      <ScorecardPanel scorecard={{ deal: dealBlock }} weekStart="2026-06-01" />,
+      <ScorecardPanel scorecard={{ deal: dealBlock }} />,
     );
     expect(
       screen.getByText(en["brief.weekly.scorecard.medianDaysInStage"]),
@@ -151,7 +137,7 @@ describe("the weekly scorecard", () => {
 
   it("names the open-deal denominator beside each coverage count", () => {
     render(
-      <ScorecardPanel scorecard={{ deal: dealBlock }} weekStart="2026-06-01" />,
+      <ScorecardPanel scorecard={{ deal: dealBlock }} />,
     );
     // "3 of 5 open deals" — the count is only judgeable against its
     // denominator, which is why the server sends counts and not a rate.
@@ -177,7 +163,6 @@ describe("the weekly scorecard", () => {
             close_date_sound: 0,
           },
         }}
-        weekStart="2026-06-01"
       />,
     );
 
@@ -198,10 +183,7 @@ describe("the weekly scorecard", () => {
   // footnote.
   it("leads the target row with the breaches, not with the answers", () => {
     render(
-      <ScorecardPanel
-        scorecard={{ lead: { ...leadBlock, arrived: 12 } }}
-        weekStart="2026-06-01"
-      />,
+      <ScorecardPanel scorecard={{ lead: { ...leadBlock, arrived: 12 } }} />,
     );
 
     expect(rowOf(en["brief.weekly.scorecard.answeredInTarget"])).toEqual([
@@ -227,7 +209,6 @@ describe("the weekly scorecard", () => {
             breached: 0,
           },
         }}
-        weekStart="2026-06-01"
       />,
     );
     expect(rowOf(en["brief.weekly.scorecard.answeredInTarget"])).toEqual([
@@ -253,7 +234,6 @@ describe("the weekly scorecard", () => {
             breached: 2,
           },
         }}
-        weekStart="2026-06-01"
       />,
     );
     expect(rowOf(en["brief.weekly.scorecard.answeredInTarget"])[2]).toBe(
@@ -274,7 +254,6 @@ describe("the weekly scorecard", () => {
             breached: 0,
           },
         }}
-        weekStart="2026-06-01"
       />,
     );
     const basis = rowOf(en["brief.weekly.scorecard.answeredInTarget"])[2];
@@ -295,7 +274,6 @@ describe("the weekly scorecard", () => {
             breached: 0,
           },
         }}
-        weekStart="2026-06-01"
       />,
     );
     expect(rowOf(en["brief.weekly.scorecard.answeredInTarget"])[2]).toBe(
@@ -311,7 +289,6 @@ describe("the weekly scorecard", () => {
       render(
         <ScorecardPanel
           scorecard={{ lead: { ...leadBlock, arrived, breached: 0 } }}
-          weekStart="2026-06-01"
         />,
       );
       const basis = rowOf(en["brief.weekly.scorecard.answeredInTarget"])[2];
@@ -323,7 +300,7 @@ describe("the weekly scorecard", () => {
 
   it("says the meeting counts are a floor only when history is actually missing", () => {
     render(
-      <ScorecardPanel scorecard={{ lead: leadBlock }} weekStart="2026-06-01" />,
+      <ScorecardPanel scorecard={{ lead: leadBlock }} />,
     );
     expect(
       screen.queryByText(en["brief.weekly.scorecard.partialHistory"]),
@@ -333,7 +310,6 @@ describe("the weekly scorecard", () => {
     render(
       <ScorecardPanel
         scorecard={{ lead: { ...leadBlock, meetings_partial_history: 2 } }}
-        weekStart="2026-06-01"
       />,
     );
     expect(
@@ -349,7 +325,6 @@ describe("the weekly scorecard", () => {
     render(
       <ScorecardPanel
         scorecard={{ deal: { ...dealBlock, unreconstructible: 0 } }}
-        weekStart="2026-06-01"
       />,
     );
     expect(
@@ -360,7 +335,7 @@ describe("the weekly scorecard", () => {
     // A week scored before the reconstruction existed sends no field at all.
     // It must read like the zero case rather than throwing or drawing "0".
     render(
-      <ScorecardPanel scorecard={{ deal: dealBlock }} weekStart="2026-06-01" />,
+      <ScorecardPanel scorecard={{ deal: dealBlock }} />,
     );
     expect(
       screen.queryByText(en["brief.weekly.scorecard.unreconstructible"]),
@@ -370,7 +345,6 @@ describe("the weekly scorecard", () => {
     render(
       <ScorecardPanel
         scorecard={{ deal: { ...dealBlock, unreconstructible: 2 } }}
-        weekStart="2026-06-01"
       />,
     );
     expect(

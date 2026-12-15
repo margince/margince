@@ -43,11 +43,11 @@ function page(review: unknown, weeks: readonly string[]) {
   };
 }
 
-/** Two weeks to step between, so the rail stands beside the report. */
-export const WithRail: Story = {
+/** Two weeks to step between: every column of the sheet has a piece. */
+export const BusyWeek: Story = {
   render: page(busyWeek, [WEEK_START, PRIOR_WEEK_START]),
 };
-export const WithRailPhone: Story = { ...WithRail, tags: ["uat-phone"] };
+export const BusyWeekPhone: Story = { ...BusyWeek, tags: ["uat-phone"] };
 
-/** One week and no plan constraints: no rail, the report takes the width. */
-export const WithoutRail: Story = { render: page(emptyWeek, [WEEK_START]) };
+/** One week with no outcome: the quiet lead, and no column of figures. */
+export const QuietWeek: Story = { render: page(emptyWeek, [WEEK_START]) };

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { PanelBody } from "../../design-system/panel";
 import {
   StandingTimeline,
   type WeekDay,
@@ -103,14 +102,12 @@ export function WeekZoom({ review }: Readonly<{ review: WeeklyReview }>) {
   const start = review.local_week_start;
   const week = weekRangeLabel(start, locale, zone, "short");
   return (
-    <PanelBody>
-      <StandingTimeline
-        scale="week"
-        withWork={carriesWork(review)}
-        days={weekDays(review, locale, zone)}
-        label={t("brief.weekly.zoom.label", { week })}
-        empty={t("brief.weekly.zoom.empty", { week })}
-      />
-    </PanelBody>
+    <StandingTimeline
+      scale="week"
+      withWork={carriesWork(review)}
+      days={weekDays(review, locale, zone)}
+      label={t("brief.weekly.zoom.label", { week })}
+      empty={t("brief.weekly.zoom.empty", { week })}
+    />
   );
 }

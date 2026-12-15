@@ -125,10 +125,8 @@ describe("the week ahead", () => {
     ).toBeTruthy();
   });
 
-  // An empty footer band is a band nobody asked for. `Panel` draws the strip
-  // whenever `footer` is a node at all, so a foot component that returned null
-  // underneath it left a bordered strip under "Nothing on the plan yet" — a
-  // rule with nothing above or below it.
+  // An empty footer band is a band nobody asked for: a rule under "Nothing on
+  // the plan yet" with nothing above or below it.
   it("draws no footer band on a week with nothing to save", async () => {
     stubApi({
       ...KEEPS_A_PLAN,
@@ -138,7 +136,7 @@ describe("the week ahead", () => {
     const { container } = render(<PlanSection />);
 
     await screen.findByText(en["plan.empty"]);
-    expect(container.querySelector(".panel-foot")).toBeNull();
+    expect(container.querySelector(".plan-foot")).toBeNull();
   });
 
   // And it comes back the moment there is something in it, so the absence
@@ -158,7 +156,7 @@ describe("the week ahead", () => {
     );
 
     await waitFor(() =>
-      expect(container.querySelector(".panel-foot")).toBeTruthy(),
+      expect(container.querySelector(".plan-foot")).toBeTruthy(),
     );
   });
 

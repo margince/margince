@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Badge, StatCard } from "../../design-system/atoms";
-import { PanelBody, PanelRow } from "../../design-system/panel";
-import { StatStrip } from "../../design-system/statstrip";
+import { Badge } from "../../design-system/atoms";
 import { formatNumber, formatPercent } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
 import { ReportCard } from "./brief.reportcard";
+import { FigureList } from "./brief.weekly.figurelist";
 import type { TeamWeeklyReview } from "./teamweekly.queries";
 
 type Coverage = NonNullable<TeamWeeklyReview["coverage"]>[number];
@@ -33,19 +32,15 @@ export function TeamQuality({
   ];
   return (
     <ReportCard title={t("teamweekly.quality.title")}>
-      <PanelBody>
-        <StatStrip testId="teamweekly-quality">
-          {cards.map(([label, value]) => (
-            <StatCard
-              key={label}
-              narrow="row"
-              label={t(label)}
-              value={figure(value)}
-              detail={t("teamweekly.quality.basis")}
-            />
-          ))}
-        </StatStrip>
-      </PanelBody>
+      <FigureList
+        testId="teamweekly-quality"
+        rows={cards.map(([label, value]) => ({
+          key: label,
+          label: t(label),
+          value: figure(value),
+          caption: t("teamweekly.quality.basis"),
+        }))}
+      />
     </ReportCard>
   );
 }
@@ -70,9 +65,7 @@ export function TeamCoverage({
       }
     >
       {coverage.map((horizon) => (
-        <PanelRow key={horizon.period_kind}>
-          <CoverageRow horizon={horizon} />
-        </PanelRow>
+        <CoverageRow key={horizon.period_kind} horizon={horizon} />
       ))}
     </ReportCard>
   );

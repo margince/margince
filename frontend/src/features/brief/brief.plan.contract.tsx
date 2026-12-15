@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button, Textarea } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { FieldEditDialog } from "../../design-system/fieldeditdialog";
-import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
+import { SheetSection } from "../../design-system/sheetsection";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -27,11 +27,8 @@ import "./brief.plan.css";
 // against, and it is the half a lead reads first: five commitments with no room
 // to do them is a plan that has already failed and nobody has said so.
 //
-// TWO HALVES, TWO ROWS. Each half is a question with an answer, so it draws as
-// a `PanelRow` — the name on the leading edge, the answer and the verb that
-// changes it on the trailing one, the panel's own hairline between them. As a
-// stack of headings and paragraphs the same two halves were six lines of text
-// floating in a body with nothing saying which line answered which.
+// TWO HALVES, TWO ROWS. Each half is a question with an answer: the name on
+// the leading edge, the answer and the verb that changes it on the trailing one.
 
 type Capacity = NonNullable<WeeklyPlan["capacity"]>;
 
@@ -84,23 +81,21 @@ export function PlanContract({
   const crowded = capacity !== undefined && isCrowded(capacity, commitments);
   const n = (value: number) => formatNumber(value, locale);
   return (
-    <Panel flatHead title={t("plan.contract.title")}>
+    <SheetSection title={t("plan.contract.title")}>
       {/* A warning Callout only when the week is actually crowded. Drawn always,
           the tone would stop meaning anything and a reader would learn to skip
           it. */}
       {capacity !== undefined && crowded && (
-        <PanelBody>
-          <Callout
-            tone="warning"
-            kind="standing"
-            title={t("plan.contract.crowded")}
-          >
-            {t("plan.contract.crowdedBody", {
-              committed: n(capacity.meetings + capacity.tasks),
-              commitments: n(commitments),
-            })}
-          </Callout>
-        </PanelBody>
+        <Callout
+          tone="warning"
+          kind="standing"
+          title={t("plan.contract.crowded")}
+        >
+          {t("plan.contract.crowdedBody", {
+            committed: n(capacity.meetings + capacity.tasks),
+            commitments: n(commitments),
+          })}
+        </Callout>
       )}
       <ContractRow
         label={t("plan.contract.risks")}
@@ -116,7 +111,7 @@ export function PlanContract({
         editable={editable}
         field="capacity_note"
       />
-    </Panel>
+    </SheetSection>
   );
 }
 
@@ -149,7 +144,7 @@ function ContractRow({
   const [editing, setEditing] = useState(false);
 
   return (
-    <PanelRow>
+    <div className="plan-contract-item">
       <div className="plan-contract-row">
         <span className="t-label plan-contract-name">{label}</span>
         <span className="plan-contract-answer">
@@ -191,6 +186,6 @@ function ContractRow({
           />
         )}
       </FieldEditDialog>
-    </PanelRow>
+    </div>
   );
 }

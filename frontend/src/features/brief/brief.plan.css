@@ -1,7 +1,11 @@
-/* The week ahead, and what it is up against. Both panels are lists of rows, so
-   both take the panel's own row: the plan's is a checkbox beside a stack, the
-   contract's is a question on the leading edge and its answer on the trailing
-   one. */
+/* The week ahead, and what it is up against, as rows parted by hairlines: the
+   plan's is a checkbox beside a stack, the contract's a question and its answer. */
+.plan-row,
+.plan-contract-item {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--groundEdge);
+}
+
 .plan-row {
   display: flex;
   align-items: flex-start;
@@ -36,11 +40,19 @@
   margin: 0;
 }
 
-/* The seat's posture, stated once above the plan. `t-caption` carries the
-   size; the reset is here because a `p` in a `PanelBody` otherwise pays a
-   browser margin the panel's own gutter has already paid. */
-.plan-readonly {
+/* The section's gap spaces these; a browser margin would pay it twice. */
+.plan-readonly,
+.plan-empty,
+.plan-none > p {
   margin: 0;
+}
+
+.plan-none,
+.plan-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
 }
 
 /* ── What the week is up against ───────────────────────────────────────────
@@ -87,12 +99,8 @@
   width: 100%;
 }
 
-/* ── The two panels of the week ahead ──────────────────────────────────────
- * The plan and the contract are two cards of one column, so they are spaced
- * as cards are. Without this they touched, and a reader met the second panel's
- * header band a pixel under the first panel's edge. */
+/* The plan and the contract, when one section holds both. */
 #brief-plan {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gapCards);
+  display: grid;
+  gap: var(--sheet-interval, var(--space-8));
 }

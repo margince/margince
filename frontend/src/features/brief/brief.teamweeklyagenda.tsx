@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Badge, Button } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
-import { PanelBody, PanelRow } from "../../design-system/panel";
+import { SheetStory } from "../../design-system/sheetstory";
 import { formatNumber, formatPercent } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import type { HomeMark } from "../../lib/homedealrow";
 import { labelFor } from "../../lib/labelfor";
 import { routeHash } from "../../lib/router";
 import { ReportCard } from "./brief.reportcard";
@@ -112,7 +113,6 @@ function CopyAgenda({ rows }: Readonly<{ rows: readonly TeamWeeklyRep[] }>) {
  */
 export function TeamAgenda({ review }: Readonly<{ review: TeamWeeklyReview }>) {
   const t = useT();
-  const { locale } = useLocale();
   const rows = agendaRows(review).map((rep) =>
     rep.focus_kind === "quiet_week"
       ? { ...rep, focus_label: t("teamweekly.noPriority") }
@@ -123,77 +123,74 @@ export function TeamAgenda({ review }: Readonly<{ review: TeamWeeklyReview }>) {
       title={t("teamweekly.agenda.title")}
       aside={rows.length > 0 ? <CopyAgenda rows={rows} /> : undefined}
     >
-      {rows.length === 0 && (
-        <PanelBody>
-          <p>{t("teamweekly.agenda.empty")}</p>
-        </PanelBody>
+      {rows.length === 0 && <p>{t("teamweekly.agenda.empty")}</p>}
+      {rows.length > 0 && (
+        <div className="teamweekly-agenda">
+          {rows.map((rep, index) => (
+            <AgendaStory
+              key={rep.user_id}
+              rep={rep}
+              size={index < LEAD_ITEMS ? "secondary" : "brief"}
+            />
+          ))}
+        </div>
       )}
-      {rows.map((rep, index) => (
-        <PanelRow key={rep.user_id}>
-          <div className="teamweekly-agenda-item">
-            <span className="teamweekly-agenda-ordinal" aria-hidden="true">
-              {formatNumber(index + 1, locale)}
-            </span>
-            <a
-              className="entity-link"
-              href={routeHash({ screen: "worklist", id: rep.user_id })}
-            >
-              {rep.display_name}
-            </a>
-            <span className="teamweekly-agenda-focus">
-              <Badge
-                tone={
-                  rep.focus_kind === "quiet_week"
-                    ? undefined
-                    : CELEBRATED.has(rep.focus_kind)
-                      ? "success"
-                      : "warning"
-                }
-              >
-                {t(labelFor(FOCUS_LABEL, rep.focus_kind))}
-              </Badge>
-              {/* Composed by the server from the stored figures, never by a
-                  model, so it cannot say what the snapshot does not hold. */}
-              <span>{rep.focus_label}</span>
-              {(rep.patterns ?? []).slice(1).map((pattern) => (
-                <Badge key={pattern.kind}>
-                  {t(labelFor(FOCUS_LABEL, pattern.kind))}
-                </Badge>
-              ))}
-            </span>
-            <FunnelLines rep={rep} />
-          </div>
-        </PanelRow>
-      ))}
     </ReportCard>
   );
 }
 
+// How many members open the meeting as stories; the rest are briefs.
+const LEAD_ITEMS = 3;
+
+/** A focus worth copying reads in the accent, one to coach in the amber. */
+function markOf(kind: TeamWeeklyFocusKind): HomeMark | undefined {
+  if (kind === "quiet_week") return undefined;
+  return CELEBRATED.has(kind) ? "review" : "act_now";
+}
+
+/** One member: their focus as the kicker, their name, and the server's line,
+ *  composed from the stored figures and never by a model. */
+function AgendaStory({
+  rep,
+  size,
+}: Readonly<{ rep: TeamWeeklyRep; size: "secondary" | "brief" }>) {
+  const t = useT();
+  const patterns = (rep.patterns ?? [])
+    .slice(1)
+    .map((pattern) => t(labelFor(FOCUS_LABEL, pattern.kind)));
+  const funnel = useFunnelLines(rep);
+  return (
+    <SheetStory
+      size={size}
+      mark={markOf(rep.focus_kind)}
+      kicker={t(labelFor(FOCUS_LABEL, rep.focus_kind))}
+      headline={
+        <a href={routeHash({ screen: "worklist", id: rep.user_id })}>
+          {rep.display_name}
+        </a>
+      }
+      deck={rep.focus_label}
+      byline={patterns.length > 0 ? patterns.join(" · ") : undefined}
+      dateline={funnel.length > 0 ? funnel.join(" · ") : undefined}
+    />
+  );
+}
+
 /** Where this member's stages convert differently from the team's. */
-function FunnelLines({ rep }: Readonly<{ rep: TeamWeeklyRep }>) {
+function useFunnelLines(rep: TeamWeeklyRep): readonly string[] {
   const t = useT();
   const { locale } = useLocale();
-  const funnel = rep.funnel ?? [];
-  if (funnel.length === 0) return null;
   const rate = (part: number, whole: number) =>
     formatPercent(whole === 0 ? 0 : part / whole, locale);
-  return (
-    <ul className="teamweekly-agenda-funnel">
-      {funnel.map((row) => {
-        const values = {
-          stage: row.stage_name,
-          next: row.next_stage_name ?? "",
-          rep: rate(row.rep_converted, row.rep_entered),
-          team: rate(row.team_converted, row.team_entered),
-        };
-        return (
-          <li key={row.stage_id}>
-            {row.next_stage_name
-              ? t("teamweekly.funnel.line", values)
-              : t("teamweekly.funnel.lineLast", values)}
-          </li>
-        );
-      })}
-    </ul>
-  );
+  return (rep.funnel ?? []).map((row) => {
+    const values = {
+      stage: row.stage_name,
+      next: row.next_stage_name ?? "",
+      rep: rate(row.rep_converted, row.rep_entered),
+      team: rate(row.team_converted, row.team_entered),
+    };
+    return row.next_stage_name
+      ? t("teamweekly.funnel.line", values)
+      : t("teamweekly.funnel.lineLast", values);
+  });
 }

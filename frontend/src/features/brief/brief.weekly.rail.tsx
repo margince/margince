@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
-import { Panel } from "../../design-system/panel";
+import { SheetSection } from "../../design-system/sheetsection";
 import { isoWeekOf } from "../../format/calendarday";
 import { formatDayLong, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -10,7 +9,6 @@ import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useUrlParams } from "../../lib/urlstate";
-import { usePlanConstraintsShown } from "./brief.plan.contract";
 import {
   useWeeklyReview,
   useWeeklyReviewIndex,
@@ -18,28 +16,18 @@ import {
 } from "./brief.queries";
 import { weekRangeLabel } from "./brief.weekrange";
 
-/** Whether the rail has a panel to draw: weeks to step between, or the plan's
- *  constraints. The report never widens for an empty column. */
-export function useWeeklyRailShown(): boolean {
-  const weeks = useWeeklyReviewIndex();
-  const constraints = usePlanConstraintsShown();
-  return listsWeeks(weeks.data ?? []) || constraints === true;
-}
-
-/** Beside the report: the weeks to open and what the week is up against. */
-export function WeeklyRail({
-  constraints,
-}: Readonly<{ constraints?: ReactNode }>) {
+/** The weeks to open, beside the week shown. */
+export function WeeksSection() {
   const [params] = useUrlParams();
   const asked = params.get("week") ?? undefined;
   const review = useWeeklyReview(asked).data ?? null;
   const weeks = useWeeklyReviewIndex().data ?? [];
-  return (
-    <>
-      <WeeksPanel weeks={weeks} shown={review?.local_week_start ?? asked} />
-      {constraints}
-    </>
-  );
+  return <WeeksList weeks={weeks} shown={review?.local_week_start ?? asked} />;
+}
+
+/** Whether the weeks section has a week to step to. */
+export function useWeeksListed(): boolean {
+  return listsWeeks(useWeeklyReviewIndex().data ?? []);
 }
 
 /** When the next report comes, after the newest week, whichever week is shown. */
@@ -83,7 +71,7 @@ function listsWeeks(weeks: readonly string[]): boolean {
  * The newest weeks with a report: what each won as bars, then the weeks as a
  * list with the one shown marked. A press opens a week.
  */
-function WeeksPanel({
+function WeeksList({
   weeks,
   shown,
 }: Readonly<{ weeks: readonly string[]; shown: string | undefined }>) {
@@ -97,10 +85,9 @@ function WeeksPanel({
   );
   if (!listsWeeks(weeks)) return null;
   return (
-    <Panel
-      flatHead
+    <SheetSection
       title={t("brief.report.weeks")}
-      titleAction={
+      action={
         wins.size > 0 ? (
           <span className="t-caption">{t("brief.report.wonPerWeek")}</span>
         ) : undefined
@@ -144,7 +131,7 @@ function WeeksPanel({
           );
         })}
       </ul>
-    </Panel>
+    </SheetSection>
   );
 }
 

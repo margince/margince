@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { DataTable } from "../../design-system/datatable";
-import { isoWeekOf } from "../../format/calendarday";
 import { formatNumber } from "../../format/format";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { WeeklyReview } from "./brief.queries";
+import { FigureList, type FigureRow } from "./brief.weekly.figurelist";
 
 import "./brief.weekly.css";
 
-// How well the week went, beside what happened in it: one table, read a row at
-// a time, under the week's figures.
+// How well the week went, beside what happened in it: a column of figures
+// under the week's own.
 //
 // Each block is drawn only when the server sent it. An absent block is not a
 // block of zeros: a rep who carried no leads did not score zero on them.
@@ -19,20 +18,13 @@ type Scorecard = NonNullable<WeeklyReview["scorecard"]>;
 type LeadBlock = NonNullable<Scorecard["lead"]>;
 type DealBlock = NonNullable<Scorecard["deal"]>;
 
-type ScoreRow = Readonly<{
-  key: string;
-  label: string;
-  value: string;
-  basis: string;
-}>;
+type ScoreRow = FigureRow & Readonly<{ value: string; caption: string }>;
 
 export function ScorecardPanel({
   scorecard,
-  weekStart,
   meetingsWithheld = false,
 }: Readonly<{
   scorecard: Scorecard | undefined;
-  weekStart: string;
   meetingsWithheld?: boolean;
 }>) {
   const t = useT();
@@ -51,35 +43,7 @@ export function ScorecardPanel({
       : []),
     ...(deal ? dealRows(deal, t, n) : []),
   ];
-  return (
-    <DataTable
-      bleed
-      label={t("brief.weekly.scorecard.title")}
-      rowKey={(row: ScoreRow) => row.key}
-      rows={rows}
-      columns={[
-        {
-          key: "label",
-          header: t("brief.report.col.figure"),
-          render: (row) => row.label,
-        },
-        {
-          key: "value",
-          header: t("brief.report.col.week", {
-            week: n(isoWeekOf(weekStart)),
-          }),
-          align: "end",
-          render: (row) => row.value,
-        },
-        {
-          key: "basis",
-          header: t("brief.weekly.scorecard.basis"),
-          grow: true,
-          render: (row) => <span className="t-caption">{row.basis}</span>,
-        },
-      ]}
-    />
-  );
+  return <FigureList title={t("brief.weekly.scorecard.title")} rows={rows} />;
 }
 
 const MEETING_ROWS = new Set(["meetings", "partial"]);
@@ -94,20 +58,20 @@ function leadRows(
       key: "advanced",
       label: t("brief.weekly.scorecard.advanced"),
       value: n(block.advanced),
-      basis: t("brief.weekly.scorecard.advancedBasis"),
+      caption: t("brief.weekly.scorecard.advancedBasis"),
     },
     {
       // The breach is the figure, so the week's one actionable number leads.
       key: "breached",
       label: t("brief.weekly.scorecard.answeredInTarget"),
       value: n(block.breached),
-      basis: responseBasis(block, t, n),
+      caption: responseBasis(block, t, n),
     },
     {
       key: "meetings",
       label: t("brief.weekly.scorecard.meetingsHeld"),
       value: n(block.meetings_held),
-      basis: t("brief.weekly.scorecard.meetingsBasis", {
+      caption: t("brief.weekly.scorecard.meetingsBasis", {
         booked: n(block.meetings_booked),
         noShow: n(block.meetings_no_show),
       }),
@@ -129,7 +93,7 @@ function leadRows(
                   : "brief.weekly.scorecard.meetingsRescheduled",
               ),
               value: n(count),
-              basis: "",
+              caption: "",
             },
           ],
     ),
@@ -140,7 +104,7 @@ function leadRows(
             key: "partial",
             label: t("brief.weekly.scorecard.partialHistory"),
             value: n(block.meetings_partial_history),
-            basis: t("brief.weekly.scorecard.partialHistoryBasis"),
+            caption: t("brief.weekly.scorecard.partialHistoryBasis"),
           },
         ]
       : []),
@@ -190,7 +154,7 @@ function dealRows(
       key: "advances",
       label: t("brief.weekly.scorecard.advances"),
       value: n(block.advances),
-      basis: t("brief.weekly.scorecard.regressionsDetail", {
+      caption: t("brief.weekly.scorecard.regressionsDetail", {
         count: n(block.regressions),
       }),
     },
@@ -201,7 +165,7 @@ function dealRows(
             key: "median",
             label: t("brief.weekly.scorecard.medianDaysInStage"),
             value: n(block.median_days_in_stage),
-            basis: t("brief.weekly.scorecard.medianBasis"),
+            caption: t("brief.weekly.scorecard.medianBasis"),
           },
         ]
       : []),
@@ -209,13 +173,13 @@ function dealRows(
       key: "nextStep",
       label: t("brief.weekly.scorecard.withNextStep"),
       value: n(block.with_next_step),
-      basis: ofOpen,
+      caption: ofOpen,
     },
     {
       key: "multi",
       label: t("brief.weekly.scorecard.multiThreaded"),
       value: n(block.multi_threaded),
-      basis:
+      caption:
         block.open === 0
           ? t("brief.weekly.scorecard.noOpen")
           : t("brief.weekly.scorecard.multiThreadedBasis", {
@@ -226,13 +190,13 @@ function dealRows(
       key: "closeDate",
       label: t("brief.weekly.scorecard.closeDateSound"),
       value: n(block.close_date_sound),
-      basis: ofOpen,
+      caption: ofOpen,
     },
     {
       key: "forecast",
       label: t("brief.weekly.scorecard.forecastMoves"),
       value: n(block.forecast_up),
-      basis: t("brief.weekly.scorecard.forecastMovesBasis", {
+      caption: t("brief.weekly.scorecard.forecastMovesBasis", {
         down: n(block.forecast_down),
       }),
     },
@@ -243,7 +207,7 @@ function dealRows(
             key: "unreconstructible",
             label: t("brief.weekly.scorecard.unreconstructible"),
             value: n(block.unreconstructible),
-            basis: t("brief.weekly.scorecard.unreconstructibleBasis"),
+            caption: t("brief.weekly.scorecard.unreconstructibleBasis"),
           },
         ]
       : []),

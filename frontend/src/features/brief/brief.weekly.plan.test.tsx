@@ -28,13 +28,13 @@ function stubWeeks() {
   });
 }
 
-it("draws the live plan outside the frozen report, titled by its own dates", async () => {
+it("draws the live plan beside the frozen report, titled by its own dates", async () => {
   window.location.hash = "#/home?view=weekly";
   stubWeeks();
   render(<BriefScreen />);
   const plan = await screen.findByRole("heading", { name: /^Plan · / });
   expect(plan.textContent).toMatch(/8.*14 June/);
-  expect(plan.closest("#brief-weekly")).toBeNull();
+  expect(plan.closest('.sheet-run[data-column="right"]')).not.toBeNull();
 });
 
 it("keeps the current plan behind its opener while an earlier week is shown", async () => {
@@ -45,5 +45,5 @@ it("keeps the current plan behind its opener while an earlier week is shown", as
   const details = opener.closest("details");
   expect(details).toBeTruthy();
   expect(details?.open).toBe(false);
-  expect(details?.closest("#brief-weekly")).toBeNull();
+  expect(details?.closest('.sheet-run[data-column="right"]')).not.toBeNull();
 });

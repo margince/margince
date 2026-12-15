@@ -2,26 +2,24 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import { Panel } from "../../design-system/panel";
+import { SheetSection } from "../../design-system/sheetsection";
 
 /**
- * One section of the week as a pane with a flat head, as Today's are. Its name
- * and a reading share the head; what it lists sits on the pane's own rows.
+ * One section of a week's page: a head and a rule, no box (DESIGN.md "The
+ * front page is one sheet"). A reading shares the head.
  */
 export function ReportCard({
   title,
   aside,
-  footer,
   children,
 }: Readonly<{
   title: string;
   aside?: ReactNode;
-  footer?: ReactNode;
   children: ReactNode;
 }>) {
   return (
-    <Panel flatHead title={title} titleAction={aside} footer={footer}>
+    <SheetSection title={title} action={aside}>
       {children}
-    </Panel>
+    </SheetSection>
   );
 }

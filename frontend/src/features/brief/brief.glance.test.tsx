@@ -227,39 +227,29 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
     );
   });
 
-  it("greets the reader over the week just closed, and names its days", () => {
+  // The paper keeps its name whichever week it shows; the ear names the week.
+  it.each([
+    ["the week just closed", "2026-07-06T09:00:00Z"],
+    ["an earlier week", "2026-07-20T09:00:00Z"],
+  ])("names the paper over %s, and the week's days in the ear", (_, now) => {
     rtlRender(
       <LocaleProvider initial="en">
         <BriefGlance
           view="weekly"
           firstName="Ada"
-          now={new Date("2026-07-06T09:00:00Z")}
+          now={new Date(now)}
           day={undefined}
           week={CLOSED_WEEK}
         />
       </LocaleProvider>,
     );
     expect(
-      screen.getByRole("heading", { level: 1, name: "Last week, Ada" }),
+      screen.getByRole("heading", {
+        level: 1,
+        name: englishCopy["brief.weekly.nameplate"],
+      }),
     ).toBeTruthy();
     expect(screen.getByText(/29 June\s*[–-]\s*5 July/)).toBeTruthy();
-  });
-
-  it("names an earlier week by its Monday, with no greeting", () => {
-    rtlRender(
-      <LocaleProvider initial="en">
-        <BriefGlance
-          view="weekly"
-          firstName="Ada"
-          now={new Date("2026-07-20T09:00:00Z")}
-          day={undefined}
-          week={CLOSED_WEEK}
-        />
-      </LocaleProvider>,
-    );
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Week of 29 Jun" }),
-    ).toBeTruthy();
   });
 
   // A week still in flight, or one that failed to read. The heading names the

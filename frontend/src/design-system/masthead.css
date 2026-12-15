@@ -19,6 +19,7 @@
 
 .masthead-ear-end {
   flex: none;
+  max-inline-size: 100%;
   margin-inline-start: auto;
 }
 

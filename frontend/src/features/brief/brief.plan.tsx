@@ -5,7 +5,7 @@ import { useState } from "react";
 import { EntityRef } from "../../components/entityref";
 import { Badge, Button, Checkbox, TextInput } from "../../design-system/atoms";
 import { FieldEditDialog } from "../../design-system/fieldeditdialog";
-import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
+import { SheetSection } from "../../design-system/sheetsection";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { isoDay, middayInstant } from "../../format/calendarday";
 import { formatDate } from "../../format/format";
@@ -201,9 +201,8 @@ export function PlanSection({
   }
 
   return (
-    <section id="brief-plan">
-      <Panel
-        flatHead
+    <div id="brief-plan">
+      <SheetSection
         title={
           plan.data
             ? t("plan.title", {
@@ -211,20 +210,11 @@ export function PlanSection({
               })
             : t("plan.titleThisWeek")
         }
-        titleAction={
+        action={
           editable && !adding ? (
-            <Button onClick={() => setAdding(true)}>{t("plan.add")}</Button>
-          ) : undefined
-        }
-        footer={
-          hasFoot({ editable, staged: staged.size, unsaved }) ? (
-            <PlanFoot
-              editable={editable}
-              staged={staged.size}
-              unsaved={unsaved}
-              saving={setState.isPending}
-              onSave={() => void save()}
-            />
+            <Button variant="ghost" onClick={() => setAdding(true)}>
+              {t("plan.add")}
+            </Button>
           ) : undefined
         }
       >
@@ -234,13 +224,9 @@ export function PlanSection({
           loadingLabel={t("plan.loading")}
           detail={{ onRetry: () => void plan.refetch() }}
         >
-          {readOnly && (
-            <PanelBody>
-              <p className="plan-readonly">{t("plan.readOnly")}</p>
-            </PanelBody>
-          )}
+          {readOnly && <p className="plan-readonly">{t("plan.readOnly")}</p>}
           {plan.isSuccess && plan.data === null && (
-            <PanelBody>
+            <div className="plan-none">
               <p>{t("plan.none")}</p>
               {/* The sentence is a fact about the week and stays for every
                   reader; the button is an act, so a seat that may not perform
@@ -253,14 +239,12 @@ export function PlanSection({
                   {t("plan.start")}
                 </Button>
               )}
-            </PanelBody>
+            </div>
           )}
           {plan.data && (
             <>
               {commitments.length === 0 && (
-                <PanelBody>
-                  <p>{t("plan.empty")}</p>
-                </PanelBody>
+                <p className="plan-empty">{t("plan.empty")}</p>
               )}
               {commitments.map((commitment) => (
                 <CommitmentRow
@@ -279,12 +263,23 @@ export function PlanSection({
             </>
           )}
         </SurfaceState>
-      </Panel>
+        {hasFoot({ editable, staged: staged.size, unsaved }) && (
+          <div className="plan-foot">
+            <PlanFoot
+              editable={editable}
+              staged={staged.size}
+              unsaved={unsaved}
+              saving={setState.isPending}
+              onSave={() => void save()}
+            />
+          </div>
+        )}
+      </SheetSection>
       {/* What the week is up against, after what it is for. Its own panel
           because it is the half a lead reads first and a reader should be able
           to find it without walking the commitment list. */}
       {withContract && <PlanContract plan={plan.data} editable={editable} />}
-    </section>
+    </div>
   );
 }
 
@@ -310,44 +305,42 @@ function CommitmentRow({
     : commitment.state === "done";
 
   return (
-    <PanelRow>
-      <div className="plan-row">
-        {settleable ? (
-          <Checkbox
-            label=""
-            aria-label={commitment.label}
-            checked={checked}
-            onChange={onToggle}
-          />
-        ) : null}
-        <div className="plan-row-body">
-          <span>{commitment.label}</span>
-          <span className="plan-row-meta">
-            <Badge tone={STATE_TONE[commitment.state]}>
-              {t(labelFor(STATE_LABEL, commitment.state))}
-            </Badge>
-            {commitment.linked_record && (
-              <EntityRef
-                kind={commitment.linked_record.type}
-                id={commitment.linked_record.id}
-              />
-            )}
-            {commitment.due_on && (
-              <span>
-                {t("plan.due", {
-                  day: formatDate(
-                    middayInstant(commitment.due_on, recordZone),
-                    locale,
-                    recordZone,
-                  ),
-                })}
-              </span>
-            )}
-          </span>
-          <HelpExchange commitment={commitment} editable={editable} />
-        </div>
+    <div className="plan-row">
+      {settleable ? (
+        <Checkbox
+          label=""
+          aria-label={commitment.label}
+          checked={checked}
+          onChange={onToggle}
+        />
+      ) : null}
+      <div className="plan-row-body">
+        <span>{commitment.label}</span>
+        <span className="plan-row-meta">
+          <Badge tone={STATE_TONE[commitment.state]}>
+            {t(labelFor(STATE_LABEL, commitment.state))}
+          </Badge>
+          {commitment.linked_record && (
+            <EntityRef
+              kind={commitment.linked_record.type}
+              id={commitment.linked_record.id}
+            />
+          )}
+          {commitment.due_on && (
+            <span>
+              {t("plan.due", {
+                day: formatDate(
+                  middayInstant(commitment.due_on, recordZone),
+                  locale,
+                  recordZone,
+                ),
+              })}
+            </span>
+          )}
+        </span>
+        <HelpExchange commitment={commitment} editable={editable} />
       </div>
-    </PanelRow>
+    </div>
   );
 }
 

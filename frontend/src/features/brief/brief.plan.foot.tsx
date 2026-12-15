@@ -6,10 +6,7 @@ import { Callout } from "../../design-system/callout";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 
-/**
- * Whether the save bar has anything in it. `Panel` draws its footer band for
- * any node, so the caller asks this first and never draws an empty band.
- */
+/** Whether the save bar has anything in it, so no empty bar is drawn. */
 export function hasFoot(
   reading: Readonly<{ editable: boolean; staged: number; unsaved: number }>,
 ): boolean {

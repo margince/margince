@@ -154,25 +154,28 @@ const fill = (key: keyof typeof en, values: Record<string, string>) =>
     String(en[key]),
   );
 
-// About 200px tall on a phone, with room for a sentence that wraps once more.
-const PHONE_HEAD_MAX_PX = 240;
+// Ear, nameplate and sentence: about 250px on a phone, with room for the
+// sentence to wrap once more.
+const PHONE_HEAD_MAX_PX = 280;
 
-/** The sentence under the title, and the switch ending the meta line. */
+/** The sentence under the nameplate, and the week and the switch in the ear
+ *  above it. */
 async function expectWeeklyHead(canvasElement: HTMLElement, sentence: string) {
   const canvas = within(canvasElement);
   await waitFor(() =>
     expect(canvas.getByTestId("glance-sentence")).toHaveTextContent(sentence),
   );
   const head = canvas.getByTestId("brief-glance");
-  const meta = head.querySelector(".home-meta > span")?.getBoundingClientRect();
-  if (!meta) throw new Error("the head drew no meta line");
+  const ear = head.querySelector(".brief-weekly-ear")?.getBoundingClientRect();
+  if (!ear) throw new Error("the head drew no ear");
+  const nameplate = canvas
+    .getByRole("heading", { level: 1 })
+    .getBoundingClientRect();
   const dial = canvas
     .getByRole("group", { name: en["brief.view.label"] })
     .getBoundingClientRect();
-  const middle = dial.top + dial.height / 2;
-  await expect(middle).toBeGreaterThan(meta.top - dial.height / 2);
-  await expect(middle).toBeLessThan(meta.bottom + dial.height / 2);
-  await expect(dial.left).toBeGreaterThanOrEqual(meta.right);
+  await expect(ear.bottom).toBeLessThanOrEqual(nameplate.top);
+  await expect(dial.bottom).toBeLessThanOrEqual(nameplate.top);
   if (globalThis.matchMedia("(max-width: 700px)").matches)
     await expect(head.getBoundingClientRect().height).toBeLessThanOrEqual(
       PHONE_HEAD_MAX_PX,
@@ -188,8 +191,8 @@ function weeklyAt(hash: string) {
 
 const READ_ON = new Date("2026-07-06T09:00:00Z");
 
-// Weekly's head in Today's shape. The meta line holds the week, its report and
-// the dials; a serif title and one sentence follow.
+// Weekly's masthead. The ear holds the week, its report and the dials; the
+// nameplate and one sentence follow.
 export const WeeklyBusy: Story = {
   args: {
     ...CompleteAgenda.args,
@@ -277,7 +280,7 @@ export const WeeklyTeam: Story = {
     );
     await expect(
       within(canvasElement).getByRole("heading", { level: 1 }),
-    ).toHaveTextContent(fill("brief.weekly.hello", { name: "Nord" }));
+    ).toHaveTextContent(en["brief.weekly.nameplate"]);
   },
 };
 export const WeeklyTeamPhone: Story = { ...WeeklyTeam, tags: ["uat-phone"] };

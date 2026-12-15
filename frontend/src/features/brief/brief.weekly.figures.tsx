@@ -393,9 +393,16 @@ export function FiguresTable({
   }));
   const money = wonValueRow(review, figures, t, locale);
   const rows = money ? [counted[0], money, ...counted.slice(1)] : counted;
+  const weekHeader = t("brief.report.col.week", {
+    week: formatNumber(isoWeekOf(review.local_week_start), locale),
+  });
+  const priorHeader = t("brief.report.col.prior", {
+    week: formatNumber(isoWeekBefore(review.local_week_start), locale),
+  });
+  const changeHeader = t("brief.report.col.change");
   return (
     <DataTable
-      bleed
+      fold
       label={t("brief.report.chapter.figures")}
       rowKey={(row: TableRow) => row.key}
       rows={rows.filter((row): row is TableRow => row !== undefined)}
@@ -404,29 +411,29 @@ export function FiguresTable({
           key: "figure",
           header: t("brief.report.col.figure"),
           grow: true,
+          fold: "title",
           render: (row) => row.label,
         },
         {
           key: "week",
-          header: t("brief.report.col.week", {
-            week: formatNumber(isoWeekOf(review.local_week_start), locale),
-          }),
+          header: weekHeader,
           align: "end",
           render: (row) => row.week,
+          folded: (row) => `${weekHeader}: ${row.week}`,
         },
         {
           key: "prior",
-          header: t("brief.report.col.prior", {
-            week: formatNumber(isoWeekBefore(review.local_week_start), locale),
-          }),
+          header: priorHeader,
           align: "end",
           render: (row) => row.prior,
+          folded: (row) => `${priorHeader}: ${row.prior}`,
         },
         {
           key: "change",
-          header: t("brief.report.col.change"),
+          header: changeHeader,
           align: "end",
           render: (row) => row.change,
+          folded: (row) => `${changeHeader}: ${row.change}`,
         },
       ]}
     />

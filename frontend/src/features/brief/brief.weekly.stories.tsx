@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
-import { Panel } from "../../design-system/panel";
+import { SheetSection } from "../../design-system/sheetsection";
 import { useLocale, useT } from "../../i18n";
 import { openAnalyticsSection } from "../../lib/analytics.address";
 import {
@@ -38,7 +38,7 @@ import { OutlookPanel } from "./brief.waterfall";
 import { WeeklySection, WeekStepper } from "./brief.weekly";
 import { FiguresTable } from "./brief.weekly.figures";
 import { LearningsPanel } from "./brief.weekly.learnings";
-import { WeeklyRail } from "./brief.weekly.rail";
+import { WeeksSection } from "./brief.weekly.rail";
 import { ScorecardPanel } from "./brief.weekly.scorecard";
 import { WeeklyWorkings } from "./brief.weekly.workings";
 
@@ -109,11 +109,13 @@ function frozen(node: ReactNode) {
   };
 }
 
-/** The pane a group lives in. `PanelGroupHead` names a group one level under
- *  the panel's own title, so it has no meaning outside one. */
-function InTheWeeksPanel({ children }: Readonly<{ children: ReactNode }>) {
+/** The section a group lives in on the sheet. A group's own title is one
+ *  level under the section's, so it has no meaning outside one. */
+function InTheSheet({ children }: Readonly<{ children: ReactNode }>) {
   const t = useT();
-  return <Panel title={t("brief.panel.weekly")}>{children}</Panel>;
+  return (
+    <SheetSection title={t("brief.weekly.numbers")}>{children}</SheetSection>
+  );
 }
 
 /** The forecast table, a column per period the review froze. */
@@ -325,9 +327,9 @@ export const OutlookWithoutACurrency: Story = {
 // count, which is what makes the three comparable at a glance.
 export const Scorecard: Story = {
   render: frozen(
-    <InTheWeeksPanel>
-      <ScorecardPanel scorecard={weeklyScorecard} weekStart="2026-06-01" />
-    </InTheWeeksPanel>,
+    <InTheSheet>
+      <ScorecardPanel scorecard={weeklyScorecard} />
+    </InTheSheet>,
   ),
 };
 
@@ -336,12 +338,9 @@ export const Scorecard: Story = {
 // is the one mistake this panel must not make.
 export const ScorecardDealsOnly: Story = {
   render: frozen(
-    <InTheWeeksPanel>
-      <ScorecardPanel
-        scorecard={{ deal: weeklyScorecard.deal }}
-        weekStart="2026-06-01"
-      />
-    </InTheWeeksPanel>,
+    <InTheSheet>
+      <ScorecardPanel scorecard={{ deal: weeklyScorecard.deal }} />
+    </InTheSheet>,
   ),
 };
 
@@ -360,7 +359,7 @@ function bothBlocks() {
 // zeros and says they are withheld, so the panel draws no meeting row.
 export const ScorecardMeetingsWithheld: Story = {
   render: frozen(
-    <InTheWeeksPanel>
+    <InTheSheet>
       <ScorecardPanel
         scorecard={{
           ...bothBlocks(),
@@ -372,10 +371,9 @@ export const ScorecardMeetingsWithheld: Story = {
             meetings_partial_history: 0,
           },
         }}
-        weekStart="2026-06-01"
         meetingsWithheld
       />
-    </InTheWeeksPanel>,
+    </InTheSheet>,
   ),
 };
 
@@ -385,7 +383,7 @@ export const ScorecardMeetingsWithheld: Story = {
 // all three, because three spellings of one absence read as three weeks.
 export const ScorecardNothingToCover: Story = {
   render: frozen(
-    <InTheWeeksPanel>
+    <InTheSheet>
       <ScorecardPanel
         scorecard={{
           lead: {
@@ -402,9 +400,8 @@ export const ScorecardNothingToCover: Story = {
             close_date_sound: 0,
           },
         }}
-        weekStart="2026-06-01"
       />
-    </InTheWeeksPanel>,
+    </InTheSheet>,
   ),
 };
 
@@ -415,9 +412,9 @@ export const ScorecardNothingToCover: Story = {
 // thing on this page a reader cannot check against anything else on it.
 export const Learnings: Story = {
   render: frozen(
-    <InTheWeeksPanel>
+    <InTheSheet>
       <LearningsPanel learnings={weeklyLearnings} />
-    </InTheWeeksPanel>,
+    </InTheSheet>,
   ),
 };
 
@@ -429,19 +426,19 @@ export const Learnings: Story = {
 // it is a list and not five more cards.
 export const Workings: Story = {
   render: frozen(
-    <InTheWeeksPanel>
+    <InTheSheet>
       <WeeklyWorkings
         counts={narratedWeek.counts}
         figures={weeklyNumericStatus(undefined).figures}
       />
-    </InTheWeeksPanel>,
+    </InTheSheet>,
   ),
 };
 
 // The same list when deals were counted from midweek and tasks never recorded.
 export const WorkingsPartlyRecorded: Story = {
   render: frozen(
-    <InTheWeeksPanel>
+    <InTheSheet>
       <WeeklyWorkings
         counts={narratedWeek.counts}
         figures={
@@ -454,7 +451,7 @@ export const WorkingsPartlyRecorded: Story = {
           }).figures
         }
       />
-    </InTheWeeksPanel>,
+    </InTheSheet>,
   ),
 };
 
@@ -588,12 +585,12 @@ export const LeadFiguresTableWithheldDark: Story = {
   globals: { theme: "dark" },
 };
 
-export const LeadFiguresRailWithheld: Story = {
+export const LeadFiguresWeeksWithheld: Story = {
   globals: { theme: "light" },
-  render: panel(leadWithheldRoutes, <WeeklyRail />),
+  render: panel(leadWithheldRoutes, <WeeksSection />),
 };
 
-export const LeadFiguresRailWithheldDark: Story = {
-  ...LeadFiguresRailWithheld,
+export const LeadFiguresWeeksWithheldDark: Story = {
+  ...LeadFiguresWeeksWithheld,
   globals: { theme: "dark" },
 };

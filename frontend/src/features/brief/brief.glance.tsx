@@ -4,6 +4,7 @@
 import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
+import { Masthead } from "../../design-system/masthead";
 import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
 import {
   calendarDaysBetween,
@@ -20,12 +21,23 @@ import { useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Worklist } from "../worklist/worklist.queries";
 import type { WeeklyReview } from "./brief.queries";
-import { shownAddress } from "./brief.teamselect";
+import {
+  opensTeamWeeks,
+  shownAddress,
+  WeekTeamSelect,
+} from "./brief.teamselect";
 import { teamWeekSentence } from "./brief.teamweeklysentence";
-import { addressFrom, type BriefAddress, type BriefView } from "./brief.view";
+import {
+  addressFrom,
+  type BriefAddress,
+  type BriefView,
+  paramsFor,
+} from "./brief.view";
+import { TeamWeekStepper } from "./brief.weekly.stepper";
 import { weekRangeLabel } from "./brief.weekrange";
 import { weekSentence } from "./brief.weeksentence";
 import { greetingText } from "./home.greeting";
+import { useTeams, weekTeamsFor } from "./teams.queries";
 import { useTeamWeeklyReview } from "./teamweekly.queries";
 
 import "./brief.css";
@@ -154,7 +166,6 @@ export function BriefGlance({
     return (
       <WeeklyHead
         week={week}
-        firstName={firstName}
         now={at}
         controls={controls}
         titleAside={titleAside}
@@ -208,24 +219,18 @@ function MorningGlance({
   );
 }
 
-function mondayOf(day: string): string {
-  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
-  return shiftCalendarDay(day, -((weekday + 6) % 7));
-}
-
 type WeekHeadProps = Readonly<{
   now: Date;
   controls?: ReactNode;
   titleAside?: ReactNode;
 }>;
 
-/** Weekly's head in Today's shape. The meta line holds the week, its report
- *  and the dials; a serif title and one sentence follow. */
+/** Weekly's masthead: the week and its report in the ear, the paper's name,
+ *  and the week in one sentence under it. */
 function WeeklyHead({
   week,
-  firstName,
   ...head
-}: WeekHeadProps & Pick<GlanceFacts, "week" | "firstName">) {
+}: WeekHeadProps & Pick<GlanceFacts, "week">) {
   const t = useT();
   const { locale } = useLocale();
   const [params] = useUrlParams();
@@ -235,7 +240,6 @@ function WeeklyHead({
     <WeekHeadShell
       weekStart={week?.local_week_start}
       generatedAt={week?.generated_at}
-      name={firstName}
       sentence={sentence && t(sentence.key, sentence.values)}
       {...head}
     />
@@ -269,21 +273,40 @@ function TeamHead({
   const { locale } = useLocale();
   const answer = useTeamWeeklyReview(teamId, week);
   const review = answer.data?.kind === "review" ? answer.data.review : null;
+  const shown = review?.local_week_start ?? week;
   return (
     <WeekHeadShell
-      weekStart={review?.local_week_start ?? week}
+      weekStart={shown}
       generatedAt={review?.generated_at}
-      name={review?.team_name ?? null}
       sentence={review ? teamWeekSentence(review, t, locale) : undefined}
       {...head}
+      titleAside={<TeamWeekStepper week={shown} />}
     />
+  );
+}
+
+/** Whose week it is, offered only where a team's week can be opened; it
+ *  stands in the ear beside the edition switch. */
+function useTeamPicker(): ReactNode | undefined {
+  const me = useMe().data;
+  const teams = useTeams().data ?? [];
+  const [params, setParams] = useUrlParams();
+  const asked = addressFrom(params);
+  if (!opensTeamWeeks(me?.team_week)) return undefined;
+  if (weekTeamsFor(teams, me).length === 0) return undefined;
+  return (
+    <div className="brief-weekly-team">
+      <WeekTeamSelect
+        team={asked.team}
+        onChange={(team) => setParams(paramsFor({ ...asked, team }, params))}
+      />
+    </div>
   );
 }
 
 function WeekHeadShell({
   weekStart,
   generatedAt,
-  name,
   sentence,
   now,
   controls,
@@ -292,58 +315,52 @@ function WeekHeadShell({
   Readonly<{
     weekStart: string | undefined;
     generatedAt: string | undefined;
-    name: string | null;
     sentence: string | null | undefined;
   }>) {
   const t = useT();
-  const { locale } = useLocale();
-  // The week and its report are the server's, on the company's clock.
-  const zone = useCompanyZone();
-  const lastWeek =
-    weekStart === undefined ||
-    shiftCalendarDay(weekStart, 7) === mondayOf(calendarDay(now, zone));
-  const title = lastWeek
-    ? name
-      ? t("brief.weekly.hello", { name })
-      : t("brief.weekly.helloAlone")
-    : t("brief.weekly.weekOf", {
-        date: formatDayMonthNearYear(weekStart, locale, zone, now),
-      });
+  const picker = useTeamPicker();
   return (
-    <header className="home-top brief-weekly-head" data-testid="brief-glance">
-      <div className="home-meta">
-        <span>
-          <span className="home-meta-day">
-            <WeekMeta
-              weekStart={weekStart}
-              generatedAt={generatedAt}
-              now={now}
-              month="long"
-            />
+    <div className="brief-weekly-head" data-testid="brief-glance">
+      <Masthead
+        earStart={
+          <span className="brief-weekly-ear">
+            <span className="brief-weekly-ear-long">
+              <WeekMeta
+                weekStart={weekStart}
+                generatedAt={generatedAt}
+                now={now}
+                month="long"
+              />
+            </span>
+            <span className="brief-weekly-ear-short">
+              <WeekMeta
+                weekStart={weekStart}
+                generatedAt={generatedAt}
+                now={now}
+                month="short"
+              />
+            </span>
+            {titleAside}
           </span>
-          <span className="home-meta-day-short">
-            <WeekMeta
-              weekStart={weekStart}
-              generatedAt={generatedAt}
-              now={now}
-              month="short"
-            />
-          </span>
-        </span>
-        {controls}
-      </div>
-      <div className="brief-weekly-head-title">
-        <Heading size="large" as="h1" className="home-hello">
-          {title}
-        </Heading>
-        {titleAside}
-      </div>
-      {sentence && (
-        <p className="home-count" data-testid="glance-sentence">
-          {sentence}
-        </p>
-      )}
-    </header>
+        }
+        earEnd={
+          picker === undefined ? (
+            controls
+          ) : (
+            <span className="brief-weekly-ear-end">
+              {controls}
+              {picker}
+            </span>
+          )
+        }
+        name={t("brief.weekly.nameplate")}
+        sub={
+          sentence ? (
+            <span data-testid="glance-sentence">{sentence}</span>
+          ) : undefined
+        }
+      />
+    </div>
   );
 }
 

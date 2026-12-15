@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type Fact, FactList } from "../../design-system/factlist";
-import { PanelBody } from "../../design-system/panel";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import {
@@ -64,9 +63,5 @@ export function WeeklyWorkings({
       }),
     },
   ];
-  return (
-    <PanelBody>
-      <FactList numeric className="brief-weekly-workings" facts={facts} />
-    </PanelBody>
-  );
+  return <FactList numeric className="brief-weekly-workings" facts={facts} />;
 }

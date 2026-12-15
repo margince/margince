@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Panel } from "../../design-system/panel";
+import { SheetSection } from "../../design-system/sheetsection";
 import {
   installFetchStub,
   jsonResponse,
@@ -146,17 +146,16 @@ export const Refused: Story = {
 };
 
 /** The form a new commitment is typed into. Its own frame because it is the
- *  one place in the panel where something comes into being rather than being
- *  read or settled, and because a `PanelBody` outside a pane has no ground of
- *  its own to be judged on. */
+ *  one place in the plan where something comes into being rather than being
+ *  read or settled. */
 export const AddingACommitment: Story = {
   render: () => {
     installFetchStub(routes(() => jsonResponse(plan())));
     return (
       <StoryProviders>
-        <Panel title="Plan your week">
+        <SheetSection title="Plan your week">
           <AddCommitment onDone={() => {}} />
-        </Panel>
+        </SheetSection>
       </StoryProviders>
     );
   },
