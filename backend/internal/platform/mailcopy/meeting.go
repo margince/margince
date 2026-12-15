@@ -25,15 +25,16 @@ func (c Copy) meetingWords() (string, string, string) {
 }
 
 // IsMeetingReminder recognizes the generated mail even after a mailbox import has lost its headers.
-func IsMeetingReminder(subject, opening string) bool {
+// words is the sender's whole text, never a cut opening, so the title line is compared whole.
+func IsMeetingReminder(subject, words string) bool {
 	head, _, found := strings.CutLast(subject, " · ")
 	if !found {
 		return false
 	}
-	for _, words := range catalog {
-		prefix, intro, _ := words.meetingWords()
+	for _, lang := range catalog {
+		prefix, intro, _ := lang.meetingWords()
 		title, titled := strings.CutPrefix(head, prefix)
-		rest, opens := strings.CutPrefix(opening, intro)
+		rest, opens := strings.CutPrefix(words, intro)
 		if titled && opens && titleLineFollows(rest, title) {
 			return true
 		}
@@ -43,18 +44,17 @@ func IsMeetingReminder(subject, opening string) bool {
 
 // titleLineFollows holds when the meeting title is the whole line after the
 // intro, as MeetingMessage writes it. A sender who reuses the subject and the
-// intro writes on in the intro's line, or adds words after the title. Only an
-// opening that ends inside the title line may match a part of the title.
+// intro writes on in the intro's line, or writes other words on the next one.
 func titleLineFollows(rest, title string) bool {
 	first, _ := utf8.DecodeRuneInString(rest)
 	if !LineBreak(first) {
 		return false
 	}
-	rest, title = strings.TrimLeftFunc(rest, unicode.IsSpace), strings.TrimSpace(title)
-	if end := strings.IndexFunc(rest, LineBreak); end >= 0 {
-		return strings.TrimSpace(rest[:end]) == title
+	line := strings.TrimLeftFunc(rest, unicode.IsSpace)
+	if end := strings.IndexFunc(line, LineBreak); end >= 0 {
+		line = line[:end]
 	}
-	return rest != "" && strings.HasPrefix(title, strings.TrimSpace(rest))
+	return strings.TrimSpace(line) == strings.TrimSpace(title)
 }
 
 // MeetingMessage renders the reminder sent before a booking starts.

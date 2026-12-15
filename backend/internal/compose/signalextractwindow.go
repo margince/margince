@@ -150,7 +150,7 @@ func threadWindow(
 		}
 		// The cursor needs the envelope, but no reading or replay may quote a
 		// generated notice as a promise. Leave human calendar replies intact.
-		if calendarmethod.IsInvitation(method) || mailcopy.IsMeetingReminder(message.Subject, textlang.MessageOpening(message.Body, 128)) {
+		if calendarmethod.IsInvitation(method) || mailcopy.IsMeetingReminder(message.Subject, textlang.OwnWords(message.Body)) {
 			message.Machine, message.Subject, message.Body, remainder = true, "", "", ""
 		}
 		message.UnreadRunes = utf8.RuneCountInString(remainder)

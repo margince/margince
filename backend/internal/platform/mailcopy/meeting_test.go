@@ -15,12 +15,11 @@ func TestImportedMeetingRemindersKeepTheirIdentity(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 8, 6, 9, 0, 0, 0, time.UTC)
 	for _, lang := range Languages() {
-		// The opening a reader keeps can end inside a long title. A title may
-		// start with a space, which the subject and the body both keep.
+		// A title may start with a space, which the subject and the body both keep.
 		for _, title := range []string{"Renewal call", " Renewal", strings.Repeat("Quarterly renewal review ", 8)} {
 			notice := For(string(lang)).MeetingMessage(title, "", "", "https://example.com/meeting", at, at.Add(time.Hour))
 			body := "From: a@example.com\nTo: b@example.com\n\n" + notice.Text
-			if !IsMeetingReminder(notice.Title, textlang.MessageOpening(body, 128)) {
+			if !IsMeetingReminder(notice.Title, textlang.OwnWords(body)) {
 				t.Errorf("%s: imported reminder %q was lost", lang, title)
 			}
 		}
@@ -34,6 +33,9 @@ func TestImportedMeetingRemindersKeepTheirIdentity(t *testing.T) {
 		}
 		if IsMeetingReminder(prefix+"Renewal · 4 Jun 2026", intro+"\n\nRenewal offer: I will send the offer today.") {
 			t.Errorf("%s: a human mail whose line only starts with the title lost its promise", lang)
+		}
+		if IsMeetingReminder(prefix+"I will send the offer today. Renewal discussion · 4 Jun 2026", intro+"\n\nI will send the offer today.") {
+			t.Errorf("%s: a human mail whose line only starts the subject's title lost its promise", lang)
 		}
 	}
 }
