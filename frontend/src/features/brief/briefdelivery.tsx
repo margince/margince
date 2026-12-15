@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
 // What the product may send this reader about their day and their week.
 //
 // The brief and the weekly show on Home either way. These rows switch off only
@@ -7,28 +10,36 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { PendingBody } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
-import { Panel } from "../../design-system/panel";
+import { Checkbox } from "../../design-system/field";
+import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
+import { QueryStates } from "../../design-system/querystates";
 import { useSaveDraft } from "../../design-system/savepage";
-import { Select } from "../../design-system/select";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
-import { RoutineDeliveryRows } from "./routinedelivery";
+import {
+  answerOf,
+  QuietDayRow,
+  RoutineDeliveryRows,
+  WeekdayRow,
+} from "./routinedelivery";
 
 type BriefDelivery = components["schemas"]["BriefDelivery"];
+type Sent = "morning_brief_delivery" | "weekly_delivery";
 
-/** The two delivery choices, in the order the dropdown offers them. */
-const CHOICES = ["email", "none"] as const;
-type Choice = (typeof CHOICES)[number];
-
-export function BriefDeliveryPanel() {
+/**
+ * The summaries panel. `mailSends` is whether the installation sends mail at
+ * all, and undefined while the page is still asking.
+ */
+export function BriefDeliveryPanel({
+  mailSends,
+}: Readonly<{ mailSends: boolean | undefined }>) {
   const t = useT();
   return (
     <Panel title={t("delivery.panelTitle")}>
-      <BriefDeliveryRows />
+      <BriefDeliveryRows mailSends={mailSends} />
     </Panel>
   );
 }
@@ -36,13 +47,13 @@ export function BriefDeliveryPanel() {
 /**
  * The delivery settings, as rows in the summaries panel.
  *
- * A member who has never chosen sees the dropdown on its DEFAULT rather than on
- * a blank: the server distinguishes "never chose" from "chose none", and the
- * screen's job is to show what happens today, which for an unchosen setting is
- * whatever the installation does. Sending is that default, so the control shows
- * it, and saving a pick is what turns a default into a decision.
+ * A member who never chose sees each row on its default, not on a blank. The
+ * server tells "never chose" from "chose none", and the row shows what happens
+ * today. Saving a pick turns that default into a decision.
  */
-function BriefDeliveryRows() {
+function BriefDeliveryRows({
+  mailSends,
+}: Readonly<{ mailSends: boolean | undefined }>) {
   const t = useT();
   const queryClient = useQueryClient();
   const refusalId = useId();
@@ -85,77 +96,77 @@ function BriefDeliveryRows() {
     },
   });
 
-  const chosen = (value: Choice | undefined): Choice => value ?? "email";
   // The refused write's keys name themselves. The bar holds the one summary, and
   // each control that was in the write points at the notice under the list.
   const refusedBy = (setting: keyof BriefDelivery) =>
     save.isError && save.variables?.[setting] !== undefined
       ? refusalId
       : undefined;
-  const options = CHOICES.map((choice) => ({
-    value: choice,
-    label: t(choice === "email" ? "delivery.byEmail" : "delivery.none"),
-  }));
-  // Narrowed through the same list the options are built from, so nothing is
-  // drafted that the control was never offering.
-  const pick =
-    (key: "morning_brief_delivery" | "weekly_delivery") => (next: string) => {
-      const picked = CHOICES.find((option) => option === next);
-      if (picked) setDraft((held) => ({ ...held, [key]: picked }));
-    };
-
-  if (settings.isPending)
-    return <PendingBody label={t("delivery.panelTitle")} />;
-  if (settings.isError)
-    return (
-      <PanelNotices
-        refused={{ title: t("delivery.loadFailed"), error: settings.error }}
-      />
+  const readOnly = mailSends === false;
+  const rowProps = {
+    settings: shown,
+    save: (patch: BriefDelivery) => setDraft((held) => ({ ...held, ...patch })),
+    readOnly,
+    refusalFor: refusedBy,
+  };
+  const sends = (key: Sent) => (shown[key] ?? "email") === "email";
+  const sentRow = (key: Sent, label: string) =>
+    answerOf(
+      readOnly,
+      t(sends(key) ? "delivery.byEmail" : "delivery.none"),
+      (control) => (
+        <Checkbox
+          id={control.id}
+          label={label}
+          labelHidden
+          aria-describedby={describedByIds(
+            control["aria-describedby"],
+            refusedBy(key),
+          )}
+          checked={sends(key)}
+          onChange={(event) =>
+            setDraft((held) => ({
+              ...held,
+              [key]: event.target.checked ? "email" : "none",
+            }))
+          }
+        />
+      ),
     );
 
   return (
-    <>
-      <SettingList bleed="settings">
+    <QueryStates
+      query={{
+        isPending: settings.isPending || mailSends === undefined,
+        isError: settings.isError,
+        error: settings.error,
+        data: settings.data,
+        refetch: settings.refetch,
+      }}
+      pendingLabel={t("delivery.panelTitle")}
+      pendingLines={6}
+      failedLabel={t("delivery.loadFailed")}
+    >
+      {readOnly && (
+        <PanelBody>
+          <PanelIntro>{t("delivery.mailOff")}</PanelIntro>
+        </PanelBody>
+      )}
+      <SettingList bleed="settings" measure="even">
         <SettingRow
           label={t("delivery.morningLabel")}
           testId="delivery-morning"
-          control={(control) => (
-            <Select
-              {...control}
-              aria-describedby={describedByIds(
-                control["aria-describedby"],
-                refusedBy("morning_brief_delivery"),
-              )}
-              className="settingrow-measure"
-              value={chosen(shown.morning_brief_delivery)}
-              onChange={pick("morning_brief_delivery")}
-              options={options}
-            />
-          )}
+          {...sentRow("morning_brief_delivery", t("delivery.morningLabel"))}
         />
+        {sends("morning_brief_delivery") && <QuietDayRow {...rowProps} />}
         <SettingRow
           label={t("delivery.weeklyLabel")}
           description={t("delivery.weeklyHelp")}
           testId="delivery-weekly"
-          control={(control) => (
-            <Select
-              {...control}
-              aria-describedby={describedByIds(
-                control["aria-describedby"],
-                refusedBy("weekly_delivery"),
-              )}
-              className="settingrow-measure"
-              value={chosen(shown.weekly_delivery)}
-              onChange={pick("weekly_delivery")}
-              options={options}
-            />
-          )}
+          {...sentRow("weekly_delivery", t("delivery.weeklyLabel"))}
         />
-        <RoutineDeliveryRows
-          settings={shown}
-          refusalFor={refusedBy}
-          save={(patch) => setDraft((held) => ({ ...held, ...patch }))}
-        />
+        {sends("weekly_delivery") && <WeekdayRow {...rowProps} />}
+        <RoutineDeliveryRows {...rowProps} />
       </SettingList>
       <PanelNotices
         refused={
@@ -168,6 +179,6 @@ function BriefDeliveryRows() {
             : undefined
         }
       />
-    </>
+    </QueryStates>
   );
 }

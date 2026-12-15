@@ -10290,7 +10290,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.signatureEdit": "Sửa chữ ký",
   "settings.signatureNone": "Chưa thiết lập",
   "settings.signatureCancel": "Hủy",
-  "delivery.loadFailed": "Không thể tải lựa chọn email. Tải lại để thử lại.",
+  "delivery.loadFailed": "Không tải được bản tóm tắt qua email.",
   "delivery.morningLabel": "Bản tin sáng",
   "delivery.weeklyLabel": "Tổng kết tuần",
   "delivery.weeklyHelp":
@@ -10299,13 +10299,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "delivery.none": "Không qua email",
   "delivery.hourLabel": "Giờ gửi email định kỳ",
   "delivery.scheduleHelp":
-    "Email định kỳ như Bản tin sáng được gửi trong vòng ba giờ kể từ giờ này, vào ngày làm việc, theo múi giờ của bạn. Lịch cũ giữ nguyên cho đến khi bạn chọn giờ ở đây.",
+    "Gửi trong vòng ba giờ kể từ giờ này, vào ngày làm việc, theo múi giờ của bạn.",
   "delivery.legacyTime": "Lịch buổi sáng trước đây (múi giờ báo cáo):",
   "delivery.workingStart": "Bắt đầu giờ làm việc",
   "delivery.weekdayLabel": "Ngày tổng kết tuần",
   "delivery.weekdayHelp":
     "Nếu trùng ngày nghỉ, email sẽ được gửi vào ngày làm việc kế tiếp.",
   "delivery.quietLabel": "Buổi sáng không có việc cần xử lý",
+  "delivery.quietHelp": "Vẫn gửi bản tóm tắt ngắn vào những buổi sáng này.",
   "delivery.onlyUseful": "Không gửi email",
   "delivery.quietAlso": "Gửi bản tóm tắt",
   "delivery.combineLabel": "Gộp email định kỳ",
@@ -10328,6 +10329,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "delivery.weekday6": "Thứ Bảy",
   "delivery.weekday7": "Chủ Nhật",
   "delivery.panelTitle": "Bản tóm tắt qua email",
+  "delivery.mailOff":
+    "Không gửi khi email đang tắt. Các lựa chọn này áp dụng khi email được thiết lập.",
   "settings.appearance": "Giao di\u1ec7n",
   "settings.displayName": "Tên hiển thị",
   "settings.displayNameHelp":
@@ -12396,7 +12399,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.kind.task": "Công việc",
   "notifications.kind.meeting": "Cuộc họp",
   "notifications.kind.system": "Hệ thống",
-  "notifications.title": "Kênh nhận thông báo",
+  "notifications.title": "Thông báo bạn nhận",
+  "notifications.group.waiting": "Đang chờ bạn",
+  "notifications.group.leads": "Lead và lượt đặt lịch",
+  "notifications.group.updates": "Cập nhật về công việc của bạn",
+  "notifications.device.title": "Trên thiết bị này",
+  "notifications.loadSettingsFailed": "Không tải được cài đặt thông báo.",
   "notifications.browser.label": "Thông báo trình duyệt",
   "notifications.browser.default":
     "Khi lời nhắc công việc đến hạn, trình duyệt có thể hiển thị thông báo nếu Margince đang mở trên một tab.",
@@ -12411,21 +12419,34 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reminder.notification.untitled": "Lời nhắc việc",
   "notifications.saveFailedFor": "Không thể lưu “{setting}”",
   "notifications.class.approval_pending.label": "Phê duyệt đang chờ bạn",
+  "notifications.class.approval_pending.help":
+    "Việc của trợ lý AI chờ bạn quyết định, hoặc đồng nghiệp thêm bạn vào liên kết nhóm.",
   "notifications.class.project_health.label": "Tình trạng dự án do AI đánh giá",
   "notifications.class.project_health.help":
-    "AI đánh dấu dự án của bạn là có rủi ro, chậm tiến độ hoặc đã về đúng tiến độ, kèm lý do và cách hoàn tác.",
+    "AI đánh dấu dự án của bạn là có rủi ro, chậm tiến độ hoặc đã về đúng tiến độ.",
   "notifications.class.automation.label": "Kết quả chạy tự động, kể cả lỗi",
+  "notifications.class.automation.help":
+    "Tin nhắn từ một quy tắc tự động, hoặc báo rằng một quy tắc đã tự tạm dừng.",
   "notifications.class.lead_sla.label": "Lead quá hạn phản hồi lần đầu",
+  "notifications.class.lead_sla.help":
+    "Một lead chờ phản hồi đầu tiên lâu hơn mức nhóm cho phép.",
   "notifications.class.capture.label": "Đồng bộ email",
   "notifications.class.capture.help":
-    "Sự cố khi đọc một hộp thư của bạn, hoặc phần việc tồn đọng đã ngừng xử lý.",
+    "Email đã nhận mà nhóm chưa xem được, vì bên gửi còn chờ kiểm tra.",
   "notifications.class.system.label": "Thông báo hệ thống",
+  "notifications.class.system.help":
+    "Phản hồi của bên mua về deal của bạn, trả lời cho yêu cầu của bạn và việc được nhận trên hồ sơ của bạn.",
   "notifications.class.coach.label": "Lời nhắc từ đồng nghiệp",
-  "notifications.class.coach.help": "Không thể tắt lời nhắc từ đồng nghiệp.",
+  "notifications.class.coach.help":
+    "Ghi chú của đồng nghiệp về thư chờ trả lời hoặc deal chưa có bước tiếp theo. Không thể tắt.",
   "notifications.delivery.off": "Tắt",
   "notifications.delivery.in_app": "Trong ứng dụng",
   "notifications.delivery.email": "Qua email",
-  "notifications.delivery.digest": "Bản tổng hợp hằng ngày",
+  "notifications.delivery.digest": "Email, mỗi ngày một lần",
+  "notifications.note.mailOff":
+    "Không gửi khi email đang tắt. Vẫn hiện trong ứng dụng.",
+  "notifications.note.onceADay":
+    "Gửi trong vòng ba giờ kể từ giờ gửi email định kỳ của bạn.",
   "notifications.noMailTitle": "Chưa thiết lập email",
   "notifications.noMail":
     "Chưa bật gửi email. Bạn vẫn nhận được thông báo trong ứng dụng.",

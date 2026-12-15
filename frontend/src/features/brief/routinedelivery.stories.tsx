@@ -22,7 +22,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Personal: Story = {
-  args: { settings: {}, save: () => {} },
+  args: { settings: {}, save: () => {}, readOnly: false },
   render: (args) => {
     installFetchStub({
       "GET /me": meRoute({}),
@@ -53,6 +53,7 @@ export const TeamChosen: Story = {
   args: {
     settings: { routine_mail_scope: "team", routine_mail_team_id: BERLIN.id },
     save: () => {},
+    readOnly: false,
   },
   render: (args) => {
     installFetchStub({
@@ -71,4 +72,10 @@ export const TeamChosen: Story = {
       </StoryProviders>
     );
   },
+};
+
+/** Email is off: the same rows, each as the value it holds. */
+export const TeamChosenReadOnly: Story = {
+  ...TeamChosen,
+  args: { ...TeamChosen.args, readOnly: true },
 };

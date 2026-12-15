@@ -160,7 +160,7 @@ Only you change your team link. A colleague on it can choose **Leave** at any ti
 <!-- opens: settings/notifications -->
 Margince sends you a notice each time a guest books, moves or cancels a meeting on your booking page. Each colleague on a team link gets one too. The notice names the guest and when the meeting starts on your own clock, and opens the guest's record. If you may open that record, the notice also comes as an email. To change that, use the row **Bookings on booking pages and team links** under Settings → **Notifications**.
 
-If you may not open it, the notice leaves out the guest and the title of the meeting, and still says when it starts. It is not sent as an email by itself, but your daily digest may list it.
+If you may not open it, the notice leaves out the guest and the title of the meeting, and still says when it starts. It is not sent as an email by itself, but your once-a-day email may list it.
 
 A guest's first meeting also gives the host a task, and only the host: "Prepare for your first meeting with" and the guest's name. It is due when the meeting starts. It shows in your Worklist within 14 days of it, and on the guest's record before then; see [Where are tasks due later?](your-day.md#where-are-tasks-due-later). That holds when Margince has no earlier meeting with the guest on record that still stands. A canceled meeting does not count.
 

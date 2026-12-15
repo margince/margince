@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
@@ -17,21 +18,21 @@ afterEach(() => {
 });
 
 function renderRows() {
+  return renderPage(true);
+}
+
+function renderPage(mailSends: boolean | undefined) {
   return render(
     <SavePageProvider>
-      <BriefDeliveryPanel />
+      <BriefDeliveryPanel mailSends={mailSends} />
       <PageSaveBar />
     </SavePageProvider>,
   );
 }
 
 async function pickWeeklyNone(user: ReturnType<typeof userEvent.setup>) {
-  const weekly = await screen.findByTestId("delivery-weekly");
-  await user.click(within(weekly).getByRole("combobox"));
   await user.click(
-    within(screen.getByRole("listbox")).getByRole("option", {
-      name: en["delivery.none"],
-    }),
+    await screen.findByRole("checkbox", { name: en["delivery.weeklyLabel"] }),
   );
 }
 
@@ -43,12 +44,11 @@ describe("the delivery settings", () => {
     stubApi({ "GET /me/brief-delivery": () => jsonResponse({}) });
     renderRows();
 
-    const morning = await screen.findByTestId("delivery-morning");
-    await waitFor(() =>
-      expect(within(morning).getByRole("combobox").textContent).toContain(
-        en["delivery.byEmail"],
-      ),
-    );
+    expect(
+      await screen.findByRole("checkbox", {
+        name: en["delivery.morningLabel"],
+      }),
+    ).toBeChecked();
   });
 
   // Only the touched setting goes out. A body carrying the other too would turn
@@ -88,10 +88,9 @@ describe("the delivery settings", () => {
       screen.getByRole("button", { name: en["saveBar.discard"] }),
     );
 
-    const weekly = screen.getByTestId("delivery-weekly");
-    expect(within(weekly).getByRole("combobox").textContent).toContain(
-      en["delivery.byEmail"],
-    );
+    expect(
+      screen.getByRole("checkbox", { name: en["delivery.weeklyLabel"] }),
+    ).toBeChecked();
     expect(calls.filter((call) => call.method === "PUT")).toHaveLength(0);
   });
 
@@ -108,14 +107,101 @@ describe("the delivery settings", () => {
     await user.click(screen.getByRole("button", { name: en["saveBar.save"] }));
 
     const alerts = await screen.findAllByRole("alert");
-    const weekly = within(screen.getByTestId("delivery-weekly")).getByRole(
-      "combobox",
-    );
+    const weekly = screen.getByRole("checkbox", {
+      name: en["delivery.weeklyLabel"],
+    });
     const describes = weekly.getAttribute("aria-describedby") ?? "";
     expect(
       alerts.some(
         (alert) => alert.id !== "" && describes.split(" ").includes(alert.id),
       ),
     ).toBe(true);
+  });
+
+  // A row that only matters while its email goes out shows only then.
+  it("shows the weekday and the quiet-morning rows only while their email is on", async () => {
+    stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({
+          morning_brief_delivery: "none",
+          weekly_delivery: "email",
+        }),
+    });
+    renderRows();
+    const user = userEvent.setup();
+
+    expect(await screen.findByTestId("delivery-weekday")).toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-quiet")).toBeNull();
+
+    await user.click(
+      screen.getByRole("checkbox", { name: en["delivery.morningLabel"] }),
+    );
+    await pickWeeklyNone(user);
+
+    expect(screen.getByTestId("delivery-quiet")).toBeInTheDocument();
+    expect(screen.queryByTestId("delivery-weekday")).toBeNull();
+  });
+
+  // No mail leaves: a control would change an email that never goes out.
+  it("states each choice as words, under one line, while email is off", async () => {
+    stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ weekly_delivery: "none", quiet_day_notice: true }),
+    });
+    renderPage(false);
+
+    expect(await screen.findByText(en["delivery.mailOff"])).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByTestId("delivery-morning")).toHaveTextContent(
+      en["delivery.byEmail"],
+    );
+    expect(screen.getByTestId("delivery-weekly")).toHaveTextContent(
+      en["delivery.none"],
+    );
+    expect(screen.getByTestId("delivery-quiet")).toHaveTextContent(
+      en["delivery.quietAlso"],
+    );
+    expect(screen.queryByText(en["delivery.quietHelp"])).toBeNull();
+    expect(screen.queryByTestId("delivery-weekday")).toBeNull();
+  });
+
+  // Until the page knows whether mail sends, the rows could claim either.
+  it("waits for the mail answer before drawing a row", async () => {
+    stubApi({ "GET /me/brief-delivery": () => jsonResponse({}) });
+    const { rerender, client } = renderPage(undefined);
+
+    await waitFor(() =>
+      expect(client.getQueryState(["me", "brief-delivery"])?.status).toBe(
+        "success",
+      ),
+    );
+    expect(
+      screen
+        .getAllByRole("status")
+        .some((region) => region.getAttribute("aria-busy") === "true"),
+    ).toBe(true);
+    expect(screen.queryByTestId("delivery-morning")).toBeNull();
+    rerender(
+      <SavePageProvider>
+        <BriefDeliveryPanel mailSends />
+        <PageSaveBar />
+      </SavePageProvider>,
+    );
+    expect(await screen.findByTestId("delivery-morning")).toBeInTheDocument();
+  });
+
+  it("says the summaries did not load, and offers Retry", async () => {
+    stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ status: 503, code: "service_unavailable" }, 503),
+    });
+    renderRows();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(en["delivery.loadFailed"]);
+    expect(
+      screen.getByRole("button", { name: en["common.retry"] }),
+    ).toBeInTheDocument();
   });
 });

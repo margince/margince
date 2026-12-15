@@ -126,27 +126,68 @@ describe("NotificationSettingsCard", () => {
     expect(await screen.findAllByRole("combobox")).toHaveLength(10);
   });
 
-  // The server's order is its own; the reader meets what waits on them first.
-  it("reads approvals first and the installation's notices last", async () => {
+  // The server's order is its own; the reader meets who waits on them first,
+  // under heads, and the product's housekeeping last.
+  it("groups the classes under their heads, in reading order", async () => {
     vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
     render(<NotificationSettingsCard />);
 
-    const boxes = await screen.findAllByRole("combobox");
-    const rows = boxes.map((box) =>
-      box.closest("[data-testid]")?.getAttribute("data-testid"),
-    );
-    expect(rows).toEqual([
-      "notification-delivery-approval_pending",
-      "notification-delivery-website_lead",
-      "notification-delivery-customer_chat",
-      "notification-delivery-meeting_booking",
-      "notification-delivery-project_health",
-      "notification-delivery-coach",
-      "notification-delivery-lead_sla",
-      "notification-delivery-automation",
-      "notification-delivery-capture",
-      "notification-delivery-system",
+    await screen.findAllByRole("combobox");
+    const sections = screen
+      .getAllByRole("heading", { level: 3 })
+      .map((head) => {
+        const list = head.closest(".panel-grouphead")?.nextElementSibling;
+        const rows = [...(list?.querySelectorAll("[data-testid]") ?? [])];
+        return [
+          head.textContent,
+          rows.map((row) => row.getAttribute("data-testid")),
+        ];
+      });
+    expect(sections).toEqual([
+      [
+        en["notifications.group.waiting"],
+        [
+          "notification-delivery-approval_pending",
+          "notification-delivery-customer_chat",
+          "notification-delivery-coach",
+        ],
+      ],
+      [
+        en["notifications.group.leads"],
+        [
+          "notification-delivery-website_lead",
+          "notification-delivery-lead_sla",
+          "notification-delivery-meeting_booking",
+        ],
+      ],
+      [
+        en["notifications.group.updates"],
+        [
+          "notification-delivery-project_health",
+          "notification-delivery-system",
+          "notification-delivery-automation",
+          "notification-delivery-capture",
+        ],
+      ],
     ]);
+  });
+
+  // A newer server may send a class this build has no words for. A row with no
+  // label is not a decision anybody can make, so it is left out.
+  it("leaves out a class this build cannot name", async () => {
+    vi.stubGlobal(
+      "fetch",
+      backendFor([
+        ...everyClass(),
+        { class: "future_class", delivery: "in_app", chosen: false },
+      ]).fetchMock,
+    );
+    render(<NotificationSettingsCard />);
+
+    expect(await screen.findAllByRole("combobox")).toHaveLength(10);
+    expect(
+      screen.queryByTestId("notification-delivery-future_class"),
+    ).toBeNull();
   });
 
   // A row the seat has never decided still shows what happens TODAY. The
@@ -169,28 +210,47 @@ describe("NotificationSettingsCard", () => {
     ).toContain("In the app");
   });
 
-  it("explains only the rows whose label is not enough", async () => {
+  // A label alone does not say what a class holds: buyer replies sit under
+  // "System notices". Every row names what it carries.
+  it("names what each class carries under its label", async () => {
     vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
     render(<NotificationSettingsCard />);
 
-    const coach = await screen.findByRole("combobox", {
-      name: en["notifications.class.coach.label"],
-    });
-    expect(coach).toHaveAccessibleDescription(
-      en["notifications.class.coach.help"],
-    );
-    for (const quiet of [
-      "approval_pending",
-      "lead_sla",
-      "automation",
-      "system",
-    ] as const) {
+    await screen.findAllByRole("combobox");
+    for (const row of everyClass()) {
+      const key = row.class as keyof typeof CLASS_HELP;
       expect(
         screen.getByRole("combobox", {
-          name: en[`notifications.class.${quiet}.label`],
+          name: en[`notifications.class.${key}.label`],
         }),
-      ).not.toHaveAccessibleDescription();
+      ).toHaveAccessibleDescription(en[CLASS_HELP[key]]);
     }
+  });
+
+  // Once a day is an email, so the row says when it goes.
+  it("says when a once-a-day email goes out", async () => {
+    vi.stubGlobal(
+      "fetch",
+      backendFor(
+        everyClass().map((row) =>
+          row.class === "system" ? { ...row, delivery: "digest" } : row,
+        ),
+      ).fetchMock,
+    );
+    render(<NotificationSettingsCard />);
+
+    expect(
+      await screen.findByRole("combobox", {
+        name: en["notifications.class.system.label"],
+      }),
+    ).toHaveAccessibleDescription(
+      `${en["notifications.class.system.help"]} ${en["notifications.note.onceADay"]}`,
+    );
+    expect(
+      screen.getByRole("combobox", {
+        name: en["notifications.class.automation.label"],
+      }),
+    ).toHaveAccessibleDescription(en["notifications.class.automation.help"]);
   });
 
   // THE SERVER REFUSES `off` FOR COACHING with a 422, so the option is not
@@ -208,7 +268,7 @@ describe("NotificationSettingsCard", () => {
     );
     const listbox = screen.getByRole("listbox");
     expect(within(listbox).queryByRole("option", { name: "Off" })).toBeNull();
-    for (const offered of ["In the app", "Daily digest"]) {
+    for (const offered of ["In the app", en["notifications.delivery.digest"]]) {
       expect(
         within(listbox).getByRole("option", { name: offered }),
       ).not.toBeNull();
@@ -274,8 +334,8 @@ describe("NotificationSettingsCard", () => {
     );
   });
 
-  // With no relay, a mailed choice reaches no mailbox. The page says so once
-  // and stops offering both, while a row already on one still shows it.
+  // With no relay, a mailed choice reaches no mailbox. The page says so once,
+  // stops offering both, and a row already on one says it is not sent.
   it("says the installation sends no notification email, and offers no mailed choice", async () => {
     vi.stubGlobal(
       "fetch",
@@ -307,12 +367,39 @@ describe("NotificationSettingsCard", () => {
       name: en["notifications.class.approval_pending.label"],
     });
     expect(approvals.textContent).toContain("Email");
+    expect(approvals).toHaveAccessibleDescription(
+      `${en["notifications.class.approval_pending.help"]} ${en["notifications.note.mailOff"]}`,
+    );
     await user.click(approvals);
     expect(
       within(screen.getByRole("listbox")).queryByRole("option", {
         name: en["notifications.delivery.digest"],
       }),
     ).toBeNull();
+  });
+
+  // A dropdown of one reads as a choice. Nudges cannot be off and, with no
+  // mail, cannot be emailed: the row states its one answer as words.
+  it("shows a class with one choice as its value, not a dropdown", async () => {
+    vi.stubGlobal(
+      "fetch",
+      backendFor(everyClass(), { mailSends: false }).fetchMock,
+    );
+    render(<NotificationSettingsCard />);
+
+    expect(await screen.findAllByRole("combobox")).toHaveLength(9);
+    const coach = screen.getByTestId("notification-delivery-coach");
+    expect(within(coach).queryByRole("combobox")).toBeNull();
+    expect(coach).toHaveTextContent(en["notifications.delivery.in_app"]);
+  });
+
+  // Where mail sends, nudges keep two choices, so they keep the dropdown.
+  it("keeps the dropdown while a class has two choices", async () => {
+    vi.stubGlobal("fetch", backendFor(everyClass()).fetchMock);
+    render(<NotificationSettingsCard />);
+
+    const coach = await screen.findByTestId("notification-delivery-coach");
+    expect(within(coach).getByRole("combobox")).not.toBeNull();
   });
 
   // Mail can go away while a pick is drafted. The control keeps showing the pick
@@ -328,7 +415,7 @@ describe("NotificationSettingsCard", () => {
       await screen.findByRole("combobox", {
         name: en["notifications.class.automation.label"],
       }),
-      "Daily digest",
+      en["notifications.delivery.digest"],
     );
     backend.withdrawMail();
     await client.invalidateQueries();
@@ -404,7 +491,7 @@ describe("NotificationSettingsCard", () => {
       await screen.findByRole("combobox", {
         name: en["notifications.class.automation.label"],
       }),
-      "Daily digest",
+      en["notifications.delivery.digest"],
     );
     expect(backend.puts()).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -472,7 +559,7 @@ describe("NotificationSettingsCard", () => {
       await screen.findByRole("combobox", {
         name: en["notifications.class.automation.label"],
       }),
-      "Daily digest",
+      en["notifications.delivery.digest"],
     );
     await user.click(screen.getByRole("button", { name: "Discard" }));
 
@@ -519,7 +606,7 @@ describe("NotificationSettingsCard", () => {
       await screen.findByRole("combobox", {
         name: en["notifications.class.automation.label"],
       }),
-      "Daily digest",
+      en["notifications.delivery.digest"],
     );
     await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -572,6 +659,40 @@ describe("NotificationSettingsCard", () => {
   });
 });
 
+const CLASS_HELP = {
+  approval_pending: "notifications.class.approval_pending.help",
+  website_lead: "notifications.class.website_lead.help",
+  customer_chat: "notifications.class.customer_chat.help",
+  meeting_booking: "notifications.class.meeting_booking.help",
+  automation: "notifications.class.automation.help",
+  lead_sla: "notifications.class.lead_sla.help",
+  project_health: "notifications.class.project_health.help",
+  capture: "notifications.class.capture.help",
+  system: "notifications.class.system.help",
+  coach: "notifications.class.coach.help",
+} as const;
+
+describe("the summaries slot", () => {
+  // The email summaries live in another feature and need this page's answer
+  // about mail: nothing while it is asked, then the answer itself.
+  it.each([
+    { mailSends: true, said: "sends" },
+    { mailSends: false, said: "off" },
+  ])(
+    "hands the summaries mail $said once the answer arrives",
+    async ({ mailSends, said }) => {
+      vi.stubGlobal("fetch", backendFor(everyClass(), { mailSends }).fetchMock);
+      const summaries = vi.fn((sends: boolean | undefined) => (
+        <p>{sends === undefined ? "asking" : sends ? "sends" : "off"}</p>
+      ));
+      render(<NotificationSettingsCard summaries={summaries} />);
+
+      expect(screen.getByText("asking")).toBeInTheDocument();
+      expect(await screen.findByText(said)).toBeInTheDocument();
+    },
+  );
+});
+
 describe("Browser notifications", () => {
   function browserAnswering(permission: NotificationPermission) {
     const requestPermission = vi.fn(async () => "granted" as const);
@@ -584,6 +705,12 @@ describe("Browser notifications", () => {
     const requestPermission = browserAnswering("default");
     render(<NotificationSettingsCard />);
     const row = await screen.findByTestId("notification-browser");
+    // The browser's answer is about this device, not about a kind of notice.
+    expect(
+      within(
+        screen.getByRole("region", { name: en["notifications.device.title"] }),
+      ).getByTestId("notification-browser"),
+    ).toBe(row);
     expect(requestPermission).not.toHaveBeenCalled();
 
     await userEvent.click(

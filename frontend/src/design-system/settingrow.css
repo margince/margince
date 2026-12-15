@@ -228,6 +228,20 @@
   width: 100%;
 }
 
+/* `measure="even"`: one width for every answer in the list, so the column has
+ * one left edge. A value standing alone takes the same box, and its text starts
+ * where a dropdown's face text does (the face's inset plus its 1px border). */
+@media (min-width: 641px) {
+  .settinglist-even .settingrow-control > .settingrow-measure,
+  .settinglist-even .settingrow-control > .settingrow-value:only-child {
+    inline-size: 16rem;
+  }
+  .settinglist-even .settingrow-control > .settingrow-value:only-child {
+    text-align: start;
+    padding-inline: calc(var(--controlPaddingX) + 1px);
+  }
+}
+
 /* A Disclosure standing in the list as its own row: the advanced half of a
  * card, closed until asked for. It takes the row's vertical rhythm so the
  * summary sits on the same beat as the labels above it, and its body is inset

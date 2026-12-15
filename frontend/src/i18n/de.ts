@@ -10585,7 +10585,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.signatureNone": "Keine Grußformel festgelegt",
   "settings.signatureCancel": "Abbrechen",
   "delivery.loadFailed":
-    "Die E-Mail-Einstellungen konnten nicht geladen werden. Lade die Seite erneut.",
+    "Die Zusammenfassungen per E-Mail wurden nicht geladen.",
   "delivery.morningLabel": "Morgenbericht",
   "delivery.weeklyLabel": "Wochenrückblick",
   "delivery.weeklyHelp":
@@ -10594,13 +10594,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.none": "Nicht per E-Mail",
   "delivery.hourLabel": "Uhrzeit für Zusammenfassungen",
   "delivery.scheduleHelp":
-    "Wann Zusammenfassungen wie der Morgenbericht gesendet werden: innerhalb von drei Stunden nach dieser Uhrzeit, an deinen Arbeitstagen und in deiner Zeitzone. Ein früher festgelegter Plan bleibt, bis du hier eine Uhrzeit wählst.",
+    "Innerhalb von drei Stunden nach dieser Uhrzeit, an deinen Arbeitstagen und in deiner Zeitzone.",
   "delivery.legacyTime": "Bisheriger Morgenplan (Berichtszeitzone):",
   "delivery.workingStart": "Beginn meiner Arbeitszeit",
   "delivery.weekdayLabel": "Tag des Wochenrückblicks",
   "delivery.weekdayHelp":
     "An freien Tagen kommt die E-Mail am nächsten Arbeitstag.",
   "delivery.quietLabel": "Wenn morgens nichts ansteht",
+  "delivery.quietHelp": "Auch an diesen Morgen eine kurze Übersicht senden.",
   "delivery.onlyUseful": "Keine E-Mail",
   "delivery.quietAlso": "Übersicht senden",
   "delivery.combineLabel": "Routine-E-Mails zusammenfassen",
@@ -10623,6 +10624,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.weekday6": "Samstag",
   "delivery.weekday7": "Sonntag",
   "delivery.panelTitle": "Zusammenfassungen per E-Mail",
+  "delivery.mailOff":
+    "Kein Versand, solange E-Mail aus ist. Diese Einstellungen gelten, sobald E-Mail eingerichtet ist.",
   "settings.appearance": "Darstellung",
   "settings.displayName": "Anzeigename",
   "settings.displayNameHelp":
@@ -12758,7 +12761,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.kind.task": "Aufgabe",
   "notifications.kind.meeting": "Termin",
   "notifications.kind.system": "System",
-  "notifications.title": "Zustellung nach Typ",
+  "notifications.title": "Was dich erreicht",
+  "notifications.group.waiting": "Wartet auf dich",
+  "notifications.group.leads": "Leads und Buchungen",
+  "notifications.group.updates": "Neues zu deiner Arbeit",
+  "notifications.device.title": "Auf diesem Gerät",
+  "notifications.loadSettingsFailed":
+    "Die Benachrichtigungseinstellungen wurden nicht geladen.",
   "notifications.browser.label": "Browser-Benachrichtigungen",
   "notifications.browser.default":
     "Wenn eine Erinnerung an einer deiner Aufgaben fällig wird, kann der Browser sie zeigen, solange Margince in einem Tab offen ist.",
@@ -12774,23 +12783,35 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.saveFailedFor": "„{setting}“ wurde nicht gespeichert",
   "notifications.class.approval_pending.label":
     "Freigaben, die auf dich warten",
+  "notifications.class.approval_pending.help":
+    "Arbeit eines KI-Agenten, die deine Freigabe braucht, oder ein Team-Link, auf den dich jemand gesetzt hat.",
   "notifications.class.project_health.label": "Projektzustand von der KI",
   "notifications.class.project_health.help":
-    "Die KI hat ein Projekt von dir als gefährdet, außer Plan oder wieder im Plan markiert, mit Grund und einer Möglichkeit, das rückgängig zu machen.",
+    "Die KI hat ein Projekt von dir als gefährdet, außer Plan oder wieder im Plan markiert.",
   "notifications.class.automation.label":
     "Automatisierungen und Fehlermeldungen",
+  "notifications.class.automation.help":
+    "Eine Nachricht einer Automatisierungsregel oder der Hinweis, dass eine Regel pausiert wurde.",
   "notifications.class.lead_sla.label": "Erste Antwort an Lead überfällig",
+  "notifications.class.lead_sla.help":
+    "Ein Lead wartet länger auf eine erste Antwort, als dein Team vorsieht.",
   "notifications.class.capture.label": "E-Mail-Erfassung",
   "notifications.class.capture.help":
-    "Probleme beim Lesen eines deiner Postfächer oder ein Rückstand, der sich nicht mehr bewegt.",
+    "Erfasste E-Mails, die dein Team noch nicht sieht, weil ihre Absendeadressen auf Prüfung warten.",
   "notifications.class.system.label": "Systembenachrichtigungen",
+  "notifications.class.system.help":
+    "Antworten der Käuferseite zu deinen Deals, Antworten auf deine Anfragen und übernommene Aufgaben zu deinen Einträgen.",
   "notifications.class.coach.label": "Hinweise aus dem Team",
   "notifications.class.coach.help":
-    "Erinnerungen aus dem Team lassen sich nicht abschalten.",
+    "Ein Hinweis aus dem Team zu einer offenen Antwort oder einem Deal ohne nächsten Schritt. Lässt sich nicht deaktivieren.",
   "notifications.delivery.off": "Aus",
   "notifications.delivery.in_app": "In der App",
   "notifications.delivery.email": "E-Mail",
-  "notifications.delivery.digest": "Tägliche Zusammenfassung",
+  "notifications.delivery.digest": "E-Mail, einmal täglich",
+  "notifications.note.mailOff":
+    "Kein Versand, solange E-Mail aus ist. Erscheint in der App.",
+  "notifications.note.onceADay":
+    "Kommt innerhalb von drei Stunden nach deiner Uhrzeit für Zusammenfassungen.",
   "notifications.noMailTitle": "E-Mail ist nicht eingerichtet",
   "notifications.noMail":
     "Kein E-Mail-Versand. Benachrichtigungen erscheinen weiterhin in der App.",

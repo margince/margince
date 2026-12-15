@@ -5,21 +5,21 @@
 // colleague's approvals, so there is no role gating: both endpoints read and
 // write the calling seat's own rows. The classes are coarser than notice kinds.
 
-import { useId, useState } from "react";
+import { Fragment, type ReactNode, useId, useState } from "react";
 import { Button } from "../../design-system/button";
 import { Callout } from "../../design-system/callout";
 import { describedByIds } from "../../design-system/describedby";
 import { OffsiteLink } from "../../design-system/offsitelink";
-import { Panel, PanelBody } from "../../design-system/panel";
+import { Panel, PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
-import { QueryGate } from "../../design-system/querystates";
+import { QueryStates } from "../../design-system/querystates";
 import { useSaveDraft } from "../../design-system/savepage";
 import { Select } from "../../design-system/select";
 import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useHoldsAdminRole } from "../../lib/capability";
-import { labelFor } from "../../lib/labelfor";
+import { labelFor, UNKNOWN_VALUE_LABEL, valueFor } from "../../lib/labelfor";
 import {
   type BrowserNotificationPermission,
   requestNotificationPermission,
@@ -82,61 +82,100 @@ function choicesFor(
   );
 }
 
+/** The heads the classes sit under, in the order the page reads them. */
+const GROUPS = ["waiting", "leads", "updates"] as const;
+type ClassGroup = (typeof GROUPS)[number];
+
+const GROUP_TITLE: Readonly<Record<ClassGroup, MessageKey>> = {
+  waiting: "notifications.group.waiting",
+  leads: "notifications.group.leads",
+  updates: "notifications.group.updates",
+};
+
 /**
- * The label and, where the label is not enough, the sentence under it, per
- * class. Reading order puts what waits on the reader first and the product's
- * housekeeping last. Keyed by the contract's
- * enum, so a new class fails this map rather than rendering a row with no words.
+ * Each class's head, label and the line naming what it carries, in reading
+ * order. Keyed by the contract's enum, so a new class fails this map rather
+ * than rendering a row with no words.
  */
-const CLASS_COPY: Readonly<
-  Record<NotificationClass, { label: MessageKey; help?: MessageKey }>
-> = {
+type ClassCopy = { group: ClassGroup; label: MessageKey; help: MessageKey };
+
+const CLASS_COPY: Readonly<Record<NotificationClass, ClassCopy>> = {
   approval_pending: {
+    group: "waiting",
     label: "notifications.class.approval_pending.label",
-  },
-  website_lead: {
-    label: "notifications.class.website_lead.label",
-    help: "notifications.class.website_lead.help",
+    help: "notifications.class.approval_pending.help",
   },
   customer_chat: {
+    group: "waiting",
     label: "notifications.class.customer_chat.label",
     help: "notifications.class.customer_chat.help",
   },
+  coach: {
+    group: "waiting",
+    label: "notifications.class.coach.label",
+    help: "notifications.class.coach.help",
+  },
+  website_lead: {
+    group: "leads",
+    label: "notifications.class.website_lead.label",
+    help: "notifications.class.website_lead.help",
+  },
+  lead_sla: {
+    group: "leads",
+    label: "notifications.class.lead_sla.label",
+    help: "notifications.class.lead_sla.help",
+  },
   meeting_booking: {
+    group: "leads",
     label: "notifications.class.meeting_booking.label",
     help: "notifications.class.meeting_booking.help",
   },
   project_health: {
+    group: "updates",
     label: "notifications.class.project_health.label",
     help: "notifications.class.project_health.help",
   },
-  coach: {
-    label: "notifications.class.coach.label",
-    help: "notifications.class.coach.help",
-  },
-  lead_sla: {
-    label: "notifications.class.lead_sla.label",
+  system: {
+    group: "updates",
+    label: "notifications.class.system.label",
+    help: "notifications.class.system.help",
   },
   automation: {
+    group: "updates",
     label: "notifications.class.automation.label",
+    help: "notifications.class.automation.help",
   },
   capture: {
+    group: "updates",
     label: "notifications.class.capture.label",
     help: "notifications.class.capture.help",
-  },
-  system: {
-    label: "notifications.class.system.label",
   },
 };
 
 const CLASS_ORDER = Object.keys(CLASS_COPY);
 
-function inReadingOrder(
-  rows: readonly NotificationPreference[],
-): NotificationPreference[] {
-  return [...rows].sort(
-    (a, b) => CLASS_ORDER.indexOf(a.class) - CLASS_ORDER.indexOf(b.class),
-  );
+/**
+ * The server's rows under their heads, in reading order. A class this build
+ * has no words for is left out. A newer server can name one, and a row with no
+ * label offers nothing to decide.
+ */
+function groupedClasses(rows: readonly NotificationPreference[]): {
+  group: ClassGroup;
+  rows: { row: NotificationPreference; copy: ClassCopy }[];
+}[] {
+  const named = rows
+    .flatMap((row) => {
+      const copy = valueFor(CLASS_COPY, row.class, undefined);
+      return copy === undefined ? [] : [{ row, copy }];
+    })
+    .sort(
+      (a, b) =>
+        CLASS_ORDER.indexOf(a.row.class) - CLASS_ORDER.indexOf(b.row.class),
+    );
+  return GROUPS.map((group) => ({
+    group,
+    rows: named.filter((entry) => entry.copy.group === group),
+  })).filter((section) => section.rows.length > 0);
 }
 
 /** What each delivery is called, spelled out for the same reason. */
@@ -147,29 +186,65 @@ const DELIVERY_COPY: Readonly<Record<NotificationDelivery, MessageKey>> = {
   digest: "notifications.delivery.digest",
 };
 
-export function NotificationSettingsCard() {
+/** The line a row adds about where its delivery actually lands, if any. */
+function deliveryNote(
+  delivery: NotificationDelivery,
+  mailSends: boolean,
+): MessageKey | undefined {
+  if (!MAILED.includes(delivery)) return undefined;
+  if (!mailSends) return "notifications.note.mailOff";
+  return delivery === "digest" ? "notifications.note.onceADay" : undefined;
+}
+
+/**
+ * The notifications page: what reaches the reader, the email summaries
+ * `summaries` draws, and this browser's own answer. The summaries live in
+ * another feature and need this page's mail answer, undefined until it comes.
+ */
+export function NotificationSettingsCard({
+  summaries,
+}: Readonly<{
+  summaries?: (mailSends: boolean | undefined) => ReactNode;
+}>) {
   const t = useT();
   const preferences = useNotificationPreferences();
   // An older server sends no answer, and no answer is not "mail is off".
-  const mailSends = preferences.data?.email_delivery_available !== false;
+  const mailSends = preferences.isPending
+    ? undefined
+    : preferences.data?.email_delivery_available !== false;
 
   return (
-    <Panel title={t("notifications.title")}>
-      {!mailSends && (
-        <PanelBody>
-          <NoMailCallout />
-        </PanelBody>
-      )}
-      <SettingList bleed="settings">
-        <BrowserNotificationsRow
-          permission={useNotificationPermission()}
-          onAllow={() => void requestNotificationPermission()}
-        />
-      </SettingList>
-      <QueryGate pendingLabel={t("notifications.title")} query={preferences}>
-        {(list) => <DeliveryChoices rows={list.items} mailSends={mailSends} />}
-      </QueryGate>
-    </Panel>
+    <>
+      <Panel title={t("notifications.title")}>
+        {mailSends === false && (
+          <PanelBody>
+            <NoMailCallout />
+          </PanelBody>
+        )}
+        <QueryStates
+          query={preferences}
+          pendingLabel={t("notifications.title")}
+          pendingLines={10}
+          failedLabel={t("notifications.loadSettingsFailed")}
+        >
+          {preferences.data && (
+            <DeliveryChoices
+              rows={preferences.data.items}
+              mailSends={mailSends !== false}
+            />
+          )}
+        </QueryStates>
+      </Panel>
+      {summaries?.(mailSends)}
+      <Panel title={t("notifications.device.title")}>
+        <SettingList bleed="settings">
+          <BrowserNotificationsRow
+            permission={useNotificationPermission()}
+            onAllow={() => void requestNotificationPermission()}
+          />
+        </SettingList>
+      </Panel>
+    </>
   );
 }
 
@@ -288,30 +363,39 @@ function DeliveryChoices({
   });
   return (
     <>
-      <SettingList bleed="settings">
-        {inReadingOrder(rows).map((row) => (
-          <DeliveryRow
-            key={row.class}
-            row={row}
-            delivery={picks[row.class] ?? row.delivery}
-            mailSends={mailSends}
-            onPick={(delivery) => {
-              setRefused(null);
-              setPicks((held) => ({ ...held, [row.class]: delivery }));
-            }}
-            refusedBy={refused?.class === row.class ? refusalId : undefined}
-          />
-        ))}
-      </SettingList>
-      {/* The title names the row the server refused: six rows share one
+      {groupedClasses(rows).map((section) => (
+        <Fragment key={section.group}>
+          <PanelGroupHead title={t(GROUP_TITLE[section.group])} level="h3" />
+          <SettingList bleed="settings" measure="even">
+            {section.rows.map(({ row, copy }) => (
+              <DeliveryRow
+                key={row.class}
+                row={row}
+                copy={copy}
+                delivery={picks[row.class] ?? row.delivery}
+                mailSends={mailSends}
+                onPick={(delivery) => {
+                  setRefused(null);
+                  setPicks((held) => ({ ...held, [row.class]: delivery }));
+                }}
+                refusedBy={refused?.class === row.class ? refusalId : undefined}
+              />
+            ))}
+          </SettingList>
+        </Fragment>
+      ))}
+      {/* The title names the row the server refused: ten rows share one
           notice under them. */}
       <PanelNotices
         refused={
-          refused === undefined || refused === null
+          refused === null
             ? undefined
             : {
                 title: t("notifications.saveFailedFor", {
-                  setting: t(CLASS_COPY[refused.class].label),
+                  setting: t(
+                    valueFor(CLASS_COPY, refused.class, undefined)?.label ??
+                      UNKNOWN_VALUE_LABEL,
+                  ),
                 }),
                 error: refused.error,
                 id: refusalId,
@@ -324,12 +408,14 @@ function DeliveryChoices({
 
 function DeliveryRow({
   row,
+  copy,
   delivery,
   mailSends,
   onPick,
   refusedBy,
 }: Readonly<{
   row: NotificationPreference;
+  copy: ClassCopy;
   /** The drafted choice, or the stored one while the row is untouched. */
   delivery: NotificationDelivery;
   mailSends: boolean;
@@ -338,11 +424,31 @@ function DeliveryRow({
 }>) {
   const t = useT();
   const offered = choicesFor(row.class, mailSends, [row.delivery, delivery]);
-  const { label, help } = CLASS_COPY[row.class];
+  const { label, help } = copy;
+  const note = deliveryNote(delivery, mailSends);
+  const description = (
+    <>
+      <div>{t(help)}</div>
+      {note && <div>{t(note)}</div>}
+    </>
+  );
+  // Not a dropdown of one: a list with nothing else in it reads as a choice
+  // the reader can make.
+  if (offered.length === 1) {
+    return (
+      <SettingRow
+        label={t(label)}
+        description={description}
+        testId={`notification-delivery-${row.class}`}
+        value={t(labelFor(DELIVERY_COPY, delivery))}
+        control={null}
+      />
+    );
+  }
   return (
     <SettingRow
       label={t(label)}
-      description={help && t(help)}
+      description={description}
       testId={`notification-delivery-${row.class}`}
       control={(control) => (
         <Select
