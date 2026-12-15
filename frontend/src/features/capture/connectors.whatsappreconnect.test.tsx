@@ -214,37 +214,43 @@ describe("a WhatsApp number's Meta access", () => {
     ]);
   });
 
-  it("renews a number whose app replies were filed as a Business app number", async () => {
-    const assign = vi
-      .spyOn(globalThis.location, "assign")
-      .mockImplementation(() => undefined);
-    const writes = mount({
-      accounts: [{ ...signupNumber(-1, 13), lastEchoAt: at(-2) }],
-    });
-    const user = userEvent.setup({ delay: null });
-    await user.click(
-      await screen.findByRole("button", {
-        name: en["connectors.whatsapp.reconnect"],
-      }),
-    );
-    expect(
-      screen.getByRole("radio", {
-        name: new RegExp(en["connectors.whatsapp.signupCoexistence"]),
-      }),
-    ).toBeChecked();
-    await user.click(
-      screen.getByRole("button", {
-        name: en["connectors.whatsapp.signupContinue"],
-      }),
-    );
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(dialog));
-    expect(writes).toEqual([
-      {
-        path: "/v1/channel-connections/whatsapp/signup",
-        body: { coexistence: true },
-      },
-    ]);
-  });
+  it.each([
+    ["coexistence", "connectors.whatsapp.signupCoexistence", true],
+    ["cloud_api", "connectors.whatsapp.signupStandard", false],
+  ] as const)(
+    "renews a number signed up as %s in the same kind",
+    async (signupKind, label, coexistence) => {
+      const assign = vi
+        .spyOn(globalThis.location, "assign")
+        .mockImplementation(() => undefined);
+      const writes = mount({
+        accounts: [{ ...signupNumber(-1, 13), signupKind, lastEchoAt: at(-2) }],
+      });
+      const user = userEvent.setup({ delay: null });
+      await user.click(
+        await screen.findByRole("button", {
+          name: en["connectors.whatsapp.reconnect"],
+        }),
+      );
+      expect(
+        screen.getByRole("radio", {
+          name: new RegExp(en[label]),
+        }),
+      ).toBeChecked();
+      await user.click(
+        screen.getByRole("button", {
+          name: en["connectors.whatsapp.signupContinue"],
+        }),
+      );
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(dialog));
+      expect(writes).toEqual([
+        {
+          path: "/v1/channel-connections/whatsapp/signup",
+          body: { coexistence },
+        },
+      ]);
+    },
+  );
 
   it.each([
     [-1, 13, "connectors.whatsapp.accessEndingAskReason"],

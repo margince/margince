@@ -111,7 +111,7 @@ Also called: which WhatsApp number to use, Coexistence or Cloud API, keep WhatsA
 <!-- opens: settings/integrations -->
 Meta ends the access of a number connected with **Connect with Meta** on a day Meta sets, usually 60 days later. When Meta names that day, the number's row shows **Meta access until** and the day. The row shows **Meta access ends soon** 14 days before the day, and gets the button **Connect with Meta again**. A role that may not connect channels gets no button, and the row says to ask an admin. **System health** and **Home** list the number as well.
 
-To keep the number working, choose **Connect with Meta again** before the day. If the number has filed a reply typed in the WhatsApp Business app, the dialog chooses that kind for you. If not, choose the same kind as the first time. Then log in to Meta.
+To keep the number working, choose **Connect with Meta again** before the day. The dialog chooses the kind the number was last connected with through Meta. For a number connected before Margince kept its kind, choose the same kind as the first time. Then log in to Meta.
 
 In the Meta window, pick the same business and number. Back in Margince, the number is marked **Connected** in the list. Choose **Connect number**: Margince renews the number you have, and no second row appears. Its reader team, its messages and its settings stay, so you pick no team. **Connect with Meta again** does not renew a number entered by hand or one connected through another Meta app. The list says so and you cannot pick it; **Replace credentials** on its row changes its token.
 

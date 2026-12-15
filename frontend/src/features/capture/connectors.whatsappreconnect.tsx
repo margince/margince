@@ -10,13 +10,19 @@ import {
   WhatsAppSignupStart,
 } from "./connectors.whatsappsignup";
 
-/** The kind a connected number was signed up as, where its row proves it. Meta
- *  sends back replies typed in the WhatsApp Business app only for a Coexistence
- *  number. Nothing on the row proves a Cloud API number, so the dialog asks. */
+/** The kind the number's last signup chose. A number entered by hand, or
+ *  signed up before the kind was kept, has none, so the dialog asks. */
 export function signupKindOf(
-  account: Pick<BusinessAccount, "lastEchoAt">,
+  account: Pick<BusinessAccount, "signupKind">,
 ): SignupKind | undefined {
-  return account.lastEchoAt ? "coexistence" : undefined;
+  switch (account.signupKind) {
+    case "coexistence":
+      return "coexistence";
+    case "cloud_api":
+      return "standard";
+    default:
+      return undefined;
+  }
 }
 
 /** Connect with Meta again, the one fix for a number whose Meta access ends.
