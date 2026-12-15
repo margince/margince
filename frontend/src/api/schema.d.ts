@@ -11468,7 +11468,7 @@ export interface paths {
         get: operations["getSalesGoalYear"];
         /**
          * Set the day won deals start to count toward a goal year.
-         * @description Whoever may set sales goals may set it. A day after 1 January of the year, or more than
+         * @description Whoever may set sales goals for the whole workspace may set it. A day after 1 January of the year, or more than
          *     twelve months before it, is refused. 1 January returns the year to its usual count.
          */
         put: operations["setSalesGoalYear"];
@@ -55261,6 +55261,8 @@ export interface components {
             capabilities: {
                 /** @description Whether the caller may draft, publish, discard and withdraw this plan. */
                 edit: boolean;
+                /** @description Whether the caller may set the day won deals start to count toward the year, for the whole workspace. */
+                set_counts_from: boolean;
             };
         };
         SalesGoalYear: {
@@ -67962,6 +67964,13 @@ export interface components {
             party?: components["schemas"]["HomeDealParty"];
             /** Format: date-time */
             at?: string | null;
+            /** @description Short text from the latest visible incoming email on a quiet deal. This is source evidence, not generated advice. */
+            email_excerpt?: string;
+            /**
+             * @description Confirmed failure of the cited outbound email after accounting for successful resends.
+             * @enum {string}
+             */
+            delivery_issue?: "bounced" | "unsent";
             /** @description Subject of the cited open task when the reader may see it. */
             task_title?: string;
             /** @description Visible name of the team member assigned the cited open task. */

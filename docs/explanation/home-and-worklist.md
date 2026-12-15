@@ -556,11 +556,11 @@ Every section shows one of the five displays through `SurfaceState`. They are lo
 
 An open Home follows a new mail, call or meeting within about a minute. The page reads `GET /home/deals` every 60 seconds while its tab is visible. It reads again when the tab gets focus, and at the next due time.
 
+On a quiet deal, Home can show the date and a few words from the last email the reader may open. A pause ends on the date saved on the deal. Home does not turn “next week” into a due date. Home marks a failed send for review when the email never left or when it came back from the only address it went to. Home clears the warning when a second send ends without an error. A change to the send updates Home for the owners of the deal and the company.
+
 Each seller has one day version. It adds up the rows of that seller in `home_day_version` and all rows in `home_day_version_everyone`. Triggers raise a row in the same transaction as every write that can change that Home. A writer raises only the row of its own database backend, so two writers never wait on each other. An hourly job (`home_day_version_compact`) folds the rows of connections that have ended into one base row, and the total stays the same. The read answers it as the `ETag` (`HomeVersion` in `backend/internal/compose/homeversion.go`).
 
-The tag holds the reader's user id, the counter, the time the reader's next grant ends and a ten-minute step of the clock. Two sellers never share a tag. The browser sends the tag back as `If-None-Match` by itself. The answer and the 304 both say `Cache-Control: private, no-cache` and `Vary: Cookie, Authorization`.
-
-When the tag has not changed, the answer is 304 and nothing is built. A quiet open Home costs one statement a minute.
+The tag holds the reader's user id, the counter, the time the reader's next grant ends and a ten-minute step of the clock. Two sellers never share a tag. The browser sends the tag back as `If-None-Match` by itself. The answer and the 304 both say `Cache-Control: private, no-cache` and `Vary: Cookie, Authorization`. When the tag has not changed, the answer is 304 and nothing is built. A quiet open Home costs one statement a minute, plus one build each time the ten-minute step moves.
 
 Whose counter moves:
 
@@ -612,6 +612,8 @@ The model is called in at most one pass per deal in five minutes (`dealstatus.Mo
 
 A call that fails or gives no sentence is stamped, so the floor counts it. The nightly job `home_advice_catchup` queues the same job for open deals whose sentence is out of date, at most 500 a night. That means no sentence, an old fingerprint, another prompt or routing, or another language. The rewrite then skips the model when it would be shown what it was shown before. A night with no changes makes no call.
 
-A reader who may open nothing, the deal's owner included, costs no call and fails no job. The job stores their row with nothing seen, and Home keeps the rule sentence. The nightly job tries that reader again after the others, in case they have been given access. A company with a new owner queues the job for its open deals at once.
+The nightly job also tries again, after the others, a reader who could open nothing last time. A company with a new owner queues the job for its open deals at once.
+
+The deal's owner is no exception. When the owner may open none of the evidence, the job stores an empty row and makes no call. Home keeps the rule sentence. The deal then counts as unread, not out of date, so it never takes a stale deal's place in the nightly 500.
 
 Leads have no sentence on their row, so the table holds deals only. Erasing a contact deletes every sentence that may quote it. An archived or merged deal does the same.

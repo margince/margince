@@ -73,7 +73,7 @@ Once a plan publishes the months of a team member, those months can only be chan
 
 Yes. A team often agrees the goals of next year late in the current year. It then wants the deals won from that day to count for the new year. In the editor, set **Won deals count from** to that day.
 
-It is one day for the whole workspace, and it saves as soon as you pick it. Whoever may set sales goals may set it. Clear it to go back to **1 January**.
+It is one day for the whole workspace, and it saves as soon as you pick it. Only members who may set sales goals for the whole workspace can change it. A manager of one team sees the day but cannot change it. Clear it to go back to **1 January**.
 
 The day can be **1 January** of the year, or earlier, but not more than 12 months earlier. Any other day is refused with a message.
 

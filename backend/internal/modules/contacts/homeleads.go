@@ -69,7 +69,7 @@ type HomeLead struct {
 // row scope and field masks. now is the instant the reply clock is judged at.
 // onTeam is a SQL predicate on the reader, bound as $1, that holds for a seat on
 // the SDR team. Only such a seat is offered the unassigned leads.
-func (s *Store) HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
+func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, onTeam string) ([]HomeLead, error) {
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
 		return nil, err
 	}

@@ -11,6 +11,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -82,5 +83,26 @@ func TestAWaitingSentenceUsesTheNewestExchangeTheHomeReadFound(t *testing.T) {
 	act := dealstatus.Shown{State: dealstatus.StateActNow, EventAt: &old}
 	if kept := act.WithLatestExchange(f.lastExchange[deal]); !kept.EventAt.Equal(old) {
 		t.Error("only a waiting standing takes the newer exchange")
+	}
+}
+
+func TestABuyersWordsLoggedByAColleagueAreNoColleagueTouch(t *testing.T) {
+	t.Parallel()
+	logger := ids.UUID{7}
+	logged := func(kind crmcontracts.ActivityKind, direction crmcontracts.ActivityDirection) crmcontracts.Activity {
+		return crmcontracts.Activity{Kind: kind, Direction: &direction, CreatedBy: &crmcontracts.PrincipalAttribution{
+			ActorType: crmcontracts.PrincipalAttributionActorTypeHuman, ActorId: "human:" + openapi_types.UUID(logger).String(),
+		}}
+	}
+	for _, kind := range []crmcontracts.ActivityKind{crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage} {
+		if by, ok := homeColleagueBy(logged(kind, crmcontracts.ActivityDirectionInbound), ids.UUID{}); ok {
+			t.Errorf("an inbound %s is credited to %v", kind, by)
+		}
+		if by, ok := homeColleagueBy(logged(kind, crmcontracts.ActivityDirectionOutbound), ids.UUID{}); !ok || by != logger {
+			t.Errorf("an outbound %s is credited to %v, want the colleague who sent it", kind, by)
+		}
+	}
+	if by, ok := homeColleagueBy(logged(crmcontracts.ActivityKindCall, crmcontracts.ActivityDirectionInbound), ids.UUID{}); !ok || by != logger {
+		t.Errorf("a call the colleague took is credited to %v, want the colleague", by)
 	}
 }

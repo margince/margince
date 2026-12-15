@@ -23,6 +23,7 @@ import {
   heldText,
   isUrgent,
   ownerText,
+  type RowWords,
   readersOwn,
   softNotes,
   sourceText,
@@ -78,6 +79,13 @@ function DealBar({
   );
 }
 
+function quietFacts(row: HomeDealRow, words: RowWords) {
+  return {
+    source: row.source.email_excerpt ? sourceText(row, words) : undefined,
+    due: row.due ? whenText(row.due.at, row.due.has_time, words) : undefined,
+  };
+}
+
 function DealRow({
   row,
   fresh,
@@ -100,7 +108,7 @@ function DealRow({
     mark: displayState(row),
     title: row.name,
     owner: ownerText(row, t),
-    sentence: dealSentence(row),
+    sentence: dealSentence(row, t),
     amount,
     selected,
   } as const;
@@ -109,10 +117,8 @@ function DealRow({
       <HomeRow
         {...common}
         quiet
+        {...quietFacts(row, words)}
         onTitle={() => openQueue(`deal:${row.id}`)}
-        due={
-          row.due ? whenText(row.due.at, row.due.has_time, words) : undefined
-        }
       />
     );
   }

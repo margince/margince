@@ -47,7 +47,12 @@ export type DealFocusWords = Readonly<{
   t: Translator;
   locale: Locale;
   zone: string;
+  // The installation's zone, which says whether a date-only meeting is ahead.
+  companyZone: string;
 }>;
+
+// What the card draws; the zone that judges a meeting is ahead is not drawn.
+type DisplayWords = Omit<DealFocusWords, "companyZone">;
 
 // A sentence ends where a stop is followed by a space and a capital letter.
 const SENTENCE_END = /[.!?]\s+(?=\p{Lu})/gu;
@@ -98,7 +103,7 @@ export function openDealStatus(
   head: DealStandingHead,
   open: StandingVerdict,
   { deal, asOf, card }: Pick<DealStandingInputs, "deal" | "asOf" | "card">,
-  { t, locale, zone }: DealFocusWords,
+  { t, locale, zone }: DisplayWords,
 ): DealFocusStatus {
   const fromRecords =
     open.word !== head.verdict.word || open.sentence !== head.verdict.sentence;
@@ -242,7 +247,7 @@ function staleSince(
 // passed close date on the value tile.
 function recordedSignal(
   deal: DealStandingInputs["deal"],
-  { t, locale, zone }: DealFocusWords,
+  { t, locale, zone }: DisplayWords,
 ): DealSignalKey | undefined {
   if (deal.stalled || !deal.last_activity_at) {
     return "stage";
@@ -254,10 +259,11 @@ function recordedSignal(
 /** The signals of an open deal: value with its close, stage with its age, the
  *  next meeting, and who is engaged. A tile with nothing to say is left out. */
 export function openDealSignals(
-  { deal, stages, activities, asOf, coverage }: DealStandingInputs,
+  { deal, stages, activities, asOf, coverage, card }: DealStandingInputs,
   stageTime: StageTime | undefined,
-  { t, locale, zone }: DealFocusWords,
+  words: DealFocusWords,
 ): FocusSignal[] {
+  const { t, locale, zone } = words;
   const value = valueSignal(deal, { t, locale, zone });
   const stage = stages.find((each) => each.id === deal.stage_id);
   return [
@@ -276,7 +282,13 @@ export function openDealSignals(
           },
         ]
       : []),
-    meetingSignal(activities, asOf, { t, locale, zone }),
+    ...meetingSignal(
+      activities,
+      asOf,
+      card?.evidence?.next_meeting,
+      words,
+      card?.evidence != null,
+    ),
     ...committeeSignal(
       committeeOf(coverage.coverage, coverage.withheld),
       coverage,
@@ -291,7 +303,7 @@ export function openDealSignals(
 
 function valueSignal(
   deal: DealStandingInputs["deal"],
-  { t, locale, zone }: DealFocusWords,
+  { t, locale, zone }: DisplayWords,
 ): FocusSignal | undefined {
   // A closed deal's close day has a tile of its own.
   const close = closeWords(deal, locale, zone, t);
@@ -331,36 +343,48 @@ function valueSignal(
   };
 }
 
-// The booked meeting ahead of the read. None booked is a fact on an open deal,
-// so the tile stays and says so.
+// The booked meeting ahead of the read: the server's answer first, then the
+// loaded rows. "None booked" is a fact only when the server answered.
+// A page that read no card does not know, so the tile is left out.
 function meetingSignal(
   activities: DealStandingInputs["activities"],
   asOf: string,
-  { t, locale, zone }: DealFocusWords,
-): FocusSignal {
-  const next = nextBookedMeeting(activities, asOf, zone);
+  served: components["schemas"]["DealAdviceMeeting"] | undefined,
+  { t, locale, zone, companyZone }: DealFocusWords,
+  answered: boolean,
+): FocusSignal[] {
   const label = t("deal.focus.meeting");
+  const row = served
+    ? undefined
+    : nextBookedMeeting(activities, asOf, companyZone);
+  const next = served
+    ? { at: served.at, precision: served.at_precision, subject: served.subject }
+    : row && {
+        at: row.occurred_at,
+        precision: row.occurred_precision,
+        subject: row.subject,
+      };
   if (!next) {
-    return {
+    return answered
+      ? [
+          {
+            key: "meeting",
+            label,
+            value: t("deal.focus.noMeeting"),
+            absent: true,
+          },
+        ]
+      : [];
+  }
+  return [
+    {
       key: "meeting",
       label,
-      value: t("deal.focus.noMeeting"),
-      absent: true,
-    };
-  }
-  return {
-    key: "meeting",
-    label,
-    value: activityDay(
-      next.occurred_at,
-      next.occurred_precision,
-      locale,
-      zone,
-      formatDayMonth,
-    ),
-    detail: next.subject ?? undefined,
-    tone: "success",
-  };
+      value: activityDay(next.at, next.precision, locale, zone, formatDayMonth),
+      detail: next.subject ?? undefined,
+      tone: "success",
+    },
+  ];
 }
 
 // Who on the buying side is engaged, by name. A committee the page could not
@@ -368,7 +392,7 @@ function meetingSignal(
 function committeeSignal(
   committee: Committee,
   { coverage, withheld }: DealStandingInputs["coverage"],
-  { t, locale }: DealFocusWords,
+  { t, locale }: DisplayWords,
 ): FocusSignal[] {
   const label = t("deal.focus.engaged");
   if (committee.state === "unknown") {
@@ -409,8 +433,9 @@ function committeeSignal(
 export function closedDealSignals(
   { deal, asOf }: Pick<DealStandingInputs, "deal" | "asOf">,
   project: Readonly<{ name?: string; withheld: boolean }>,
-  { t, locale, zone }: DealFocusWords,
+  words: DealFocusWords,
 ): FocusSignal[] {
+  const { t, locale, zone } = words;
   const value = valueSignal(deal, { t, locale, zone });
   const signals: FocusSignal[] = value ? [value] : [];
   if (deal.closed_at) {

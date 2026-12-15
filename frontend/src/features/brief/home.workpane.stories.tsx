@@ -104,7 +104,8 @@ const task: components["schemas"]["Activity"] = {
 function Pane({
   day,
   viewedTask,
-}: Readonly<{ day: HomeDeals; viewedTask?: string }>) {
+  staleSince,
+}: Readonly<{ day: HomeDeals; viewedTask?: string; staleSince?: number }>) {
   const panel = usePinnedPanel(null, "today");
   const queue = buildQueue(day, NOW, "en", browserZone());
   const selected = queue[0];
@@ -124,12 +125,15 @@ function Pane({
         now={NOW}
         onBack={() => {}}
         onOpenTask={() => {}}
+        staleSince={staleSince}
       />
     </div>
   );
 }
 
-function Frame(props: Readonly<{ day: HomeDeals; viewedTask?: string }>) {
+function Frame(
+  props: Readonly<{ day: HomeDeals; viewedTask?: string; staleSince?: number }>,
+) {
   stubPaneComposer({
     "GET /installation/settings": callMessengersRoute(),
     [`GET /activities/${TASK}`]: () => jsonResponse(task),
@@ -193,4 +197,41 @@ export const ATaskInView: Story = {
 /** Nothing is due now: the panel names the next commitment instead. */
 export const NothingDueNow: Story = {
   render: () => <Frame day={homeDeals([laterRow])} />,
+};
+
+const bouncedRow = dealRow("018f3a1b-0000-7000-8000-00000000b0b1", "waiting", {
+  name: "Mail that bounced",
+  company: COMPANY,
+  source: {
+    kind: "exchange",
+    activity_kind: "email",
+    delivery_issue: "bounced",
+    at: "2026-08-30T10:00:00Z",
+    party: { id: "sender", name: "Sam May" },
+  },
+});
+
+/** A mail to a buyer did not arrive: the empty panel says so instead of all clear. */
+export const DeliveryFailed: Story = {
+  render: () => <Frame day={homeDeals([bouncedRow])} />,
+  play: async () => {
+    // state: the delivery warning stands where the all-clear would
+    await expect(
+      await screen.findByText(new RegExp(en["home.state.failedDelivery"])),
+    ).toBeVisible();
+  },
+};
+
+/** The last refresh failed: the same warning says how old the read behind it is. */
+export const DeliveryFailedAfterAFailedRefresh: Story = {
+  render: () => (
+    <Frame
+      day={homeDeals([bouncedRow])}
+      staleSince={Date.parse("2026-08-31T06:42:00Z")}
+    />
+  ),
+  play: async () => {
+    // state: the warning carries the last-known-values stamp
+    await expect(await screen.findByText(/Last known values/)).toBeVisible();
+  },
 };

@@ -171,7 +171,8 @@ func (p *pass) write(ctx context.Context, target generatedsummary.DealAdviceTarg
 		Seen: seen, InputKey: inputKey, RoutingKey: p.routingKey,
 	}
 	if len(input.Recent) == 0 {
-		// Nothing this reader may open. No call is made, so no call is timed.
+		// An empty row takes the deal out of the stale list. The nightly pass
+		// tries it again as unread, since access given later moves no fingerprint.
 		advice.WrittenAt = time.Unix(0, 0).UTC()
 		return r.save(ctx, advice)
 	}

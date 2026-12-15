@@ -181,12 +181,13 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 		Text:   dealstatus.HomeContext(f.language, f.now, f.zones.For(d.OwnerID), shown, len(read.Readiness), dealstatus.HomeEvidence{Withheld: withheld, Stored: stored, Newest: f.lastExchange[d.ID], PauseEndsAt: row.PauseEndsAt}),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
 	}
-	if stored && row.PauseEndsAt == nil && homeAdviceStands(f, shown, read) {
-		row.Sentence = crmcontracts.HomeDealSentence{
-			Text: read.Advice.Text, MadeBy: crmcontracts.HomeDealSentenceMadeByModel, MadeAt: read.Advice.WrittenAt,
-		}
-	}
 	row.Source = homeSourceOf(f, shown)
+	if !held && read.WithheldSource == nil {
+		dealstatus.DescribeHomeMail(&row, f.sources[shown.Source.ActivityID], f.lastExchange[d.ID], f.language)
+	}
+	if stored {
+		read.ApplyHomeAdvice(&row, shown, f.language, f.now)
+	}
 	if shown.DueAt != nil {
 		row.Due = &crmcontracts.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: crmcontracts.HomeDealDueOwner(shown.Owner)}
 		if dealstatus.WindowPassed(shown, f.now) {
@@ -202,7 +203,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 			action = offer
 		}
 	}
-	if row.PauseEndsAt != nil && (action == nil || action.Kind != crmcontracts.HomeDealActionKindOpenTask) {
+	if row.Source.DeliveryIssue != nil || row.PauseEndsAt != nil && (action == nil || action.Kind != crmcontracts.HomeDealActionKindOpenTask) {
 		action = nil
 	}
 	row.Contact = contact
@@ -214,18 +215,9 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 		row.Colleague = &crmcontracts.HomeDealColleague{Answering: homeOwnerParty(f, *d.OwnerID)}
 	}
 	row.Colleague = homeColleagueOf(f, d, row.Colleague)
+	// A failed send turns a waiting row to Review, and Home sorts by the state it shows.
+	shown.State = dealstatus.State(row.State)
 	return row, shown, read
-}
-
-// homeAdviceStands says the model's sentence may be shown for this row. The
-// statement that read the deal already compared its evidence fingerprint with
-// the current one. The sentence was written for this reader alone, and the standing
-// reader checked that they may still open every activity it was written from. What is left is what the clock moves. The sentence must be
-// in the reader's language. The row must be in the state the sentence was
-// written for. No buyer window may have passed since.
-func homeAdviceStands(f homeFacts, shown dealstatus.Shown, read dealstatus.StoredRead) bool {
-	return read.Advice != nil && read.Advice.Language == f.language &&
-		shown.State == read.State && !dealstatus.WindowPassed(shown, f.now)
 }
 
 func homeReaderRole(d deals.HomeDeal, reader ids.UUID) crmcontracts.HomeDealRowReaderRole {

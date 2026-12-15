@@ -113,7 +113,12 @@ function useEmptySentence(
     });
   if (suggested > 0) return t("home.sentence.nothingDue");
   const next = nextCommitment(data, [], now);
-  if (!next) return t("home.sentence.allClear");
+  if (!next) {
+    const failed = data.deals.find((row) => row.source.delivery_issue);
+    return failed
+      ? `${t("home.state.failedDelivery")} · ${failed.name}`
+      : t("home.sentence.allClear");
+  }
   return t(
     "home.sentence.nothingNow",
     commitmentWords(next, { t, locale, zone, now }, whenOther),

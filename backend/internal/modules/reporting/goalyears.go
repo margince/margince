@@ -125,7 +125,7 @@ func (s *Service) WithGoalYears(store *settings.Store) *Service {
 
 // SetGoalYearCountsFrom sets the day goal year `year` counts won deals from,
 // for the whole workspace. 1 January is the usual count and is kept as no entry.
-// Whoever may set their own goals may set it.
+// Only who may set goals for the whole workspace may set it.
 func (s *Service) SetGoalYearCountsFrom(ctx context.Context, year int, day openapi_types.Date) (crmcontracts.SalesGoalYear, error) {
 	if year < minGoalYear || year > maxGoalYear {
 		return crmcontracts.SalesGoalYear{}, refuse("year", "out_of_range", "choose a year from 2000 to 2200")
@@ -162,14 +162,24 @@ func (s *Service) SetGoalYearCountsFrom(ctx context.Context, year int, day opena
 }
 
 func (s *Service) requireGoalYearEdit(ctx context.Context, tx pgx.Tx) error {
-	actor, ok := principal.Actor(ctx)
-	if !ok {
-		return apperrors.ErrPermissionDenied
+	allowed, err := s.mayEditGoalYear(ctx, tx)
+	if err != nil {
+		return err
 	}
-	if err := s.RequireGoalEdit(ctx, tx, actor.UserID); err != nil {
+	if !allowed {
 		return apperrors.ErrPermissionDenied
 	}
 	return nil
+}
+
+// mayEditGoalYear asks the target write rule of the workspace scope, because
+// the day moves every team's figures. The route is a human's alone.
+func (s *Service) mayEditGoalYear(ctx context.Context, tx pgx.Tx) (bool, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.Type != principal.PrincipalHuman || !auth.Allows(ctx, "sales_target", principal.ActionUpdate) {
+		return false, nil
+	}
+	return s.writeReaches(ctx, tx, crmcontracts.ReportingScope{Kind: reportingWorkspace})
 }
 
 // GetGoalYear reads the day a goal year counts from.

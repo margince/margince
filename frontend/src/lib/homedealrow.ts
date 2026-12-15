@@ -175,6 +175,14 @@ export function sourceText(
 ): string | undefined {
   const { source } = row;
   const { t } = words;
+  if (source.delivery_issue) {
+    return [
+      t("home.source.mailFromAnon"),
+      source.at && sourceWhen(source.at, words),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   if (source.booked_at) {
     return [
       t("home.source.bookedByBuyer"),
@@ -217,6 +225,7 @@ export const readersOwn = (row: HomeDealRow): boolean =>
 
 /** Personal urgency is separate from the deadline of a deal on a shared account. */
 export function displayState(row: HomeDealRow): HomeDealState {
+  if (row.source.delivery_issue) return "review";
   if (row.pause_ends_at && !row.counts_for_today) return "waiting";
   return row.state === "act_now" && (!readersOwn(row) || !row.counts_for_today)
     ? "review"
@@ -224,6 +233,7 @@ export function displayState(row: HomeDealRow): HomeDealState {
 }
 
 export function dealStateWord(row: HomeDealRow, t: Translator): string {
+  if (row.source.delivery_issue) return t("home.state.failedDelivery");
   if (row.pause_ends_at) return t("home.state.paused");
   if (row.assessment_pending) return t("home.state.pending");
   if (row.state === "waiting" && !row.due) return t("home.state.quiet");
@@ -232,7 +242,14 @@ export function dealStateWord(row: HomeDealRow, t: Translator): string {
   return stateWord(displayState(row), t);
 }
 
-export function dealSentence(row: HomeDealRow): string | undefined {
+export function dealSentence(
+  row: HomeDealRow,
+  t: Translator,
+): string | undefined {
+  if (row.source.email_excerpt && row.sentence.made_by === "rule") {
+    const excerpt = t("commitment.quote", { quote: row.source.email_excerpt });
+    return row.pause_ends_at ? `${row.sentence.text} · ${excerpt}` : excerpt;
+  }
   // The dated source already explains a review. The rule cannot tell whether
   // the reader saw it, and the Review chip already names the action.
   if (

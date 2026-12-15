@@ -156,6 +156,52 @@ describe("what the axis marks", () => {
     ]);
   });
 
+  it("places a future calendar meeting with no status among the stops ahead", () => {
+    expect(
+      marks({
+        activities: [
+          row({
+            id: "cal",
+            kind: "meeting",
+            meeting_status: null,
+            occurred_at: "2026-06-10T09:00:00Z",
+          }),
+        ],
+      }),
+    ).toContainEqual(["cal", "ahead"]);
+  });
+
+  it("keeps a date-only meeting ahead while it is still its day on the company's calendar", () => {
+    // 23:30 on 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+    const stop = timelineEvents(
+      {
+        deal: deal({ expected_close_date: "2026-12-30" }),
+        stages,
+        asOf: "2026-12-03T22:30:00Z",
+        activities: [
+          row({
+            id: "cal",
+            occurred_at: "2026-12-03T12:00:00Z",
+            occurred_precision: "day",
+          }),
+        ],
+        offers: [],
+        coverage: { withheld: false, pending: false },
+        ladder: {
+          advancing: false,
+          advanceRefused: false,
+          onAdvance: () => {},
+        },
+      },
+      { ...words, zone: "Asia/Ho_Chi_Minh", companyZone: "Europe/Berlin" },
+    ).find((event) => event.key === "cal");
+    // Midnight on 3 Dec in Berlin, the zone the axis labels its stops in.
+    expect(stop).toMatchObject({
+      kind: "ahead",
+      at: "2026-12-02T23:00:00.000Z",
+    });
+  });
+
   it("dates a task with only a date on the company's day, as it counts it late", () => {
     // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
     const task = timelineEvents(

@@ -27242,6 +27242,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.deals.pending_other": "Noch nicht eingeschätzt · {count}",
   "home.state.paused": "Pausiert",
   "home.state.pending": "Noch nicht eingeschätzt",
+  "home.state.failedDelivery": "Zustellung fehlgeschlagen",
   "home.state.quiet": "Ohne Frist",
   "home.state.task": "Aufgabe fällig",
   "home.due.today": "heute",

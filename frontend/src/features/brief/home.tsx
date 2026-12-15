@@ -78,7 +78,7 @@ export function HomeScreen({
         firstName={firstName}
         dials={dials}
         refreshFailedSince={
-          query.isRefetchError ? query.dataUpdatedAt : undefined
+          query.isRefetchError && data ? Date.parse(data.as_of) : undefined
         }
       />
       <div className="home-cols">

@@ -42,6 +42,15 @@ export class AnswerHistory {
       this.answers.delete(answer.read);
       return;
     }
+    if (answer.read === "me") {
+      const previous = this.answers.get("me");
+      if (
+        previous &&
+        JSON.stringify(previous.answer.body) !== JSON.stringify(answer.body)
+      ) {
+        this.answers.delete("deals");
+      }
+    }
     this.answers.set(answer.read, { answer, at: this.now() });
   }
 
@@ -73,6 +82,21 @@ export class AnswerHistory {
         continue;
       combined.push(stored.answer);
       retained.push({ read, journey: stored.answer.journey, ageMs });
+    }
+    // A same-document return may reuse both the verified session and its day.
+    // Never infer the reader from a deal response or cover up a new probe.
+    const session = this.answers.get("me");
+    if (
+      session &&
+      retained.length &&
+      !requested.includes("me") &&
+      !answers.some((a) => a.read === "me")
+    ) {
+      const ageMs = this.now() - session.at;
+      if (ageMs >= 0 && ageMs < HOME_DAY_FRESH_MS) {
+        combined.push(session.answer);
+        retained.push({ read: "me", journey: session.answer.journey, ageMs });
+      }
     }
     return { answers: combined, retained };
   }

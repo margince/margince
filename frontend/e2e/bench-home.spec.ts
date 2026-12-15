@@ -365,6 +365,14 @@ async function drawerOpening(page: Page, journey: string, requests: string[]) {
   const reads = requests.filter((r) => /^GET \/(home\/deals|worklist)/.test(r));
   if (reads.length > 0)
     reasons.push(`opening the drawer read ${reads.join(", ")}`);
+  // The drawer records its first frame in requestAnimationFrame. Visibility
+  // alone can be observed before the browser reaches that frame.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   const marks = await journeyMarks(page, journey, [
     "home:drawer-press",
     "home:drawer",
@@ -429,6 +437,8 @@ async function refreshHome(
   const fetches = await homeFetches(page, opened);
   // The open queue covers the button, so it closes the way a reader closes it.
   await page.keyboard.press("Escape");
+  // Reopening during the exit animation reuses the previous mount and mark.
+  await expect(page.locator(".home-queue, .home-focus")).toHaveCount(0);
   await expect(queueButton(page, false)).toBeVisible();
   const reasons = degradedReasons(answers, EXPECTED, reader.id);
   const gap = longestLoss(frames);
@@ -550,6 +560,20 @@ test("return: Home is useful again within 200 ms and keeps its day", async ({
       RETURN_BUDGET_MS,
     );
   }
+});
+
+test("cold drawer: the first press opens the day within 100 ms", async ({
+  page,
+}) => {
+  test.skip(CI_PROFILE, "the ci profile runs the vitals load alone");
+  test.skip(!EXPECTED.work, "an empty day shows no button to open the queue");
+  await signIn(page);
+  await page.goto("/", { waitUntil: "commit" });
+  await queueButton(page, false).click();
+  await expect(page.locator(".home-queue, .home-focus").first()).toBeVisible();
+  const first = await drawerOpening(page, "", []);
+  console.log("First Worklist open (ms)", first.ms);
+  expect(first.reasons).toEqual([]);
 });
 
 test("refresh: the day stays for its reader and the queue answers within 200 ms", async ({

@@ -22,6 +22,7 @@ func TestStatusCopyCatalog(t *testing.T) {
 	langcopytest.Census(t, statusWords)
 	langcopytest.Census(t, managerWords)
 	langcopytest.Census(t, homeWords)
+	langcopytest.Census(t, homeSendFailures)
 }
 
 func TestADealAboveTheMedianSingleThreadedAndStuckHasThreeManagerReasons(t *testing.T) {

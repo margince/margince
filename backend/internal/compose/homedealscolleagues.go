@@ -43,10 +43,11 @@ func homePartiesNamed(f homeFacts) []ids.UUID {
 	return homeKeysOf(set)
 }
 
-// colleagueOf is the colleague who wrote an exchange. A mail counts only when it
-// went out, because a buyer's mail has no colleague behind it.
+// homeColleagueBy is the colleague who wrote an exchange. A mail or message counts
+// only when it went out, even when a colleague logged the buyer's words.
 func homeColleagueBy(a crmcontracts.Activity, _ ids.UUID) (ids.UUID, bool) {
-	if ours, _ := activities.WroteItOurSide(a); a.Kind == crmcontracts.ActivityKindEmail && !ours {
+	written := a.Kind == crmcontracts.ActivityKindEmail || a.Kind == crmcontracts.ActivityKindMessage
+	if ours, _ := activities.WroteItOurSide(a); written && !ours {
 		return ids.UUID{}, false
 	}
 	if a.Author != nil && a.Author.UserId != nil {

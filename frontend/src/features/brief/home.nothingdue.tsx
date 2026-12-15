@@ -3,6 +3,7 @@
 
 import type { components } from "../../api/schema";
 import { Heading } from "../../design-system/heading";
+import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { whenText } from "../../lib/homedealrow";
@@ -53,7 +54,15 @@ export function commitmentWords(
 export function HomeNothingDue({
   next,
   answered,
-}: Readonly<{ next: Commitment | undefined; answered: boolean }>) {
+  failed,
+  staleSince,
+}: Readonly<{
+  failed?: string | undefined;
+  /** When the failure was last read, once a later refresh failed. */
+  staleSince?: number | undefined;
+  next: Commitment | undefined;
+  answered: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -65,10 +74,17 @@ export function HomeNothingDue({
   return (
     <div className="home-focus-empty">
       <Heading size="large" as="h2">
-        {answered && !next
+        {answered && !next && !failed
           ? t("home.drawer.allClear")
           : t("home.drawer.nothingNow")}
       </Heading>
+      {failed && (
+        <p className="home-focus-say">
+          {t("home.state.failedDelivery")} · {failed}
+          {staleSince !== undefined &&
+            ` · ${t("state.staleAsOf", { when: formatDateTime(new Date(staleSince).toISOString(), locale, zone) })}`}
+        </p>
+      )}
       {words && (
         <p className="home-focus-say">{t("home.drawer.next", words)}</p>
       )}

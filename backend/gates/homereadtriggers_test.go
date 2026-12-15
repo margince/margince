@@ -45,7 +45,7 @@ var homeReadSkipped = regexp.MustCompile(`/homerepair|/homeversion(compact)?\.go
 // homeReadThroughStores are tables Home reads in a store the census does not
 // cover: access rules, settings, rates and names.
 var homeReadThroughStores = []string{
-	"app_user", "contact_consent", "field_mask", "fx_rate", "record_grant", "role", "role_assignment",
+	"app_user", "comms_outbound", "contact_consent", "field_mask", "fx_rate", "record_grant", "role", "role_assignment",
 	"setting", "team", "team_membership",
 }
 
