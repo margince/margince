@@ -10,8 +10,10 @@ import (
 	"testing"
 	"time"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
@@ -161,11 +163,28 @@ func TestStageChangeNotifyPlanEmitsOneNotifyToTheDealOwner(t *testing.T) {
 	if args.Recipient != owner {
 		t.Errorf("notify recipient = %v, want the deal's real owner %v", args.Recipient, owner)
 	}
-	if args.Body != "Discovery → Proposal" {
-		t.Fatalf("the notice must name the recorded transition: %s", args.Body)
+	if args.Subject != "Fleet renewal moved to Proposal" || args.Body != "Previous stage: Discovery" {
+		t.Fatalf("the notice must name the deal, then the recorded transition: %q / %q", args.Subject, args.Body)
 	}
-	if args.Subject != "Fleet renewal" || args.Origin == nil || args.Origin.StageChange == nil || args.Origin.StageChange.FromName == nil || args.Origin.StageChange.ToName == nil || *args.Origin.StageChange.FromName != "Discovery" || *args.Origin.StageChange.ToName != "Proposal" {
+	if args.Origin == nil || args.Origin.StageChange == nil || args.Origin.StageChange.FromName == nil || args.Origin.StageChange.ToName == nil || *args.Origin.StageChange.FromName != "Discovery" || *args.Origin.StageChange.ToName != "Proposal" {
 		t.Errorf("notification lost its deal name or recorded transition: %+v", args)
+	}
+}
+
+func TestAStageMoveWithoutRecordedNamesSaysSoAndAnUnnamedDealIsCalledDeal(t *testing.T) {
+	to := "Won"
+	cases := []struct {
+		deal, subject, body string
+		change              crmcontracts.PublicEventDealStageChanged
+	}{
+		{"Fleet renewal", "Fleet renewal changed stage", systemtext.Literal("automation.stage_unavailable"), crmcontracts.PublicEventDealStageChanged{}},
+		{"", "Deal moved to Won", "", crmcontracts.PublicEventDealStageChanged{ToStageName: &to}},
+	}
+	for _, tc := range cases {
+		subject, body, err := stageMoveWords(stageMoveText(tc.deal, tc.change))
+		if err != nil || subject != tc.subject || body != tc.body {
+			t.Errorf("deal %q: %q / %q (%v), want %q / %q", tc.deal, subject, body, err, tc.subject, tc.body)
+		}
 	}
 }
 

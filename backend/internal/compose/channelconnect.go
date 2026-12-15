@@ -57,7 +57,7 @@ func WithSetupMarks(marks capture.SetupMarks) Option {
 // the automation store and the account row's settings all check plans with it.
 func newChatRouting(db *database.DB) inquiries.ChatRouting {
 	records := newContactsStore(db).WithShareRequests(contactShareRequests(db.Pool()))
-	return inquiries.NewChatRouting(db, records, channelstore.New(db, nil, slog.Default(), installedRbacObjects()))
+	return inquiries.NewChatRouting(db, records, channelstore.New(db, nil, slog.Default(), installedRbacObjects()), providerLabel, colleagueAuthority(db))
 }
 
 // NewChatConversationSettings reads and saves the conversation plans of

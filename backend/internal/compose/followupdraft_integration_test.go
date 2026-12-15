@@ -120,6 +120,15 @@ func TestAnEmailThreadWithNoNextStepStagesADraftedReply(t *testing.T) {
 		t.Errorf("the pass filed %d follow-up tasks beside the draft, want 0 — "+
 			"a rep asked twice about one conversation answers neither", got)
 	}
+	var sentence, fields string
+	if err := e.owner.QueryRow(context.Background(), `
+		SELECT summary_parts->>'sentence', summary_parts->'fields' FROM approval
+		 WHERE kind = 'held_draft' AND target_entity_id = $1`, deal).Scan(&sentence, &fields); err != nil {
+		t.Fatal(err)
+	}
+	if sentence != "Reply to Anna Weber (Kickoff) ready to send" || !strings.Contains(fields, `"intent"`) || !strings.Contains(fields, "Kickoff") {
+		t.Errorf("the card reads %q with %s, want the recipient first and the thread below", sentence, fields)
+	}
 }
 
 // The drafted body is a message, not a machine note.
@@ -179,8 +188,8 @@ func TestTheDraftedReplySummaryDescribesAReply(t *testing.T) {
 		t.Errorf("the drafted reply reuses the TASK proposal's line (%q), which tells "+
 			"the rep to write something that is already written", summary)
 	}
-	if !strings.Contains(summary, "drafted") {
-		t.Errorf("the summary %q does not say a reply is drafted, which is the one "+
+	if !strings.HasPrefix(summary, "Reply to ") || !strings.Contains(summary, "ready to send") {
+		t.Errorf("the summary %q does not say a reply is ready to send, which is the one "+
 			"thing that distinguishes this card from the task proposal", summary)
 	}
 }

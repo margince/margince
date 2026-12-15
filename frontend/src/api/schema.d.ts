@@ -26931,7 +26931,8 @@ export interface paths {
          *
          *     A rep's own stage moves are absent here exactly as they are from the lane: a move
          *     somebody made themselves is not news to them, and the center is not the place those
-         *     reappear.
+         *     reappear. So is a notice that was taken back: it asked for something somebody else
+         *     has since settled.
          */
         get: operations["listNotices"];
         put?: never;
@@ -38238,6 +38239,14 @@ export interface components {
              */
             read_at?: string;
             /**
+             * @description Whether the page's `unread_count` includes this line: true exactly when it is unread
+             *     and the badge counts it. Draw the unread mark from this and not from `read_at`, so
+             *     the marks a reader sees add up to the badge. An unread line of a class set to `off`,
+             *     or a response-time alert on a lead with no live incoming message left, is listed with
+             *     `counted: false`.
+             */
+            counted: boolean;
+            /**
              * @description What the notice is about, when it is about one thing a reader can open. Both halves or
              *     neither: a type with no id names a KIND of thing and cannot be opened. Absent where
              *     the notice names nothing: a capture backlog and a colleague's word are about no single
@@ -38269,8 +38278,9 @@ export interface components {
         NotificationPage: {
             /**
              * @description Newest first, read and unread, including the classes this reader set to `off`:
-             *     those reach no lane and no badge, and this is where they remain findable. Empty is
-             *     the honest answer for a seat nothing has told anything.
+             *     those reach no lane and no badge, and this is where they remain findable. A notice
+             *     that was taken back, because somebody else settled what it asked for, is absent.
+             *     Empty is the honest answer for a seat nothing has told anything.
              */
             items: components["schemas"]["NotificationItem"][];
             /**
@@ -38290,7 +38300,8 @@ export interface components {
              *     own stage moves are outside it, as they are outside `items`. A class they set to
              *     `off` is outside it too and still listed in `items`: the count is the interruption
              *     they declined, and the line is the record they did not. So one page can show more
-             *     unsettled lines than the count, and the count can exceed what any one page holds:
+             *     unsettled lines than the count (each line's `counted` says which ones it holds), and
+             *     the count can exceed what any one page holds:
              *     what it never counts is a row `items` would not reach on some page, because a badge
              *     numbering rows the panel cannot list is a badge nobody can clear.
              */

@@ -35,6 +35,10 @@ type approvalSummaryCopy struct {
 	signaturePrivate string
 	// draftedReplyWaiting: a follow-up reply is drafted. The quoted %s is its subject.
 	draftedReplyWaiting string
+	// replyReadyTo is draftedReplyWaiting naming its recipient. %s is their name.
+	replyReadyTo string
+	// replyNoNextStep is why the reply was drafted, listed under the sentence.
+	replyNoNextStep string
 	// counterpartyWorthKeeping asks about an unresolved sender. %s is the address.
 	counterpartyWorthKeeping string
 	// contactShareAsked: %s is the colleague asking for the contact.
@@ -106,6 +110,8 @@ var approvalSummaryByLang = map[textlang.Lang]approvalSummaryCopy{
 		taskCompleted:            systemtext.Copy("approval.taskCompleted", textlang.English),
 		signaturePrivate:         systemtext.Copy("approval.signaturePrivate", textlang.English),
 		draftedReplyWaiting:      systemtext.Copy("approval.draftedReplyWaiting", textlang.English),
+		replyReadyTo:             systemtext.Copy("approval.replyReadyTo", textlang.English),
+		replyNoNextStep:          systemtext.Copy("approval.replyNoNextStep", textlang.English),
 		counterpartyWorthKeeping: systemtext.Copy("approval.counterpartyWorthKeeping", textlang.English),
 		contactShareAsked:        systemtext.Copy("approval.contactShareAsked", textlang.English),
 		companyRename:            systemtext.Copy("approval.companyRename", textlang.English),
@@ -149,6 +155,8 @@ var approvalSummaryByLang = map[textlang.Lang]approvalSummaryCopy{
 		taskCompleted:            systemtext.Copy("approval.taskCompleted", textlang.German),
 		signaturePrivate:         systemtext.Copy("approval.signaturePrivate", textlang.German),
 		draftedReplyWaiting:      systemtext.Copy("approval.draftedReplyWaiting", textlang.German),
+		replyReadyTo:             systemtext.Copy("approval.replyReadyTo", textlang.German),
+		replyNoNextStep:          systemtext.Copy("approval.replyNoNextStep", textlang.German),
 		counterpartyWorthKeeping: systemtext.Copy("approval.counterpartyWorthKeeping", textlang.German),
 		contactShareAsked:        systemtext.Copy("approval.contactShareAsked", textlang.German),
 		companyRename:            systemtext.Copy("approval.companyRename", textlang.German),
@@ -192,6 +200,8 @@ var approvalSummaryByLang = map[textlang.Lang]approvalSummaryCopy{
 		taskCompleted:            systemtext.Copy("approval.taskCompleted", textlang.Vietnamese),
 		signaturePrivate:         systemtext.Copy("approval.signaturePrivate", textlang.Vietnamese),
 		draftedReplyWaiting:      systemtext.Copy("approval.draftedReplyWaiting", textlang.Vietnamese),
+		replyReadyTo:             systemtext.Copy("approval.replyReadyTo", textlang.Vietnamese),
+		replyNoNextStep:          systemtext.Copy("approval.replyNoNextStep", textlang.Vietnamese),
 		counterpartyWorthKeeping: systemtext.Copy("approval.counterpartyWorthKeeping", textlang.Vietnamese),
 		contactShareAsked:        systemtext.Copy("approval.contactShareAsked", textlang.Vietnamese),
 		companyRename:            systemtext.Copy("approval.companyRename", textlang.Vietnamese),

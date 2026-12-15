@@ -129,4 +129,34 @@ describe("DecisionCard — a summary staged with its parts", () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it("does not list again the subject and message its draft already shows", () => {
+    render(
+      <DecisionCard
+        approval={{
+          ...staged,
+          kind: "send_email",
+          proposed_change: { subject: "Re: Pricing", body: "Hello Anna" },
+          summary_parts: {
+            sentence: "Send an email",
+            fields: [
+              { field: "subject", value: "Re: Pricing" },
+              { field: "body", value: "Hello Anna" },
+              { field: "intent", value: "Answer the price question" },
+            ],
+            more_fields: 0,
+          },
+        }}
+        now={NOW}
+        labels={LABELS}
+        onAccept={() => undefined}
+        onReject={() => undefined}
+      />,
+    );
+    const terms = [...document.querySelectorAll(".factlist-row")].map(
+      (row) => row.firstElementChild?.textContent,
+    );
+    expect(terms).toEqual(["intent"]);
+    expect(screen.getAllByText("Re: Pricing")).toHaveLength(1);
+  });
 });
