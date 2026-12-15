@@ -154,6 +154,9 @@ func (s *Store) foldImportedMeetingCopyTx(
 		return false, fmt.Errorf("activities: reading where an imported meeting copy is filed: %w", err)
 	}
 	for _, link := range links {
+		// An activity holds one project link, so the calendar meeting's own
+		// project wins. The archived copy keeps the link it had.
+		link.unfiledOnly = link.EntityType == linkEntityProject
 		// A record erased since the import is not one to file the meeting under.
 		if _, err := RelinkActivityInTx(ctx, tx, calendar, link); err != nil && !errors.Is(err, apperrors.ErrNotFound) {
 			return false, err
