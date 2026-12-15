@@ -112,8 +112,8 @@ func TestALinkToATypeTheCallerCannotReadAnswersAsAMissingRecord(t *testing.T) {
 			"links": []AnyMap{{"entity_type": "contact", "entity_id": contact}},
 		}).status
 	}
-	if real, none := activity["a contact that exists"], activity["an id that names nothing"]; real != none || real < 400 {
-		t.Errorf("a note linked to a contact that exists → %d, to an id that names nothing → %d, want one refusal for both", real, none)
+	if existing, none := activity["a contact that exists"], activity["an id that names nothing"]; existing != none || existing < 400 {
+		t.Errorf("a note linked to a contact that exists → %d, to an id that names nothing → %d, want one refusal for both", existing, none)
 	}
 }
 
