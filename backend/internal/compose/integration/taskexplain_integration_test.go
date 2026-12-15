@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/taskexplain"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -31,11 +32,14 @@ type scriptedExplanation struct {
 	text  string
 	calls int
 	saw   string
+	// system is the system prompt of the last request.
+	system string
 }
 
 func (s *scriptedExplanation) Complete(_ context.Context, req model.Request) (model.Response, error) {
 	s.calls++
 	s.saw = req.Messages[0].Content
+	s.system = req.System
 	return model.Response{Text: `{"sentences":[{"text":"` + s.text +
 		`","nature":"fact","evidence":[{"entity_type":"activity","entity_id":"a1"}]}]}`}, nil
 }
@@ -88,6 +92,20 @@ func TestATaskIsExplainedFromTheMailItCameFrom(t *testing.T) {
 	}
 	if got.GeneratedBy != crmcontracts.WrittenByModel || len(got.Sentences) != 1 || got.Sentences[0].Text != lane.text {
 		t.Fatalf("explanation = %+v, want the model's sentence", got)
+	}
+
+	for _, step := range []struct {
+		locale string
+		calls  int
+	}{{"de", 2}, {"de", 2}, {"vi", 3}} {
+		actor, _ := principal.Actor(e.Admin())
+		actor.Locale = step.locale
+		if _, err := svc.Get(principal.WithActor(e.Admin(), actor), taskID); err != nil {
+			t.Fatal(err)
+		}
+		if lane.calls != step.calls || !strings.Contains(lane.system, promptlang.Rule(step.locale)) {
+			t.Fatalf("locale %q: %d model calls, last told %q; want %d calls written in the reader's language", step.locale, lane.calls, lane.system, step.calls)
+		}
 	}
 
 	contactOnly := e.As(e.Rep3, []ids.UUID{e.Team2}, principal.Permissions{

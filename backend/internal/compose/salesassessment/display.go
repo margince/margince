@@ -198,6 +198,7 @@ func FigureText(value float64, unit string) string {
 // language. The certification cases call it too, so a model is graded on the
 // figures production shows it.
 func DisplayFigures(in *Input, language string) {
+	in.Language = language
 	for i := range in.Cells {
 		cell := &in.Cells[i]
 		number := strings.TrimSpace(strings.TrimSuffix(cell.Value, " "+cell.Unit))
