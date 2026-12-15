@@ -42,18 +42,21 @@ const LEDGER_WORDS: LedgerWords = {
 const tokensFile = join(srcDir, "design-system", "tokens.css");
 
 const DECLARATION =
-  /(^|[;{\s])((?:transition|animation)(?:-duration|-delay|-timing-function)?|--[\w-]+)\s*:\s*([^;{}]+)/;
-const TIME = /(?<![\w.-])(-?(?:\d*\.)?\d+(?:[eE][+-]?\d+)?)m?s\b/g;
-const KEYWORD_CURVE = /(?<![\w-])(ease(?:-in-out|-in|-out)?)(?![\w-])/g;
+  /(^|[;{\s])((?:transition|animation)(?:-duration|-delay|-timing-function)?|--[\w-]+)\s*:\s*([^;{}]+)/i;
+const TIME = /(?<![\w.-])(-?(?:\d*\.)?\d+(?:e[+-]?\d+)?)m?s\b/gi;
+const KEYWORD_CURVE = /(?<![\w-])(ease(?:-in-out|-in|-out)?)(?![\w-])/gi;
+const WRITTEN_CURVE = /cubic-bezier\([^)]*\)/gi;
 
-/** A `var()` with its name and fallback blanked, so `var(--ease-out)` names no keyword. */
+/** The value with quoted strings and `var()` names blanked: `"ease"` and `var(--ease-out)` name no keyword. */
 const withoutVarNames = (value: string) =>
-  value.replace(/var\(\s*--[\w-]+/g, (call) => " ".repeat(call.length));
+  value.replace(/"[^"]*"|'[^']*'|var\(\s*--[\w-]+/gi, (span) =>
+    " ".repeat(span.length),
+  );
 
 /** The values in one declaration that step off the ladder, each once. */
 export function offLadder(value: string): string[] {
   const named = withoutVarNames(value);
-  const curves = value.match(/cubic-bezier\([^)]*\)/g) ?? [];
+  const curves = named.match(WRITTEN_CURVE) ?? [];
   const keywords = [...named.matchAll(KEYWORD_CURVE)].map((m) => m[1]);
   const times = [...named.matchAll(TIME)]
     .filter((m) => Number(m[1]) !== 0)
@@ -65,7 +68,7 @@ export function offLadder(value: string): string[] {
 export function sheetStrays(rel: string, text: string): Site[] {
   const active = scannableSource(rel, text);
   const out: Site[] = [];
-  const declarations = new RegExp(DECLARATION.source, "g");
+  const declarations = new RegExp(DECLARATION.source, `${DECLARATION.flags}g`);
   for (let m = declarations.exec(active); m; m = declarations.exec(active)) {
     const reasons = offLadder(m[3]);
     if (reasons.length > 0) {
@@ -84,7 +87,7 @@ export function moduleStrays(rel: string, text: string): Site[] {
   return scannableSource(rel, text)
     .split("\n")
     .flatMap((line, at) =>
-      /cubic-bezier\(/.test(line)
+      /cubic-bezier\(/i.test(line)
         ? [{ line: at + 1, what: "a curve written out, not an --ease-* rung" }]
         : [],
     );

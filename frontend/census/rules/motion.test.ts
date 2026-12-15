@@ -84,6 +84,18 @@ describe("a motion value off the ladder", () => {
       value: "var(--ease-out)",
       off: [],
     },
+    {
+      name: "a keyword, a unit and a curve in capitals",
+      property: "transition",
+      value: "opacity 0.2S EASE-OUT, color 1MS Cubic-Bezier(0, 0, 1, 1)",
+      off: ["Cubic-Bezier(0, 0, 1, 1)", "EASE-OUT", "0.2S", "1MS"],
+    },
+    {
+      name: "a keyword inside a quoted string",
+      property: "--label",
+      value: "\"ease 0.3s\" 'ease-in'",
+      off: [],
+    },
   ];
 
   for (const c of cases) {
@@ -107,6 +119,14 @@ describe("the stylesheet scan", () => {
     expect(sheetStrays("src/a.css", css)).toEqual([
       { line: 4, what: "`transition` writes ease, 0.3s where a rung belongs" },
       { line: 7, what: "`animation` writes 1s where a rung belongs" },
+    ]);
+  });
+
+  it("reads a declaration name in capitals", () => {
+    expect(
+      sheetStrays("src/a.css", ".a { TRANSITION: opacity 0.3s; }"),
+    ).toEqual([
+      { line: 1, what: "`TRANSITION` writes 0.3s where a rung belongs" },
     ]);
   });
 
