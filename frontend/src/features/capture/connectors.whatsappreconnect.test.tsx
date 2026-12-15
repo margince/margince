@@ -37,7 +37,13 @@ function signupNumber(warnsInDays: number, endsInDays: number) {
 }
 
 function mount(
-  options: { accounts?: unknown[]; landing?: string; configId?: string } = {},
+  options: {
+    accounts?: unknown[];
+    landing?: string;
+    configId?: string;
+    grants?: ("read" | "create" | "update" | "delete")[];
+    renewal?: "renews" | "entered_by_hand" | "own_app";
+  } = {},
 ) {
   globalThis.location.hash = options.landing
     ? `#/settings/integrations/telegram?whatsapp_signup=${options.landing}`
@@ -59,7 +65,12 @@ function mount(
         return json(
           meFixture({
             allow: {
-              channel_connection: ["read", "create", "update", "delete"],
+              channel_connection: options.grants ?? [
+                "read",
+                "create",
+                "update",
+                "delete",
+              ],
             },
           }),
         );
@@ -80,6 +91,7 @@ function mount(
               wabaId: "w1",
               number: { id: "p1", displayPhoneNumber: "+49 30 1" },
               connectionId: "c1",
+              ...(options.renewal ? { renewal: options.renewal } : {}),
             },
           ],
         });
@@ -122,6 +134,11 @@ function wordsBefore(key: keyof typeof en) {
   return en[key].split("{date}")[0] ?? "";
 }
 
+// A sentence's words after its {date}, where the fix it names is.
+function wordsAfter(key: keyof typeof en) {
+  return en[key].split("{date}")[1] ?? "";
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
@@ -158,7 +175,7 @@ describe("a WhatsApp number's Meta access", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("warns two weeks ahead and offers Connect with Meta again", async () => {
+  it("warns ahead of the end and offers Connect with Meta again, asking the number's kind", async () => {
     const assign = vi
       .spyOn(globalThis.location, "assign")
       .mockImplementation(() => undefined);
@@ -174,6 +191,15 @@ describe("a WhatsApp number's Meta access", () => {
         name: en["connectors.whatsapp.reconnect"],
       }),
     );
+    // Nothing on the row proves a Cloud API number, so the admin chooses.
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).not.toBeChecked();
+    }
+    await user.click(
+      screen.getByRole("radio", {
+        name: new RegExp(en["connectors.whatsapp.signupStandard"]),
+      }),
+    );
     await user.click(
       screen.getByRole("button", {
         name: en["connectors.whatsapp.signupContinue"],
@@ -187,6 +213,71 @@ describe("a WhatsApp number's Meta access", () => {
       },
     ]);
   });
+
+  it.each([
+    ["coexistence", "connectors.whatsapp.signupCoexistence", true],
+    ["cloud_api", "connectors.whatsapp.signupStandard", false],
+  ] as const)(
+    "renews a number signed up as %s in the same kind",
+    async (signupKind, label, coexistence) => {
+      const assign = vi
+        .spyOn(globalThis.location, "assign")
+        .mockImplementation(() => undefined);
+      const writes = mount({
+        accounts: [{ ...signupNumber(-1, 13), signupKind, lastEchoAt: at(-2) }],
+      });
+      const user = userEvent.setup({ delay: null });
+      await user.click(
+        await screen.findByRole("button", {
+          name: en["connectors.whatsapp.reconnect"],
+        }),
+      );
+      expect(
+        screen.getByRole("radio", {
+          name: new RegExp(en[label]),
+        }),
+      ).toBeChecked();
+      await user.click(
+        screen.getByRole("button", {
+          name: en["connectors.whatsapp.signupContinue"],
+        }),
+      );
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(dialog));
+      expect(writes).toEqual([
+        {
+          path: "/v1/channel-connections/whatsapp/signup",
+          body: { coexistence },
+        },
+      ]);
+    },
+  );
+
+  it.each([
+    [-1, 13, "connectors.whatsapp.accessEndingAskReason"],
+    [-15, -1, "connectors.whatsapp.accessEndedAskReason"],
+  ] as const)(
+    "tells a reader who may not connect to ask an admin (warns %i, ends %i)",
+    async (warns, ends, key) => {
+      mount({
+        accounts: [signupNumber(warns, ends)],
+        grants: ["read", "update"],
+      });
+      const found = await row();
+      expect(found).toHaveTextContent(wordsAfter(key));
+      expect(found).not.toHaveTextContent(
+        wordsAfter(
+          ends < 0
+            ? "connectors.whatsapp.accessEndedReason"
+            : "connectors.whatsapp.accessEndingReason",
+        ),
+      );
+      expect(
+        screen.queryByRole("button", {
+          name: en["connectors.whatsapp.reconnect"],
+        }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("reads as ended once Meta's end has passed, with the same one fix", async () => {
     mount({
@@ -254,6 +345,37 @@ describe("a WhatsApp number's Meta access", () => {
       ]),
     );
   });
+
+  it.each([
+    ["entered_by_hand", "connectors.whatsapp.signupEnteredByHand"],
+    ["own_app", "connectors.whatsapp.signupOwnApp"],
+  ] as const)(
+    "refuses to renew a number marked %s in the pick, and says why",
+    async (renewal, reason) => {
+      const writes = mount({
+        landing: "ready",
+        accounts: [signupNumber(-1, 13)],
+        renewal,
+      });
+      const radio = await screen.findByRole("radio", { name: /\+49 30 1/ });
+      expect(radio).toBeDisabled();
+      expect(radio).toHaveAccessibleName(new RegExp(en[reason]));
+      const user = userEvent.setup({ delay: null });
+      await user.click(radio);
+      expect(radio).not.toBeChecked();
+      expect(
+        screen.queryByRole("button", {
+          name: en["connectors.whatsapp.signupConnect"],
+        }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole("combobox", {
+          name: en["sharedMailboxes.readerTeam"],
+        }),
+      ).toBeNull();
+      expect(writes).toHaveLength(0);
+    },
+  );
 
   it("draws the story's three numbers: lasting, ending and ended", async () => {
     render(<EndingAndEnded />);

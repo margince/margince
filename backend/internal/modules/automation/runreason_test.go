@@ -36,10 +36,48 @@ func TestAFailureNoSentenceNamesIsNotCompleted(t *testing.T) {
 	}
 }
 
+func TestAnUnconfirmedWriteReadsAsUnconfirmedNotAsFailed(t *testing.T) {
+	t.Parallel()
+	stored := unconfirmedWriteText
+	if got := runReasonCode("failed", &stored); got != RunReasonUnconfirmed {
+		t.Errorf("an unconfirmed write read back as %q, want %q", got, RunReasonUnconfirmed)
+	}
+}
+
 func TestABlockedRunIsBlockedWhateverItsSentence(t *testing.T) {
 	t.Parallel()
 	stored := sanitizedReason(apperrors.ErrNotFound)
 	if got := runReasonCode("blocked", &stored); got != RunReasonBlocked {
 		t.Errorf("a blocked run read back as %q, want %q", got, RunReasonBlocked)
+	}
+}
+
+// The frontend's words are held to RunReasonCodes. A code runReasonCode returns
+// that the list leaves out would reach a reader as a bare code.
+func TestRunReasonCodesListsEveryCodeARunCanCarryOnce(t *testing.T) {
+	t.Parallel()
+	listed := map[string]int{}
+	for _, code := range RunReasonCodes() {
+		listed[code]++
+	}
+	unconfirmed := unconfirmedWriteText
+	unknown := "a sentence no reason names"
+	returned := []string{
+		runReasonCode("blocked", nil),
+		runReasonCode("failed", &unconfirmed),
+		runReasonCode("failed", &unknown),
+	}
+	for _, r := range failureReasons {
+		returned = append(returned, runReasonCode("failed", &r.text))
+	}
+	for _, code := range returned {
+		if listed[code] == 0 {
+			t.Errorf("runReasonCode returns %q, which RunReasonCodes does not list", code)
+		}
+	}
+	for code, times := range listed {
+		if times > 1 {
+			t.Errorf("RunReasonCodes lists %q %d times", code, times)
+		}
 	}
 }

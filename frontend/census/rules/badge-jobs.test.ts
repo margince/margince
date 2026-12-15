@@ -3,16 +3,15 @@
 
 import { describe, expect, it } from "vitest";
 import { parseSource } from "../../scripts/lib/source-tree";
+import { baseWithRenames, renamesSince } from "../ledger";
 import {
   badgeHandedOn,
   badgeSites,
   baseFindings,
   baseLedger,
-  baseWithRenames,
   LEDGER_FILE,
   ledgerFindings,
   readLedger,
-  renamesSince,
 } from "./badge-jobs.census";
 
 const sitesIn = (text: string) => badgeSites(parseSource("x.tsx", text));

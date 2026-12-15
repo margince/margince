@@ -2,11 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import type { MessageKey } from "../../i18n/en";
 import { useCan } from "../../lib/capability";
 import { SYSTEM_RECORD_PARAM } from "../../lib/recordfocus";
 import { routeHash } from "../../lib/router";
 import { useCanOpenSettingsPage } from "../../lib/settingsreach";
 import { settingsHref } from "../../lib/settingsrouting";
+import {
+  healthSectionForSource,
+  settingsHealthHref,
+} from "../../lib/systemhealthlinks";
 import { hashWithParams } from "../../lib/urlstate";
 
 type HomeSystemFix = components["schemas"]["HomeSystemFix"];
@@ -24,22 +29,28 @@ export type FixGrants = Readonly<{
 
 /**
  * The screen that fixes one System issue, opened on its record where it has
- * one. A screen the reader's grants cannot open falls back to system health.
+ * one. A screen the reader's grants cannot open falls back to the part of
+ * system health that lists the issue, which names no record.
  */
 export function systemFixHref(fix: HomeSystemFix, can: FixGrants): string {
-  const health = () =>
-    routeHash({ ...settingsHref("system-health"), id2: "diagnostics" });
-  const base = fixBase(fix.screen, can, health);
+  const screen = fixScreen(fix.screen, can);
+  if (screen === undefined) return settingsHealthHref(healthSectionOf(fix));
   return fix.record_id
-    ? hashWithParams(base, new Map([[SYSTEM_RECORD_PARAM, fix.record_id]]))
-    : base;
+    ? hashWithParams(screen, new Map([[SYSTEM_RECORD_PARAM, fix.record_id]]))
+    : screen;
 }
 
-function fixBase(
+// Messaging accounts report through capture health, which lists each cause.
+function healthSectionOf(fix: HomeSystemFix): MessageKey | undefined {
+  return fix.screen === "messaging_accounts"
+    ? healthSectionForSource("capture")
+    : undefined;
+}
+
+function fixScreen(
   screen: HomeSystemFix["screen"],
   can: FixGrants,
-  health: () => string,
-): string {
+): string | undefined {
   switch (screen) {
     case "capture_settings":
       return routeHash(settingsHref("connections"));
@@ -48,13 +59,17 @@ function fixBase(
     case "messaging_accounts":
       return can.messagingAccounts
         ? routeHash(settingsHref("integrations", "telegram"))
-        : health();
+        : undefined;
     case "ai_activity":
-      return can.aiActivity ? routeHash(settingsHref("model-calls")) : health();
+      return can.aiActivity
+        ? routeHash(settingsHref("model-calls"))
+        : undefined;
     case "automation":
-      return can.automation ? routeHash(settingsHref("automations")) : health();
+      return can.automation
+        ? routeHash(settingsHref("automations"))
+        : undefined;
     default:
-      return health();
+      return undefined;
   }
 }
 

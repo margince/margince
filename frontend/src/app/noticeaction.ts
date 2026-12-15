@@ -2,10 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../api/schema";
-import {
-  healthSectionForSource,
-  settingsHealthHref,
-} from "../features/settings/systemhealthnavigation";
 import type { MessageKey } from "../i18n/en";
 import { approvalHref } from "../lib/approvalhref";
 import { auditHistoryHref } from "../lib/auditloglink";
@@ -20,6 +16,10 @@ import { labelFor } from "../lib/labelfor";
 import { routeHash } from "../lib/router";
 import { settingsHref } from "../lib/settingsrouting";
 import { signatureReviewHref } from "../lib/signaturereviewlink";
+import {
+  healthSectionForSource,
+  settingsHealthHref,
+} from "../lib/systemhealthlinks";
 
 type NoticeTarget = NonNullable<
   components["schemas"]["NotificationItem"]["target"]

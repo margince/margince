@@ -28,7 +28,7 @@
    Above the bar (20) because it hangs out of it, below the modal overlay (50),
    which may legitimately cover the whole chrome. */
 .notifbell-loose.topbar-popover {
-  z-index: 25;
+  z-index: var(--z-chrome-pop);
   width: min(380px, calc(100vw - 2 * var(--pageGutter)));
   /* The history is longer than the screen. The panel keeps its head in view and
      scrolls its own body — a panel as tall as the list would push its own

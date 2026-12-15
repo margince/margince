@@ -465,8 +465,9 @@ const (
 	// Raised by 19 for the forecast-call case that keeps its two days inside the call's quarter.
 	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
 	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
+	// Raised by 70 for the owner and colleague cases of a refused number's seat on Home, which drive the attention wiring.
 	// Raised by 21 test lines for the boot check of the chat hook reasons.
-	composeRootTestLines = 373_978
+	composeRootTestLines = 374_048
 )
 
 // A read under these floors stopped early or read the wrong place, and would

@@ -50,6 +50,7 @@ func (a *assembly) readTimeline() error {
 		AsOf:               &a.now,
 		Columns:            a.activityColumns,
 		CollapseSeatCopies: true,
+		KeepPlan:           true,
 	})
 	if err != nil {
 		return err

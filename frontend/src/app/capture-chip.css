@@ -9,8 +9,8 @@
  * is where this product already puts what passes through, and `--stickyBottomInset`
  * is the shell's own word for where that foot is — `--space-2` on a desktop and
  * the phone bar's clearance on a phone, so the chip never lands on the bar.
- * Above the page (z-index 50 is the bar's own layer in shell.css) and below the
- * lit edge (90) and the toast (top layer): the chip reports and the toast confirms, and
+ * Above the page and an open overlay (`--z-capture`), below the lit edge
+ * (`--z-edge`) and the toast (top layer): the chip reports and the toast confirms, and
  * a confirmation must not be hidden by a gauge, so a toast covers it for the
  * seconds it is up.
  *
@@ -23,7 +23,7 @@
   bottom: calc(var(--stickyBottomInset) + var(--space-2));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 55;
+  z-index: var(--z-capture);
   /* The wrapper takes no space and no pointer of its own; the link is the
      target. A fixed box with an empty wrapper around it would otherwise catch
      clicks on the page beside the chip. */

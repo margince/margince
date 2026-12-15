@@ -135,10 +135,10 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	entitled := mayReadSystemIssues(ctx)
 	system := systemIssuesOf(systemRows, entitled)
 	var workspaceFailed []string
+	system.Issues, workspaceFailed = s.ownMessagingIssues(ctx, system.Issues)
 	if entitled {
-		var more []crmcontracts.HomeSystemIssue
-		more, workspaceFailed = s.workspaceIssues(ctx, asOf, ownCaptureSeats(system.Issues))
-		system.Issues = append(system.Issues, more...)
+		more, failed := s.workspaceIssues(ctx, asOf, ownCaptureSeats(system.Issues))
+		system.Issues, workspaceFailed = append(system.Issues, more...), append(workspaceFailed, failed...)
 	}
 	systemFailed := failedSystemSources(day, workspaceFailed)
 	system.State = sectionOf(len(system.Issues), dayErr, systemFailed, false)

@@ -155,8 +155,14 @@ func reviewableRequestSQL(asOf, ownDomains string) string {
 }
 
 // Current work needs confirmed intent and a responsible seat. Review remains broader.
-func currentRequestSQL(asOf, ownDomains, days, identities string, arg func(any) int) string {
+// ownerIdentities, when set, is identities with an inactive deal owner added.
+// A mail either map gives a seat is owed.
+func currentRequestSQL(asOf, ownDomains, days, identities, ownerIdentities string, arg func(any) int) string {
+	responsible := personalMailResponsibilitySQL(nil, identities, arg, asOf, days)
+	if ownerIdentities != "" {
+		responsible = "(" + responsible + " OR " + personalMailResponsibilitySQL(nil, ownerIdentities, arg, asOf, days) + ")"
+	}
 	admitted := "(" + owedSQL(asOf, ownDomains, neverRelaxed, neverRelaxed, neverRelaxed) + ") AND (" + confirmedRequestSQL + ") AND " +
-		withinWaitingHorizonSQL(asOf, days) + " AND " + personalMailResponsibilitySQL(nil, identities, arg, asOf, days)
+		withinWaitingHorizonSQL(asOf, days) + " AND " + responsible
 	return "((" + admitted + ") OR (" + requestUnsettledSQL + " AND " + heldRequestSQL() + "))"
 }
