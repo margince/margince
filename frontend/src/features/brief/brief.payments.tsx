@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useId, useState } from "react";
+import {
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  useId,
+  useState,
+} from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button, Modal } from "../../design-system/atoms";
@@ -49,6 +55,9 @@ export function usePaymentsSection(enabled = true): ReactNode {
   const zone = useViewerZone();
   const now = useNow(60_000);
   const read = useCustomerPayments(enabled);
+  // The drawer's state sits above the null returns: a list that starts over
+  // draws nothing for a moment, and the open drawer outlives that moment.
+  const drawer = useState(false);
   const { query, allowed, latest: summary } = read;
   // A failed "Load more" keeps the pages already read, so only a failed first
   // read or refetch takes the section and its drawer down.
@@ -67,6 +76,7 @@ export function usePaymentsSection(enabled = true): ReactNode {
       read={read}
       failed={failed}
       synced={syncedLine(summary, t, locale, zone, now)}
+      drawer={drawer}
     />
   );
 }
@@ -82,15 +92,16 @@ function PaymentsSection({
   read: { query, latest: summary, pages },
   failed,
   synced,
+  drawer: [open, setOpen],
 }: Readonly<{
   read: PaymentsRead;
   failed: boolean;
   synced: string | undefined;
+  drawer: [boolean, Dispatch<SetStateAction<boolean>>];
 }>) {
   const t = useT();
   const titleId = useId();
   const triggerId = useId();
-  const [open, setOpen] = useState(false);
   const hasInvoices = (summary?.invoice_count ?? 0) > 0;
   return (
     <SheetSection
