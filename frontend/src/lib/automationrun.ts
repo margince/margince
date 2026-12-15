@@ -30,6 +30,7 @@ export const RUN_REASON_WORDS: Readonly<Record<string, MessageKey>> = {
   no_consent: "auto.runs.reasonCode.no_consent",
   budget_exhausted: "auto.runs.reasonCode.budget_exhausted",
   not_completed: "auto.runs.reasonCode.not_completed",
+  unconfirmed: "auto.runs.reasonCode.unconfirmed",
   blocked: "auto.runs.reasonCode.blocked",
 };
 

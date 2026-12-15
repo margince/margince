@@ -1,0 +1,32 @@
+# Motion literals that stood when census/rules/motion.census.ts landed, as
+# `<path from frontend/> <count>`. A count is the declarations in that file that
+# write a duration or a curve where a --dur-* or --ease-* rung belongs.
+# This list only shrinks: read a rung, then lower the file's count here and
+# MOTION_LITERALS in the rule. A file left with none loses its line. Never add a
+# line or raise a count.
+src/app/agentrail.css 3
+src/app/capture-chip.css 1
+src/app/trialring.css 1
+src/components/auth-core.css 2
+src/components/voiceprint.css 2
+src/design-system/aipending.css 3
+src/design-system/aireveal.css 1
+src/design-system/atoms.css 1
+src/design-system/badge.css 1
+src/design-system/base.css 1
+src/design-system/margince-core.css 3
+src/design-system/onboarding-stage.css 1
+src/design-system/pagewait.css 1
+src/design-system/progressbar.css 1
+src/design-system/readings.css 1
+src/design-system/standingtimeline.build.ts 1
+src/design-system/standingtimeline.css 1
+src/design-system/switch.css 1
+src/design-system/trajectorychart.css 1
+src/features/brief/brief.feed.css 1
+src/features/onboarding/onboarding-build-scene.css 6
+src/features/onboarding/onboarding-conversation/conversation.css 13
+src/features/onboarding/onboarding-gate.css 3
+src/features/onboarding/onboarding-ignition.css 7
+src/features/onboarding/onboarding-live-panel.css 1
+src/features/onboarding/onboarding.css 2

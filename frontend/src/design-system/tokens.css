@@ -818,6 +818,23 @@
      control springs back. Applied to anything larger than a control it reads as
      the UI being pleased with itself. */
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  /* Stacking above the page, lowest first. A layer inside one component counts
+     -1 to 3 on its own; anything that must clear another component's layer
+     names its rung here, so the order of the whole app reads in one place. */
+  --z-chrome: 20; /* sticky chrome, and what hangs from it in place */
+  --z-chrome-pop: 25; /* a popover opened from the top bar */
+  --z-agent-panel: 28; /* the agent rail's panel */
+  --z-rail-scrim: 29; /* the scrim under the rail drawn over a phone page */
+  --z-rail: 30; /* the rail drawn over a phone page */
+  --z-menu: 35; /* a menu that must clear sticky chrome */
+  --z-overlay: 50; /* a dialog's scrim, a docked window, the rail's name tip */
+  --z-capture: 55; /* the capture chip, above the overlay layer */
+  --z-above-overlay: 60; /* the account menu and the onboarding build scene */
+  --z-search: 70; /* the settings search list */
+  --z-edge: 90; /* the agent's glow at the window edge */
+  --z-skiplink: 100; /* a keyboard way in outranks every decoration */
+  --z-drag: 101; /* a card in the reader's hand */
 }
 
 /* Outfit has no Vietnamese letters, so a Vietnamese heading would take them

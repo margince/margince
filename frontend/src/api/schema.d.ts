@@ -63273,7 +63273,8 @@ export interface components {
             /**
              * @description For failed/blocked: why the run stopped, as a code a client puts into the reader's language:
              *     target_missing, not_permitted, conflict, record_changed, no_consent, budget_exhausted,
-             *     not_completed or blocked. A code a client does not know reads as not_completed.
+             *     not_completed, unconfirmed or blocked. unconfirmed is a write the system of record did not
+             *     confirm, so it may have landed. A code a client does not know reads as not_completed.
              */
             reason_code?: string | null;
             /** @description Link into the audit_log row for this run. */

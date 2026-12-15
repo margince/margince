@@ -64,7 +64,7 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 20;
+  z-index: var(--z-chrome);
   width: min(340px, 78vw);
   padding: var(--space-3);
   border: 1px solid var(--borderSubtle);

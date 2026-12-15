@@ -16163,7 +16163,9 @@ export const en = {
     "the record changed before the rule could act",
   "auto.runs.reasonCode.no_consent": "the contact has not agreed to this",
   "auto.runs.reasonCode.budget_exhausted": "the budget for this has run out",
-  "auto.runs.reasonCode.not_completed": "something went wrong while it ran",
+  "auto.runs.reasonCode.not_completed": "the action could not be completed",
+  "auto.runs.reasonCode.unconfirmed":
+    "the change was not confirmed, so it may have landed; check the record before you run it again",
   "auto.runs.reasonCode.blocked":
     "a permission check or a declined approval stopped it",
   "auto.runs.outcome": "Outcome",
