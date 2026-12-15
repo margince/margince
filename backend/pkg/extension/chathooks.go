@@ -52,18 +52,16 @@ type ChatCounterparty struct {
 	Reason string
 }
 
-// ChatCounterpartyHook adjusts how core files a captured chat message under its
-// sender. It runs after the message is stored and before the contact is
-// ensured. It cannot veto the capture: the message is filed either way.
-type ChatCounterpartyHook func(ctx context.Context, chat ChatView, who ChatCounterparty) (ChatCounterparty, error)
-
 // ChatHooks are the behavior a unit registers in chat capture. The hook may be
 // nil. A hook writes nothing and reads only its ChatView. Hooks run in
 // unit-name order, each seeing the previous result. A hook that fails, panics
 // or runs over its limit decides nothing, and core files the message as it
 // would without it. A change that names no declared reason is ignored.
 type ChatHooks struct {
-	Counterparty ChatCounterpartyHook
+	// Counterparty adjusts how core files a captured chat message under its
+	// sender. It runs after the message is stored and before the contact is
+	// ensured, and it cannot stop the capture: the message is filed either way.
+	Counterparty func(ctx context.Context, chat ChatView, who ChatCounterparty) (ChatCounterparty, error)
 	// Reasons are the keys the unit's answers may give, lower snake case.
 	Reasons []string
 }

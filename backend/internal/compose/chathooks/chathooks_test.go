@@ -12,7 +12,9 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
-func unit(name string, hook extension.ChatCounterpartyHook) extension.Extension {
+type chatHook = func(context.Context, extension.ChatView, extension.ChatCounterparty) (extension.ChatCounterparty, error)
+
+func unit(name string, hook chatHook) extension.Extension {
 	return extension.Extension{Name: extension.Name(name), ChatHooks: extension.ChatHooks{Counterparty: hook, Reasons: []string{"declared"}}}
 }
 
@@ -20,7 +22,7 @@ func serve(units ...extension.Extension) func() []extension.Extension {
 	return func() []extension.Extension { return units }
 }
 
-func linkOnly(reason string) extension.ChatCounterpartyHook {
+func linkOnly(reason string) chatHook {
 	return func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
 		w.LinkOnly, w.Reason = true, reason
 		return w, nil
@@ -61,7 +63,7 @@ func TestAFailingOrSlowHookDecidesNothing(t *testing.T) {
 		w.LinkOnly, w.Reason = true, "declared"
 		return w, nil
 	}
-	for name, hook := range map[string]extension.ChatCounterpartyHook{"error": failing, "panic": panicking, "slow": slow} {
+	for name, hook := range map[string]chatHook{"error": failing, "panic": panicking, "slow": slow} {
 		out, changes := New(serve(unit("u", hook))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
 		if out.LinkOnly || out.DisplayName != "Ann" || len(changes) != 1 || changes[0].Result != capture.HookFailed {
 			t.Errorf("%s: out = %+v, changes = %+v", name, out, changes)

@@ -83,7 +83,7 @@ func keepDealAnswer(_ context.Context, _ extension.MailView, d extension.MailDea
 
 // keepChatAnswer is the smallest chat hook: it hands core's answer back as it
 // came, so the fixture walks the declaration and changes no chat message.
-var keepChatAnswer extension.ChatCounterpartyHook = func(_ context.Context, _ extension.ChatView, who extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+func keepChatAnswer(_ context.Context, _ extension.ChatView, who extension.ChatCounterparty) (extension.ChatCounterparty, error) {
 	return who, nil
 }
 
