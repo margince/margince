@@ -594,18 +594,24 @@ It does not bring a dismissed deal back and does not lift a snooze.
 
 ## The sentence under a deal
 
-Each row has a sentence. The fixed rules write it first, and `sentence.made_by` says `rule`. When the model has written one for the deal's owner and it still holds, `made_by` is `model`.
+Each row has a sentence. The fixed rules write it first, and `sentence.made_by` says `rule`. When the model has written one for the reader and it still holds, `made_by` is `model`.
 
-- The table `deal_advice` holds one sentence per deal and owner. It keeps the text and the cited activity ids. It also keeps every activity the model was shown, the language and the time. The last parts are a fingerprint of the evidence, the key of the input and the id of the model call. It has no audit row and no event, and only `generatedsummary` writes it.
+Each member who has the deal on Home gets a sentence of their own: the deal's owner and the owner of its account. It is written from what that member may open and in their language. So a colleague's private mail never reaches another reader's sentence.
+
+- The table `deal_advice` holds one sentence per deal and reader. The column `owner_id` is the reader. It keeps the text and the cited activity ids. It also keeps every activity the model was shown, the language and the time. The last parts are a fingerprint of the evidence, the key of the input and the id of the model call.
+- The table has no audit row and no event, and only `generatedsummary` writes it.
 - The fingerprint is one SQL text, `generatedsummary.DealAdviceFingerprintSQL`. It covers the stored standing, each cited activity at its version, and the count and last change of the other activities on the deal. Tasks are left out. The writer and Home use the same text.
-- Home reads it in the statement that reads the deal's standing (`ReadStandingsTx`), joined on the reader. That adds no statement. Only the deal's owner gets it.
-- Home shows it when the fingerprint is current and the language is the reader's. The row must be in the state it was written for, and the row's owner must be the deal's owner and the reader. The reader must be able to open every activity the model was shown, not only the cited ones. That is checked on every read.
+- Home reads it in the statement that reads the deal's standing (`ReadStandingsTx`), joined on the reader. That adds no statement.
+- Home shows it when the fingerprint is current and the language is the reader's. The row must be in the state it was written for. The reader must still be able to open every activity the model was shown, not only the cited ones. That is checked on every read.
 - Otherwise Home shows the rule sentence. A mail captured before any job ran shows the rules at once.
 - The consumer `cg:home-advice` queues one job `home_advice_rewrite` per changed deal. Only one job per deal waits at a time. The table in `compose/homeadvice/changes.go` says which events count, with a reason for each type. A test fails on a deal or activity event type with no decision.
-- The job works out the standing again and reads the cited activities as the owner's seat. It asks the model only when the evidence, the prompt, the routing or the language changed. It uses the `summarize` task of the status line with the record kind `deal`. The prompt and the certification cases are the status line's.
+- The job works out the standing again and reads the cited activities as each reader's own seat. A reader who may open none of them gets a sentence from the deal's newest calls, mails and meetings they may open. One who may open nothing on the deal keeps the rule sentence.
+- Readers with the same activities and language share one model call. The job asks the model only when the evidence, the prompt, the routing or the language changed. It uses the `summarize` task of the status line with the record kind `deal`. The prompt and the certification cases are the status line's.
 
-The model is called at most once per deal in five minutes (`dealstatus.ModelCallFloor`). The deal card and this job share that floor through `generatedsummary.LastModelCallTx`. A change inside the window shows the rule sentence and snoozes the job to the window's end. A change during a run runs it once more after the floor.
+The model is called in at most one pass per deal in five minutes (`dealstatus.ModelCallFloor`). The deal card and this job share that floor through `generatedsummary.LastModelCallTx`. A change inside the window shows the rule sentence and snoozes the job to the window's end. A change during a run runs it once more after the floor.
 
-A call that fails or gives no sentence is stamped, so the floor counts it. The nightly job `home_advice_catchup` queues the same job for open deals whose sentence is out of date, at most 500 a night. That means no sentence, an old fingerprint, another prompt or routing, or another language. The rewrite then skips the model when it would be shown what it was shown before. It calls no model. A night with no changes makes no call.
+A call that fails or gives no sentence is stamped, so the floor counts it. The nightly job `home_advice_catchup` queues the same job for open deals whose sentence is out of date, at most 500 a night. That means no sentence, an old fingerprint, another prompt or routing, or another language. The rewrite then skips the model when it would be shown what it was shown before. A night with no changes makes no call.
+
+The nightly job also tries again, after the others, a reader who could open nothing last time. A company with a new owner queues the job for its open deals at once.
 
 Leads have no sentence on their row, so the table holds deals only. Erasing a contact deletes every sentence that may quote it. An archived or merged deal does the same.
