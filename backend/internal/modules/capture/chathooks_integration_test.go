@@ -6,6 +6,7 @@
 package capture
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -36,7 +37,7 @@ func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 	}{
 		{"an open live message", "workspace", "", "", "hello", "", false, false},
 		{"a message held to its participants", "participants", "", "", "", "", false, false},
-		{"a restricted message", "workspace", ", archived_at = now(), restricted_at = now(), restricted_reason = 'litigation hold', restricted_until = now() + interval '1 day'", "", "", "", false, false},
+		{"a restricted message", "workspace", ", archived_at = now(), retention_class = 'commercial_correspondence', retention_class_at = now(), restricted_at = now(), restricted_reason = 'litigation hold', restricted_until = now() + interval '1 day'", "", "", "", false, false},
 		{"an archived message", "workspace", ", archived_at = now()", "", "", "", false, false},
 		{"a burst judged personal and held", "workspace", "", VerdictHeld, "", "", false, false},
 		{"a burst whose verdict is pending", "workspace", "", VerdictPending, "", "", false, false},
@@ -60,6 +61,13 @@ func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 					VALUES ($1, 'email', 's', 'hello', 'inbound', 'gmail', $2, 'gmail:'||$2, 'connector:gmail', $2)`,
 					mail, "hook-"+mail.String()); err != nil {
 					return err
+				}
+				if strings.Contains(c.extra, "restricted_at") {
+					if _, err := tx.Exec(ctx, `
+						INSERT INTO activity_retention_evidence (activity_id, basis, decided_by_name, reason, qualified_at)
+						VALUES ($1, 'controller_pin', 'Test Controller', 'litigation hold', now())`, mail); err != nil {
+						return err
+					}
 				}
 				if _, err := tx.Exec(ctx, `UPDATE activity SET audience = $2`+c.extra+` WHERE id = $1`, mail, c.audience); err != nil {
 					return err
