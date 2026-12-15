@@ -5,6 +5,7 @@ package extchatthreads
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -20,10 +21,14 @@ type countingThreads struct {
 	replyPages int
 	calls      *int
 	last       time.Time
+	fail       error
 }
 
 func (c countingThreads) CountReplies(_ context.Context, _, _ string, more func() bool) (chatwire.ReplyTally, error) {
 	out := chatwire.ReplyTally{}
+	if c.fail != nil {
+		return out, c.fail
+	}
 	for range c.replyPages {
 		if !more() {
 			return out, nil
@@ -112,5 +117,30 @@ func TestExactReadsThatUseTheAllowanceKeepTheCollectedThreads(t *testing.T) {
 	page, err := List(context.Background(), reads, q, 50)
 	if err != nil || len(page.Items) != 3 || page.NextCursor == "" {
 		t.Fatalf("page = %+v, %v; want 3 threads and a cursor, not ErrRateLimited", page, err)
+	}
+}
+
+func TestExactRepliesWithoutACounterKeepsTheLowerBound(t *testing.T) {
+	chat, _ := partialThread(t, 3)
+	reads := readsOf(chat.fakeThreads, 100)
+	q := teams
+	q.ExactReplies = true
+	page, err := List(context.Background(), reads, q, 50)
+	if err != nil || len(page.Items) != 1 || !page.Items[0].MoreReplies || page.Items[0].Replies != 3 {
+		t.Fatalf("page = %+v, %v; want the lower bound kept", page, err)
+	}
+}
+
+func TestExactRepliesFaultsAreMapped(t *testing.T) {
+	chat, _ := partialThread(t, 3)
+	chat.fail = chatwire.ErrNotMember
+	reads := readsOf(chat.fakeThreads, 100)
+	reads.Open = func(context.Context, string) (chatlinks.Session, error) {
+		return chatlinks.Session{Provider: "teams", Chat: chat}, nil
+	}
+	q := teams
+	q.ExactReplies = true
+	if _, err := List(context.Background(), reads, q, 50); !errors.Is(err, extension.ErrNotFound) {
+		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
