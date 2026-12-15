@@ -22,7 +22,7 @@ const BUILT: VoiceProfile = {
 };
 
 const meta = {
-  title: "Settings/You/Writing voice/Standing",
+  title: "Settings/You/Writing style/Standing",
   component: VoiceStanding,
   args: { profile: BUILT },
   render: (args) => (

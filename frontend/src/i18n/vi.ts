@@ -8797,7 +8797,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.redraft": "Soạn lại",
   "compose.discardDraft": "Bỏ bản nháp",
   "compose.discardDraftHint":
-    "Đánh dấu bản nháp này là chưa đạt để Voice DNA ghi nhận. Văn bản đã tạo sẽ không được lưu.",
+    "Đánh dấu bản nháp này là chưa đạt để hồ sơ giọng văn ghi nhận. Văn bản đã tạo sẽ không được lưu.",
   "compose.savedDraftSaved": "Đã lưu bản nháp",
   "compose.savedDraftDelete": "Xóa",
   "compose.savedDraftDeleted": "Đã xóa bản nháp đã lưu",
@@ -8850,7 +8850,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã dùng một mẫu cơ bản thay thế. Mục đích email không được sử dụng.",
   "compose.provisional": "Giọng văn tạm thời",
   "compose.provisionalHint":
-    "Voice DNA vẫn đang được xây dựng, nhưng đã định hình bản nháp này giống như khi hoàn thiện.",
+    "Hồ sơ giọng văn vẫn đang được tạo, nhưng đã định hình bản nháp này giống như khi hoàn thiện.",
   "compose.to": "Đến",
   "compose.cc": "Cc",
   "compose.subject": "Tiêu đề",
@@ -14869,10 +14869,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.voice.buildPollFailed":
     "Mất kết nối trong lúc dựng. Các văn bản vẫn được giữ; thử dựng lại.",
   "ob.conv.voice.statusBuilding": "Đang dựng hồ sơ giọng văn…",
-  "ob.conv.voice.resultTitle": "Hồ sơ văn phong của bạn",
+  "ob.conv.voice.resultTitle": "Hồ sơ giọng văn của bạn",
   "ob.conv.voice.resultLoading": "Đang tải kết quả dựng…",
   "ob.conv.voice.resultEmpty":
-    "Không có bản xem trước. Hãy kiểm tra hồ sơ văn phong trong Cài đặt.",
+    "Không có bản xem trước. Hãy kiểm tra hồ sơ giọng văn trong Cài đặt.",
   "ob.conv.voice.candidateNote": "Cần duyệt trong phần Cài đặt trước khi dùng.",
   "ob.conv.voice.artifactTitle": "Kho văn mẫu",
   "ob.conv.voice.meterWords": "Số từ của bạn: {words} trên {target}",
@@ -14892,7 +14892,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.build.succeeded": "Hồ sơ giọng văn đã sẵn sàng.",
   "ob.conv.build.deferred": "Hệ thống sẽ tự tiếp tục khi có hạn mức AI mới.",
   "ob.conv.build.failed":
-    "Chưa tạo được hồ sơ văn phong. Các bài viết mẫu vẫn được lưu.",
+    "Chưa tạo được hồ sơ giọng văn. Các bài viết mẫu vẫn được lưu.",
   "ob.conv.done": "Đã thiết lập xong",
   "ob.conv.clarify.question": "{question}",
   "ob.conv.clarify.optionDetail": "{detail}",
@@ -17232,12 +17232,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.rates.colCacheReadShort": "Đọc cache",
   "settings.rates.colCacheWriteShort": "Ghi cache",
   "settings.rates.modelGroupLabel": "Giá của {provider}",
-  "settings.voice.title": "Voice DNA",
+  "settings.voice.title": "Giọng văn",
   "settings.voice.readOnly":
-    "Chỉ đọc. Vai trò hiện tại không có quyền thay đổi Voice DNA.",
-  "settings.voice.emptyBody":
-    "Thêm văn mẫu để tạo Voice DNA. Chỉ bạn có thể xem Voice DNA và hệ thống chỉ học từ các mẫu bạn cung cấp. Lần tạo đầu tiên mất khoảng 1 phút.",
-  "settings.voice.privacy": "Chỉ bạn xem được Voice DNA này.",
+    "Chỉ đọc. Vai trò hiện tại không có quyền thay đổi hồ sơ giọng văn.",
+  "settings.voice.emptyBody": "Chỉ bạn mới xem được hồ sơ giọng văn.",
+  "settings.voice.privacy": "Chỉ bạn mới xem được hồ sơ giọng văn.",
   "settings.voice.status.collecting": "Đang thu thập",
   "settings.voice.status.stale": "Cần dựng lại",
   "settings.voice.bandThin": "mỏng",
@@ -17287,22 +17286,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.jump.drafts": "Xem bản nháp",
   "settings.voice.editRules": "Sửa quy tắc",
   "settings.voice.addMore": "Thêm bài viết khác",
-  "settings.voice.start.title": "Giọng văn của bạn",
-  "settings.voice.start.body":
-    "Margince học văn phong của bạn từ các mẫu bạn thêm vào, nhờ đó mọi bản nháp được tạo ra đều mang đúng giọng văn của bạn.",
   "settings.voice.start.stepsLabel": "Cách Margince học giọng văn của bạn",
   "settings.voice.start.add": "Thêm văn mẫu",
   "settings.voice.start.addBody": "Email, bản chép lời hoặc bài đăng bạn viết",
-  "settings.voice.start.build": "Dựng Voice DNA",
+  "settings.voice.start.build": "Tạo hồ sơ giọng văn",
   "settings.voice.start.buildBody": "Mất khoảng một phút",
-  "settings.voice.start.drafts": "Bản nháp mang giọng văn của bạn",
-  "settings.voice.start.draftsBody": "Trong mọi email Margince soạn thay bạn",
-  "settings.voice.start.idle": "Chưa học được gì",
-  "settings.voice.start.idleBody": "Vòng tròn đầy dần khi bạn thêm văn mẫu",
   "settings.voice.start.addTitle": "Thêm bài viết của bạn",
   "settings.voice.addWriting": "Thêm bài viết",
   "settings.voice.seeSamples": "Xem mọi văn mẫu",
-  "settings.voice.heroLabel": "Voice DNA của bạn",
+  "settings.voice.heroLabel": "Hồ sơ giọng văn của bạn",
   "settings.voice.heroPending": "Margince chưa học giọng văn của bạn",
   "settings.voice.strength": "Độ mạnh: {band}",
   "settings.voice.toSharp_one": "Còn {count} từ nữa để giọng văn sắc nét",
@@ -17420,13 +17412,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.exclusion.corpusCleared": "Đã gỡ khi xóa toàn bộ mẫu",
   "settings.voice.sentMailLabel": "Học từ email đã gửi",
   "settings.voice.sentMailConsent":
-    "Margince chỉ đọc tối đa 200 email đã gửi gần nhất từ hộp thư của riêng bạn, chỉ thực hiện một lần ngay lúc này khi bạn nhấn nút. Các nội dung trích dẫn, email chuyển tiếp, chữ ký, cũng như email giới hạn người xem hoặc đánh dấu bảo mật đều được bỏ qua. Phần nội dung do chính bạn viết sẽ được lưu làm văn mẫu và gửi tới mô hình AI khi bạn tạo Voice DNA. Bạn có thể gỡ từng email hoặc xóa toàn bộ mẫu bất cứ lúc nào.",
+    "Mỗi lần bạn chọn mục này, Margince đọc tối đa 200 email bạn gửi gần nhất từ chính hộp thư của bạn. Hệ thống bỏ qua phần trích dẫn, thư chuyển tiếp, chữ ký, thư mật và thư chỉ dành cho người tham gia. Nội dung bạn viết được lưu làm mẫu và gửi cho mô hình AI khi bạn tạo hồ sơ giọng văn. Bạn có thể xóa từng mẫu hoặc tất cả.",
   "settings.voice.sentMailButton": "Học từ email đã gửi",
   "settings.voice.sentMailReading": "Đang đọc thư đã gửi…",
   "settings.voice.sentMailLearned_one":
-    "Đã học từ {count} thư bạn đã gửi. Hãy dựng Voice DNA để dùng.",
+    "Đã học từ {count} thư bạn đã gửi. Hãy tạo hồ sơ giọng văn để dùng.",
   "settings.voice.sentMailLearned_other":
-    "Đã học từ {count} thư bạn đã gửi. Hãy dựng Voice DNA để dùng.",
+    "Đã học từ {count} thư bạn đã gửi. Hãy tạo hồ sơ giọng văn để dùng.",
   "settings.voice.sentMailNothingNew":
     "Không có gì mới để học. Mỗi thư tìm thấy đã là văn mẫu hoặc đã được bạn gỡ.",
   "settings.voice.sentMailNoOwnWords_one":
@@ -17439,7 +17431,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.addSource": "Thêm văn mẫu",
   "settings.voice.addFirstLabel": "Văn mẫu đầu tiên",
   "settings.voice.dropHint":
-    "Kéo thả hoặc chọn một hay nhiều tệp (.txt, .md, .pdf, .docx, .vtt, .srt hoặc .json). Dung lượng mỗi tệp khi gửi phải nhỏ hơn {limit}. Văn bản có nhiều dấu ngoặc kép hoặc ngắt dòng sẽ chạm giới hạn này sớm hơn.",
+    ".txt, .md, .pdf, .docx, .vtt, .srt, .json · Mỗi tệp sau khi mã hóa phải nhỏ hơn {limit}",
   "settings.voice.dropLabel": "Tải tệp lên",
   "settings.voice.dropEmpty": "Kéo thả tệp vào đây hoặc nhấn để chọn",
   "settings.voice.pasteLabel": "Dán văn bản",
@@ -17489,18 +17481,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.buildsTitle": "Bản dựng",
   "settings.voice.buildRowLabel": "Dựng từ văn mẫu",
   "settings.voice.building": "Đang dựng…",
-  "settings.voice.rebuild": "Dựng lại Voice DNA",
-  "settings.voice.buildFirst": "Dựng Voice DNA",
+  "settings.voice.rebuild": "Tạo lại hồ sơ giọng văn",
+  "settings.voice.buildFirst": "Tạo hồ sơ giọng văn",
   "settings.voice.firstBuildHint":
     "Bản dựng đầu tiên bắt đầu ở thẻ Giọng văn của bạn.",
   "settings.voice.firstBuildGo": "Mở Giọng văn của bạn",
   "settings.voice.buildNeedsWords": "Cần thêm khoảng {n} từ",
   "settings.voice.buildProvisional":
     "Đã đủ để dựng. Thêm khoảng {n} từ nữa sẽ cho hình dung đầy đủ hơn về cách bạn viết.",
-  "settings.voice.buildStatus.succeeded": "Đã cập nhật Voice DNA",
-  "settings.voice.buildStatus.failed": "Chưa tạo được hồ sơ văn phong.",
+  "settings.voice.buildStatus.succeeded": "Đã cập nhật hồ sơ giọng văn",
+  "settings.voice.buildStatus.failed": "Chưa tạo được hồ sơ giọng văn.",
   "settings.voice.buildStatus.deferred": "Đang chờ xử lý",
-  "settings.voice.buildStatus.pending": "Đang tạo hồ sơ văn phong…",
+  "settings.voice.buildStatus.pending": "Đang tạo hồ sơ giọng văn…",
   "roles.title": "Vai trò",
   "roles.readOnly":
     "Vai trò hiện tại chỉ có quyền xem, không có quyền sửa các vai trò.",
@@ -17598,7 +17590,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "roles.object.ai_team_rules": "Quy tắc của nhóm",
   "teamRules.title": "Quy tắc của nhóm",
   "teamRules.intro":
-    "Một văn bản duy nhất mà mọi bản nháp AI trong công ty của bạn đều tuân theo: điều được phép nói và cách diễn đạt cần dùng. Văn bản này được ưu tiên hơn quy tắc riêng của từng đồng nghiệp trong Voice DNA. Nó không bao giờ cho phép bản nháp nêu một sự kiện mà hồ sơ không có.",
+    "Một văn bản duy nhất mà mọi bản nháp AI trong công ty của bạn đều tuân theo: điều được phép nói và cách diễn đạt cần dùng. Văn bản này được ưu tiên hơn quy tắc riêng của từng đồng nghiệp trong phần Giọng văn. Nó không bao giờ cho phép bản nháp nêu một sự kiện mà hồ sơ không có.",
   "teamRules.label": "Quy tắc cho mọi bản nháp",
   "teamRules.length":
     "{used} trên {max} ký tự. Mọi bản nháp đều mang văn bản này.",

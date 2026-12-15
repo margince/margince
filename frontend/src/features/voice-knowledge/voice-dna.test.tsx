@@ -29,11 +29,8 @@ import {
 import { VoiceDnaCard } from "./voice-dna";
 import { shownOutcome } from "./voice-dna.build";
 
-// The Settings Voice DNA card is the ONLY surface outside onboarding where a
-// voice can be started. Its empty state promises samples can be added "below",
-// so the add control has to be there — and the first add must mint the one
-// profile the owner is allowed to have, never a second one beside the
-// onboarding flow's.
+// The Settings card is the only surface outside onboarding that starts a
+// profile. Its first add must mint the one profile, never a second.
 
 type VoiceProfile = components["schemas"]["VoiceProfile"];
 
@@ -73,6 +70,15 @@ function stubApi(grants: GrantSpec = VOICE_EDITOR) {
           ingestible_as_transcript: false,
         });
       }
+      if (path === "/voice-profiles/vp-1/sources/sent-mail") {
+        return jsonResponse({
+          read: 0,
+          added: 0,
+          already_present: 0,
+          no_own_words: 0,
+          summary: SUMMARY,
+        });
+      }
       if (path === "/voice-profiles/vp-1/sources") {
         if (request.method === "POST") {
           return jsonResponse(
@@ -87,6 +93,11 @@ function stubApi(grants: GrantSpec = VOICE_EDITOR) {
   );
   return calls;
 }
+
+const sentMailButton = () =>
+  screen.queryByRole("button", {
+    name: englishCopy["settings.voice.sentMailButton"],
+  });
 
 function render(ui: ReactNode) {
   return rtlRender(
@@ -119,7 +130,9 @@ describe("the Settings Voice DNA card with no profile yet", () => {
       screen.getByText(englishCopy["settings.voice.worksTitle"]),
     ).toBeTruthy();
     expect(screen.getByText("At least 800 words")).toBeTruthy();
-    expect(screen.getByText(/which only you can see/)).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["settings.voice.emptyBody"]),
+    ).toBeTruthy();
     // A paste box beside the files, for text whose file will not open.
     expect(screen.getByRole("textbox", { name: /^Paste text/ })).toBeTruthy();
   });
@@ -139,7 +152,9 @@ describe("the Settings Voice DNA card with no profile yet", () => {
     // so its appearance is the proof the card left the dead end. Before any
     // build it is named for the first build, not a rebuild.
     expect(
-      await screen.findByRole("button", { name: /Build Voice DNA/ }),
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     ).toBeTruthy();
     expect(calls.filter((c) => c === "POST /voice-profiles")).toHaveLength(1);
     expect(calls).toContain("POST /voice-profiles/vp-1/sources");
@@ -176,39 +191,68 @@ describe("the Settings Voice DNA card with no profile yet", () => {
       }),
     ]);
 
-    await screen.findByRole("button", { name: /Build Voice DNA/ });
+    await screen.findByRole("button", {
+      name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+    });
     release();
     expect(
       await screen.findByText(/^second\.txt: .* words added\.$/),
     ).toBeTruthy();
   });
 
-  // A seat that may READ a Voice DNA but not change one is not offered a
-  // control the server would refuse. The card keeps its place and says which
-  // posture it is in, once — the design-system rule for a readable surface
-  // whose write affordances are absent.
-  it("withholds the first-sample control from a seat that cannot create one", async () => {
-    stubApi({ voice_profile: ["read"] });
-    render(<VoiceDnaCard />);
-    expect(
-      await screen.findByText(/Your role cannot change Voice DNA/i),
-    ).toBeTruthy();
-    expect(
-      screen.queryByLabelText(englishCopy["settings.voice.addFirstLabel"]),
-    ).toBeNull();
-    expect(document.querySelector('input[type="file"]')).toBeNull();
-  });
+  // A seat missing the create or the update grant is offered no control the
+  // server would refuse; the card says so once.
+  it.each<[string, GrantSpec]>([
+    ["create", { voice_profile: ["read"] }],
+    ["update", { voice_profile: ["read", "create"], activity: ["read"] }],
+  ])(
+    "withholds the first-sample controls from a seat that cannot %s",
+    async (_missing, grants) => {
+      stubApi(grants);
+      render(<VoiceDnaCard />);
+      expect(
+        await screen.findByText(/Your role cannot change the writing profile/i),
+      ).toBeTruthy();
+      expect(
+        screen.queryByLabelText(englishCopy["settings.voice.addFirstLabel"]),
+      ).toBeNull();
+      expect(document.querySelector('input[type="file"]')).toBeNull();
+      expect(sentMailButton()).toBeNull();
+    },
+  );
 
-  // An owner with no voice yet has one thing to do: add writing. The page says
-  // what that buys and takes it, and names no card over an empty body.
-  it("names only the promise and the first add, no subject the owner has nothing in yet", async () => {
+  // The first sample input precedes the optional import, whose consent shows
+  // before its button.
+  it("puts the first sample input before the mailbox import and shows its consent", async () => {
     stubApi();
     render(<VoiceDnaCard />);
+    const input = await screen.findByLabelText(
+      englishCopy["settings.voice.addFirstLabel"],
+    );
+    const importButton = screen.getByRole("button", {
+      name: englishCopy["settings.voice.sentMailButton"],
+    });
     expect(
-      await screen.findByRole("heading", {
-        name: englishCopy["settings.voice.start.title"],
-      }),
+      input.compareDocumentPosition(importButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    const consent = screen.getByText(
+      englishCopy["settings.voice.sentMailConsent"],
+    );
+    expect(
+      consent.compareDocumentPosition(importButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("region", {
+        name: englishCopy["settings.voice.heroLabel"],
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("list", {
+        name: englishCopy["settings.voice.start.stepsLabel"],
+      }),
+    ).toBeNull();
     expect(
       screen.getByRole("heading", {
         name: englishCopy["settings.voice.start.addTitle"],
@@ -226,6 +270,51 @@ describe("the Settings Voice DNA card with no profile yet", () => {
       expect(screen.queryByText(absent)).toBeNull();
     }
   });
+
+  it("offers the upload but not the import to a seat without activity read", async () => {
+    stubApi({ voice_profile: ["read", "create", "update"] });
+    render(<VoiceDnaCard />);
+    await screen.findByLabelText(englishCopy["settings.voice.addFirstLabel"]);
+    expect(sentMailButton()).toBeNull();
+  });
+
+  it.each([
+    [
+      "upload",
+      async () => {
+        await userEvent.upload(
+          fileInput(),
+          new File(["Short sentences. Concrete nouns."], "letter.txt", {
+            type: "text/plain",
+          }),
+        );
+      },
+    ],
+    [
+      "sent-mail import",
+      async () => {
+        await userEvent.click(
+          await screen.findByRole("button", {
+            name: englishCopy["settings.voice.sentMailButton"],
+          }),
+        );
+      },
+    ],
+  ])(
+    "moves focus to the samples section after the first %s creates the profile",
+    async (_name, act) => {
+      stubApi();
+      render(<VoiceDnaCard />);
+      await screen.findByLabelText(englishCopy["settings.voice.addFirstLabel"]);
+      await act();
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      });
+      await waitFor(() =>
+        expect(document.activeElement?.id).toBe("vdna-sharpen"),
+      );
+    },
+  );
 });
 
 // A profile that exists answers three questions — what the voice IS, what it is
@@ -234,13 +323,16 @@ describe("the Settings Voice DNA card with no profile yet", () => {
 // rebuild button finds a heading that says which card it is in, and then a row
 // that names it.
 describe("the Settings Voice DNA card with a profile", () => {
-  function stubProfile(profile: typeof PROFILE = PROFILE) {
+  function stubProfile(
+    profile: typeof PROFILE = PROFILE,
+    grants: GrantSpec = VOICE_EDITOR,
+  ) {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (request: Request) => {
         const path = new URL(request.url).pathname.replace(/^\/v1/, "");
         if (path === "/me") {
-          return jsonResponse(meFixture({ allow: VOICE_EDITOR }));
+          return jsonResponse(meFixture({ allow: grants }));
         }
         if (path === "/voice-profiles") {
           return jsonResponse({ data: [profile], page: emptyPage.page });
@@ -252,6 +344,16 @@ describe("the Settings Voice DNA card with a profile", () => {
       }),
     );
   }
+
+  it("offers uploads but no sent-mail import on the samples tab without activity read", async () => {
+    stubProfile(PROFILE, { voice_profile: ["read", "update"] });
+    render(<VoiceDnaCard tab="samples" />);
+    await screen.findByRole("heading", {
+      name: englishCopy["settings.voice.sharpenTitle"],
+    });
+    await screen.findByLabelText(englishCopy["settings.voice.addSource"]);
+    expect(sentMailButton()).toBeNull();
+  });
 
   it.each([
     ["samples", "Make it sharper"],
@@ -389,7 +491,9 @@ describe("a build that fails", () => {
   async function pressRebuild() {
     render(<VoiceDnaCard />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /Build Voice DNA/ }),
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     );
   }
 
@@ -468,7 +572,9 @@ describe("a build that fails", () => {
 
     // The button is not natively disabled — that would drop it out of the tab
     // order mid-wait — but it announces itself busy and takes no second press.
-    const button = screen.getByRole("button", { name: /Build Voice DNA/ });
+    const button = screen.getByRole("button", {
+      name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+    });
     expect(button.getAttribute("aria-busy")).toBe("true");
     expect(button.hasAttribute("disabled")).toBe(false);
 
@@ -618,7 +724,9 @@ describe("what the build button is called", () => {
     stubWith({ ...PROFILE, maturity: "provisional" });
     render(<VoiceDnaCard />);
     expect(
-      await screen.findByRole("button", { name: /Build Voice DNA/ }),
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     ).toBeTruthy();
   });
 
@@ -631,12 +739,14 @@ describe("what the build button is called", () => {
       name: englishCopy["settings.voice.heroLabel"],
     });
     const build = await within(hero).findByRole("button", {
-      name: /Build Voice DNA/,
+      name: new RegExp(englishCopy["settings.voice.buildFirst"]),
     });
     expect(build.hasAttribute("disabled")).toBe(false);
-    expect(screen.getAllByRole("button", { name: /Build Voice DNA/ })).toEqual([
-      build,
-    ]);
+    expect(
+      screen.getAllByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
+    ).toEqual([build]);
     expect(
       screen.queryByText(englishCopy["settings.voice.buildRowLabel"]),
     ).toBeNull();
@@ -656,10 +766,12 @@ describe("what the build button is called", () => {
     const steps = within(hero).getByRole("list", {
       name: englishCopy["settings.voice.start.stepsLabel"],
     });
-    expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(2);
     expect(
       within(hero)
-        .getByRole("button", { name: /Build Voice DNA/ })
+        .getByRole("button", {
+          name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+        })
         .hasAttribute("disabled"),
     ).toBe(true);
     expect(
@@ -676,7 +788,9 @@ describe("what the build button is called", () => {
     });
     render(<VoiceDnaCard tab="builds" />);
     expect(
-      await screen.findByRole("button", { name: /Rebuild Voice DNA/ }),
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.rebuild"]),
+      }),
     ).toBeTruthy();
   });
 
@@ -716,12 +830,16 @@ describe("what the build button is called", () => {
     });
 
     await userEvent.click(
-      await within(hero).findByRole("button", { name: /Build Voice DNA/ }),
+      await within(hero).findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     );
 
     await waitFor(() =>
       expect(
-        within(hero).queryByRole("button", { name: /Build Voice DNA/ }),
+        within(hero).queryByRole("button", {
+          name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+        }),
       ).toBeNull(),
     );
   });
@@ -778,7 +896,9 @@ describe("a version awaiting review", () => {
       }),
     ).toBeTruthy();
     expect(
-      within(hero).queryByRole("button", { name: /Build Voice DNA/ }),
+      within(hero).queryByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     ).toBeNull();
   });
 

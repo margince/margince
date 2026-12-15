@@ -11,7 +11,7 @@ To go right to one page, press ⌘K (Ctrl+K) and type its name, or the name of a
 
 ### What settings pages are there?
 Margince Settings puts its pages in these groups:
-- **You**: Account, Notifications, Meetings, Writing voice, AI assistants, Connections.
+- **You**: Account, Notifications, Meetings, Writing style, AI assistants, Connections.
 - **Company**: Company profile, Sign-in and security.
 - **People**: Members, Teams, Roles and permissions, Seats and license.
 - **Sales**: Deals, Leads, Partners, Records and fields, Products and offers.
@@ -29,7 +29,7 @@ You see only the pages your permissions open. **About Margince** is open to ever
 - Change your password, display name, profile picture, email signature, language or theme (appearance): **Account**.
 - Turn on two-step sign-in, with a code from your phone: **Account**.
 - Set when customers can book you, and share your booking link: **Meetings**, in **When people can book** and **Booking links**.
-- Set up how your drafts sound: **Writing voice**.
+- Set up how your drafts sound: **Writing style**.
 - Choose how each kind of notification reaches you, and whether the morning brief and weekly review come by email: **Notifications**.
 - Connect your AI tool, such as Claude or ChatGPT, or create an API key for a script: **AI assistants**.
 - Connect your mailbox or calendar, or import from LinkedIn: **Connections**.

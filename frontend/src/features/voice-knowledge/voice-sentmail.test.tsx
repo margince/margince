@@ -91,13 +91,13 @@ afterEach(() => {
 });
 
 describe("learning the voice from sent mail", () => {
-  it("reads no mail until the owner presses, and says what the press reads", () => {
+  it("reads no mail until the owner presses, and shows what each press reads", () => {
     const presses = stubApi(learned({}));
     renderRow();
     expect(presses).toHaveLength(0);
-    expect(screen.getByText(/only from your own mailbox/)).toBeTruthy();
+    expect(screen.getByText(/Each time you choose this option/)).toBeTruthy();
     expect(
-      screen.getByText(/remove single mails or clear all samples/),
+      screen.getByText(/delete individual samples or all of them/),
     ).toBeTruthy();
   });
 
@@ -111,7 +111,7 @@ describe("learning the voice from sent mail", () => {
 
     expect(
       await screen.findByText(
-        "Learned from 36 of your sent mails. Build your Voice DNA to use them.",
+        "Learned from 36 of your sent mails. Build your writing profile to use them.",
       ),
     ).toBeTruthy();
     expect(screen.getByText(/4 mails were left out/)).toBeTruthy();

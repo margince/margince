@@ -31,7 +31,7 @@ const PROFILE: components["schemas"]["VoiceProfile"] = {
 };
 
 const meta = {
-  title: "Settings/You/Writing voice/Voice rules",
+  title: "Settings/You/Writing style/Voice rules",
   component: VoiceRules,
   args: { profile: PROFILE, learned: true, canEdit: true, onSaved: () => {} },
   render: (args) => (
