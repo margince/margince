@@ -14172,8 +14172,10 @@ export const en = {
     "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
   "connectors.business.refused.echoesOff":
     "The Meta app’s webhook does not subscribe to smb_message_echoes, so replies typed in the WhatsApp Business app are missed. Subscribe it in the App Dashboard, then check again.",
+  "connectors.business.refused.numberEnteredByHand":
+    "This number was entered by hand with its own token, so Connect with Meta does not renew it. Use Replace credentials on its row to change the token.",
   "connectors.business.refused.numberOnOwnApp":
-    "This number’s app secret is not the Meta app’s, so Connect with Meta cannot renew it. Use Replace credentials on its row.",
+    "A signup through another Meta app connected this number, so Connect with Meta cannot renew it. Use Replace credentials on its row.",
   "connectors.business.refused.selectionChanged":
     "Another admin changed this number after the list loaded. Pick it again from the refreshed list.",
   "connectors.business.refused.zaloOAMismatch":

@@ -171,6 +171,9 @@ func TestReplacingASignupNumbersCredentialsDropsItsExpiry(t *testing.T) {
 	if replaced.TokenExpiresAt != nil {
 		t.Errorf("after Replace credentials the number keeps expiry %v, want none", replaced.TokenExpiresAt)
 	}
+	if sealed := e.sealedKeys(t, conn.ID); slices.Contains(sealed, "app_id") {
+		t.Errorf("after Replace credentials the number seals %v, want no signup app id: it counts as entered by hand", sealed)
+	}
 }
 
 func TestConnectWithMetaAgainRenewsTheSameConnection(t *testing.T) {

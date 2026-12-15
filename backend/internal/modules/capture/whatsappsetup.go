@@ -88,9 +88,12 @@ const (
 	// SetupEchoesOff: a Coexistence number whose app does not take the replies
 	// typed in the WhatsApp Business app.
 	SetupEchoesOff = "whatsapp_echoes_off"
-	// SetupNumberOnOwnApp: Connect with Meta again picked a number whose stored
-	// app secret is not the Meta app's, which only Replace credentials renews.
+	// SetupNumberOnOwnApp: Connect with Meta again picked a number a signup
+	// through another Meta app connected, which only Replace credentials renews.
 	SetupNumberOnOwnApp = "whatsapp_number_on_own_app"
+	// SetupNumberEnteredByHand: Connect with Meta again picked a number whose
+	// token was pasted; the signup's token would end it.
+	SetupNumberEnteredByHand = "whatsapp_number_entered_by_hand"
 	// SetupSelectionChanged: the number's connection is not the one the signup
 	// picker listed, because another admin connected or disconnected it since.
 	SetupSelectionChanged = "whatsapp_selection_changed"
