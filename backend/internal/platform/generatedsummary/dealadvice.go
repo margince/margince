@@ -220,8 +220,8 @@ func LastModelCallTx(ctx context.Context, tx pgx.Tx, deal ids.UUID) (time.Time, 
 }
 
 // StaleDealAdviceTx lists open deals after the given id where a person who has
-// the deal on Home has no current sentence row. That means none was written, or other evidence was
-// used, or the call failed. It also means another prompt or routing
+// the deal on Home has no current sentence row. That means none was written,
+// or other evidence was used, or the call failed. It also means another prompt or routing
 // (routingKey) or another language than that person reads now (their
 // locale, else baseLanguage). A deal with nothing to write from is left out.
 // A night with no changes finds none.
@@ -240,6 +240,24 @@ func StaleDealAdviceTx(
 		 ORDER BY d.id LIMIT $2`, after, limit, routingKey, baseLanguage)
 	if err != nil {
 		return nil, fmt.Errorf("list the deals whose Home sentence is out of date: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+}
+
+// UnreadDealAdviceTx lists open deals after the given id where a person had
+// nothing they may open when the sentence was last tried. Access they got since
+// moves no fingerprint, so only another try finds it. A try with still nothing
+// to open calls no model.
+func UnreadDealAdviceTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) ([]ids.UUID, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT d.id FROM deal d
+		 WHERE d.id > $1 AND d.status = 'open' AND d.archived_at IS NULL AND d.standing IS NOT NULL
+		   AND EXISTS (SELECT 1 FROM deal_advice h
+		        WHERE h.deal_id = d.id AND h.owner_id IN `+dealAdviceReadersSQL("d")+`
+		          AND h.fingerprint <> '' AND cardinality(h.seen) = 0)
+		 ORDER BY d.id LIMIT $2`, after, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list the deals whose reader had nothing to open: %w", err)
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }

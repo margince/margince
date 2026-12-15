@@ -10,14 +10,25 @@ package integration_test
 // what its reader may open.
 
 import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/homeadvice"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/generatedsummary"
+	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -161,5 +172,90 @@ func TestANewSentenceRefreshesTheHomeOfTheAccountOwner(t *testing.T) {
 	w.rewrite(t)
 	if after := homeDealsGet(colleague, handlers, tag); after.Code != http.StatusOK || after.Header().Get("ETag") == tag {
 		t.Fatalf("after a new sentence the account owner's Home answered %d with the tag it already held", after.Code)
+	}
+}
+
+// The deal changes hands while the model writes. The event of the handover finds
+// the job running and queues nothing, so the run itself asks for the next one.
+func TestAHandoverDuringTheCallRunsTheRewriteAgainForTheNewOwner(t *testing.T) {
+	t.Parallel()
+	w := newHomeSentenceWorld(t)
+	w.lane.during = func() { w.e.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, w.deal, w.e.Rep2) }
+	out := w.rewrite(t)
+	if out.RunAgainAt.IsZero() {
+		t.Fatal("the rewrite is done, so the new owner waits for the night")
+	}
+	w.lane.during = nil
+	w.now = w.now.Add(10 * time.Minute)
+	w.rewrite(t)
+	w.wantModelSentence(t, "the new owner", w.e.Rep2)
+}
+
+// A reader who may open nothing keeps the rule sentence and costs no call. The
+// night tries again, and finds the access they got since.
+func TestAReaderWhoGetsAccessLaterGetsTheirSentence(t *testing.T) {
+	t.Parallel()
+	w := newHomeSentenceWorld(t)
+	w.withAccountOwner(t)
+	blind, seeing := true, w.x.perms
+	none := w.x.perms
+	none.Objects = maps.Clone(none.Objects)
+	delete(none.Objects, "activity")
+	seat := func(_ context.Context, _ pgx.Tx, reader ids.UUID) (context.Context, bool, error) {
+		perms := seeing
+		if blind && reader == w.e.Rep2 {
+			perms = none
+		}
+		return w.e.As(reader, []ids.UUID{w.e.Team1}, perms), true, nil
+	}
+	w.rewriter = homeadvice.NewRewriter(w.e.Pool, standingsOf{t, w.x}, seat, w.e.Activities, w.lane, func() string { return w.routing }, func() time.Time { return w.now })
+	w.rewrite(t)
+	if got := w.rowAs(t, w.e.Rep2).Sentence.MadeBy; got != crmcontracts.HomeDealSentenceMadeByRule || w.lane.calls.Load() != 1 {
+		t.Fatalf("a reader with nothing to open reads a sentence made by %q after %d calls, want the rules and the owner's one call", got, w.lane.calls.Load())
+	}
+	if stale := w.stale(t); len(stale) != 0 {
+		t.Fatalf("the reader with nothing to open makes the deal stale: %v", stale)
+	}
+	var again []ids.UUID
+	if err := database.WithTx(w.ctx, w.e.Pool, func(tx pgx.Tx) (err error) {
+		again, err = generatedsummary.UnreadDealAdviceTx(w.ctx, tx, ids.Nil, 100)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(again) != 1 || again[0] != w.deal {
+		t.Fatalf("the night tries %v again, want the deal", again)
+	}
+	blind = false
+	w.rewrite(t)
+	w.wantModelSentence(t, "the reader who got access", w.e.Rep2)
+}
+
+func TestANewAccountOwnerQueuesTheRewriteOfTheAccountsDeals(t *testing.T) {
+	t.Parallel()
+	w := newHomeSentenceWorld(t)
+	w.withAccountOwner(t)
+	company := scalar[ids.UUID](t, w.e, `SELECT company_id FROM deal WHERE id = $1`, w.deal)
+	queue, err := jobs.NewTxInserter(slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	trigger := compose.NewHomeAdviceTrigger(w.e.Pool, queue, slog.New(slog.DiscardHandler)).WithClock(func() time.Time { return w.now })
+	updated := func(field string) {
+		if err := trigger.HandleEvent(w.ctx, events.Envelope{
+			EventID: ids.NewV7(), Type: "company.updated", Version: 1, OccurredAt: w.now,
+			Entity:  events.EntityRef{Type: "company", ID: company},
+			Payload: json.RawMessage(`{"changed_fields":{"` + field + `":{}}}`),
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	updated("display_name")
+	if got := w.waiting(t); got != 0 {
+		t.Fatalf("a renamed company queued %d rewrites, want none", got)
+	}
+	updated("owner_id")
+	if got := w.waiting(t); got != 1 {
+		t.Fatalf("a new account owner queued %d rewrites, want 1", got)
 	}
 }

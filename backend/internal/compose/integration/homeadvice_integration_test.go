@@ -42,12 +42,17 @@ import (
 type homeSentenceLane struct {
 	calls atomic.Int64
 	fail  atomic.Bool
+	// during runs while a call is under way, when a test sets it.
+	during func()
 }
 
 var shownNewest = regexp.MustCompile(`"id":"(a\d+)"`)
 
 func (l *homeSentenceLane) Complete(_ context.Context, req model.Request) (model.Response, error) {
 	l.calls.Add(1)
+	if l.during != nil {
+		l.during()
+	}
 	if l.fail.Load() {
 		return model.Response{}, context.DeadlineExceeded
 	}

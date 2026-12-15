@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
@@ -112,7 +113,29 @@ func (r *Rewriter) Rewrite(ctx context.Context, deal ids.UUID) (Outcome, error) 
 			failed = append(failed, err)
 		}
 	}
+	if err := run.successor(ctx, targets); err != nil {
+		failed = append(failed, err)
+	}
 	return Outcome{RunAgainAt: run.runAgainAt}, errors.Join(failed...)
+}
+
+// successor asks for another run when somebody got the deal on Home while the
+// model wrote. The event of that change queued nothing, because one job for the
+// deal was running.
+func (p *pass) successor(ctx context.Context, before []generatedsummary.DealAdviceTarget) error {
+	if !p.asked || !p.runAgainAt.IsZero() {
+		return nil
+	}
+	after, err := p.r.targets(ctx, before[0].DealID)
+	if err != nil {
+		return err
+	}
+	for _, now := range after {
+		if !slices.ContainsFunc(before, func(t generatedsummary.DealAdviceTarget) bool { return t.ReaderID == now.ReaderID }) {
+			p.runAgainAt = p.r.now()
+		}
+	}
+	return nil
 }
 
 // pass is one rewrite of one deal, across its readers.
@@ -208,11 +231,12 @@ func (p *pass) ask(ctx context.Context, target generatedsummary.DealAdviceTarget
 }
 
 // upToDate says the stored sentence was written from this evidence, under this
-// prompt and routing, in this language.
+// prompt and routing, in this language. A row of a reader who could open nothing
+// is never up to date: access given later moves no fingerprint.
 func (r *Rewriter) upToDate(target generatedsummary.DealAdviceTarget, lang, routingKey string) bool {
 	shown := target.Shown
 	return shown != nil && shown.Fingerprint == target.Fingerprint && shown.RoutingKey == routingKey &&
-		shown.Language == lang
+		shown.Language == lang && len(shown.Seen) > 0
 }
 
 // floorEnds says whether the call floor of the deal has not passed, and when
@@ -306,18 +330,26 @@ func (r *Rewriter) language(ctx context.Context, target generatedsummary.DealAdv
 // input reads what the sentence is written from, as the reader's own seat and
 // newest first: the activities the standing cites. When the reader may open
 // none of those, it is the deal's newest calls, mails and meetings they may
-// open. Whatever the reader may not open is not shown to the model. It answers
-// false when the reader has no seat to read as.
+// open. Whatever the reader may not open is not shown to the model. A reader who
+// may not read the deal gets an empty input. It answers false when the reader
+// has no seat to read as.
 func (r *Rewriter) input(ctx context.Context, target generatedsummary.DealAdviceTarget) (standingline.Input, bool, error) {
 	var (
 		seat context.Context
 		ok   bool
+		deal map[ids.UUID]bool
 	)
 	if err := database.WithTx(ctx, r.pool, func(tx pgx.Tx) (err error) {
-		seat, ok, err = r.seat(ctx, tx, target.ReaderID)
+		if seat, ok, err = r.seat(ctx, tx, target.ReaderID); err != nil || !ok {
+			return err
+		}
+		deal, err = auth.VisibleSubset(seat, tx, "deal", []ids.UUID{target.DealID})
 		return err
 	}); err != nil || !ok {
 		return standingline.Input{}, false, err
+	}
+	if !deal[target.DealID] {
+		return standingline.FromActivities(Kind, "", nil), true, nil
 	}
 	input, err := r.read(seat, target.Evidence)
 	if err != nil || len(input.Recent) > 0 {
