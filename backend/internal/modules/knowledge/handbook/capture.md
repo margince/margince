@@ -226,8 +226,7 @@ choices:
 
 - **Replace existing link**: "Replaces the existing link of the same type
   instead of adding one."
-- **Move rest of thread**: "Every message in this thread that you can edit
-  moves in one step."
+- **Move rest of thread**: "Every message in this thread that you can edit moves in one step."
 
 Relinking *to a project* asks for confirmation first, because of the retention rule above.
 
@@ -255,7 +254,8 @@ Also called: open an email, read a conversation, forward an email.
 
 ### How do I move an email to the right contact or deal?
 To move a captured email that was filed on the wrong record, choose **More actions** → **File under another record…** on it in the timeline. Search for the right contact, company, deal, lead or project.
-Tick **Replace existing link** to replace the old link rather than add one, and **Move rest of thread** to move the whole conversation. Then choose **Relink**. For a chat, the thread is every message of the chat you may change, the customer's and your team's. A restricted message stays where it is.
+
+Tick **Replace existing link** to replace the old link rather than add one, and **Move rest of thread** to move the whole conversation. Then choose **Relink**. For a chat, the thread is every message of the chat you may change, the customer's and your team's. A restricted message stays where it is, as does a chat message already filed on another record of that kind. A chat of more than 500 messages cannot move in one step, so move its messages one at a time.
 
 After you put an email on a deal, Margince asks whether to add the email's outside contacts who are not yet stakeholders on the deal. Colleagues are not listed. Untick anyone who is not part of the deal and choose **Add to deal**, or choose **Not now**. As stakeholders, their next new conversation goes on the deal by itself. The question does not show when everyone on the email is already on the deal.
 Also called: email on the wrong deal, refile an email, change which deal an email belongs to, remove an email from a deal.

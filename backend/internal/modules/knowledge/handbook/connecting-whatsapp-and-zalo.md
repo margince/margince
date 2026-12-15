@@ -185,7 +185,7 @@ Also called: transfer WhatsApp to another team, change Zalo readers.
 ### Can I reply from Margince?
 A member of the account's reader team can, for a Telegram Business, WhatsApp Business or Zalo OA account. Press **Reply** on a message of the chat in **History**, or on its reply task in **Worklist**. The reply goes out as the account, to the customer of that chat. Once it is sent, it closes the reply task. A reply into WhatsApp or Zalo carries text only, so its reply box offers no way to attach a file. A Telegram reply can carry files.
 
-A file you upload for a Telegram reply shows on the sent reply in **History**. **Documents** lists it with you as the sender. A file already on the record, sorted there or uploaded by a colleague, is not filed again. The reply carries it, and it stays on the record, not on the reply. Your own earlier upload that no one sorted yet moves onto the reply, as a new one does.
+A file you upload for a Telegram reply shows on the sent reply in **History**. **Documents** lists it with you as the sender. A file already on the record, sorted there or uploaded by a colleague, is not filed again. The reply carries it, and it stays on the record, not on the reply. Your own earlier upload from the composer that no one sorted yet moves onto the reply, as a new one does. A file you added in **Documents** stays there.
 
 The reply shows once in **History**, also when the network reports it back. The team that reads the account reads it, as it reads the chat. You keep reading a reply you sent after you leave that team. The send checks consent as a bot reply does.
 

@@ -5,6 +5,7 @@ package attention
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -126,5 +127,76 @@ func TestEveryMessagingConcernIsOneHomeNames(t *testing.T) {
 		if !crmcontracts.HomeSystemMessagingConcern(concern).Valid() {
 			t.Errorf("System health counts %q, which HomeSystemMessaging.concern does not declare", concern)
 		}
+	}
+}
+
+type ownMessagingOnly struct {
+	accounts []WorkspaceCapture
+	err      error
+}
+
+func (o ownMessagingOnly) OwnMessaging(context.Context) ([]WorkspaceCapture, error) {
+	return o.accounts, o.err
+}
+
+func ownChatSeatIssue(seat ids.UUID) crmcontracts.HomeSystemIssue {
+	return crmcontracts.HomeSystemIssue{
+		Id: seat.String(), Kind: crmcontracts.HomeSystemIssueKindMessaging, Title: new("7300"), Occurrences: 1,
+		Fix: crmcontracts.HomeSystemFix{Screen: crmcontracts.HomeSystemFixScreenMessagingAccounts},
+	}
+}
+
+func TestAnOwnSeatsIssueIsNamedByItsAccountAndOpensItsRow(t *testing.T) {
+	t.Parallel()
+	seat, account := ids.NewV7(), ids.NewV7()
+	messaging := &crmcontracts.HomeSystemMessaging{Provider: "whatsapp", Concern: crmcontracts.HomeSystemMessagingConcernTokenRefused}
+	s := (&Service{}).WithOwnMessaging(ownMessagingOnly{accounts: []WorkspaceCapture{
+		{ConnectionID: account, SeatID: &seat, AccountLabel: "+49 30 7300", Messaging: messaging},
+	}})
+
+	issues, failed := s.ownMessagingIssues(context.Background(), []crmcontracts.HomeSystemIssue{ownChatSeatIssue(seat)})
+
+	if len(failed) != 0 || len(issues) != 1 {
+		t.Fatalf("issues %+v failed %v, want the one issue", issues, failed)
+	}
+	issue := issues[0]
+	if issue.Fix.RecordId == nil || ids.UUID(*issue.Fix.RecordId) != account {
+		t.Errorf("record %v, want the account %s", issue.Fix.RecordId, account)
+	}
+	if issue.Messaging == nil || *issue.Messaging != *messaging || issue.Title == nil || *issue.Title != "+49 30 7300" {
+		t.Errorf("issue %+v, want the account's name and its refused token", issue)
+	}
+	if !ownCaptureSeats(issues)[seat] {
+		t.Error("the named issue no longer stands for its seat, so a colleague's view of it would be listed again")
+	}
+}
+
+func TestARefusedBotTwoOwnLinksStandForIsListedOnce(t *testing.T) {
+	t.Parallel()
+	first, second, bot := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	s := (&Service{}).WithOwnMessaging(ownMessagingOnly{accounts: []WorkspaceCapture{{
+		ConnectionID: bot, LinkSeats: []ids.UUID{first, second},
+		Messaging: &crmcontracts.HomeSystemMessaging{Provider: "telegram", Concern: crmcontracts.HomeSystemMessagingConcernTokenRefused},
+	}}})
+
+	issues, _ := s.ownMessagingIssues(context.Background(), []crmcontracts.HomeSystemIssue{ownChatSeatIssue(first), ownChatSeatIssue(second)})
+
+	if len(issues) != 1 || issues[0].Fix.RecordId == nil || ids.UUID(*issues[0].Fix.RecordId) != bot {
+		t.Errorf("issues %+v, want the bot once, opened on its row", issues)
+	}
+}
+
+func TestAnOwnSeatsIssueStaysAndItsSourceIsNamedWhenTheAccountsDoNotAnswer(t *testing.T) {
+	t.Parallel()
+	seat := ids.NewV7()
+	s := (&Service{}).WithOwnMessaging(ownMessagingOnly{err: errors.New("down")})
+
+	issues, failed := s.ownMessagingIssues(context.Background(), []crmcontracts.HomeSystemIssue{ownChatSeatIssue(seat)})
+
+	if len(issues) != 1 || issues[0].Fix.RecordId != nil {
+		t.Errorf("issues %+v, want the seat's issue kept with no record", issues)
+	}
+	if len(failed) != 1 || failed[0] != string(crmcontracts.WorklistItemSourceCaptureHealth) {
+		t.Errorf("failed %v, want capture health named", failed)
 	}
 }

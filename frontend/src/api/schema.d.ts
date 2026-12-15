@@ -7480,6 +7480,10 @@ export interface paths {
          *     moved. An activity already carrying the link is not counted either (the single
          *     relink's idempotency, per row). All rows commit together or none do.
          *
+         *     A chat is one thread forever, so a chat message already filed on a record of `entity_type` that
+         *     `activity_id` is not filed on stays where it is. A conversation with more than 500 activities to
+         *     move is refused with 422; move single messages or a selection through `relinkActivities` instead.
+         *
          *     A `meeting` or a `call` cannot be relinked to an `company`: it is with a contact, and
          *     the company is reached through that contact's employer. The estate refuses it
          *     (migration 1788000100).
@@ -113973,6 +113977,8 @@ export interface operations {
                     file: string;
                     /** @description When true, a live file with the same bytes and agreement that this record already holds is answered with 200 instead of storing a copy. On a deal, contact, company or project, that is any file its Documents list shows the caller, a file of a linked message included. */
                     reuse_identical?: boolean;
+                    /** @description When true, the file is stored for the message being written. A send that carries a file stored this way, and not yet sorted, files it on the sent message. Any other file stays on its record. */
+                    for_send?: boolean;
                     /**
                      * @description When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
                      *     is only for a signed-in user, on a contact, lead or deal, and only for a JPEG, PNG,
