@@ -202,3 +202,30 @@ it("shows a lead that was answered today as waiting for an answer, not as a row"
     screen.queryByRole("button", { name: /Reply: Answered Lead/ }),
   ).toBeNull();
 });
+
+it("says leads that share their sentence and source once, and lists them on Show", async () => {
+  const alike = ["a", "b", "c", "d"].map((id, rank) =>
+    leadRow(id, { rank, reply: undefined }),
+  );
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeWith(
+          ...alike,
+          leadRow("own", { rank: 9, source: { channel: "import" } }),
+        ),
+      ),
+  });
+  const user = userEvent.setup();
+  render(<BriefScreen />);
+  expect(
+    await screen.findByText("4 new leads from the website form"),
+  ).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Lead a" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Lead own" })).toBeTruthy();
+  const pane = screen.getByRole("region", { name: en["home.leads.title"] });
+  await user.click(
+    within(pane).getByRole("button", { name: en["home.fold.show"] }),
+  );
+  expect(await screen.findByRole("button", { name: "Lead a" })).toBeTruthy();
+});

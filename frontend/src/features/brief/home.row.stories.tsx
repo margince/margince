@@ -6,7 +6,7 @@ import { Button } from "../../design-system/button";
 import { Panel } from "../../design-system/panel";
 import { LocaleProvider } from "../../i18n";
 import "./home.css";
-import { HomeRow } from "./home.row";
+import { HomeFoldLine, HomeRow } from "./home.row";
 
 // Every state of the one row Home draws in its sections. The panel is the
 // frame the row always sits in, so hover and hairlines read as they do on the
@@ -180,4 +180,14 @@ export const OtherWork: Story = {
     due: "Today",
     aside: <Button variant="ghost">Done</Button>,
   },
+};
+
+export const FoldedLine: Story = {
+  render: () => (
+    <HomeFoldLine
+      text="3 deals: Has news since 11 Dec."
+      names="Pilot rollout, Quarterly audit and Framework agreement"
+      onShow={() => {}}
+    />
+  ),
 };

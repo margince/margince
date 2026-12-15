@@ -71,6 +71,22 @@ export function leadSourceText(row: HomeLeadRow, t: Translator): string {
   return row.source.origin ? `${word} · ${row.source.origin}` : word;
 }
 
+const FROM_CHANNEL: Record<string, MessageKey> = {
+  api: "home.lead.from.api",
+  automation: "home.lead.from.automation",
+  capture: "home.lead.from.capture",
+  import: "home.lead.from.import",
+  manual: "home.lead.from.manual",
+  webform: "home.lead.from.webform",
+};
+
+export function leadFromText(row: HomeLeadRow, t: Translator): string {
+  if (row.source.origin) {
+    return t("home.lead.fromOrigin", { origin: row.source.origin });
+  }
+  return t(FROM_CHANNEL[row.source.channel] ?? "home.lead.from.other");
+}
+
 /** What the due column shows: the reply timer, else the day of the next attempt. */
 export function leadDueText(
   row: HomeLeadRow,

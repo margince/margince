@@ -9,6 +9,7 @@ import { usePrefersReducedMotion } from "../../design-system/motion";
 import {
   formatDateTime,
   formatDayLong,
+  formatDayMonthNearYear,
   formatNumber,
   formatTimeOfDay,
   hourInZone,
@@ -17,6 +18,7 @@ import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { dueToday } from "../../lib/homerows";
 import { markJourney } from "../../lib/journeymarks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
@@ -104,6 +106,24 @@ function useEmptySentence(
   );
 }
 
+function useSuggestion(data: HomeDeals, suggested: number): string | undefined {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  if (suggested === 0) return undefined;
+  const rows = data.deals.filter(
+    (deal) => deal.state === "suggested" && deal.counts_for_today,
+  );
+  const calls =
+    rows.length > 0 && rows.every((row) => row.action?.kind === "call");
+  const count = formatNumber(suggested, locale);
+  if (!calls) {
+    return plural("home.sentence.suggestsFollowUps", suggested, { count });
+  }
+  const named = suggested === 1 ? suggestedCall(data.deals, t) : undefined;
+  return named ?? plural("home.sentence.suggests", suggested, { count });
+}
+
 /**
  * The count sentence. Each count jumps to its section. Obligations (deals that
  * need the reader, other things due today) and suggestions are counted apart.
@@ -121,44 +141,35 @@ export function CountSentence({
   const plural = usePlural();
   const { locale } = useLocale();
   const { deals, leads, others, suggested } = sentenceCounts(data.counts);
-  const parts: ReactNode[] = [];
-  if (deals > 0) {
-    parts.push(
-      <Jump key="deals" to={HOME_DEALS_ID}>
-        {plural("home.sentence.deals", deals, {
-          count: formatNumber(deals, locale),
-        })}
-      </Jump>,
-    );
-  }
-  if (leads > 0) {
-    parts.push(
-      <Jump key="leads" to={HOME_LEADS_ID}>
-        {plural("home.sentence.leads", leads, {
-          count: formatNumber(leads, locale),
-        })}
-      </Jump>,
-    );
-  }
-  if (others > 0) {
-    parts.push(
-      <Jump key="others" to={HOME_OTHER_ID}>
-        {plural("home.sentence.others", others, {
-          count: formatNumber(others, locale),
-        })}
-      </Jump>,
-    );
-  }
+  const dueOthers = data.other_work.filter(dueToday);
+  const tasks =
+    dueOthers.length > 0 && dueOthers.every((item) => item.source === "task");
+  const counted = [
+    { key: "deals", to: HOME_DEALS_ID, base: "home.sentence.deals", n: deals },
+    { key: "leads", to: HOME_LEADS_ID, base: "home.sentence.leads", n: leads },
+    {
+      key: "others",
+      to: HOME_OTHER_ID,
+      base: tasks ? "home.sentence.tasks" : "home.sentence.others",
+      n: others,
+    },
+  ] as const;
+  const parts = counted
+    .filter((part) => part.n > 0)
+    .map((part) => (
+      <Jump key={part.key} to={part.to}>
+        {plural(part.base, part.n, { count: formatNumber(part.n, locale) })}
+      </Jump>
+    ));
   const joined = listFormat(locale, { type: "conjunction" }).formatToParts(
     parts.map((_, index) => String(index)),
   );
-  const rest = suggested > 0 ? suggestedCall(data.deals, t) : undefined;
-  const none = parts.length === 0;
+  const suggestion = useSuggestion(data, suggested);
   const stale = staleAsOf !== undefined;
   const empty = useEmptySentence(data, suggested, stale);
   return (
     <>
-      {none ? (
+      {parts.length === 0 ? (
         empty
       ) : (
         <>
@@ -167,22 +178,37 @@ export function CountSentence({
             <Fragment key={index}>
               {part.type === "element" ? parts[Number(part.value)] : part.value}
             </Fragment>
-          ))}
-          .
+          ))}{" "}
+          {plural("home.sentence.needYou", deals + leads + others)}.
         </>
-      )}{" "}
-      {suggested > 0 &&
-        (suggested === 1 && rest ? (
-          <Jump to={HOME_DEALS_ID}>{rest}</Jump>
-        ) : (
-          <Jump to={HOME_DEALS_ID}>
-            {plural("home.sentence.suggests", suggested, {
-              count: formatNumber(suggested, locale),
-            })}
-          </Jump>
-        ))}
+      )}
+      {suggestion && (
+        <>
+          {" "}
+          <Jump to={HOME_DEALS_ID}>{suggestion}</Jump>
+        </>
+      )}
       {stale && <span> {t("state.staleAsOf", { when: staleAsOf })}</span>}
     </>
+  );
+}
+
+function WorkThrough({ total }: Readonly<{ total: number }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (
+    <Button
+      variant="primary"
+      onClick={() => {
+        markJourney("home:drawer-press");
+        openQueue();
+      }}
+    >
+      <ListChecks aria-hidden="true" />
+      {plural("home.workThrough", total, {
+        count: formatNumber(total, locale),
+      })}
+    </Button>
   );
 }
 
@@ -192,24 +218,24 @@ export function CountSentence({
  */
 export function HomeTop({
   data,
+  pending,
   firstName,
   dials,
   refreshFailedSince,
 }: Readonly<{
   data: HomeDeals | undefined;
+  pending?: boolean;
   firstName: string | null;
   dials: ReactNode;
   /** When the counts shown were read, once a later refresh has failed. */
   refreshFailedSince?: number;
 }>) {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
   const at = new Date(now);
   const prepared = data?.brief_generated_at;
-  const fresh = data?.counts.new_since_brief ?? 0;
   const total = data ? sentenceCounts(data.counts).total : 0;
   const staleAsOf =
     data && refreshFailedSince !== undefined
@@ -217,49 +243,49 @@ export function HomeTop({
       : undefined;
   return (
     <header className="home-top">
-      <div>
-        <div className="home-meta">
-          <span>{formatDayLong(at.toISOString(), locale, zone)}</span>
-          {prepared && (
-            <span>
-              {t("home.meta.prepared", {
-                time: formatTimeOfDay(prepared, locale, zone),
-              })}
-              {fresh > 0 &&
-                ` · ${plural("home.meta.newSince", fresh, { count: formatNumber(fresh, locale) })}`}
-            </span>
-          )}
-          {dials}
-        </div>
-        <Heading size="large" as="h1" className="home-hello">
-          {greetingText(firstName, hourInZone(at, zone), t)}
-        </Heading>
-        {data && (
-          <p
-            className="home-count"
-            id="brief-today"
-            elementtiming={HOME_DAY_TIMING}
-          >
-            <CountSentence data={data} staleAsOf={staleAsOf} />
-          </p>
-        )}
+      <div className="home-meta">
+        <span>
+          <span className="home-meta-day">
+            {formatDayLong(at.toISOString(), locale, zone)}
+          </span>
+          <span className="home-meta-day-short">
+            {formatDayMonthNearYear(at.toISOString(), locale, zone, at)}
+          </span>
+          {prepared &&
+            ` · ${t("home.meta.prepared", {
+              time: formatTimeOfDay(prepared, locale, zone),
+            })}`}
+        </span>
+        {dials}
       </div>
-      <div className="home-tools">
-        <NewTask />
-        {total > 0 && (
-          <Button
-            variant="primary"
-            onClick={() => {
-              markJourney("home:drawer-press");
-              openQueue();
-            }}
-          >
-            <ListChecks aria-hidden="true" />
-            {plural("home.workThrough", total, {
-              count: formatNumber(total, locale),
-            })}
-          </Button>
-        )}
+      <div className="home-top-main">
+        <div className="home-top-words">
+          <Heading size="large" as="h1" className="home-hello">
+            {greetingText(firstName, hourInZone(at, zone), t)}
+          </Heading>
+          {data && (
+            <p
+              className="home-count"
+              id="brief-today"
+              elementtiming={HOME_DAY_TIMING}
+            >
+              <CountSentence data={data} staleAsOf={staleAsOf} />
+            </p>
+          )}
+          {!data && pending && (
+            <p className="home-count" aria-hidden="true">
+              <span className="skeleton home-count-wait" />
+            </p>
+          )}
+        </div>
+        <div className="home-tools">
+          <NewTask />
+          {total > 0 && (
+            <div className="home-workthrough">
+              <WorkThrough total={total} />
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

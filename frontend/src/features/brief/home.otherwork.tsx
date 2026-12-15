@@ -103,7 +103,7 @@ export function OtherWorkSection({
   const rows = withHeld(today, held);
   const later = items.filter((item) => !dueToday(item));
   const next = earliest(later);
-  const view = useSectionView(section, today.length, read);
+  const view = useSectionView(section, today.length, read, "home.other.empty");
   const hold = (item: WorklistItem, on: boolean) =>
     setHeld((was) => {
       const key = rowKey(item);
@@ -117,12 +117,15 @@ export function OtherWorkSection({
   return (
     <Panel
       title={t("home.other.title")}
+      flatHead
       titleAction={
-        <span className="t-caption home-section-meta">
-          {plural("home.other.meta", today.length, {
-            count: formatNumber(today.length, locale),
-          })}
-        </span>
+        view.currency === "current" && (
+          <span className="t-caption home-section-meta">
+            {plural("home.other.meta", today.length, {
+              count: formatNumber(today.length, locale),
+            })}
+          </span>
+        )
       }
     >
       <SurfaceState

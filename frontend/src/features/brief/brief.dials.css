@@ -1,7 +1,9 @@
 /* The view dial. It wraps on a phone rather than scrolling: a dial the reader
-   has to pan to reach is a dial they will not use. */
+   has to pan to reach is a dial they will not use. Its labels stay on one line. */
 .brief-dials {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-3);
+  white-space: nowrap;
 }

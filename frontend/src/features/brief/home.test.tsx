@@ -58,19 +58,56 @@ it("counts deals and other work in one sentence that adds up", async () => {
   );
   renderHome();
   const line = await sentence();
-  expect(line.textContent).toContain("3 deals need you and 2 other things.");
+  expect(line.textContent).toContain("3 deals and 2 tasks need you.");
   expect(
     await screen.findByRole("button", { name: "Work through 5" }),
   ).toBeTruthy();
 });
 
+it("says other things when the work due today is not all tasks", async () => {
+  answer(
+    homeDeals(
+      [],
+      [
+        taskRow("t1", "One"),
+        { ...taskRow("d1", "Decide"), source: "approval" },
+      ],
+    ),
+  );
+  renderHome();
+  const line = await sentence();
+  expect(line.textContent).toContain("2 other things need you.");
+});
+
 it("names a suggested call apart from what is due", async () => {
-  answer(homeDeals([dealRow("s", "suggested")]));
+  answer(
+    homeDeals([
+      dealRow("s", "suggested", {
+        action: { kind: "call", label: { verb: "Call" } },
+      }),
+    ]),
+  );
   renderHome();
   const line = await sentence();
   expect(line.textContent).toContain(en["home.sentence.nothingDue"]);
   expect(line.textContent).not.toContain(en["home.sentence.allClear"]);
   expect(line.textContent).toContain("Margince suggests one call");
+});
+
+it("says follow-ups when not every suggested row is a call", async () => {
+  answer(
+    homeDeals([
+      dealRow("s", "suggested", {
+        action: { kind: "call", label: { verb: "Call" } },
+      }),
+      dealRow("m", "suggested", {
+        action: { kind: "email", label: { verb: "Email" } },
+      }),
+    ]),
+  );
+  renderHome();
+  const line = await sentence();
+  expect(line.textContent).toContain("Margince suggests 2 follow-ups.");
 });
 
 it("never says all clear when a source could not be read", async () => {
@@ -308,11 +345,9 @@ function numbersIn(line: string): number {
   const words: Record<string, number> = { one: 1 };
   const found = [
     ...line.matchAll(
-      /(\d+) deals? needs?|(\d+) other thing|(\d+) calls?|one call/g,
+      /(\d+) (?:deals?|leads?|tasks?|other things?|calls?|follow-ups?)\b|one (?:call|follow-up)/g,
     ),
-  ].map((m) =>
-    m[0] === "one call" ? words.one : Number(m[1] ?? m[2] ?? m[3]),
-  );
+  ].map((m) => (m[1] === undefined ? words.one : Number(m[1])));
   return found.reduce((sum, n) => sum + (n ?? 0), 0);
 }
 
@@ -528,13 +563,7 @@ it("writes a whole amount without cents and marks each filter with its state", a
   const marks = [...document.querySelectorAll(".filterpill-mark")].map((mark) =>
     mark.getAttribute("data-mark"),
   );
-  expect(marks).toEqual([
-    "act_now",
-    "suggested",
-    "review",
-    "scheduled",
-    "waiting",
-  ]);
+  expect(marks).toEqual(["act_now", "waiting"]);
 });
 
 it("sorts Other work by the server's due group and words the deadline as the Worklist does", async () => {

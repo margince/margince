@@ -145,9 +145,7 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
     if (!line?.textContent) throw new Error("the count sentence is not drawn");
     return line;
   });
-  expect(count.textContent).toContain(
-    "2 Deals brauchen dich und 1 weitere Sache",
-  );
+  expect(count.textContent).toContain("2 Deals und 1 Aufgabe brauchen dich.");
   expect(document.body.textContent).toContain("Mira wollte:");
   expectNoEnglish(document.body);
   await user.click(await screen.findByRole("button", { name: "3 abarbeiten" }));
@@ -215,6 +213,9 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   });
   const user = userEvent.setup();
   renderGerman(<BriefScreen />);
+  await user.click(
+    await screen.findByRole("button", { name: de["home.fold.show"] }),
+  );
   await user.click(await screen.findByRole("button", { name: "Deal w" }));
   const dialog = await screen.findByRole("dialog");
   expect(

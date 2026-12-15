@@ -57,7 +57,7 @@ function both(
 ) {
   return (
     <div style={{ display: "grid", gap: "var(--space-4)" }}>
-      <DealsSection data={data} read={read} />
+      <DealsSection data={data} read={read} onOpenActivity={() => {}} />
       <OtherWorkSection
         items={data?.other_work ?? []}
         systemIssues={data?.counts.system_issues ?? 0}
@@ -152,6 +152,36 @@ export const SourceUnreadable: Story = {
           meetings: { state: "loaded" },
         },
       },
+      answered,
+    ),
+};
+
+const alike = {
+  text: "Has news since 11 Dec.",
+  made_by: "rule",
+  made_at: "2026-08-31T05:00:00Z",
+} as const;
+
+export const Glance: Story = {
+  render: () =>
+    both(
+      homeDeals(
+        [
+          ...["a", "b", "c", "d", "e", "f"].map((id, rank) =>
+            dealRow(id, "act_now", { name: `Rollout ${id}`, rank }),
+          ),
+          ...["x", "y", "z"].map((id, rank) =>
+            dealRow(id, "review", {
+              name: `Renewal ${id}`,
+              rank: 10 + rank,
+              sentence: alike,
+            }),
+          ),
+          dealRow("w", "waiting", { name: "Framework agreement", rank: 20 }),
+          dealRow("h", "scheduled", { name: "Site visit", rank: 21 }),
+        ],
+        work,
+      ),
       answered,
     ),
 };

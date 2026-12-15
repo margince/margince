@@ -60,6 +60,7 @@ export function useSectionView(
     answeredAt?: number;
     onRetry: () => void;
   }>,
+  emptyKey: MessageKey = "home.empty.nothingDue",
 ): Readonly<{
   currency: Currency;
   state: SectionState;
@@ -89,7 +90,7 @@ export function useSectionView(
     emptyLabel:
       section?.empty_reason === "work_outside_today"
         ? t("home.empty.outsideToday")
-        : t("home.empty.nothingDue"),
+        : t(emptyKey),
     answered: currency === "current" || currency === "confirmed_empty",
   };
 }

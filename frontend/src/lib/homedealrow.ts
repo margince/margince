@@ -10,7 +10,7 @@ import {
 } from "../format/format";
 import { relativeTimeFormat } from "../format/formatters";
 import { formatRelativeTime } from "../format/relativetime";
-import type { Locale, Translator } from "../i18n";
+import { type Locale, pluralKey, type Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { recordRoute } from "./entity";
 import type { HomeDealRow, HomeDealState } from "./homedeals";
@@ -173,6 +173,70 @@ export function sourceText(
   const what = t(key, { name: source.party?.name ?? "" });
   const when = source.at ? sourceWhen(source.at, words) : "";
   return [what, when].filter(Boolean).join(" · ");
+}
+
+const WHEN_WORD: Partial<Record<string, MessageKey>> = {
+  email: "home.source.received",
+  message: "home.source.received",
+  call: "home.source.noted",
+  task: "home.source.noted",
+  note: "home.source.noted",
+};
+
+const KIND_WORD: Record<string, MessageKey> = {
+  email: "home.sourceKind.mail",
+  message: "home.sourceKind.mail",
+  call: "home.sourceKind.call",
+  meeting: "home.sourceKind.meeting",
+  task: "home.sourceKind.task",
+  note: "home.sourceKind.note",
+};
+
+export function sourceParts(
+  row: HomeDealRow,
+  words: RowWords,
+):
+  | Readonly<{ party: string; href?: string; activity?: string; rest: string }>
+  | undefined {
+  const { source } = row;
+  const kind = KIND_WORD[source.activity_kind ?? ""];
+  if (!source.party || source.booked_at || !kind) return undefined;
+  const { ref } = source;
+  const route = ref ? recordRoute(ref.type, ref.id) : undefined;
+  return {
+    party: source.party.name,
+    href: route ? routeHash(route) : undefined,
+    activity: ref?.type === "activity" ? ref.id : undefined,
+    rest: [words.t(kind), noted(source.at, source.activity_kind, words)]
+      .filter(Boolean)
+      .join(" · "),
+  };
+}
+
+function noted(
+  at: string | null | undefined,
+  kind: string | null | undefined,
+  words: RowWords,
+): string {
+  if (!at) return "";
+  const when = sourceWhen(at, words);
+  const key = WHEN_WORD[kind ?? ""];
+  return key ? words.t(key, { when }) : when;
+}
+
+/** In words, so lateness never rests on colour. */
+export function lateText(
+  at: string,
+  hasTime: boolean,
+  { t, locale, zone, now }: RowWords,
+): string | undefined {
+  const days = -calendarDaysUntil(at, zone, new Date(now));
+  if (days >= 1) {
+    return t(pluralKey(locale, "home.due.daysLate", days), {
+      count: String(days),
+    });
+  }
+  return hasTime && Date.parse(at) < now ? t("home.due.late") : undefined;
 }
 
 export function amountOf(

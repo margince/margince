@@ -28,8 +28,7 @@ export type HomeRowProps = Readonly<{
   context?: string;
   /** The sentence Margince wrote: set in the serif. */
   sentence?: string;
-  /** The one source line: who wrote it and when. */
-  source?: string;
+  source?: ReactNode;
   notes?: readonly HomeRowNote[];
   /** The labelled due time: "Mira asked: before 11:00". */
   due?: string;
@@ -43,28 +42,99 @@ export type HomeRowProps = Readonly<{
   held?: string;
   /** A one-line row: next date, no button. */
   quiet?: boolean;
-  /** Changed because of a new signal and not yet opened. */
-  fresh?: boolean;
+  /** A string replaces the "New" word. */
+  fresh?: boolean | string;
   /** A word that sits beside the state and the "New" mark, such as "Unassigned". */
   flag?: string;
   /** The row a link selected, as the morning email's does. */
   selected?: boolean;
 }>;
 
-/** The state word and the "New" mark, kept side by side; they wrap together. */
 function RowFlags({
+  mark,
   stateLabel,
   fresh,
   flag,
-}: Readonly<{ stateLabel?: string; fresh?: boolean; flag?: string }>) {
+}: Readonly<{
+  mark: HomeMark;
+  stateLabel?: string;
+  fresh?: boolean | string;
+  flag?: string;
+}>) {
   const t = useT();
   if (!stateLabel && !fresh && !flag) return null;
   return (
     <span className="home-row-flags">
-      {stateLabel && <span className="home-row-state">{stateLabel}</span>}
+      {stateLabel && (
+        <span className="home-row-state">
+          <i className="home-row-dot" data-mark={mark} aria-hidden="true" />
+          {stateLabel}
+        </span>
+      )}
       {flag && <span className="home-row-new">{flag}</span>}
-      {fresh && <span className="home-row-new">{t("home.row.new")}</span>}
+      {fresh && (
+        <span className="home-row-new">
+          {typeof fresh === "string" ? fresh : t("home.row.new")}
+        </span>
+      )}
     </span>
+  );
+}
+
+function RowTitle({
+  title,
+  titleHref,
+  onTitle,
+  selected,
+}: Readonly<{
+  title: string;
+  titleHref?: string;
+  onTitle?: () => void;
+  selected?: boolean;
+}>) {
+  const current = selected ? ({ "aria-current": "true" } as const) : {};
+  if (titleHref) {
+    return (
+      <AppLink className="home-row-title" href={titleHref} {...current}>
+        {title}
+      </AppLink>
+    );
+  }
+  if (onTitle) {
+    return (
+      <button
+        type="button"
+        className="home-row-title"
+        onClick={onTitle}
+        {...current}
+      >
+        {title}
+      </button>
+    );
+  }
+  return (
+    <span className="home-row-title" {...current}>
+      {title}
+    </span>
+  );
+}
+
+export function HomeFoldLine({
+  text,
+  names,
+  onShow,
+}: Readonly<{ text: string; names?: string; onShow: () => void }>) {
+  const t = useT();
+  return (
+    <PanelRow record className="home-fold">
+      <span className="home-fold-text">
+        {text}
+        {names && <span className="home-fold-names">{names}</span>}
+      </span>
+      <button type="button" className="link-button" onClick={onShow}>
+        {t("home.fold.show")}
+      </button>
+    </PanelRow>
   );
 }
 
@@ -97,24 +167,16 @@ export function HomeRow({
   selected,
 }: HomeRowProps) {
   const t = useT();
-  const current = selected ? ({ "aria-current": "true" } as const) : {};
-  const name = titleHref ? (
-    <AppLink className="home-row-title" href={titleHref} {...current}>
-      {title}
-    </AppLink>
-  ) : onTitle ? (
-    <button
-      type="button"
-      className="home-row-title"
-      onClick={onTitle}
-      {...current}
-    >
-      {title}
-    </button>
-  ) : (
-    <span className="home-row-title" {...current}>
-      {title}
-    </span>
+  const flags = (
+    <RowFlags mark={mark} stateLabel={stateLabel} fresh={fresh} flag={flag} />
+  );
+  const name = (
+    <RowTitle
+      title={title}
+      titleHref={titleHref}
+      onTitle={onTitle}
+      selected={selected}
+    />
   );
   return (
     <PanelRow
@@ -128,18 +190,22 @@ export function HomeRow({
         .filter(Boolean)
         .join(" ")}
     >
-      <i className="home-row-mark" data-mark={mark} aria-hidden="true" />
       <div className="home-row-body">
         <div className="home-row-line">
+          {quiet && flags}
           {name}
           {context && <span className="home-row-context">{context}</span>}
           {sentence && quiet && (
             <span className="home-row-say home-row-say-inline">{sentence}</span>
           )}
-          <RowFlags stateLabel={stateLabel} fresh={fresh} flag={flag} />
         </div>
         {sentence && !quiet && <p className="home-row-say">{sentence}</p>}
-        {source && <p className="home-row-source">{source}</p>}
+        {!quiet && (stateLabel || fresh || flag || source) && (
+          <p className="home-row-source">
+            {flags}
+            {source && <span>{source}</span>}
+          </p>
+        )}
         {notes?.map((note) => (
           <p key={note.text} className="home-row-note" data-tone={note.tone}>
             {note.text}

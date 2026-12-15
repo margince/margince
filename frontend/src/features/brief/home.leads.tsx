@@ -1,24 +1,27 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { whenText } from "../../lib/homedealrow";
+import { stateWord, whenText } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";
+import { foldAlike, glanceOf } from "./home.glance";
 import { HomeNumber } from "./home.number";
-import { HomeRow } from "./home.row";
+import { HomeFoldLine, HomeRow } from "./home.row";
 import { LeadAction } from "./homeleadaction";
 import {
   type HomeLeadRow,
   leadDueText,
+  leadFromText,
   leadHref,
   leadMark,
   leadSentence,
@@ -37,9 +40,11 @@ function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
   const now = useNow(60_000);
   const words = { t, locale, zone, now };
   const show = () => openQueue(`lead:${row.id}`);
+  const mark = leadMark(row);
   return (
     <HomeRow
-      mark={leadMark(row)}
+      mark={mark}
+      stateLabel={stateWord(mark, t)}
       title={row.name}
       onTitle={show}
       context={row.company ?? undefined}
@@ -103,6 +108,12 @@ function WaitingLines({
   );
 }
 
+const GROUP_WORDS = {
+  reply_due: "home.leads.group.reply_due",
+  answered: "home.leads.group.answered",
+  attempt_due: "home.leads.group.attempt_due",
+} as const satisfies Record<HomeLeadRow["state"], string>;
+
 /**
  * Leads: the open leads the seller owns and the unassigned ones whose first
  * reply is overdue. Every lead with something due today is a row, in the order
@@ -115,26 +126,32 @@ export function LeadsSection({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
+  const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
+  const reveal = (key: string) => setRevealed((was) => new Set([...was, key]));
   const rows = leadsInHomeOrder(data?.leads.rows ?? []);
   const folded = data?.leads.folded;
-  const view = useSectionView(data?.sections.leads, rows.length, read);
+  const view = useSectionView(
+    data?.sections.leads,
+    rows.length,
+    read,
+    "home.leads.empty",
+  );
+  const glance = glanceOf(
+    foldAlike(
+      rows,
+      (row) => `${leadSentence(row, t)}|${leadSourceText(row, t)}`,
+      revealed,
+    ),
+    revealed.has("more"),
+  );
   return (
     <Panel
       title={t("home.leads.title")}
+      flatHead
       titleAction={
-        <>
-          <span className="t-caption home-section-meta">
-            {plural("home.leads.meta", rows.length, {
-              count: formatNumber(rows.length, locale),
-            })}
-          </span>
-          <AppLink
-            className="link-button"
-            href={routeHash({ screen: "leads" })}
-          >
-            {t("home.leads.openList")}
-          </AppLink>
-        </>
+        <AppLink className="link-button" href={routeHash({ screen: "leads" })}>
+          {t("home.leads.openList")}
+        </AppLink>
       }
     >
       <SurfaceState
@@ -143,9 +160,37 @@ export function LeadsSection({
         loadingLabel={t("home.leads.title")}
         detail={view.detail}
       >
-        {rows.map((row) => (
-          <LeadRow key={row.id} row={row} />
-        ))}
+        {glance.shown.map((entry) => {
+          if (entry.kind === "row") {
+            return <LeadRow key={entry.row.id} row={entry.row} />;
+          }
+          const [first] = entry.rows;
+          const words =
+            first && Object.hasOwn(GROUP_WORDS, first.state)
+              ? GROUP_WORDS[first.state]
+              : undefined;
+          if (!first || !words) {
+            return entry.rows.map((row) => <LeadRow key={row.id} row={row} />);
+          }
+          return (
+            <HomeFoldLine
+              key={entry.key}
+              text={plural(words, entry.rows.length, {
+                count: formatNumber(entry.rows.length, locale),
+                from: leadFromText(first, t),
+              })}
+              onShow={() => reveal(entry.key)}
+            />
+          );
+        })}
+        {glance.hiddenRows > 0 && (
+          <HomeFoldLine
+            text={plural("home.leads.moreRows", glance.hiddenRows, {
+              count: formatNumber(glance.hiddenRows, locale),
+            })}
+            onShow={() => reveal("more")}
+          />
+        )}
       </SurfaceState>
       {data?.leads.waiting && <WaitingLines waiting={data.leads.waiting} />}
       {folded && <FoldedLine folded={folded} />}

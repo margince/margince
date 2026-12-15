@@ -51,6 +51,7 @@ export type BarSegment = Readonly<{
  * BAR_PER_STATE_FROM deals, then one per state sized by its count. A deal
  * whose amount is masked takes the mean of the visible ones, so it is
  * drawn and never counted as nothing.
+ * Rows carry no base-currency amount, so mixed currencies weigh each deal alike.
  */
 export function barSegments(deals: readonly HomeDealRow[]): BarSegment[] {
   const ordered = dealsIn(deals, "all");
@@ -65,9 +66,17 @@ export function barSegments(deals: readonly HomeDealRow[]): BarSegment[] {
       weight: counts[state],
     }));
   }
-  const seen = byState
-    .map((deal) => deal.amount?.amount_minor ?? 0)
-    .filter((amount) => amount > 0);
+  const priced = byState.filter(
+    (deal) => !deal.amount_masked && (deal.amount?.amount_minor ?? 0) > 0,
+  );
+  if (new Set(priced.map((deal) => deal.amount?.currency)).size > 1) {
+    return byState.map((deal) => ({
+      key: deal.id,
+      state: deal.state,
+      weight: 1,
+    }));
+  }
+  const seen = priced.map((deal) => deal.amount?.amount_minor ?? 0);
   const mean = seen.length
     ? seen.reduce((sum, amount) => sum + amount, 0) / seen.length
     : 1;
