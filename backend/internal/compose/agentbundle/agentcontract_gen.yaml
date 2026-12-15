@@ -25383,6 +25383,9 @@ paths:
                 reuse_identical:
                   type: boolean
                   description: 'When true, a live file with the same bytes and agreement that this record already holds is answered with 200 instead of storing a copy. On a deal, contact, company or project, that is any file its Documents list shows the caller, a file of a linked message included.'
+                for_send:
+                  type: boolean
+                  description: 'When true, the file is stored for the message being written. A send that carries a file stored this way, and not yet sorted, files it on the sent message. Any other file stays on its record.'
                 hold_for_chat_capture:
                   type: boolean
                   description: |-
