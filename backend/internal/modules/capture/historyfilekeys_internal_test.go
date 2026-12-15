@@ -136,7 +136,8 @@ func (r *idRows) Close()                 {}
 func TestCancelLiveBackfillsQueuesEachRunsFile(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	tx := cancelTx{updateTx: updateTx{tag: "UPDATE 1"}, runs: []ids.UUID{ids.NewV7(), ids.NewV7()}}
+	updated := updateTx{tag: "UPDATE 1"}
+	tx := cancelTx{updateTx: updated, runs: []ids.UUID{ids.NewV7(), ids.NewV7()}}
 	if err := cancelLiveBackfillsTx(ctx, tx, ids.NewV7()); err != nil {
 		t.Errorf("cancelling two runs = %v, want nil", err)
 	}
