@@ -57,7 +57,12 @@ func (h ChannelHandlers) ListWhatsAppSignupNumbers(w http.ResponseWriter, r *htt
 	}
 	data := make([]crmcontracts.WhatsAppSignupNumber, 0, len(numbers))
 	for _, n := range numbers {
-		data = append(data, crmcontracts.WhatsAppSignupNumber{WabaId: n.WABAID, Number: wirePhoneNumber(n.Number), ConnectionId: optionalUUID(n.Connection)})
+		wired := crmcontracts.WhatsAppSignupNumber{WabaId: n.WABAID, Number: wirePhoneNumber(n.Number), ConnectionId: optionalUUID(n.Connection)}
+		if n.Connection != nil {
+			renewal := crmcontracts.WhatsAppSignupNumberRenewal(n.Renewal)
+			wired.Renewal = &renewal
+		}
+		data = append(data, wired)
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppSignupNumberList{Data: data})
 }

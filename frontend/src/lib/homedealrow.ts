@@ -193,26 +193,34 @@ const CONTACT_KIND: Record<string, MessageKey> = {
   email: "home.colleague.emailed",
 };
 
-/** What a colleague has done on the deal, said without their content. */
+export const readersOwn = (row: HomeDealRow): boolean =>
+  row.reader_role === "deal_owner" || row.reader_role === "both";
+
+export function ownerText(row: HomeDealRow, t: Translator): string | undefined {
+  if (readersOwn(row)) return undefined;
+  const owner = row.colleague?.answering;
+  if (!owner) return t("home.colleague.unowned");
+  return owner.name
+    ? t("home.colleague.owner", { name: owner.name })
+    : t("home.colleague.ownerUnnamed");
+}
+
 export function colleagueNotes(
   row: HomeDealRow,
   words: RowWords,
 ): HomeRowNote[] {
-  const { t, locale, now } = words;
+  const owner = ownerText(row, words.t);
+  const notes = exchangeNotes(row, words);
+  if (owner) notes.unshift({ tone: "info", text: owner });
+  return notes;
+}
+
+/** What a colleague has done on the deal, said without their content. */
+export function exchangeNotes(
+  row: HomeDealRow,
+  { t, locale, now }: RowWords,
+): HomeRowNote[] {
   const notes: HomeRowNote[] = [];
-  const owner = row.colleague?.answering;
-  const readersOwn =
-    row.reader_role === "deal_owner" || row.reader_role === "both";
-  if (owner) {
-    notes.push({
-      tone: "info",
-      text: owner.name
-        ? t("home.colleague.owner", { name: owner.name })
-        : t("home.colleague.ownerUnnamed"),
-    });
-  } else if (!readersOwn) {
-    notes.push({ tone: "info", text: t("home.colleague.unowned") });
-  }
   const last = row.colleague?.last_contact;
   if (last) {
     notes.push({

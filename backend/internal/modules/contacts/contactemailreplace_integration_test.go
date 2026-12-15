@@ -554,8 +554,8 @@ func TestAReplacementKeepsHeldLegacyEmailsAndBoundsNewAddresses(t *testing.T) {
 		Emails: []ContactEmailInput{emails[0], {Email: "fresh@intranet", EmailType: "work"}}, Source: "test",
 	})
 	invalid, ok := errors.AsType[*values.ParseError](err)
-	if !ok || invalid.Field != "email" || invalid.Code != "email_malformed" {
-		t.Fatalf("adding an undotted address = %v, want email/email_malformed", err)
+	if !ok || invalid.Field != "emails[1].email" || invalid.Code != "email_malformed" {
+		t.Fatalf("adding an undotted address = %v, want emails[1].email/email_malformed", err)
 	}
 	stored, err := e.store.GetContact(ctx, id, storekit.LiveOnly)
 	if err != nil {

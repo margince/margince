@@ -36,6 +36,15 @@ export const FooterIncomplete: Story = { args: { finding: footerFinding } };
 export const MessagingTokenRefused: Story = {
   args: { finding: messagingFinding },
 };
+export const MessagingTokenExpiring: Story = {
+  args: {
+    finding: {
+      ...messagingFinding,
+      id: "capture:messaging_token_expiring",
+      code: "messaging_token_expiring",
+    },
+  },
+};
 export const MessagingFilingFailed: Story = {
   args: {
     finding: {

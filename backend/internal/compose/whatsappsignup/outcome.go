@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
 
 // Outcome is where Meta's return lands the admin, as the landing address names
@@ -122,7 +123,7 @@ func Land(w http.ResponseWriter, r *http.Request, publicBaseURL string, outcome 
 // logOutcome writes the line of an outcome that connected nothing, with its
 // cause. A fault of this installation is an error; the rest the admin can fix.
 // A refusal from Meta also logs Meta's codes and reason, which its error hides.
-// A denied login logs the error Meta put on the return address.
+// Any return that carries Meta's error logs it, whatever its outcome.
 func logOutcome(ctx context.Context, outcome Outcome, cause error) {
 	line, failed := failureLines[outcome]
 	if !failed {
@@ -156,19 +157,38 @@ type MetaReturn struct {
 	Error, ErrorReason, ErrorDescription string
 }
 
-// ReturnOf reads Meta's part of the return address; the callback checks the
-// state itself.
+// The bounds of Meta's error fields in a log line. The contract takes any
+// length, so a long text from Meta still lands the admin on the page.
+const (
+	maxMetaErrorBytes       = 256
+	maxMetaDescriptionBytes = 2048
+)
+
+// ReturnOf reads Meta's part of the return address, with its error fields cut
+// to their bounds; the callback checks the state itself.
 func ReturnOf(code, metaError, reason, description *string) MetaReturn {
-	read := func(value *string) string {
+	read := func(value *string, limit int) string {
 		if value == nil {
 			return ""
 		}
-		return *value
+		return textcut.Bytes(*value, limit)
 	}
-	return MetaReturn{
-		Code: read(code), Error: read(metaError),
-		ErrorReason: read(reason), ErrorDescription: read(description),
+	back := MetaReturn{
+		Error: read(metaError, maxMetaErrorBytes), ErrorReason: read(reason, maxMetaErrorBytes),
+		ErrorDescription: read(description, maxMetaDescriptionBytes),
 	}
+	if code != nil {
+		back.Code = *code
+	}
+	return back
+}
+
+// denial is Meta's error on the return address, nil when it carries none.
+func (b MetaReturn) denial() error {
+	if b.Error == "" {
+		return nil
+	}
+	return &MetaDenial{Name: b.Error, Reason: b.ErrorReason, Description: b.ErrorDescription}
 }
 
 // MetaDenial is the error Meta returned in place of a code. It holds only what
@@ -215,13 +235,14 @@ type Steps struct {
 
 // Finish runs the steps for Meta's return and names where it lands, with the
 // error that stopped it. A request not admitted, Meta's error or a missing code
-// stops it before any step.
+// stops it before any step. A request not admitted keeps Meta's error beside
+// its own, so the log line still names why Meta stopped the login.
 func Finish(ctx context.Context, back MetaReturn, steps Steps) (Outcome, error) {
 	if outcome, err := steps.Admit.outcome(); outcome != Ready {
-		return outcome, err
+		return outcome, errors.Join(err, back.denial())
 	}
-	if back.Error != "" {
-		return Denied, &MetaDenial{Name: back.Error, Reason: back.ErrorReason, Description: back.ErrorDescription}
+	if denied := back.denial(); denied != nil {
+		return Denied, denied
 	}
 	if back.Code == "" {
 		return NoCode, nil

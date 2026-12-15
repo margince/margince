@@ -135,9 +135,6 @@ function ActivityDetail({
     given === undefined || (given.kind === "meeting" && !givenIsLive),
   );
   const activity = activityForDrawer(given, read.data, read.isError);
-  const unavailable = ["not_found", "permission_denied"].includes(
-    problemCodeOf(read.error) ?? "",
-  );
   return (
     <Modal
       open={open}
@@ -168,26 +165,57 @@ function ActivityDetail({
         </Heading>
       </DrawerHead>
       <DrawerBody>
-        {activity ? (
-          <ActivityBody activity={activity} zone={zone} about={about} />
-        ) : (
-          <SurfaceState
-            state={
-              unavailable ? "withheld" : read.isError ? "failed" : "loading"
-            }
-            emptyLabel={t("activity.detail.none")}
-            loadingLabel={t("activity.detail.loading")}
-            detail={
-              unavailable
-                ? { withheldReason: t("activity.detail.withheldReason") }
-                : { onRetry: () => void read.refetch() }
-            }
-          >
-            {null}
-          </SurfaceState>
-        )}
+        <ActivityContent
+          activity={activity}
+          read={read}
+          zone={zone}
+          about={about}
+        />
       </DrawerBody>
     </Modal>
+  );
+}
+
+/** The same activity read inside a host that already has a title and a close control. */
+export function ActivityDetailPane({
+  activityId,
+  ...props
+}: Readonly<{ activityId: string; zone: string; about: ReactNode }>) {
+  const read = useActivity(activityId);
+  const activity = activityForDrawer(undefined, read.data, read.isError);
+  return <ActivityContent activity={activity} read={read} {...props} />;
+}
+
+function ActivityContent({
+  activity,
+  read,
+  zone,
+  about,
+}: Readonly<{
+  activity: ReturnType<typeof activityForDrawer>;
+  read: ReturnType<typeof useActivity>;
+  zone: string;
+  about?: ReactNode;
+}>) {
+  const t = useT();
+  const unavailable = ["not_found", "permission_denied"].includes(
+    problemCodeOf(read.error) ?? "",
+  );
+  return activity ? (
+    <ActivityBody activity={activity} zone={zone} about={about} />
+  ) : (
+    <SurfaceState
+      state={unavailable ? "withheld" : read.isError ? "failed" : "loading"}
+      emptyLabel={t("activity.detail.none")}
+      loadingLabel={t("activity.detail.loading")}
+      detail={
+        unavailable
+          ? { withheldReason: t("activity.detail.withheldReason") }
+          : { onRetry: () => void read.refetch() }
+      }
+    >
+      {null}
+    </SurfaceState>
   );
 }
 

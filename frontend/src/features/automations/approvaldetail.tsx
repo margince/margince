@@ -128,7 +128,11 @@ function ApprovalDetailBody({
       <SummaryFields
         parts={summaryPartsWithout(
           approval.summary_parts,
-          new Set(named.map((entry) => entry.field)),
+          new Set(
+            named.length > 0
+              ? named.map((entry) => entry.field)
+              : Object.keys(change),
+          ),
         )}
         words={summaryWords(t)}
       />

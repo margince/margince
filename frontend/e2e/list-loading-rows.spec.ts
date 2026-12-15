@@ -22,6 +22,7 @@ for (const width of [390, 1440]) {
     await expect(
       loading.first().locator("td:not(.lt-slack)").first(),
     ).toBeVisible();
+    // The page fades in. Measure the header ink once it reaches its final color.
     await settleAnimations(page);
     const audit = await new AxeBuilder({ page })
       .include(".lt-table")

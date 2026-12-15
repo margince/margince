@@ -16,15 +16,9 @@ type WorklistItem = components["schemas"]["WorklistItem"];
 const DISMISS = "not_mine";
 
 /**
- * The five things a piece of Other work can do, drawn once for its Home row and
- * for the queue drawer's panel. Open and Review leave the item where it is.
- * One opens the item, the other opens the decision. Done, Snooze and Dismiss
- * are the Worklist's own write (usePutDown). Both places share its
- * one-write-at-a-time lock, its refusal texts, its receipts with Undo and its
- * Done for each source. The write takes the item off Home's cached read.
- *
- * A reply or a meeting outcome has its own verbs in the Worklist. It gets Open,
- * which opens the item's detail, where the seller does it today.
+ * Home opens the detail. Inside the drawer that detail is already visible,
+ * so only the extra dispositions belong beside its own controls.
+ * Both surfaces share the Worklist's write lock, receipts and Undo.
  */
 export function useOtherVerbs(
   item: WorklistItem,

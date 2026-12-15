@@ -60,7 +60,10 @@ function duplicate(existingId: string) {
 
 // Answers every contact write with `answer` and the collided contact's read
 // with `existing`.
-function stubApi(answer: () => Response, existing?: () => Response) {
+function stubApi(
+  answer: () => Response | Promise<Response>,
+  existing?: () => Response,
+) {
   const paths: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -185,10 +188,10 @@ describe("New contact refusals", () => {
     expect(paths).toEqual(["/contacts/quick-capture"]);
   });
 
-  it("says the full create's refused address beside the Email box", async () => {
+  it("says the full create's refused first row beside the Email box", async () => {
     const paths = stubApi(() =>
       refusal(
-        "emails",
+        "emails[0].email",
         "email_names_no_one",
         "this address belongs to a sending system, not a human; add the contact's own address",
       ),
@@ -230,10 +233,10 @@ describe("New contact refusals", () => {
     );
   });
 
-  it("says a number refused without its place at the foot when the box and a row both hold one", async () => {
+  it("marks the refused number's row, not the Phone box or the foot, when both hold one", async () => {
     stubApi(() =>
       refusal(
-        "phone",
+        "phones[1].phone",
         "phone_needs_country_code",
         "the number needs its country prefix (+49…, 0049…)",
       ),
@@ -247,15 +250,146 @@ describe("New contact refusals", () => {
 
     const sentence = englishCopy["common.phone.needsCountryCode"];
     expect(await screen.findByText(sentence)).toBeVisible();
-    expect(blockOf(sentence)).toBeNull();
-    expect(box("tel")).not.toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByLabelText("Phone *")).not.toHaveAttribute(
+    expect(blockOf(sentence)).toHaveClass("field-repeatable");
+    expect(screen.getByLabelText("Phone *")).toHaveAttribute(
       "aria-invalid",
       "true",
     );
+    expect(box("tel")).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.getAllByText(sentence)).toHaveLength(1);
   });
 
-  it("says an address refused without its place at the foot when the box and a row both hold one", async () => {
+  it("marks the refused address's row, not the Email box or the foot, when both hold one", async () => {
+    stubApi(() =>
+      refusal(
+        "emails[1].email",
+        "email_names_no_one",
+        "this address belongs to a sending system, not a human; add the contact's own address",
+      ),
+    );
+    const user = await open();
+    await user.type(box("email"), "dana@brandt.example");
+    await moreDetails(user);
+    await user.click(screen.getByRole("button", { name: "Add email" }));
+    await user.type(screen.getByLabelText("Email *"), "noreply@brandt.example");
+    await submit(user);
+
+    const sentence = englishCopy["create.emailNamesNoOne"];
+    expect(await screen.findByText(sentence)).toBeVisible();
+    expect(blockOf(sentence)).toHaveClass("field-repeatable");
+    expect(screen.getByLabelText("Email *")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(box("email")).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.getAllByText(sentence)).toHaveLength(1);
+  });
+
+  it.each([
+    {
+      channel: "phone",
+      label: "Phone *",
+      kind: "tel" as const,
+      wire: "phones[2].phone",
+      code: "phone_needs_country_code",
+      typed: ["+49301234567", "+49301234568", "0301234567"],
+      sentence: englishCopy["common.phone.needsCountryCode"],
+    },
+    {
+      channel: "email",
+      label: "Email *",
+      kind: "email" as const,
+      wire: "emails[2].email",
+      code: "email_names_no_one",
+      typed: [
+        "dana@brandt.example",
+        "ops@brandt.example",
+        "noreply@brandt.example",
+      ],
+      sentence: englishCopy["create.emailNamesNoOne"],
+    },
+  ])(
+    "marks only the refused $channel row when More holds two",
+    async ({ channel, label, kind, wire, code, typed, sentence }) => {
+      stubApi(() => refusal(wire, code, "refused"));
+      const [inBox = "", first = "", refused = ""] = typed;
+      const user = await open();
+      await user.type(box(kind), inBox);
+      await moreDetails(user);
+      const add = screen.getByRole("button", { name: `Add ${channel}` });
+      await user.click(add);
+      await user.type(screen.getByLabelText(label), first);
+      await user.click(add);
+      const rows = screen.getAllByLabelText(label);
+      await user.type(rows[1] as HTMLElement, refused);
+      await submit(user);
+
+      expect(await screen.findByText(sentence)).toBeVisible();
+      const [kept, marked] = screen.getAllByLabelText(label);
+      expect(marked).toHaveAttribute("aria-invalid", "true");
+      expect(kept).not.toHaveAttribute("aria-invalid", "true");
+      expect(box(kind)).not.toHaveAttribute("aria-invalid", "true");
+    },
+  );
+
+  // The box and two More phone rows, the second without its country prefix.
+  async function twoMorePhones(user: UserEvent) {
+    await user.type(box("tel"), "+49301234567");
+    await moreDetails(user);
+    const add = screen.getByRole("button", { name: "Add phone" });
+    await user.click(add);
+    await user.type(screen.getByLabelText("Phone *"), "+49301234568");
+    await user.click(add);
+    const [, second] = screen.getAllByLabelText("Phone *");
+    await user.type(second as HTMLElement, "0301234567");
+  }
+
+  it("marks every row once a check of the form's own takes over from the server's row", async () => {
+    stubApi(() => refusal("phones[2].phone", "phone_needs_country_code", "x"));
+    const user = await open();
+    await twoMorePhones(user);
+    await submit(user);
+    await screen.findByText(englishCopy["common.phone.needsCountryCode"]);
+
+    const [first] = screen.getAllByLabelText("Phone *");
+    await user.clear(first as HTMLElement);
+    await submit(user);
+
+    const [emptied, refused] = screen.getAllByLabelText("Phone *");
+    expect(emptied).toHaveAttribute("aria-invalid", "true");
+    expect(refused).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("marks no row, but keeps the sentence by the list, when the rows moved while the save was out", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    stubApi(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const user = await open();
+    await twoMorePhones(user);
+    await submit(user);
+    const [, second] = screen.getAllByLabelText("Phone *");
+    const group = second?.closest(".field-repeatable");
+    const up = group?.querySelector<HTMLElement>(
+      'button[data-move="up"][data-row="1"]',
+    );
+    if (!up) throw new Error("the second phone row has no move-up button");
+    await user.click(up);
+    answer(refusal("phones[2].phone", "phone_needs_country_code", "x"));
+    await screen.findByText(englishCopy["common.phone.needsCountryCode"]);
+
+    const sentence = englishCopy["common.phone.needsCountryCode"];
+    expect(blockOf(sentence)).toHaveClass("field-repeatable");
+    const [moved, other] = screen.getAllByLabelText("Phone *");
+    expect(moved).toHaveValue("0301234567");
+    expect(moved).not.toHaveAttribute("aria-invalid", "true");
+    expect(other).not.toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("says an erased address at the foot when the box and a row both hold one, since the refusal names no row", async () => {
     stubApi(() =>
       refusal(
         "emails",
@@ -280,10 +414,10 @@ describe("New contact refusals", () => {
     );
   });
 
-  it("says a number refused without its place under More phones when only a row holds one", async () => {
+  it("says a first row's number under More phones when the Phone box is empty", async () => {
     stubApi(() =>
       refusal(
-        "phone",
+        "phones[0].phone",
         "phone_needs_country_code",
         "the number needs its country prefix (+49…, 0049…)",
       ),

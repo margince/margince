@@ -28,6 +28,7 @@ const PREVIEW_DETAIL_LABELS: Record<string, MessageKey> = {
   read_source_url: "approval.read.source",
   read_source_quote: "approval.read.quote",
   read_value_retained: "approval.read.retained",
+  intent: "approval.field.intent",
 
   stage_required_criterion_met: "approval.preview.requiredCriterionMet",
   stage_required_criterion_unmet: "approval.preview.requiredCriterionUnmet",

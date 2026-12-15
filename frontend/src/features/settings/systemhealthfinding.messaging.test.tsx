@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
 import * as stories from "./systemhealthfinding.stories";
 
-const { MessagingTokenRefused, MessagingFilingFailed } =
+const { MessagingTokenRefused, MessagingTokenExpiring, MessagingFilingFailed } =
   composeStories(stories);
 
 afterEach(() => {
@@ -30,6 +30,18 @@ describe("a messaging account finding", () => {
     ).toBeTruthy();
     expect(screen.getByText(englishCopy["health.messagingNext"])).toBeTruthy();
     expect(screen.queryByText(englishCopy["health.inspectMail"])).toBeNull();
+  });
+
+  it("says an ending number still works until Meta ends its access", async () => {
+    render(<MessagingTokenExpiring />);
+    expect(
+      await screen.findByText(
+        englishCopy["health.code.messaging_token_expiring"],
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["health.effect.messagingExpiring"]),
+    ).toBeTruthy();
   });
 
   it("sends unfiled messages to Retry on the account's row", async () => {

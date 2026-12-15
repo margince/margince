@@ -7,6 +7,7 @@ instruments:
     provision: "чл. 6"
   - name: "Закон за електронните съобщения (Electronic Communications Act)"
     source-url: "https://crc.bg/files/2025%20%D0%9F%D0%A0%D0%90%D0%92%D0%9D%D0%90/%D0%97%D0%95%D0%A1%20-%2025.11.2025%20%D0%B3.%20__%D0%91%D0%93__pdfCielaFile.pdf"
+    text-version: as-published
     text-digest: 6495dc336512d6ed7c4346c382e24dcb4f21a919311f366c1533484455ff647b
     text-fetched: 2026-12-08
 marketing-exceptions: []

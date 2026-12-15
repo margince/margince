@@ -7488,6 +7488,10 @@ export interface paths {
          *     moved. An activity already carrying the link is not counted either (the single
          *     relink's idempotency, per row). All rows commit together or none do.
          *
+         *     A chat is one thread forever, so a chat message already filed on a record of `entity_type` that
+         *     `activity_id` is not filed on stays where it is. A conversation with more than 500 activities to
+         *     move is refused with 422; move single messages or a selection through `relinkActivities` instead.
+         *
          *     A `meeting` or a `call` cannot be relinked to an `company`: it is with a contact, and
          *     the company is reached through that contact's employer. The estate refuses it
          *     (migration 1788000100).
@@ -12291,7 +12295,8 @@ export interface paths {
          *     naming what happened: `ready`; `expired` (the state ran out or does not verify);
          *     `other_browser` (this browser did not start the signup); `denied` (Meta's login returned an
          *     `error`, as when the admin cancels it or Meta stops it; the log line holds Meta's `error`,
-         *     `error_reason` and `error_description`); `no_code`; `no_access` (the admin may no longer connect channels);
+         *     `error_reason` and `error_description`, each cut to a bound, and so does the line of any other
+         *     return that carries an `error`); `no_code`; `no_access` (the admin may no longer connect channels);
          *     `read_only_seat`; `no_app` (no Meta app with an Embedded Signup configuration id);
          *     `code_refused` (the code ran out or was used); `app_refused` (Meta refused the Meta app's
          *     secret, redirect address or token); `meta_unreachable`; `no_account` (the login granted no
@@ -12365,9 +12370,13 @@ export interface paths {
          *     `renewsConnectionId`, and needs both create and update on `channel_connection`. When the
          *     number's connection is no longer the one the request names, as when another admin
          *     connected or disconnected it after the list loaded, the answer is `409` with
-         *     `code: whatsapp_selection_changed` and nothing changes; list the numbers again. A number
-         *     whose stored app secret is not the Meta app's is not renewed: the answer is `409` with
-         *     `code: whatsapp_number_on_own_app`, and Replace credentials renews it.
+         *     `code: whatsapp_selection_changed` and nothing changes; list the numbers again. Only a
+         *     number whose list entry says `renewal: renews` is renewed. A number a signup through
+         *     another Meta app connected answers `409` with `code: whatsapp_number_on_own_app`. A number
+         *     entered by hand, whose token may never end, answers `409` with
+         *     `code: whatsapp_number_entered_by_hand`. Either way nothing changes, and Replace credentials
+         *     renews it. The Meta app is told by its id, so a number still renews after the app secret
+         *     is reset in Meta.
          */
         post: operations["completeWhatsAppSignup"];
         delete?: never;
@@ -26922,7 +26931,8 @@ export interface paths {
          *
          *     A rep's own stage moves are absent here exactly as they are from the lane: a move
          *     somebody made themselves is not news to them, and the center is not the place those
-         *     reappear.
+         *     reappear. So is a notice that was taken back: it asked for something somebody else
+         *     has since settled.
          */
         get: operations["listNotices"];
         put?: never;
@@ -36734,9 +36744,14 @@ export interface components {
             mailVisibility?: "held" | "shared" | null;
             /**
              * Format: date-time
-             * @description When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+             * @description When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the token's own `expires_at`, never its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
              */
             readonly tokenExpiresAt?: string | null;
+            /**
+             * @description The kind of number the Embedded Signup that gave the token connected: `coexistence` for a number that stays in use in the WhatsApp Business app, `cloud_api` for one on the Cloud API alone. Connect with Meta again sets it to the kind its signup chose. Absent for a number entered by hand, and after Replace credentials. A number a signup connected before this field existed reads absent until it is connected with Meta again.
+             * @enum {string|null}
+             */
+            readonly signupKind?: "coexistence" | "cloud_api" | null;
             /**
              * Format: date-time
              * @description When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.
@@ -36802,9 +36817,14 @@ export interface components {
             number: components["schemas"]["WhatsAppPhoneNumber"];
             /**
              * Format: uuid
-             * @description The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+             * @description The live connection of this number, when it is connected already. Connecting it renews that connection in place, when `renewal` is `renews`.
              */
             connectionId?: string;
+            /**
+             * @description Set with `connectionId`: whether connecting the number renews its connection. `renews` is a number a signup through this Meta app connected; it gets the signup's token. `entered_by_hand` is a number whose token was pasted, which may never end, so it keeps that token. `own_app` is a number a signup through another Meta app connected. Neither of the last two is renewed; Replace credentials on the number's row changes its token.
+             * @enum {string}
+             */
+            renewal?: "renews" | "entered_by_hand" | "own_app";
         };
         WhatsAppSignupNumberList: {
             data: components["schemas"]["WhatsAppSignupNumber"][];
@@ -38219,6 +38239,14 @@ export interface components {
              */
             read_at?: string;
             /**
+             * @description Whether the page's `unread_count` includes this line: true exactly when it is unread
+             *     and the badge counts it. Draw the unread mark from this and not from `read_at`, so
+             *     the marks a reader sees add up to the badge. An unread line of a class set to `off`,
+             *     or a response-time alert on a lead with no live incoming message left, is listed with
+             *     `counted: false`.
+             */
+            counted: boolean;
+            /**
              * @description What the notice is about, when it is about one thing a reader can open. Both halves or
              *     neither: a type with no id names a KIND of thing and cannot be opened. Absent where
              *     the notice names nothing: a capture backlog and a colleague's word are about no single
@@ -38250,8 +38278,9 @@ export interface components {
         NotificationPage: {
             /**
              * @description Newest first, read and unread, including the classes this reader set to `off`:
-             *     those reach no lane and no badge, and this is where they remain findable. Empty is
-             *     the honest answer for a seat nothing has told anything.
+             *     those reach no lane and no badge, and this is where they remain findable. A notice
+             *     that was taken back, because somebody else settled what it asked for, is absent.
+             *     Empty is the honest answer for a seat nothing has told anything.
              */
             items: components["schemas"]["NotificationItem"][];
             /**
@@ -38271,7 +38300,8 @@ export interface components {
              *     own stage moves are outside it, as they are outside `items`. A class they set to
              *     `off` is outside it too and still listed in `items`: the count is the interruption
              *     they declined, and the line is the record they did not. So one page can show more
-             *     unsettled lines than the count, and the count can exceed what any one page holds:
+             *     unsettled lines than the count (each line's `counted` says which ones it holds), and
+             *     the count can exceed what any one page holds:
              *     what it never counts is a row `items` would not reach on some page, because a badge
              *     numbering rows the panel cannot list is a badge nobody can clear.
              */
@@ -67674,7 +67704,7 @@ export interface components {
              */
             score_band?: "hot" | "warm" | "cool" | null;
             new_since_brief: boolean;
-            /** @description False for a deal whose contact may be neither called nor mailed. */
+            /** @description True for the reader’s own deal with a next action and either no contact or a permitted contact channel. */
             counts_for_today: boolean;
             /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
             recommendation_id?: string | null;
@@ -113972,6 +114002,8 @@ export interface operations {
                     file: string;
                     /** @description When true, a live file with the same bytes and agreement that this record already holds is answered with 200 instead of storing a copy. On a deal, contact, company or project, that is any file its Documents list shows the caller, a file of a linked message included. */
                     reuse_identical?: boolean;
+                    /** @description When true, the file is stored for the message being written. A send that carries a file stored this way, and not yet sorted, files it on the sent message. Any other file stays on its record. */
+                    for_send?: boolean;
                     /**
                      * @description When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
                      *     is only for a signed-in user, on a contact, lead or deal, and only for a JPEG, PNG,

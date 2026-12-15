@@ -29,11 +29,16 @@ test("AC-inbox: the staged decision is in the Decisions view", async ({
   await expect(
     page.getByText(/Send the follow-up to Anna Weber/).first(),
   ).toBeVisible();
-  // The row opens the panel, and the panel's Prüfen is the way to answer it.
+  // Selecting the proposal shows the draft and its answers in this drawer.
   await page.locator(".home-queue li button.home-q").first().click();
-  await expect(
-    page.getByRole("dialog").getByRole("link", { name: /^Prüfen/ }),
-  ).toBeVisible();
+  const decision = page.getByRole("dialog");
+  await expect(decision).toHaveCount(1);
+  await expect(decision.getByText("Hi Anna", { exact: false })).toBeVisible();
+  for (const name of [de["decision.reject"], de["brief.approval.email"]]) {
+    await expect(
+      decision.getByRole("button", { name, exact: true }),
+    ).toBeVisible();
+  }
 });
 
 test("AC-settings: the passport list is metadata-only and strikes revoked rows", async ({

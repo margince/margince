@@ -975,7 +975,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## attachment
 
-34 columns · primary key `(id)` · referenced by 6 foreign keys
+35 columns · primary key `(id)` · referenced by 6 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1005,6 +1005,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `pinned` | `boolean`, default `false` | yes | Held at the top of the account's library. |
 | `project_id` | `uuid` |  |  |
 | `storage_key` | `text` | yes |  |
+| `stored_for_send` | `boolean`, default `false` | yes |  |
 | `supersedes_id` | `uuid` |  | The document this one replaces. |
 | `title` | `text` |  | A display name distinct from the filename, showing what a reader looks for rather than what arrived. |
 | `url` | `text` |  | The address of a document that lives elsewhere: a `link` row a mail carried, or a link a user added. |

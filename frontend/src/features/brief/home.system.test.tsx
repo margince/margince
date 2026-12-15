@@ -46,7 +46,7 @@ it("lists each issue from the Home read and links Fix to its screen", async () =
   expect(screen.getByText("sales@acme.example failed 3 times")).toBeTruthy();
   const fix = screen.getByRole("link", { name: /Fix/ });
   expect(fix.getAttribute("href")).toContain("system-health");
-  expect(fix.getAttribute("href")).toContain(ID);
+  expect(fix.getAttribute("href")).not.toContain("record=");
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
 });
 

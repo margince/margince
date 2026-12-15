@@ -170,3 +170,47 @@ func sampleSentence(t *testing.T, code string, definition Definition) (*Componen
 	}
 	return component, values, recoverable
 }
+
+// A reworded phrase keeps its code, so an old row shows today's words. A phrase
+// that gained an argument is a new code; the old code still reads its rows.
+func TestNoticesStoredBeforeTheirWordsChangedStillRenderForEveryReader(t *testing.T) {
+	rows := []struct {
+		message       *Message
+		subject, body string
+		wantGerman    string
+	}{
+		{
+			message:    &Message{Subject: Sentence("approval.draftedReplyWaiting", Text("Re: Preise"))},
+			subject:    "Eine Antwort auf „Re: Preise“ ist entworfen und wartet auf den Versand: Das Gespräch endete ohne geplanten nächsten Schritt",
+			wantGerman: "Antwort auf „Re: Preise“ versandbereit",
+		},
+		{
+			message: &Message{
+				Subject: Sentence("notice.deal_net_value.subject"),
+				Body:    Sentence("notice.deal_net_value.body", Text("Globex Renewal"), Text("EUR 14,280.00"), Text("EUR 12,000.00")),
+			},
+			subject:    "A deal’s value now leaves out tax",
+			body:       "The value of Globex Renewal now leaves out tax: EUR 14,280.00 became EUR 12,000.00. The accepted offer’s tax had been counted in it.",
+			wantGerman: Copy("notice.deal_net_value.subject", textlang.German),
+		},
+		{
+			message:    &Message{Subject: Sentence("notice.chat_reply_assigned.subject"), Body: Sentence("notice.chat_reply_assigned.body")},
+			subject:    "A customer chat is yours to answer",
+			body:       "The conversation plan gave you this chat. Reply from Margince or in the app before the chat’s reply window closes.",
+			wantGerman: "Ein Kontakt wartet auf deine Antwort",
+		},
+	}
+	for _, row := range rows {
+		bound, err := Bind(row.message, row.subject, row.body)
+		if err != nil || bound == nil || bound.Subject == nil {
+			t.Errorf("%q no longer binds to its stored descriptor: %v", row.subject, err)
+			continue
+		}
+		if shown := bound.SubjectIn(row.subject, textlang.German); shown != row.wantGerman {
+			t.Errorf("%q reads %q in German, want %q", row.subject, shown, row.wantGerman)
+		}
+		if row.body != "" && bound.BodyIn(row.body, textlang.Vietnamese) == row.body {
+			t.Errorf("the body stored as %q is not shown in Vietnamese", row.body)
+		}
+	}
+}

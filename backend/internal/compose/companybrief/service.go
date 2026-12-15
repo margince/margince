@@ -183,7 +183,7 @@ func (s *Service) GetScoped(
 	// The gates that matter run HERE, in the caller's own composite read: a
 	// brief can only be written from what this caller may see, and an
 	// account they cannot read refuses before any cache is consulted.
-	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
+	lang := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	in, scope, fingerprint, err := s.read(ctx, companyID, projectID, lang)
 	if err != nil {
 		return crmcontracts.CompanyBrief{}, err

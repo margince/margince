@@ -6,6 +6,7 @@ instruments:
   - name: "Legea nr. 506/2004 privind prelucrarea datelor cu caracter personal și protecția vieții private în sectorul comunicațiilor electronice"
     provision: "art. 12"
     source-url: https://legislatie.just.ro/Public/DetaliiDocument/56973
+    text-version: as-published
 fixtures:
   - finding: objection_route
     triggers: ro/fixtures/advertising-without-objection-route.md

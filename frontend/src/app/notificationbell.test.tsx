@@ -13,7 +13,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
 import { formatDateTime } from "../format/format";
 import { browserZone } from "../format/timezone";
-import { type Locale, LocaleProvider } from "../i18n";
+import {
+  type Locale,
+  LocaleProvider,
+  translate,
+  translatePlural,
+} from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { meFixture } from "../testing/mefixture";
 import { NotificationBell } from "./notificationbell";
@@ -41,9 +46,10 @@ function notice(
 ): Notice {
   return {
     id,
-    kind: "automation_failed",
+    kind: "lead_sla",
     subject,
     created_at: "2026-09-15T09:00:00Z",
+    counted: extra.read_at === undefined,
     ...extra,
   };
 }
@@ -71,6 +77,7 @@ function backendFor(notices: Notice[]) {
         state = state.map((row) => ({
           ...row,
           read_at: row.read_at ?? "2026-09-15T10:00:00Z",
+          counted: false,
         }));
         return new Response(null, { status: 204 });
       }
@@ -79,7 +86,7 @@ function backendFor(notices: Notice[]) {
         calls.push(`read ${settled[1]}`);
         state = state.map((row) =>
           row.id === settled[1]
-            ? { ...row, read_at: "2026-09-15T10:00:00Z" }
+            ? { ...row, read_at: "2026-09-15T10:00:00Z", counted: false }
             : row,
         );
         return new Response(null, { status: 204 });
@@ -87,7 +94,7 @@ function backendFor(notices: Notice[]) {
       if (req.url.includes("/notices")) {
         return jsonResponse({
           items: state,
-          unread_count: state.filter((row) => !row.read_at).length,
+          unread_count: state.filter((row) => row.counted).length,
         });
       }
       throw new Error(`unexpected request: ${req.method} ${req.url}`);
@@ -110,16 +117,7 @@ function refusingBackend(which: "read-all" | "one") {
         return jsonResponse(meFixture({}));
       }
       if (req.method === "POST" && req.url.includes(refused)) {
-        return jsonResponse(
-          {
-            type: "about:blank",
-            title: "Internal Server Error",
-            status: 500,
-            code: "internal",
-            detail: "the notice store is unavailable",
-          },
-          500,
-        );
+        return problem("the notice store is unavailable");
       }
       return jsonResponse({
         items: [
@@ -133,6 +131,19 @@ function refusingBackend(which: "read-all" | "one") {
     },
   );
   return { fetchMock };
+}
+
+function problem(detail: string) {
+  return jsonResponse(
+    {
+      type: "about:blank",
+      title: "Internal Server Error",
+      status: 500,
+      code: "internal",
+      detail,
+    },
+    500,
+  );
 }
 
 const render = (ui: ReactNode, locale: Locale = "en") => {
@@ -150,6 +161,24 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+const LEAD = "11111111-1111-4111-8111-111111111111";
+const APPROVAL = "22222222-2222-4222-8222-222222222222";
+
+async function openCentre(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole("button", {
+      name: new RegExp(`^${englishCopy["notifications.bell"]}`),
+    }),
+  );
+  return screen.findByRole("heading", {
+    level: 2,
+    name: englishCopy["notifications.centre"],
+  });
+}
+
+const rowOf = (subject: string) =>
+  screen.getByText(subject).closest("li") as HTMLElement;
 
 describe("NotificationBell", () => {
   it("carries how many notices are waiting", async () => {
@@ -177,9 +206,7 @@ describe("NotificationBell", () => {
     expect(within(bell).getByText("99+")).not.toBeNull();
   });
 
-  // A ZERO IS NOT A COUNT WORTH DRAWING. A badge reading "0" is a mark the eye
-  // stops on to learn there is nothing, which is the one thing an unmarked bell
-  // already says.
+  // A badge reading "0" is a mark the eye stops on to learn there is nothing.
   it("draws no count when nothing is waiting", async () => {
     vi.stubGlobal(
       "fetch",
@@ -191,31 +218,134 @@ describe("NotificationBell", () => {
     );
     render(<NotificationBell />);
 
-    const bell = await screen.findByRole("button", { name: /notifications/i });
+    const bell = await screen.findByRole("button", {
+      name: englishCopy["notifications.bell"],
+    });
     await waitFor(() =>
       expect(bell.getAttribute("aria-expanded")).toBe("false"),
     );
     expect(within(bell).queryByText("0")).toBeNull();
   });
 
-  it("opens the centre on the bell and lists the newest notice first", async () => {
+  // The marks a reader sees add up to the badge. An unread notice of a muted
+  // class draws quiet and still can be settled.
+  it("draws an unread notice of a muted class quiet, outside the count", async () => {
     vi.stubGlobal(
       "fetch",
       backendFor([
-        notice("n1", "A lead is past its deadline"),
-        notice("n2", "An automation could not run", {
-          created_at: "2026-09-14T09:00:00Z",
+        notice("n1", "A coach left you a nudge", {
+          kind: "coach_nudge",
+          counted: false,
         }),
       ]).fetchMock,
     );
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
+    await openCentre(user);
+    await screen.findByText("A coach left you a nudge");
 
-    const items = await screen.findAllByRole("listitem");
-    expect(items[0]?.textContent).toContain("A lead is past its deadline");
-    expect(items[1]?.textContent).toContain("An automation could not run");
+    const row = rowOf("A coach left you a nudge");
+    expect(
+      within(row).queryByText(englishCopy["notifications.unread"]),
+    ).toBeNull();
+    expect(row.querySelector(".notifrow-dot")).toBeNull();
+    expect(
+      within(row).getByRole("button", {
+        name: englishCopy["notifications.markRead"],
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /waiting/i })).toBeNull();
+  });
+
+  it("lands a reader on the centre's heading, one step from the bell", async () => {
+    vi.stubGlobal(
+      "fetch",
+      backendFor([notice("n1", "A lead is past its deadline")]).fetchMock,
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    const bell = await screen.findByRole("button", { name: /waiting/i });
+    const heading = await openCentre(user);
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(bell);
+  });
+
+  it("lists the newest notice first, under the day it came", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-15T12:00:00Z"));
+    vi.stubGlobal(
+      "fetch",
+      backendFor([
+        notice("n1", "A lead is past its deadline", {
+          created_at: "2026-09-15T10:00:00Z",
+        }),
+        notice("n2", "An automation could not run", {
+          created_at: "2026-09-14T10:00:00Z",
+        }),
+        notice("n3", "A mailbox stopped answering", {
+          created_at: "2026-09-08T10:00:00Z",
+        }),
+      ]).fetchMock,
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    try {
+      await openCentre(user);
+
+      const days = await screen.findAllByRole("heading", { level: 3 });
+      expect(days.map((day) => day.textContent)).toEqual([
+        "Today",
+        "Yesterday",
+        "Earlier",
+      ]);
+      const items = screen.getAllByRole("listitem");
+      expect(
+        items.map(
+          (item) => item.querySelector(".notifrow-subject")?.textContent,
+        ),
+      ).toEqual([
+        "A lead is past its deadline",
+        "An automation could not run",
+        "A mailbox stopped answering",
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says when each notice was raised, and the whole moment on hover", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-09-15T12:00:00Z"));
+    vi.stubGlobal(
+      "fetch",
+      backendFor([notice("n1", "A lead is past its deadline")]).fetchMock,
+    );
+    try {
+      const user = userEvent.setup();
+      render(<NotificationBell />);
+
+      await openCentre(user);
+      await screen.findByText("A lead is past its deadline");
+
+      const when = rowOf("A lead is past its deadline").querySelector("time");
+      expect(when?.getAttribute("datetime")).toBe("2026-09-15T09:00:00Z");
+      expect(when?.getAttribute("title")).toBe(
+        formatDateTime("2026-09-15T09:00:00Z", "en", browserZone()),
+      );
+      expect(when?.textContent).toBe("3 hours ago");
+      expect(
+        within(rowOf("A lead is past its deadline")).getByText(
+          englishCopy["notifications.kind.leadDeadline"],
+        ),
+      ).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("heads an approval notice with its sentence and lists the values from its parts", async () => {
@@ -242,44 +372,15 @@ describe("NotificationBell", () => {
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
+    await openCentre(user);
 
     const row = await screen.findByRole("listitem");
     expect(within(row).getByText("Update a deal")).toBeTruthy();
     // The values come from the parts, so a comma inside one stays inside it.
     expect(within(row).getByText(/Smith, Jones & Co$/)).toBeTruthy();
     expect(within(row).queryByText(/amount_minor=/)).toBeNull();
-    expect(
-      within(row).queryByText(
-        englishCopy["notifications.class.approval_pending.label"],
-      ),
-    ).toBeNull();
   });
 
-  it("says when each notice was raised", async () => {
-    vi.stubGlobal(
-      "fetch",
-      backendFor([
-        notice("n1", "A lead is past its deadline", {
-          created_at: "2026-09-15T09:00:00Z",
-        }),
-      ]).fetchMock,
-    );
-    const user = userEvent.setup();
-    render(<NotificationBell />);
-
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
-
-    const [row] = await screen.findAllByRole("listitem");
-    const when = row.querySelector("time");
-    expect(when?.getAttribute("datetime")).toBe("2026-09-15T09:00:00Z");
-    expect(when?.textContent).toBe(
-      formatDateTime("2026-09-15T09:00:00Z", "en", browserZone()),
-    );
-  });
-
-  // The chrome's one dismissal, so the centre closes the way every other
-  // popover in the strip does.
   it("closes again on Escape", async () => {
     vi.stubGlobal(
       "fetch",
@@ -288,7 +389,7 @@ describe("NotificationBell", () => {
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
+    await openCentre(user);
     expect(
       await screen.findByText("A lead is past its deadline"),
     ).not.toBeNull();
@@ -299,9 +400,7 @@ describe("NotificationBell", () => {
     );
   });
 
-  // A notice already answered still belongs in the centre — it is history — and
-  // has to read as answered rather than as one more thing waiting.
-  it("tells a settled notice from one still waiting", async () => {
+  it("starts on what is unread and ends it with the way into the rest", async () => {
     vi.stubGlobal(
       "fetch",
       backendFor([
@@ -315,211 +414,275 @@ describe("NotificationBell", () => {
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
+    await openCentre(user);
 
-    const items = await screen.findAllByRole("listitem");
-    expect(within(items[0] as HTMLElement).getByText("Unread")).not.toBeNull();
-    expect(within(items[1] as HTMLElement).queryByText("Unread")).toBeNull();
-  });
+    expect(
+      screen
+        .getByRole("button", {
+          name: new RegExp(`^${englishCopy["notifications.unread"]}`),
+        })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(await screen.findByText("A lead is past its deadline")).toBeTruthy();
+    expect(screen.queryByText("An automation could not run")).toBeNull();
+    expect(
+      screen.getByText(englishCopy["notifications.upToDate"]),
+    ).toBeTruthy();
 
-  it("settles what the reader could see, and the count goes with it", async () => {
-    const backend = backendFor([
-      notice("n1", "A lead is past its deadline"),
-      notice("n2", "An automation could not run"),
-    ]);
-    vi.stubGlobal("fetch", backend.fetchMock);
-    const user = userEvent.setup();
-    render(<NotificationBell />);
-
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
     await user.click(
-      await screen.findByRole("button", { name: /mark all read/i }),
-    );
-
-    await waitFor(() => expect(backend.calls()).toEqual(["read-all"]));
-    // The badge clears from the server's own re-answer rather than from a
-    // number this screen kept: the bulk settle covers notices the centre never
-    // shows, so its count is not one the UI may quote.
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: /waiting/i })).toBeNull(),
-    );
-  });
-
-  it("settles one notice on its own", async () => {
-    const backend = backendFor([
-      notice("n1", "A lead is past its deadline"),
-      notice("n2", "An automation could not run"),
-    ]);
-    vi.stubGlobal("fetch", backend.fetchMock);
-    const user = userEvent.setup();
-    render(<NotificationBell />);
-
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
-    const items = await screen.findAllByRole("listitem");
-    await user.click(
-      within(items[0] as HTMLElement).getByRole("button", {
-        name: /mark read/i,
+      screen.getByRole("button", {
+        name: englishCopy["notifications.showOlderCount_one"].replace(
+          "{count}",
+          "1",
+        ),
       }),
     );
 
-    // The id on the wire is the row's, not the first unread one the handler
-    // could have found for itself.
+    expect(
+      screen
+        .getByRole("button", { name: englishCopy["notifications.filter.all"] })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    const items = await screen.findAllByRole("listitem");
+    expect(
+      within(items[0] as HTMLElement).getByText(
+        englishCopy["notifications.unread"],
+      ),
+    ).toBeTruthy();
+    expect(
+      within(items[1] as HTMLElement).queryByText(
+        englishCopy["notifications.unread"],
+      ),
+    ).toBeNull();
+  });
+
+  it("starts on all of it when nothing is unread", async () => {
+    vi.stubGlobal(
+      "fetch",
+      backendFor([
+        notice("n1", "An automation could not run", {
+          read_at: "2026-09-15T09:30:00Z",
+        }),
+      ]).fetchMock,
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await openCentre(user);
+
+    expect(
+      await screen.findByText("An automation could not run"),
+    ).not.toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: englishCopy["notifications.filter.all"] })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("button", { name: englishCopy["notifications.unread"] }),
+    ).toBeTruthy();
+    // With nothing unread, a bulk settle would write over an empty set.
+    expect(
+      screen.queryByRole("button", {
+        name: englishCopy["notifications.markAllRead"],
+      }),
+    ).toBeNull();
+  });
+
+  it("settles everything waiting, and the count goes with it", async () => {
+    const backend = backendFor([
+      notice("n1", "A lead is past its deadline"),
+      notice("n2", "An automation could not run"),
+    ]);
+    vi.stubGlobal("fetch", backend.fetchMock);
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await openCentre(user);
+    // The rows draw from a lazy chunk, and the reader settles what they saw.
+    await screen.findByText("A lead is past its deadline");
+    await user.click(
+      screen.getByRole("button", {
+        name: englishCopy["notifications.markAllRead"],
+      }),
+    );
+
+    await waitFor(() => expect(backend.calls()).toEqual(["read-all"]));
+    // The badge clears from the server's re-answer: the bulk settle covers
+    // notices the centre never shows, so the screen keeps no number of its own.
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /waiting/i })).toBeNull(),
+    );
+    for (const item of screen.getAllByRole("listitem")) {
+      expect(
+        within(item).queryByText(englishCopy["notifications.unread"]),
+      ).toBeNull();
+    }
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("settles one notice on its own and keeps it in view", async () => {
+    const backend = backendFor([
+      notice("n1", "A lead is past its deadline"),
+      notice("n2", "An automation could not run"),
+    ]);
+    vi.stubGlobal("fetch", backend.fetchMock);
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await openCentre(user);
+    await screen.findByText("A lead is past its deadline");
+    await user.click(
+      within(rowOf("A lead is past its deadline")).getByRole("button", {
+        name: englishCopy["notifications.markRead"],
+      }),
+    );
+
+    // The id on the wire is the row's, not the first unread one.
     await waitFor(() => expect(backend.calls()).toEqual(["read n1"]));
     await waitFor(() =>
       expect(
-        within(screen.getAllByRole("listitem")[0] as HTMLElement).queryByText(
-          "Unread",
+        within(rowOf("A lead is past its deadline")).queryByText(
+          englishCopy["notifications.unread"],
         ),
       ).toBeNull(),
     );
   });
 
-  it("links a notice about a record to that record", async () => {
+  it("stays on Unread when the reader settles the last unread notice", async () => {
+    const backend = backendFor([
+      notice("n1", "A lead is past its deadline"),
+      notice("n2", "An automation could not run", {
+        read_at: "2026-09-14T10:00:00Z",
+      }),
+    ]);
+    vi.stubGlobal("fetch", backend.fetchMock);
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await openCentre(user);
+    await screen.findByText("A lead is past its deadline");
+    await user.click(
+      within(rowOf("A lead is past its deadline")).getByRole("button", {
+        name: englishCopy["notifications.markRead"],
+      }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: /waiting/i })).toBeNull(),
+    );
+    expect(
+      screen
+        .getByRole("button", { name: englishCopy["notifications.unread"] })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(screen.getByText("A lead is past its deadline")).toBeTruthy();
+    expect(screen.queryByText("An automation could not run")).toBeNull();
+  });
+
+  it("names the notice a Mark read acts on", async () => {
     vi.stubGlobal(
       "fetch",
-      backendFor([
-        notice("n1", "A lead is past its deadline", {
-          target: { type: "lead", id: "11111111-1111-4111-8111-111111111111" },
-        }),
-      ]).fetchMock,
+      backendFor([notice("n1", "A lead is past its deadline")]).fetchMock,
     );
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
+    await openCentre(user);
+    await screen.findByText("A lead is past its deadline");
 
-    const link = await screen.findByRole("link", {
-      name: "A lead is past its deadline",
-    });
-    expect(link.getAttribute("href")).toBe(
-      "/#/leads/11111111-1111-4111-8111-111111111111",
-    );
+    expect(
+      within(rowOf("A lead is past its deadline")).getByRole("button", {
+        name: englishCopy["notifications.markRead"],
+        description: "A lead is past its deadline",
+      }),
+    ).toBeTruthy();
   });
 
-  it("links a notice asking for a decision to that decision", async () => {
-    vi.stubGlobal(
-      "fetch",
-      backendFor([
-        notice("n1", "Is boris@customer.example a contact worth keeping?", {
-          kind: "approval_pending",
-          target: {
-            type: "approval",
-            id: "22222222-2222-4222-8222-222222222222",
-          },
-        }),
-      ]).fetchMock,
-    );
-    const user = userEvent.setup();
-    render(<NotificationBell />);
-
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
-
-    const link = await screen.findByRole("link", {
-      name: "Is boris@customer.example a contact worth keeping?",
-    });
-    expect(link.getAttribute("href")).toBe(
-      "/#/home?approval=22222222-2222-4222-8222-222222222222",
-    );
-  });
-
-  it("offers each notice the move its target names, beside Mark read", async () => {
+  it("makes the whole notice one link to its record, named by its headline", async () => {
     vi.stubGlobal(
       "fetch",
       backendFor([
         notice("n1", "A lead is past its deadline", {
-          target: { type: "lead", id: "11111111-1111-4111-8111-111111111111" },
+          target: { type: "lead", id: LEAD },
         }),
         notice("n2", "Is boris@customer.example a contact worth keeping?", {
           kind: "approval_pending",
-          target: {
-            type: "approval",
-            id: "22222222-2222-4222-8222-222222222222",
-          },
-        }),
-        notice("n3", "Background correction stopped: Folding domains", {
-          kind: "data_task_failed",
-          target: {
-            type: "data_task",
-            id: "33333333-3333-4333-8333-333333333333",
-          },
+          target: { type: "approval", id: APPROVAL },
         }),
       ]).fetchMock,
     );
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
+    await openCentre(user);
 
-    const rows = await screen.findAllByRole("listitem");
-    const verb = (row: number, name: string) =>
-      within(rows[row] as HTMLElement).getByRole("link", { name });
-    expect(verb(0, "Open lead").getAttribute("href")).toBe(
-      "/#/leads/11111111-1111-4111-8111-111111111111",
-    );
-    expect(
-      verb(1, englishCopy["notifications.action.review"]).getAttribute("href"),
-    ).toBe("/#/home?approval=22222222-2222-4222-8222-222222222222");
-    expect(
-      verb(2, englishCopy["notifications.action.systemHealth"]).getAttribute(
-        "href",
-      ),
-    ).toBe("/#/settings/system-health/diagnostics?section=dataTasks.title");
-    for (const row of rows) {
-      expect(
-        within(row).getByRole("button", { name: "Mark read" }),
-      ).not.toBeNull();
+    const lead = await screen.findByRole("link", {
+      name: "A lead is past its deadline",
+      description: englishCopy["notifications.action.openLead"],
+    });
+    expect(lead.getAttribute("href")).toBe(`/#/leads/${LEAD}`);
+    const approval = screen.getByRole("link", {
+      name: "Is boris@customer.example a contact worth keeping?",
+      description: englishCopy["notifications.action.review"],
+    });
+    expect(approval.getAttribute("href")).toBe(`/#/home?approval=${APPROVAL}`);
+    for (const row of screen.getAllByRole("listitem")) {
+      expect(within(row).getAllByRole("link")).toHaveLength(1);
     }
   });
 
-  it("keeps a read notice's move and drops only its Mark read", async () => {
-    vi.stubGlobal(
-      "fetch",
-      backendFor([
-        notice("n1", "A lead is past its deadline", {
-          read_at: "2026-09-15T10:00:00Z",
-          target: { type: "lead", id: "11111111-1111-4111-8111-111111111111" },
-        }),
-      ]).fetchMock,
-    );
+  it("settles a notice the reader opens, and leaves for its record", async () => {
+    const backend = backendFor([
+      notice("n1", "A lead is past its deadline", {
+        target: { type: "lead", id: LEAD },
+      }),
+    ]);
+    vi.stubGlobal("fetch", backend.fetchMock);
     const user = userEvent.setup();
     render(<NotificationBell />);
 
+    await openCentre(user);
     await user.click(
-      await screen.findByRole("button", { name: /notifications/i }),
+      await screen.findByRole("link", { name: "A lead is past its deadline" }),
     );
 
-    expect(
-      (await screen.findByRole("link", { name: "Open lead" })).getAttribute(
-        "href",
-      ),
-    ).toBe("/#/leads/11111111-1111-4111-8111-111111111111");
-    expect(screen.queryByRole("button", { name: "Mark read" })).toBeNull();
+    await waitFor(() => expect(backend.calls()).toEqual(["read n1"]));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("link", { name: /past its deadline/i }),
+      ).toBeNull(),
+    );
   });
 
-  // A record KIND this app has no page for is named and not linked. Offering a
-  // link into nothing is worse than offering none.
-  it("names a notice it cannot route to, without linking it", async () => {
-    vi.stubGlobal(
-      "fetch",
-      backendFor([
-        notice("n1", "A mailbox stopped answering", {
-          target: { type: "activity", id: "a1" },
-        }),
-      ]).fetchMock,
-    );
+  it("leaves a notice opened in a new tab unread", async () => {
+    const backend = backendFor([
+      notice("n1", "A lead is past its deadline", {
+        target: { type: "lead", id: LEAD },
+      }),
+    ]);
+    vi.stubGlobal("fetch", backend.fetchMock);
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
+    await openCentre(user);
+    const link = await screen.findByRole("link", {
+      name: "A lead is past its deadline",
+    });
+    await user.keyboard("{Control>}");
+    await user.click(link);
+    await user.keyboard("{/Control}");
 
+    expect(backend.calls()).toEqual([]);
     expect(
-      await screen.findByText("A mailbox stopped answering"),
-    ).not.toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+      within(rowOf("A lead is past its deadline")).getByText(
+        englishCopy["notifications.unread"],
+      ),
+    ).toBeTruthy();
   });
 
-  // INDIGO IS A CLAIM ABOUT PROVENANCE, so it is drawn for the one notice an
-  // agent authored and for no other row.
+  // Indigo is a claim about provenance: drawn for the notice an agent
+  // authored and for no other row.
   it("says which notice an agent authored, and marks no other", async () => {
     vi.stubGlobal(
       "fetch",
@@ -546,113 +709,29 @@ describe("NotificationBell", () => {
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
+    await openCentre(user);
 
     const items = await screen.findAllByRole("listitem");
     expect(
-      within(items[0] as HTMLElement).getByText("By an agent"),
+      within(items[0] as HTMLElement).getByText(
+        englishCopy["trust.agentUnnamed"],
+      ),
     ).not.toBeNull();
     expect(
-      within(items[1] as HTMLElement).queryByText("By an agent"),
+      within(items[1] as HTMLElement).queryByText(
+        englishCopy["trust.agentUnnamed"],
+      ),
     ).toBeNull();
   });
 
-  // A REFUSED SETTLE LEAVES THE SAME RENDERING AS A CLICK THAT DID NOTHING:
-  // the mark stops turning and the badge does not move. Without a word on
-  // screen the reader cannot tell a failure from a miss, and has no reason to
-  // try again.
-  it("says why when the bulk settle is refused", async () => {
-    vi.stubGlobal("fetch", refusingBackend("read-all").fetchMock);
-    const user = userEvent.setup();
-    render(<NotificationBell />);
-
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
-    await user.click(
-      await screen.findByRole("button", { name: /mark all read/i }),
-    );
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("the notice store is unavailable");
-    // And the count does not pretend the settle landed.
-    expect(
-      screen.getByRole("button", { name: /waiting/i }).textContent,
-    ).toContain("2");
-  });
-
-  it("says why when one notice will not settle", async () => {
-    vi.stubGlobal("fetch", refusingBackend("one").fetchMock);
-    const user = userEvent.setup();
-    render(<NotificationBell />);
-
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
-    const items = await screen.findAllByRole("listitem");
-    await user.click(
-      within(items[0] as HTMLElement).getByRole("button", {
-        name: /mark read/i,
-      }),
-    );
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("the notice store is unavailable");
-    // The row stays unsettled, so the verb is still there to press again.
-    expect(
-      within(screen.getAllByRole("listitem")[0] as HTMLElement).getByText(
-        "Unread",
-      ),
-    ).not.toBeNull();
-  });
-
-  it("says so when nothing has been raised at all", async () => {
-    vi.stubGlobal("fetch", backendFor([]).fetchMock);
-    const user = userEvent.setup();
-    render(<NotificationBell />);
-
-    await user.click(
-      await screen.findByRole("button", { name: /notifications/i }),
-    );
-
-    expect(
-      await screen.findByText(englishCopy["notifications.empty"]),
-    ).not.toBeNull();
-  });
-
-  // A PANEL IS CHROME OVER THE PAGE IT OPENS. The popover deliberately ignores
-  // clicks inside itself (app/popover.ts), so a destination that should also
-  // close has to say so — otherwise the centre stands over the record it just
-  // sent the reader to.
-  it("leaves when a notice sends the reader to its record", async () => {
+  it("marks a notice that reports a failure, and no other", async () => {
     vi.stubGlobal(
       "fetch",
       backendFor([
-        notice("n1", "A lead is past its deadline", {
-          target: { type: "lead", id: "11111111-1111-4111-8111-111111111111" },
+        notice("n1", "Background correction stopped", {
+          kind: "data_task_failed",
         }),
-      ]).fetchMock,
-    );
-    const user = userEvent.setup();
-    render(<NotificationBell />);
-
-    await user.click(await screen.findByRole("button", { name: /waiting/i }));
-    await user.click(
-      await screen.findByRole("link", { name: "A lead is past its deadline" }),
-    );
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("link", { name: /past its deadline/i }),
-      ).toBeNull(),
-    );
-  });
-
-  // The panel is drawn at the body, so Tab reaches it by nothing but the rule
-  // in design-system/portalfocus.ts: a keyboard reader who presses the bell
-  // lands inside, and stepping back off the first stop returns to the bell.
-  it("takes a keyboard reader into the panel and back to the bell", async () => {
-    vi.stubGlobal(
-      "fetch",
-      backendFor([
-        notice("n1", "A lead is past its deadline"),
-        notice("n2", "An automation could not run", {
+        notice("n2", "A lead is past its deadline", {
           created_at: "2026-09-14T09:00:00Z",
         }),
       ]).fetchMock,
@@ -660,30 +739,79 @@ describe("NotificationBell", () => {
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    const bell = await screen.findByRole("button", { name: /waiting/i });
-    await user.click(bell);
+    await openCentre(user);
+    await screen.findByText("Background correction stopped");
 
-    const settleAll = await screen.findByRole("button", {
-      name: /mark all read/i,
-    });
-    await waitFor(() => expect(document.activeElement).toBe(settleAll));
-
-    await user.tab({ shift: true });
-    expect(document.activeElement).toBe(bell);
+    expect(
+      within(rowOf("Background correction stopped")).getByText(
+        englishCopy["notifications.failed"],
+      ),
+    ).toBeTruthy();
+    expect(
+      within(rowOf("A lead is past its deadline")).queryByText(
+        englishCopy["notifications.failed"],
+      ),
+    ).toBeNull();
   });
 
-  // A REFUSAL OUTLIVES THE PANEL IT WAS RAISED IN. The centre is unmounted by
-  // the dismissal, so a settle whose failure lived there would be gone by the
-  // time the reader came back to a count that had not moved.
+  // A refused settle otherwise looks like a click that did nothing.
+  it("says why when the bulk settle is refused", async () => {
+    vi.stubGlobal("fetch", refusingBackend("read-all").fetchMock);
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await openCentre(user);
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["notifications.markAllRead"],
+      }),
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("the notice store is unavailable");
+    expect(
+      screen.getByRole("button", { name: /waiting/i }).textContent,
+    ).toContain("2");
+  });
+
+  it("says under the notice itself when it will not settle", async () => {
+    vi.stubGlobal("fetch", refusingBackend("one").fetchMock);
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await openCentre(user);
+    await screen.findByText("A lead is past its deadline");
+    await user.click(
+      within(rowOf("A lead is past its deadline")).getByRole("button", {
+        name: englishCopy["notifications.markRead"],
+      }),
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      englishCopy["notifications.markReadFailed"],
+    );
+    expect(alert.textContent).toContain("the notice store is unavailable");
+    expect(rowOf("A lead is past its deadline").contains(alert)).toBe(true);
+    expect(
+      within(rowOf("A lead is past its deadline")).getByText(
+        englishCopy["notifications.unread"],
+      ),
+    ).toBeTruthy();
+  });
+
+  // The centre unmounts on dismissal, so a refusal kept there would be gone
+  // when the reader came back to a count that had not moved.
   it("still says why after the reader closes the centre and returns", async () => {
     vi.stubGlobal("fetch", refusingBackend("read-all").fetchMock);
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    const bell = await screen.findByRole("button", { name: /waiting/i });
-    await user.click(bell);
+    await openCentre(user);
     await user.click(
-      await screen.findByRole("button", { name: /mark all read/i }),
+      await screen.findByRole("button", {
+        name: englishCopy["notifications.markAllRead"],
+      }),
     );
     expect((await screen.findByRole("alert")).textContent).toContain(
       "the notice store is unavailable",
@@ -691,41 +819,60 @@ describe("NotificationBell", () => {
 
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    await user.click(bell);
+    await openCentre(user);
 
     expect((await screen.findByRole("alert")).textContent).toContain(
       "the notice store is unavailable",
     );
   });
 
-  // The bulk verb is an offer to settle something, so it is absent when there
-  // is nothing: an enabled button whose whole effect is a write over an empty
-  // set tells a reader there is work here that they cannot see.
-  it("offers no bulk settle when nothing is waiting", async () => {
+  it("says so when nothing has been raised at all, and where to choose what comes", async () => {
+    vi.stubGlobal("fetch", backendFor([]).fetchMock);
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await openCentre(user);
+
+    expect(
+      await screen.findByText(englishCopy["notifications.empty"]),
+    ).not.toBeNull();
+    const settings = screen.getAllByRole("link", {
+      name: englishCopy["notifications.settings"],
+    });
+    for (const link of settings) {
+      expect(link.getAttribute("href")).toBe("/#/settings/notifications");
+    }
+    expect(settings).toHaveLength(2);
+  });
+
+  it("says the centre did not load, with a retry and no server wording", async () => {
     vi.stubGlobal(
       "fetch",
-      backendFor([
-        notice("n1", "An automation could not run", {
-          read_at: "2026-09-15T09:30:00Z",
-        }),
-      ]).fetchMock,
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const req =
+          input instanceof Request ? input : new Request(String(input), init);
+        if (req.url.endsWith("/v1/me")) return jsonResponse(meFixture({}));
+        return problem("the notice store is unavailable");
+      }),
     );
     const user = userEvent.setup();
     render(<NotificationBell />);
 
-    await user.click(
-      await screen.findByRole("button", { name: /notifications/i }),
-    );
+    await openCentre(user);
 
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      englishCopy["notifications.loadFailed"],
+    );
+    expect(alert.textContent).not.toContain(englishCopy["common.error"]);
+    expect(alert.textContent).not.toContain("Internal Server Error");
     expect(
-      await screen.findByText("An automation could not run"),
-    ).not.toBeNull();
-    expect(screen.queryByRole("button", { name: /mark all read/i })).toBeNull();
+      screen.getByRole("button", { name: englishCopy["common.retry"] }),
+    ).toBeTruthy();
   });
 
-  // TWO notices, not one. German agrees a verb with its count, so a bell name
-  // built on "wartet" reads correctly at one and wrongly at every other number
-  // — and a single-notice fixture is exactly the one case that cannot see it.
+  // Two notices: German agrees a verb with its count, and one notice is the
+  // one case that cannot see a wrong plural.
   it("reads the centre in the reader's own language, at a plural count", async () => {
     vi.stubGlobal(
       "fetch",
@@ -739,14 +886,17 @@ describe("NotificationBell", () => {
     const user = userEvent.setup();
     render(<NotificationBell />, "de");
 
-    const bell = await screen.findByRole("button", {
-      name: "Benachrichtigungen, 2 offen",
-    });
-    await user.click(bell);
+    await user.click(
+      await screen.findByRole("button", {
+        name: translatePlural("de", "notifications.bellWaiting", 2, {
+          count: "2",
+        }),
+      }),
+    );
 
     expect(
       await screen.findByRole("button", {
-        name: /Alle als gelesen markieren/i,
+        name: translate("de", "notifications.markAllRead"),
       }),
     ).not.toBeNull();
   });

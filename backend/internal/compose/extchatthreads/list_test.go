@@ -6,6 +6,7 @@ package extchatthreads
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -232,23 +233,92 @@ func TestFaultsOfTheChatAreMapped(t *testing.T) {
 	}
 }
 
-func TestACursorPastItsPageIsMalformed(t *testing.T) {
+func TestAMalformedCursorIsRefused(t *testing.T) {
 	reads := readsOf(sevenRoots(clocktest.Now(t)), 100)
-	token, err := cursor{Skip: 99}.encode()
-	if err != nil {
-		t.Fatal(err)
-	}
 	q := teams
-	q.Cursor = token
+	raw, _ := storekit.EncodeOpaque(cursor{Version: 2})
+	q.Cursor = raw
 	if _, err := List(context.Background(), reads, q, 50); err == nil {
-		t.Error("a cursor skipping past its page was accepted")
+		t.Error("a cursor of another version was accepted")
 	}
-	for _, bad := range []cursor{{Version: 2}, {Version: 1, Skip: -1}} {
-		raw, _ := storekit.EncodeOpaque(bad)
-		q.Cursor = raw
-		if _, err := List(context.Background(), reads, q, 50); err == nil {
-			t.Errorf("cursor %+v was accepted", bad)
+}
+
+// pageAll lists the channel two threads at a time, running between before the
+// second call.
+func pageAll(t *testing.T, chat fakeThreads, between func()) string {
+	t.Helper()
+	reads := readsOf(chat, 100)
+	var seen []string
+	q := teams
+	for call := range 20 {
+		if call == 1 {
+			between()
 		}
+		page, err := List(context.Background(), reads, q, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen = append(seen, ids(page))
+		if q.Cursor = page.NextCursor; q.Cursor == "" {
+			break
+		}
+	}
+	return strings.Join(seen, ",")
+}
+
+// reorder moves root i to the top of the channel with newer activity, in the
+// slice the chat reads.
+func reorder(chat fakeThreads, i int, at time.Time) {
+	moved := chat.roots[i]
+	moved.UpdatedAt = at
+	rest := append([]chatwire.RootRef{}, chat.roots[:i]...)
+	copy(chat.roots, append([]chatwire.RootRef{moved}, append(rest, chat.roots[i+1:]...)...))
+}
+
+func TestAReplyBetweenCallsLosesAndRepeatsNoThread(t *testing.T) {
+	base := clocktest.Now(t)
+	for name, moving := range map[string]int{"a given thread": 1, "an unread thread": 2} {
+		chat := sevenRoots(base)
+		got := pageAll(t, chat, func() { reorder(chat, moving, base.Add(time.Hour)) })
+		seen := strings.Split(got, ",")
+		slices.Sort(seen)
+		if want := "R0,R1,R2,R3,R4,R5,R6"; strings.Join(seen, ",") != want {
+			t.Errorf("%s moved: paged %s, want each of %s once", name, got, want)
+		}
+	}
+}
+
+func TestThreadsWithEqualActivityAreEachGivenOnce(t *testing.T) {
+	base := clocktest.Now(t)
+	chat := sevenRoots(base)
+	for i := range chat.roots {
+		chat.roots[i].UpdatedAt = base
+	}
+	reads := readsOf(chat, 100)
+	var seen []string
+	q := teams
+	for range 10 {
+		page, err := List(context.Background(), reads, q, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen = append(seen, ids(page))
+		if q.Cursor = page.NextCursor; q.Cursor == "" {
+			break
+		}
+	}
+	if got := strings.Join(seen, ","); got != "R0,R1,R2,R3,R4,R5,R6" {
+		t.Errorf("paged %s, want all seven once", got)
+	}
+}
+
+func TestALowerBoundOnAGivenThreadDoesNotHideTheNextOnes(t *testing.T) {
+	base := clocktest.Now(t)
+	chat := sevenRoots(base)
+	chat.roots[1].MoreReplies = true
+	chat.roots[1].UpdatedAt = base.Add(-100 * time.Hour)
+	if got := pageAll(t, chat, func() {}); got != "R0,R1,R2,R3,R4,R5,R6" {
+		t.Errorf("paged %s, want all seven once", got)
 	}
 }
 

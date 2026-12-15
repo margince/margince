@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays, LogIn, Mail, MessagesSquare } from "lucide-react";
 import { useId, useState } from "react";
 import { MetaAppCheckLines } from "../../components/meta-app-check";
 import {
+  AppUnlocks,
   OAuthAppDrawer,
   RedirectAddressesDialog,
   RemoveOAuthAppDialog,
@@ -17,7 +17,6 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryGate } from "../../design-system/querystates";
-import { Chip } from "../../design-system/readings";
 import {
   StatusBadge,
   type StatusKind,
@@ -45,25 +44,21 @@ const rowCopy = {
   slack: {
     for: "oauthApp.slack.for",
     setUp: "oauthApp.slack.setUp",
-    unlockMail: "oauthApp.unlock.slack",
     replace: "oauthApp.menu.replace",
   },
   google: {
     for: "oauthApp.google.for",
     setUp: "oauthApp.google.setUp",
-    unlockMail: "oauthApp.unlock.gmail",
     replace: "oauthApp.menu.replace",
   },
   microsoft: {
     for: "oauthApp.microsoft.for",
     setUp: "oauthApp.microsoft.setUp",
-    unlockMail: "oauthApp.unlock.outlook",
     replace: "oauthApp.menu.replace",
   },
   meta: {
     for: "oauthApp.meta.for",
     setUp: "oauthApp.meta.setUp",
-    unlockMail: "oauthApp.unlock.whatsapp",
     replace: "oauthApp.meta.replace",
   },
 } as const;
@@ -168,24 +163,10 @@ function AppFacts({
   tenant,
 }: Readonly<{ provider: Vendor; tenant: string | undefined }>) {
   const t = useT();
-  const messaging = provider === "slack" || provider === "meta";
   return (
     <>
       {tenant && <span>{t("oauthApp.directoryLine", { tenant })}</span>}
-      <span>{t("oauthApp.unlocks")}</span>
-      <Chip icon={messaging ? MessagesSquare : Mail} dense>
-        {t(rowCopy[provider].unlockMail)}
-      </Chip>
-      {!messaging && (
-        <>
-          <Chip icon={CalendarDays} dense>
-            {t("oauthApp.unlock.calendar")}
-          </Chip>
-          <Chip icon={LogIn} dense>
-            {t("oauthApp.unlock.signIn")}
-          </Chip>
-        </>
-      )}
+      <AppUnlocks provider={provider} dense />
     </>
   );
 }

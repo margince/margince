@@ -31,6 +31,8 @@ type IconActionFace = {
    * control is exactly what it was.
    */
   hint?: string;
+  /** The id of text already on the page that says what the verb acts on, as a row's subject. */
+  describedBy?: string;
   variant?: "primary" | "ghost" | "danger";
   /** A glyph inside a line of text: the square keeps its target and takes one line box. */
   inline?: boolean;
@@ -136,7 +138,8 @@ export function IconAction(
       )}
     </>
   );
-  const describedBy = hint === undefined ? undefined : hintId;
+  const describedBy =
+    hint === undefined ? props.describedBy : withId(props.describedBy, hintId);
   return (
     <span
       className={inline ? "icon-action icon-action-inline" : "icon-action"}
@@ -247,4 +250,8 @@ export function VerbWord({
       <span className="sr-only">{verbName(word, label)}</span>
     </>
   );
+}
+
+function withId(first: string | undefined, second: string): string {
+  return first === undefined ? second : `${first} ${second}`;
 }

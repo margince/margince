@@ -25,9 +25,9 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
-// mailHookLimit is how long one hook may run. The hook's context ends then. A
+// HookLimit is how long one hook may run. The hook's context ends then. A
 // hook that ignores it is abandoned and its answer dropped.
-const mailHookLimit = 250 * time.Millisecond
+const HookLimit = 250 * time.Millisecond
 
 const (
 	mailHookParties = "parties"
@@ -59,15 +59,15 @@ func (u units) withHook(has func(extension.MailHooks) bool) []extension.Extensio
 	return found
 }
 
-// callMailHook runs fn with the limit and turns a panic or a slow call into an
+// Call runs fn with the limit and turns a panic or a slow call into an
 // error. fn gets a context that ends at the limit, detached from capture's own
 // so a cancelled capture does not leave a half-read hook behind.
-func callMailHook[T any](ctx context.Context, fn func(context.Context) (T, error)) (T, error) {
+func Call[T any](ctx context.Context, fn func(context.Context) (T, error)) (T, error) {
 	type answer struct {
 		value T
 		err   error
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), mailHookLimit)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), HookLimit)
 	defer cancel()
 	done := make(chan answer, 1)
 	go func() {
@@ -84,7 +84,7 @@ func callMailHook[T any](ctx context.Context, fn func(context.Context) (T, error
 		return a.value, a.err
 	case <-ctx.Done():
 		var zero T
-		return zero, fmt.Errorf("the hook ran longer than %s", mailHookLimit)
+		return zero, fmt.Errorf("the hook ran longer than %s", HookLimit)
 	}
 }
 
@@ -109,7 +109,7 @@ func (u units) runParties(ctx context.Context, view capture.MailView, parties ca
 	var changes []capture.HookChange
 	for _, unit := range u.withHook(func(h extension.MailHooks) bool { return h.Parties != nil }) {
 		in := extension.MailParties{Contacts: uuidStrings(parties.Contacts), Companies: uuidStrings(parties.Companies)}
-		out, err := callMailHook(ctx, func(c context.Context) (extension.MailParties, error) {
+		out, err := Call(ctx, func(c context.Context) (extension.MailParties, error) {
 			return unit.MailHooks.Parties(c, u.extensionMailView(c, view), in)
 		})
 		if err != nil {
@@ -133,7 +133,7 @@ func (u units) runDeal(ctx context.Context, view capture.MailView, verdict captu
 	var changes []capture.HookChange
 	for _, unit := range u.withHook(func(h extension.MailHooks) bool { return h.Deal != nil }) {
 		in := dealForHook(verdict)
-		out, err := callMailHook(ctx, func(c context.Context) (extension.MailDeal, error) {
+		out, err := Call(ctx, func(c context.Context) (extension.MailDeal, error) {
 			return unit.MailHooks.Deal(c, u.extensionMailView(c, view), in)
 		})
 		if err != nil {

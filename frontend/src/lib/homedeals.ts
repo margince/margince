@@ -95,11 +95,29 @@ export function untilNextHomeDue(
 // A buyer's reply then reaches the row within about a minute.
 export const HOME_FOLLOW_MS = 60_000;
 
+// During a rolling update an older server may still count a colleague's
+// deal. Remove just those contributions, keeping partial section totals.
+function personalWork(home: HomeDeals): HomeDeals {
+  const counts = { ...home.counts };
+  const deals = home.deals.map((row) => {
+    if (row.reader_role !== "account_owner" || !row.counts_for_today)
+      return row;
+    if (row.state === "suggested")
+      counts.suggested = Math.max(0, counts.suggested - 1);
+    else if (row.state === "act_now" || row.state === "review")
+      counts.deals_need_you = Math.max(0, counts.deals_need_you - 1);
+    else return row;
+    counts.work_through = Math.max(0, counts.work_through - 1);
+    return { ...row, counts_for_today: false };
+  });
+  return { ...home, counts, deals };
+}
+
 export function homeDealsOptions(seat: string) {
   return queryOptions({
     queryKey: homeDealsKeyFor(seat),
     queryFn: async ({ signal }) =>
-      unwrap(await api.GET("/home/deals", { signal })),
+      personalWork(unwrap(await api.GET("/home/deals", { signal }))),
     staleTime: HOME_FOLLOW_MS,
     refetchOnWindowFocus: true,
     refetchInterval: (query) =>

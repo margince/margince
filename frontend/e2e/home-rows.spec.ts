@@ -4,11 +4,15 @@ import { homeWalkDeals } from "./mockapi/home";
 
 /**
  * A click on a Home row opens the Worklist drawer on that item (the click
- * dummy's open(id)). A deal that waits opens its read-only detail in the same
+ * dummy's open(id)). A deal that waits opens its preview in the same
  * drawer. Focus returns to the control that was clicked.
  */
 
 test.use({ locale: "en-US" });
+test.skip(
+  Boolean(process.env.BASE_URL),
+  "Home's rows come from the mock API's fixture.",
+);
 
 const waiting = homeWalkDeals.deals.find((deal) => deal.state === "waiting");
 if (!waiting) throw new Error("the walk fixture has no waiting deal");
@@ -50,7 +54,7 @@ test("the title of a row opens the drawer on that deal", async ({ page }) => {
   await expect(title).toBeFocused();
 });
 
-test("a waiting row shows its read-only detail in the drawer, with no action", async ({
+test("a waiting deal opens beside the queue without displacing an action", async ({
   page,
 }) => {
   const title = page.locator(".home-row-title", { hasText: waiting.name });
@@ -62,12 +66,17 @@ test("a waiting row shows its read-only detail in the drawer, with no action", a
     pane.getByRole("heading", { level: 2, name: waiting.name }),
   ).toBeVisible();
   await expect(pane).toContainText(waiting.sentence.text);
-  await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
-    waiting.name,
+  await expect(
+    drawer.locator(".home-q", { hasText: waiting.name }),
+  ).toHaveCount(0);
+  await expect(drawer.locator(".home-q[aria-current='true']")).toHaveCount(0);
+  await expect(pane.getByRole("link", { name: "Open deal" })).toHaveAttribute(
+    "href",
+    new RegExp(waiting.id),
   );
   await expect(
     pane.locator(".home-focus-body").getByRole("button", {
-      name: /^(Call|Send|Done|Reached|Open|No answer)/,
+      name: /^(Call|Send|Done|Reached|No answer)/,
     }),
   ).toHaveCount(0);
   await expect(pane.getByRole("region", { name: "Outcome" })).toHaveCount(0);
@@ -180,4 +189,24 @@ test.describe("a task", () => {
       page.locator(".home-row-title", { hasText: "Send the signing copy" }),
     ).toBeVisible();
   });
+});
+
+test("a short waiting reason shares the title line when the panel has space", async ({
+  page,
+}) => {
+  for (const width of [1360, 1361, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const row = page
+      .locator(".home-row-quiet")
+      .filter({ hasText: waiting.name });
+    const title = row.locator(".home-row-title");
+    const sentence = row.locator(".home-row-say-inline");
+    await expect(sentence).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const a = await title.boundingBox();
+    const b = await sentence.boundingBox();
+    if (!a || !b) throw new Error("Missing waiting row");
+    expect(b.y).toBeLessThan(a.y + a.height);
+    expect(b.x).toBeGreaterThanOrEqual(a.x + a.width - 1);
+  }
 });

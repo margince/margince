@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { manyDeals, mockCallHome, scoredLeads } from "./homeoutcomes";
+import { homeWalkDeals } from "./mockapi/home";
 
 /**
  * Home for the keyboard, a screen reader, reduced motion and enlarged text
@@ -10,6 +11,10 @@ import { manyDeals, mockCallHome, scoredLeads } from "./homeoutcomes";
  */
 
 test.use({ locale: "en-US" });
+test.skip(
+  Boolean(process.env.BASE_URL),
+  "Home's rows come from the mock API's fixture.",
+);
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
@@ -284,4 +289,118 @@ test.describe("on a phone", () => {
     await expect(page.getByText("+49 30 1234567")).toBeHidden();
     await expect(page.getByText("+49 30 7654321")).toBeHidden();
   });
+});
+
+test("other deals show the owner on a phone and a desktop without clipping the name", async ({
+  page,
+}) => {
+  const [mine, other, hidden] = manyDeals(3);
+  const owner = "Alexandra-Maria Oberhausen-Rheinland";
+  await mockCallHome(page, {
+    deals: [
+      mine,
+      {
+        ...other,
+        state: "waiting",
+        reader_role: "account_owner",
+        counts_for_today: false,
+        action: undefined,
+        colleague: { answering: { id: "owner", name: owner } },
+      },
+      {
+        ...hidden,
+        state: "review",
+        reader_role: "account_owner",
+        counts_for_today: false,
+        action: undefined,
+        colleague: { answering: { id: "", name: "" } },
+      },
+    ],
+  });
+  await page.goto("/");
+  const group = page.getByRole("region", {
+    name: "Other deals at my companies",
+  });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(group.getByText(owner, { exact: false })).toBeVisible();
+    await expect(group.getByText("A colleague’s deal")).toBeVisible();
+    expect(await clipped(page, ".home-row-owner")).toEqual([]);
+    expect(
+      await group.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(1);
+  }
+});
+
+test("choosing a meeting shows the record and its outcomes in the same drawer", async ({
+  page,
+}) => {
+  const id = "00000000-0000-4000-8000-000000000072";
+  const title = "Renewal planning";
+  const at = "2026-12-10T08:00:00Z";
+  await mockCallHome(page, { deals: [] });
+  await page.route(/\/v1\/home\/deals(\?.*)?$/, (route) =>
+    route.fulfill({
+      json: {
+        ...homeWalkDeals,
+        deals: [],
+        leads: { rows: [] },
+        other_work: [
+          {
+            id,
+            title,
+            source: "meeting_outcome",
+            category: "meetings",
+            level: 2,
+            band: "keep_momentum",
+            occurred_at: at,
+            occurred_precision: "instant",
+            actions: ["decide", "cancel"],
+            version: 1,
+            because: [{ kind: "outcome_unrecorded" }],
+          },
+        ],
+        counts: {
+          ...homeWalkDeals.counts,
+          deals_need_you: 0,
+          leads_need_you: 0,
+          suggested: 0,
+          other_things: 1,
+          work_through: 1,
+        },
+      },
+    }),
+  );
+  await page.route("**/v1/activities/" + id, (route) =>
+    route.fulfill({
+      json: {
+        id,
+        kind: "meeting",
+        subject: title,
+        body: "Check the renewal schedule.",
+        occurred_at: at,
+        occurred_precision: "instant",
+        version: 1,
+        links: [],
+        writable: true,
+        meeting_status: "booked",
+        source: "manual",
+        captured_by: "user",
+        created_at: at,
+        updated_at: at,
+      },
+    }),
+  );
+  await page.goto("/");
+  await opener(page, 1).click();
+  const panel = page.locator(".home-focus");
+  await expect(
+    panel.getByText("Check the renewal schedule.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: /^It happened/ }),
+  ).toBeVisible();
+  await expect(panel.getByRole("button", { name: "No-show" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^Open:/ })).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
 });

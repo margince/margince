@@ -8,6 +8,7 @@ instruments:
     provision: "§ 10"
     source-url: https://www.retsinformation.dk/eli/lta/2024/1420
     text-url: https://www.retsinformation.dk/eli/lta/2024/1420/xml
+    text-version: as-published
     text-digest: 963c381871e8c4060dd9a17317ed237e803c7dae906fe630cc9580d3767d90ad
     text-fetched: 2026-12-09
 fixtures:
