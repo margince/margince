@@ -225,7 +225,7 @@ func (m *costMeter) measure(ctx context.Context, t *testing.T, name string, fn f
 	}
 	// One more run with the installation proof forgotten, which is how the
 	// statement ceilings of the Worklist tests count a read.
-	database.ForgetInstallationProofs()
+	database.ForgetInstallationProof(m.pool)
 	cold, coldMeter := database.WithStatementMeter(ctx)
 	if err := fn(cold); err == nil {
 		res.ColdStatements = coldMeter.Cost().Statements

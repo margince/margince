@@ -280,7 +280,7 @@ func TestTheBoardRowsCostTheSameStatementsForTwoDealsAndForThirty(t *testing.T) 
 		if _, err := svc.HomeDealRows(ctx, dealIDs); err != nil {
 			t.Fatal(err)
 		}
-		database.ForgetInstallationProofs()
+		database.ForgetInstallationProof(e.Pool)
 		metered, meter := database.WithStatementMeter(ctx)
 		got, err := svc.HomeDealRows(metered, dealIDs)
 		if err != nil {
