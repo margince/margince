@@ -264,7 +264,7 @@ func (s *Sink) decideChannelCounterparty(ctx context.Context) counterpartyDecisi
 // retry marker.
 func (s *Sink) ensureChannelCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref datasource.EntityRef, decision counterpartyDecision) {
 	cp := rec.Counterparty
-	outcome, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, EnsureChannelRequest{
+	req := EnsureChannelRequest{
 		Identity:            cp.ChannelIdentity,
 		DisplayName:         cp.DisplayName,
 		CorroboratingEmail:  cp.Email,
@@ -273,7 +273,8 @@ func (s *Sink) ensureChannelCounterparty(ctx context.Context, rec connector.Norm
 		CapturedBy:          decision.capturedBy,
 		LinkOnly:            decision.linkOnly,
 		ReviewNameCollision: connector.IsCaptureOnlyThread(cp.ChannelIdentity.Provider, rec.ThreadKey),
-	})
+	}
+	outcome, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, s.adjustChatCounterparty(ctx, rec, ref.ID, req))
 	if err != nil {
 		s.logEnsureFault(ctx, rec, err)
 		return

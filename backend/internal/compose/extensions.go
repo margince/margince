@@ -366,6 +366,9 @@ func preflightFailureClasses(e extension.Extension) error {
 	if err := e.MailHooks.Validate(); err != nil {
 		return fmt.Errorf("compose: extension %q: %w", e.Name, err)
 	}
+	if err := e.ChatHooks.Validate(); err != nil {
+		return fmt.Errorf("compose: extension %q: %w", e.Name, err)
+	}
 	return nil
 }
 

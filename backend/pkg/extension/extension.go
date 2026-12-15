@@ -283,6 +283,9 @@ type Extension struct {
 	// MailHooks are the two mail-capture hooks. The manifest names them,
 	// because each reads the subject, addresses and text of captured mail.
 	MailHooks MailHooks
+	// ChatHooks is the chat-capture hook. The manifest names it, because it
+	// reads the sender and text of captured chat messages.
+	ChatHooks ChatHooks
 	// Jobs are the scheduled background jobs the unit contributes: named
 	// cadenced passes that fan out over the fleet, one workspace per tick.
 	// Like a Tool this carries BEHAVIOR only — the cadence, wall clocks,
