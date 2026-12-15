@@ -14191,6 +14191,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Solange die Nummer verbunden ist, werden ihre neuen Nachrichten in Margince abgelegt, auch in bestehenden privaten Chats. Ältere Nachrichten werden nicht importiert.",
   "connectors.whatsapp.signupSafeNumber": "Welche Nummer sicher ist",
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
+  "connectors.whatsapp.signupChooseKind": "Wähle zuerst die Art der Nummer.",
   "connectors.whatsapp.signupPickHelp":
     "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
   "connectors.whatsapp.signupExpired":
@@ -14207,6 +14208,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Meta beendet den Zugang dieser Nummer am {date}. Verbinde dich vorher erneut mit Meta und wähle diese Nummer, damit sie weiter funktioniert.",
   "connectors.whatsapp.accessEndedReason":
     "Meta hat den Zugang dieser Nummer am {date} beendet. Antworten und Einrichtungsprüfungen schlagen fehl, bis du dich erneut mit Meta verbindest und diese Nummer wählst.",
+  "connectors.whatsapp.accessEndingAskReason":
+    "Meta beendet den Zugang dieser Nummer am {date}. Frage einen Admin, sie vorher erneut mit Meta zu verbinden, damit sie weiter funktioniert.",
+  "connectors.whatsapp.accessEndedAskReason":
+    "Meta hat den Zugang dieser Nummer am {date} beendet. Antworten und Einrichtungsprüfungen schlagen fehl, bis ein Admin sie erneut mit Meta verbindet.",
   "connectors.whatsapp.accessUntil": "Meta-Zugang bis {date}",
   "connectors.whatsapp.signupStateExpired":
     "Die Anmeldung ist nach zehn Minuten abgelaufen oder die Rückkehr von Meta ließ sich nicht prüfen, daher wurde nichts verbunden. Starte „Mit Meta verbinden“ erneut.",

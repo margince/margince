@@ -14057,6 +14057,7 @@ export const en = {
     "While it is connected, new messages on this number are filed in Margince, also in existing private chats. Older messages are not imported.",
   "connectors.whatsapp.signupSafeNumber": "Which number is safe to connect",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
+  "connectors.whatsapp.signupChooseKind": "Choose the kind of number first.",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
   "connectors.whatsapp.signupExpired":
@@ -14073,6 +14074,10 @@ export const en = {
     "Meta ends this number’s access on {date}. Connect with Meta again before then and pick this number, so it keeps working.",
   "connectors.whatsapp.accessEndedReason":
     "Meta ended this number’s access on {date}. Replies and setup checks fail until you connect with Meta again and pick this number.",
+  "connectors.whatsapp.accessEndingAskReason":
+    "Meta ends this number’s access on {date}. Ask an admin to connect it with Meta again before then, so it keeps working.",
+  "connectors.whatsapp.accessEndedAskReason":
+    "Meta ended this number’s access on {date}. Replies and setup checks fail until an admin connects it with Meta again.",
   "connectors.whatsapp.accessUntil": "Meta access until {date}",
   "connectors.whatsapp.signupStateExpired":
     "The signup ran out after ten minutes, or Meta’s return could not be verified, so nothing was connected. Start Connect with Meta again.",

@@ -13802,6 +13802,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Khi số còn kết nối, tin nhắn mới trên số được ghi nhận vào Margince, kể cả trong các cuộc trò chuyện riêng đã có. Tin nhắn cũ không được nhập.",
   "connectors.whatsapp.signupSafeNumber": "Số nào an toàn để kết nối",
   "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
+  "connectors.whatsapp.signupChooseKind": "Hãy chọn loại số trước.",
   "connectors.whatsapp.signupPickHelp":
     "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
   "connectors.whatsapp.signupExpired":
@@ -13818,6 +13819,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy kết nối lại với Meta trước ngày đó và chọn số này để số tiếp tục hoạt động.",
   "connectors.whatsapp.accessEndedReason":
     "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi bạn kết nối lại với Meta và chọn số này.",
+  "connectors.whatsapp.accessEndingAskReason":
+    "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy nhờ quản trị viên kết nối lại số này với Meta trước ngày đó để số tiếp tục hoạt động.",
+  "connectors.whatsapp.accessEndedAskReason":
+    "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi quản trị viên kết nối lại số này với Meta.",
   "connectors.whatsapp.accessUntil": "Quyền truy cập Meta đến {date}",
   "connectors.whatsapp.signupStateExpired":
     "Đăng ký đã hết hạn sau mười phút, hoặc không xác minh được lần quay lại từ Meta, nên không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",

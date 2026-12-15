@@ -34,7 +34,9 @@ import {
   seatTeamOf,
 } from "./connectors.telegrambusiness.dialogs";
 
-type SignupKind = "standard" | "coexistence";
+/** How the number reaches Meta: on the Cloud API alone, or staying in the
+ *  WhatsApp Business app beside it (Coexistence). */
+export type SignupKind = "standard" | "coexistence";
 type Team = components["schemas"]["Team"];
 
 /** Whether Connect with Meta can run: the Meta app names its Embedded Signup
@@ -71,13 +73,21 @@ export function WhatsAppSignupButton({
 }
 
 /** Asks whether the number stays in the WhatsApp Business app, then sends the
- *  browser to Meta's login, which returns to this page. */
+ *  browser to Meta's login, which returns to this page. Nothing is chosen at
+ *  first: a Business app number sent the Cloud API way stops working on its
+ *  phone, so the admin answers before Continue does anything. */
 export function WhatsAppSignupStart({
   onClose,
   onLeave,
-}: Readonly<{ onClose: () => void; onLeave?: () => void }>) {
+  known,
+}: Readonly<{
+  onClose: () => void;
+  onLeave?: () => void;
+  /** The kind of a connected number being renewed, when its row shows it. */
+  known?: SignupKind;
+}>) {
   const t = useT();
-  const [kind, setKind] = useState<SignupKind>("standard");
+  const [kind, setKind] = useState<SignupKind | "">(known ?? "");
   const start = useMutation({
     mutationFn: (chosen: SignupKind) =>
       startWhatsAppSignup(chosen === "coexistence"),
@@ -94,8 +104,13 @@ export function WhatsAppSignupStart({
       title={t("connectors.whatsapp.signupTitle")}
       confirmLabel={t("connectors.whatsapp.signupContinue")}
       pending={start.isPending}
+      confirmReason={
+        kind === "" ? t("connectors.whatsapp.signupChooseKind") : undefined
+      }
       error={start.isError ? problemMessageOf(start.error, t) : null}
-      onConfirm={() => start.mutate(kind)}
+      onConfirm={() => {
+        if (kind !== "") start.mutate(kind);
+      }}
     >
       <div className="form-stack">
         <p>{t("connectors.whatsapp.signupHelp")}</p>
@@ -116,7 +131,7 @@ export function WhatsAppSignupStart({
             },
           ]}
         />
-        <SignupKindWarning kind={kind} />
+        {kind !== "" && <SignupKindWarning kind={kind} />}
         <p>
           <OffsiteLink href={SAFE_NUMBER_GUIDE}>
             {t("connectors.whatsapp.signupSafeNumber")}

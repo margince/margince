@@ -187,59 +187,89 @@ describe("connecting WhatsApp with Meta", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("sends the admin to Meta's login with the kind of number chosen", async () => {
-    const assign = vi
-      .spyOn(globalThis.location, "assign")
-      .mockImplementation(() => undefined);
-    const writes = mount({ configId: "cfg" });
-    const user = userEvent.setup({ delay: null });
+  async function openSignup(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("button", { name: setUpNumber }));
     await user.click(
       await screen.findByRole("button", {
         name: en["connectors.whatsapp.signup"],
       }),
     );
-    await user.click(
-      screen.getByRole("radio", {
-        name: new RegExp(en["connectors.whatsapp.signupCoexistence"]),
-      }),
-    );
-    await user.click(
-      screen.getByRole("button", {
-        name: en["connectors.whatsapp.signupContinue"],
-      }),
-    );
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(dialog));
-    expect(writes).toEqual([
-      {
-        path: "/v1/channel-connections/whatsapp/signup",
-        body: { coexistence: true },
-      },
-    ]);
-  });
-
-  it("warns what each kind of number costs before the admin leaves for Meta", async () => {
-    mount({ configId: "cfg" });
-    const user = userEvent.setup({ delay: null });
-    await user.click(await screen.findByRole("button", { name: setUpNumber }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: en["connectors.whatsapp.signup"],
-      }),
-    );
-    const start = within(
+    return within(
       screen.getByRole("dialog", {
         name: en["connectors.whatsapp.signupTitle"],
       }),
     );
+  }
+
+  it("chooses no kind of number for the admin, and Continue waits for one", async () => {
+    const writes = mount({ configId: "cfg" });
+    const user = userEvent.setup({ delay: null });
+    const start = await openSignup(user);
+    for (const radio of start.getAllByRole("radio")) {
+      expect(radio).not.toBeChecked();
+    }
+    const go = start.getByRole("button", {
+      name: en["connectors.whatsapp.signupContinue"],
+    });
+    expect(go).toBeDisabled();
     expect(
-      start.getByText(en["connectors.whatsapp.signupStandardWarning"]),
+      start.getByText(en["connectors.whatsapp.signupChooseKind"]),
     ).toBeVisible();
+    await user.click(go);
+    expect(writes).toHaveLength(0);
+  });
+
+  it.each([
+    ["connectors.whatsapp.signupStandard", false],
+    ["connectors.whatsapp.signupCoexistence", true],
+  ] as const)(
+    "sends the admin to Meta's login with the kind chosen: %s",
+    async (choice, coexistence) => {
+      const assign = vi
+        .spyOn(globalThis.location, "assign")
+        .mockImplementation(() => undefined);
+      const writes = mount({ configId: "cfg" });
+      const user = userEvent.setup({ delay: null });
+      const start = await openSignup(user);
+      await user.click(
+        start.getByRole("radio", { name: new RegExp(en[choice]) }),
+      );
+      await user.click(
+        start.getByRole("button", {
+          name: en["connectors.whatsapp.signupContinue"],
+        }),
+      );
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(dialog));
+      expect(writes).toEqual([
+        {
+          path: "/v1/channel-connections/whatsapp/signup",
+          body: { coexistence },
+        },
+      ]);
+    },
+  );
+
+  it("warns what each kind of number costs before the admin leaves for Meta", async () => {
+    mount({ configId: "cfg" });
+    const user = userEvent.setup({ delay: null });
+    const start = await openSignup(user);
     expect(
       start.getByRole("link", {
         name: new RegExp(en["connectors.whatsapp.signupSafeNumber"]),
       }),
     ).toHaveAttribute("href", SAFE_NUMBER_GUIDE);
+    expect(
+      start.queryByText(en["connectors.whatsapp.signupStandardWarning"]),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      start.getByRole("radio", {
+        name: new RegExp(en["connectors.whatsapp.signupStandard"]),
+      }),
+    );
+    expect(
+      start.getByText(en["connectors.whatsapp.signupStandardWarning"]),
+    ).toBeVisible();
 
     await user.click(
       start.getByRole("radio", {
