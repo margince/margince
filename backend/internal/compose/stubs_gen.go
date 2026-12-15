@@ -1943,6 +1943,14 @@ func (stubs) GetContactConsentGuard(w nethttp.ResponseWriter, r *nethttp.Request
 	httperr.NotImplemented(w, r, "GetContactConsentGuard")
 }
 
+func (stubs) UnmarkContactKnownPersonally(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UnmarkContactKnownPersonally")
+}
+
+func (stubs) MarkContactKnownPersonally(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "MarkContactKnownPersonally")
+}
+
 func (stubs) PreviewControllerMail(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.PreviewControllerMailParams) {
 	httperr.NotImplemented(w, r, "PreviewControllerMail")
 }

@@ -4110,6 +4110,19 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "consent.retractRequestTitle": "Rút lại yêu cầu này?",
   "consent.retractRequestBody":
     "Các thư sẽ không còn dựa vào yêu cầu này, kể cả thư đã xếp hàng chờ gửi. Yêu cầu vẫn nằm trong hồ sơ ở trạng thái đã rút lại và không thể khôi phục.",
+  "consent.knownPersonally": "Quen biết cá nhân",
+  "consent.knownPersonallyTitle": "Đánh dấu là quen biết cá nhân",
+  "consent.knownPersonallyBody":
+    "Khi đó thư công việc một-một của riêng bạn gửi liên hệ này được phép cho đến khi bạn gỡ dấu. Dấu này không áp dụng cho tiếp thị hay bản tin, và không áp dụng cho thư của đồng nghiệp.",
+  "consent.knownPersonallyReason": "Bạn quen biết họ như thế nào?",
+  "consent.knownPersonallySave": "Đánh dấu là quen biết cá nhân",
+  "consent.knownPersonallyRemove": "Gỡ",
+  "consent.knownPersonallyRemoveTitle": "Gỡ dấu “Quen biết cá nhân”?",
+  "consent.knownPersonallyRemoveBody":
+    "Thư của bạn gửi liên hệ này quay về theo những gì hồ sơ cho thấy. Dấu vẫn nằm trong hồ sơ với trạng thái đã rút lại.",
+  "consent.reason.known_personally": "Bạn quen biết họ cá nhân: {note}",
+  "contact.consent.fact.knownPersonally": "Quen biết cá nhân",
+  "history.value.exchange.knownPersonally": "Quen biết cá nhân",
   "consent.acquisitionRequest":
     "Khi được thêm vào, liên hệ này đã yêu cầu báo giá hoặc cuộc hẹn, hoặc đã đồng ý trực tiếp để nhận thư.",
   "consent.exceptionUnknownOrigin":

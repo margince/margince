@@ -263,6 +263,16 @@ func correspondenceVerdict(ctx context.Context, tx pgx.Tx, contactID string, add
 		// would let the timeline supply what the confirmation did not.
 		return said(Verdict{State: VerdictBlocked, ReasonCode: ReasonUnconfirmedDOI, Code: BlockUnconfirmedDOI}), nil
 	}
+	// The sending member's own standing mark, ahead of the timeline: it needs no
+	// stamp and holds without a window. It is read only here, so only business
+	// correspondence ever sees it.
+	mark, known, err := knownPersonallyMark(ctx, tx, contactID, address, entity)
+	if err != nil {
+		return Verdict{}, err
+	}
+	if known {
+		return said(Verdict{State: VerdictAllowed, ReasonCode: ReasonKnownPersonally, Qualifying: &mark}), nil
+	}
 	event, source, err := latestQualifyingEvent(ctx, tx, contactID, since, asOf, address, entity)
 	if err != nil {
 		return Verdict{}, err

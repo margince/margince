@@ -16,6 +16,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { ConfirmDetailsAction, ConsentSection } from "../privacy/consent";
 import { consentPurposeName, consentReason } from "./consentreason";
 import { scopedConsentWord } from "./contactreadings";
+import { KnownPersonallyAction } from "./knownpersonally";
 import {
   RetractAcquisitionRequest,
   RetractRecordedRequest,
@@ -175,6 +176,13 @@ export function ContactConsentPanel({ view }: Readonly<{ view: Contact360 }>) {
                   event={entry.qualifying_event}
                   mayWrite={mayWrite}
                 />
+                {entry === correspondence && (
+                  <KnownPersonallyAction
+                    contactId={view.contact.id}
+                    event={entry.qualifying_event}
+                    mayWrite={mayWrite}
+                  />
+                )}
               </div>
             ))}
         <RetractAcquisitionRequest

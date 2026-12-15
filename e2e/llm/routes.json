@@ -173,6 +173,7 @@
         "confirm_notice_source": "confirm_notice_source",
         "lift_lead_suppression": "lift_lead_suppression",
         "lift_suppression": "lift_contact_suppression",
+        "mark_contact_known_personally": "mark_contact_known_personally",
         "open_data_subject_request": "open_data_subject_request",
         "pin_activity_to_floor": "pin_activity_to_floor",
         "place_legal_hold": "place_legal_hold",
@@ -186,6 +187,7 @@
         "retract_qualifying_event": "retract_qualifying_event",
         "revoke_override": "revoke_contact_override",
         "suppress_contact": "suppress_contact",
+        "unmark_contact_known_personally": "unmark_contact_known_personally",
         "update_data_subject_request": "update_data_subject_request"
       }
     },
