@@ -151,7 +151,7 @@ export const draftPlan: SalesGoalPlan = {
       total_minor: 120000000,
     },
   ],
-  capabilities: { edit: true },
+  capabilities: { edit: true, set_counts_from: true },
 };
 
 const ALEX = "0194f8a0-0000-7000-8000-000000000001";
@@ -276,7 +276,7 @@ export const publishedPlan: SalesGoalPlan = {
   state: "published",
   live_months: GOALS.map((goal) => goal * 100000),
   draft: undefined,
-  capabilities: { edit: false },
+  capabilities: { edit: false, set_counts_from: false },
 };
 
 /** The written summary of `sellerMarch`, as the server answers it. */

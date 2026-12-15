@@ -207,3 +207,45 @@ func TestTheGoalYearDayTakesTheReportReadRightAndItsYearIsChecked(t *testing.T) 
 		t.Errorf("reading the day of year 1999 → %d, want 422", status)
 	}
 }
+
+// The day moves every team's figures. A manager of one team sets that team's
+// goals, and may read the day but not set it.
+func TestATeamsManagerSetsGoalsButNotTheDayTheWorkspacesYearCountsFrom(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	e.DescribeCompany(t)
+	admin := signedInUser(t, e)
+	year := clocktest.Now(t).Year()
+	const email, password = "manager@goal-year.test", "goal-year-manager-password"
+	var user struct {
+		ID string `json:"id"`
+	}
+	mustCall(t, e, http.MethodPost, "/v1/users", AnyMap{"email": email, "display_name": "Mia Manager", "role": "manager"}, http.StatusCreated, &user)
+	apptest.SetPasswordByLink(t, e, user.ID, password)
+	team := createdRecord(t, e, "/v1/teams", AnyMap{"name": "Field sales"})
+	mustCall(t, e, http.MethodPut, "/v1/teams/"+team+"/members/"+user.ID, nil, http.StatusNoContent, nil)
+	manager := e.AsSecondSeat(t, email, password)
+
+	path := fmt.Sprintf("/v1/analytics/sales-goal-years/%d", year)
+	day := AnyMap{"counts_from": fmt.Sprintf("%d-11-01", year-1)}
+	var plan crmcontracts.SalesGoalPlan
+	mustCall(t, manager, "GET", fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", user.ID, year), nil, http.StatusOK, &plan)
+	if !plan.Capabilities.Edit || plan.Capabilities.SetCountsFrom {
+		t.Errorf("the manager's capabilities = %+v, want to edit the goals and not the day", plan.Capabilities)
+	}
+	if status := manager.Call(t, "PUT", path, day, nil, nil); status != http.StatusForbidden {
+		t.Errorf("a team's manager setting the workspace's day → %d, want 403", status)
+	}
+	var kept crmcontracts.SalesGoalYear
+	mustCall(t, manager, "GET", path, nil, http.StatusOK, &kept)
+	if got := kept.CountsFrom.Format(time.DateOnly); got != fmt.Sprintf("%d-01-01", year) {
+		t.Errorf("after the refusal the year counts from %s, want 1 January", got)
+	}
+
+	mustCall(t, e, "GET", fmt.Sprintf("/v1/analytics/sales-goals/%s/%d", admin, year), nil, http.StatusOK, &plan)
+	if !plan.Capabilities.SetCountsFrom {
+		t.Error("a member who reaches every team is not offered the day")
+	}
+	mustCall(t, e, "PUT", path, day, http.StatusOK, nil)
+}

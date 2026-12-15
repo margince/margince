@@ -75,6 +75,7 @@ const dealAdviceHasSourceSQL = `(jsonb_array_length(d.standing->'evidence') > 0 
 // DealAdviceTarget is a deal and one member a sentence is written for.
 type DealAdviceTarget struct {
 	DealID, ReaderID ids.UUID
+	DealOwner        bool
 	// Locale is the display language the reader chose, empty when none.
 	Locale string
 	// Fingerprint is the deal's current evidence fingerprint.
@@ -91,7 +92,7 @@ type DealAdviceTarget struct {
 // write from.
 func ReadDealAdviceTargetsTx(ctx context.Context, tx pgx.Tx, deal ids.UUID) ([]DealAdviceTarget, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT u.id, COALESCE(u.locale, ''), `+DealAdviceFingerprintSQL("d")+`,
+		SELECT u.id, u.id = d.owner_id, COALESCE(u.locale, ''), `+DealAdviceFingerprintSQL("d")+`,
 		       ARRAY(SELECT jsonb_array_elements_text(d.standing->'evidence')::uuid ORDER BY 1),
 		       h.fingerprint, h.text, h.evidence, h.seen, h.input_key, h.routing_key, h.language, h.written_at, h.model_run_id
 		  FROM deal d
@@ -116,7 +117,7 @@ func scanDealAdviceTarget(row pgx.CollectableRow, deal ids.UUID) (DealAdviceTarg
 		writtenAt                                         *time.Time
 		run                                               *ids.UUID
 	)
-	if err := row.Scan(&target.ReaderID, &target.Locale, &target.Fingerprint, &target.Evidence,
+	if err := row.Scan(&target.ReaderID, &target.DealOwner, &target.Locale, &target.Fingerprint, &target.Evidence,
 		&fingerprint, &text, &evidence, &seen, &inputKey, &routingKey, &language, &writtenAt, &run); err != nil {
 		return DealAdviceTarget{}, err
 	}

@@ -13,6 +13,7 @@ import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDayMonth } from "../../format/format.dates";
 import { daysPast } from "../../format/lateness";
 import { useLocale, useT } from "../../i18n";
+import { useCompanyZone } from "../../lib/companyzone";
 import { leadIdentityName } from "../../lib/leadname";
 import { addedViaFor } from "../../lib/leadorigins";
 import { useMemberName } from "../../lib/membernames";
@@ -46,8 +47,16 @@ export function LeadHistoryTimeline({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const companyZone = useCompanyZone();
   const markedBy = useMemberName(lead.first_response_marked_by).data;
-  const ctx: ReadingContext = { t, locale, zone, record: zone, asOf, markedBy };
+  const ctx: ReadingContext = {
+    t,
+    locale,
+    zone,
+    record: companyZone,
+    asOf,
+    markedBy,
+  };
   const lastMessages = useLatestInboundRead("lead", lead.id).data;
   const timeline = leadTimeline(
     lead,

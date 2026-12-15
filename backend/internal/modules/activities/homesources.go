@@ -9,23 +9,29 @@ package activities
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // HomeSource is the outline of one activity a Home row cites: what kind it is,
 // when it happened and who it concerns. Only an open task carries its title and assignee.
 type HomeSource struct {
-	TaskTitle    *string
-	TaskAssignee *ids.UUID
-	ID           ids.UUID
-	Kind         string
-	OccurredAt   time.Time
+	EmailExcerpt  *string
+	DeliveryIssue *crmcontracts.HomeDealSourceDeliveryIssue
+	TaskTitle     *string
+	TaskAssignee  *ids.UUID
+	ID            ids.UUID
+	Kind          string
+	OccurredAt    time.Time
 	// Inbound is true when the exchange came from the other side.
 	Inbound bool
 	// AuthorID is the colleague who wrote it, when a colleague did.
@@ -63,6 +69,9 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 		where += " AND " + content
 	}
 	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
+            CASE WHEN a.kind = 'email' AND a.direction = 'outbound' THEN (`+deliveryIssueSQL("a", confirmedPark)+`) END,
+            CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN left(a.body, 2048) END,
+            CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN a.subject END,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.subject END,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.assignee_id END,
 			(SELECT l.contact_id FROM activity_link l WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL
@@ -77,12 +86,46 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	defer rows.Close()
 	for rows.Next() {
 		var s HomeSource
-		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
+		var body, subject *string
+		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
 			return nil, err
 		}
+		s.EmailExcerpt = homeEmailExcerpt(body, subject)
 		out[s.ID] = s
 	}
 	return out, rows.Err()
+}
+
+// Keep the sender's own text. A forwarded message or quoted history alone
+// cannot establish what the sender said about the next step.
+func homeEmailExcerpt(body, subject *string) *string {
+	if body == nil {
+		return nil
+	}
+	title := ""
+	if subject != nil {
+		title = *subject
+	}
+	_, text := mailquote.Preamble(*body)
+	lines := strings.Split(text, "\n")
+	end := mailquote.OwnTextEnd(lines, title)
+	if blocks := mailquote.ForwardedBlocks(lines, title); len(blocks) > 0 {
+		end = min(end, blocks[0].Header)
+	}
+	for _, line := range lines[:end] {
+		if strings.HasPrefix(strings.TrimSpace(line), ">") {
+			return nil
+		}
+	}
+	own := strings.TrimSpace(strings.Join(lines[:end], "\n"))
+	if own == "" {
+		return nil
+	}
+	excerpt := mailcopy.WordSnippet(EmailSummaryText(own, title), 180)
+	if excerpt == "" {
+		return nil
+	}
+	return &excerpt
 }
 
 // HomeHolder names who holds an activity and when it happened, and nothing of

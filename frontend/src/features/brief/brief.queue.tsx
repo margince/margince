@@ -13,7 +13,7 @@ import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import type { DrawerSpan } from "../../design-system/modal";
-import { useT } from "../../i18n";
+import { CompleteLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { closeOnto } from "../../lib/navigatefrom";
 import { navigate, useHash } from "../../lib/router";
@@ -41,8 +41,15 @@ import "./brief.css";
 
 export const loadWorklistScreen = () => import("../worklist/worklist");
 
-/** The reader's own day, drawn from Home's read; loaded when the browser is idle. */
-export const loadHomeDrawer = () => import("./home.drawer");
+/** The reader's own day, drawn from Home's read; loaded when Home mounts. */
+type DayDrawer = typeof import("./home.drawer");
+let warmedDrawer: DayDrawer | undefined;
+
+export async function loadHomeDrawer() {
+  const drawer = await import("./home.drawer");
+  warmedDrawer = drawer;
+  return drawer;
+}
 
 const WorklistScreen = lazy<
   NonNullable<
@@ -54,19 +61,49 @@ const WorklistScreen = lazy<
   Pending,
 );
 
-const HomeDrawerTabs = lazy(
+const DeferredTabs = lazy(
   async () => ({ default: (await loadHomeDrawer()).HomeDrawerTabs }),
   "complete",
   Quiet,
 );
 
-const HomeDrawerBody = lazy<{
+const DeferredBody = lazy<{
   view: "today" | "decisions" | "system";
 }>(
   async () => ({ default: (await loadHomeDrawer()).HomeDrawerBody }),
   "complete",
   Pending,
 );
+
+// React.lazy suspends on first render even for an already imported module.
+// Keep the same component for this opening if the import finishes mid-render.
+function HomeDrawerTabs() {
+  const [ready] = useState(() => warmedDrawer);
+  return ready ? (
+    <Quiet>
+      <CompleteLocale>
+        <ready.HomeDrawerTabs />
+      </CompleteLocale>
+    </Quiet>
+  ) : (
+    <DeferredTabs />
+  );
+}
+
+function HomeDrawerBody({
+  view,
+}: Readonly<{ view: import("./home.drawer").DrawerView }>) {
+  const [ready] = useState(() => warmedDrawer);
+  return ready ? (
+    <Pending>
+      <CompleteLocale>
+        <ready.HomeDrawerBody view={view} />
+      </CompleteLocale>
+    </Pending>
+  ) : (
+    <DeferredBody view={view} />
+  );
+}
 
 // The dials that narrow the drawer. Opening from Home clears them, so it always
 // shows the reader's own Today with every category; closing drops them too.

@@ -38,12 +38,15 @@ type leadWorld struct {
 
 func newLeadWorld(t *testing.T) *leadWorld {
 	t.Helper()
-	e := integration.Setup(t)
+	return leadWorldAt(t, integration.Setup(t), clocktest.Now(t).UTC().Truncate(time.Second))
+}
+
+func leadWorldAt(t *testing.T, e *integration.Env, now time.Time) *leadWorld {
 	e.WsExec(t, `INSERT INTO setting (key, value) VALUES
 		('contacts.first_response_enabled', 'true'::jsonb),
 		('contacts.first_response_target_minutes', to_jsonb(60::int))
 	 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`)
-	return &leadWorld{t: t, e: e, owner: integration.OwnerConn(t), now: clocktest.Now(t).UTC().Truncate(time.Second)}
+	return &leadWorld{t: t, e: e, owner: integration.OwnerConn(t), now: now}
 }
 
 // seller reads and updates leads as the user does, in the team scope.

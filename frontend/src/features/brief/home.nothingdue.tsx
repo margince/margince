@@ -53,7 +53,12 @@ export function commitmentWords(
 export function HomeNothingDue({
   next,
   answered,
-}: Readonly<{ next: Commitment | undefined; answered: boolean }>) {
+  failed,
+}: Readonly<{
+  failed?: string | undefined;
+  next: Commitment | undefined;
+  answered: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -65,10 +70,15 @@ export function HomeNothingDue({
   return (
     <div className="home-focus-empty">
       <Heading size="large" as="h2">
-        {answered && !next
+        {answered && !next && !failed
           ? t("home.drawer.allClear")
           : t("home.drawer.nothingNow")}
       </Heading>
+      {failed && (
+        <p className="home-focus-say">
+          {t("home.state.failedDelivery")} · {failed}
+        </p>
+      )}
       {words && (
         <p className="home-focus-say">{t("home.drawer.next", words)}</p>
       )}

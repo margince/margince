@@ -966,3 +966,55 @@ it("keeps the unassessed deal visible without declaring the day clear", async ()
   );
   expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
 });
+
+it("shows the buyer's timing beside a real pause without inventing a deadline", async () => {
+  const email = "We will reply after the procurement meeting next week.";
+  const row = dealRow("hold", "waiting", {
+    pause_ends_at: "2026-09-11T09:00:00Z",
+    source: {
+      kind: "exchange",
+      activity_kind: "email",
+      email_excerpt: email,
+      at: "2026-08-30T10:00:00Z",
+      party: { id: "buyer", name: "Ari Chan" },
+    },
+  });
+  answer(homeDeals([row]));
+  render(<BriefScreen />);
+  const text = await screen.findByText(new RegExp(email));
+  expect(text.textContent).toContain(row.sentence.text);
+  expect(screen.getByText(/Mail from Ari Chan/)).toBeTruthy();
+  fireEvent.click(screen.getByText(row.name));
+  expect((await screen.findByRole("dialog")).textContent).toContain(email);
+});
+
+it.each(["unsent", "bounced"] as const)(
+  "files %s email for review without calling it an inbound exchange",
+  async (issue) => {
+    const row = dealRow("mail", "waiting", {
+      source: {
+        kind: "exchange",
+        activity_kind: "email",
+        delivery_issue: issue,
+        at: "2026-08-30T10:00:00Z",
+        party: { id: "sender", name: "Sam May" },
+      },
+    });
+    answer(homeDeals([row]));
+    render(<BriefScreen />);
+    expect(
+      await screen.findByText(en["home.state.failedDelivery"]),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Mail from Sam May/)).toBeNull();
+    expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+    window.location.hash = "#/home?queue=1";
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(en["home.drawer.nothingNow"]),
+    ).toBeTruthy();
+    window.location.hash = "#/home";
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: /^Review\s*1/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Act now\s*0/ })).toBeTruthy();
+  },
+);

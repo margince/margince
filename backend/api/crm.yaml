@@ -17749,7 +17749,7 @@ paths:
       security: [ { cookieAuth: [] } ]
       summary: Set the day won deals start to count toward a goal year.
       description: |
-        Whoever may set sales goals may set it. A day after 1 January of the year, or more than
+        Whoever may set sales goals for the whole workspace may set it. A day after 1 January of the year, or more than
         twelve months before it, is refused. 1 January returns the year to its usual count.
       x-agent-access: human-only
       x-human-only-reason: security
@@ -75946,9 +75946,10 @@ components:
         capabilities:
           type: object
           additionalProperties: false
-          required: [edit]
+          required: [edit, set_counts_from]
           properties:
             edit: { type: boolean, description: 'Whether the caller may draft, publish, discard and withdraw this plan.' }
+            set_counts_from: { type: boolean, description: 'Whether the caller may set the day won deals start to count toward the year, for the whole workspace.' }
     SalesGoalYear:
       type: object
       additionalProperties: false
@@ -92150,6 +92151,12 @@ components:
         party:
           allOf: [{ $ref: '#/components/schemas/HomeDealParty' }]
         at: { type: [string, 'null'], format: date-time }
+        email_excerpt: { type: string, description: 'Short text from the latest visible incoming email on a quiet deal. This is source evidence, not generated advice.' }
+        delivery_issue:
+          type: string
+          enum: [bounced, unsent]
+          x-extensible-enum: true
+          description: 'Confirmed failure of the cited outbound email after accounting for successful resends.'
         task_title: { type: string, description: 'Subject of the cited open task when the reader may see it.' }
         task_assignee: { type: string, description: 'Visible name of the team member assigned the cited open task.' }
         activity_kind:

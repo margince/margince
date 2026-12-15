@@ -368,7 +368,7 @@ export const GoalsPublished: Story = {
       [`GET /analytics/sales-goals/${draftPlan.owner_id}/2026`]: () =>
         jsonResponse({
           ...publishedPlan,
-          capabilities: { edit: true },
+          capabilities: { edit: true, set_counts_from: true },
           published: draftPlan.draft,
         }),
       "GET /analytics/progress": () => jsonResponse(sellerMarch),

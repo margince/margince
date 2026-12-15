@@ -107,13 +107,10 @@ function HomeMorning({
     openQueue(`task:${linkedTask}`);
   }, [linkedTask, replaceDial]);
   useEffect(() => {
-    warmWhenIdle([
-      loadDetails,
-      loadPane,
-      loadApproval,
-      loadWorklistScreen,
-      loadHomeDrawer,
-    ]);
+    void loadHomeDrawer().catch((error: unknown) =>
+      console.warn("Home could not fetch the Worklist", error),
+    );
+    warmWhenIdle([loadDetails, loadPane, loadApproval, loadWorklistScreen]);
   }, []);
   return (
     <>

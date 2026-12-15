@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { components } from "../api/schema";
 import { UTC_ZONE } from "../format/timezone";
 import { en } from "../i18n/en";
+import { FIXTURE_TIMEZONE } from "../testing/mefixture";
 import { activityMarks, nextBookedMeeting } from "./standingmarks";
 
 type Activity = components["schemas"]["Activity"];
@@ -219,5 +220,122 @@ describe("nextBookedMeeting", () => {
       }),
     ];
     expect(nextBookedMeeting(rows, words.asOf, words.record)?.id).toBe("soon");
+  });
+
+  it("counts a future meeting with a null or missing status as booked", () => {
+    const at = "2026-08-15T09:00:00Z";
+    const withNull = row({
+      id: "n",
+      kind: "meeting",
+      meeting_status: null,
+      occurred_at: at,
+    });
+    const missing = row({ id: "m", kind: "meeting", occurred_at: at });
+    expect(nextBookedMeeting([withNull], words.asOf, words.record)?.id).toBe(
+      "n",
+    );
+    expect(nextBookedMeeting([missing], words.asOf, words.record)?.id).toBe(
+      "m",
+    );
+  });
+
+  it("drops a past meeting and one that was held or called off, status or not", () => {
+    const rows = [
+      row({ id: "p", kind: "meeting", occurred_at: "2026-08-10T09:00:00Z" }),
+      row({
+        id: "h",
+        kind: "meeting",
+        meeting_status: "held",
+        occurred_at: "2026-08-15T09:00:00Z",
+      }),
+      row({
+        id: "r",
+        kind: "meeting",
+        meeting_status: "rescheduled",
+        occurred_at: "2026-08-15T09:00:00Z",
+      }),
+    ];
+    expect(nextBookedMeeting(rows, words.asOf, words.record)).toBeUndefined();
+  });
+});
+
+describe("nextBookedMeeting, as the server reads a next meeting", () => {
+  const ahead = "2026-08-15T09:00:00Z";
+  const pick = (
+    rows: Activity[],
+    asOf: string = words.asOf,
+    zone: string = UTC_ZONE,
+  ) => nextBookedMeeting(rows, asOf, zone)?.id;
+
+  it.each(["held", "canceled", "no_show", "rescheduled"] as const)(
+    "never names a future meeting whose status is %s",
+    (meeting_status) => {
+      const rows = [
+        row({ id: "x", kind: "meeting", meeting_status, occurred_at: ahead }),
+      ];
+      expect(pick(rows)).toBeUndefined();
+    },
+  );
+
+  it("never names an archived meeting", () => {
+    const rows = [
+      row({
+        id: "x",
+        kind: "meeting",
+        occurred_at: ahead,
+        archived_at: "2026-08-01T09:00:00Z",
+      }),
+    ];
+    expect(pick(rows)).toBeUndefined();
+  });
+
+  it("never names a meeting withheld from this reader", () => {
+    const rows = [
+      row({
+        id: "x",
+        kind: "meeting",
+        occurred_at: ahead,
+        content_state: "withheld",
+      }),
+    ];
+    expect(pick(rows)).toBeUndefined();
+  });
+
+  it("reads a date-only meeting's day in the installation zone", () => {
+    const rows = [
+      row({
+        id: "today",
+        kind: "meeting",
+        occurred_at: "2026-06-04T12:00:00Z",
+        occurred_precision: "day",
+      }),
+    ];
+    const lateEvening = "2026-06-04T22:30:00Z";
+    expect(pick(rows, lateEvening, UTC_ZONE)).toBe("today");
+    expect(pick(rows, lateEvening, FIXTURE_TIMEZONE)).toBeUndefined();
+  });
+
+  it("orders a date-only meeting by the start of its day, before a timed one", () => {
+    const rows = [
+      row({
+        id: "timed",
+        kind: "meeting",
+        occurred_at: "2026-08-15T09:00:00Z",
+      }),
+      row({
+        id: "dayonly",
+        kind: "meeting",
+        occurred_at: "2026-08-15T12:00:00Z",
+        occurred_precision: "day",
+      }),
+    ];
+    expect(pick(rows)).toBe("dayonly");
+  });
+
+  it("breaks a tie on the same start by id", () => {
+    const rows = ["b", "a"].map((id) =>
+      row({ id, kind: "meeting", occurred_at: ahead }),
+    );
+    expect(pick(rows)).toBe("a");
   });
 });

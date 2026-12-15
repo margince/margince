@@ -70,12 +70,25 @@ func spokenDeliverySQL(activity string) string {
 // back hard from its only addressee. A transmitted park, a soft bounce and mail
 // logged by hand do not hold. Another addressee's copy still arrived.
 func undeliveredSQL(activity string) string {
-	return `EXISTS (SELECT 1 FROM (` + spokenDeliverySQL(activity) + `) undelivered
-	  WHERE (undelivered.status = 'parked' AND undelivered.sent_at IS NULL
-	         AND coalesce(undelivered.provider_message_id, '') = '')
-	     OR (undelivered.bounce_kind = 'hard' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(
-	          undelivered.recipients || coalesce(undelivered.cc, '[]') || coalesce(undelivered.bcc, '[]')) reached
-	          WHERE lower(btrim(reached)) IS DISTINCT FROM lower(btrim(undelivered.bounce_recipient)))))`
+	return "(" + deliveryIssueSQL(activity, "") + ") IS NOT NULL"
+}
+
+// deliveryIssueSQL distinguishes a send the provider never took from a hard
+// bounce. A successful resend replaces the original failure.
+// Home needs positive evidence before calling a parked message unsent.
+// Other readers only need to know whether to stop waiting for a reply.
+const confirmedPark = ` AND undelivered.inflight_at IS NULL
+      AND undelivered.reason IS DISTINCT FROM 'sent_by_hand'
+      AND undelivered.sent_by_hand_activity_id IS NULL`
+
+func deliveryIssueSQL(activity, parkCondition string) string {
+	return `SELECT CASE
+    WHEN undelivered.status = 'parked' AND undelivered.sent_at IS NULL
+      AND coalesce(undelivered.provider_message_id, '') = ''` + parkCondition + ` THEN 'unsent'
+    WHEN undelivered.bounce_kind = 'hard' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(
+      undelivered.recipients || coalesce(undelivered.cc, '[]') || coalesce(undelivered.bcc, '[]')) reached
+      WHERE lower(btrim(reached)) IS DISTINCT FROM lower(btrim(undelivered.bounce_recipient))) THEN 'bounced'
+    END FROM (` + spokenDeliverySQL(activity) + `) undelivered`
 }
 
 // bouncedFromContactSQL holds for a mail on the activity alias whose answering

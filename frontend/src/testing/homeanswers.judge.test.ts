@@ -103,3 +103,21 @@ it("cannot retain answers without a verified reader", () => {
   observed.received(answer("deals"), observed.documentID());
   expect(observed.fill([], []).answers).toEqual([]);
 });
+
+it("pairs a fresh retained day with the verified session only until the grants change", () => {
+  const { history: observed, advance } = history();
+  const me = answer("me", 200, { user: { id: "reader" }, grants: ["read"] });
+  const day = answer("deals");
+  observed.received(me, observed.documentID());
+  observed.received(day, observed.documentID());
+  expect(observed.fill([], []).answers).toEqual([day, me]);
+  expect(observed.fill([], ["me"]).answers).toEqual([day]);
+  observed.received(
+    answer("me", 200, { user: { id: "reader" }, grants: [] }),
+    observed.documentID(),
+  );
+  expect(observed.fill([], []).answers).toEqual([]);
+  advance(HOME_DAY_FRESH_MS);
+  observed.received(day, observed.documentID());
+  expect(observed.fill([], []).answers).toEqual([day]);
+});

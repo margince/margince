@@ -8,6 +8,7 @@ package compose
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/briefs"
@@ -29,6 +30,9 @@ const morningTask = "task"
 // morningHomeDeal is the item source of a deal line. The item carries the
 // fingerprint of its advice and the basis holds the deal at its standing.
 const morningHomeDeal = "home_deal"
+
+// morningHomeLead is the item source of a lead line, which the basis holds.
+const morningHomeLead = "home_lead"
 
 // homeMailPlan sorts Home's deal rows into what the email names.
 type homeMailPlan struct {
@@ -139,6 +143,7 @@ func (s *morningSelection) appendHomeObligations(rows []crmcontracts.HomeDealRow
 // appendHomeLeads names the leads Home counts for the day, up to the same
 // number of lines as the deals, and counts the rest.
 func (s *morningSelection) appendHomeLeads(rows []crmcontracts.HomeLeadRow, base string, words mailcopy.Copy) {
+	rows = slices.DeleteFunc(slices.Clone(rows), func(row crmcontracts.HomeLeadRow) bool { return s.excluded[ids.UUID(row.Id)] })
 	if len(rows) == 0 {
 		return
 	}
@@ -151,6 +156,7 @@ func (s *morningSelection) appendHomeLeads(rows []crmcontracts.HomeLeadRow, base
 		}
 		s.body.Item(item)
 		s.body.ItemAction(words.MailReview, mailcopy.Destination(base, mailcopy.RecordFragment("lead", row.Id.String())))
+		s.included = append(s.included, morningItem{source: morningHomeLead, id: row.Id.String()})
 		s.shown++
 	}
 	if rest := len(rows) - len(named); rest > 0 {

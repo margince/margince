@@ -216,7 +216,7 @@ function owedAhead(view: Company360, words: TimelineWords): TimelineEvent[] {
       });
     }
   }
-  const meeting = upcomingMeeting(view, words.zone);
+  const meeting = upcomingMeeting(view, words.companyZone ?? words.zone);
   if (meeting) {
     events.push({
       key: `meeting-${meeting.activity_id}`,
