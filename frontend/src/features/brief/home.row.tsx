@@ -41,8 +41,6 @@ export type HomeRowProps = Readonly<{
   action?: ReactNode;
   /** Why the action is held, set beside the button. */
   held?: string;
-  /** A one-line row: next date, no button. */
-  quiet?: boolean;
   /** A string replaces the "New" word. */
   fresh?: boolean | string;
   /** A word that sits beside the state and the "New" mark, such as "Unassigned". */
@@ -165,15 +163,11 @@ export function HomeRow({
   aside,
   action,
   held,
-  quiet,
   fresh,
   flag,
   selected,
 }: HomeRowProps) {
   const t = useT();
-  const flags = (
-    <RowFlags mark={mark} stateLabel={stateLabel} fresh={fresh} flag={flag} />
-  );
   const name = (
     <RowTitle
       title={title}
@@ -186,27 +180,22 @@ export function HomeRow({
     <PanelRow
       record
       label={title}
-      className={[
-        "home-row",
-        quiet ? "home-row-quiet" : "",
-        selected ? "home-row-selected" : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      className={selected ? "home-row home-row-selected" : "home-row"}
     >
       <div className="home-row-body">
         <div className="home-row-line">
-          {quiet && flags}
           {name}
           {context && <span className="home-row-context">{context}</span>}
-          {sentence && quiet && (
-            <span className="home-row-say home-row-say-inline">{sentence}</span>
-          )}
         </div>
-        {sentence && !quiet && <p className="home-row-say">{sentence}</p>}
-        {!quiet && (stateLabel || fresh || flag || source) && (
+        {sentence && <p className="home-row-say">{sentence}</p>}
+        {(stateLabel || fresh || flag || source) && (
           <p className="home-row-source">
-            {flags}
+            <RowFlags
+              mark={mark}
+              stateLabel={stateLabel}
+              fresh={fresh}
+              flag={flag}
+            />
             {source && <span>{source}</span>}
           </p>
         )}

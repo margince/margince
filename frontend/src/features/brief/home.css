@@ -75,12 +75,6 @@
   background: var(--groundHover);
 }
 
-.home-row-quiet.panel-row {
-  align-items: center;
-  padding-top: var(--space-2);
-  padding-bottom: var(--space-2);
-}
-
 .home-row-body {
   min-width: 0;
 }
@@ -208,10 +202,6 @@
   padding-top: var(--space-1);
 }
 
-.home-row-quiet .home-row-due {
-  padding-top: 0;
-}
-
 .home-row-due[data-urgent] {
   color: var(--dangerText);
 }
@@ -224,11 +214,6 @@
   min-height: var(--controlHeight);
   font-weight: var(--fontWeightBold);
   white-space: nowrap;
-}
-
-.home-row-quiet .home-row-amount {
-  font-weight: var(--fontWeightRegular);
-  color: var(--textSecondary);
 }
 
 .home-row-masked {
@@ -394,37 +379,4 @@
     background: var(--ground);
     box-shadow: var(--shadow-pop);
   }
-}
-
-.home-row-say-inline {
-  flex: 1 1 12rem;
-}
-
-/* A quiet row (Scheduled, Waiting): the name on the first line, then
-   Margince's sentence under it on at most two lines, cut with an ellipsis
-   after that. The whole of it is in the detail. The name that tells two rows
-   apart is never cut: a long German company name and deal name wrap. */
-.home-row-quiet .home-row-line {
-  flex-wrap: wrap;
-}
-
-.home-row-quiet .home-row-flags {
-  flex: none;
-}
-
-.home-row-quiet .home-row-title {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-.home-row-quiet .home-row-say-inline {
-  min-width: 0;
-  margin: 0;
-  color: var(--textSecondary);
-  white-space: normal;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
 }

@@ -270,7 +270,6 @@ it("keeps the whole of a long German company and deal name, so two rows stay apa
         <HomeRow
           key={tail}
           mark="waiting"
-          quiet
           title={`${prefix} ${tail}`}
           context="Donaueschingen"
           sentence="Die Käuferseite ist am Zug, und es liegt noch nichts Neues vor."
@@ -283,18 +282,19 @@ it("keeps the whole of a long German company and deal name, so two rows stay apa
   );
   expect(titles).toEqual([`${prefix} Rollout Nord`, `${prefix} Rollout Süd`]);
   const css = readFileSync("src/features/brief/home.css", "utf8");
-  const quietTitle = css.match(
-    /\.home-row-quiet \.home-row-title\s*\{([^}]*)\}/,
+  const rulesFor = (selector: RegExp) =>
+    [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)]
+      .filter((rule) => selector.test(rule[1] ?? ""))
+      .map((rule) => rule[2])
+      .join("\n");
+  const title = rulesFor(/\.home-row-title\b/);
+  expect(title).not.toBe("");
+  expect(title).not.toMatch(
+    /overflow:\s*hidden|text-overflow|white-space:\s*nowrap/,
   );
-  expect(quietTitle?.[1]).toMatch(/flex:\s*0 1 auto/);
-  expect(quietTitle?.[1]).not.toMatch(/overflow:\s*hidden|text-overflow/);
-  const quietLine = [
-    ...css.matchAll(/\.home-row-quiet \.home-row-line\s*\{([^}]*)\}/g),
-  ]
-    .map((rule) => rule[1])
-    .join("\n");
-  expect(quietLine).toMatch(/flex-wrap:\s*wrap/);
-  expect(quietLine).not.toMatch(/overflow:\s*hidden/);
+  const line = rulesFor(/\.home-row-line\b/);
+  expect(line).toMatch(/flex-wrap:\s*wrap/);
+  expect(line).not.toMatch(/overflow:\s*hidden/);
 });
 
 /** The text of every leaf element on the page, the words a reader reads. */

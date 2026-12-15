@@ -76,28 +76,6 @@ export const Fresh: Story = {
   args: { ...ActNow.args, fresh: true },
 };
 
-export const QuietWaiting: Story = {
-  args: {
-    ...base,
-    mark: "waiting",
-    stateLabel: "Waiting",
-    quiet: true,
-    due: "Your follow-up: Mon 7 Sept",
-    onTitle: () => undefined,
-  },
-};
-
-export const QuietScheduled: Story = {
-  args: {
-    ...base,
-    mark: "scheduled",
-    stateLabel: "Scheduled",
-    quiet: true,
-    due: "Thu 3 Sept",
-    onTitle: () => undefined,
-  },
-};
-
 export const LongGermanName: Story = {
   args: {
     ...ActNow.args,
@@ -109,23 +87,6 @@ export const LongGermanName: Story = {
       "Fragt nach den überarbeiteten Konditionen vor der Aufsichtsratssitzung.",
     due: "Frau Weißenfels wollte: vor 11:00",
     action: <Button variant="primary">Frau Weißenfels anrufen</Button>,
-  },
-};
-
-export const QuietLongGerman: Story = {
-  args: {
-    ...base,
-    mark: "waiting",
-    stateLabel: "Wartet",
-    quiet: true,
-    title:
-      "Rahmenvertrag Instandhaltungsdienstleistungen für die Wasserversorgungsanlagen Nord",
-    context:
-      "Stadtwerke Oberhausen-Rheinland Verkehrs- und Versorgungsgesellschaft",
-    sentence:
-      "Die Käuferseite ist am Zug. Frau Weißenfels prüft die überarbeiteten Konditionen und meldet sich nach der Aufsichtsratssitzung, die für kommenden Donnerstag angesetzt ist.",
-    due: "Margince prüft erneut: Do. 3. Sept.",
-    onTitle: () => undefined,
   },
 };
 
