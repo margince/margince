@@ -52,6 +52,10 @@ type Input struct {
 	Candidates []CandidateIn `json:"candidate_deals"`
 	Decisions  []DecisionIn  `json:"decisions"`
 	Earlier    string        `json:"earlier_assessment,omitempty"`
+	// Language is the one the facts above were written in, set by DisplayFigures.
+	// The prose is written in it, so labels and sentences cannot disagree.
+	// It stays out of the encoded input; Key takes it separately.
+	Language string `json:"-"`
 }
 
 // ActionIn is a measured application action the model may prioritise.

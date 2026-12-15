@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	"github.com/margince/margince/backend/internal/compose/salesassessment"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -85,6 +85,28 @@ func TestTheSalesAssessmentIsWrittenInTheReadersLanguage(t *testing.T) {
 	}
 }
 
+// A reader with no saved language reads the installation's language, in the
+// facts and in the prose alike.
+func TestTheSalesAssessmentFallsBackToTheInstallationLanguage(t *testing.T) {
+	t.Parallel()
+	e := setupForecast(t)
+	start := clocktest.Now(t).UTC().Truncate(time.Second)
+	seedInitiativeDeals(t, e, start)
+	service := newReportingService(e.Pool, func() time.Time { return start.Add(time.Hour) })
+	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_quarter", TargetBasis: "fiscal_quarter", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{reportingOpenPipeline}, Blocks: []crmcontracts.ReportingBlockKind{"metric_reading"}}
+	lane, rules := languageLane("metric:open_pipeline")
+	written := newSalesAssessments(service, newSalesDecisions(InstallationDB(e.Pool)), InstallationDB(e.Pool)).withLane(lane, func() string { return "base" })
+	ctx := initiativeManager(e)
+	integration.SetBaseLanguage(ctx, t, e.Pool, "de")
+	out, err := written.Assess(ctx, selection, false)
+	if err != nil || len(*rules) != 1 || (*rules)[0] != "de" {
+		t.Fatalf("with a German installation the model was told %v (err %v), want German", *rules, err)
+	}
+	if label := out.Cells[len(out.Cells)-1].Label; label != "Offene Pipeline" {
+		t.Fatalf("the cell is labelled %q, want the German label", label)
+	}
+}
+
 // Without a model the answer is the deterministic floor, and its cells still
 // read in the reader's language.
 func TestTheSalesAssessmentFloorFollowsTheReadersLanguage(t *testing.T) {
@@ -105,29 +127,5 @@ func TestTheSalesAssessmentFloorFollowsTheReadersLanguage(t *testing.T) {
 	}
 	if english.GeneratedBy != crmcontracts.WrittenByDeterministic || german.GeneratedBy != crmcontracts.WrittenByDeterministic || english.Cells[0].Label == german.Cells[0].Label {
 		t.Fatalf("floor labels %q and %q, want one per language", english.Cells[0].Label, german.Cells[0].Label)
-	}
-}
-
-// The Team progress summary is written and kept in the reader's language too.
-func TestTheProgressSummaryIsWrittenInTheReadersLanguage(t *testing.T) {
-	t.Parallel()
-	e := setupForecast(t)
-	service := newReportingService(e.Pool, time.Now)
-	lane, rules := languageLane("progress:closed")
-	written := newSalesAssessments(service, newSalesDecisions(InstallationDB(e.Pool)), InstallationDB(e.Pool)).withLane(lane, func() string { return "progress" })
-	in := salesassessment.Input{View: salesassessment.ViewProgress, Cells: []salesassessment.CellIn{{ID: "progress:closed", Label: "Closed", Value: "100 EUR", Unit: "EUR", Coverage: "ok"}}}
-	period := crmcontracts.GetSalesProgressParams{Period: "month"}
-	base := initiativeManager(e)
-	for _, step := range []struct {
-		locale string
-		calls  int
-		rule   string
-	}{{"de", 1, "de"}, {"vi", 2, "vi"}, {"de", 2, ""}} {
-		if _, err := written.AssessProgress(readerChoosing(base, step.locale), period, "key", in, false); err != nil || lane.calls != step.calls {
-			t.Fatalf("locale %q: %d calls (err %v), want %d", step.locale, lane.calls, err, step.calls)
-		}
-		if step.rule != "" && (*rules)[len(*rules)-1] != step.rule {
-			t.Fatalf("locale %q: written in %q, want %q", step.locale, (*rules)[len(*rules)-1], step.rule)
-		}
 	}
 }

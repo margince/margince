@@ -130,7 +130,7 @@ func requireSetupCreate(ctx context.Context, site crmcontracts.ReportSetupReques
 // reporting catalog offers them and the charts those draw, the live
 // products, the fixed industries and the periods.
 func (s *reportSetups) gather(ctx context.Context, site, description string) (reportsetup.Input, error) {
-	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
+	lang := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	in := reportsetup.Input{Site: site, Description: description, Today: s.now().UTC().Format(time.DateOnly), Lang: lang}
 	catalog, err := s.reports.Catalog(ctx)
 	if err != nil {

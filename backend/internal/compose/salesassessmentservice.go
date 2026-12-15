@@ -16,13 +16,13 @@ import (
 	"github.com/margince/margince/backend/internal/compose/salesassessment"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -109,10 +109,13 @@ func (s *salesAssessments) AssessProgress(ctx context.Context, period crmcontrac
 
 // answer serves what is kept for this reader and subject, joins a call in
 // flight for the same key, or writes anew. Refresh forces a new call. Only
-// this reader sees the result, so it is written and kept in their language,
-// the one the evaluation's cell labels and figures already use.
+// this reader sees the result, so it is written and kept in the language the
+// reader's facts were built in. That is resolved once, with the evaluation.
 func (s *salesAssessments) answer(ctx context.Context, reader ids.UUID, subject []byte, evaluationKey string, in salesassessment.Input, refresh bool) (crmcontracts.SalesAssessment, error) {
-	lang := identity.ReaderLanguageForPrompt(ctx, s.db.Pool())
+	lang := in.Language
+	if lang == "" {
+		lang = string(textlang.English)
+	}
 	key := salesassessment.Key(reader.String(), lang, s.routingVersion(), subject, in)
 	if !refresh {
 		if out, found := s.cached(key); found {

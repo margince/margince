@@ -130,7 +130,7 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID) (crmcontract
 		// The fingerprint is computed only for a settled read the page will
 		// hold on to: a poll of a live read wants the state, not a second
 		// assembly of the account per three seconds.
-		language := identity.BaseLanguageForPrompt(ctx, s.pool)
+		language := s.readerLanguage(ctx)
 		_, fingerprint, err := s.assemble(ctx, companyID, language)
 		if err != nil {
 			return crmcontracts.CompanyScan{}, err
@@ -138,6 +138,28 @@ func (s *Service) Get(ctx context.Context, companyID ids.CompanyID) (crmcontract
 		stale = stored.Fingerprint != nil && *stored.Fingerprint != fingerprint
 	}
 	return s.wire(ctx, companyID, stored, stale)
+}
+
+// readerLanguage is the language the reader's scan is written and fingerprinted
+// in: their saved display language, else the installation's. The request and
+// the worker both ask it, because the worker's principal carries no locale and
+// a fingerprint that differed between them would mark every scan stale.
+func (s *Service) readerLanguage(ctx context.Context) string {
+	actor, ok := principal.Actor(ctx)
+	if !ok {
+		return identity.BaseLanguageForPrompt(ctx, s.pool)
+	}
+	var lang textlang.Lang
+	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+		var err error
+		lang, err = identity.ReadingLanguageTx(ctx, tx, actor)
+		return err
+	})
+	if err != nil {
+		slog.WarnContext(ctx, "the reader's language could not be read; the installation's is used", "reason", err)
+		return identity.BaseLanguageForPrompt(ctx, s.pool)
+	}
+	return string(lang)
 }
 
 // Ensure makes the reader's scan current, reading the account again only
@@ -151,7 +173,7 @@ func (s *Service) Ensure(ctx context.Context, companyID ids.CompanyID, force boo
 	}
 	// The composite read is the gate: an account this reader may not open
 	// refuses here, before any row is consulted.
-	language := identity.BaseLanguageForPrompt(ctx, s.pool)
+	language := s.readerLanguage(ctx)
 	_, fingerprint, err := s.assemble(ctx, companyID, language)
 	if err != nil {
 		return crmcontracts.CompanyScan{}, err
@@ -261,7 +283,7 @@ func (s *Service) Run(ctx context.Context, scanID ids.UUID, companyID ids.Compan
 		return err
 	}
 	h := claimed.claim()
-	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
+	lang := s.readerLanguage(ctx)
 	said := langcopy.For(lang)
 	in, fingerprint, err := s.assemble(ctx, companyID, lang)
 	if err != nil {
