@@ -111,7 +111,6 @@ func TestACancelledReboundRunQueuesItsFileOnlyWhenItEndedTheRun(t *testing.T) {
 	}
 }
 
-// cancelTx answers the cancel's RETURNING query with the given run ids.
 type cancelTx struct {
 	updateTx
 	runs     []ids.UUID

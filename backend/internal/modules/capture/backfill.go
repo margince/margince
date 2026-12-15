@@ -418,7 +418,6 @@ func (r *Registry) CancelBackfill(ctx context.Context, mailbox Mailbox, userID i
 	return r.BackfillStatus(ctx, mailbox, userID)
 }
 
-// cancelLiveBackfillsTx cancels the connection's live runs and queues each one's file.
 func cancelLiveBackfillsTx(ctx context.Context, tx pgx.Tx, connID ids.UUID) error {
 	// The start path takes this lock before it declares the file key; keep that order.
 	if err := lockConnectionTx(ctx, tx, connID); err != nil {
