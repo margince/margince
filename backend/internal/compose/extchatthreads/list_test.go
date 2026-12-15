@@ -6,6 +6,7 @@ package extchatthreads
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -242,23 +243,82 @@ func TestAMalformedCursorIsRefused(t *testing.T) {
 	}
 }
 
+// pageAll lists the channel two threads at a time, running between before the
+// second call.
+func pageAll(t *testing.T, chat fakeThreads, between func()) string {
+	t.Helper()
+	reads := readsOf(chat, 100)
+	var seen []string
+	q := teams
+	for call := range 20 {
+		if call == 1 {
+			between()
+		}
+		page, err := List(context.Background(), reads, q, 2)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen = append(seen, ids(page))
+		if q.Cursor = page.NextCursor; q.Cursor == "" {
+			break
+		}
+	}
+	return strings.Join(seen, ",")
+}
+
+// reorder moves root i to the top of the channel with newer activity, in the
+// slice the chat reads.
+func reorder(chat fakeThreads, i int, at time.Time) {
+	moved := chat.roots[i]
+	moved.UpdatedAt = at
+	rest := append([]chatwire.RootRef{}, chat.roots[:i]...)
+	copy(chat.roots, append([]chatwire.RootRef{moved}, append(rest, chat.roots[i+1:]...)...))
+}
+
 func TestAReplyBetweenCallsLosesAndRepeatsNoThread(t *testing.T) {
 	base := clocktest.Now(t)
-	chat := sevenRoots(base)
-	reads := readsOf(chat, 100)
-	first, err := List(context.Background(), reads, teams, 2)
-	if err != nil || ids(first) != "R0,R1" {
-		t.Fatalf("first page = %q, %v", ids(first), err)
+	for name, moving := range map[string]int{"a given thread": 1, "an unread thread": 2} {
+		chat := sevenRoots(base)
+		got := pageAll(t, chat, func() { reorder(chat, moving, base.Add(time.Hour)) })
+		seen := strings.Split(strings.ReplaceAll(got, ",,", ","), ",")
+		slices.Sort(seen)
+		if want := "R0,R1,R2,R3,R4,R5,R6"; strings.Join(seen, ",") != want {
+			t.Errorf("%s moved: paged %s, want each of %s once", name, got, want)
+		}
 	}
-	// A reply lifts R1 to the top of the channel before the next call.
-	moved := chat.roots[1]
-	moved.UpdatedAt = base.Add(time.Hour)
-	chat.roots = append([]chatwire.RootRef{moved, chat.roots[0]}, chat.roots[2:]...)
+}
+
+func TestThreadsWithEqualActivityAreEachGivenOnce(t *testing.T) {
+	base := clocktest.Now(t)
+	chat := sevenRoots(base)
+	for i := range chat.roots {
+		chat.roots[i].UpdatedAt = base
+	}
+	reads := readsOf(chat, 100)
+	var seen []string
 	q := teams
-	q.Cursor = first.NextCursor
-	rest, err := List(context.Background(), reads, q, 50)
-	if err != nil || ids(rest) != "R2,R3,R4,R5,R6" {
-		t.Fatalf("rest = %q, %v, want R2 to R6 once each", ids(rest), err)
+	for range 10 {
+		page, err := List(context.Background(), reads, q, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		seen = append(seen, ids(page))
+		if q.Cursor = page.NextCursor; q.Cursor == "" {
+			break
+		}
+	}
+	if got := strings.Join(seen, ","); got != "R0,R1,R2,R3,R4,R5,R6" {
+		t.Errorf("paged %s, want all seven once", got)
+	}
+}
+
+func TestALowerBoundOnAGivenThreadDoesNotHideTheNextOnes(t *testing.T) {
+	base := clocktest.Now(t)
+	chat := sevenRoots(base)
+	chat.roots[1].MoreReplies = true
+	chat.roots[1].UpdatedAt = base.Add(-100 * time.Hour)
+	if got := pageAll(t, chat, func() {}); got != "R0,R1,R2,R3,R4,R5,R6" {
+		t.Errorf("paged %s, want all seven once", got)
 	}
 }
 

@@ -39,43 +39,33 @@ type Reads struct {
 	Spend func() bool
 }
 
-// cursor is where a list stopped: the provider's continuation and the last
-// activity already given, with the roots given at that same instant. Resuming
-// by activity, not position, stops a page that reorders between calls from
-// skipping or repeating a thread. Version marks a token this list minted.
+// cursor is where a list stopped: the provider's continuation and the ids
+// already given from the page it names. Resuming by identity, not position or
+// activity, lets a page that reorders between calls neither skip nor repeat a
+// thread. Version marks a token this list minted.
 type cursor struct {
 	Version  int      `json:"v"`
 	Provider string   `json:"p,omitempty"`
-	After    int64    `json:"a,omitempty"`
 	Given    []string `json:"g,omitempty"`
 }
 
-// remaining keeps the roots not given yet. Those are the roots with older
-// activity, and those at the same instant that were not given.
 func (c cursor) remaining(roots []chatwire.RootRef) []chatwire.RootRef {
-	if c.After == 0 {
-		return roots
-	}
 	kept := []chatwire.RootRef{}
 	for _, root := range roots {
-		at := root.UpdatedAt.UnixNano()
-		if at < c.After || (at == c.After && !slices.Contains(c.Given, root.ID)) {
+		if !slices.Contains(c.Given, root.ID) {
 			kept = append(kept, root)
 		}
 	}
 	return kept
 }
 
-// after is the cursor for a list that stopped before roots[i] of a page.
-func after(provider string, roots []chatwire.RootRef) cursor {
-	last := roots[len(roots)-1].UpdatedAt.UnixNano()
-	c := cursor{Provider: provider, After: last}
+// given is the cursor after the roots were consumed from the page c names.
+func (c cursor) given(roots []chatwire.RootRef) cursor {
+	next := cursor{Provider: c.Provider, Given: slices.Clone(c.Given)}
 	for _, root := range roots {
-		if root.UpdatedAt.UnixNano() == last {
-			c.Given = append(c.Given, root.ID)
-		}
+		next.Given = append(next.Given, root.ID)
 	}
-	return c
+	return next
 }
 
 func (c cursor) encode() (string, error) {
@@ -176,10 +166,7 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 		}
 		for i, root := range roots {
 			if len(items) == want {
-				if i > 0 {
-					at = after(at.Provider, roots[:i])
-				}
-				next, err := at.encode()
+				next, err := at.given(roots[:i]).encode()
 				return items, next, err
 			}
 			if thread, keep := threadOf(q, root, followed[root.ID]); keep {
