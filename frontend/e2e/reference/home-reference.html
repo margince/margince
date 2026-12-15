@@ -335,7 +335,7 @@ const ITEMS=[
   say:'Paul Kessler asked for 15 % off. 9 % keeps the margin whole.',
   src:'Email from Paul Kessler · yesterday 17:22',draft:'Hello Paul, 15 % is more than we can do on this scope. I can offer 9 % if we sign before the end of the month. The revised offer is attached.',
   due:'Today',dueWho:'You promised: today',urgent:true,act:'Open draft',go:'Send 9 % offer',icon:'mail',alt:'Edit draft',sent:'Offer with 9 % sent today. Follow-up set for Tue 15 Dec.'},
- {id:'d4',kind:'deal',warm:3,state:'suggest',title:'Peltier audit',co:'Peltier',amt:5000,person:'Felix',
+ {id:'d4',kind:'deal',warm:3,state:'suggest',title:'Peltier audit',co:'Peltier',amt:5000,person:'Felix',full:'Felix Peltier',
   say:'Felix Peltier confirmed the budget on Wednesday. Yesterday he wrote that their legal team has no further comments.',
   src:'Call · Wed 9 Dec, and email from Felix Peltier · yesterday 16:10',srcLabel:'Felix said and wrote',quote:'In the call: “The budget is approved.” By email: “Legal has no further comments on our side.”',
   due:'This morning',dueWho:'Margince suggests: this morning',act:'Call Felix',icon:'phone',phone:'+49 221 5550 0164',others:[['Nora Peltier','Managing director','+49 221 5550 0160']]},
@@ -467,11 +467,11 @@ function home(){
   const closed=ITEMS.filter(x=>x.kind==='lead'&&x.gone).length;
   const q=queue(), sg=q.filter(x=>x.state==='suggest'), nd=q.filter(x=>x.kind==='deal'&&x.state!=='suggest').length, nl=q.filter(x=>x.kind==='lead').length, no=q.filter(x=>x.kind==='other').length;
   const next=ITEMS.find(x=>x.retry&&!x.gone&&!x.act);
-  const parts=[nd&&`<a href="#deals">${pl(nd,'deal needs','deals need')} you</a>`,nl&&`<a href="#leads">${pl(nl,'lead is','leads are')} waiting</a>`,no&&`<a href="#other">${pl(no,'other thing','other things')}</a>`].filter(Boolean);
-  const sug=sg.length?` <a href="#deals">${sg.length===1?`Margince suggests one call: ${sg[0].person} at ${sg[0].co}`:`Margince suggests ${sg.length} calls`}</a>.`:'';
-  $('sum').innerHTML=(parts.length?(parts.length>2?`${parts[0]}, ${parts[1]}, and ${parts[2]}`:parts.join(' and '))+'.'
+  const parts=[nd&&`<a href="#deals">${pl(nd,'deal','deals')}</a>`,nl&&`<a href="#leads">${pl(nl,'lead','leads')}</a>`,no&&`<a href="#other">${pl(no,'other item','other items')}</a>`].filter(Boolean);
+  const sug=sg.length?` <a href="#deals">${sg.length===1?`Suggested call · ${sg[0].full||sg[0].person} (${sg[0].co})`:`${sg.length} suggested calls`}</a>`:'';
+  $('sum').innerHTML=(parts.length?(parts.length>2?`${parts[0]}, ${parts[1]} and ${parts[2]}`:parts.join(' and '))+' due'
     :next?`Nothing is due now. Next: ${next.title}, ${next.retry}.`:sg.length?'Nothing is due.':'All clear for today.')+sug;
-  $('openwl').innerHTML=`${ico('list',14)}Work through ${q.length}`; $('openwl').hidden=!q.length;
+  $('openwl').innerHTML=`${ico('list',14)}Open Worklist`; $('openwl').hidden=!q.length;
 
   const total=deals.reduce((s,x)=>s+x.amt,0), order=STATES.map(s=>s[0]);
   const sorted=deals.slice().sort((a,b)=>order.indexOf(a.state)-order.indexOf(b.state)||(a.at??9999)-(b.at??9999));
