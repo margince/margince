@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ListChecks } from "lucide-react";
-import { type ReactNode, useEffect, useMemo } from "react";
+import type { ReactNode } from "react";
 import { Button } from "../../design-system/atoms";
 import { type IndexEntry, IndexLine } from "../../design-system/indexline";
 import { Masthead } from "../../design-system/masthead";
@@ -15,7 +15,6 @@ import {
   formatTimeOfDay,
   hourInZone,
 } from "../../format/format";
-import { dayInZone } from "../../format/timezone";
 import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -27,11 +26,11 @@ import type {
 } from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
 import { markJourney } from "../../lib/journeymarks";
-import { useMe } from "../../lib/session";
-import { readStored, STORAGE_KEYS, writeStored } from "../../lib/storage";
+import { STORAGE_KEYS } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
 import { openQueue } from "./brief.queue";
+import { useEditionSeen } from "./editionseen";
 import { HOME_DAY_TIMING } from "./elementtiming";
 import { dealQueueKey, dealsAtGlance } from "./home.glance";
 import { greetingText } from "./home.greeting";
@@ -253,33 +252,6 @@ function Ear({ prepared }: Readonly<{ prepared?: string }>) {
 }
 
 /**
- * Whether this reader opened this edition before, so the full nameplate prints
- * once per edition. While loading, an edition stored today stands in for it.
- */
-function useEditionSeen(edition: string | undefined): boolean {
-  const user = useMe().data?.user?.id;
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  // Read once per edition, before the effect below records it.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new edition is what asks for a second read
-  const stored = useMemo(
-    () =>
-      user
-        ? readStored({ family: STORAGE_KEYS.homeEditionSeen, member: user })
-        : null,
-    [user, edition],
-  );
-  useEffect(() => {
-    if (user && edition) {
-      writeStored({ family: STORAGE_KEYS.homeEditionSeen, member: user }, edition);
-    }
-  }, [user, edition]);
-  if (!stored) return false;
-  if (edition) return stored === edition;
-  return dayInZone(Date.parse(stored), zone) === dayInZone(now, zone);
-}
-
-/**
  * The masthead of The Margince Daily: the day and the edition switch, the
  * paper's name, the greeting with the count sentence, the deals by state, and
  * the verbs that add a task and open the Worklist.
@@ -310,7 +282,10 @@ export function HomeTop({
   const greeting = t("home.daily.greeting", {
     greeting: greetingText(firstName, hourInZone(new Date(now), zone), t),
   });
-  const compact = useEditionSeen(data?.brief_generated_at);
+  const compact = useEditionSeen(
+    STORAGE_KEYS.homeEditionSeen,
+    data?.brief_generated_at,
+  );
   return (
     <Masthead
       compact={compact}

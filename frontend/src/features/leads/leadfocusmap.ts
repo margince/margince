@@ -20,6 +20,7 @@ import {
   formatNumber,
 } from "../../format/format";
 import { translatePlural } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import type { LeadDisqualifyReason } from "../../lib/leaddisqualifyreasons";
 import { addedViaFor } from "../../lib/leadorigins";
 import { scoreFactorLabel } from "./leadpresentation";
@@ -174,6 +175,7 @@ export function leadFocusSignals(
             label: ctx.t("lead.readings.company"),
             value: company,
             detail: ctx.t("lead.figure.notLinked"),
+            sentence: ctx.t("focus.prose.company.unlinked", { company }),
           },
         ]
       : []),
@@ -187,14 +189,18 @@ function speedSignal(lead: Lead, ctx: ReadingContext): FocusSignal {
     const span =
       Date.parse(lead.first_response_at) -
       Date.parse(lead.routed_at ?? lead.created_at);
+    const took = span >= 0 ? formatDuration(span, locale) : undefined;
+    const date = formatDayMonth(lead.first_response_at, locale, zone);
     return {
       key: "speed",
       label,
-      value:
-        span >= 0
-          ? t("lead.figure.respondedIn", { span: formatDuration(span, locale) })
-          : t("lead.readings.answered"),
-      detail: formatDayMonth(lead.first_response_at, locale, zone),
+      value: took
+        ? t("lead.figure.respondedIn", { span: took })
+        : t("lead.readings.answered"),
+      detail: date,
+      sentence: took
+        ? t("focus.prose.speed.answeredIn", { span: took, date })
+        : t("focus.prose.speed.answered", { date }),
     };
   }
   const wait = firstTouchWait(lead, ctx);
@@ -207,6 +213,7 @@ function speedSignal(lead: Lead, ctx: ReadingContext): FocusSignal {
     // status names its missing evidence instead.
     detail: lead.status === "engaged" ? wait.words : undefined,
     tone: wait.tone === "neutral" ? undefined : wait.tone,
+    sentence: t("focus.prose.speed.none"),
   };
 }
 
@@ -219,13 +226,23 @@ function fitSignal(
   const top = [...(factors ?? [])]
     .filter((factor) => factor.points > 0)
     .sort((a, b) => b.points - a.points)[0];
+  const score = formatNumber(lead.score, locale);
+  const factor = top ? scoreFactorLabel(top.factor, t) : undefined;
   return {
     key: "fit",
     label: t("lead.score"),
-    value: formatNumber(lead.score, locale),
-    detail: top ? scoreFactorLabel(top.factor, t) : undefined,
+    value: score,
+    detail: factor,
+    sentence: factor
+      ? t("focus.prose.fit.scoreFor", { score, factor })
+      : t("focus.prose.fit.score", { score }),
   };
 }
+
+const INTENT_PROSE: Partial<Record<ScoreFactor["factor"], MessageKey>> = {
+  high_intent_source: "focus.prose.source.high",
+  low_intent_source: "focus.prose.source.low",
+};
 
 // Where the lead came from, with the intent the scorer read off that source.
 function sourceSignal(
@@ -238,11 +255,16 @@ function sourceSignal(
       factor.factor === "high_intent_source" ||
       factor.factor === "low_intent_source",
   );
+  const source = addedViaFor(lead, t);
   return {
     key: "source",
     label: t("lead.focus.source"),
-    value: addedViaFor(lead, t),
+    value: source,
     detail: intent ? scoreFactorLabel(intent.factor, t) : undefined,
+    sentence: t(
+      (intent && INTENT_PROSE[intent.factor]) ?? "focus.prose.source.from",
+      { source },
+    ),
   };
 }
 

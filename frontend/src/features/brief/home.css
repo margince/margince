@@ -245,8 +245,8 @@
   }
 }
 
-/* A line that stands for several briefs, and the verb that prints them: one
-   line, cut with an ellipsis; the whole of it stays in the document. */
+/* A line that stands for several briefs, and the verb that prints them. It is
+   short enough for one line and wraps rather than cuts. */
 .home-fold {
   display: flex;
   align-items: baseline;
@@ -259,9 +259,6 @@
 .home-fold-text {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .home-row-held {

@@ -222,6 +222,25 @@ describe("contactFocusSignals", () => {
     ]);
   });
 
+  it("says each signal as a whole sentence for a page that prints them as prose", () => {
+    const signals = contactFocusSignals(
+      {
+        ...VIEW,
+        last_inbound_at: "2026-08-01T09:00:00Z",
+        activities: { data: [mail], page: { has_more: false } },
+        commercial: { committee: [], related_deals: [] },
+      },
+      words,
+      0,
+    );
+    expect(signals.map((signal) => signal.sentence)).toEqual([
+      "They last wrote 12 days ago, on 1 Aug.",
+      "You owe one reply.",
+      "No deal is open with them.",
+      "No meeting is booked.",
+    ]);
+  });
+
   it("says a withheld section is not shown rather than none", () => {
     const signals = contactFocusSignals(
       {

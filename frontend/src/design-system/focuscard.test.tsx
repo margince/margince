@@ -488,7 +488,13 @@ describe("the verb row", () => {
         steps={[move]}
         signals={[
           { key: "stage", label: "Stage", value: "Negotiation" },
-          { key: "owe", label: "You owe", value: "1 commitment", detail: "1 overdue" },
+          {
+            key: "owe",
+            label: "You owe",
+            value: "1 commitment",
+            detail: "1 overdue",
+            sentence: "You owe one commitment, and it is overdue.",
+          },
         ]}
         timeline={<p>The deal's time</p>}
         part="prose"
@@ -497,7 +503,7 @@ describe("the verb row", () => {
     expect(container.querySelector(".focus-card")).toBeNull();
     expect(screen.queryByText("The deal's time")).toBeNull();
     expect(container.querySelector("p")?.textContent).toBe(
-      "Stage: Negotiation. You owe: 1 commitment (1 overdue).",
+      "Stage: Negotiation. You owe one commitment, and it is overdue.",
     );
   });
 });

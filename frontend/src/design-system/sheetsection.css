@@ -25,7 +25,8 @@
   white-space: nowrap;
 }
 
-.sheet-section-head .eyebrow-head > :not(.sheet-section-title)::after {
+/* The arrow says the verb leads to another page; one that acts in place has none. */
+.sheet-section-head .eyebrow-head > a[href]::after {
   content: " →";
   content: " →" / "";
 }

@@ -14,10 +14,12 @@ import { ACTIVITY_KIND_LABEL } from "../../design-system/timelineentry";
 import { activityDay } from "../../format/activitywhen";
 import { formatMoneyCompact, formatNumber } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
+import { listFormat } from "../../format/formatters";
 import { daysPast } from "../../format/lateness";
 import { formatMoneyOrWord } from "../../format/moneyword";
 import { translatePlural } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
+import { meetingSentence } from "../../lib/readingprose";
 import { dealRoleLabel } from "../../lib/recordlabels";
 import { readerOpens } from "../../lib/standingmarks";
 import { omitted } from "./contact360";
@@ -25,6 +27,7 @@ import { owedPromises } from "./contactpromises";
 import type { ContactVerdict } from "./contactstanding";
 import {
   daysAgo,
+  daysSince,
   lastInbound,
   lastInboundRow,
   type StandingWords,
@@ -101,7 +104,12 @@ function lastFromSignal(view: Contact360, words: StandingWords): FocusSignal {
   const { t, locale, zone } = words;
   const base = { key: "lastFrom", label: t("contact.focus.lastFrom") };
   if (omitted(view, "last_touch")) {
-    return { ...base, value: t("record.notShown"), absent: true };
+    return {
+      ...base,
+      value: t("record.notShown"),
+      absent: true,
+      sentence: t("focus.prose.lastFrom.notShown"),
+    };
   }
   const inbound = lastInbound(view);
   if (!inbound) {
@@ -112,24 +120,34 @@ function lastFromSignal(view: Contact360, words: StandingWords): FocusSignal {
       value: t("contact.standing.noneAccessible"),
       detail: t("contact.focus.inOpenable"),
       absent: true,
+      sentence: t("focus.prose.lastFrom.none"),
     };
   }
   const row = lastInboundRow(view);
+  const date = activityDay(
+    inbound.at,
+    inbound.precision,
+    locale,
+    zone,
+    formatDayMonth,
+  );
+  const days = daysSince(inbound, view, words);
   return {
     ...base,
-    value: activityDay(
-      inbound.at,
-      inbound.precision,
-      locale,
-      zone,
-      formatDayMonth,
-    ),
+    value: date,
     detail: [
       row ? t(labelFor(ACTIVITY_KIND_LABEL, row.kind)) : undefined,
       daysAgo(inbound, view, words),
     ]
       .filter(Boolean)
       .join(" · "),
+    sentence:
+      days < 1
+        ? t("focus.prose.lastFrom.today")
+        : translatePlural(locale, "focus.prose.lastFrom.daysAgo", days, {
+            count: formatNumber(days, locale),
+            date,
+          }),
   };
 }
 
@@ -144,14 +162,24 @@ function oweSignal(
   const base = { key: "owe", label: t("contact.focus.owe") };
   const promises = owedPromises(view, t, words);
   if (omitted(view, "activities") || !promises) {
-    return { ...base, value: t("record.notShown"), absent: true };
+    return {
+      ...base,
+      value: t("record.notShown"),
+      absent: true,
+      sentence: t("focus.prose.owe.notShown"),
+    };
   }
   const waiting = needsReply(view.activities?.data ?? []);
   // A re-engagement is their reply waiting on ours, on whatever channel.
   const reEngaged = view.moment?.rule === "re_engaged" ? 1 : 0;
   const replies = Math.max(waiting.length, unanswered, reEngaged);
   if (replies === 0 && promises.length === 0) {
-    return { ...base, value: t("contact.focus.oweNone"), absent: true };
+    return {
+      ...base,
+      value: t("contact.focus.oweNone"),
+      absent: true,
+      sentence: t("focus.prose.owe.none"),
+    };
   }
   const asOf = Date.parse(view.as_of);
   const overdue = promises.filter(
@@ -179,7 +207,34 @@ function oweSignal(
           })
         : (waiting[0]?.subject ?? promises[0]?.title),
     tone: overdue > 0 ? "danger" : "warning",
+    sentence: owedSentence(replies, promises.length, overdue, words),
   };
+}
+
+// "You owe one commitment, and it is overdue."
+function owedSentence(
+  replies: number,
+  promises: number,
+  overdue: number,
+  { t, locale }: StandingWords,
+): string {
+  const owed = (
+    key: "focus.prose.replies" | "focus.prose.promises",
+    n: number,
+  ) =>
+    n > 0
+      ? [translatePlural(locale, key, n, { count: formatNumber(n, locale) })]
+      : [];
+  const what = listFormat(locale, { type: "conjunction" }).format([
+    ...owed("focus.prose.replies", replies),
+    ...owed("focus.prose.promises", promises),
+  ]);
+  if (overdue === 0) return t("focus.prose.owe.open", { what });
+  if (replies + promises === 1) return t("focus.prose.owe.late", { what });
+  return translatePlural(locale, "focus.prose.owe.someLate", overdue, {
+    what,
+    count: formatNumber(overdue, locale),
+  });
 }
 
 function needsReply(rows: readonly Activity[]): Activity[] {
@@ -200,20 +255,28 @@ function dealSignal(view: Contact360, words: StandingWords): FocusSignal {
       ...base,
       value: commercial ? t("contact.standing.none") : t("record.notShown"),
       absent: true,
+      sentence: commercial
+        ? t("focus.prose.deal.none")
+        : t("focus.prose.deal.notShown"),
     };
   }
+  const amount = formatMoneyOrWord(
+    deal.amount_minor,
+    deal.currency,
+    locale,
+    t("co.strip.unpriced"),
+    formatMoneyCompact,
+  );
+  const priced = deal.amount_minor != null && !!deal.currency;
   return {
     ...base,
-    value: formatMoneyOrWord(
-      deal.amount_minor,
-      deal.currency,
-      locale,
-      t("co.strip.unpriced"),
-      formatMoneyCompact,
-    ),
+    value: amount,
     detail: [deal.title, dealRoleLabel(related?.role ?? "", t)]
       .filter(Boolean)
       .join(" · "),
+    sentence: priced
+      ? t("focus.prose.deal.worth", { title: deal.title, amount })
+      : t("focus.prose.deal.unpriced", { title: deal.title }),
   };
 }
 
@@ -221,22 +284,34 @@ function meetingSignal(view: Contact360, words: StandingWords): FocusSignal {
   const { t, locale, zone } = words;
   const base = { key: "meeting", label: t("co.strip.nextMeeting") };
   if (omitted(view, "next_meeting")) {
-    return { ...base, value: t("record.notShown"), absent: true };
+    return {
+      ...base,
+      value: t("record.notShown"),
+      absent: true,
+      sentence: t("focus.prose.meeting.notShown"),
+    };
   }
   const meeting = view.next_meeting;
   if (!meeting) {
-    return { ...base, value: t("co.strip.next.none"), absent: true };
+    return {
+      ...base,
+      value: t("co.strip.next.none"),
+      absent: true,
+      sentence: t("focus.prose.meeting.none"),
+    };
   }
+  const date = activityDay(
+    meeting.starts_at,
+    meeting.occurred_precision,
+    locale,
+    zone,
+    formatDayMonth,
+  );
   return {
     ...base,
-    value: activityDay(
-      meeting.starts_at,
-      meeting.occurred_precision,
-      locale,
-      zone,
-      formatDayMonth,
-    ),
+    value: date,
     detail: meeting.subject ?? undefined,
     tone: "success",
+    sentence: meetingSentence(t, date, meeting.subject),
   };
 }

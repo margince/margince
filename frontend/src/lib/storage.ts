@@ -220,7 +220,7 @@ export const STORAGE_KEYS = {
 
 type Registered = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
 
-type KeyFamily = Extract<Registered, { prefix: string }>;
+export type KeyFamily = Extract<Registered, { prefix: string }>;
 
 /** A registered key, or one member of a registered family. */
 export type StorageKey =

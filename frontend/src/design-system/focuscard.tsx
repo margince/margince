@@ -9,6 +9,7 @@ import { ExpanderChevron } from "./disclosure";
 import { EvidenceLine } from "./focuscard.evidence";
 import { useFoldBody } from "./focuscard.fold";
 import { useFirstReveal, usePointerLight } from "./focuscard.motion";
+import { ReadingsProse } from "./focuscard.prose";
 import { FocusCardGhost } from "./focuscard.skeleton";
 import {
   FOCUS_SIGNAL_LIMIT,
@@ -207,21 +208,6 @@ export function FocusCard({
         />
       )}
     </section>
-  );
-}
-
-function ReadingsProse({
-  signals,
-}: Readonly<{ signals: readonly FocusSignal[] }>) {
-  if (signals.length === 0) return null;
-  return (
-    <p>
-      {signals
-        .map(({ label, value, detail }) =>
-          detail ? `${label}: ${value} (${detail}).` : `${label}: ${value}.`,
-        )
-        .join(" ")}
-    </p>
   );
 }
 

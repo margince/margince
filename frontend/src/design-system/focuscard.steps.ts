@@ -88,6 +88,9 @@ export type FocusSignal = Readonly<{
   // quieter ink, unless the tile carries the state.
   absent?: boolean;
   tone?: ReadingTone;
+  // The reading as a whole sentence, for a page that prints the readings as
+  // prose; without one the prose reads "label: value".
+  sentence?: string;
   // The tab its rows are on, or the one record it names, as the tile's door.
   onOpen?: () => void;
   href?: string;

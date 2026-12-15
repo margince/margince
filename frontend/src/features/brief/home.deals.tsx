@@ -8,7 +8,13 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
-import { type Locale, useLocale, usePlural, useT } from "../../i18n";
+import {
+  type Locale,
+  type PluralBase,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import { dealFoldKey } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
@@ -16,7 +22,13 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { useSectionView } from "./home.currency";
 import { DealStory } from "./home.dailystory";
 import { useLinkedDeal } from "./home.focuslink";
-import { dealsAtGlance, type Folded, foldAlike, glanceOf } from "./home.glance";
+import {
+  briefsFirst,
+  dealsAtGlance,
+  type Folded,
+  foldAlike,
+  glanceOf,
+} from "./home.glance";
 import { HomeFoldLine } from "./home.row";
 import { HomeWorkNext } from "./home.worknext";
 
@@ -36,6 +48,33 @@ export function dealsForSheet(
     quiet,
     any: needYou.length > 0,
   };
+}
+
+type SourceKind = HomeDealRow["source"]["kind"];
+
+const FOLD_BY_SOURCE: Record<Exclude<SourceKind, "none">, PluralBase> = {
+  readiness: "home.deals.fold.readiness",
+  review: "home.deals.fold.review",
+  request: "home.deals.fold.request",
+  exchange: "home.deals.fold.exchange",
+  task: "home.deals.fold.task",
+  meeting: "home.deals.fold.meeting",
+  follow_up: "home.deals.fold.followUp",
+};
+
+const FOLD_BY_STATE: Record<HomeDealRow["state"], PluralBase> = {
+  act_now: "home.deals.foldState.act_now",
+  suggested: "home.deals.foldState.suggested",
+  review: "home.deals.foldState.review",
+  waiting: "home.deals.waitingCount",
+  scheduled: "home.deals.scheduledCount",
+};
+
+/** "3 more deals ready to buy": what the folded deals wait on, never a cut sentence. */
+function foldWords(first: HomeDealRow | undefined): PluralBase {
+  if (!first) return "home.deals.moreNeedYou";
+  const { kind } = first.source;
+  return kind === "none" ? FOLD_BY_STATE[first.state] : FOLD_BY_SOURCE[kind];
 }
 
 /** "4 waiting and 4 scheduled": the deals that owe nothing today, by state. */
@@ -120,9 +159,8 @@ export function DealsSection({
       ) : (
         <HomeFoldLine
           key={entry.key}
-          text={plural("home.deals.fold", entry.rows.length, {
+          text={plural(foldWords(entry.rows[0]), entry.rows.length, {
             count: formatNumber(entry.rows.length, locale),
-            sentence: entry.rows[0]?.sentence.text ?? "",
           })}
           onShow={() => reveal(entry.key)}
         />
@@ -144,7 +182,7 @@ export function DealsSection({
           loadingLabel={t("home.deals.title")}
           detail={view.detail}
         >
-          {lines(glance.shown)}
+          {lines(briefsFirst(glance.shown))}
           {glance.hiddenRows > 0 && (
             <HomeFoldLine
               text={plural("home.deals.moreNeedYou", glance.hiddenRows, {

@@ -14,7 +14,7 @@ import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useSectionView } from "./home.currency";
 import { LeadStory } from "./home.dailystory";
-import { foldAlike, glanceOf } from "./home.glance";
+import { briefsFirst, foldAlike, glanceOf } from "./home.glance";
 import { HomeFoldLine } from "./home.row";
 import {
   type HomeLeadRow,
@@ -128,7 +128,7 @@ export function LeadsSection({
           loadingLabel={t("home.leads.title")}
           detail={view.detail}
         >
-          {glance.shown.map((entry) => {
+          {briefsFirst(glance.shown).map((entry) => {
             if (entry.kind === "row") {
               return <LeadStory key={entry.row.id} row={entry.row} size="brief" />;
             }

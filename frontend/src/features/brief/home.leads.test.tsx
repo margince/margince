@@ -220,7 +220,7 @@ it("says leads that share their sentence and source once, and lists them on Show
   const user = userEvent.setup();
   render(<BriefScreen />);
   expect(
-    await screen.findByText("4 new leads from the website form"),
+    await screen.findByText("4 new leads from the website form to answer"),
   ).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Lead d" })).toBeNull();
   expect(screen.getByRole("button", { name: "Lead own" })).toBeTruthy();

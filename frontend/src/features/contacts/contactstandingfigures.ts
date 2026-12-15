@@ -36,7 +36,7 @@ const CALLED_OFF = new Set(["canceled", "no_show", "rescheduled"]);
 const MEETINGS_DRAWN = 3;
 
 // How many of the record's days have passed since a moment, as of the read.
-function daysSince(
+export function daysSince(
   { at, precision }: ActivityMoment,
   view: Contact360,
   words: StandingWords,

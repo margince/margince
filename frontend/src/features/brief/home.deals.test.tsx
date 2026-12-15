@@ -79,7 +79,7 @@ it("opens the Worklist from a state's count in the index line", async () => {
   expect(await screen.findByRole("dialog")).toBeTruthy();
 });
 
-it("says three deals with one sentence once and names them on Show", async () => {
+it("says three deals with one sentence once, by what they wait on, and names them on Show", async () => {
   const sentence = {
     text: "Has news since 11 Dec.",
     made_by: "rule",
@@ -96,7 +96,7 @@ it("says three deals with one sentence once and names them on Show", async () =>
       ),
   });
   render(<BriefScreen />);
-  const fold = await screen.findByText("3 deals: Has news since 11 Dec.");
+  const fold = await screen.findByText("3 more to review");
   expect(screen.queryByRole("button", { name: "Deal e" })).toBeNull();
   const user = userEvent.setup();
   await user.click(

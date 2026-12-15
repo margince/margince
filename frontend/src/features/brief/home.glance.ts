@@ -70,6 +70,16 @@ export function foldAlike<Row>(
   return out;
 }
 
+/** Briefs first, then the lines that fold the rest, which read as "more". */
+export function briefsFirst<Row>(
+  entries: readonly Folded<Row>[],
+): Folded<Row>[] {
+  return [
+    ...entries.filter((entry) => entry.kind === "row"),
+    ...entries.filter((entry) => entry.kind === "fold"),
+  ];
+}
+
 export function glanceOf<Row>(
   entries: readonly Folded<Row>[],
   all: boolean,

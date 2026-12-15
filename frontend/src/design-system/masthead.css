@@ -68,22 +68,9 @@
   text-wrap: pretty;
 }
 
-/* A repeat open keeps the sentence to one line (two on a phone); the whole of
-   it stays in the document. */
+/* A repeat open lets the sentence run the sheet's width; it wraps, never cut. */
 .masthead[data-compact] > .masthead-sub {
-  display: -webkit-box;
   max-inline-size: 100%;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-}
-
-@media (max-width: 700px) {
-  .masthead[data-compact] > .masthead-sub {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
 }
 
 .masthead-foot {

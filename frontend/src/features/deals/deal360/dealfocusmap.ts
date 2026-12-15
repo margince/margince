@@ -28,10 +28,12 @@ import {
 } from "../../../i18n";
 import { dealAmountWithheld } from "../../../lib/dealamount";
 import { valueFor } from "../../../lib/labelfor";
+import { meetingSentence } from "../../../lib/readingprose";
 import { nextBookedMeeting } from "../../../lib/standingmarks";
 import type { StandingVerdict } from "../../../lib/standingverdict";
 import { RISK_LABELS } from "../dealsignals";
 import { committeeContacts } from "./dealcommittee";
+import { closeProseOf, stageSentence, valueSentence } from "./dealfocusprose";
 import { closeWords } from "./dealheaderfacts";
 import type { DealStandingHead } from "./dealhowitstands";
 import {
@@ -273,6 +275,10 @@ export function openDealSignals(
                   count: formatNumber(stageTime.days, locale),
                 })
               : undefined,
+            sentence: stageSentence(stage.name, stageTime?.days, {
+              t,
+              locale,
+            }),
           },
         ]
       : []),
@@ -299,6 +305,7 @@ function valueSignal(
     close.date && deal.status === "open"
       ? [...close.parts, close.date].join(" · ")
       : undefined;
+  const closeProse = closeProseOf(deal, close);
   if (dealAmountWithheld(deal)) {
     return {
       key: "value",
@@ -306,6 +313,7 @@ function valueSignal(
       value: t("record.notShown"),
       absent: true,
       detail: closeLine,
+      sentence: valueSentence({ withheld: true }, closeProse, t),
     };
   }
   const money =
@@ -328,6 +336,11 @@ function valueSignal(
       deal.status === "open" && closeTone(deal, close.daysLeft) === "danger"
         ? "danger"
         : undefined,
+    sentence: valueSentence(
+      { money, odds: probability, withheld: false },
+      closeProse,
+      t,
+    ),
   };
 }
 
@@ -346,20 +359,23 @@ function meetingSignal(
       label,
       value: t("deal.focus.noMeeting"),
       absent: true,
+      sentence: t("focus.prose.meeting.none"),
     };
   }
+  const date = activityDay(
+    next.occurred_at,
+    next.occurred_precision,
+    locale,
+    zone,
+    formatDayMonth,
+  );
   return {
     key: "meeting",
     label,
-    value: activityDay(
-      next.occurred_at,
-      next.occurred_precision,
-      locale,
-      zone,
-      formatDayMonth,
-    ),
+    value: date,
     detail: next.subject ?? undefined,
     tone: "success",
+    sentence: meetingSentence(t, date, next.subject),
   };
 }
 
@@ -373,7 +389,15 @@ function committeeSignal(
   const label = t("deal.focus.engaged");
   if (committee.state === "unknown") {
     return withheld
-      ? [{ key: "committee", label, value: t("record.notShown"), absent: true }]
+      ? [
+          {
+            key: "committee",
+            label,
+            value: t("record.notShown"),
+            absent: true,
+            sentence: t("focus.prose.committee.notShown"),
+          },
+        ]
       : [];
   }
   if (committee.named === 0) {
@@ -384,6 +408,7 @@ function committeeSignal(
         value: t("deal.standing.committee.none"),
         absent: true,
         tone: committeeTone(committee),
+        sentence: t("focus.prose.committee.none"),
       },
     ];
   }
@@ -400,6 +425,15 @@ function committeeSignal(
       }),
       detail: engaged.length > 0 ? engaged.slice(0, 2).join(", ") : undefined,
       tone: committeeTone(committee),
+      sentence: translatePlural(
+        locale,
+        "focus.prose.committee.engaged",
+        committee.engaged,
+        {
+          count: formatNumber(committee.engaged, locale),
+          named: formatNumber(committee.named, locale),
+        },
+      ),
     },
   ];
 }
@@ -414,15 +448,17 @@ export function closedDealSignals(
   const value = valueSignal(deal, { t, locale, zone });
   const signals: FocusSignal[] = value ? [value] : [];
   if (deal.closed_at) {
+    const date = formatDayMonthNearYear(
+      deal.closed_at,
+      locale,
+      zone,
+      new Date(asOf),
+    );
     signals.push({
       key: "closed",
       label: t("deal.focus.closed"),
-      value: formatDayMonthNearYear(
-        deal.closed_at,
-        locale,
-        zone,
-        new Date(asOf),
-      ),
+      value: date,
+      sentence: t("focus.prose.closed.on", { date }),
     });
     const days = calendarDaysBetween(
       new Date(deal.created_at),
@@ -430,12 +466,12 @@ export function closedDealSignals(
       zone,
     );
     if (days >= 0) {
+      const count = formatNumber(days, locale);
       signals.push({
         key: "cycle",
         label: t("deal.focus.cycle"),
-        value: translatePlural(locale, "standing.days", days, {
-          count: formatNumber(days, locale),
-        }),
+        value: translatePlural(locale, "standing.days", days, { count }),
+        sentence: translatePlural(locale, "focus.prose.cycle", days, { count }),
       });
     }
   }
@@ -445,6 +481,9 @@ export function closedDealSignals(
       label: t("deal.project"),
       value: project.name ?? t("record.notShown"),
       absent: !project.name,
+      sentence: project.name
+        ? t("focus.prose.project.named", { name: project.name })
+        : t("focus.prose.project.notShown"),
     });
   }
   return signals;

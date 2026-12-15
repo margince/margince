@@ -979,8 +979,8 @@ kickers stand on one line across the sheet. The centre's head is "Front page".
   greeting and one sentence, with at most one link. The index line is the page's only row of
   navigation, and it names its scope ("Your deals:"), so no two totals on the page disagree. A
   reader sees the full masthead on the first open of an edition (`brief_generated_at`, kept per
-  reader in the browser); every later open folds the nameplate into a 32px folio line on the ear
-  and keeps the sub-line to one line.
+  reader in the browser); every later open folds the nameplate into a 32px folio line on the ear.
+  The sub-line always wraps in full, never cut.
 - **Your day**: the paper's only time axis, an 88px strip under the masthead. Its key is for a
   screen reader; its late and any-time counts are words. A day with nothing timed draws no strip,
   and the lead says so. A record's history stays in the Worklist drawer.
@@ -988,8 +988,10 @@ kickers stand on one line across the sheet. The centre's head is "Front page".
   now, Suggested, Review), then briefs; scheduled and waiting work is briefed at the side. The
   headline is the record's name in Fraunces and breaks a word only at its own hyphen. Byline,
   dateline and the late phrase share one line, and the verb sits under it. The lead prints its
-  record's readings as one paragraph of prose under a drop cap. Text is ragged right and breaks
-  long words in decks and bodies by the page's language.
+  record's readings as one paragraph of prose under a drop cap, each reading a whole sentence. A
+  side section prints its briefs first, then the lines that fold the rest: a count and what they
+  wait on ("3 more deals ready to buy · Show"), never a cut sentence. Text is ragged right and
+  breaks long words in decks and bodies by the page's language.
 - **Columns**: three at 1:2:1 once the sheet is 1100px wide, with no side column under 17rem; the
   centre beside one side column from 700px; one column below that. On one column the page sets the
   order of every piece. With no side column, the centre keeps a 40rem measure.

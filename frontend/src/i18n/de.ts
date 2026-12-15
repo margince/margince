@@ -25825,6 +25825,81 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.focus.closed": "Abgeschlossen am",
   "deal.focus.cycle": "Dauer bis Abschluss",
   "deal.focus.closeNote": "Notiz zum Abschluss",
+  "focus.prose.lastFrom.notShown":
+    "Wann die letzte Nachricht kam, siehst du nicht.",
+  "focus.prose.lastFrom.none":
+    "In den Nachrichten, die du öffnen kannst, ist noch keine Antwort.",
+  "focus.prose.lastFrom.today": "Die letzte Nachricht kam heute.",
+  "focus.prose.lastFrom.daysAgo_one":
+    "Die letzte Nachricht kam vor {count} Tag, am {date}.",
+  "focus.prose.lastFrom.daysAgo_other":
+    "Die letzte Nachricht kam vor {count} Tagen, am {date}.",
+  "focus.prose.owe.notShown": "Was du schuldest, siehst du nicht.",
+  "focus.prose.owe.none": "Du schuldest nichts.",
+  "focus.prose.owe.open": "Du schuldest {what}.",
+  "focus.prose.owe.late": "Du schuldest {what}, und sie ist überfällig.",
+  "focus.prose.owe.someLate_one":
+    "Du schuldest {what}, und eine davon ist überfällig.",
+  "focus.prose.owe.someLate_other":
+    "Du schuldest {what}, und {count} davon sind überfällig.",
+  "focus.prose.replies_one": "eine Antwort",
+  "focus.prose.replies_other": "{count} Antworten",
+  "focus.prose.promises_one": "eine Zusage",
+  "focus.prose.promises_other": "{count} Zusagen",
+  "focus.prose.deal.notShown": "Den offenen Deal siehst du nicht.",
+  "focus.prose.deal.none": "Es ist kein Deal offen.",
+  "focus.prose.deal.worth": "Der offene Deal, {title}, ist {amount} wert.",
+  "focus.prose.deal.unpriced":
+    "Der offene Deal, {title}, hat noch keinen Preis.",
+  "focus.prose.meeting.notShown": "Den nächsten Termin siehst du nicht.",
+  "focus.prose.meeting.none": "Es ist kein Termin geplant.",
+  "focus.prose.meeting.on": "Der nächste Termin ist am {date}.",
+  "focus.prose.meeting.onAbout":
+    "Der nächste Termin, {subject}, ist am {date}.",
+  "focus.prose.value.notShown": "Den Wert des Deals siehst du nicht.",
+  "focus.prose.value.worth": "Der Deal ist {money} wert.",
+  "focus.prose.value.worthOdds":
+    "Der Deal ist {money} wert, bei {odds} Wahrscheinlichkeit.",
+  "focus.prose.value.unpriced": "Der Deal hat noch keinen Wert.",
+  "focus.prose.value.unpricedOdds":
+    "Der Deal hat noch keinen Wert, bei {odds} Wahrscheinlichkeit.",
+  "focus.prose.close.on": "Der Abschluss ist für den {date} geplant.",
+  "focus.prose.close.passed": "Das Abschlussdatum, der {date}, ist vorbei.",
+  "focus.prose.close.provisional":
+    "Margince hat den Abschluss auf den {date} verschoben, bestätigt hat das noch niemand.",
+  "focus.prose.stage.in": "Er steht in der Phase {stage}.",
+  "focus.prose.stage.for_one":
+    "Er steht seit {count} Tag in der Phase {stage}.",
+  "focus.prose.stage.for_other":
+    "Er steht seit {count} Tagen in der Phase {stage}.",
+  "focus.prose.committee.notShown":
+    "Wer auf der kaufenden Seite mitwirkt, siehst du nicht.",
+  "focus.prose.committee.none":
+    "Auf der kaufenden Seite ist noch niemand benannt.",
+  "focus.prose.committee.engaged_one":
+    "{count} von {named} Benannten auf der kaufenden Seite wirkt mit.",
+  "focus.prose.committee.engaged_other":
+    "{count} von {named} Benannten auf der kaufenden Seite wirken mit.",
+  "focus.prose.closed.on": "Er wurde am {date} abgeschlossen.",
+  "focus.prose.cycle_one": "Vom Start bis zum Abschluss verging {count} Tag.",
+  "focus.prose.cycle_other":
+    "Vom Start bis zum Abschluss vergingen {count} Tage.",
+  "focus.prose.project.named": "Daraus wurde das Projekt {name}.",
+  "focus.prose.project.notShown": "Das Projekt dazu siehst du nicht.",
+  "focus.prose.speed.answeredIn":
+    "Die erste Antwort kam nach {span}, am {date}.",
+  "focus.prose.speed.answered": "Die erste Antwort kam am {date}.",
+  "focus.prose.speed.none": "Noch hat niemand darauf geantwortet.",
+  "focus.prose.fit.score": "Er hat {score} Punkte.",
+  "focus.prose.fit.scoreFor":
+    "Er hat {score} Punkte, die meisten für „{factor}“.",
+  "focus.prose.source.from": "Er kam über „{source}“ herein.",
+  "focus.prose.source.high":
+    "Er kam über „{source}“ herein, eine Quelle mit klarer Absicht.",
+  "focus.prose.source.low":
+    "Er kam über „{source}“ herein, eine Quelle mit wenig Absicht.",
+  "focus.prose.company.unlinked":
+    "Er nennt {company}, noch mit keinem Unternehmen verknüpft.",
   "deal.focus.driver.replyOwed": "Antwort offen",
   "deal.focus.driver.replyOwedDays_one": "Antwort seit {count} Tag offen",
   "deal.focus.driver.replyOwedDays_other": "Antwort seit {count} Tagen offen",
@@ -27219,14 +27294,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.leads.openList": "Offene Leads",
   "home.leads.moreRows_one": "{count} weiterer Lead",
   "home.leads.moreRows_other": "{count} weitere Leads",
-  "home.leads.group.reply_due_one": "{count} neuer Lead {from}",
-  "home.leads.group.reply_due_other": "{count} neue Leads {from}",
+  "home.leads.group.reply_due_one": "{count} neuer Lead {from} zum Antworten",
+  "home.leads.group.reply_due_other": "{count} neue Leads {from} zum Antworten",
   "home.leads.group.answered_one": "{count} Lead {from} hat geantwortet",
   "home.leads.group.answered_other": "{count} Leads {from} haben geantwortet",
   "home.leads.group.attempt_due_one":
-    "Bei {count} Lead {from} ist ein Versuch fällig",
+    "{count} Lead {from} für einen neuen Versuch",
   "home.leads.group.attempt_due_other":
-    "Bei {count} Leads {from} ist ein Versuch fällig",
+    "{count} Leads {from} für einen neuen Versuch",
   "home.lead.left": "noch {span}",
   "home.lead.overdue": "{span} überfällig",
   "home.lead.unassigned": "Nicht zugewiesen",
@@ -27267,8 +27342,26 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.deals.filter": "Status",
   "home.deals.all": "Alle",
   "home.deals.maskedLeftOut": "Verborgene Beträge sind nicht in der Summe",
-  "home.deals.fold_one": "{count} Deal: {sentence}",
-  "home.deals.fold_other": "{count} Deals: {sentence}",
+  "home.deals.fold.readiness_one": "{count} weiterer Deal kaufbereit",
+  "home.deals.fold.readiness_other": "{count} weitere Deals kaufbereit",
+  "home.deals.fold.review_one": "{count} weiterer mit Neuigkeiten",
+  "home.deals.fold.review_other": "{count} weitere mit Neuigkeiten",
+  "home.deals.fold.request_one": "{count} weiterer mit einer Anfrage",
+  "home.deals.fold.request_other": "{count} weitere mit einer Anfrage",
+  "home.deals.fold.exchange_one": "{count} weiterer mit neuer Nachricht",
+  "home.deals.fold.exchange_other": "{count} weitere mit neuer Nachricht",
+  "home.deals.fold.task_one": "{count} weiterer mit fälliger Aufgabe",
+  "home.deals.fold.task_other": "{count} weitere mit fälliger Aufgabe",
+  "home.deals.fold.meeting_one": "{count} weiterer mit Termin",
+  "home.deals.fold.meeting_other": "{count} weitere mit Termin",
+  "home.deals.fold.followUp_one": "{count} weiterer zum Nachfassen",
+  "home.deals.fold.followUp_other": "{count} weitere zum Nachfassen",
+  "home.deals.foldState.act_now_one": "{count} weiterer, jetzt zu erledigen",
+  "home.deals.foldState.act_now_other": "{count} weitere, jetzt zu erledigen",
+  "home.deals.foldState.suggested_one": "{count} weiterer mit Vorschlag",
+  "home.deals.foldState.suggested_other": "{count} weitere mit Vorschlag",
+  "home.deals.foldState.review_one": "{count} weiterer zum Prüfen",
+  "home.deals.foldState.review_other": "{count} weitere zum Prüfen",
   "home.deals.moreNeedYou_one": "{count} weiterer Deal braucht dich",
   "home.deals.moreNeedYou_other": "{count} weitere Deals brauchen dich",
   "home.fold.show": "Anzeigen",
