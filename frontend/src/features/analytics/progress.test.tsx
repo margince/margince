@@ -493,6 +493,46 @@ describe("ProgressScreen", () => {
     expect(window.location.hash).toContain("pipeline=all");
   });
 
+  it("opens Analytics on the days a year counts, not on its calendar year, and not at all when that is over twelve months", async () => {
+    const yearOf = (start_at: string, end_at: string) => ({
+      ...sellerMarch,
+      period: { kind: "year" as const, year: 2027 },
+      scope: { kind: "owner" as const, id: "u1", label: "Alex Brandt" },
+      horizon: { start_at, end_at },
+    });
+    let answer = yearOf("2026-06-30T22:00:00Z", "2027-06-30T22:00:00Z");
+    window.location.hash = "#/progress?period=year&year=2027";
+    installFetchStub({
+      "GET /me": meRoute({ lead: ["read"] }),
+      "GET /analytics/context": () =>
+        jsonResponse({
+          ...CONTEXTS.leader,
+          default_scope: { kind: "owner", id: "u1", label: "Alex Brandt" },
+          allowed_scopes: [{ kind: "owner", id: "u1", label: "Alex Brandt" }],
+        }),
+      "GET /analytics/progress": () => jsonResponse(answer),
+    });
+    const user = userEvent.setup();
+    render(<ProgressScreen />);
+    await user.click(
+      await screen.findByRole("link", {
+        name: englishCopy["palette.openAnalytics"],
+      }),
+    );
+    expect(window.location.hash).toContain("from=2026-07-01");
+    expect(window.location.hash).toContain("through=2027-06-30");
+    cleanup();
+    answer = yearOf("2026-10-31T23:00:00Z", "2027-12-31T23:00:00Z");
+    window.location.hash = "#/progress?period=year&year=2027";
+    render(<ProgressScreen />);
+    expect((await screen.findAllByText("Sales won")).length).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("link", {
+        name: englishCopy["palette.openAnalytics"],
+      }),
+    ).toBeNull();
+  });
+
   it("opens the seller's sales goals for the year being read", async () => {
     const seller = "00000000-0000-4000-8000-0000000000b2";
     window.location.hash = `#/progress?period=year&year=2026&scope=owner:${seller}`;

@@ -34,6 +34,7 @@ var untaggableBounds = gatekit.Waive(map[string]string{
 	"components.schemas.VoiceCorpusSummary.properties.register_words.additionalProperties":                   "a response map the server fills; no request decodes it",
 	"components.schemas.AiOpenRouterProvider.properties.preferred_min_throughput.oneOf.0":                    "ai.nonNegative refuses a negative one when routing is saved",
 	"components.schemas.AiOpenRouterProvider.properties.preferred_max_latency.oneOf.0":                       "ai.nonNegative refuses a negative one when routing is saved",
+	"paths./analytics/sales-goal-years/{year}.parameters.0.schema":                                           "a path parameter; reporting.Service refuses a year outside 2000..2200 on both routes",
 	"components.parameters.VoiceProfileVersionNumber.schema":                                                 "a path parameter; a number below 1 names no version and answers 404",
 	"paths./analytics/reports/{id}/revisions/{revision}/restore.parameters.1.schema":                         "a path parameter; a number below 1 names no revision and answers 404",
 	"components.schemas.SalesGoalMonths.items":                                                               "reporting.monthTotal refuses a month below zero before a draft is saved",

@@ -9,14 +9,21 @@ package integration
 // the routes the goal editor and Progress use.
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // wonOn files a won deal of amount and moves its close to the given instant.
@@ -112,5 +119,91 @@ func TestAGoalYearDayAfterJanuaryOrMoreThanTwelveMonthsBeforeIsRefused(t *testin
 	mustCall(t, e, "PUT", path, AnyMap{"counts_from": fmt.Sprintf("%d-01-01", year)}, http.StatusOK, &cleared)
 	if cleared.CountsFrom.Format(time.DateOnly) != fmt.Sprintf("%d-01-01", year) {
 		t.Errorf("a day set back to 1 January reads %s, want 1 January", cleared.CountsFrom.Format(time.DateOnly))
+	}
+}
+
+func TestTheWonDealEvidenceOfAFourteenMonthGoalYearOpens(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	owner := signedInUser(t, e)
+	now := clocktest.Now(t)
+	year := now.Year()
+	wonOn(t, e, 300_000, time.Date(year-1, time.November, 15, 10, 0, 0, 0, time.UTC))
+	mustCall(t, e, "PUT", fmt.Sprintf("/v1/analytics/sales-goal-years/%d", year), AnyMap{"counts_from": fmt.Sprintf("%d-11-01", year-1)}, http.StatusOK, nil)
+
+	progress := readProgress(t, e, fmt.Sprintf("period=year&year=%d&scope_kind=owner&scope_id=%s", year, owner))
+	if progress.Evaluation == nil {
+		t.Fatal("the yearly reading carries no evaluation to open evidence from")
+	}
+	selection := progress.Evaluation.Selection
+	query := url.Values{
+		"scope_kind": {"owner"}, "scope_id": {owner}, "period": {"custom"}, "target_basis": {"month"}, "close_window": {"custom"},
+		"start_at": {selection.Interval.StartAt.Format(time.RFC3339Nano)}, "end_at": {selection.Interval.EndAt.Format(time.RFC3339Nano)},
+		"close_start_at": {selection.CloseInterval.StartAt.Format(time.RFC3339Nano)}, "close_end_at": {selection.CloseInterval.EndAt.Format(time.RFC3339Nano)},
+		"evaluation_key": {progress.Evaluation.EvaluationKey}, "evaluated_at": {progress.Evaluation.Context.EvaluatedAt.Format(time.RFC3339Nano)},
+		"framework_revision": {fmt.Sprint(progress.Evaluation.Context.FrameworkRevision)}, "context_id": {"interval"}, "metric": {"bookings_won"},
+		"metrics": {"bookings_won", "bookings_mix", "open_pipeline"},
+	}
+	var evidence crmcontracts.ReportingEvidence
+	var problem AnyMap
+	if status := e.Call(t, "GET", "/v1/analytics/evidence?"+query.Encode(), nil, nil, &problem); status != http.StatusOK {
+		t.Fatalf("opening the evidence → %d %v", status, problem)
+	}
+	mustCall(t, e, "GET", "/v1/analytics/evidence?"+query.Encode(), nil, http.StatusOK, &evidence)
+	if len(evidence.Rows) != 1 {
+		t.Errorf("the evidence holds %d rows, want the one deal won in November", len(evidence.Rows))
+	}
+}
+
+func TestAGoalYearThatCountsNoTimeReadsAsZero(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	owner := signedInUser(t, e)
+	year := clocktest.Now(t).Year() - 1
+	mustCall(t, e, "PUT", fmt.Sprintf("/v1/analytics/sales-goal-years/%d", year+1), AnyMap{"counts_from": fmt.Sprintf("%d-01-01", year)}, http.StatusOK, nil)
+	mustCall(t, e, "PUT", fmt.Sprintf("/v1/analytics/sales-goal-years/%d", year), AnyMap{"counts_from": fmt.Sprintf("%d-01-01", year)}, http.StatusOK, nil)
+
+	team := createdRecord(t, e, "/v1/teams", AnyMap{"name": "Field sales"})
+	mustCall(t, e, http.MethodPut, "/v1/teams/"+team+"/members/"+owner, nil, http.StatusNoContent, nil)
+	for _, scope := range []string{"owner&scope_id=" + owner, "team&scope_id=" + team} {
+		got := readProgress(t, e, fmt.Sprintf("period=year&year=%d&scope_kind=%s", year, scope))
+		if closedOf(t, got) != 0 || got.Closed.Status != "ok" || got.Planned.AmountMinor == nil || *got.Planned.AmountMinor != 0 || len(got.Months) != 12 {
+			t.Errorf("an empty year (%s) = closed %+v planned %+v with %d months, want zero over twelve months", scope, got.Closed, got.Planned, len(got.Months))
+		}
+		for _, member := range got.Members {
+			if member.Closed.AmountMinor == nil || *member.Closed.AmountMinor != 0 {
+				t.Errorf("a member of an empty year closed %+v, want zero", member.Closed)
+			}
+		}
+	}
+}
+
+func TestTheGoalYearDayTakesTheReportReadRightAndItsYearIsChecked(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	service := compose.ReportingServiceFor(e.Pool, time.Now)
+	as := func(objects ...string) context.Context {
+		grants := map[string]principal.ObjectGrant{}
+		for _, object := range objects {
+			grants[object] = principal.ObjectGrant{Read: true}
+		}
+		return principal.WithActor(context.Background(), principal.Principal{
+			Type: principal.PrincipalHuman, ID: "human:" + ids.NewV7().String(), UserID: ids.NewV7(),
+			Permissions: principal.Permissions{Objects: grants, RowScope: principal.RowScopeAll},
+		})
+	}
+	if _, err := service.GetGoalYear(as("report_definition"), 2027); err != nil {
+		t.Errorf("a reader of reports reading the day: %v", err)
+	}
+	for _, objects := range [][]string{{"sales_target"}, {}} {
+		if _, err := service.GetGoalYear(as(objects...), 2027); !errors.Is(err, apperrors.ErrPermissionDenied) {
+			t.Errorf("a seat holding %v reading the day: %v, want a refusal", objects, err)
+		}
+	}
+	if status := e.Call(t, "GET", "/v1/analytics/sales-goal-years/1999", nil, nil, nil); status != http.StatusUnprocessableEntity {
+		t.Errorf("reading the day of year 1999 → %d, want 422", status)
 	}
 }

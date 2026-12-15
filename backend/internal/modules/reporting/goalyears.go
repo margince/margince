@@ -95,8 +95,20 @@ func parseGoalYearStarts(raw map[string]string) (GoalYearStarts, error) {
 }
 
 // GoalYearStarts reads the days goal years count from, inside the caller's
-// transaction, so a progress reading and its goals share one snapshot.
+// transaction, so a progress reading and its goals share one snapshot. The day
+// is a counting rule of the reporting readings, so it takes the read right they
+// take.
 func (s *Service) GoalYearStarts(ctx context.Context, tx pgx.Tx) (GoalYearStarts, error) {
+	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	return s.loadGoalYearStarts(ctx, tx)
+}
+
+// loadGoalYearStarts is GoalYearStarts for a caller past its own gate. Two callers
+// qualify. The goal plan read shows the day beside the plan. The replay of an
+// evaluation opens only under the report read right.
+func (s *Service) loadGoalYearStarts(ctx context.Context, tx pgx.Tx) (GoalYearStarts, error) {
 	raw, err := settings.ApplyTx(ctx, tx, GoalYearCountsFrom)
 	if err != nil {
 		return nil, err
@@ -162,7 +174,10 @@ func (s *Service) requireGoalYearEdit(ctx context.Context, tx pgx.Tx) error {
 
 // GetGoalYear reads the day a goal year counts from.
 func (s *Service) GetGoalYear(ctx context.Context, year int) (crmcontracts.SalesGoalYear, error) {
-	if err := auth.Require(ctx, "sales_target", principal.ActionRead); err != nil {
+	if year < minGoalYear || year > maxGoalYear {
+		return crmcontracts.SalesGoalYear{}, refuse("year", "out_of_range", "choose a year from 2000 to 2200")
+	}
+	if err := auth.Require(ctx, "report_definition", principal.ActionRead); err != nil {
 		return crmcontracts.SalesGoalYear{}, err
 	}
 	var out crmcontracts.SalesGoalYear
@@ -175,7 +190,7 @@ func (s *Service) GetGoalYear(ctx context.Context, year int) (crmcontracts.Sales
 }
 
 func (s *Service) goalYearView(ctx context.Context, tx pgx.Tx, year int) (crmcontracts.SalesGoalYear, error) {
-	starts, err := s.GoalYearStarts(ctx, tx)
+	starts, err := s.loadGoalYearStarts(ctx, tx)
 	if err != nil {
 		return crmcontracts.SalesGoalYear{}, err
 	}
@@ -210,4 +225,40 @@ func windowMonthsFor(ctx context.Context) int {
 		return maxGoalWindowMonths
 	}
 	return maxWindowMonths
+}
+
+// goalYearReplay marks the evaluation of a selection whose interval is a goal
+// year's counting window as a goal-year reading. A replay such as evidence
+// rebuilds the selection from the wire, which carries the window and no flag.
+// So the interval itself decides the longer limit.
+func (s *Service) goalYearReplay(ctx context.Context, tx pgx.Tx, selection crmcontracts.ReportingSelection) (context.Context, error) {
+	if selection.Period != reportingCustom || selection.Interval == nil {
+		return ctx, nil
+	}
+	calendar, err := s.calendar(ctx, tx)
+	if err != nil {
+		return ctx, err
+	}
+	zone, err := location(calendar)
+	if err != nil {
+		return ctx, err
+	}
+	starts, err := s.loadGoalYearStarts(ctx, tx)
+	if err != nil {
+		return ctx, err
+	}
+	first := selection.Interval.StartAt.In(zone).Year()
+	for _, year := range []int{first, first + 1} {
+		window := GoalYearWindow(starts, year, zone)
+		if window.StartAt.Equal(selection.Interval.StartAt) && window.EndAt.Equal(selection.Interval.EndAt) {
+			return ForGoalYear(ctx), nil
+		}
+	}
+	return ctx, nil
+}
+
+// WindowIsEmpty reports a window with no time in it: a goal year whose next year starts
+// counting on the day it does.
+func WindowIsEmpty(window crmcontracts.ReportingWindow) bool {
+	return !window.EndAt.After(window.StartAt)
 }

@@ -17719,7 +17719,7 @@ paths:
     - name: year
       in: path
       required: true
-      schema: { type: integer }
+      schema: { type: integer, minimum: 2000, maximum: 2200 }
     get:
       tags: [Reports]
       operationId: getSalesGoalYear

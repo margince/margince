@@ -42,12 +42,20 @@ func metricAmount(evaluation reporting.Evaluation, metric crmcontracts.Reporting
 func fillFigures(frame progressFrame, headline reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *crmcontracts.SalesProgress) {
 	out.Goal = goals.Over(sellers.Owners, frame.months(), frame.period.yearly())
 	out.Planned = metricAmount(headline, crmcontracts.ReportingMetricIDOpenPipeline)
+	if frame.empty() {
+		none := int64(0)
+		out.Planned = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusOk, AmountMinor: &none}
+	}
 	out.Closed = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusNotStarted}
 	out.Categories = crmcontracts.SalesProgressCategories{Status: crmcontracts.SalesProgressCategoriesStatusNotStarted, ProductItems: []string{}, ServiceItems: []string{}}
 	if !frame.started() {
 		return
 	}
 	out.Closed = metricAmount(headline, crmcontracts.ReportingMetricIDBookingsWon)
+	if frame.empty() {
+		none := int64(0)
+		out.Closed = crmcontracts.SalesProgressAmount{Status: crmcontracts.SalesProgressAmountStatusOk, AmountMinor: &none}
+	}
 	out.Completion, out.DeltaMinor = compared(out.Closed, out.Goal)
 	out.Categories.Status = crmcontracts.SalesProgressCategoriesStatus(out.Closed.Status)
 	if out.Closed.AmountMinor == nil {
@@ -79,6 +87,9 @@ func fillFigures(frame progressFrame, headline reporting.Evaluation, goals repor
 func fillMonths(frame progressFrame, year reporting.Evaluation, goals reporting.OwnerGoals, sellers reporting.GoalSellers, out *crmcontracts.SalesProgress) {
 	closed := map[int]int64{}
 	status := metricAmount(year, crmcontracts.ReportingMetricIDBookingsWon).Status
+	if frame.empty() {
+		status = crmcontracts.SalesProgressAmountStatusOk
+	}
 	for _, fact := range year.Facts {
 		if fact.Metric == crmcontracts.ReportingMetricIDBookingsWon && fact.ContextID == contextInterval && fact.Money != nil && fact.At() != nil && !fact.At().Before(frame.calendar.StartAt) {
 			closed[int(fact.At().In(frame.zone).Month())] += *fact.Money
@@ -154,7 +165,7 @@ func (h Reading) fillMembers(ctx context.Context, tx pgx.Tx, frame progressFrame
 		switch {
 		case fact.Metric == crmcontracts.ReportingMetricIDBookingsWon && fact.ContextID == contextInterval:
 			closed[fact.OwnerID] += *fact.Money
-		case fact.Metric == crmcontracts.ReportingMetricIDOpenPipeline && fact.ContextID == contextState:
+		case fact.Metric == crmcontracts.ReportingMetricIDOpenPipeline && fact.ContextID == contextState && !frame.empty():
 			planned[fact.OwnerID] += *fact.Money
 		}
 	}

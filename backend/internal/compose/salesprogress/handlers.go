@@ -82,6 +82,10 @@ func (f progressFrame) beforeJanuary() bool {
 
 func (f progressFrame) started() bool { return f.horizon.StartAt.Before(f.now) }
 
+// empty is a goal year that counts no time, because the next year starts
+// counting on the day it does. It has nothing to evaluate and reads as zero.
+func (f progressFrame) empty() bool { return reporting.WindowIsEmpty(f.horizon) }
+
 // months lists the months of the year the period covers, 1 to 12.
 func (f progressFrame) months() []int {
 	if !f.period.yearly() {
@@ -229,6 +233,11 @@ func headlineSelection(scope crmcontracts.ReportingScope, frame progressFrame) c
 		selection.Period, selection.Interval = crmcontracts.ReportingSelectionPeriodThisMonth, nil
 		selection.Metrics = []crmcontracts.ReportingMetricID{crmcontracts.ReportingMetricIDOpenPipeline}
 	}
+	if frame.empty() {
+		selection.Period, selection.Interval = crmcontracts.ReportingSelectionPeriodThisMonth, nil
+		selection.CloseWindow, selection.CloseInterval = crmcontracts.ReportingSelectionCloseWindowAllOpen, nil
+		selection.Metrics = []crmcontracts.ReportingMetricID{crmcontracts.ReportingMetricIDOpenPipeline}
+	}
 	return selection
 }
 
@@ -259,7 +268,7 @@ func progressShell(frame progressFrame, headline reporting.Evaluation) crmcontra
 	case !frame.now.Before(frame.horizon.EndAt):
 		out.State = crmcontracts.SalesProgressStateEnded
 	}
-	if frame.started() {
+	if frame.started() && !frame.empty() {
 		actual := headline.Result.Context.Interval
 		out.ActualWindow = &actual
 	}
