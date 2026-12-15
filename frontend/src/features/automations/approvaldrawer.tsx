@@ -1,9 +1,14 @@
+import { Stamp } from "lucide-react";
 import { useId } from "react";
-import { Modal } from "../../design-system/atoms";
+import { AppLink } from "../../design-system/applink";
+import { Button, EmptyState, Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
+import { isGone } from "../../lib/problem";
 import { useUrlParams } from "../../lib/urlstate";
+import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { ApprovalBundleReview } from "../worklist/worklist.bundle";
 import { useApproval, worklistKey } from "../worklist/worklist.queries";
 import { ApprovalProposal } from "./approvalproposal";
@@ -79,14 +84,33 @@ export function ApprovalDecision({
       />
     );
   }
-  // Said rather than left blank, which reads as a broken link. A decision that
-  // is gone or not the reader's would read as one still loading.
+  if (approval.isPending) {
+    return <p>{t("worklist.decision.loading")}</p>;
+  }
+  // A notice outlives the request it announced: a 404 is an answered or
+  // withdrawn request, and only another failure is worth a retry.
+  if (!approval.isError || isGone(approval.error)) {
+    return (
+      <EmptyState
+        glyph={Stamp}
+        action={
+          <AppLink className="btn btn-link" href={worklistHistoryHref()}>
+            {t("worklist.decision.goneLink")}
+          </AppLink>
+        }
+      >
+        {t("worklist.decision.gone")}
+      </EmptyState>
+    );
+  }
   return (
-    <p>
-      {approval.isPending
-        ? t("worklist.decision.loading")
-        : t("worklist.decision.unavailable")}
-    </p>
+    <WriteRefused
+      titleKey="worklist.decision.unavailable"
+      error={approval.error}
+      actions={
+        <Button onClick={() => approval.refetch()}>{t("common.retry")}</Button>
+      }
+    />
   );
 }
 

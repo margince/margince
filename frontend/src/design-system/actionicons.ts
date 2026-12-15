@@ -136,6 +136,7 @@ export const ACTION_ICONS = {
   setupGuide: BookOpen,
   take: Hand,
   done: Check,
+  markRead: Check,
   snooze: AlarmClock,
   later: Clock,
   open: ArrowUpRight,

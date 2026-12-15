@@ -1,10 +1,22 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/settings/notification-settings.tsx frontend/src/features/settings/notifications.queries.ts backend/internal/modules/notices/preference.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/notices/centre.go backend/internal/modules/notices/handlers.go frontend/src/features/settings/settings.tsx frontend/src/features/brief/briefdelivery.tsx backend/internal/compose/morninghome.go backend/internal/compose/morningmailview.go -->
+<!-- describes: frontend/src/features/settings/notification-settings.tsx frontend/src/features/settings/notifications.queries.ts backend/internal/modules/notices/preference.go backend/internal/compose/bookingnotice/notice.go backend/internal/modules/notices/centre.go backend/internal/modules/notices/handlers.go frontend/src/features/settings/settings.tsx frontend/src/features/brief/briefdelivery.tsx frontend/src/app/notificationcentre.tsx frontend/src/app/notificationrow.tsx backend/internal/compose/morninghome.go backend/internal/compose/morningmailview.go -->
 # Notifications
 
 The **Notifications** page in Settings, under **You**, decides how each kind of notice reaches you. The choice is yours alone. No colleague, and no admin, can change it for you.
 
-Every notice also stays in the notification center under the bell, whatever you choose here.
+Every notice also stays in the notification center under the bell, whatever you choose here. A notice leaves the center once somebody else settles what it asked for, such as an approval a colleague decided.
+
+### What does the notification center show?
+The bell's number counts the notices you have not read. A kind you set to **Off** still lists in the center, but it adds nothing to the number and shows no dot.
+
+Choose the bell to open the center. It starts on **Unread** while something waits, and on **All** when nothing does. Notices are grouped under **Today**, **Yesterday** and **Earlier**. Each one names its kind and when it came; point at the time to see the full date.
+
+- Choose a notice to open what it is about. That also marks it read.
+- Choose the check beside a notice to mark it read without opening it.
+- **Mark all read**, at the foot, marks every notice read.
+- **Notification settings**, the button at the top, opens this Settings page.
+
+On a phone the center fills the screen.
 
 ### Which kinds of notice can I set?
 <!-- opens: settings/notifications -->

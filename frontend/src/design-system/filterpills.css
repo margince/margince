@@ -28,6 +28,13 @@
   cursor: pointer;
 }
 
+/* A thumb needs a target 44px on each side, and a one-word pill is narrower. */
+@media (pointer: coarse) {
+  .filterpill {
+    min-inline-size: max(var(--controlHeight), 44px);
+    justify-content: center;
+  }
+}
 .filterpill:hover:where(:not(:disabled, [aria-disabled="true"])) {
   border-color: var(--accent);
   background: var(--bgHover);

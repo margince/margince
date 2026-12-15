@@ -584,6 +584,8 @@
      "Industry",
     "intended_attendee":
      "Intended attendee (not notified)",
+    "intent":
+     "Draft reason",
     "internal_mail_authorization":
      "Internal mail access",
     "interval_count":
@@ -7595,6 +7597,26 @@
     "intended_attendee/lifecycle/unknown":
      "Unknown",
     "intended_attendee/boolean/true":
+     "Yes",
+    "intent/lifecycle/customer":
+     "Customer",
+    "intent/lifecycle/disqualified":
+     "Disqualified",
+    "intent/lifecycle/former_customer":
+     "Former customer",
+    "intent/lifecycle/live":
+     "Live",
+    "intent/lifecycle/onboarding":
+     "Onboarding",
+    "intent/lifecycle/opportunity":
+     "Opportunity",
+    "intent/lifecycle/prospect":
+     "Prospect",
+    "intent/lifecycle/target":
+     "Target",
+    "intent/lifecycle/unknown":
+     "Unknown",
+    "intent/boolean/true":
      "Yes",
     "internal_mail_authorization/lifecycle/customer":
      "Customer",
@@ -22208,6 +22230,12 @@
      "Not set",
     "intended_attendee/execution":
      "Set when applied",
+    "intent/boolean":
+     "No",
+    "intent/empty":
+     "Not set",
+    "intent/execution":
+     "Set when applied",
     "internal_mail_authorization/boolean":
      "No",
     "internal_mail_authorization/empty":
@@ -26094,6 +26122,8 @@
      "Branche",
     "intended_attendee":
      "Vorgesehene teilnehmende Person (wird nicht benachrichtigt)",
+    "intent":
+     "Grund für den Entwurf",
     "internal_mail_authorization":
      "Zugriff auf interne E-Mails",
     "interval_count":
@@ -33105,6 +33135,26 @@
     "intended_attendee/lifecycle/unknown":
      "Unbekannt",
     "intended_attendee/boolean/true":
+     "Ja",
+    "intent/lifecycle/customer":
+     "Kunde",
+    "intent/lifecycle/disqualified":
+     "Disqualifiziert",
+    "intent/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "intent/lifecycle/live":
+     "Live",
+    "intent/lifecycle/onboarding":
+     "Onboarding",
+    "intent/lifecycle/opportunity":
+     "Chance",
+    "intent/lifecycle/prospect":
+     "Interessent",
+    "intent/lifecycle/target":
+     "Zielunternehmen",
+    "intent/lifecycle/unknown":
+     "Unbekannt",
+    "intent/boolean/true":
      "Ja",
     "internal_mail_authorization/lifecycle/customer":
      "Kunde",
@@ -47726,6 +47776,12 @@
      "Nicht gesetzt",
     "intended_attendee/execution":
      "Wird beim Anwenden festgelegt",
+    "intent/boolean":
+     "Nein",
+    "intent/empty":
+     "Nicht gesetzt",
+    "intent/execution":
+     "Wird beim Anwenden festgelegt",
     "internal_mail_authorization/boolean":
      "Nein",
     "internal_mail_authorization/empty":
@@ -51612,6 +51668,8 @@
      "Ngành",
     "intended_attendee":
      "Người dự kiến tham dự (không được thông báo)",
+    "intent":
+     "Lý do soạn email",
     "internal_mail_authorization":
      "Quyền truy cập thư nội bộ",
     "interval_count":
@@ -58623,6 +58681,26 @@
     "intended_attendee/lifecycle/unknown":
      "Chưa rõ",
     "intended_attendee/boolean/true":
+     "Có",
+    "intent/lifecycle/customer":
+     "Khách hàng",
+    "intent/lifecycle/disqualified":
+     "Đã loại",
+    "intent/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "intent/lifecycle/live":
+     "Đang vận hành",
+    "intent/lifecycle/onboarding":
+     "Đang triển khai",
+    "intent/lifecycle/opportunity":
+     "Cơ hội",
+    "intent/lifecycle/prospect":
+     "Tiềm năng",
+    "intent/lifecycle/target":
+     "Mục tiêu",
+    "intent/lifecycle/unknown":
+     "Chưa rõ",
+    "intent/boolean/true":
      "Có",
     "internal_mail_authorization/lifecycle/customer":
      "Khách hàng",
@@ -73239,6 +73317,12 @@
     "intended_attendee/empty":
      "Chưa đặt",
     "intended_attendee/execution":
+     "Được xác định khi áp dụng",
+    "intent/boolean":
+     "Không",
+    "intent/empty":
+     "Chưa đặt",
+    "intent/execution":
      "Được xác định khi áp dụng",
     "internal_mail_authorization/boolean":
      "Không",

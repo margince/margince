@@ -66,4 +66,57 @@ describe("noticeHeadline", () => {
       noticeHeadline({ kind: "lead_sla", subject: "A lead waits" }, t),
     ).toEqual({ headline: "A lead waits" });
   });
+
+  it("heads a stage move with the deal and its new stage, and drops the body", () => {
+    expect(
+      noticeHeadline(
+        {
+          kind: "automation",
+          subject: "Northwind rollout",
+          origin: {
+            event_id: "e1",
+            actor_type: "human",
+            actor_id: "human:1",
+            actor_name: "Ada Lovelace",
+            occurred_at: "2026-10-01T12:00:00Z",
+            stage_change: { from_name: "Proposal", to_name: "Won" },
+          },
+        },
+        t,
+      ),
+    ).toEqual({
+      headline: "Northwind rollout moved to Won",
+      detail: "by Ada Lovelace · from Proposal",
+      replacesBody: true,
+    });
+  });
+
+  it("names no mover for a stage an automation moved", () => {
+    expect(
+      noticeHeadline(
+        {
+          kind: "automation",
+          subject: "Northwind rollout",
+          origin: {
+            event_id: "e1",
+            actor_type: "system",
+            actor_id: "system:automations",
+            actor_name: "Automations",
+            occurred_at: "2026-10-01T12:00:00Z",
+            stage_change: { to_name: "Won" },
+          },
+        },
+        t,
+      ),
+    ).toEqual({
+      headline: "Northwind rollout moved to Won",
+      replacesBody: true,
+    });
+  });
+
+  it("heads an automation without a stage change by its subject", () => {
+    expect(
+      noticeHeadline({ kind: "automation", subject: "Rule ran" }, t),
+    ).toEqual({ headline: "Rule ran" });
+  });
 });
