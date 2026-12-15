@@ -105,12 +105,11 @@ export type TimelineMark = Readonly<{
   detail?: string;
   // The date, formatted by the caller in the record's zone.
   when: string;
-  // Where pressing the title goes (the History tab), as a handler or a link.
+  // Where pressing the title goes (the History tab).
   onOpen?: () => void;
   href?: string;
-  // The one thing pressing the title does ("Open brief"), said beside it.
+  // Said beside the title ("Open brief").
   action?: string;
-  // A meeting not yet prepared for: its chip is an amber hollow ring.
   needsPrep?: boolean;
 }>;
 
@@ -147,13 +146,10 @@ export function StandingTimelinePanel(props: RecordLineProps) {
   );
 }
 
-/** A record's line: its history, under the zoom the reader picks. */
 export type RecordLineProps = Parameters<typeof RecordLine>[0];
 export type { DayLineProps } from "./standingtimeline.day";
 export type { WeekLineProps } from "./standingtimeline.week";
 
-/** Time on one axis: a record's history by default, today in hours with
- *  `scale="day"`, a closed week in days with `scale="week"`. */
 export function StandingTimeline(
   props: RecordLineProps | DayLineProps | WeekLineProps,
 ) {

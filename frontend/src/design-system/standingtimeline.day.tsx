@@ -30,16 +30,12 @@ import "./standingtimeline.scales.css";
 export type DayLineProps = Readonly<{
   scale: "day";
   items: readonly DayMark[];
-  // The instant the plan was read at; now moves on from it each minute.
   asOf: string;
-  // The zone whose wall clock the hours are read on.
   record: string;
   label: string;
-  // Said in place of the plan when it holds nothing.
   empty?: string;
 }>;
 
-// Under this width the stage shows the hours ahead, not the whole day.
 const NARROW_PX = 480;
 const MINUTE_MS = 60_000;
 // Nothing on today's plan holds back from now: its future is drawn too.
@@ -50,8 +46,6 @@ const DAY_LANE = {
   ours: "standing.day.ours",
 } as const;
 
-/** Today in hours: theirs above the axis, ours below, now a line that moves
- *  each minute; late and untimed items wait in groups at the edges. */
 export function DayLine({ items, asOf, record, label, empty }: DayLineProps) {
   const t = useT();
   const plural = usePlural();
@@ -135,7 +129,6 @@ export function DayLine({ items, asOf, record, label, empty }: DayLineProps) {
   );
 }
 
-// Where now stands: `asOf`, moved on by the minutes since it was read.
 function useMovingNow(asOf: string): number {
   const tick = useNow(MINUTE_MS);
   const [origin, setOrigin] = useState({ asOf, tick });
@@ -146,8 +139,7 @@ function useMovingNow(asOf: string): number {
   return instant(asOf) + Math.max(moved, 0);
 }
 
-// Each side's timed items as chips, grouped where they would touch, in time
-// order so Tab walks the day as it reads.
+// Time order, so Tab walks the day as it reads.
 function DayChips({
   timed,
   pxOf,
@@ -190,7 +182,6 @@ function DayChips({
   );
 }
 
-// One button per edge group; its card lists every item, uncapped.
 function EdgeStack({
   tone,
   text,
@@ -222,8 +213,7 @@ function EdgeStack({
   );
 }
 
-// Drawn for the eye: the chips beside it are the controls. Hour names give
-// way to now's time and to each other.
+// Drawn for the eye: the chips beside it are the controls.
 function DayCanvas({
   scale,
   zone,

@@ -253,7 +253,7 @@ const LEADER_END_PX = 12;
 // The air a word on the foot keeps from Today's word.
 const WORD_AIR_PX = 8;
 
-/** A label's left edge, held so the whole label stays on the canvas. */
+// A label's left edge, held so the whole label stays on the canvas.
 export function within(left: number, width: number, canvasPx: number): number {
   return Math.min(Math.max(left, 0), Math.max(canvasPx - width, 0));
 }

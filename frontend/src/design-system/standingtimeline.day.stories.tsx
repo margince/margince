@@ -136,8 +136,6 @@ const busy: DayMark[] = [
   }),
 ];
 
-/** A full day as the demo morning seeds it: two meetings still to prepare,
- *  four timed tasks, three late and four with no hour. */
 export const Busy: Story = {
   args: { items: busy },
   play: async ({ canvasElement }) => {
@@ -158,7 +156,6 @@ export const Busy: Story = {
   },
 };
 
-/** A light day: one prepared meeting and one task. */
 export const Quiet: Story = {
   args: {
     items: [
@@ -171,13 +168,10 @@ export const Quiet: Story = {
   },
 };
 
-/** Nothing planned: the hours and now, with the caller's one line. */
 export const Empty: Story = {
   args: { items: [], empty: "Nothing planned for today." },
 };
 
-/** A crowded late morning: items closer than a press target share a chip
- *  that counts them and lists them all. */
 export const Crowded: Story = {
   args: {
     items: [
@@ -204,8 +198,6 @@ export const Crowded: Story = {
   },
 };
 
-/** On a phone the stage shows now and the six hours after it, the late and
- *  any-time groups still at its edges, at the same height. */
 export const Phone: Story = {
   args: { items: busy },
   decorators: [
@@ -230,13 +222,11 @@ export const Phone: Story = {
   },
 };
 
-/** The same day in the dark theme. */
 export const DarkMode: Story = {
   args: { items: busy },
   globals: { theme: "dark" },
 };
 
-/** For a reader who asked for less motion the line arrives whole. */
 export const ReducedMotion: Story = {
   args: { items: busy },
   beforeEach: () => {

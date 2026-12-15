@@ -4,14 +4,12 @@
 import { type RefObject, useId, useLayoutEffect, useState } from "react";
 import { type WavePoint, wavePaths } from "./standingtimeline.wave";
 
-// The stage's own geometry, which standingtimeline.css sets: its height, the
-// axis between the lanes, and how far a side's hill may reach toward its chips.
+// Mirrors the stage geometry that standingtimeline.css sets.
 const STAGE_PX = 132;
 const AXIS_PX = 66;
 const WAVE_PX = 30;
 
-// For the eye only: every point is also a control, so the wave says nothing
-// a reader cannot reach.
+// For the eye only: every point is also a control.
 export function Wave({
   points,
   canvasPx,
@@ -21,7 +19,6 @@ export function Wave({
   points: readonly WavePoint[];
   canvasPx: number;
   endPx: number;
-  // How wide one point's hill is; absent, it follows the canvas.
   sigmaPx?: number;
 }>) {
   // A fragment id may not carry the colons useId writes.
@@ -63,8 +60,7 @@ export function Wave({
   );
 }
 
-// Stops and chips are measured against the room they have, so the line keeps
-// its box's width; 760px stands in until the first layout.
+// 760px stands in until the first layout.
 export function useWidth(target: RefObject<HTMLDivElement | null>): number {
   const [width, setWidth] = useState(760);
   useLayoutEffect(() => {

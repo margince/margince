@@ -8,7 +8,6 @@ import {
   weekColumns,
 } from "./standingtimeline.weekscale";
 
-// Monday 7 to Sunday 13 December 2026.
 const week = (over: Record<number, Partial<WeekDay>> = {}): WeekDay[] =>
   Array.from({ length: 7 }, (_, index) => ({
     day: `2026-12-${String(7 + index).padStart(2, "0")}`,

@@ -18,12 +18,10 @@
   animation: none;
 }
 
-/* A day's or a week's line builds once its items are on hand
-   (useDrawOnce), and its wave draws in as part of that build. */
+/* The wave draws in with useDrawOnce's build instead. */
 .standing-timeline[data-scale] .standing-timeline-wave {
   animation: none;
 }
-/* A chip now passes fades to the past's ink rather than snapping to it. */
 .standing-timeline[data-scale="day"] .standing-timeline-mark {
   transition: opacity var(--dur-enter) var(--ease-out);
 }

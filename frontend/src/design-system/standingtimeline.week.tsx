@@ -28,10 +28,8 @@ import "./standingtimeline.scales.css";
 
 export type WeekLineProps = Readonly<{
   scale: "week";
-  // Monday to Sunday, in order.
   days: readonly WeekDay[];
   label: string;
-  // Said in place of the plot when the week holds nothing.
   empty: string;
 }>;
 
@@ -47,13 +45,9 @@ const WORK = [
   ["meetings", "standing.week.meetings"],
 ] as const;
 
-// Two outcomes on one day stand this far apart.
 const FLAG_STEP_PX = 20;
-// One day's hill spreads over about this share of the widest column.
 const WAVE_SPREAD = 0.28;
 
-/** A closed week: deal outcomes above the axis, work done below. The key
- *  names both halves, so the top is never read as the other side. */
 export function WeekLine({ days, label, empty }: WeekLineProps) {
   const t = useT();
   const stage = useRef<HTMLDivElement>(null);
@@ -176,7 +170,6 @@ function WeekCanvas({
   );
 }
 
-// A day with nothing on it is no tab stop: only its name is drawn.
 function DayColumn({
   day,
   column,

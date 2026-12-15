@@ -11,10 +11,10 @@ export type MeasureCaption = (text: string, strong?: boolean) => number;
 const STRONG_WEIGHT = 500;
 
 /**
- * Measures captions in the type the line draws them in. It reads that type
- * off the Today word or a day name once `drawn` puts one on the canvas.
- * A label gets the room it takes, never more than the canvas has. Where
- * nothing can measure (a test DOM), it estimates by length.
+ * Measures captions in the type the line draws them in, read off its Today
+ * word or a day name once `drawn` puts one there. A label gets the room it takes,
+ * never more than the canvas has. Where nothing can measure (a test DOM), it
+ * estimates by length.
  */
 export function useMeasureCaption(
   canvas: RefObject<HTMLElement | null>,

@@ -71,8 +71,6 @@ export function useTimelineBuild(
   }, [stage, zoom]);
 }
 
-/** Builds a stage once, when it first holds something: an empty frame is
- *  never news. */
 export function useDrawOnce(
   stage: RefObject<HTMLElement | null>,
   ready: boolean,
@@ -106,7 +104,6 @@ function easeOut(): string {
     .trim();
 }
 
-// `pulse` gives Today's ring its one soft pulse once the line has landed.
 function drawStage(stage: HTMLElement, at: number, pulse = true): void {
   const draw = tokenMs("--dur-draw");
   const move = tokenMs("--dur-move");
@@ -259,7 +256,7 @@ const REZOOMED = [
   ".standing-timeline-overdue",
 ].join(", ");
 
-// What stands on the line, each arriving as the line reaches its middle.
+// Each arrives as the line reaches its middle.
 const MARKS = [
   ".standing-timeline-mark",
   ".standing-timeline-marker",

@@ -35,7 +35,6 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// Monday 7 to Sunday 13 December 2026.
 const week = (over: Record<number, Partial<WeekDay>> = {}): WeekDay[] =>
   Array.from({ length: 7 }, (_, index) => ({
     day: `2026-12-${String(7 + index).padStart(2, "0")}`,
@@ -46,8 +45,6 @@ const week = (over: Record<number, Partial<WeekDay>> = {}): WeekDay[] =>
     ...over[index],
   }));
 
-/** A busy week: a win, a loss and a deal moved on above the axis, the
- *  team's emails, calls and meetings as the wave below. */
 export const Busy: Story = {
   args: {
     days: week({
@@ -92,8 +89,6 @@ export const Busy: Story = {
   },
 };
 
-/** A quiet week: a little work, nothing decided, an empty weekend kept
- *  narrow. */
 export const Quiet: Story = {
   args: {
     days: week({
@@ -104,7 +99,6 @@ export const Quiet: Story = {
   },
 };
 
-/** Nothing logged: one line in place of the plot. */
 export const Empty: Story = {
   args: { days: week() },
 };

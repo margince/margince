@@ -159,7 +159,6 @@ export function TimelineControls({
   );
 }
 
-/** Which lane is whose, one entry per lane the record has a mark on. */
 export function SidesKey({
   marks,
 }: Readonly<{ marks: readonly TimelineMark[] }>) {
@@ -179,8 +178,6 @@ export function SidesKey({
   );
 }
 
-/** A key of lanes, each a chip of its marks' shape: filled on a stem down
- *  above the axis, hollow on a stem up below it, grey on the line. */
 export function LaneKey({
   entries,
 }: Readonly<{

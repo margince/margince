@@ -10,19 +10,15 @@ import {
 import type { TimelineMark } from "./standingtimeline";
 import { instant, pct, type TimelineRange } from "./standingtimeline.layout";
 
-/** An item on today's plan: `precision: "day"` has no hour, and `late` is
- *  before today or overdue. */
+// `precision: "day"` has no hour; `late` is before today or overdue.
 export type DayMark = TimelineMark &
   Readonly<{ side: "ours" | "theirs"; late?: boolean }>;
 
 const HOUR_MS = 3_600_000;
-// The working day the scale shows when nothing falls outside it.
 const DAY_FROM = 8;
 const DAY_TO = 20;
-/** How far past now a narrow stage looks, in hours. */
 export const NARROW_HOURS = 6;
 
-/** The hours a day's scale shows, `from` and `to` whole wall-clock hours. */
 export type DayScale = Readonly<{
   day: string;
   from: number;
@@ -41,8 +37,6 @@ function hourAt(day: string, hour: number, zone: string): number {
     : instantAtWallClock(day, hour * HOUR_MS, zone);
 }
 
-/** Wide: 08:00 to 20:00, widened to now and to the day's timed items.
- *  Narrow: the hour now falls in and the six after it. */
 export function dayScale(
   now: number,
   zone: string,
@@ -81,7 +75,6 @@ export function hourTicks(
   });
 }
 
-// Late wins over an hour or none.
 export function dayPlaces(items: readonly DayMark[]): {
   late: DayMark[];
   anyTime: DayMark[];
@@ -100,11 +93,8 @@ export function spentBy(members: readonly DayMark[], now: number): boolean {
   return members.every((member) => instant(member.at) < now);
 }
 
-// The air an hour's name keeps from the one before it and from now's time.
 const LABEL_GAP_PX = 8;
 
-/** Each hour's name centred on it, or left off (`null`) where it would
- *  touch the name before it or a span in `taken`; its tick stays. */
 export function hourLabelsShown(
   labels: readonly Readonly<{ px: number; width: number }>[],
   canvasPx: number,
