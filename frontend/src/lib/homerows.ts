@@ -67,9 +67,9 @@ function focusWithout(
 }
 
 /**
- * Whether the server counts an Other work item as due today. It does for a
- * decision, whose date is when it expires, for an item with no date, and when
- * the due group is overdue or today. Mirrors `dueOnHomeDay` in
+ * Whether the server counts an Other work item as due today. A decision always
+ * is, since its date is when it expires. So is an item with no date, or one
+ * whose due group is overdue or today. Mirrors `dueOnHomeDay` in
  * backend/internal/compose/attention/homedealsparts.go.
  */
 export function dueToday(item: WorklistItem): boolean {
