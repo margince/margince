@@ -12,8 +12,8 @@ import { checkMetaApp, type MetaAppCheck } from "../lib/oauth-app";
 
 type Line = MetaAppCheck["lines"][number];
 
-// A line is an answer, not a step in order, so its mark is a glyph in place of
-// a number: a tick for passed, and these for the rest.
+// A line is an answer, not a step in order. So each mark holds a glyph sized
+// like the tick, never the line's number.
 const GLYPH_SIZE = 14;
 
 // What each check is called when it passed and when it did not. A line that
