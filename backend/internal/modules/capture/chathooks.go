@@ -12,11 +12,11 @@ import (
 	"context"
 	"log/slog"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -77,27 +77,38 @@ func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.Normali
 	return req
 }
 
-// openChatText is the start of the message's text, and empty when the message is
-// held to fewer than the whole workspace or carries a confidentiality marker.
-// A hook then sees who wrote and where, and never what a colleague may not read.
+// chatTextSQL reads the stored, already redacted body of a message that is open
+// to the whole workspace, still live, and whose burst no verdict holds or still
+// waits on. A seat's pending or held verdict is silence a hook must not talk
+// over, so any such row hides the text.
+func chatTextSQL() string {
+	return `
+	SELECT left(coalesce(a.body, ''), $2)
+	  FROM activity a
+	 WHERE a.id = $1 AND a.audience = $3 AND a.restricted_at IS NULL AND a.archived_at IS NULL
+	   AND NOT EXISTS (
+	         SELECT 1
+	           FROM capture_import b
+	           JOIN capture_thread_verdict tv ON tv.user_id = b.user_id AND tv.thread_key = ` + threadverdict.BurstKeySQL("b.burst_id") + `
+	          WHERE b.activity_id = a.id AND tv.status IN ($4, $5, $6))`
+}
+
+// openChatText is the start of the stored message text, and empty whenever core
+// would hide it from a colleague: a marker, a held or private burst, a verdict
+// not yet reached, a restricted or archived row, or any narrower audience. A
+// hook then sees who wrote and where, and never what a colleague may not read.
 func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord, activity ids.UUID) string {
 	fields, ok := rec.Fields.(ActivityFields)
 	if !ok || ExplicitlyConfidential(fields.Subject) || ExplicitlyConfidential(fields.Body) {
 		return ""
 	}
-	var audience string
+	var text string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT audience FROM activity WHERE id = $1`, activity).Scan(&audience)
+		return tx.QueryRow(ctx, chatTextSQL(), activity, extension.ChatTextCharacters, audienceWorkspace,
+			VerdictPending, VerdictHeld, VerdictHeldByOwner).Scan(&text)
 	})
-	if err != nil || audience != audienceWorkspace {
+	if err != nil {
 		return ""
 	}
-	return cutRunes(fields.Body, extension.ChatTextCharacters)
-}
-
-func cutRunes(text string, limit int) string {
-	if utf8.RuneCountInString(text) <= limit {
-		return text
-	}
-	return string([]rune(text)[:limit])
+	return text
 }
