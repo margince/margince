@@ -14065,6 +14065,10 @@ export const en = {
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
   "connectors.whatsapp.signupConnectedNumber": "Connected",
+  "connectors.whatsapp.signupEnteredByHand":
+    "Entered by hand, so Connect with Meta does not renew it. Replace credentials on its row changes the token.",
+  "connectors.whatsapp.signupOwnApp":
+    "Connected through another Meta app, so Connect with Meta does not renew it. Replace credentials on its row changes the token.",
   "connectors.whatsapp.signupRenews":
     "This number is connected already, so this renews its Meta access. Its readers and messages stay.",
   "connectors.whatsapp.reconnect": "Connect with Meta again",
