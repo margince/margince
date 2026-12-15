@@ -9,9 +9,9 @@ the screen, and [connect-whatsapp.md](connect-whatsapp.md) covers the signup its
 
 The configuration template **WhatsApp Embedded Signup Configuration With 60 Expiration Token** issues a token that
 Meta ends after 60 days. At the code exchange, `GET /debug_token` answers `expires_at` and `data_access_expires_at` in
-Unix seconds, `0` for never. A token that ends keeps the earlier of the two in `channel_connection.token_expires_at`.
-A token whose `expires_at` is `0` keeps no end, even with a `data_access_expires_at`: no test shows Meta refusing
-Cloud API calls once data access alone ends, and a false end would ask for a renewal of a working number.
+Unix seconds, `0` for never. A token keeps its `expires_at` in `channel_connection.token_expires_at`, and a token whose
+`expires_at` is `0` keeps no end. `data_access_expires_at` is never the end, whether it comes first or alone: no test
+shows Meta refusing Cloud API calls once data access ends, and a false end would ask for a renewal of a working number.
 
 A number connected by hand with **Enter details** keeps no end, because its system-user token does not run out.
 **Replace credentials** (`PATCH /v1/channel-connections/whatsapp/{id}/credentials`) clears the end for the same
