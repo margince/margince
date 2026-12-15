@@ -107,6 +107,18 @@ export function homeDealsOptions(seat: string) {
   });
 }
 
+/** The open system issues Home's System tab counts, each listed issue once. */
+export function systemIssueCount(data: HomeDeals): number {
+  return data.system.issues.length;
+}
+
+/** Home's System count from Home's own cached read, never a request of its own. */
+export function useCachedSystemIssueCount(): number | undefined {
+  const seat = useMe().data?.user?.id;
+  const home = useQuery({ ...homeDealsOptions(seat ?? ""), enabled: false });
+  return home.data ? systemIssueCount(home.data) : undefined;
+}
+
 export function useHomeDeals() {
   const seat = useMe().data?.user?.id;
   return useQuery({

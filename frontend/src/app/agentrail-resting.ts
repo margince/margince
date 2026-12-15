@@ -107,6 +107,7 @@ export function stillNews<T extends Settled>(
 export type RailWords = Readonly<{
   t: Translator;
   waiting: (count: number) => string;
+  system: (count: number) => string;
 }>;
 
 /** The bundle, built once per render from the reader's locale. */
@@ -121,6 +122,10 @@ export function railWords(
       plural("agent.line.waiting", count, {
         count: formatNumber(count, locale),
       }),
+    system: (count) =>
+      plural("home.other.system", count, {
+        count: formatNumber(count, locale),
+      }),
   };
 }
 
@@ -128,6 +133,8 @@ export function railWords(
 export type RestingFacts = Readonly<{
   /** Decisions staged for this human; undefined until the read answers. */
   waiting: number | undefined;
+  /** Home's System count; undefined until this tab has read Home. */
+  systemIssues: number | undefined;
   /** The connections read failed, so the all-clear would be a guess. */
   sourcesUnknown: boolean;
   /**
@@ -169,6 +176,10 @@ export function restingReadings(
     waiting:
       facts.waiting !== undefined && facts.waiting > 0
         ? [plain(words.waiting(facts.waiting))]
+        : undefined,
+    system:
+      facts.systemIssues !== undefined && facts.systemIssues > 0
+        ? [plain(words.system(facts.systemIssues))]
         : undefined,
     // The development path answers every call with an invention, and a reader who
     // does not know that is being misled by a product that looks like it works.

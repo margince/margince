@@ -21,8 +21,7 @@ function citedMessage(deal: HomeDealRow): string | undefined {
   return answers && ref?.type === "activity" ? ref.id : undefined;
 }
 
-/** The composer starts empty: a model writes only when the seller presses its draft control.
- * A row that cites an email answers it; any other starts a conversation. */
+/** Starts empty: a model writes only when the seller asks for a draft. */
 export function HomeDraft({
   deal,
   onSent,

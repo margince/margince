@@ -98,6 +98,7 @@ export const IDLE_ORDER = [
   // may not leave this line out because there is other news.
   "sources",
   "waiting",
+  "system",
   // Second: what the scheduled runner finished while nobody was looking is news
   // rather than a task, so it does not push the queue a contact has to answer
   // down the rotation.

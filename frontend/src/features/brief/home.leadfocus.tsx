@@ -7,8 +7,9 @@ import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
+import { firstName } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
-import { OpenRecordLink } from "./home.detail";
+import { OpenRecordLink, RecordFocusSlot } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeNumber } from "./home.number";
 import type { QueueEntry } from "./home.queue";
@@ -22,7 +23,6 @@ import {
 } from "./homeleadrow";
 import { LeadScoreMark } from "./leadscoremark";
 
-/** An unassigned lead is taken by its own press before the composer opens. */
 export function LeadFocus({
   entry,
   onDial,
@@ -75,7 +75,7 @@ export function LeadFocus({
         {/* An unassigned lead is taken first, which LeadAction does. */}
         <HomeDial
           phone={calls && !lead.unassigned ? lead.channels.phone : undefined}
-          label={t("home.action.call", { name: lead.name })}
+          label={t("home.action.call", { name: firstName(lead.name) })}
           record={{ entityType: "lead", entityId: lead.id }}
           onDial={onDial}
           otherwise={
@@ -87,6 +87,7 @@ export function LeadFocus({
         />
         <OpenRecordLink type="lead" id={lead.id} />
       </div>
+      <RecordFocusSlot kind="lead" id={lead.id} />
     </>
   );
 }

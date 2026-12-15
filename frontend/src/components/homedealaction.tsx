@@ -21,7 +21,6 @@ function ActionIcon({ kind }: Readonly<{ kind: string }>) {
   return Icon ? <Icon aria-hidden="true" /> : null;
 }
 
-/** The Home dial naming the tool the drawer opens on the item it shows. */
 export const QUEUE_TOOL_PARAM = "queue_tool";
 
 /** A tool the drawer opens over its pane: the meeting brief, Add task or the composer. */
@@ -29,7 +28,6 @@ export type QueueTool = "brief" | "plan" | "write";
 
 const QUEUE_TOOLS: readonly QueueTool[] = ["brief", "plan", "write"];
 
-/** The tool an address names, or none for a value no verb writes. */
 export function queueToolOf(value: string | undefined): QueueTool | undefined {
   return QUEUE_TOOLS.find((tool) => tool === value);
 }
@@ -41,7 +39,6 @@ const DEAL_TOOL: Partial<Record<ActionKind, QueueTool>> = {
   create_task: "plan",
 };
 
-/** The tool a deal's action opens in the drawer, where it opens one there. */
 export function dealTool(row: HomeDealRow): QueueTool | undefined {
   return row.action ? DEAL_TOOL[row.action.kind] : undefined;
 }
@@ -55,8 +52,6 @@ export function openWithTool(
   if (tool) replaceDial(QUEUE_TOOL_PARAM, tool);
 }
 
-/** A Home row draws the deal's verb outlined and opens the drawer on it.
- * Nothing is sent from here. */
 export function DealAction({
   row,
   onOpen,

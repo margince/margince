@@ -17,6 +17,10 @@ import {
   stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
+import {
+  type RecordFocusCardProps,
+  useRecordFocusCard,
+} from "../../lib/recordfocuscard";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
@@ -81,11 +85,31 @@ export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
         <SentenceMadeBy row={row} />
       </dl>
       <OpenRecordLink type="deal" id={row.id} />
+      <RecordFocusSlot kind="deal" id={row.id} />
     </div>
   );
 }
 
 type RecordType = components["schemas"]["AttentionSubject"]["type"];
+type WorklistItem = components["schemas"]["WorklistItem"];
+
+/** The record's own Focus card under the pane's head, read once the pane opens. */
+export function RecordFocusSlot(props: RecordFocusCardProps) {
+  return useRecordFocusCard()?.(props) ?? null;
+}
+
+export function taskFocusOf(
+  item: WorklistItem,
+): RecordFocusCardProps | undefined {
+  const { subject } = item;
+  if (subject?.type === "deal") return { kind: "deal", id: subject.id };
+  const contact =
+    item.contact?.id ?? (subject?.type === "contact" ? subject.id : undefined);
+  if (contact) return { kind: "contact", id: contact };
+  return subject?.type === "lead"
+    ? { kind: "lead", id: subject.id }
+    : undefined;
+}
 
 const OPEN_WORD: Partial<Record<RecordType, MessageKey>> = {
   deal: "notifications.action.openDeal",
@@ -95,7 +119,6 @@ const OPEN_WORD: Partial<Record<RecordType, MessageKey>> = {
   project: "notifications.action.openProject",
 };
 
-/** The record a pane is about, opened on its own page; nothing for a kind without one. */
 export function OpenRecordLink({
   type,
   id,

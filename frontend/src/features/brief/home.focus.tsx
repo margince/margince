@@ -34,7 +34,13 @@ import { worklistKey } from "../../lib/workkeys";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { MeetingBriefDrawer, Quiet } from "./brief.deferred";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
-import { HomeDealDetail, OpenRecordLink, SentenceMadeBy } from "./home.detail";
+import {
+  HomeDealDetail,
+  OpenRecordLink,
+  RecordFocusSlot,
+  SentenceMadeBy,
+  taskFocusOf,
+} from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeDraft } from "./home.draft";
 import { kindWord } from "./home.kind";
@@ -69,7 +75,6 @@ type Props = Readonly<{
   onBack: () => void;
   onOpenTask: (id: string) => void;
   onOpenItem: (item: WorklistItem) => void;
-  /** The tool the Home verb that opened this item named, open from the start. */
   tool?: QueueTool;
 }>;
 
@@ -208,8 +213,14 @@ export function HomeTaskPane({
       {item?.subject && (
         <OpenRecordLink type={item.subject.type} id={item.subject.id} />
       )}
+      <TaskFocus item={item} />
     </div>
   );
+}
+
+function TaskFocus({ item }: Readonly<{ item?: WorklistItem }>) {
+  const about = item && taskFocusOf(item);
+  return about ? <RecordFocusSlot {...about} /> : null;
 }
 
 /** A task that is not a queue row, opened from a deal or a link: the same view, in view mode. */
@@ -348,21 +359,18 @@ function DealFocus({
         <NotRight row={deal} />
         <OpenRecordLink type="deal" id={deal.id} />
       </div>
+      <RecordFocusSlot kind="deal" id={deal.id} />
       {tools.view}
     </>
   );
 }
 
-/** The meeting a deal's row is about, when its brief can be opened. */
 function meetingOf(deal: HomeDealRow): string | undefined {
   const { kind, ref } = deal.source;
   return kind === "meeting" && ref?.type === "activity" ? ref.id : undefined;
 }
 
-/**
- * The meeting brief or Add task a deal's action names, drawn over the pane.
- * `open` is absent where the pane cannot draw it, so the action keeps its link.
- */
+/** `open` is absent where the pane cannot draw the tool, so the action keeps its link. */
 function useDealTools(deal: HomeDealRow, asked: QueueTool | undefined) {
   const client = useQueryClient();
   const canPlan = useCanWrite("activity", "create");

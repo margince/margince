@@ -89,10 +89,12 @@ export function LogActivityAction({
         onClose={close}
         labelledBy={titleId}
         describedBy={about ? aboutId : undefined}
+        // The form arrives after the dialog, so focus lands on its title, not the close button.
+        initialFocusTo={() => document.getElementById(titleId)}
         intent="drawer"
       >
         <DrawerHead>
-          <Heading size="large" id={titleId} className="t-h2">
+          <Heading size="large" id={titleId} className="t-h2" tabIndex={-1}>
             {/* The heading answers the verb that opened it: a reader who
                 pressed "Add task" reads "Log activity" as the wrong dialog. */}
             {t(verb)}

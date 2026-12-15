@@ -95,10 +95,6 @@ export function usePinnedPanel(asked: string | null, view: string) {
 
 export type PinnedPanel = ReturnType<typeof usePinnedPanel>;
 
-/**
- * The outcome panel is for a call the reader may make. The call action is
- * drawn, and the deal is the reader's or its task is.
- */
 export function outcomeTarget(
   entry: QueueEntry,
   t: Translator,
@@ -114,7 +110,6 @@ export function outcomeTarget(
     : undefined;
 }
 
-/** Whether the row asks this reader for the action, and it is drawn. */
 export function mayAct(
   deal: HomeDealRow,
   kind: "call" | "email",

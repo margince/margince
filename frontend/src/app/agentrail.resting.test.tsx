@@ -101,6 +101,7 @@ describe("stillNews", () => {
 describe("restingReadings", () => {
   const QUIET = {
     waiting: undefined,
+    systemIssues: undefined,
     sourcesUnknown: false,
     developmentLine: null,
     settled: [] as readonly SpokenLine[],
@@ -115,6 +116,10 @@ describe("restingReadings", () => {
       translatePlural("en", "agent.line.waiting", count, {
         count: String(count),
       }),
+    system: (count: number) =>
+      translatePlural("en", "home.other.system", count, {
+        count: String(count),
+      }),
   };
 
   // The rule the rotation has always held: a read that has not answered is
@@ -123,6 +128,20 @@ describe("restingReadings", () => {
     expect(restingReadings(QUIET, WORDS).map(said)).toEqual([
       en["agent.line.allClear"],
     ]);
+  });
+
+  it("says the open system issues Home counts, after what is waiting", () => {
+    const lines = restingReadings(
+      { ...QUIET, waiting: 1, systemIssues: 3 },
+      WORDS,
+    );
+    expect(lines.map(said)).toEqual([
+      en["agent.line.waiting_one"].replace("{count}", "1"),
+      en["home.other.system_other"].replace("{count}", "3"),
+    ]);
+    expect(
+      restingReadings({ ...QUIET, systemIssues: 0 }, WORDS).map(said),
+    ).toEqual([en["agent.line.allClear"]]);
   });
 
   it("does not count an unanswered approvals read as a clean queue", () => {
@@ -147,6 +166,7 @@ describe("restingReadings", () => {
     const lines = restingReadings(
       {
         waiting: 2,
+        systemIssues: undefined,
         sourcesUnknown: false,
         developmentLine: "offline model",
         settled: [plain("brief ready"), plain("summary ready")],

@@ -33,7 +33,6 @@ export function FocusPane({
   panel: PinnedPanel;
   held: Pinned | null;
   onSent: () => void;
-  /** The tool a Home verb asked to open, on the item it names. */
   tool?: AskedTool | null;
   viewed: HomeDealRow | undefined;
   viewedTask: string | undefined;

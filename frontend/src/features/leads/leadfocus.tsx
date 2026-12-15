@@ -53,6 +53,7 @@ export function LeadFocusCard({
   asOf,
   onLogged,
   onOpenEmail,
+  verbs,
 }: Readonly<{
   lead: Lead;
   writer: LeadWriter;
@@ -61,6 +62,7 @@ export function LeadFocusCard({
   asOf: string;
   onLogged?: () => void;
   onOpenEmail?: (activityId: string) => void;
+  verbs?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -131,6 +133,7 @@ export function LeadFocusCard({
         }
         signals={leadFocusSignals(lead, factors, ctx)}
         driving={focus.driving}
+        verbs={verbs}
         measures={
           lead.archived_at ? undefined : (
             <StandingDims

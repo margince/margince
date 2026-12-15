@@ -437,3 +437,56 @@ describe("the Focus card skeleton", () => {
     expect(region).toHaveTextContent(en["common.loading"]);
   });
 });
+
+describe("the verb row", () => {
+  const more = { count: 2, onOpen: () => undefined };
+  const move = step({
+    key: "Send the offer",
+    kind: "urgent",
+    action: <Button>Send follow-up</Button>,
+    open: <Button>Open thread</Button>,
+    snooze: { onSnooze: () => undefined },
+  });
+
+  it("draws the step's verbs and the other tasks on a record page", () => {
+    render(<FocusCard status={status} steps={[move]} more={more} />);
+    expect(
+      screen.getByRole("button", { name: "Send follow-up" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Open thread" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: en["standing.next.snooze"] }),
+    ).toBeVisible();
+    expect(document.querySelector(".focus-card-verbs")).not.toBeNull();
+  });
+
+  it("draws the step without a verb, a statement or the other tasks when verbs are off", () => {
+    render(
+      <FocusCard
+        status={status}
+        steps={[move]}
+        statement="Only the owner may change this deal."
+        more={more}
+        verbs={false}
+      />,
+    );
+    expect(screen.getByText("Send the offer")).toBeVisible();
+    expect(document.querySelector(".focus-card-verbs")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send follow-up" })).toBeNull();
+    expect(
+      screen.queryByText("Only the owner may change this deal."),
+    ).toBeNull();
+  });
+
+  it("offers no Add when verbs are off and no step is set", () => {
+    render(
+      <FocusCard
+        status={status}
+        add={<Button>Add task</Button>}
+        verbs={false}
+      />,
+    );
+    expect(screen.getByText(en["standing.next.none"])).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add task" })).toBeNull();
+  });
+});

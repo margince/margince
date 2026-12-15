@@ -62,7 +62,9 @@ export const stateWord = (state: string, t: Translator): string => {
   return key ? t(key) : "";
 };
 
-const firstName = (name: string | undefined) => name?.split(" ")[0] ?? "";
+/** The first word of a name, as a verb addresses its contact ("Call Lan"). */
+export const firstName = (name: string | undefined) =>
+  name?.split(" ")[0] ?? "";
 
 /** The day or the clock a due time reads as: "11:00", "today", "15 Dec". */
 export function whenText(

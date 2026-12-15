@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { RecordFocusCardHost } from "./App.recordfocus";
 // Route → screen. The table below is total over `Screen` (lib/router.tsx), so
 // every address the product answers has a view. An address it does not answer
 // is a not-found page rather than a surface that reads as unbuilt.
@@ -419,22 +420,24 @@ function AuthedApp({
             <ChannelReplyHost>
               <CallLogHost>
                 <SourceHost>
-                  <ApprovalHost>
-                    {/* Sign out in the shell's account menu asks the page's guard. */}
-                    <UnsavedExits>
-                      <ScreenFrame
-                        embedded={embedded}
-                        hold={hold}
-                        onOpenSearch={(seed) => palette.show("all", seed)}
-                      >
-                        <ScreenView
-                          screen={route.screen}
-                          id={route.id}
-                          id2={route.id2}
-                        />
-                      </ScreenFrame>
-                    </UnsavedExits>
-                  </ApprovalHost>
+                  <RecordFocusCardHost>
+                    <ApprovalHost>
+                      {/* Sign out in the shell's account menu asks the page's guard. */}
+                      <UnsavedExits>
+                        <ScreenFrame
+                          embedded={embedded}
+                          hold={hold}
+                          onOpenSearch={(seed) => palette.show("all", seed)}
+                        >
+                          <ScreenView
+                            screen={route.screen}
+                            id={route.id}
+                            id2={route.id2}
+                          />
+                        </ScreenFrame>
+                      </UnsavedExits>
+                    </ApprovalHost>
+                  </RecordFocusCardHost>
                 </SourceHost>
               </CallLogHost>
             </ChannelReplyHost>

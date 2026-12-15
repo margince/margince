@@ -59,6 +59,7 @@ export function DealFocusCard({
   readOnly,
   onOpenEmail,
   onOpenHistory,
+  verbs,
 }: Readonly<{
   head: DealStandingHead;
   move: DealMoveFocus;
@@ -71,6 +72,7 @@ export function DealFocusCard({
   readOnly?: boolean;
   onOpenEmail?: (activityId: string) => void;
   onOpenHistory?: () => void;
+  verbs?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -138,6 +140,7 @@ export function DealFocusCard({
       driving={focus.driving}
       measures={<DealMeasures inputs={inputs} />}
       light={deal.status === "lost" ? "danger" : undefined}
+      verbs={verbs}
       timeline={
         <DealTimeline inputs={inputs} onOpenHistory={onOpenHistory} bare />
       }

@@ -68,6 +68,7 @@ export function FocusCard({
   measures,
   timeline,
   light,
+  verbs = true,
 }: Readonly<{
   status: FocusStatus;
   // How many records a model's status rests on. Absent, the rules over the
@@ -93,6 +94,8 @@ export function FocusCard({
   // The state the card's light shows when it is not the word's own tone: a
   // lost deal's word stays quiet while its light is danger.
   light?: ReadingTone;
+  /** Off for a surface that already holds the record's verbs. */
+  verbs?: boolean;
 }>) {
   const t = useT();
   const headId = useId();
@@ -101,12 +104,17 @@ export function FocusCard({
   const reveal = useFirstReveal(card);
   usePointerLight(card, pointerLight);
   const [step, ...rest] = rankFocusSteps(
-    steps.map((each) =>
-      quotedAlready(evidence, each.insightIds)
-        ? { ...each, insight: undefined }
-        : each,
-    ),
+    steps.map((each) => ({
+      ...each,
+      insight: quotedAlready(evidence, each.insightIds)
+        ? undefined
+        : each.insight,
+      ...(verbs
+        ? {}
+        : { action: undefined, open: undefined, snooze: undefined }),
+    })),
   );
+  const said = verbs ? { statement, add, more } : {};
   const colours = readingColours(status.tone);
   const neutral = status.tone === "neutral";
   const vars: ToneVars = {
@@ -154,11 +162,16 @@ export function FocusCard({
         </div>
         {step ? (
           <div className="focus-card-step">
-            <StepBody step={step} statement={statement} more={more} lead />
-            <OtherSteps steps={rest} statement={statement} />
+            <StepBody
+              step={step}
+              statement={said.statement}
+              more={said.more}
+              lead
+            />
+            <OtherSteps steps={rest} statement={said.statement} />
           </div>
         ) : (
-          <NoStep empty={empty} statement={statement} add={add} more={more} />
+          <NoStep empty={empty} {...said} />
         )}
         {evidence && <EvidenceLine evidence={evidence} />}
         {shown.length > 0 && (
@@ -256,14 +269,16 @@ function NoStep({
     <div className="focus-card-step">
       <div className="focus-card-none-row">
         <p className="focus-card-none">{empty ?? t("standing.next.none")}</p>
-        <div className="focus-card-verbs">
-          {statement ? (
-            <p className="focus-card-statement">{statement}</p>
-          ) : (
-            add
-          )}
-          {more && more.count > 0 && <MoreTasks more={more} />}
-        </div>
+        {(statement || add || (more && more.count > 0)) && (
+          <div className="focus-card-verbs">
+            {statement ? (
+              <p className="focus-card-statement">{statement}</p>
+            ) : (
+              add
+            )}
+            {more && more.count > 0 && <MoreTasks more={more} />}
+          </div>
+        )}
       </div>
     </div>
   );

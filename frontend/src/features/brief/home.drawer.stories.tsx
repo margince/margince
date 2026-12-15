@@ -6,7 +6,16 @@ import { useState } from "react";
 import { browserZone } from "../../format/timezone";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  DEAL_ID,
+  dealFocusRoutes,
+  RecordFocusCardHost,
+} from "../../testing/recordfocuscard";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { HomeDial } from "./home.dial";
 import { HomeFocus } from "./home.focus";
 import { HomeNothingDue } from "./home.nothingdue";
@@ -75,6 +84,40 @@ function Drawer() {
 }
 
 export const QueueAndFocus: Story = { render: () => <Drawer /> };
+
+const dealOnHome = dealRow(DEAL_ID, "act_now", { name: "Fleet retrofit" });
+
+/** The deal's own Focus card under the pane's head, with no verb of its own. */
+export const WithRecordFocusCard: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ deal: ["read"], activity: ["read"] }),
+      ...dealFocusRoutes(),
+    });
+    return (
+      <RecordFocusCardHost>
+        <section className="home-focus">
+          <HomeFocus
+            entry={{ key: `deal:${DEAL_ID}`, kind: "deal", deal: dealOnHome }}
+            answered={false}
+            onDial={() => {}}
+            onDone={() => {}}
+            onSent={() => {}}
+            onBack={() => {}}
+            onOpenTask={() => {}}
+            onOpenItem={() => {}}
+          />
+        </section>
+      </RecordFocusCardHost>
+    );
+  },
+};
+
+export const WithRecordFocusCardPhone: Story = {
+  ...WithRecordFocusCard,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
 
 const pilot = dealRow("a", "act_now", {
   name: "Pilot rollout",

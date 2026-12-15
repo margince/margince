@@ -69,7 +69,7 @@ export const ACallToMake: Story = {
   play: async () => {
     // state: the call is the main action, with the number beside it
     await expect(
-      await screen.findByRole("link", { name: /Call Priya Nair/ }),
+      await screen.findByRole("link", { name: /Call Priya(?! Nair)/ }),
     ).toBeVisible();
   },
 };

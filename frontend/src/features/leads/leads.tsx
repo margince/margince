@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
-import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useEmployerSummary } from "../../components/contactemployersummary";
 import {
@@ -19,7 +18,6 @@ import { leadIdentityName } from "../../lib/leadname";
 import { ACTION_PARAM, QUALIFY_ACTION } from "../../lib/leads.address";
 import { useBriefedMeeting } from "../../lib/meetingbrief.address";
 import { useOpenEmail } from "../../lib/openemail";
-import { unwrap } from "../../lib/problem";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { leadBand } from "./leadband";
@@ -52,7 +50,8 @@ export type Lead = components["schemas"]["Lead"];
 export type UpdateLeadRequest = components["schemas"]["UpdateLeadRequest"];
 
 import { RecordGone } from "../../components/recordgone";
-import { leadKey, leadWriteKeys } from "../../lib/leadkeys";
+import { leadQuery as leadQueryOptions } from "../../lib/lead.queries";
+import { leadWriteKeys } from "../../lib/leadkeys";
 import type { RecordTabId } from "../../lib/recordtaborder";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useAddressedTab } from "../records/recordtab";
@@ -322,17 +321,7 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
 
 export function LeadScreen({ id }: Readonly<{ id: string }>) {
   const t = useT();
-  const leadQuery = useQuery({
-    queryKey: leadKey(id),
-    queryFn: async ({ signal }) => {
-      return unwrap(
-        await api.GET("/leads/{id}", {
-          signal,
-          params: { path: { id } },
-        }),
-      );
-    },
-  });
+  const leadQuery = useQuery(leadQueryOptions(id));
 
   return (
     <div className="wrap lead-surface">

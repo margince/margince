@@ -25,6 +25,7 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import {
   type HomeDealRow,
   type HomeDeals,
+  systemIssueCount,
   useHomeDeals,
 } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
@@ -80,7 +81,7 @@ export function HomeDrawerTabs() {
   const { data, queue } = useQueue();
   const view = drawerViewOf(params);
   const leaveCall = useLeaveCall();
-  const issues = data?.system.issues.length ?? 0;
+  const issues = data ? systemIssueCount(data) : 0;
   // A System read that did not answer in full keeps its tab, so it is not
   // taken for a clear one.
   const options: readonly DrawerView[] =
@@ -147,8 +148,7 @@ export function HomeDrawerBody({
   return <HomeQueue view={view} onOpenItem={onOpenItem} />;
 }
 
-/** Read once, then taken off the address, so a reload does not reopen the tool.
- * A waiting deal is shown read only, with no queue row marked. */
+/** Read once, then taken off the address, so a reload does not reopen the tool. */
 function useAskedEntry(shown: readonly QueueEntry[]) {
   const [params] = useUrlParams();
   const { replaceDial: replace } = useAddressWriters();
@@ -169,7 +169,6 @@ function useAskedEntry(shown: readonly QueueEntry[]) {
   };
 }
 
-/** The tool asked for one item; it opens on that item's pane alone. */
 export type AskedTool = Readonly<{ key: string; tool: QueueTool }>;
 
 const toolFor = (

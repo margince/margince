@@ -45,6 +45,7 @@ export function ContactFocusCard({
   onAddTask,
   draft,
   statement,
+  verbs,
 }: Readonly<{
   view: Contact360;
   onAction: (action: ContactMomentAction) => void;
@@ -57,6 +58,7 @@ export function ContactFocusCard({
   draft?: FocusStep;
   // Why this reader takes no verb on the contact, in place of every verb.
   statement?: string;
+  verbs?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -105,6 +107,7 @@ export function ContactFocusCard({
         meeting: { onOpen: () => onOpenTab("meetings") },
       })}
       driving={focus.driving}
+      verbs={verbs}
       measures={
         <ContactMeasures view={view} verdict={verdict} onOpenTab={onOpenTab} />
       }

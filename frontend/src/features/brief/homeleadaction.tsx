@@ -4,18 +4,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
-import { api } from "../../api/client";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { openWithTool } from "../../components/homedealaction";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
 import { useClaimRecord } from "../../lib/claimrecord";
+import { firstName } from "../../lib/homedealrow";
 import { homeDealsKey } from "../../lib/homedeals";
 import { labelFor } from "../../lib/labelfor";
-import { leadKey } from "../../lib/leadkeys";
+import { leadQuery } from "../../lib/lead.queries";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
-import { problemCodeOf, unwrap } from "../../lib/problem";
+import { problemCodeOf } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useWriteTo } from "../../lib/writeto";
 import type { HomeLeadRow } from "./homeleadrow";
@@ -46,12 +46,7 @@ const callLead = (id: string) =>
 
 /** Who owns the lead now, read once another seat has taken it first. */
 function useOwnerName(id: string, enabled: boolean): string | undefined {
-  const owner = useQuery({
-    queryKey: leadKey(id),
-    queryFn: async () =>
-      unwrap(await api.GET("/leads/{id}", { params: { path: { id } } })),
-    enabled,
-  });
+  const owner = useQuery({ ...leadQuery(id), enabled });
   const { options } = useRecordOwnerOptions(enabled);
   const ownerId = owner.data?.owner_id;
   return options.find((option) => option.value === ownerId)?.label;
@@ -98,7 +93,7 @@ export function LeadAction({
     );
   }
   const label = t(labelFor(row.unassigned ? TAKE_VERBS : OWN_VERBS, kind), {
-    name: row.name,
+    name: firstName(row.name),
   });
   const Icon = kind === "email" ? Mail : kind === "call" ? Phone : null;
   const press = () => {

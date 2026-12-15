@@ -20,6 +20,7 @@ import {
 import { usePortalPanelFocus } from "../design-system/portalfocus";
 import { useNow } from "../format/now";
 import { type Translator, useLocale, usePlural, useT } from "../i18n";
+import { useCachedSystemIssueCount } from "../lib/homedeals";
 import { useClosesWithPage } from "../lib/pageleave";
 import { usePhoneViewport } from "../lib/viewport";
 import { clearAgentEdge, publishAgentEdge } from "./agent-edge-signal";
@@ -316,6 +317,7 @@ export function AgentRail({
   // second. Every line in one pass of the rotation shares one reading of the
   // clock, so they cannot disagree about which runs are still news.
   const now = useNow(60_000);
+  const systemIssues = useCachedSystemIssueCount();
   const settled = stillNews(server.recent, now).flatMap((item) => {
     const said = speak(item, t);
     return said === null ? [] : [said];
@@ -324,6 +326,7 @@ export function AgentRail({
     restingReadings(
       {
         waiting: signals.waiting,
+        systemIssues,
         sourcesUnknown: signals.sourcesUnknown,
         developmentLine:
           signals.ai === "development" ? t("auth.coreDevelopment") : null,
