@@ -352,7 +352,14 @@ function meetingSignal(
   answered: boolean,
 ): FocusSignal[] {
   const label = t("deal.focus.meeting");
-  const next = served ?? nextBookedMeeting(activities, asOf, zone);
+  const row = served ? undefined : nextBookedMeeting(activities, asOf, zone);
+  const next = served
+    ? { at: served.at, precision: served.at_precision, subject: served.subject }
+    : row && {
+        at: row.occurred_at,
+        precision: row.occurred_precision,
+        subject: row.subject,
+      };
   if (!next) {
     return answered
       ? [
@@ -365,13 +372,11 @@ function meetingSignal(
         ]
       : [];
   }
-  const at = "at" in next ? next.at : next.occurred_at;
-  const precision = "at" in next ? next.at_precision : next.occurred_precision;
   return [
     {
       key: "meeting",
       label,
-      value: activityDay(at, precision, locale, zone, formatDayMonth),
+      value: activityDay(next.at, next.precision, locale, zone, formatDayMonth),
       detail: next.subject ?? undefined,
       tone: "success",
     },

@@ -16,6 +16,7 @@ import {
   openDealSignals,
   openDealStatus,
 } from "./dealfocusmap";
+import { dealStatements } from "./dealfacts";
 import type { DealStandingHead } from "./dealhowitstands";
 import type { DealStandingInputs } from "./dealstanding";
 
@@ -334,6 +335,31 @@ describe("an open deal's signals", () => {
       value: "9 Jun",
       detail: "Kickoff",
     });
+  });
+
+  it("names the meeting the card's sentence names, over a later loaded row", () => {
+    const served = {
+      activity_id: "m9",
+      subject: "Kickoff",
+      at: "2026-06-09T09:00:00Z",
+      at_precision: "instant" as const,
+    };
+    const later = meeting({ id: "late", occurred_at: "2026-06-20T09:00:00Z" });
+    const standing = inputs({
+      activities: [later],
+      ...withEvidence({ next_meeting: served }),
+    });
+    const tile = openDealSignals(standing, undefined, words).find(
+      (signal) => signal.key === "meeting",
+    );
+    const sentence = dealStatements(
+      standing.card?.evidence,
+      standing,
+      words,
+    )[0];
+    expect(tile).toMatchObject({ value: "9 Jun", detail: "Kickoff" });
+    expect(sentence.text).toContain("09/06/2026");
+    expect(sentence.text).not.toContain("20/06/2026");
   });
 
   it("leaves the tile out when no card was read and no loaded row shows a meeting", () => {
