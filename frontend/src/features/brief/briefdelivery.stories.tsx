@@ -14,7 +14,12 @@ import {
 } from "../../testing/story-utils";
 import { BriefDeliveryPanel } from "./briefdelivery";
 
-function story(delivery: Record<string, string>, routes: RouteMap = {}) {
+function story(
+  delivery: Record<string, string | boolean>,
+  routes: RouteMap = {},
+  mailSends: boolean | undefined = true,
+  mailFailed = false,
+) {
   return () => {
     installFetchStub({
       "GET /me": meRoute({}),
@@ -25,10 +30,10 @@ function story(delivery: Record<string, string>, routes: RouteMap = {}) {
     return (
       <StoryProviders>
         <div className="settings-stack">
-          {/* The panel drafts and the bar writes, so a story without the bar
-              cannot show a save at all, refused or not. */}
+          {/* A dropdown's pick drafts and the bar writes it, so a story
+              without the bar cannot show that save. */}
           <SavePageProvider>
-            <BriefDeliveryPanel />
+            <BriefDeliveryPanel mailSends={mailSends} mailFailed={mailFailed} />
             <PageSaveBar />
           </SavePageProvider>
         </div>
@@ -40,6 +45,7 @@ function story(delivery: Record<string, string>, routes: RouteMap = {}) {
 const meta = {
   title: "Settings/You/Notifications/Email summaries",
   component: BriefDeliveryPanel,
+  args: { mailSends: true },
   parameters: { layout: "padded" },
 } satisfies Meta<typeof BriefDeliveryPanel>;
 export default meta;
@@ -48,8 +54,44 @@ type Story = StoryObj<typeof meta>;
 // Never chosen: both rows sit on what happens today, which is by email.
 export const NeverChosen: Story = { render: story({}) };
 
+// The weekly is off, so its day row is gone with it.
 export const WeeklyOff: Story = {
   render: story({ morning_brief_delivery: "email", weekly_delivery: "none" }),
+};
+
+// No mail leaves this installation: one line, and each row as its value.
+export const EmailOff: Story = {
+  render: story(
+    {
+      morning_brief_delivery: "email",
+      weekly_delivery: "none",
+      quiet_day_notice: true,
+    },
+    {},
+    false,
+  ),
+};
+
+export const EmailOffPhone: Story = {
+  ...EmailOff,
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
+// The read failed: one sentence, the request reference and Retry.
+export const LoadFailed: Story = {
+  render: story(
+    {},
+    {
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ status: 503, code: "service_unavailable" }, 503),
+    },
+  ),
+};
+
+// The page's own read failed: its Retry sits above, so this panel only waits.
+export const WaitingOnFailedSettings: Story = {
+  render: story({}, {}, undefined, true),
 };
 
 export const NeverChosenDark: Story = {
@@ -63,8 +105,8 @@ export const NeverChosenPhone: Story = {
   render: story({}),
 };
 
-// A refused save is said under the rows, with the server's reason, and the rows
-// it covered point at it.
+// A refused write is said under the rows, with the server's reason, and the
+// switch it covered turns back and points at it.
 export const SaveRefused: Story = {
   render: story(
     {},
@@ -80,17 +122,13 @@ export const SaveRefused: Story = {
     },
   ),
   play: async ({ canvasElement }) => {
-    // state: the save is refused only after the reader changes a choice and presses Save
+    // state: the write is refused only after the reader turns a switch
     const page = within(canvasElement.ownerDocument.body);
-    const [morning] = await page.findAllByRole("combobox");
-    if (!morning) throw new Error("no delivery choice drawn");
-    await userEvent.click(morning);
     await userEvent.click(
-      await page.findByRole("option", { name: englishCopy["delivery.none"] }),
+      await page.findByRole("switch", {
+        name: englishCopy["delivery.morningLabel"],
+      }),
     );
-    // The page writes through the save bar, so the choice alone drafts and
-    // refuses nothing. The notice answers the write.
-    await userEvent.click(await page.findByRole("button", { name: "Save" }));
     await page.findAllByRole("alert");
   },
 };

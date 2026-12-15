@@ -54,10 +54,11 @@ export const SETTINGS_PAGE_VIEWS = {
         import("../brief/briefdelivery"),
       ]),
     ([{ NotificationSettingsCard }, { BriefDeliveryPanel }]) => (
-      <>
-        <NotificationSettingsCard />
-        <BriefDeliveryPanel />
-      </>
+      <NotificationSettingsCard
+        summaries={(mailSends, failed) => (
+          <BriefDeliveryPanel mailSends={mailSends} mailFailed={failed} />
+        )}
+      />
     ),
   ),
   meetings: page(

@@ -2023,6 +2023,7 @@
   "co.next.undated": "No due date",
   "co.next.daysLate_one": "{days} day late",
   "co.next.daysLate_other": "{days} days late",
+  "commitment.quote": "“{quote}”",
   "co.brief.by.model": "Written by Margince",
   "co.brief.by.deterministic": "Compiled from CRM records",
   "industry.agriculture": "Agriculture",

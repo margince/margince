@@ -10489,23 +10489,26 @@ export const en = {
   "settings.signatureEdit": "Edit signature",
   "settings.signatureNone": "No sign-off set",
   "settings.signatureCancel": "Cancel",
-  // One line under the readings strip, naming what the day could not read.
-  "delivery.loadFailed":
-    "Email choices could not be loaded. Reload to try again.",
+  "delivery.loadFailed": "Email summaries did not load.",
   "delivery.morningLabel": "Morning brief",
+  "delivery.morningHelp":
+    "Sends the deals that need you today and Margince’s overnight changes.",
   "delivery.weeklyLabel": "Weekly review",
   "delivery.weeklyHelp":
     "Sends the last closed reporting week on your chosen working day.",
   "delivery.byEmail": "By email",
   "delivery.none": "Not by email",
   "delivery.hourLabel": "Routine email time",
+  "delivery.legacyHelp":
+    "Morning brief only: sent from this hour until midnight, in the reporting time zone.",
   "delivery.scheduleHelp":
-    "When routine emails such as the Morning brief are sent: within three hours of this time, on your working days and in your time zone. A schedule set earlier stays until you choose a time here.",
+    "Sent within 3 hours of this time, on your working days, in your time zone.",
   "delivery.legacyTime": "Previous morning schedule (reporting time zone):",
   "delivery.workingStart": "Start of my working hours",
   "delivery.weekdayLabel": "Weekly review day",
-  "delivery.weekdayHelp": "On days off, you’ll get it the next working day.",
+  "delivery.weekdayHelp": "On a day off, it comes the next working day.",
   "delivery.quietLabel": "Mornings with nothing to act on",
+  "delivery.quietHelp": "Still send a short summary on those mornings.",
   "delivery.onlyUseful": "Skip email",
   "delivery.quietAlso": "Send a summary",
   "delivery.combineLabel": "Combine routine emails",
@@ -10517,8 +10520,9 @@ export const en = {
   "delivery.scope.team": "Selected team",
   "delivery.scope.combined": "My work and selected team",
   "delivery.teamHelp":
-    "Choose a team before enabling its view. Access is checked again when mail is sent.",
+    "The team your routine emails cover when the scope includes one.",
   "delivery.noTeam": "No team",
+  "delivery.teamUnavailable": "Team unavailable",
   "delivery.teamGone": "This team no longer exists. Choose another.",
   "delivery.weekday1": "Monday",
   "delivery.weekday2": "Tuesday",
@@ -10528,6 +10532,10 @@ export const en = {
   "delivery.weekday6": "Saturday",
   "delivery.weekday7": "Sunday",
   "delivery.panelTitle": "Email summaries",
+  "delivery.waitingOnSettings":
+    "Shows once the notification settings above load.",
+  "delivery.mailOff":
+    "Not sent while email is off. These choices apply once it is set up.",
   "settings.appearance": "Appearance",
   "settings.displayName": "Display name",
   "settings.displayNameHelp":
@@ -12668,7 +12676,12 @@ export const en = {
   "notifications.kind.task": "Task",
   "notifications.kind.meeting": "Meeting",
   "notifications.kind.system": "System",
-  "notifications.title": "Delivery by kind",
+  "notifications.title": "What reaches you",
+  "notifications.group.waiting": "Waiting on you",
+  "notifications.group.leads": "Leads and bookings",
+  "notifications.group.updates": "Updates on your work",
+  "notifications.device.title": "On this device",
+  "notifications.loadSettingsFailed": "Notification settings did not load.",
   "notifications.browser.label": "Browser notifications",
   "notifications.browser.default":
     "Task reminders require an open Margince tab.",
@@ -12683,22 +12696,34 @@ export const en = {
   "reminder.notification.untitled": "Task reminder",
   "notifications.saveFailedFor": "“{setting}” was not saved",
   "notifications.class.approval_pending.label": "Approvals waiting on you",
+  "notifications.class.approval_pending.help":
+    "Agent work held for your decision, or a colleague adding you to a team link.",
   "notifications.class.project_health.label": "Project health set by the AI",
   "notifications.class.project_health.help":
-    "The AI marked a project of yours at risk, off track or back on track, with its reason and a way to undo it.",
+    "The AI marked a project of yours at risk, off track or back on track.",
   "notifications.class.automation.label": "Automation runs and errors",
+  "notifications.class.automation.help":
+    "A message from an automation rule, or word that a rule paused itself.",
   "notifications.class.lead_sla.label": "Lead first reply overdue",
+  "notifications.class.lead_sla.help":
+    "A lead waits for a first reply longer than your team allows.",
   "notifications.class.capture.label": "Mail capture",
   "notifications.class.capture.help":
-    "Trouble reading a mailbox of yours, or a backlog that has stopped moving.",
+    "Captured mail your team cannot see because sender review is stuck for over 6 hours.",
   "notifications.class.system.label": "System notices",
+  "notifications.class.system.help":
+    "Buyer replies, answers to your requests, tasks taken on your records, and system alerts.",
   "notifications.class.coach.label": "Nudges from colleagues",
   "notifications.class.coach.help":
-    "You cannot turn off reminders from colleagues.",
+    "Notes from colleagues on a waiting reply or a deal with no next step cannot be turned off.",
   "notifications.delivery.off": "Off",
   "notifications.delivery.in_app": "In the app",
   "notifications.delivery.email": "Email",
-  "notifications.delivery.digest": "Daily digest",
+  "notifications.delivery.digest": "Email, once a working day",
+  "notifications.note.mailOff":
+    "Not sent while email is off. Shows in the app.",
+  "notifications.note.onceADay":
+    "Sent within 3 hours of your routine email time, on working days.",
   "notifications.noMailTitle": "Email is not set up",
   "notifications.noMail":
     "Email is off. Notifications still appear in the app.",

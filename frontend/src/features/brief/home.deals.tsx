@@ -108,7 +108,7 @@ function DealRow({
     mark: displayState(row),
     title: row.name,
     owner: ownerText(row, t),
-    sentence: dealSentence(row),
+    sentence: dealSentence(row, t),
     amount,
     selected,
   } as const;

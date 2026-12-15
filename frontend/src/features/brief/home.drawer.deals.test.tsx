@@ -13,7 +13,7 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { ChannelReplyProvider } from "../../lib/channelreply";
-import type { HomeDealRow } from "../../lib/homedeals";
+import { type HomeDealRow, homeDealsKey } from "../../lib/homedeals";
 import {
   emptyPage,
   jsonResponse,
@@ -388,3 +388,32 @@ it.each(["unsent", "bounced"] as const)(
     expect(screen.getByRole("button", { name: /^Act now\s*0/ })).toBeTruthy();
   },
 );
+
+it("dates a delivery failure the drawer still shows after a refresh failed", async () => {
+  let fail = false;
+  const row = dealRow("mail", "waiting", {
+    source: {
+      kind: "exchange",
+      activity_kind: "email",
+      delivery_issue: "bounced",
+    },
+  });
+  stubApi({
+    "GET /home/deals": () =>
+      fail
+        ? jsonResponse({ title: "unavailable" }, 503)
+        : jsonResponse(homeDeals([row])),
+  });
+  window.location.hash = "#/home?queue=1";
+  const { client } = render(<BriefScreen />);
+  const dialog = within(await screen.findByRole("dialog"));
+  const warning = await dialog.findByText(
+    new RegExp(en["home.state.failedDelivery"]),
+  );
+  expect(warning.textContent).not.toMatch(/Last known values/);
+  fail = true;
+  await act(() => client.refetchQueries({ queryKey: homeDealsKey }));
+  await waitFor(() =>
+    expect(warning.textContent).toMatch(/Last known values, as of/),
+  );
+});

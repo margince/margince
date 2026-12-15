@@ -2023,6 +2023,7 @@
   "co.next.undated": "Chưa có hạn",
   "co.next.daysLate_one": "quá hạn {days} ngày",
   "co.next.daysLate_other": "quá hạn {days} ngày",
+  "commitment.quote": "“{quote}”",
   "co.brief.by.model": "Do Margince viết",
   "co.brief.by.deterministic": "Tổng hợp từ hồ sơ CRM",
   "industry.agriculture": "Nông nghiệp",

@@ -61,7 +61,7 @@ function entryAbout(entry: QueueEntry, words: RowWords): string {
   if (entry.kind === "deal") {
     return [
       entry.deal.company?.name,
-      dealSentence(entry.deal),
+      dealSentence(entry.deal, t),
       sourceText(entry.deal, words),
       actionText(entry.deal, t) ?? dealStateWord(entry.deal, t),
     ]

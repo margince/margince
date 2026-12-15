@@ -171,10 +171,11 @@ export function timelineEvents(
     );
   const titleOf = (row: Activity) =>
     row.subject || t(labelFor(ACTIVITY_KIND_LABEL, row.kind));
+  // The axis reads every stop in the company zone, so a date-only row starts its day there.
   const placedAt = (row: Activity) =>
     activityPlacedAt(
       { at: row.occurred_at, precision: row.occurred_precision },
-      zone,
+      companyZone,
     );
   const opened = activities.filter(readerOpens);
   const held = opened

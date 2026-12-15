@@ -20,6 +20,7 @@ export function FocusPane({
   held,
   onSent,
   data,
+  staleSince,
   queue,
   now,
   onBack,
@@ -33,6 +34,8 @@ export function FocusPane({
   onOpenTask: (id: string) => void;
   selected: QueueEntry | undefined;
   data: HomeDeals | undefined;
+  /** When data was last read, once a later refresh failed. */
+  staleSince?: number | undefined;
   queue: readonly QueueEntry[];
   now: number;
   onBack: () => void;
@@ -54,6 +57,7 @@ export function FocusPane({
       mailReady={mailReady}
       onSent={onSent}
       data={data}
+      staleSince={staleSince}
       queue={queue}
       now={now}
       onBack={onBack}
@@ -69,6 +73,7 @@ type WorkProps = Readonly<{
   onOpenTask: (id: string) => void;
   selected: QueueEntry | undefined;
   data: HomeDeals | undefined;
+  staleSince?: number | undefined;
   queue: readonly QueueEntry[];
   now: number;
   onBack: () => void;
@@ -91,6 +96,7 @@ function WorkPane({
   mailReady,
   onSent,
   data,
+  staleSince,
   queue,
   now,
   onBack,
@@ -103,6 +109,7 @@ function WorkPane({
       <>
         <HomeNothingDue
           failed={data?.deals.find((row) => row.source.delivery_issue)?.name}
+          staleSince={staleSince}
           next={nextCommitment(data, queue, now)}
           answered={
             !!data &&

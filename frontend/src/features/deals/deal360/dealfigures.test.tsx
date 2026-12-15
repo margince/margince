@@ -195,7 +195,11 @@ describe("what the axis marks", () => {
       },
       { ...words, zone: "Asia/Ho_Chi_Minh", companyZone: "Europe/Berlin" },
     ).find((event) => event.key === "cal");
-    expect(stop).toMatchObject({ kind: "ahead" });
+    // Midnight on 3 Dec in Berlin, the zone the axis labels its stops in.
+    expect(stop).toMatchObject({
+      kind: "ahead",
+      at: "2026-12-02T23:00:00.000Z",
+    });
   });
 
   it("dates a task with only a date on the company's day, as it counts it late", () => {
