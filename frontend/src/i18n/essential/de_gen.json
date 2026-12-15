@@ -4536,6 +4536,8 @@
   "home.lead.takenByColleague": "Ein anderes Teammitglied hat diesen Lead zuerst übernommen.",
   "home.lead.takeFailed": "Der Lead konnte nicht übernommen werden. Versuche es noch einmal.",
   "home.lead.replySent": "Antwort gesendet, wartet auf Rückmeldung",
+  "home.deals.mine": "Meine Deals",
+  "home.deals.accounts": "Weitere Deals meiner Kunden",
   "home.deals.title": "Deals",
   "home.deals.meta_one": "{count} offener Deal · {total}",
   "home.deals.meta_other": "{count} offene Deals · {total}",

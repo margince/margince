@@ -66,7 +66,6 @@ function Drawer() {
             onSent={() => {}}
             onBack={() => {}}
             onOpenTask={() => {}}
-            onOpenItem={() => {}}
           />
         )}
       </section>

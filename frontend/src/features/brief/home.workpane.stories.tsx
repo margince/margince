@@ -124,7 +124,6 @@ function Pane({
         now={NOW}
         onBack={() => {}}
         onOpenTask={() => {}}
-        onOpenItem={() => {}}
       />
     </div>
   );

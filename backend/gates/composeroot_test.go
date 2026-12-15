@@ -460,10 +460,11 @@ const (
 	// Raised by 141 for the REST door cases of the reply tier and the reply approval preview, which drive the unexported gate and preview reader.
 	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
 	// Raised by 27 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
+	// Raised by 35 for a replay with an invitation, a human reply and an imported reminder through legacyThread.
 	// Raised by 19 for the forecast-call case that keeps its two days inside the call's quarter.
 	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
 	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
-	composeRootTestLines = 373_957
+	composeRootTestLines = 373_992
 )
 
 // A read under these floors stopped early or read the wrong place, and would

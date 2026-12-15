@@ -17,8 +17,19 @@ import { ChannelReplyProvider } from "../../lib/channelreply";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { hideHomeRows } from "../../lib/homerows";
 import { readingsDay } from "../../testing/brief.fixtures";
-import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
+import {
+  emptyPage,
+  jsonResponse,
+  render,
+  stubApi,
+} from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
+import {
+  CAPTURED_MEETING,
+  MEETING_ID,
+  stubWithMeetingRead,
+} from "../../testing/meetingoutcome.testkit";
+import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
@@ -394,14 +405,11 @@ it("files every decision source under Decisions and opens each one's own detail"
   for (const title of ["Two entries look alike", "Which domain is yours"]) {
     await user.click(within(queue).getByText(title));
     const panel = document.querySelector(".home-focus") as HTMLElement;
-    await user.click(
-      within(panel).getByRole("button", { name: new RegExp(`Open: ${title}`) }),
-    );
     await waitFor(() =>
-      expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1),
+      expect(panel.querySelector(".worklist-why")).toBeTruthy(),
     );
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
+    expect(within(panel).queryByRole("button", { name: /^Open:/ })).toBeNull();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
   }
 });
 
@@ -453,23 +461,50 @@ it("offers the row's own verbs in the panel and puts a row down through the shar
   await waitFor(() => expect(titles(queue)).toEqual(["Book the room"]));
 });
 
-it("leads a row whose verbs the panel lacks to the detail where they are, never to nothing", async () => {
-  answer(
-    homeDeals(
-      [],
-      [{ ...task("r1", "Reply to Anna"), source: "customer_waiting" }],
-    ),
-  );
-  render(<BriefScreen />);
-  const { user } = await openDrawer(1);
-  const panel = document.querySelector(".home-focus") as HTMLElement;
-  await user.click(
-    within(panel).getByRole("button", { name: /Open: Reply to Anna/ }),
-  );
-  await waitFor(() =>
-    expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1),
-  );
-});
+it.each(["customer_waiting", "meeting", "meeting_outcome"] as const)(
+  "reads %s in place without a second Open",
+  async (source) => {
+    const meeting = source !== "customer_waiting";
+    const title = meeting
+      ? (CAPTURED_MEETING.subject ?? "Discovery")
+      : "Reply to Anna";
+    const row = {
+      ...taskRow(meeting ? MEETING_ID : "r1", title),
+      source,
+      actions:
+        source === "meeting_outcome"
+          ? (["decide", "cancel"] as ("decide" | "cancel")[])
+          : ["open" as const],
+      version: CAPTURED_MEETING.version,
+    };
+    stubApi({
+      "GET /home/deals": () => jsonResponse(homeDeals([], [row])),
+      "GET /custom-fields": () => jsonResponse(emptyPage),
+      "GET /attachments": () => jsonResponse(emptyPage),
+      "GET /activities": () => jsonResponse(emptyPage),
+    });
+    const sent: unknown[] = [];
+    if (meeting) stubWithMeetingRead(sent);
+    render(<BriefScreen />);
+    await openDrawer(1);
+    const panel = document.querySelector(".home-focus") as HTMLElement;
+    await waitFor(() =>
+      expect(panel.querySelector(".worklist-why")).toBeTruthy(),
+    );
+    if (meeting) expect(panel.querySelector(".emaildetail__body")).toBeTruthy();
+    if (source === "meeting_outcome") {
+      expect(
+        within(panel).getByRole("button", { name: /^It happened/ }),
+      ).toBeTruthy();
+      expect(
+        within(panel).getByRole("button", { name: "No-show" }),
+      ).toBeTruthy();
+    }
+    expect(within(panel).queryByRole("button", { name: /^Open:/ })).toBeNull();
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(sent).toEqual([]);
+  },
+);
 
 it("opens the full Worklist screen for a filter the drawer has no tab for", async () => {
   stubApi({
@@ -583,7 +618,7 @@ it("selects the row of the deal a link names, also when the queue is read after 
   expect(queue.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
 });
 
-it("shows a waiting deal opened from Home as the selected row without counting it", async () => {
+it("opens a waiting deal outside the queue and keeps the next action available", async () => {
   window.location.hash = "#/home?queue=1&queue_item=deal:w";
   answer(
     homeDeals([
@@ -595,24 +630,48 @@ it("shows a waiting deal opened from Home as the selected row without counting i
   const queue = await screen.findByRole("list", {
     name: en["brief.queue.title"],
   });
-  await waitFor(() => {
-    const current = queue.querySelector('[aria-current="true"]');
-    expect(current?.getAttribute("data-key")).toBe("deal:w");
-  });
-  expect(titles(queue)).toEqual(["Deal w", "Deal a"]);
+  const link = await screen.findByRole("link", { name: "Open deal" });
+  expect(link.getAttribute("href")).toContain("w");
+  expect(titles(queue)).toEqual(["Deal a"]);
+  expect(queue.textContent).toContain("The sentence for a.");
+  expect(queue.querySelector('[aria-current="true"]')).toBeNull();
+  fireEvent.keyDown(link, { key: "ArrowDown" });
+  await waitFor(() =>
+    expect(
+      queue.querySelector('[aria-current="true"]')?.getAttribute("data-key"),
+    ).toBe("deal:a"),
+  );
   expect(screen.getByRole("button", { name: "Work through 1" })).toBeTruthy();
 });
 
-it("lists the reader's own deals before a colleague's, whatever their deadlines", async () => {
-  answer(
-    homeDeals([
-      dealRow("c", "act_now", { rank: 1, reader_role: "viewer", ...due(5) }),
-      dealRow("a", "act_now", { rank: 2, ...due(30) }),
-    ]),
-  );
+it("opens the detail for my review without a suggested action", async () => {
+  answer(homeDeals([dealRow("own", "review", { counts_for_today: false })]));
   render(<BriefScreen />);
-  const { queue } = await openDrawer(2);
-  expect(titles(queue)).toEqual(["Deal a", "Deal c"]);
+  const title = await screen.findByText("Deal own");
+  expect(screen.queryByText(en["home.deals.nothingNeedsYou"])).toBeNull();
+  fireEvent.click(title);
+  const panel = within(await screen.findByRole("dialog"));
+  expect(
+    panel.getByRole("link", { name: en["compose.why.openDeal"] }),
+  ).toBeTruthy();
+});
+
+it("keeps a colleague's earlier deadline outside my work", async () => {
+  const body = homeDeals([
+    dealRow("c", "act_now", {
+      rank: 1,
+      reader_role: "account_owner",
+      counts_for_today: true,
+      ...due(5),
+    }),
+    dealRow("a", "act_now", { rank: 2, ...due(30) }),
+  ]);
+  body.counts.deals_need_you = 2;
+  body.counts.work_through = 2;
+  answer(body);
+  render(<BriefScreen />);
+  const { queue } = await openDrawer(1);
+  expect(titles(queue)).toEqual(["Deal a"]);
 });
 
 it("starts no draft for the first deal while the deal a link names is still arriving", async () => {
@@ -647,4 +706,100 @@ it("starts no draft for the first deal while the deal a link names is still arri
   });
   await waitFor(() => expect(composed).toContain("b"));
   expect(composed).not.toContain("a");
+});
+
+it.each([true, false])(
+  "checks the deal for a follow-up before offering a new task (existing %s)",
+  async (existing) => {
+    window.location.hash = "#/home?queue=1&queue_item=deal:w";
+    const taskId = "00000000-0000-7000-8000-00000000a001";
+    const calls = stubApi({
+      "GET /home/deals": () =>
+        jsonResponse(homeDeals([dealRow("w", "waiting")])),
+      "GET /me": () =>
+        jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
+      "GET /activities": (_, params) => {
+        expect(params.get("entity_id")).toBe("w");
+        return jsonResponse({
+          data: existing
+            ? [
+                {
+                  id: taskId,
+                  kind: "task",
+                  subject: "Send contract",
+                  is_done: false,
+                },
+              ]
+            : [],
+          page: { has_more: false },
+        });
+      },
+    });
+    render(<BriefScreen />);
+    const drawer = within(await screen.findByRole("dialog"));
+    if (existing) {
+      const open = await drawer.findByRole("button", { name: /Send contract/ });
+      expect(
+        drawer.queryByRole("button", { name: en["log.addTask"] }),
+      ).toBeNull();
+      fireEvent.click(open);
+      await waitFor(() =>
+        expect(
+          calls.some((call) => call.path === `/activities/${taskId}`),
+        ).toBe(true),
+      );
+    } else {
+      expect(
+        await drawer.findByRole("button", { name: en["log.addTask"] }),
+      ).toBeTruthy();
+    }
+    expect(
+      calls.some((call) => call.path === "/tasks" && call.method === "POST"),
+    ).toBe(false);
+  },
+);
+
+it("keeps the next deals in reach after the last action", async () => {
+  window.location.hash = "#/home?queue=1";
+  answer(
+    homeDeals([dealRow("w", "waiting")], [], {
+      work_next: [{ id: "w", name: "Deal w", reason: "Quiet for weeks." }],
+    }),
+  );
+  render(<BriefScreen />);
+  const drawer = await screen.findByRole("dialog");
+  expect(await within(drawer).findByText("Quiet for weeks.")).toBeTruthy();
+});
+
+it("separates my deals from other owners on my accounts and respects withheld names", async () => {
+  const deals = [
+    dealRow("owned", "waiting", { reader_role: "both" }),
+    dealRow("other", "waiting", {
+      reader_role: "account_owner",
+      colleague: { answering: { id: "colleague", name: "Mira Weber" } },
+    }),
+    dealRow("private", "scheduled", {
+      reader_role: "account_owner",
+      colleague: { answering: { id: "withheld", name: "" } },
+    }),
+    dealRow("vacant", "waiting", { reader_role: "account_owner" }),
+  ];
+  answer(homeDeals(deals));
+  render(<BriefScreen />);
+  const mine = within(
+    await screen.findByRole("region", { name: en["home.deals.mine"] }),
+  );
+  const accounts = within(
+    screen.getByRole("region", { name: en["home.deals.accounts"] }),
+  );
+  expect(mine.getByText("Deal owned")).toBeTruthy();
+  expect(accounts.queryByText("Deal owned")).toBeNull();
+  expect(accounts.getByText("Mira Weber’s deal")).toBeTruthy();
+  expect(accounts.getByText(en["home.colleague.ownerUnnamed"])).toBeTruthy();
+  expect(accounts.getByText(en["home.colleague.unowned"])).toBeTruthy();
+  expect(document.body.textContent).not.toContain("withheld");
+  fireEvent.click(accounts.getByText("Deal other"));
+  const drawer = within(await screen.findByRole("dialog"));
+  expect(drawer.getByText("Mira Weber’s deal")).toBeTruthy();
+  expect(drawer.queryByRole("button", { name: en["log.addTask"] })).toBeNull();
 });

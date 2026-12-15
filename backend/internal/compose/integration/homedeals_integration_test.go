@@ -89,6 +89,9 @@ func TestHomeDealsGivesTheAccountOwnerADealOnceAndNoButton(t *testing.T) {
 	if !ok {
 		t.Fatal("the account owner does not get the colleague's deal")
 	}
+	if theirs.CountsForToday {
+		t.Error("the account owner was asked to work a colleague’s deal")
+	}
 	if theirs.Action != nil {
 		t.Errorf("the account owner got an action on a colleague's deal: %+v", theirs.Action)
 	}
