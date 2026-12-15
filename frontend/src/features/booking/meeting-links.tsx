@@ -322,12 +322,20 @@ function LinkActions({
         label={t("scheduling.linkActions", {
           name: `${profile.title}, ${length}`,
         })}
+        glyphs="action"
       >
-        <Button onClick={onEdit}>{t("scheduling.editLink")}</Button>
-        <Button onClick={() => navigate({ screen: "book", id: "preview" })}>
+        <Button action="edit" onClick={onEdit}>
+          {t("scheduling.editLink")}
+        </Button>
+        <Button
+          action="preview"
+          onClick={() => navigate({ screen: "book", id: "preview" })}
+        >
           {t("scheduling.preview")}
         </Button>
-        <Button onClick={onReplace}>{t("scheduling.replaceAddress")}</Button>
+        <Button action="issueLink" onClick={onReplace}>
+          {t("scheduling.replaceAddress")}
+        </Button>
       </OverflowMenu>
       {copy.notice}
     </div>

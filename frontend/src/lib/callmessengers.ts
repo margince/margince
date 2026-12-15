@@ -24,6 +24,17 @@ export const MESSENGER_NAME = {
   zalo: "Zalo",
 } as const satisfies Record<Messenger, string>;
 
+/**
+ * The messenger a channel provider id belongs to ("zalo_oa" is Zalo), so a
+ * chat handle wears the same mark as the number's chat link.
+ */
+export function messengerOf(provider: string): Messenger | undefined {
+  return MESSENGERS.find(
+    (messenger) =>
+      provider === messenger || provider.startsWith(`${messenger}_`),
+  );
+}
+
 /** The installation setting that turns each messenger's link on. */
 export const MESSENGER_SETTING = {
   whatsapp: "call_whatsapp",

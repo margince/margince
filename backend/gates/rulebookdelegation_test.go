@@ -38,38 +38,16 @@ import (
 // importLine matches the one line a shim is allowed to contain.
 var importLine = regexp.MustCompile(`^@AGENTS\.md$`)
 
-// skipRulebookDir keeps the walk to the rulebooks this repository ships.
-//
-// The foreign-tree half is shared with every other gate that walks this
-// repository (skipForeignTree). `build` is this gate's own addition and belongs
-// only here: a generated tree can hold an AGENTS.md that is not a rulebook this
-// repository ships, whereas a directory named `build` can perfectly well be a
-// real Go package — so a gate walking SOURCE must not skip it by name.
-func skipRulebookDir(name string) bool {
-	return skipForeignTree(name) || name == "build"
-}
-
-// rulebookDirs returns every directory holding an AGENTS.md.
+// rulebookDirs returns every directory of the checkout holding an AGENTS.md.
+// A file of that name in an install, a generated tree or another worktree is
+// no rulebook this repository ships.
 func rulebookDirs(t *testing.T) []string {
 	t.Helper()
 	var dirs []string
-	err := gatekit.WalkDir(repoRoot, func(path string, d os.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			if skipRulebookDir(d.Name()) {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if d.Name() == "AGENTS.md" {
+	for _, path := range sourceFilesEndingIn(t, "AGENTS.md") {
+		if filepath.Base(path) == "AGENTS.md" {
 			dirs = append(dirs, filepath.Dir(path))
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("walking for rulebooks: %v", err)
 	}
 	if len(dirs) == 0 {
 		t.Fatal("no AGENTS.md found anywhere — this gate is reading a tree shape that is gone")

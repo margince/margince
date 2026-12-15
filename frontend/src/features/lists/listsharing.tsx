@@ -157,34 +157,54 @@ export function ListAudienceFields({
 export function useListAudienceLabel(): (
   list: Pick<List, "sharing" | "team_id" | "owner_id" | "steward_id">,
 ) => string {
+  const audienceOf = useListAudience();
+  return (list) => audienceOf(list).label;
+}
+
+type Reach = Readonly<{ reach: List["sharing"]; label: string }>;
+
+/** Who can find a list: the sharing that holds in effect, and its name. */
+export function useListAudience(): (
+  list: Pick<List, "sharing" | "team_id" | "owner_id" | "steward_id">,
+) => Reach {
   const t = useT();
   const me = useMe();
   const teamName = useTeamName();
   const inNoTeam = useInNoTeam();
   return (list) => {
     const ownerIsReader = ownedByReader(list, me.data?.user.id);
+    const alone: Reach = {
+      reach: "private",
+      label: t(privateAudienceOf(list, ownerIsReader)),
+    };
     if (list.sharing === "private") {
-      return t(privateAudienceOf(list, ownerIsReader));
+      return alone;
     }
     if (list.sharing !== "team") {
-      return t(labelFor(SHARING_LABEL, list.sharing));
+      return {
+        reach: list.sharing,
+        label: t(labelFor(SHARING_LABEL, list.sharing)),
+      };
     }
     if (list.team_id) {
-      return teamName(list.team_id);
+      return { reach: "team", label: teamName(list.team_id) };
     }
     // A team list that names no team and has lost its owner is findable by
     // every seat, so nobody is left unable to take it over.
     if (!list.owner_id) {
-      return t("lists.sharing.workspace");
+      return { reach: "workspace", label: t("lists.sharing.workspace") };
     }
     // The owner's teams are read when the list is found, so an owner in no
     // team is found by nobody but themselves and the steward.
     if (ownerIsReader && inNoTeam) {
-      return t(privateAudienceOf(list, ownerIsReader));
+      return alone;
     }
-    return ownerIsReader
-      ? t("lists.audience.yourTeams")
-      : t("lists.audience.ownerTeams");
+    return {
+      reach: "team",
+      label: ownerIsReader
+        ? t("lists.audience.yourTeams")
+        : t("lists.audience.ownerTeams"),
+    };
   };
 }
 

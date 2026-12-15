@@ -198,7 +198,6 @@ change
 channel
 characters
 chart
-chase
 chat
 check
 chip
@@ -746,7 +745,6 @@ notice
 notification
 notify
 now
-nudge
 number
 object
 obligation
@@ -1267,11 +1265,9 @@ unless
 unlink
 unowned
 unpriced
-unqualify
 unreachable
 unread
 unresolved
-unschedule
 unshare
 unsnooze
 unsubscribe

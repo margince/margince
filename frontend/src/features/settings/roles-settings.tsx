@@ -14,12 +14,7 @@ import {
 import { Callout } from "../../design-system/callout";
 import { CellStack } from "../../design-system/cellstack";
 import { Heading } from "../../design-system/heading";
-import {
-  Panel,
-  PanelBody,
-  PanelIntro,
-  PanelRow,
-} from "../../design-system/panel";
+import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { useLastSubject } from "../../design-system/presence";
 import { QueryGate } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -108,9 +103,6 @@ export function RolesSettings() {
           )
         }
       >
-        <PanelBody>
-          <PanelIntro>{t("roles.sub")}</PanelIntro>
-        </PanelBody>
         <QueryGate query={roles} pendingLabel={t("roles.title")}>
           {(list) => (
             <RoleList

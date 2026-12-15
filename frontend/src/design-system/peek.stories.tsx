@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { en as englishCopy } from "../i18n/en";
+import { Avatar, Badge } from "./atoms";
 import { type PeekContent, usePeek } from "./peek";
 
 // A peek is the card a count opens: which deals "4 open" counts, who "3 in
@@ -78,6 +79,40 @@ export const OpensOnPress: Story = {
  *  of eleven never sits over a card of three that passes for all of them. */
 export const APageOfALongerList: Story = {
   render: () => <Reading content={{ ...deals, foot: "Showing 3 of 11." }} />,
+};
+
+/** One record as its own card, as a company named in a record's head opens it:
+ *  the head is for a screen reader, and the logo, the name and the stage pill
+ *  share one centre line with the same air above and below them. */
+export const OneRecordCard: Story = {
+  render: () => (
+    <Reading
+      content={{
+        head: "FPT IS",
+        headHidden: true,
+        items: [
+          {
+            key: "fpt",
+            lead: <Avatar name="FPT IS" identity="fpt" />,
+            title: "FPT IS",
+            href: "#/companies/fpt",
+            right: (
+              <Badge job="category" wrap>
+                Customer
+              </Badge>
+            ),
+          },
+        ],
+      }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the card opens only on a press of the count
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "3 open deals" }),
+    );
+    await within(document.body).findByRole("region", { name: "FPT IS" });
+  },
 };
 
 /** German is longer: names and sub-lines wrap inside the card rather than

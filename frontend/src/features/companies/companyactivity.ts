@@ -14,8 +14,10 @@ import type { CompanyVerdict } from "./companystanding";
 type Company360 = components["schemas"]["Company360"];
 type DormancyRung = components["schemas"]["DormancyRung"];
 
-// The rungs, warmest first, in the order a filter offers them.
+// The rungs, an untouched new account first, then warmest to coldest, in the
+// order a filter offers them.
 export const DORMANCY_RUNGS: readonly DormancyRung[] = [
+  "new",
   "active",
   "cooling",
   "dormant",
@@ -24,6 +26,7 @@ export const DORMANCY_RUNGS: readonly DormancyRung[] = [
 
 // The word for each rung of the server's dormancy ladder.
 export const DORMANCY_LABELS: Record<DormancyRung, MessageKey> = {
+  new: "co.verdict.new",
   active: "co.verdict.active",
   cooling: "co.verdict.cooling",
   dormant: "co.verdict.dormant",
@@ -31,6 +34,7 @@ export const DORMANCY_LABELS: Record<DormancyRung, MessageKey> = {
 };
 
 const DORMANCY_TONES: Record<DormancyRung, ReadingTone> = {
+  new: "neutral",
   active: "success",
   cooling: "warning",
   dormant: "warning",
@@ -62,9 +66,14 @@ export function companyActivityVerdict(
   if (reading.no_activity || !reading.last_activity_at) {
     return {
       word,
-      sentence: t("co.verdict.noActivity", {
-        date: day(view.company.created_at),
-      }),
+      // A new account has not had time to go quiet, so its line says so
+      // rather than counting a silence.
+      sentence: t(
+        reading.rung === "new"
+          ? "co.verdict.newSince"
+          : "co.verdict.noActivity",
+        { date: day(view.company.created_at) },
+      ),
       tone,
     };
   }

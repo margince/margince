@@ -251,7 +251,7 @@ export function useCitedReceipt() {
 
 /**
  * The newest unanswered thing anyone at the account sent, for the Overview's
- * Next bar, with the verbs its row has in the timeline.
+ * Focus card, with the verbs its row has in the timeline.
  */
 export function CompanyLatestInbound({
   latest,

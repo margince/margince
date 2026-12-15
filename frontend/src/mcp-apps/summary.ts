@@ -6,11 +6,13 @@
 // its values carry a name in place of an id. A view has no catalog and no
 // network to look either up.
 
+import { avatarKindOf } from "../design-system/avatarfallback";
 import { badge } from "./badge";
 import { el } from "./bridge";
 import { avatar, panel, panelBody } from "./parts";
 import { asList, asRecord, asText } from "./types";
 import { ABSENT, day, money } from "./values";
+import { hostLang, nounWord, say } from "./words";
 
 /** The fields that name a record, best first. */
 const NAME_FIELDS = ["full_name", "display_name", "name", "subject", "email"];
@@ -48,9 +50,12 @@ export function recordNoun(
   return recordType === "" ? "record" : recordType.replaceAll("_", " ");
 }
 
-/** withArticle puts "a" or "an" before a noun. */
-export function withArticle(noun: string): string {
-  return /^[aeiou]/.test(noun) ? `an ${noun}` : `a ${noun}`;
+/** nounPhrase names a record kind for a title: English takes "a" or "an",
+ *  German and Vietnamese take no article. */
+export function nounPhrase(noun: string): string {
+  const word = nounWord(noun);
+  if (hostLang() !== "en") return word;
+  return /^[aeiou]/.test(word) ? `an ${word}` : `a ${word}`;
 }
 
 /** One value as the server shows it: kind says how to format text. */
@@ -166,13 +171,13 @@ export function shown(field: string, value: Shown): string {
     case "date":
       return day(value.text);
     case "boolean":
-      return value.text === "true" ? "Yes" : "No";
+      return value.text === "true" ? say("mcpApps.yes") : say("mcpApps.no");
     case "structured":
       return structured(value.text);
     case "unavailable_name":
-      return "Name not available";
+      return say("mcpApps.nameUnavailable");
     case "execution":
-      return "Set when approved";
+      return say("mcpApps.setWhenApproved");
     case SUMMARY_VALUE:
       return value.text === "" ? ABSENT : value.text;
   }
@@ -226,7 +231,7 @@ export function savedPanel(
   title: string,
   ...lines: HTMLElement[]
 ): HTMLElement {
-  return statusPanel(title, badge("Saved", "success"), ...lines);
+  return statusPanel(title, badge(say("mcpApps.saved"), "success"), ...lines);
 }
 
 function statusPanel(
@@ -259,9 +264,13 @@ export function refusalPanel(
     el(
       "p",
       "intro",
-      words === "" || UUID.test(words) ? "Ask the assistant why." : words,
+      words === "" || UUID.test(words) ? say("mcpApps.askWhy") : words,
     ),
   );
+}
+
+function capitalized(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**
@@ -275,9 +284,9 @@ export function recordLine(
 ): HTMLElement {
   const line = el("div", "record-line");
   line.append(
-    avatar(name, id),
+    avatar(name, id, "sm", avatarKindOf(noun)),
     el("p", "name", name),
-    badge(noun.charAt(0).toUpperCase() + noun.slice(1)),
+    badge(capitalized(nounWord(noun))),
   );
   return line;
 }

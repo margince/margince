@@ -37,36 +37,21 @@ export function useTokenValue<T extends HTMLElement>(
   return { ref, value, width };
 }
 
-const SAMPLE_HUES: Readonly<Record<string, string>> = {
-  "--avatar-hue-base": "150",
-  "--avatar-hue-a": "200",
-  "--avatar-hue-b": "100",
-};
-
 export type ThemedValue = Readonly<{ light: string; dark: string }>;
 
 function readAll(tokens: readonly string[]): Map<string, string> {
-  const probe = document.createElement("div");
-  probe.className = "avatar-mesh";
-  for (const [name, hue] of Object.entries(SAMPLE_HUES)) {
-    probe.style.setProperty(name, hue);
-  }
-  document.body.append(probe);
-  const style = getComputedStyle(probe);
-  const read = new Map(
+  const style = getComputedStyle(document.documentElement);
+  return new Map(
     tokens.map((token) => [token, style.getPropertyValue(token).trim()]),
   );
-  probe.remove();
-  return read;
 }
 
 /**
  * Every token's resolved value in both themes at once. The root is flipped to
  * light, read, flipped to dark, read, and put back inside one task, so nothing
- * paints in between. Reading on the root is what makes derived tokens right: a
- * `color-mix()` over a themed base only resolves against the dark base when it
- * is declared on the element that carries the dark block. A probe element with
- * the avatar class stands in for a monogram, so the mesh colours resolve too.
+ * paints in between. Reading on the root is what makes derived tokens right.
+ * A `color-mix()` over a themed base resolves against the dark base only when
+ * it is declared on the element that carries the dark block.
  */
 export function useThemeValues(
   tokens: readonly string[],

@@ -23,17 +23,17 @@ import {
 } from "./listgrid.phone";
 import "./listgrid.css";
 import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
-import { HeaderCell } from "./listheader";
+import { HeaderCell, useSortStop } from "./listheader";
 import { PageSelectBox, type SelectAll } from "./listselection";
 import type { SortControl } from "./listsurface";
-import { CELL_STRIP_CLASS } from "./listtable.floors";
+import { CELL_GLOSS_CLASS, CELL_STRIP_CLASS } from "./listtable.floors";
 import {
   type ColumnLayout,
   type ColumnResize,
   floorStyle,
   type useFrozenEdge,
 } from "./listtable.layout";
-import { sortState } from "./listtable.query";
+import { type EmptyCause, sortState } from "./listtable.query";
 
 /**
  * The selection checkbox in the identity cell. Its click is its own: it must
@@ -132,6 +132,22 @@ export function CellStrip({ children }: Readonly<{ children: ReactNode }>) {
   return <span className={CELL_STRIP_CLASS}>{children}</span>;
 }
 
+/**
+ * A caption line under a figure that explains it, such as the amount it
+ * converts to. It wraps at its spaces in a narrow column. So a long gloss never
+ * widens the column past what its figure needs, nor the table past its box.
+ */
+export function CellGloss({
+  children,
+  title,
+}: Readonly<{ children: ReactNode; title?: string }>) {
+  return (
+    <span className={`t-caption ${CELL_GLOSS_CLASS}`} title={title}>
+      {children}
+    </span>
+  );
+}
+
 /** Placeholder rows while the first page loads: enough to read as a list. */
 const PLACEHOLDER_ROWS = [0, 1, 2, 3, 4];
 
@@ -166,6 +182,7 @@ export function ListGrid<Row>({
   all?: SelectAll;
   children: ReactNode;
 }>) {
+  const stop = useSortStop(shown, sort);
   return (
     <div
       className={`lt-scroll${frozen.shifted ? " shifted" : ""}`}
@@ -207,6 +224,8 @@ export function ListGrid<Row>({
                 onResizeStart={layout.onResizeStart}
                 onResize={layout.onResize}
                 onResizeEnd={layout.onResizeEnd}
+                tabStop={stop.key === column.key}
+                onStop={() => stop.set(column.key)}
                 lead={
                   column.fixed && all ? <PageSelectBox all={all} /> : undefined
                 }
@@ -384,55 +403,85 @@ function DataRow<Row>({
   );
 }
 
-/**
- * The empty line has three states. What narrows the set decides the
- * sentence, and whether it is clearable decides whether Clear is offered.
- * A screen's own scope narrows the set and no button here can clear it.
- * A caller's `line` replaces both, for a view that names its own emptiness.
- */
+/** None yet with the create verb, or none matching with the Clear that undoes
+ *  it. A caller's `line` replaces them, for a view that names its own. */
 export function EmptyRow({
-  unit,
-  narrowed,
-  filtered,
-  onClear,
   line,
   emptyNote,
-}: Readonly<{
-  unit: string;
-  narrowed: boolean;
-  filtered: boolean;
-  onClear: () => void;
-  line?: ReactNode;
-  emptyNote?: ReactNode;
-}>) {
-  const t = useT();
+  ...sentence
+}: EmptySentenceProps & Readonly<{ line?: ReactNode; emptyNote?: ReactNode }>) {
   return (
     <>
-      {line ?? (
-        <>
-          {narrowed
-            ? t("table.noMatches", { unit })
-            : t("table.none", { unit })}
-          {filtered && (
-            <>
-              {" "}
-              <ClearFilters onClear={onClear} label={t("table.clearFilters")} />
-            </>
-          )}
-        </>
-      )}
+      {line ?? <EmptySentence {...sentence} />}
       {/* Under either line: the caller knows which emptiness it explains. */}
       {emptyNote && <p className="lt-empty-note">{emptyNote}</p>}
     </>
   );
 }
 
-function ClearFilters({
+type EmptySentenceProps = Readonly<{
+  unit: string;
+  cause: EmptyCause;
+  /** The search the rows answer, quoted while it alone narrows them. */
+  searched: string;
+  /** The scope the count line names ("Sales"), for the sentence of none yet. */
+  scope?: string;
+  onClear: () => void;
+  onClearSearch: () => void;
+  /** The verb that makes the first record, offered only while none exists. */
+  create?: ReactNode;
+}>;
+
+function EmptySentence({
+  unit,
+  cause,
+  searched,
+  scope,
+  onClear,
+  onClearSearch,
+  create,
+}: EmptySentenceProps) {
+  const t = useT();
+  switch (cause) {
+    case "filtered":
+      return (
+        <>
+          {t("table.noMatches", { unit })}{" "}
+          <ClearDial onClear={onClear} label={t("table.clearFilters")} />
+        </>
+      );
+    case "searched":
+      return (
+        <>
+          {t("table.noMatchesSearch", { unit, query: searched })}{" "}
+          <ClearDial
+            onClear={onClearSearch}
+            label={t("table.clearSearch")}
+            toSearch
+          />
+        </>
+      );
+    case "scoped":
+      return t("table.noMatches", { unit });
+    case "none":
+      return (
+        <>
+          {scope
+            ? t("table.noneIn", { unit, scope })
+            : t("table.none", { unit })}
+          {create && <> {create}</>}
+        </>
+      );
+  }
+}
+
+function ClearDial({
   onClear,
   label,
-}: Readonly<{ onClear: () => void; label: string }>) {
+  toSearch = false,
+}: Readonly<{ onClear: () => void; label: string; toSearch?: boolean }>) {
   const button = useRef<HTMLButtonElement>(null);
-  useListFocusHandoff(button);
+  useListFocusHandoff(button, toSearch);
   return (
     <button ref={button} type="button" className="lt-linkish" onClick={onClear}>
       {label}

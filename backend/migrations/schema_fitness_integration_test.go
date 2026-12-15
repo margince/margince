@@ -224,6 +224,7 @@ var rowScopedFKDecisions = gatekit.Waive(map[string]string{
 	"generated_summary.company_id":        "gated: a company summary is written only after its service ran the caller's OWN gated read of the company. companybrief.Service.Get runs company360 Assemble, whose GetCompanyTx does auth.Require + auth.EnsureVisible; companydossier's two services run the caller's sidecar reads, and contacts.ListCompanyProfileFields opens with auth.Require + ensureCompanyReadable. The row is keyed on that same caller",
 	"task_explanation.activity_id":        "gated: taskexplain.Service.Get reads the task through activities.Store.GetActivity, whose auth gates refuse a task the caller cannot read, before it consults or writes the cache. The row is keyed on that same caller",
 	"generated_summary.deal_id":           "gated: the card is written only after dealstatus.Service.gather calls deals.Store.GetDeal, whose auth.Require + auth.EnsureVisible refuse a deal the caller cannot read, and that gather runs BEFORE the cache is consulted so the served-from-cache path carries the same gate. The row is keyed on that same caller",
+	"deal_advice.deal_id":                 "gated: Home shows the sentence only after its read joins the deal on the reader's own ownership (h.owner_id = d.owner_id = reader) and checks that the reader may open every mail the model saw (deals standingstore + dealstatus storedread); the rewrite job reads the deal through the owner's own seat",
 	"generated_summary.contact_id":        "gated: the brief is written only after contactbrief.Service.Get runs the caller's own contact360 Assemble, whose GetContactTx does auth.Require + auth.EnsureVisible, and the row is keyed on that same caller",
 	"deal_move_dismissal.deal_id":         "gated: auth.RequireHuman + auth.Require + auth.EnsureVisible in dealstatus.Service.setAside, inside the same transaction as the write — setting aside a move on a deal the caller cannot read would confirm it exists",
 	"contact_moment_dismissal.contact_id": "gated: auth.RequireHuman + auth.Require + auth.EnsureVisibleLive in contact360.Service.DismissMoment, inside the same transaction as the insert — dismissing a card about a contact the caller cannot read would confirm they exist",
@@ -298,8 +299,9 @@ var rowScopedFKDecisions = gatekit.Waive(map[string]string{
 	// activity write, not inside comms. Both send transports stage through
 	// that one path and pass the activity id they just created, never an
 	// externally-supplied reference.
-	"comms_outbound.activity_id":         "child row: written only inside the caller's own transaction, alongside the activity write it reports on",
-	"comms_outbound.answers_activity_id": "the reply's anchor, which SendOrigin already resolved under the sender's row scope before the send was staged; nothing reads it back to a caller",
+	"comms_outbound.activity_id":              "child row: written only inside the caller's own transaction, alongside the activity write it reports on",
+	"comms_outbound.sent_by_hand_activity_id": "server-derived: the capture sink supplies the attested mailbox copy in its capture transaction; EmailStatesFor checks content readability before returning that copy",
+	"comms_outbound.answers_activity_id":      "the reply's anchor, which SendOrigin already resolved under the sender's row scope before the send was staged; nothing reads it back to a caller",
 	// A scheduled send names the conversation its reply will join, and that
 	// reference is CLIENT-SUPPLIED — the rep picks the thread. It is gated at
 	// the same moment an immediate reply's anchor is, by the same code:

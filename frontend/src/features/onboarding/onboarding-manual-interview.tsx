@@ -244,7 +244,7 @@ export function ManualCompanyInterview({
       {isMultilineField(question.field) ? (
         // Three lines open, because these questions ask for a paragraph and a
         // box the height of a line says a sentence is what is wanted.
-        <Textarea rows={3} {...answer} />
+        <Textarea {...answer} />
       ) : (
         <TextInput {...answer} />
       )}

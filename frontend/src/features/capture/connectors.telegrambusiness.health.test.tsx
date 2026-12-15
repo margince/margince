@@ -38,6 +38,7 @@ afterEach(() => {
 const failing: BusinessConnection = {
   ...live,
   lastErrorClass: "retained_events",
+  failedEvents: true,
 };
 
 it.each([
@@ -96,10 +97,28 @@ describe("why a Telegram Business account is held up", () => {
       within(row).getByText(englishCopy["connectors.tgbiz.statusPaused"]),
     ).toBeVisible();
     expect(
-      within(row).getByText(englishCopy["connectors.tgbiz.botStopped"], {
+      within(row).getByText(englishCopy["connectors.tgbiz.botRival"], {
         exact: false,
       }),
     ).toBeVisible();
+  });
+
+  it("sends a refused bot token to the bot row, which has Replace token", async () => {
+    stubApi({ bots: [bot], accounts: [{ ...live, lastErrorClass: "auth" }] });
+    render();
+
+    const row = await screen.findByTestId("telegram-business-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.tgbiz.botTokenRefused"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+    expect(
+      within(row).queryByText(
+        englishCopy["connectors.business.replaceCredentials"],
+        { exact: false },
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it("says why an account approved before waits for approval again", async () => {

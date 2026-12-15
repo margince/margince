@@ -2,46 +2,71 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { AppLink } from "../../design-system/applink";
+import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { deliveryUnconfirmed } from "../../lib/deliveryreason";
-import { momentLabel } from "./composeschedule";
-import { messageZone } from "./scheduledmoment";
+import { useViewerZone } from "../../lib/viewerzone";
+import { ZoneAside } from "./scheduledmoment";
 import {
   SCHEDULED_SCREEN,
   type ScheduledSend,
   useScheduledSends,
 } from "./scheduledqueue";
+import {
+  isUndelivered,
+  offersTryAgain,
+  UndeliveredLine,
+  UndeliveredVerbs,
+} from "./scheduledsends.undelivered";
 
 /**
  * Says which scheduled entry a message came from, so a sender comparing it
  * with a similar held message can tell the two apart. A parked delivery did
  * not leave, so its line says the message was not sent, unless the provider
- * may have taken it. The queue lists only the sender's own entries, so a
- * message anyone else reads draws nothing.
+ * may have taken it. A delivery still trying says so, and offers the verbs the
+ * server allows. The queue lists only the sender's own entries, so a message
+ * anyone else reads draws nothing.
  */
 export function ScheduledOrigin({
   activityId,
-  zone,
-}: Readonly<{ activityId: string | undefined; zone: string }>) {
+}: Readonly<{ activityId: string | undefined }>) {
   const t = useT();
   const { locale } = useLocale();
+  const readerZone = useViewerZone();
   const queue = useScheduledSends();
   const entry = Array.isArray(queue.data)
     ? queue.data.find((send) => activityId && send.activity_id === activityId)
     : undefined;
   if (!entry) return null;
-  return (
+  if (isUndelivered(entry)) {
+    return (
+      <div>
+        <UndeliveredLine send={entry} className="t-caption" />
+        {offersTryAgain(entry) && (
+          <UndeliveredVerbs send={entry} subject={entry.subject} />
+        )}
+      </div>
+    );
+  }
+  // Nobody picked a time for a message sent anyway, so it came from no
+  // scheduled entry. Only a delivery that gave up is still worth a line.
+  if (entry.timed === false && entry.delivery_status !== "parked") return null;
+  const line = (
     <p className="t-caption">
       {t(originKey(entry.delivery_status, entry.delivery_reason_code), {
-        when: momentLabel(
-          new Date(entry.scheduled_at),
-          locale,
-          messageZone(entry, zone),
-        ),
-      })}{" "}
+        when: formatDateTime(entry.scheduled_at, locale, readerZone),
+      })}
+      <ZoneAside send={entry} readerZone={readerZone} />{" "}
       <AppLink href={`#/${SCHEDULED_SCREEN}`}>{t("sched.openQueue")}</AppLink>
     </p>
+  );
+  if (!offersTryAgain(entry)) return line;
+  return (
+    <div>
+      {line}
+      <UndeliveredVerbs send={entry} subject={entry.subject} />
+    </div>
   );
 }
 

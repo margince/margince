@@ -62,7 +62,7 @@ func replyLanguageReading(t *testing.T, o *owedEnv, anchor ids.UUID) string {
 	if strings.Contains(brain.request.Messages[0].Content, `"conversation":`) {
 		t.Fatal("related correspondence reached the content prompt")
 	}
-	_, written, err := drafter.languageInputs(reader, anchor, draftfloor.Steering{})
+	_, written, _, err := drafter.replyInputs(reader, anchor, draftfloor.Steering{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +261,7 @@ func TestASelectedColleagueInboundMessageIsDraftedAsOurFollowUp(t *testing.T) {
 	anchor := ids.UUID(activity.Id)
 	brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Pricing","body":"Hello,\n\nCould we confirm the delivery window?"}`}}
 	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler))
-	activity, _, err := drafter.languageInputs(reader, anchor, draftfloor.Steering{})
+	activity, _, _, err := drafter.replyInputs(reader, anchor, draftfloor.Steering{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -27,11 +27,11 @@ Samples you added are kept even if you skip or the build does not finish. Whatev
 Also called: onboarding, first sign-in, welcome steps.
 
 ### How do I finish setting up Margince?
-To see what is left of your setup in Margince, open Settings and look at **Your setup** on **Overview**. It lists up to nine steps. First come **Set up AI**, **Connect your mail** and **Connect your calendar**. Then come **Choose where you work**, **Choose your language** and **See what Margince may do**. Last come **Connect your AI tool**, **Train your writing voice** and **Turn on your booking link**. Which of them you see depends on your role: a step whose page you cannot change is left out.
+To see what is left of your setup in Margince, open Settings and look at **Your setup** on **Overview**. It lists up to four steps Margince needs: **Set up AI**, **Connect mail and calendar**, **Choose language and time zone** and **Connect your AI tool**. Under **When you have time** follow **Train your writing voice** and **Turn on your booking link**; they never keep **Finish setup** open. Which of them you see depends on your role: a step whose page you cannot change is left out.
 
-Every member sees the three personal steps, so a colleague invited to an existing workspace has them too. **Choose where you work** sets your time zone, and **Choose your language** sets the language, both on **Account**; the step's button takes you there. **See what Margince may do** opens a short note on what Margince reads and writes. It is done once you choose **Got it**, and this browser keeps it.
+**Connect mail and calendar** is one step, because a Google or Microsoft sign-in brings both. Its button connects the one that is still missing. Where your mail cannot bring a calendar, the step is called **Connect your mail**. Every member sees **Choose language and time zone**, so a colleague invited to an existing workspace has it too. Its button opens the card on **Account** that sets both. **What Margince reads and writes**, under the steps, opens a short note on what Margince reads, what it writes and how to undo it.
 
-While steps are open, **Finish setup** at the top of the screen shows how many are done, and **Hide until next sign-in** puts it away. Once every step is done, **Your setup** and **Finish setup** are gone, and each step's page stays on **Overview**. If a step comes undone, **Your setup** comes back, and so does **Finish setup** unless you chose **Hide until next sign-in**. On a phone, **Finish setup** is a row in the account menu, right after **Help and feedback**. It opens the page of your next step. Also called: setup list, getting started, onboarding steps.
+While any of the four steps is open, **Finish setup** at the top of the screen shows how many are done. **Hide until next sign-in** puts it away. Once every step is done, **Your setup** and **Finish setup** are gone, and each step's page stays on **Overview**. If a step comes undone, **Your setup** comes back, and so does **Finish setup** unless you chose **Hide until next sign-in**. On a phone, **Finish setup** is a row in the account menu, right after **Help and feedback**, that opens the page of your next step. Also called: setup list, getting started, onboarding steps.
 
 Google and Microsoft connect through the company's app for each. While no such app is set up, the calendar step says "Waits on an administrator." and offers nothing to press. So does the mail step, unless another mail provider can be connected instead. If you may set the app up yourself, a step that would wait offers **Set up app** instead, which opens Settings → **Sign-in and security**.
 
@@ -59,7 +59,7 @@ blocks them, the row says so and offers no **Allow**.
 The other rows under **Email summaries** decide how those emails come:
 - **Routine email time**: the hour they are sent, or **Start of my working hours**. They arrive within three hours of it, on your working days and in your time zone.
 - **Weekly review day**: the day the Weekly review is sent. On a day you do not work, it comes on your next working day.
-- **Quiet mornings**: a morning with nothing to act on sends no email, unless you choose a status summary.
+- **Mornings with nothing to act on**: choose **Skip email** to get no email that morning, or **Send a summary** to get a status summary.
 - **Combine routine emails**: one routine email per reporting day instead of several. Approvals still come on their own.
 - **Routine email scope** and **Choose a team**: whose work the emails cover, yours, a team you review, or both. These rows show only if you review a team.
 
@@ -279,7 +279,7 @@ A connection that has run out or can only read shows **Reconnect**, and keeps th
 **Preview public page** opens the real page.
 
 ### How do I arrange a meeting with a contact?
-Open the **Meetings** tab of the contact and choose **Book a meeting**. Suggest two or three times and check the email before you send it. Or share a personal booking link, or send an invitation for a time you already agreed.
+Press **Meet** in the contact's header, or open its **Meetings** tab and choose **Book a meeting**. Suggest two or three times and check the email before you send it. Or share a personal booking link, or send an invitation for a time you already agreed.
 Personal links run out, and can book one meeting.
 Suggested times and personal links that still wait on a reply are listed on the same tab. **Withdraw** stops a link working before the guest uses it.
 

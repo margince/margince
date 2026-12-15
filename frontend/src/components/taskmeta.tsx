@@ -18,6 +18,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { Badge } from "../design-system/atoms";
+import { type AvatarKind, avatarKindOf } from "../design-system/avatarfallback";
 import { Chip } from "../design-system/readings";
 import { activityDay, activityTimeOfDay } from "../format/activitywhen";
 import { formatDayMonthNearYear } from "../format/format";
@@ -51,11 +52,14 @@ export function TaskMeta({
   item,
   link,
   taskType,
+  calm = false,
 }: Readonly<{
   item: WorklistItem;
   link?: (href: string) => string;
   /** The task's type from its own read, over the one the row carries. */
   taskType?: TaskType;
+  /** Under a headline a due day is read as a fact; only lateness keeps its alarm. */
+  calm?: boolean;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -73,13 +77,19 @@ export function TaskMeta({
   // The open card's title already carries the late badge.
   const status = statusOf(item, link !== undefined);
   const type = taskType ?? sentType(item);
+  const tone = calm && item.overdue !== true ? "default" : dueTone(item);
   return (
     <span className="task-meta">
-      {when && (
-        <Badge tone={dueTone(item)} icon={CalendarDays}>
-          {when}
-        </Badge>
-      )}
+      {when &&
+        (tone === "default" ? (
+          <Chip dense icon={CalendarDays}>
+            {when}
+          </Chip>
+        ) : (
+          <Badge tone={tone} icon={CalendarDays}>
+            {when}
+          </Badge>
+        ))}
       {type ? (
         <TaskTypeChip type={type} />
       ) : (
@@ -165,17 +175,32 @@ export function cardWhen(
   // A waiting message is dated by its arrival, as the row in the queue is.
   const arrived = emailNamesRow(item) ? item.email_summary : null;
   if (arrived) {
-    const { occurred_at: at, occurred_precision: precision } = arrived;
-    return [
-      activityDay(at, precision, locale, zone, (day, lang, read) =>
-        formatDayMonthNearYear(day, lang, read, now),
-      ),
-      activityTimeOfDay(at, precision, locale, zone),
-    ]
-      .filter(Boolean)
-      .join(", ");
+    return shortWhen(arrived, locale, zone, now);
   }
   return whenText(item, t, locale, zone, recordZone, now);
+}
+
+/** An instant as a card's chips date it, so every date on one card agrees. */
+export function shortWhen(
+  {
+    occurred_at: at,
+    occurred_precision: precision,
+  }: Pick<
+    NonNullable<WorklistItem["email_summary"]>,
+    "occurred_at" | "occurred_precision"
+  >,
+  locale: Words["locale"],
+  zone: string,
+  now: Date,
+): string {
+  return [
+    activityDay(at, precision, locale, zone, (day, lang, read) =>
+      formatDayMonthNearYear(day, lang, read, now),
+    ),
+    activityTimeOfDay(at, precision, locale, zone),
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 /** Late is danger, the day's first band a warning, anything else plain. */
@@ -189,6 +214,7 @@ type Named = Readonly<{
   label: string;
   href?: string;
   mark: "avatar" | LucideIcon;
+  kind?: AvatarKind;
 }>;
 
 // The task details panel draws its records with the same marks.
@@ -202,7 +228,8 @@ function TaskRecords({
   item,
   link,
 }: Readonly<{ item: WorklistItem; link?: (href: string) => string }>) {
-  // A brief item's card is named by its record (taskName), so no chip repeats it.
+  // A brief item's card is named by its record (taskName), so no chip repeats
+  // it. A title that only mentions a record is no link to it: the chip stays.
   const headed = briefSubjectLabel(item) !== undefined;
   const named = namedOn(item).filter(
     (who, index, all) =>
@@ -217,6 +244,7 @@ function TaskRecords({
         id={who.id}
         name={who.label}
         icon={who.mark === "avatar" ? undefined : who.mark}
+        kind={who.kind}
         href={appHref}
       />
     );
@@ -251,6 +279,7 @@ function namedOn(item: WorklistItem): Named[] {
       label: employer.label,
       href: employer.href,
       mark: "avatar",
+      kind: "company",
     });
   const subject = item.subject;
   if (subject?.label) {
@@ -264,6 +293,7 @@ function namedOn(item: WorklistItem): Named[] {
         label: subject.label,
         href: subjectHref(item),
         mark,
+        kind: avatarKindOf(subject.type),
       });
   }
   return named;

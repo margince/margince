@@ -110,7 +110,7 @@ function stubApi(
 
 async function openPicker(user: ReturnType<typeof userEvent.setup>) {
   await user.click(
-    screen.getByRole("button", { name: en["project.assignOwner"] }),
+    screen.getByRole("button", { name: en["ownerPick.change"] }),
   );
   return within(await screen.findByRole("dialog"));
 }

@@ -1,6 +1,5 @@
 import { ArrowLeft, Search, X } from "lucide-react";
 import { type RefObject, Suspense, useEffect, useId, useRef } from "react";
-import { vcardImportParent } from "../components/vcardimportlink";
 import { AppLink } from "../design-system/applink";
 import { Kbd } from "../design-system/atoms";
 import { SilentCardBoundary } from "../design-system/cardboundary";
@@ -31,7 +30,7 @@ import { useShortcutHandler } from "../lib/shortcuts";
 import { useUrlParams } from "../lib/urlstate";
 import { usePhoneViewport } from "../lib/viewport";
 import { AccountMenu } from "./account";
-import { recordKindOf, reservedPageTitle, underSettings } from "./nav";
+import { recordKindOf, underSettings } from "./nav";
 import { NotificationBell } from "./notificationbell";
 import { ONBOARDING_ENTRY } from "./onboarding-gate";
 import { OutboxButton } from "./outboxbutton";
@@ -48,28 +47,26 @@ const SetupReminder = lazy(
 // the page under it. The search leads; what is waiting and who is signed in
 // stand at the end. The page's own name scrolls with the document it names.
 
-// A page that stands below a list: a record, or a page a record screen reserves
-// a segment for. An id that names no record (a settings tab) is still the
-// screen. The back control leads to that list.
+// A record stands below its list. An id that names no record (a settings tab,
+// a list's create form) is still the screen. The back control leads to that list.
 function belowList(route: Route): boolean {
-  return Boolean(recordKindOf(route) && route.id) || !!reservedPageTitle(route);
+  return Boolean(recordKindOf(route) && route.id);
 }
 
 // A bar still on the record leaves it. A bar that already left it as Back
 // would is let finish; a pending move anywhere else, Back undoes.
-function goBack(onScreen: Route, bar: string, shown: string): void {
-  const parent = vcardImportParent(shown);
+function goBack(onScreen: Route, bar: string): void {
   if (isOnRecord(onScreen, bar)) {
     // Read off the address, not history, so a reload keeps the way back.
     const worklist = worklistReturnHref(bar);
     if (worklist) {
       globalThis.location.hash = worklist;
     } else {
-      leaveRecord(onScreen, parent);
+      leaveRecord(onScreen);
     }
     return;
   }
-  if (leftRecord(onScreen, bar, parent)) return;
+  if (leftRecord(onScreen, bar)) return;
   stepBackOutOf(
     (hash) => samePage(hash, bar),
     () => navigateReplacing(onScreen),
@@ -174,13 +171,10 @@ function TopBarHome() {
 
 export function TopBar({
   route,
-  address,
   onOpenSearch,
   held = false,
 }: Readonly<{
   route: Route;
-  /** The page on screen's whole address, dials included; the bar's if absent. */
-  address?: string;
   onOpenSearch: (seed?: string) => void;
   /** The onboarding gate holds the reader: a way back to setup stands where
    *  the setup reminder, the outbox and the bell would. */
@@ -210,7 +204,7 @@ export function TopBar({
             <IconAction
               label={t(toWorklist ? "brief.queue.back" : "shell.back")}
               icon={<ArrowLeft />}
-              onClick={() => goBack(route, hash, address ?? hash)}
+              onClick={() => goBack(route, hash)}
             />
           )}
           {phone && <TopBarHome />}

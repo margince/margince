@@ -13,6 +13,7 @@ package activities
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -30,11 +31,16 @@ import (
 // `sent` and the return is recorded beside it. Collapsing them here would lose
 // the distinction the screen needs.
 type DeliveryState struct {
-	Status       string
-	Reason       *string
-	SentAt       *time.Time
-	BouncedAt    *time.Time
-	BounceReason *string
+	HandSentActivity *ids.UUID
+	HandSentProvider *string
+	HandSentAt       *time.Time
+	Chat             bool
+	CanRetryDelivery bool
+	Status           string
+	Reason           *string
+	SentAt           *time.Time
+	BouncedAt        *time.Time
+	BounceReason     *string
 	// Files is what the message was staged with, read back from the snapshot
 	// the send wrote — never the live attachment list, which archiving a
 	// document later rewrites.
@@ -160,14 +166,32 @@ func contractDelivery(state DeliveryState, known bool) *crmcontracts.EmailDelive
 	case state.BouncedAt != nil:
 		out.State = crmcontracts.EmailDeliveryStateBounced
 		out.Reason = state.BounceReason
-		out.ReasonCode = ptrOrNil(deliveryreason.Bounced)
+		out.ReasonCode = ptrOrNil(bounceReasonCode(state))
 	case out.State == crmcontracts.EmailDeliveryStateParked:
 		out.Reason = state.Reason
 		out.ReasonCode = ptrOrNil(deliveryreason.Code(derefString(state.Reason)))
+		if out.ReasonCode != nil && *out.ReasonCode == deliveryreason.SentByHand {
+			out.SentByHandActivityId = (*openapi_types.UUID)(state.HandSentActivity)
+			out.SentByHandProvider = state.HandSentProvider
+			out.SentByHandAt = state.HandSentAt
+			out.CanRetryDelivery = &state.CanRetryDelivery
+		}
 	case out.State == crmcontracts.EmailDeliveryStateSent:
 		out.DeliveredAt = state.SentAt
 	}
 	return &out
+}
+
+// bounceReasonCode names why a sent message came back. Only a chat bounce's
+// reason is read for a code, since a mail server's words may match a phrase.
+func bounceReasonCode(state DeliveryState) string {
+	if !state.Chat {
+		return deliveryreason.Bounced
+	}
+	if code := deliveryreason.Code(derefString(state.BounceReason)); code != deliveryreason.Unknown {
+		return code
+	}
+	return deliveryreason.Bounced
 }
 
 // contractDeliveryFiles renders the staged snapshot for the wire.
@@ -189,4 +213,41 @@ func contractDeliveryFiles(files []OutboundFile) *[]crmcontracts.EmailDeliveryFi
 		out = append(out, rendered)
 	}
 	return &out
+}
+
+// withMessageDeliveries stamps on each readable chat message the send that
+// carried it, read and rendered as a mail's is. A message captured from the
+// chat has no send of ours and gets none.
+func withMessageDeliveries(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+	messages := messageIDsOf(page)
+	if len(messages) == 0 {
+		return nil
+	}
+	rows, err := tx.Query(ctx, `SELECT a.id, delivery.status, delivery.reason, delivery.sent_at,
+	 delivery.bounced_at, delivery.bounce_reason, coalesce(delivery.attachments, '[]'::jsonb)
+	 FROM activity a JOIN LATERAL (`+spokenDeliverySQL("a")+`) delivery ON true
+	 WHERE a.id = ANY($1) AND a.restricted_at IS NULL`, messages)
+	if err != nil {
+		return fmt.Errorf("activities: reading what became of each chat message sent: %w", err)
+	}
+	states := map[ids.UUID]DeliveryState{}
+	for rows.Next() {
+		var id ids.UUID
+		state := DeliveryState{Chat: true}
+		if err := rows.Scan(&id, &state.Status, &state.Reason, &state.SentAt,
+			&state.BouncedAt, &state.BounceReason, &state.Files); err != nil {
+			rows.Close()
+			return fmt.Errorf("activities: reading what became of each chat message sent: %w", err)
+		}
+		states[id] = state
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("activities: reading what became of each chat message sent: %w", err)
+	}
+	for i := range page {
+		if state, ok := states[ids.UUID(page[i].Id)]; ok {
+			page[i].MessageDelivery = contractDelivery(state, true)
+		}
+	}
+	return nil
 }

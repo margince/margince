@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -406,18 +407,23 @@ func (r approvalPreviewReader) stageChanges(ctx context.Context, approval crmcon
 		return err
 	}
 	var input struct {
-		StageID    ids.StageID `json:"stage_id"`
-		LostReason *string     `json:"lost_reason"`
-		LostCode   *string     `json:"lost_reason_code"`
-		WonReason  *string     `json:"won_without_contract_reason"`
-		WonDetail  *string     `json:"won_without_contract_detail"`
+		crmcontracts.AdvanceDealRequest
+		StageID ids.StageID `json:"stage_id"`
 	}
-	if err := json.Unmarshal(raw, &input); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	if err := decoder.Decode(&input); err != nil {
 		return apperrors.ErrInvalidArgument
 	}
+	var billingModel, wonReason *string
+	if input.BillingModel != nil {
+		billingModel = new(string(*input.BillingModel))
+	}
+	if input.WonWithoutContractReason != nil {
+		wonReason = new(string(*input.WonWithoutContractReason))
+	}
 	preview, err := r.deals.PreviewAdvanceDeal(ctx, ids.From[ids.DealKind](ids.UUID(*approval.TargetEntityId)), deals.AdvanceDealInput{
-		ToStageID: input.StageID, LostReason: input.LostReason, LostReasonCode: input.LostCode, WonWithoutContractReason: input.WonReason,
-		WonWithoutContractDetail: input.WonDetail, IfVersion: new(int64(*approval.TargetVersion)),
+		ToStageID: input.StageID, WorkStartsOn: storekit.PlainDate(input.WorkStartsOn), BillingMonths: input.BillingMonths, BillingModel: billingModel, ConfirmedBillingTotalMinor: input.ConfirmedBillingTotalMinor, LostReason: input.LostReason, LostReasonCode: input.LostReasonCode, WonWithoutContractReason: wonReason,
+		WonWithoutContractDetail: input.WonWithoutContractDetail, IfVersion: new(int64(*approval.TargetVersion)),
 	})
 	if err != nil {
 		return err

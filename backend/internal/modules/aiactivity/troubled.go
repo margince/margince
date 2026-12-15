@@ -12,10 +12,12 @@ package aiactivity
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -74,6 +76,28 @@ SELECT id, kind, state, occurred_at, summary, subject_label FROM (
 ORDER BY (state = '` + StateStalled + `') DESC, occurred_at DESC, id DESC
 LIMIT $3`
 
+// othersTroubledSQL is troubledSQL for every run but the caller's.
+var othersTroubledSQL = strings.ReplaceAll(troubledSQL, "actor_user_id = $1", "actor_user_id IS DISTINCT FROM $1")
+
+// OthersTroubled answers the failed and stalled runs of everyone but the caller,
+// by the same read as Troubled. Only a reader of job health may ask. A
+// colleague's run comes back without its summary and subject label, because
+// both can name a record the reader may not see.
+func (s *Store) OthersTroubled(ctx context.Context, since time.Time, limit int) ([]TroubledRun, error) {
+	if err := auth.Require(ctx, "job_health", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	me, err := personalReader(ctx)
+	if err != nil {
+		return nil, err
+	}
+	runs, err := s.troubledBy(ctx, othersTroubledSQL, me, since, limit)
+	for i := range runs {
+		runs[i].Summary, runs[i].SubjectLabel = nil, nil
+	}
+	return runs, err
+}
+
 // Troubled answers the calling contact's own failed and stalled runs — failed
 // since `since`, stalled right now — bounded by limit, stalled first and
 // newest within each shape. The contact comes from the bound principal and is
@@ -85,9 +109,13 @@ func (s *Store) Troubled(ctx context.Context, since time.Time, limit int) ([]Tro
 	if err != nil {
 		return nil, err
 	}
+	return s.troubledBy(ctx, troubledSQL, contact, since, limit)
+}
+
+func (s *Store) troubledBy(ctx context.Context, query string, contact ids.UserID, since time.Time, limit int) ([]TroubledRun, error) {
 	var troubled []TroubledRun
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		rows, txErr := tx.Query(ctx, troubledSQL,
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		rows, txErr := tx.Query(ctx, query,
 			contact, since, limit, SummaryBound, SubjectLabelBound)
 		if txErr != nil {
 			return txErr

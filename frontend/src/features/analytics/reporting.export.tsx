@@ -76,6 +76,7 @@ export function useReportingExport({
     button: (
       <Button
         variant="ghost"
+        action="exportFile"
         pending={download.isPending}
         onClick={() => download.mutate({ evaluation, charts, editionId })}
       >

@@ -1,6 +1,7 @@
 {
   "verb": "add_workspace_email_domain",
   "checks": [
-    "capture_settings.update"
+    "capture_settings.update",
+    "company.read"
   ]
 }

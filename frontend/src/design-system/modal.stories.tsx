@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useId, useState } from "react";
-import { expect, screen, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../i18n/en";
 import { navigateReplacing } from "../lib/router";
 import { useShortcutDispatcher } from "../lib/shortcuts";
 import { replaceDial } from "../lib/urlstate";
@@ -155,7 +156,7 @@ function ContactFields({ more = false }: Readonly<{ more?: boolean }>) {
         </Field>
       ))}
       <Field label="Note" hint="Read by whoever picks the account up next.">
-        {(control) => <Textarea {...control} rows={more ? 6 : 3} />}
+        {(control) => <Textarea {...control} />}
       </Field>
     </>
   );
@@ -169,6 +170,54 @@ export const Form: Story = {
     </IntentDemo>
   ),
   play: opens("New contact at Globex"),
+};
+
+function DiscardQuestionDemo({
+  unsavedBody,
+}: Readonly<{ unsavedBody?: string }>) {
+  const [open, setOpen] = useState(true);
+  const titleId = useId();
+  return (
+    <>
+      <Behind onOpen={() => setOpen(true)} />
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        labelledBy={titleId}
+        intent="form"
+        unsaved
+        unsavedBody={unsavedBody}
+      >
+        <Heading size="large" id={titleId} className="t-h2 modal-title">
+          New contact at Globex
+        </Heading>
+        <div className="form-stack">
+          <ContactFields />
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+const closes = (name: string) => async () => {
+  // state: the question opens only on a close attempt, no arg reaches it
+  const dialog = within(await screen.findByRole("dialog", { name }));
+  await userEvent.click(await dialog.findByRole("button", { name: "Close" }));
+  await screen.findByRole("dialog", { name: englishCopy["unsaved.title"] });
+};
+
+/** A draft with no wording of its own: the way back is "Keep editing". */
+export const DiscardQuestion: Story = {
+  render: () => <DiscardQuestionDemo />,
+  play: closes("New contact at Globex"),
+};
+
+/** A caller that names what closing loses: the way back is "Cancel". */
+export const DiscardQuestionWithBody: Story = {
+  render: () => (
+    <DiscardQuestionDemo unsavedBody="Closing discards the contact you started." />
+  ),
+  play: closes("New contact at Globex"),
 };
 
 function CommitDemo() {
@@ -253,9 +302,7 @@ export const FormLongerThanTheScreen: Story = {
     <IntentDemo intent="form" title="Edit Anna Brandt" verb="Save changes">
       <ContactFields more />
       <Field label="Assistant">{(control) => <TextInput {...control} />}</Field>
-      <Field label="Background">
-        {(control) => <Textarea {...control} rows={10} />}
-      </Field>
+      <Field label="Background">{(control) => <Textarea {...control} />}</Field>
     </IntentDemo>
   ),
   play: async () => {
@@ -276,7 +323,7 @@ export const Drawer: Story = {
     <IntentDemo intent="drawer" title="Log a call with Anna" verb="Log call">
       <Field label="Outcome">{(control) => <TextInput {...control} />}</Field>
       <Field label="What was said">
-        {(control) => <Textarea {...control} rows={8} />}
+        {(control) => <Textarea {...control} />}
       </Field>
     </IntentDemo>
   ),

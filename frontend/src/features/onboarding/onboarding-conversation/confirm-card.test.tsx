@@ -127,7 +127,7 @@ function renderCard(site: CompanySiteRead | null) {
           record exists, rendered beside the board so the claim under test is
           "the two agree" rather than a hash recomputed in the test. */}
       <span data-testid="reference-mark">
-        <Avatar name={COMPANY} identity={COMPANY} />
+        <Avatar name={COMPANY} identity={COMPANY} kind="company" />
       </span>
     </>,
   );
@@ -153,15 +153,15 @@ function only(selector: string): Element {
   return node;
 }
 
-// The mesh Avatar derives from the name, read off the element rather than
-// recomputed here: a test that re-implements the hash passes even when the two
-// surfaces disagree, which is the only thing worth asserting.
-function meshOf(node: Element): string {
-  const mesh = node.getAttribute("style");
-  if (!mesh?.includes("--avatar-hue-a")) {
-    throw new Error(`no deterministic mesh on ${node.className}`);
+// The tone Avatar derives from the name, read off the element rather than
+// recomputed here. A test that re-implements the hash passes even when the two
+// surfaces disagree, and that disagreement is the one thing worth asserting.
+function toneOf(node: Element): string {
+  const tone = node.getAttribute("data-tone");
+  if (!tone) {
+    throw new Error(`no deterministic tone on ${node.className}`);
   }
-  return mesh;
+  return tone;
 }
 
 afterEach(cleanup);
@@ -282,11 +282,9 @@ describe("a field the read did not return", () => {
     expect(offer.querySelector(".ob-triage-omitted")).toBeNull();
     expect(within(offer).getByRole("textbox")).toHaveValue("");
 
-    // Collapsed, the placeholder standing in for the value says only that the
-    // row is empty — the same line the manual path shows, where nothing ever
-    // read a site to have missed it.
+    // Collapsed, a blank row with no reason to name has no value cell at all.
     await user.click(within(offer).getByRole("button", { name: "Show less" }));
-    expect(offer).toHaveTextContent(englishCopy["ob.conv.triage.emptyHint"]);
+    expect(offer.querySelector(".ob-conv-field-value")).toBeNull();
   });
 });
 
@@ -297,8 +295,9 @@ describe("the identity card's mark", () => {
     const card = only(".ob-company-card .avatar");
     const reference = only('[data-testid="reference-mark"] .avatar');
 
-    expect(meshOf(card)).toBe(meshOf(reference));
-    expect(card).toHaveTextContent("GG");
+    expect(toneOf(card)).toBe(toneOf(reference));
+    expect(card.textContent).toBe("G");
+    expect(reference.textContent).toBe(card.textContent);
   });
 });
 

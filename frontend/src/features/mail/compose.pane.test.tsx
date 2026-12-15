@@ -269,9 +269,14 @@ describe("the composer's conversation pane", () => {
         onClose={vi.fn()}
       />,
     );
-    await user.click(
-      await screen.findByRole("button", { name: en["compose.selectedShow"] }),
-    );
+    const showOriginal = await screen.findByText(en["compose.selectedShow"]);
+    expect(showOriginal.getAttribute("aria-expanded")).toBe("false");
+    await user.click(showOriginal);
+    expect(
+      screen
+        .getByText(en["compose.selectedHide"])
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
     const quote = document.querySelector<HTMLElement>(".compose-earlier");
     if (!quote) throw new Error("reply quote is absent");
     expect(

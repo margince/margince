@@ -1,4 +1,3 @@
-import type { StandingVerdict } from "../../design-system/howitstands";
 import type { StandingDim } from "../../design-system/standingdims";
 import type {
   TimelineEvent,
@@ -10,6 +9,7 @@ import { formatDayMonthNearYear } from "../../format/format.dates";
 import type { Translator, Words } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
+import type { StandingVerdict } from "../../lib/standingverdict";
 import type { ProjectHealthState } from "./projecthealth.queries";
 import { phaseMoverSentence } from "./projectphasemover";
 import { isProjectPhase, PHASE_LABEL } from "./projects.form";
@@ -24,7 +24,7 @@ import {
 } from "./projectstanding";
 import { type ProjectMoment, projectMoments } from "./projectstanding.timeline";
 
-// The words How it stands draws for a project, from the readings in
+// The words the Focus card draws for a project, from the readings in
 // projectstanding.ts. Dates are drawn in the record's zone.
 
 type Ctx = Words & Readonly<{ zone: string; companyZone?: string }>;
@@ -112,7 +112,7 @@ function overdueSentence(
  * with no dates, or whose tasks this reader may not see, gets none: being on
  * schedule is a claim about both.
  */
-function deliveryVerdict(
+export function deliveryVerdict(
   view: Project360,
   ctx: Ctx,
 ): StandingVerdict | undefined {
@@ -318,7 +318,7 @@ function momentSub(moment: ProjectMoment, view: Project360, ctx: Ctx): string {
       return ctx.t("project.standing.event.lastUpdate", {
         date: activityDayNearYear(
           moment.occurredAt,
-          moment.precision,
+          moment.occurredPrecision,
           ctx.locale,
           ctx.zone,
           new Date(view.as_of),
@@ -341,6 +341,7 @@ export function projectEvents(view: Project360, ctx: Ctx): TimelineEvent[] {
   return projectMoments(view, ctx).map((moment) => ({
     key: moment.key,
     at: moment.at,
+    precision: moment.precision,
     kind: moment.kind,
     title: momentTitle(moment, ctx),
     sub: momentSub(moment, view, ctx),

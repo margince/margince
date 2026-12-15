@@ -13,6 +13,7 @@ import ts from "typescript";
 import { mayHoldLiteral } from "../../scripts/lib/literal-text";
 import { type CensusFile, type CensusRule, frontendRoot, git } from "../tree";
 import { badgeNames, isBadgeTag, uncast } from "./badge-spelling.census";
+import { pinnedCountFindings } from "./pinned-count";
 import { type BaseText, baseText, gitSaid } from "./story-play-waivers";
 
 export const LEDGER_FILE = "census/badge-jobless-waivers.txt";
@@ -164,8 +165,10 @@ export function readLedger(text: string): Ledger {
 }
 
 // The sum of the ledger's counts. It may only fall: a module that names its
-// jobs lowers its line and this number in the same change.
-export const JOBLESS_BADGES = 533;
+// jobs lowers its line and this number in the same change. That change also
+// rewrites the line directly below this one (pinned-count.ts says why).
+// Moved by the list rows that carry one live signal each.
+export const JOBLESS_BADGES = 485;
 
 // More sites than a module's pin fail, even when another module lost one.
 // Fewer ask for the pin to come down, so the slack cannot be spent again.
@@ -370,6 +373,10 @@ export const rule: CensusRule = {
       ...handedOn,
       ...ledger.problems,
       ...baseFindings(ledger.counts, base, renames),
+      ...pinnedCountFindings(
+        "census/rules/badge-jobs.census.ts",
+        "JOBLESS_BADGES",
+      ),
       ...ledgerFindings(
         jobless,
         ledger.counts,
@@ -380,7 +387,7 @@ export const rule: CensusRule = {
   advice:
     "A new <Badge> names its job: count, status or category (BADGE_JOBS). " +
     "A module whose count fell lowers its line in census/badge-jobless-waivers.txt " +
-    "and JOBLESS_BADGES by the same number; never add a line or raise a count. " +
+    "and JOBLESS_BADGES by the same number, rewriting the line above JOBLESS_BADGES; never add a line or raise a count. " +
     "A module moved with git mv takes its line to the new path. " +
     "Draw a Badge as <Badge job=…>; never hand Badge on as a value (an alias, an argument, a prop, a default).",
 };

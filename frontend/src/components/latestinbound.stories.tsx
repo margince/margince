@@ -6,6 +6,7 @@ import { type ReactNode, useState } from "react";
 import { expect, screen, waitFor } from "storybook/test";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
+import { FocusCard, type FocusStep } from "../design-system/focuscard";
 import { latestInboundKey } from "../lib/latestinbound.queries";
 import { OpenSourceProvider } from "../lib/opensource";
 import {
@@ -18,7 +19,8 @@ import {
   type JustIn,
   JustInScope,
   LatestInboundLine,
-  RecordNextBar,
+  useJustInStep,
+  useLastExchange,
 } from "./latestinbound";
 
 type Activity = components["schemas"]["Activity"];
@@ -123,17 +125,26 @@ function OnRecord({
   );
 }
 
-const meta: Meta<typeof RecordNextBar> = {
-  title: "Records/Just in",
-  component: RecordNextBar,
-};
+const ACTIVE = { word: "Active", tone: "neutral" } as const;
+
+// The item as a record's Focus card takes it, beside the page's own steps.
+function JustInCard({
+  steps = [],
+}: Readonly<{ steps?: readonly FocusStep[] }>) {
+  const inbound = useJustInStep();
+  return (
+    <FocusCard status={ACTIVE} steps={inbound ? [...steps, inbound] : steps} />
+  );
+}
+
+const meta: Meta = { title: "Records/Just in" };
 export default meta;
-type Story = StoryObj<typeof RecordNextBar>;
+type Story = StoryObj;
 
 export const Email: Story = {
   render: () => (
     <OnRecord latest={MAIL}>
-      <RecordNextBar />
+      <JustInCard />
     </OnRecord>
   ),
 };
@@ -143,7 +154,7 @@ export const EmailTaskRefused: Story = {
   render: () => {
     return (
       <OnRecord latest={MAIL} me={meRoute({ activity: ["read"] })}>
-        <RecordNextBar />
+        <JustInCard />
       </OnRecord>
     );
   },
@@ -160,7 +171,7 @@ export const EmailTaskRefused: Story = {
 export const EmailTaskRefusedOnReadShareContact: Story = {
   render: () => (
     <OnRecord latest={MAIL} contact={{ attachable: false }}>
-      <RecordNextBar />
+      <JustInCard />
     </OnRecord>
   ),
 };
@@ -169,10 +180,16 @@ export const UrgentNext: Story = {
   name: "Under something more urgent",
   render: () => (
     <OnRecord latest={MAIL}>
-      <RecordNextBar
-        title="Send the pilot results"
-        sub="Promised for Monday"
-        late={{ label: "3 days late", tone: "danger" }}
+      <JustInCard
+        steps={[
+          {
+            key: "pilot",
+            kind: "urgent",
+            title: "Send the pilot results",
+            sub: "Promised for Monday",
+            late: { label: "3 days late", tone: "danger" },
+          },
+        ]}
       />
     </OnRecord>
   ),
@@ -189,7 +206,7 @@ export const WebForm: Story = {
         notice,
       }}
     >
-      <RecordNextBar />
+      <JustInCard />
     </OnRecord>
   ),
 };
@@ -204,7 +221,7 @@ export const Message: Story = {
         notice,
       }}
     >
-      <RecordNextBar />
+      <JustInCard />
     </OnRecord>
   ),
 };
@@ -218,13 +235,13 @@ export const Withheld: Story = {
         accepts_request: false,
       }}
     >
-      <RecordNextBar />
+      <JustInCard />
     </OnRecord>
   ),
 };
 
 // Nothing came in and nothing is next: the record's last exchange, a meeting
-// held yesterday with no reply direction, as history above the bar.
+// held yesterday with no reply direction, as the card's evidence.
 const lunch = activity("lunch", {
   kind: "meeting",
   source: "manual",
@@ -246,19 +263,18 @@ function seededClient() {
   return client;
 }
 
+function LastExchangeCard() {
+  const evidence = useLastExchange("deal", "story-deal");
+  return <FocusCard status={ACTIVE} evidence={evidence} />;
+}
+
 function LastExchangeOnRecord() {
   const [client] = useState(seededClient);
   return (
     <StoryProviders client={client}>
       <OpenSourceProvider openSource={() => {}}>
         <div style={{ maxWidth: 720 }}>
-          <JustInScope
-            latest={undefined}
-            entityType="deal"
-            entityId="story-deal"
-          >
-            <RecordNextBar />
-          </JustInScope>
+          <LastExchangeCard />
         </div>
       </OpenSourceProvider>
     </StoryProviders>
@@ -266,13 +282,13 @@ function LastExchangeOnRecord() {
 }
 
 export const LastExchange: Story = {
-  name: "Last exchange as history",
+  name: "Last exchange as evidence",
   render: () => <LastExchangeOnRecord />,
 };
 
 export const LastExchangeDark: Story = {
   ...LastExchange,
-  name: "Last exchange as history, dark",
+  name: "Last exchange as evidence, dark",
   globals: { theme: "dark" },
 };
 

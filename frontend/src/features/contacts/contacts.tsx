@@ -1,44 +1,51 @@
 import type { components } from "../../api/schema";
 import { usePageName } from "../../app/pagemeta";
+import { ArchivedBadge } from "../../components/archivedbadge";
 import { useBulkSelection } from "../../components/bulkverbs";
 import { EntityRef } from "../../components/entityref";
 import { ListTable, useListQuery } from "../../components/listquery";
+import { NewContactAction } from "../../components/newcontact";
 import {
   createdColumn,
-  lastActivityColumn,
+  EmptyCreateLink,
   mineEmptyLine,
-  ownerColumn,
+  ownerColumnUnlessOneOwner,
   sharedEmptyLine,
   sharedWithMeView,
+  signalColumn,
   standardViews,
   tagsColumn,
   useOwnerTagChips,
 } from "../../components/recordlist";
-import { Badge } from "../../design-system/atoms";
+import { VCardImportDrawer } from "../../components/vcardimport";
+import {
+  useVCardImportRefusal,
+  VCARD_COMPANY_DIAL,
+  VCardImportAction,
+} from "../../components/vcardimportlink";
 import { Avatar } from "../../design-system/avatar";
+import { CallAction } from "../../design-system/callaction";
 import { ContactLink, CopyEmail } from "../../design-system/contactlink";
 import {
   type ListRefusal,
   useListRefusal,
 } from "../../design-system/listtable";
+import { primaryPhone } from "../../format/contacturi";
 import { useLocale, useT } from "../../i18n";
 import { salutationFilter } from "../../lib/contactsalutation";
 import { CONTACTS_INITIAL_SORT } from "../../lib/listopenings";
+import { leaveReservedPage } from "../../lib/listreturn";
 import { useViewerId } from "../../lib/session";
+import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
-import {
-  useVCardImportRefusal,
-  VCardImportAction,
-  VCardImportPage,
-} from "../import/vcard-import";
 import {
   SavedViewsFailure,
   SaveViewAction,
   useSavedViewTabs,
 } from "../lists/savedviews";
-import { ContactCreateActions } from "./contactcreate";
 import { CONTACTS_LIST_KEY, fetchContactsPage } from "./contacts.queries";
+import { contactSignal } from "./contactsignal";
 
 // Contacts list + contact 360 (B-EP09.10a/b). Every row carries its
 // provenance chip (captured_by is server truth); the 360 renders the
@@ -53,7 +60,6 @@ function ContactName({
   contact,
   title,
 }: Readonly<{ contact: Contact; title?: string | null }>) {
-  const t = useT();
   return (
     <span className="avatar-row">
       <Avatar identity={contact.id} name={contact.full_name} />
@@ -61,57 +67,68 @@ function ContactName({
         <strong title={contact.full_name}>{contact.full_name}</strong>
         {title && <span className="t-caption"> · {title}</span>}
       </span>
-      {contact.archived_at && (
-        <Badge tone="warning">{t("record.archived")}</Badge>
-      )}
+      {contact.archived_at && <ArchivedBadge />}
     </span>
   );
 }
 
-// `#/contacts/import` is this screen's reserved segment (app/nav.ts), so the
-// list's reads never start for the import page.
+// `#/contacts/new` and `#/contacts/import` are this list with its create form
+// or its import drawer open over it (app/reservedpages.ts).
 export function ContactsScreen({
   importing = false,
   startCreating = false,
 }: Readonly<{ importing?: boolean; startCreating?: boolean }>) {
-  return importing ? (
-    <VCardImportPage />
-  ) : (
-    <ContactsList startCreating={startCreating} />
-  );
+  return <ContactsList startCreating={startCreating} importing={importing} />;
 }
 
-// The ways a contact comes to exist. The vCard import is last: a reader
-// reaches for it with a stack of cards in hand. A seat refused them reads why
-// once, under the list's head, and each refused verb points at that sentence.
-function useContactListRefusal(): ListRefusal | undefined {
+// A seat refused a way a contact comes to exist reads why once, under the
+// list's head, and each refused verb points at that sentence.
+function useContactListRefusal(): {
+  refusal: ListRefusal | undefined;
+  importRefused: boolean;
+  createRefused: boolean;
+} {
   const createRefusal = useActionRefusal({
     object: "contact",
     action: "create",
   });
   const importRefusal = useVCardImportRefusal();
-  return useListRefusal(createRefusal ?? importRefusal);
+  return {
+    refusal: useListRefusal(createRefusal ?? importRefusal),
+    importRefused: importRefusal !== undefined,
+    createRefused: createRefusal !== undefined,
+  };
 }
 
-function ContactListActions({
-  startCreating,
-  refusalId,
-}: Readonly<{ startCreating: boolean; refusalId: string | undefined }>) {
-  const importRefusal = useVCardImportRefusal();
+// Not in the head's action slot: a narrow viewport moves that slot into a
+// menu, which would remount the drawer and lose its report.
+function ContactImportDrawer({ open }: Readonly<{ open: boolean }>) {
+  const writers = useAddressWriters();
+  const [dials] = useUrlParams();
+  const companyId = dials.get(VCARD_COMPANY_DIAL);
+  // A `company` dial on this address closes the drawer to that company's
+  // Contacts tab.
+  const close = () =>
+    companyId === undefined
+      ? leaveReservedPage("contacts", writers)
+      : writers.navigateReplacing({
+          screen: "companies",
+          id: companyId,
+          id2: "contacts",
+        });
   return (
-    <>
-      <ContactCreateActions
-        startCreating={startCreating}
-        refusalId={refusalId}
-      />
-      <VCardImportAction
-        refusalId={importRefusal === undefined ? undefined : refusalId}
-      />
-    </>
+    <VCardImportDrawer open={open} onClose={close} companyId={companyId} />
   );
 }
 
-function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
+// The import drawer's company names where new contacts go; the list must not
+// send it to the server as a filter.
+const CONTACTS_SCREEN_DIALS: readonly string[] = [VCARD_COMPANY_DIAL];
+
+function ContactsList({
+  startCreating,
+  importing,
+}: Readonly<{ startCreating: boolean; importing: boolean }>) {
   const t = useT();
   const pageName = usePageName("contacts");
   const { locale } = useLocale();
@@ -124,6 +141,7 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
   const state = useListQuery<Contact>({
     key: CONTACTS_LIST_KEY,
     initialSort: CONTACTS_INITIAL_SORT,
+    screenDials: CONTACTS_SCREEN_DIALS,
     fetchPage: fetchContactsPage,
     readsAtOffset: { rowKey: (contact) => contact.id },
   });
@@ -132,7 +150,7 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
     recordType: "contact",
     labelOf: (contact) => contact.full_name,
   });
-  const refusal = useContactListRefusal();
+  const { refusal, importRefused, createRefused } = useContactListRefusal();
 
   return (
     <div className="wrap">
@@ -145,13 +163,30 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
           mineEmptyLine({ t, state, viewerId, unit: "unit.contacts" }) ??
           sharedEmptyLine({ t, state, unit: "unit.contacts" })
         }
+        emptyAction={
+          <EmptyCreateLink
+            screen="contacts"
+            requires={{ object: "contact", action: "create" }}
+            label={t("create.contact")}
+          />
+        }
         refusal={refusal}
         action={
-          <ContactListActions
-            startCreating={startCreating}
+          <NewContactAction
+            listCreate={{ open: startCreating }}
             refusalId={refusal?.id}
           />
         }
+        more={
+          // A seat that may not add a contact reads New contact refused once,
+          // not every way of adding one locked behind ⋯.
+          !createRefused && (
+            <VCardImportAction
+              refusalId={importRefused ? refusal?.id : undefined}
+            />
+          )
+        }
+        searchHint="contacts.searchHint"
         columns={[
           {
             key: "name",
@@ -191,6 +226,22 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
             holds: "email",
           },
           {
+            key: "phone",
+            header: t("create.phone"),
+            holds: "phone",
+            cell: (contact: Contact) => {
+              const phone = primaryPhone(contact.phones)?.phone;
+              return phone ? (
+                <CallAction
+                  appearance="value"
+                  number={phone}
+                  record={{ entityType: "contact", entityId: contact.id }}
+                  chats={false}
+                />
+              ) : null;
+            },
+          },
+          {
             key: "title",
             header: t("create.contactTitle"),
             cell: (contact: Contact) => contact.title || null,
@@ -228,6 +279,7 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
                 <span className="avatar-row">
                   <Avatar
                     identity={contact.employer.company_id}
+                    kind="company"
                     name={contact.employer.company_name}
                     src={contact.employer.logo_url}
                   />
@@ -239,10 +291,19 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
                 </span>
               ) : null,
           },
-          tagsColumn<Contact>(t),
-          ownerColumn<Contact>(t),
-          lastActivityColumn<Contact>(t, locale, readerZone),
-          createdColumn<Contact>(t, locale, readerZone),
+          {
+            ...signalColumn<Contact>(t, readerZone, contactSignal, {
+              key: "lastActivity",
+              sort: "last_activity_at",
+            }),
+            phone: "end",
+          },
+          ...ownerColumnUnlessOneOwner<Contact>(t, state, viewerId),
+          { ...tagsColumn<Contact>(t), initiallyHidden: true },
+          {
+            ...createdColumn<Contact>(t, locale, readerZone),
+            initiallyHidden: true,
+          },
         ]}
         chips={[salutationFilter()]}
         saveView={<SaveViewAction resource="contacts" state={state} />}
@@ -259,6 +320,9 @@ function ContactsList({ startCreating }: Readonly<{ startCreating: boolean }>) {
           ...(viewerId ? [sharedWithMeView()] : []),
         ]}
       />
+      {/* Its address is a link anyone can follow, so a reader refused the
+          import gets the list and its sentence, not a form. */}
+      <ContactImportDrawer open={importing && !importRefused} />
     </div>
   );
 }

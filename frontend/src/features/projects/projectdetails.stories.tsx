@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import { COMPANY, project, project360 } from "../../testing/projects.fixtures";
 import {
   installFetchStub,
@@ -13,9 +14,9 @@ import {
 import { ProjectDetails, ProjectSubtitle } from "./projectdetails";
 import { deliveringProject360 } from "./projectstanding.fixtures";
 
-// The project's details column (About, Ownership, the closing rule) and the
-// lines under its name. A date nobody set and an account the grant withholds
-// are both stated, never dropped.
+// The project's details column (key facts, the team, More details) and the lines
+// under its name. A date nobody set draws no row; an account the grant
+// withholds is said to be withheld.
 
 const meta: Meta = {
   title: "Records/Project 360/Details",
@@ -83,7 +84,7 @@ export const WrittenDescription: Story = {
   }),
 };
 
-/** No dates set and the account withheld: both said, neither dropped. */
+/** No dates, and the account withheld: no date rows, the account says so. */
 export const UnsetAndWithheld: Story = {
   render: column(
     project360({
@@ -102,8 +103,7 @@ export const SectionEdits: Story = {
     // browser: portal-focus, Escape hands focus back to the section's Edit button
     const canvas = within(canvasElement);
     const user = userEvent.setup();
-    await canvas.findByRole("button", { name: "Edit Ownership" });
-    const about = canvas.getByRole("button", { name: "Edit About" });
+    const about = await canvas.findByRole("button", { name: "Edit About" });
     await user.click(about);
     await screen.findByRole("dialog", { name: "About" });
     await user.keyboard("{Escape}");
@@ -128,6 +128,6 @@ export const SectionEditsReadOnly: Story = {
   render: column(deliveringProject360()),
   play: async ({ canvasElement }) => {
     // state: the sections draw only once the project read answers.
-    await within(canvasElement).findByText("Ownership");
+    await within(canvasElement).findByText(en["record.details.team"]);
   },
 };

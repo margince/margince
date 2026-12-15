@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { within } from "storybook/test";
-import { translate } from "../../i18n";
+import { type Locale, translate } from "../../i18n";
 import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
 import {
   installFetchStub,
@@ -73,8 +73,8 @@ const eventOrigin = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
-export const OriginAndCountInGerman: Story = {
-  render: () => {
+function board(locale: Locale, shown: typeof rows) {
+  return () => {
     installFetchStub({
       "GET /me": meRoute({ lead: ["read"] }),
       "GET /lead-origins": () => jsonResponse({ data: [eventOrigin] }),
@@ -82,17 +82,21 @@ export const OriginAndCountInGerman: Story = {
         jsonResponse({ rows: [{ status: "promoted", leads: 2 }] }),
     });
     return (
-      <StoryProviders locale="de">
+      <StoryProviders locale={locale}>
         <LeadBoard
           query={UNNARROWED_LIST_QUERY}
-          rows={rows}
+          rows={shown}
           onMoved={() => undefined}
           hasMore={false}
           loadMore={() => undefined}
         />
       </StoryProviders>
     );
-  },
+  };
+}
+
+export const OriginAndCountInGerman: Story = {
+  render: board("de", rows),
   play: async ({ canvasElement }) => {
     // state: the origins arrive from the stubbed read
     const fresh = await within(canvasElement).findByRole("region", {
@@ -102,4 +106,19 @@ export const OriginAndCountInGerman: Story = {
       translate("de", "leadOrigins.builtin.event"),
     );
   },
+};
+
+// The score is a neutral count badge whatever its height, so a high and a low
+// score differ only in the figure. The company is a caption under the name.
+const scored = [
+  { ...lead, score: 94 },
+  { ...lead, id: "l-4", full_name: "Lea Brandt", score: 6 },
+  { ...lead, id: "l-5", full_name: "Ole Hansen", company_name: "" },
+];
+
+export const ScoresAndCompanies: Story = { render: board("en", scored) };
+
+export const ScoresAndCompaniesDark: Story = {
+  render: board("en", scored),
+  globals: { theme: "dark" },
 };

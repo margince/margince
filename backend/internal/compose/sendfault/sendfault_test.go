@@ -17,6 +17,7 @@ func TestOnlyTheDeploymentFactsPark(t *testing.T) {
 		{capture.ErrNoConnection, comms.ErrNoMailbox},
 		{capture.ErrConnectorCannotSend, comms.ErrCannotSend},
 		{&capture.SharedReplyUnsupportedError{}, comms.ErrCannotSend},
+		{capture.ErrBusinessReplyWindowClosed, comms.ErrReplyWindowClosed},
 		{capture.ErrConnectorNotConfigured, comms.ErrProviderNotConfigured},
 		{capture.ErrSharedReplyRefused, comms.ErrNotMailboxReader},
 		{capture.ErrChannelConnectionAmbiguous, capture.ErrChannelConnectionAmbiguous},

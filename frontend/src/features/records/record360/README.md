@@ -4,10 +4,11 @@
 Three record pages answer the same question about other records: *where do we stand with this, and
 what do I do about it?* They render the same parts. These are grounded text with sources, a section
 shell that tells "nothing here" from "you may not read this", and wire values turned into words. This
-folder holds those parts, except two that code outside the kit reads as well. The grounded text with
-its sources is in `src/components/citations.tsx`, and the wire values turned into words are in
-`src/lib/recordlabels.ts`. `index.ts` still exports both, so a record page takes the whole kit from
-one place.
+folder holds those parts, except three that code outside the kit reads as well.
+
+The grounded text with its sources is in `src/components/citations.tsx`. The wire values turned into
+words are in `src/lib/recordlabels.ts`. The "Not now" a move carries is in `src/lib/setaside.ts`.
+`index.ts` still exports all three, so a record page takes the whole kit from one place.
 
 ## The reading, in parts
 
@@ -17,8 +18,8 @@ Every record page reads in the same order, and the parts are here:
   (`RecordReadingPair`).
 - `today.tsx`: the two row shapes of a record's "what to do now" list. One is the move
   the agent is asking for (`FoundMove`); the other is a to-do the record already has (`TodoRow`).
-- `setaside.ts`: the "Not now" a move carries and the Undo after it (`useSetAside`). Each page hands
-  in its own two calls, so the deal, contact and company moves are put off the same way.
+- `src/lib/setaside.ts`: the "Not now" a move carries and the Undo after it (`useSetAside`). Each
+  page hands in its own two calls, so the deal, contact and company moves are put off the same way.
 
 A record page hands in its own answers (which standing, which rows), and owes the reader the same
 shape as the record next to it.

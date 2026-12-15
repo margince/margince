@@ -76,7 +76,11 @@ export function AddToShortlistAction({
   }
   return (
     <>
-      <Button reasonId={reasonId} onClick={() => setOpen(true)}>
+      <Button
+        action="addToShortlist"
+        reasonId={reasonId}
+        onClick={() => setOpen(true)}
+      >
         {t("lists.addToShortlist")}
       </Button>
       {open && (

@@ -14,6 +14,16 @@ afterEach(cleanup);
 const render = (ui: ReactNode) =>
   rtlRender(<LocaleProvider initial="en">{ui}</LocaleProvider>);
 
+// The words under the clamp, without the Translate press that follows them.
+function wordsOf(container: HTMLElement): string | undefined {
+  const clamp = container.querySelector(".tl-text-clamp")?.cloneNode(true);
+  if (!(clamp instanceof HTMLElement)) return undefined;
+  for (const press of clamp.querySelectorAll(".readerrendering__toggle")) {
+    press.parentElement?.remove();
+  }
+  return clamp.textContent?.trimEnd();
+}
+
 describe("TimelineText's links in a mail", () => {
   it("takes a balanced parenthesis and leaves the prose's closing one", () => {
     render(
@@ -85,9 +95,7 @@ describe("TimelineText on a note", () => {
       row("meeting", "**Anna:** hello\n- Ben: hi", true),
     );
     expect(container.querySelector(".tl-text strong, .tl-text ul")).toBeNull();
-    expect(container.querySelector(".tl-text-clamp")?.textContent).toBe(
-      "**Anna:** hello\n- Ben: hi",
-    );
+    expect(wordsOf(container)).toBe("**Anna:** hello\n- Ben: hi");
   });
 
   it("draws a note's headings, lists and emphasis", () => {
@@ -121,7 +129,7 @@ describe("TimelineText on a note", () => {
     const body = container.querySelector(".tl-text-clamp");
     // The line break is kept as one, so the two lines never run together.
     expect(body?.querySelectorAll("br")).toHaveLength(1);
-    expect(body?.textContent).toBe(
+    expect(wordsOf(container)).toBe(
       "Rückruf am DienstagAgenda: https://kunde.de/plan",
     );
     expect(
@@ -157,7 +165,7 @@ describe("TimelineText on a note", () => {
     expect(
       screen.getAllByRole("link").map((a) => a.getAttribute("href")),
     ).toEqual(["https://other.example"]);
-    expect(container.querySelector(".tl-text-clamp")?.textContent).toBe(
+    expect(wordsOf(container)).toBe(
       "https://trusted.example (https://other.example)",
     );
   });

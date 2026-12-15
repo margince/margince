@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentProps } from "react";
 import { screen, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
@@ -100,7 +101,10 @@ const VOICE_PROFILE = {
 
 // Renders the composer over a given route map, always serving the consent
 // purposes the purpose selector needs on top of the story's own routes.
-function composeStory(routes: RouteMap) {
+function composeStory(
+  routes: RouteMap,
+  props: Partial<ComponentProps<typeof ComposeWindow>> = {},
+) {
   return () => {
     installFetchStub({
       // Every story here renders a control that reads the session. Without
@@ -132,6 +136,7 @@ function composeStory(routes: RouteMap) {
           contactId="p-1"
           open
           onClose={() => {}}
+          {...props}
         />
       </StoryProviders>
     );
@@ -195,6 +200,26 @@ type Story = StoryObj;
 // until the four preconditions are met.
 export const Empty: Story = {
   render: composeStory({}),
+};
+
+// Drawn in the panel that opened it, as the Worklist drawer does: no window, the
+// opener's words on it, and a draft from the start.
+export const InAPanel: Story = {
+  render: composeStory(
+    {
+      "GET /voice-profiles": () => jsonResponse(VOICE_PROFILE),
+      "POST /activities/act-1/draft-email": () => jsonResponse(DRAFT),
+    },
+    {
+      pane: { title: "Margince draft", send: "Send reply" },
+      intent: "Answer the question about the numbers",
+      draftOnOpen: true,
+    },
+  ),
+  play: async () => {
+    // state: the model's words arrive once the saved draft was read
+    await screen.findByText(DRAFT.body);
+  },
 };
 
 // "Draft with AI" fills To/Subject/Body from the returned EmailDraft and
@@ -395,9 +420,10 @@ export const SendUnavailable: Story = {
 // only the words and the consent purpose, so the server files the reply under
 // the conversation's own links — which is why this composer STATES its filing
 // where the mail one above offers a picker.
-function channelReplyStory(conversation: RouteMap[string]) {
+function channelReplyStory(conversation: RouteMap[string], extra?: RouteMap) {
   return () => {
     installFetchStub({
+      ...extra,
       "GET /me": meRoute({}),
       "GET /consent-purposes": () => jsonResponse(PURPOSES),
       "GET /activities/act-1": conversation,
@@ -446,6 +472,81 @@ export const ChannelReplyFiled: Story = {
 export const ChannelReplyUnfiled: Story = {
   render: channelReplyStory(() =>
     jsonResponse({ ...CHANNEL_CONVERSATION, links: [] }),
+  ),
+};
+
+// WhatsApp carries no files on a reply, so the composer offers no Attach.
+export const ChannelReplyTextOnly: Story = {
+  render: channelReplyStory(
+    () =>
+      jsonResponse({
+        ...CHANNEL_CONVERSATION,
+        channel_provider: "whatsapp",
+        links: [],
+      }),
+    {
+      "GET /channel-providers": () =>
+        jsonResponse({
+          data: [
+            {
+              provider: "whatsapp",
+              label: "WhatsApp",
+              credential_model: "workspace_bot",
+              supplies_transport: true,
+              attachments: {
+                carries: false,
+                max_files: 0,
+                max_bytes_per_file: 0,
+                max_total_bytes: 0,
+                max_body_with_files: 0,
+              },
+            },
+          ],
+        }),
+    },
+  ),
+};
+
+const TELEGRAM_TAKES_FILES = {
+  "GET /channel-providers": () =>
+    jsonResponse({
+      data: [
+        {
+          provider: "telegram",
+          label: "Telegram",
+          credential_model: "workspace_bot",
+          supplies_transport: true,
+          attachments: {
+            carries: true,
+            max_files: 10,
+            max_bytes_per_file: 20_000_000,
+            max_total_bytes: 50_000_000,
+            max_body_with_files: 1024,
+          },
+        },
+      ],
+    }),
+};
+
+// Until the channel list answers, the reply offers no Attach and no reason
+// warning: it does not yet know what the channel carries.
+export const ChannelReplyWhileListLoads: Story = {
+  render: channelReplyStory(
+    () =>
+      jsonResponse({
+        ...CHANNEL_CONVERSATION,
+        channel_provider: "whatsapp",
+        links: [],
+      }),
+    { "GET /channel-providers": () => new Promise<Response>(() => {}) },
+  ),
+};
+
+// Telegram carries files, so once the list says so the reply offers Attach.
+export const ChannelReplyTakesFiles: Story = {
+  render: channelReplyStory(
+    () => jsonResponse({ ...CHANNEL_CONVERSATION, links: [] }),
+    TELEGRAM_TAKES_FILES,
   ),
 };
 

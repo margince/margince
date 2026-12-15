@@ -16,7 +16,7 @@ import { RecordShell } from "../../testing/recordshell.testkit";
 import { ProjectScreen } from "./project360";
 import { projectsBackend } from "./projects.testing";
 
-// The Next bar's Snooze confirms like every other move of a task: the new
+// The Focus card's Snooze confirms like every other move of a task: the new
 // deadline, and an Undo that puts the old one back.
 
 afterEach(() => {
@@ -87,7 +87,7 @@ function renderProject(): Write[] {
   return writes;
 }
 
-describe("the Next bar's Snooze", () => {
+describe("the Focus card's Snooze", () => {
   it("confirms the new deadline with an Undo pinned on the version the snooze produced", async () => {
     vi.setSystemTime(new Date("2026-09-01T08:00:00Z"));
     const writes = renderProject();

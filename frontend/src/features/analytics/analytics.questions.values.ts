@@ -24,6 +24,7 @@ export const MEETING_STATUSES = [
   { key: "booked", labelKey: "analytics.meetingsBooked" },
   { key: "held", labelKey: "analytics.meetingsHeld" },
   { key: "no_show", labelKey: "analytics.meetingsNoShow" },
+  { key: "rescheduled", labelKey: "analytics.meetingsRescheduled" },
   { key: "canceled", labelKey: "analytics.meetingsCanceled" },
 ] as const;
 

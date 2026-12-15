@@ -1,0 +1,302 @@
+/* SPDX-License-Identifier: BUSL-1.1
+ * SPDX-FileCopyrightText: 2026 Gradion */
+
+/* The Filters and views library: the toolbar, its groups and their rows.
+   Tokens only. */
+
+.library-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.library-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.library-toolbar > .input-icon {
+  flex: 1 1 14rem;
+  max-inline-size: 22rem;
+}
+
+/* A list page's toolbar height, not a form field's. */
+.library-toolbar .input {
+  min-block-size: var(--controlHeight);
+  padding-block: 0;
+}
+
+.library-archived {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+/* A phone lays the pills into the toolbar's own line, so the archived toggle
+   follows the last pill, and takes a row of its own only when that one is full. */
+@media (max-width: 720px) {
+  .library-toolbar {
+    column-gap: var(--space-2);
+  }
+  .library-toolbar > .input-icon {
+    flex-basis: 100%;
+    max-inline-size: none;
+  }
+  .library-toolbar > .filterpills {
+    display: contents;
+  }
+}
+
+.library-types {
+  display: flex;
+  gap: var(--gapActions);
+  margin-block-start: var(--space-2);
+}
+
+.library-types-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.library-types-row {
+  flex-wrap: wrap;
+}
+
+/* The type glyph and the gap after it, where a row's name starts; a folded
+   row's facts start there too. */
+.library-pane,
+.library-glyph {
+  --libraryGlyph: var(--space-4);
+  --libraryGlyphGap: var(--space-3);
+}
+
+.library-glyph {
+  flex: none;
+  inline-size: var(--libraryGlyph);
+  block-size: var(--libraryGlyph);
+  color: var(--textSecondary);
+}
+
+/* The bare one-line state on the page ground: a sentence and its verb, no card. */
+.library-page > .empty {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+
+.library-nohits {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.library-kinds {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library-kinds > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.library-kind-name {
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
+}
+
+/* Both groups' tables share one grid: the same fixed columns at the same x,
+   whatever a group holds, and the name takes what is left. */
+.library-pane {
+  --libraryMore: calc(var(--controlHeight) + var(--space-3) + var(--padPanel));
+}
+
+.library-pane .table {
+  --tableCellPadBlock: var(--space-2);
+}
+
+.library-pane .table th {
+  block-size: calc(var(--space-10) + var(--space-1));
+  background: var(--ground);
+  border-bottom-color: var(--borderSubtle);
+}
+
+/* Fixed facts at every unfolded width, sized to their widest English label;
+   a longer one wraps. Not percentages: they starve the name at tablet widths. */
+@container table-fold (width >= 36rem) {
+  .library-pane .table {
+    table-layout: fixed;
+  }
+  .library-pane .table :is(th, td):not(:first-child, :last-child) {
+    padding-inline: var(--space-2);
+  }
+  .library-pane .table th {
+    box-sizing: border-box;
+  }
+  .library-pane .table th.datatable-grow {
+    inline-size: auto;
+  }
+  .library-pane .table th:nth-child(2):not(:last-child) {
+    inline-size: 6.5rem;
+  }
+  .library-pane .table th:nth-child(3):not(:last-child) {
+    inline-size: 8.5rem;
+  }
+  .library-pane .table th:nth-child(4):not(:last-child) {
+    inline-size: 8rem;
+  }
+  .library-pane .table th:last-child {
+    inline-size: var(--libraryMore);
+  }
+  .library-pane .table td:not(.datatable-grow) {
+    overflow-wrap: break-word;
+  }
+}
+
+/* A long audience is cut with an ellipsis inside its mark, never past it. */
+.library-pane td .visibility {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.library-pane td .visibility > svg {
+  display: inline-block;
+  margin-inline-end: var(--space-1);
+  vertical-align: middle;
+}
+
+/* The row is one press target: the name's link is stretched over it, and
+   the cell holding ⋯ sits above that so its own press stays its own. */
+tbody tr:has(> td .library-name) {
+  position: relative;
+}
+
+.library-name-cell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--libraryGlyphGap);
+}
+
+.library-name-cell > .library-caption {
+  grid-column: 2;
+}
+
+/* A zero width with a full-width floor keeps a long name or caption from
+   widening its column: each fills the cell it is given and is cut there. */
+.library-name-line,
+.library-caption {
+  inline-size: 0;
+  min-inline-size: 100%;
+}
+
+/* A badge stays whole: one that does not fit beside the whole name wraps to
+   its own line under it, and below 64rem it always does. */
+.library-name-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.library-name-line > .badge {
+  flex: none;
+}
+
+@container table-fold (width < 64rem) {
+  .library-name-line > .library-name-clip {
+    flex-basis: 100%;
+  }
+}
+
+.library-name-clip,
+.library-caption {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.library-name-clip {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+/* Neutral ink, not the accent: every row is a link, and an accent on each
+   would paint the whole table the colour of the page's one primary verb. */
+.library-name {
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
+  text-decoration: none;
+}
+
+a.library-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+a.library-name:hover {
+  text-decoration: underline;
+}
+
+/* The ring goes round the row the link stands for: the clipped name would
+   cut a ring drawn on the link itself. */
+a.library-name:focus-visible {
+  outline: none;
+}
+
+a.library-name:focus-visible::after {
+  outline: var(--focus-ring);
+  outline-offset: calc(-1 * var(--space-1));
+  border-radius: var(--r-sm);
+}
+
+/* A clipped caption is the one that takes a tab stop, and it rises above the
+   name's overlay so a pointer reaches its tooltip; a whole one opens the row. */
+.library-caption[tabindex] {
+  position: relative;
+  z-index: 1;
+}
+
+/* A figure wraps, never clips: the pulse sits under the count. */
+.library-records {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.library-notes {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.library-more {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+}
+
+.empty-action > .library-firstrun-foot {
+  margin-block: var(--space-4) 0;
+}
+
+@container table-fold (width < 36rem) {
+  .library-pane tbody td:has(> .library-kind-cell) {
+    margin-inline-start: calc(var(--libraryGlyph) + var(--libraryGlyphGap));
+  }
+}

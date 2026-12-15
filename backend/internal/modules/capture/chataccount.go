@@ -78,17 +78,15 @@ func (s *ChannelStore) connectChatAccount(ctx context.Context, a chatAccount, lo
 	if err == nil {
 		return nil
 	}
-	// A lost race for the unique index proves no row persisted, so the refs are
-	// safe to destroy. Any other error leaves the commit outcome open.
+	// No row names the refs. Discard keeps them when the commit's outcome is
+	// unknown.
+	s.discardUnnamed(ctx, err, ws, a.Provider+"-connect-refused", refs.token, refs.events)
 	if _, unique := storekit.UniqueViolation(err); unique {
-		s.destroyDetached(ctx, ws, a.Provider+"-connect-lost-race", refs.token, refs.events)
 		return fmt.Errorf("this %s is already connected; disconnect it first: %w", a.Noun, apperrors.ErrConflict)
 	}
 	var teamErr *ReaderTeamError
 	var readersErr *ChatReadersDifferError
 	if errors.As(err, &teamErr) || errors.As(err, &readersErr) {
-		// The transaction rolled back, so no row names the refs.
-		s.destroyDetached(ctx, ws, a.Provider+"-connect-refused", refs.token, refs.events)
 		return err
 	}
 	return fmt.Errorf("capture: connecting a %s: %w", a.Provider, err)
@@ -125,18 +123,42 @@ func requireFilled(required map[string]string) error {
 // refuseLiveAccount refuses an account that already has a live connection,
 // before a provider call that changes something outside Margince.
 func (s *ChannelStore) refuseLiveAccount(ctx context.Context, a chatAccount) error {
-	var live bool
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channel_connection
-			 WHERE archived_at IS NULL AND `+chatAccountRow+` AND account_id = $2)`, a.Provider, a.Account).Scan(&live)
-	})
+	live, err := s.liveChatAccounts(ctx, a.Provider, a.Account)
 	if err != nil {
-		return fmt.Errorf("capture: checking whether a %s account is connected: %w", a.Provider, err)
+		return err
 	}
-	if live {
+	if len(live) > 0 {
 		return fmt.Errorf("this %s is already connected; disconnect it first: %w", a.Noun, apperrors.ErrConflict)
 	}
 	return nil
+}
+
+// liveChatAccounts maps each of the provider's accounts that has a live
+// connection to that connection. The unique index on (provider, account_id)
+// keeps it to one per account.
+func (s *ChannelStore) liveChatAccounts(ctx context.Context, provider string, accounts ...string) (map[string]ids.UUID, error) {
+	live := map[string]ids.UUID{}
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT account_id, id FROM channel_connection
+			 WHERE archived_at IS NULL AND `+chatAccountRow+` AND account_id = ANY($2)`, provider, accounts)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var account string
+			var id ids.UUID
+			if err := rows.Scan(&account, &id); err != nil {
+				return err
+			}
+			live[account] = id
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, fmt.Errorf("capture: checking whether a %s account is connected: %w", provider, err)
+	}
+	return live, nil
 }
 
 // errSeatRehearsed rolls back rehearseChatSeat's transaction.
@@ -348,9 +370,12 @@ const liveChatEndpointRow = "archived_at IS NULL AND status IN ($2, $3) AND even
 // with. S is the network's own sealed value.
 type liveChatEndpoint[S any] struct {
 	ConnectionID ids.UUID
-	Account      string
-	Channel      string
-	Secrets      S
+	// SeatID is the seat the account's messages file and its replies send
+	// through; nil until the account is approved.
+	SeatID  *ids.UUID
+	Account string
+	Channel string
+	Secrets S
 }
 
 // liveChatEndpoints returns every account of provider that still receives, with
@@ -367,11 +392,12 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 	ws := company.UUID
 	type row struct {
 		id                  ids.UUID
+		seat                *ids.UUID
 		account, channel, s string
 	}
 	var rows []row
 	err = db.Tx(ctx, func(tx pgx.Tx) error {
-		res, err := tx.Query(ctx, `SELECT id, account_id, channel_id, events_credential_ref FROM channel_connection
+		res, err := tx.Query(ctx, `SELECT id, seat_id, account_id, channel_id, events_credential_ref FROM channel_connection
 			 WHERE `+liveChatEndpointRow+` ORDER BY created_at, id`, provider, channelStatusConnected, channelStatusReauthRequired)
 		if err != nil {
 			return err
@@ -379,7 +405,7 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 		defer res.Close()
 		for res.Next() {
 			var r row
-			if err := res.Scan(&r.id, &r.account, &r.channel, &r.s); err != nil {
+			if err := res.Scan(&r.id, &r.seat, &r.account, &r.channel, &r.s); err != nil {
 				return err
 			}
 			rows = append(rows, r)
@@ -400,7 +426,7 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 			log.WarnContext(ctx, provider+": the sealed webhook secrets of a connection cannot be read", "connection", r.id.String(), "err", err)
 			continue
 		}
-		out = append(out, liveChatEndpoint[S]{ConnectionID: r.id, Account: r.account, Channel: r.channel, Secrets: secrets})
+		out = append(out, liveChatEndpoint[S]{ConnectionID: r.id, SeatID: r.seat, Account: r.account, Channel: r.channel, Secrets: secrets})
 	}
 	return out, nil
 }

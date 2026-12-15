@@ -443,6 +443,7 @@
     "getReportingTarget": "business",
     "getResponseMetrics": "business",
     "getRetentionSettings": "compliance",
+    "getRevenueByMonth": "business",
     "getSalesGoalPlan": "business",
     "getSalesInitiative": "business",
     "getSalesProgress": "business",
@@ -698,6 +699,7 @@
     "previewVoiceCorpusSource": "business",
     "previewWebFormHandling": "workspace_settings",
     "previewWebsiteInquiryAssignment": "business",
+    "previewWinBilling": "business",
     "progressDeal": "business",
     "promoteLead": "business",
     "proposeDealRoles": "business",
@@ -1030,6 +1032,7 @@
     "cancelImportRun": "imports",
     "cancelIntroRequest": "contacts",
     "cancelScheduledSend": "activities",
+    "cancelScheduledSendDelivery": "activities",
     "catchUpOnRecord": "search",
     "changeContractStatus": "contracts",
     "changeMeetingInvitation": "scheduling",
@@ -1037,6 +1040,7 @@
     "changePublicMeetingInvitation": "booking_pages",
     "changeUserRole": "members",
     "checkLicenseNow": "system_facts",
+    "checkMetaApp": "installation",
     "checkTelegramBotSetup": "connectors",
     "checkWhatsAppConnectionSetup": "connectors",
     "checkZaloOAConnectionSetup": "connectors",
@@ -1387,6 +1391,9 @@
     "getHandoffAssignee": "leads",
     "getHiddenBacklog": "worklist",
     "getHiddenBacklogRows": "worklist",
+    "getHomeDealRows": "worklist",
+    "getHomeDeals": "worklist",
+    "getHomeDone": "worklist",
     "getImportFormat": "imports",
     "getImportRun": "imports",
     "getImportRunReport": "imports",
@@ -1480,6 +1487,7 @@
     "getResponseMetrics": "worklist",
     "getRetainedEmailSignature": "privacy_notices",
     "getRetentionSettings": "retention",
+    "getRevenueByMonth": "forecast",
     "getSalesGoalPlan": "reports",
     "getSalesInitiative": "reports",
     "getSalesProgress": "reports",
@@ -1589,6 +1597,7 @@
     "listCompanyProfileFields": "companies",
     "listCompanyTypes": "companies",
     "listConfirmSubmissions": "consent",
+    "listConnectorBackfillFolders": "connectors",
     "listConnectorContainers": "connectors",
     "listConnectors": "connectors",
     "listConsentPurposeSendCounts": "consent",
@@ -1805,6 +1814,7 @@
     "previewWebFormHandling": "web_forms",
     "previewWebhookBody": "webhooks",
     "previewWebsiteInquiryAssignment": "activities",
+    "previewWinBilling": "deals",
     "progressDeal": "deals",
     "promoteLead": "leads",
     "proposeAiModelRateRefresh": "rates",
@@ -1844,6 +1854,7 @@
     "receiveWhatsAppWebhook": "provider_notices",
     "receiveZaloOAWebhook": "provider_notices",
     "recordAIFeedback": "ai_help",
+    "recordCallOutcome": "worklist",
     "recordCommunicationContext": "consent",
     "recordConsent": "consent",
     "recordConversationClaim": "contacts",
@@ -1961,7 +1972,9 @@
     "retractQualifyingEvent": "consent",
     "retryAutomationRun": "automations",
     "retryChatConnectionEvents": "connectors",
+    "retryHandSentDelivery": "activities",
     "retryReportingExecution": "reports",
+    "retryScheduledSendDelivery": "activities",
     "revertStageProgression": "deals",
     "reviewChannelDeliveries": "connectors",
     "revokeDealRoomParticipant": "deal_rooms",
@@ -2053,6 +2066,7 @@
     "startMyChatVerification": "own_profile",
     "startMyTotpEnrolment": "own_security",
     "startOidcSignIn": "sign_in",
+    "startSharedMailboxHistoryFile": "connectors",
     "startSharedMailboxHistoryImport": "connectors",
     "startWeeklyPlan": "worklist",
     "startWhatsAppSignup": "connectors",
@@ -2069,6 +2083,7 @@
     "transferProjectOwnership": "projects",
     "undoActivityProjectFiling": "activities",
     "undoBulkChange": "bulk",
+    "undoCallOutcome": "worklist",
     "undoDealPipelineMove": "deals",
     "undoDedupeDisposition": "duplicates",
     "undoImportRun": "imports",
@@ -2164,6 +2179,7 @@
     "uploadImportSource": "imports",
     "uploadLegalEntityLogo": "company_profile",
     "uploadMyAvatar": "own_profile",
+    "uploadSharedMailboxHistoryFile": "connectors",
     "upsertPartner": "companies",
     "useDealEstimate": "deals",
     "validateImportRun": "imports",
@@ -3559,6 +3575,9 @@
     "preview_website_inquiry_assignment": [
       "activities"
     ],
+    "preview_win_billing": [
+      "deals"
+    ],
     "progress_deal": [
       "deals"
     ],
@@ -3980,6 +3999,9 @@
     ],
     "retry_reporting_execution": [
       "reports"
+    ],
+    "revenue_by_month": [
+      "forecast"
     ],
     "review_commitments": [
       "activities"
@@ -5718,6 +5740,9 @@
     "preview_website_inquiry_assignment": [
       "business"
     ],
+    "preview_win_billing": [
+      "business"
+    ],
     "progress_deal": [
       "business"
     ],
@@ -6109,6 +6134,9 @@
       "admin_settings"
     ],
     "retry_reporting_execution": [
+      "business"
+    ],
+    "revenue_by_month": [
       "business"
     ],
     "review_commitments": [

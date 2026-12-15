@@ -33,7 +33,7 @@ function Owners() {
 }
 
 // The owner's mark on a deal card: a picture, a white one in its ring, and the
-// mesh and initials of a seat with none. Its name is its label and its tip.
+// tone and initials of a seat with none. Its name is its label and its tip.
 const meta: Meta<typeof DealOwner> = {
   title: "Components/Images and icons/Deal owner",
   component: DealOwner,

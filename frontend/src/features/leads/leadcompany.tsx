@@ -17,6 +17,7 @@ import type {
   DetailRow,
   DetailSection,
 } from "../../design-system/recorddetails";
+import { foldForMatch } from "../../format/collate";
 import { industryWords } from "../../format/industry";
 import { jurisdictionName } from "../../format/jurisdiction";
 import { useLocale, useT } from "../../i18n";
@@ -62,21 +63,30 @@ function LinkCompanyOffer({
     setOpen(false);
     link.reset();
   };
+  // The typed name is drawn just above, so a match that is that name is not
+  // named a second time.
+  const sameName =
+    foldForMatch(match.name) === foldForMatch(lead.company_name?.trim() ?? "");
   return (
     <>
-      <Button
-        variant="link"
-        align="start"
-        className="btn-valuelabel lead-company-offer"
-        aria-describedby={reasonId}
-        onClick={() => setOpen(true)}
-      >
-        {t("lead.company.linkOffer", { name: match.name })}
-      </Button>{" "}
-      <span id={reasonId} className="t-caption">
-        {match.matched_by === "domain"
-          ? t("lead.company.matchedByDomain")
-          : t("lead.company.matchedByName")}
+      <span className="lead-company-offer-line">
+        <Button
+          variant="link"
+          align="start"
+          className="btn-valuelabel lead-company-offer"
+          aria-describedby={reasonId}
+          onClick={() => setOpen(true)}
+        >
+          {sameName
+            ? t("lead.company.linkConfirm")
+            : t("lead.company.linkOffer", { name: match.name })}
+        </Button>
+        <span aria-hidden="true"> · </span>
+        <span id={reasonId}>
+          {match.matched_by === "domain"
+            ? t("lead.company.matchedByDomain")
+            : t("lead.company.matchedByName")}
+        </span>
       </span>
       <ConfirmModal
         open={open}
@@ -145,55 +155,27 @@ export function useLeadCompanyNameReading(lead: Lead): {
   };
 }
 
-// The company a lead names. `nameShown` is for a place that draws the typed
-// name itself, such as an editable field. It then adds only the offer.
-export function LeadCompany({
-  lead,
-  nameShown = false,
-}: Readonly<{ lead: Lead; nameShown?: boolean }>): ReactNode {
-  const mayLink = useCanWrite("lead", "update");
-  if (lead.company_id) {
-    return nameShown ? null : <LeadCompanyName lead={lead} />;
-  }
-  // A reader who may not change the lead cannot link it, so they get no offer.
-  const match =
-    lead.company_match && lead.writable && !lead.archived_at && mayLink
-      ? lead.company_match
-      : undefined;
-  const typed = Boolean(lead.company_name?.trim());
-  const qualifiable =
+// The match a reader may link: one who may not change the lead gets no offer.
+function linkableMatch(lead: Lead, mayLink: boolean) {
+  return !lead.company_id &&
+    lead.company_match &&
     lead.writable &&
     !lead.archived_at &&
-    mayLink &&
-    lead.status !== "promoted" &&
-    lead.status !== "disqualified";
-  // A typed company with no record yet is by design: the qualify dialog can add
-  // it. The details say so beside the typed name while the lead can still be
-  // qualified; the compact header does not.
-  const pending =
-    typed && !lead.company_match && qualifiable ? <NoCompanyRecordYet /> : null;
-  if (nameShown || !typed) {
-    return match ? <LinkCompanyOffer lead={lead} match={match} /> : pending;
-  }
-  return (
-    <>
-      <LeadCompanyName lead={lead} />
-      {match && <LinkCompanyOffer lead={lead} match={match} />}
-    </>
-  );
+    mayLink
+    ? lead.company_match
+    : undefined;
 }
 
-function NoCompanyRecordYet(): ReactNode {
-  const t = useT();
-  return (
-    <span className="lead-company-guidance t-caption">
-      {t("lead.company.addedOnQualify")}
-    </span>
-  );
+// The offer alone, for the page head, which names the company on its own line.
+export function LeadCompanyOffer({
+  lead,
+}: Readonly<{ lead: Lead }>): ReactNode {
+  const match = linkableMatch(lead, useCanWrite("lead", "update"));
+  return match ? <LinkCompanyOffer lead={lead} match={match} /> : null;
 }
 
 // The facts are the company record's and never written through the lead, so
-// the group is named for the company and says where they change.
+// the group is named for the company.
 export function useLeadCompanyFactsSection(
   lead: Lead,
 ): DetailSection | undefined {
@@ -233,6 +215,5 @@ export function useLeadCompanyFactsSection(
       ? t("lead.details.fromCompany", { name })
       : t("lead.details.fromCompanyRecord"),
     rows,
-    children: <p className="t-caption">{t("lead.details.companyDecides")}</p>,
   };
 }

@@ -9,11 +9,13 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 
 	"github.com/margince/margince/backend/internal/modules/finance"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 	"github.com/margince/margince/backend/pkg/extension"
 	"github.com/margince/margince/backend/pkg/extension/accounting"
 )
@@ -72,7 +74,7 @@ func (p unitFinanceProvider) Check(ctx context.Context) error {
 	rt := financeRuntimeFor(ctx, p.unit, p.version, p.via(), p.deps)
 	defer rt.release()
 	if err := p.source.Check(ctx, rt, p.conn); err != nil {
-		return fmt.Errorf("extension %q: check %s: %w", p.unit, p.source.Provider, err)
+		return fmt.Errorf("extension %q: check %s: %w", p.unit, p.source.Provider, unitOutage(err))
 	}
 	return nil
 }
@@ -82,7 +84,7 @@ func (p unitFinanceProvider) Customers(ctx context.Context) ([]accounting.Custom
 	defer rt.release()
 	customers, err := p.source.Customers(ctx, rt, p.conn)
 	if err != nil {
-		return nil, fmt.Errorf("extension %q: customers of %s: %w", p.unit, p.source.Provider, err)
+		return nil, fmt.Errorf("extension %q: customers of %s: %w", p.unit, p.source.Provider, unitOutage(err))
 	}
 	return customers, nil
 }
@@ -92,7 +94,7 @@ func (p unitFinanceProvider) InvoicesFor(ctx context.Context, externalCustomerID
 	defer rt.release()
 	ledger, err := p.source.InvoicesFor(ctx, rt, p.conn, externalCustomerID)
 	if err != nil {
-		return accounting.Ledger{}, fmt.Errorf("extension %q: ledger of %s: %w", p.unit, p.source.Provider, err)
+		return accounting.Ledger{}, fmt.Errorf("extension %q: ledger of %s: %w", p.unit, p.source.Provider, unitOutage(err))
 	}
 	return ledger, nil
 }
@@ -105,9 +107,18 @@ func (p unitFinanceProvider) InvoiceDocument(ctx context.Context, externalInvoic
 	defer rt.release()
 	document, err := p.source.InvoiceDocument(ctx, rt, p.conn, externalInvoiceID)
 	if err != nil {
-		return accounting.Document{}, fmt.Errorf("extension %q: document of %s: %w", p.unit, p.source.Provider, err)
+		return accounting.Document{}, fmt.Errorf("extension %q: document of %s: %w", p.unit, p.source.Provider, unitOutage(err))
 	}
 	return document, nil
+}
+
+// unitOutage carries a unit's vendor outage onto the connector seam's shared
+// outage, so a job reads it as a provider with no usable answer.
+func unitOutage(err error) error {
+	if errors.Is(err, extension.ErrVendorUnreachable) && !errors.Is(err, connector.ErrUnreachable) {
+		return fmt.Errorf("%w: %w", connector.ErrUnreachable, err)
+	}
+	return err
 }
 
 func (p unitFinanceProvider) via() string { return "finance/" + p.source.Provider }

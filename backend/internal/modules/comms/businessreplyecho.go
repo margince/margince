@@ -81,14 +81,17 @@ func BusinessReplySentTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, provider
 	return BusinessReplySend{}, nil
 }
 
-// NumberBusinessReplyTx writes onto a delivery that recorded no number the
-// number of the account's copy found to be its message. A second copy with
-// the same words then cannot claim it. A copy that lost the delivery to
-// another gets ErrConflict, so its filing rolls back and is tried again.
-func NumberBusinessReplyTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID, providerMessageID string) error {
-	tag, err := tx.Exec(ctx, `UPDATE comms_outbound SET provider_message_id = @message
-		WHERE id = @delivery AND provider_message_id IS NULL`,
-		pgx.StrictNamedArgs{reconciliationDeliveryArgument: delivery, "message": providerMessageID})
+// NumberBusinessReplyTx records a delivery whose outcome was lost as sent,
+// under the number and time of the account's copy found to be its message.
+// The copy proves the customer has it, so nothing asks to send it again. A
+// second copy with the same words then cannot claim it. A copy that lost the
+// delivery to another gets ErrConflict, so its filing rolls back and is tried
+// again.
+func NumberBusinessReplyTx(ctx context.Context, tx pgx.Tx, delivery ids.UUID, providerMessageID string, copiedAt time.Time) error {
+	tag, err := tx.Exec(ctx, `UPDATE comms_outbound SET provider_message_id = @message, status = 'sent', sent_at = @sent_at,
+		       reason = NULL, inflight_at = NULL, parked_at = NULL
+		WHERE id = @delivery AND provider_message_id IS NULL AND status IN ('pending', 'parked')`,
+		pgx.StrictNamedArgs{reconciliationDeliveryArgument: delivery, "message": providerMessageID, "sent_at": copiedAt.UTC()})
 	if err != nil {
 		return fmt.Errorf("comms: numbering a business reply from its copy: %w", err)
 	}

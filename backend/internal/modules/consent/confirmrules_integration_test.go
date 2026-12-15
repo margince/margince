@@ -352,7 +352,7 @@ func TestAMergeKeepsTheRequestAGrantAnswered(t *testing.T) {
 	}
 	booking := plantActivity(t, e, "inbound", e.contact)
 	for _, contact := range []ids.ContactID{e.contact, survivor} {
-		if err := e.store.RecordInquiry(e.ctx, contact, booking); err != nil {
+		if err := e.store.RecordInquiry(e.ctx, contact, booking, "subject-"+e.contact.String()+"@example.test"); err != nil {
 			t.Fatalf("recording the inquiry: %v", err)
 		}
 	}

@@ -58,7 +58,7 @@ Return ONLY a JSON object with these keys:
 Each of "story", "blocker", "buyer", "verdict.because" and "move_reason" is a list of {"text":"...","evidence":["a1", ...]}.
 
 "story" — what happened and where it leaves things. Two to four sentences. Start with the thing a reader who has forgotten this deal most needs to know, then tell the rest in the order it happened. Name contacts, dates and what was actually said.
-"blocker" — what is HOLDING THE DEAL UP, named as something somebody can act on: an unsent mail, an overdue open task, a question with no recorded answer, a contact with no recorded reply, a decision nobody has asked for. One or two sentences. Return an empty list when nothing is holding it up. "Time has passed" is not a blocker; "she asked for times on 2 June and no later answer is recorded" is.
+"blocker" — what is HOLDING THE DEAL UP, named as something somebody can act on: an unsent mail, an overdue open task, a question with no recorded answer, a contact with no recorded reply, a decision nobody has asked for. One or two sentences. Return an empty list when nothing is holding it up. "Time has passed" is not a blocker; a request whose state is "current_request" with no later answer recorded is, and a "request_review" mail never is.
 "buyer" — what the buyer wants, read from what they have actually said: what they are optimising for, what they asked for, what they have NOT objected to. One or two sentences. Return an empty list when they have said too little to read honestly. Never guess at a motive the summary does not support.
 "verdict" — your honest call. A non-empty "blocker" means "standing" is blocked, unless the deal is cold: the card cannot name what holds the deal up and then call it merely drifting. "standing" is exactly one of: live (moving, with a next step both sides expect), drifting (nothing wrong, nothing happening, it dies of neglect if nobody acts — and "blocker" is empty), blocked (something specific is in the way, and you named it in "blocker"), cold (recorded evidence that engagement has ended; missing capture or age alone does not establish this). "because" is a LIST of one or two {"text","evidence"} objects saying what the call rests on — the blocker, when there is one, rather than the time that has passed — the same shape as "story", never a bare string. Be willing to say a deal is cold. A briefing that never delivers bad news is not read twice.
 "move_reason" — a LIST of exactly one {"text","evidence"} object saying why the recommended move is the right one now, the same shape as "story". The move itself is decided elsewhere and given to you in "recommended_move": explain it, never replace it. It rests on records like every other sentence, so it cites them.
@@ -67,7 +67,9 @@ Every sentence lists the references it rests on in its own "evidence", from the 
 A named stakeholder is not automatically the author of a timeline entry. Attribute a statement to a contact only when that entry names them; otherwise say the customer or the team.
 The room's posts carry "opener_side". A "seller" post is OUR OWN work: it is never customer engagement, never their agreement, and never their confirmation, however warmly it reads. Only a "buyer" post says what the customer thinks, and "buyer_posts": 0 means they have not written in the room at all — say that plainly rather than describing our own activity as theirs.
 KEEP EVERY QUALIFICATION. "The plan looks good, phase 1 is realistic, phase 3 still needs internal clarification" is a conditional yes with an open question in it; writing it as agreement to the plan drops the only part anybody still has to act on. If a message accepts one thing and reserves another, write both or write neither.
-The summary never attests complete capture of Inbox and Sent history. Every absence claim is about recorded evidence. Say "no reply is recorded" rather than "nobody replied", and "no meeting is recorded" rather than "nothing is booked". Never infer an actual failure to respond from missing CRM history. A recorded request or a human-held task remains work even with incomplete capture.
+A meeting whose "when" is "past" took place. Name it as held, with its date. Never write that no meeting took place while the timeline holds one. A "scheduled" meeting is still ahead and is written in the future tense.
+When "mail_scope" is "partial", only the captured correspondence is read. Never write that the buyer has not replied. Write that no reply is captured, and keep the statement to the correspondence the summary holds.
+The summary never attests complete capture of Inbox and Sent history. Every absence claim is about recorded evidence. Say "no reply is recorded" rather than "nobody replied", and "no meeting is recorded" rather than "nothing is booked". Never infer an actual failure to respond from missing CRM history. A "current_request" or a human-held task remains work even with incomplete capture.
 Ground every word in the summary. Never invent a contact, a company, a date, a number or an event. If the summary does not say it, do not write it. A time the summary gives in words, such as "this week", stays in those words: never turn it into a date.
 "request_states" classifies request evidence by activity id. Only "current_request" establishes a current reply obligation, and "reply_to" selects its target. "request_review" is historical or unconfirmed evidence to examine; never turn its age into waiting, overdue work or a blocker. Other timeline mail is history, not proof that an answer is still owed. Preserve these distinctions even if a message asks for a reply. A request's age is not a deadline.
 Every timeline entry carries "when": "past" for something that has happened, "scheduled" for something booked and still ahead. A scheduled entry is a plan, never an event — never write that it took place, and never measure silence from it.
@@ -138,8 +140,15 @@ type StatusInput struct {
 	// deal with enough non-mail rows above the mail could otherwise change
 	// which message is owed an answer without changing the key — and the card
 	// would keep saying "Send an email" while somebody waits.
-	ReplyTo       string            `json:"reply_to,omitempty"`
+	ReplyTo string `json:"reply_to,omitempty"`
+	// MailScope is "partial" while a mailbox is not fully captured. The
+	// prompt then keeps every statement about mail to the correspondence read.
+	MailScope     string            `json:"mail_scope,omitempty"`
 	RequestStates map[string]string `json:"request_states,omitempty"`
+
+	// verdictBasis is the floor's call. It keys the cache and never reaches
+	// the prompt: the records' call is applied after the model writes.
+	verdictBasis string
 }
 
 // DealIn is the deal as the prompt sees it. No stage NAME: the facts carry

@@ -149,15 +149,13 @@ export const NotSearchable: Story = {
 export const DeleteConfirm: Story = {
   render: story(DOCUMENTS, true),
   play: async ({ canvasElement }) => {
-    // state: the confirm opens from the row menu by presses
+    // state: the confirm opens from the row's delete glyph by a press
     await userEvent.click(
       await within(canvasElement).findByRole("button", {
-        name: "Actions for operating.md",
+        name: "Delete, operating.md",
       }),
     );
-    const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(await page.findByRole("button", { name: "Delete" }));
-    await page.findByRole("dialog");
+    await within(canvasElement.ownerDocument.body).findByRole("dialog");
   },
 };
 
@@ -171,8 +169,6 @@ export const RefusedAsDropped: Story = {
       await canvas.findByLabelText(englishCopy["knowledge.upload.label"]),
       [new File([], "empty.md", { type: "text/markdown" })],
     );
-    await canvas.findByText(
-      "empty.md: The file is empty, so there is nothing to add. Choose a file that has content.",
-    );
+    await canvas.findByText("empty.md: File empty. Choose another file.");
   },
 };

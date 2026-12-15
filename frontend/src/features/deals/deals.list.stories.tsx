@@ -117,17 +117,20 @@ const renewals = {
   })),
 };
 
-function installBoardStub(pipelines: readonly (typeof sales)[] = [sales]) {
+function installBoardStub(
+  pipelines: readonly (typeof sales)[] = [sales],
+  answerDeals: () => Response = () =>
+    jsonResponse({
+      data: boardDeals,
+      page: { next_cursor: null, has_more: false },
+    }),
+) {
   // A story before this one may have left the table in the address.
   window.location.hash = "#/deals";
   installFetchStub({
     "GET /pipelines": () =>
       jsonResponse({ data: pipelines, page: { next_cursor: null } }),
-    "GET /deals": () =>
-      jsonResponse({
-        data: boardDeals,
-        page: { next_cursor: null, has_more: false },
-      }),
+    "GET /deals": answerDeals,
     "POST /reports/deals-by-stage": () =>
       jsonResponse({
         report: "deals-by-stage",
@@ -180,6 +183,61 @@ function installBoardStub(pipelines: readonly (typeof sales)[] = [sales]) {
 export const BoardInListSurface: Story = {
   render: () => {
     installBoardStub();
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+/** Every column's read failed: the board says so once, with no count. */
+export const BoardFailed: Story = {
+  render: () => {
+    installBoardStub([sales], () =>
+      jsonResponse({ status: 500, code: "internal" }, 500),
+    );
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+/** A role that cannot read deals: the head verbs and one sentence. */
+export const BoardWithheld: Story = {
+  render: () => {
+    installBoardStub([sales], () =>
+      jsonResponse({ status: 403, code: "permission_denied" }, 403),
+    );
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+/** No deal yet: the empty sentence carries the create verb. */
+export const BoardNoneYet: Story = {
+  render: () => {
+    installBoardStub([sales], () =>
+      jsonResponse({ data: [], page: { next_cursor: null, has_more: false } }),
+    );
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
+/** A link to a stage this pipeline does not hold: named, with no chip. */
+export const BoardStaleStage: Story = {
+  render: () => {
+    installBoardStub();
+    window.location.hash = "#/deals?stage_id=gone";
     return (
       <StoryProviders>
         <DealsScreen />
@@ -261,8 +319,8 @@ async function expectCountLine(canvasElement: HTMLElement) {
   await within(canvasElement).findByText("9 deals in Sales");
 }
 
-// View opened over the board: Board or Table first, then the pipeline it
-// counts, which the count line names too.
+// View opened over the board: the pipeline it counts, which the count line
+// names too. Board or Table heads the panel on a phone and the toolbar wider.
 async function boardPanelOpen({
   canvasElement,
 }: Readonly<{ canvasElement: HTMLElement }>) {
@@ -276,9 +334,18 @@ export const BoardViewPanel: Story = {
   play: boardPanelOpen,
 };
 
+// A phone opens on the table, so the board is asked for by the address.
 export const BoardViewPanelPhone: Story = {
   tags: ["uat-phone"],
-  render: boardWithTwoPipelines,
+  render: () => {
+    installBoardStub([sales, renewals]);
+    window.location.hash = "#/deals?view=board";
+    return (
+      <StoryProviders>
+        <DealsScreen />
+      </StoryProviders>
+    );
+  },
   play: boardPanelOpen,
 };
 
@@ -297,8 +364,8 @@ export const PipelineStep: Story = {
   },
 };
 
-// One pipeline is no choice: View offers Board or Table and no Pipeline row,
-// and the count line still names the pipeline.
+// One pipeline is no choice: View offers no Pipeline row, and the count line
+// still names the pipeline.
 export const OnePipelineViewPanel: Story = {
   render: () => {
     installBoardStub();

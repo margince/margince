@@ -277,8 +277,8 @@ function OpeningRows() {
       {SETS.map((name) => (
         <PanelRow key={name} record onOpen={() => setOpened(name)}>
           <span style={{ flex: 1 }}>{name}</span>
-          <OverflowMenu label={`Actions for ${name}`}>
-            <Button>Archive</Button>
+          <OverflowMenu label={`Actions for ${name}`} glyphs="action">
+            <Button action="archive">Archive</Button>
           </OverflowMenu>
           <RowOpen label={`Open ${name}`} onOpen={() => setOpened(name)} />
         </PanelRow>
@@ -947,4 +947,30 @@ export const FlatHead: Story = {
       <PanelBody>Rows sit inside the card's own padding.</PanelBody>
     </Panel>
   ),
+};
+
+/** A marked verb beside a plain one in a flat head: the sparkle leads its
+ *  label, and both buttons stand on the title's baseline. */
+export const FlatHeadWithAMarkedVerb: Story = {
+  render: () => (
+    <Panel
+      flatHead
+      title="Files"
+      titleAction={
+        <>
+          <Button variant="ai">Read the thread</Button>
+          <Button>Attach</Button>
+        </>
+      }
+    >
+      <PanelBody>Rows sit inside the card's own padding.</PanelBody>
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, a leading glyph does not lift its button off the line
+    const canvas = within(canvasElement);
+    const top = (name: string) =>
+      canvas.getByRole("button", { name }).getBoundingClientRect().top;
+    await expect(top("Read the thread")).toBe(top("Attach"));
+  },
 };

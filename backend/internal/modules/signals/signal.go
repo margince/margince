@@ -95,6 +95,9 @@ func (s *Store) CreateSignal(ctx context.Context, in CreateSignalInput) (crmcont
 				return err
 			}
 		}
+		if err := ensureEvidenceBuyers(ctx, tx, in.Evidence); err != nil {
+			return err
+		}
 		id := ids.New[ids.SignalKind]()
 		_, err := tx.Exec(ctx,
 			`INSERT INTO signal (id, kind, source_channel, raw_ref, entity_type, entity_id,
@@ -275,6 +278,9 @@ func (s *Store) UpdateSignal(ctx context.Context, id ids.SignalID, in UpdateSign
 			// carries core's provenance, which a replacement would drop.
 			if err := refuseReservedEvidence(*in.Evidence); err != nil || signaltypes.IsExtensionName(string(current.Kind)) {
 				return &InvalidExtensionSignalError{Field: signalEvidenceArg, Reason: "the evidence of an extension signal cannot be replaced, and a request may not carry fields or provenance"}
+			}
+			if err := ensureEvidenceBuyers(ctx, tx, *in.Evidence); err != nil {
+				return err
 			}
 			p.Set(signalEvidenceArg, current.Evidence, *in.Evidence)
 		}

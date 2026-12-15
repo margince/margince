@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -47,6 +48,7 @@ func TestReplyDraftUsesOnlyTheSelectedMessageForItsTopic(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
+	earlier := logReplyMessage(ctx, t, e, "pricing", "Earlier scope", "Earlier integration scope", -time.Hour)
 	anchor := logReplyMessage(ctx, t, e, "pricing", "Re: RE: Pricing", "Selected proposal", 0)
 	for i := range 7 {
 		logReplyMessage(ctx, t, e, "pricing", "Invoice and dinner", "Later invoice and dinner details", time.Duration(i+1)*time.Hour)
@@ -66,7 +68,7 @@ func TestReplyDraftUsesOnlyTheSelectedMessageForItsTopic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, written, err := drafter.languageInputs(ctx, ids.UUID(anchor.Id), draftfloor.Steering{})
+	_, written, _, err := drafter.replyInputs(ctx, ids.UUID(anchor.Id), draftfloor.Steering{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,10 +83,13 @@ func TestReplyDraftUsesOnlyTheSelectedMessageForItsTopic(t *testing.T) {
 		t.Fatalf("model messages = %d", len(brain.request.Messages))
 	}
 	content := brain.request.Messages[0].Content
-	if !strings.Contains(content, "Selected proposal") || strings.Contains(content, "Later invoice and dinner details") ||
+	if !strings.Contains(content, "Selected proposal") || !strings.Contains(content, "Earlier integration scope") || !strings.Contains(content, "earlier_messages") || strings.Contains(content, "Later invoice and dinner details") ||
 		strings.Contains(content, "Other customer secret") || strings.Contains(content, "Hidden colleague note") ||
 		strings.Contains(content, `"conversation":`) {
 		t.Fatalf("selected message and thread isolation lost: %s", content)
+	}
+	if brain.request.Subjects == nil || !slices.Contains(brain.request.Subjects.Activities, ids.UUID(earlier.Id)) {
+		t.Fatal("earlier message was sent to the model without its processing subject")
 	}
 	if strings.Count(content, "Selected proposal") != 1 || strings.Contains(content, `"thread":"inbound_mail"`) {
 		t.Fatalf("outbound anchor duplicated or treated as inbound: %s", content)

@@ -133,7 +133,6 @@ function PasteSample({
         {(control) => (
           <Textarea
             {...control}
-            rows={4}
             value={text}
             onChange={(e) => {
               setText(e.target.value);

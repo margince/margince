@@ -6,32 +6,31 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
-import { EntityRef } from "../../../components/entityref";
+import { AddedBy } from "../../../components/addedby";
+import { CompanyPeekLink } from "../../../components/companypeek";
 import { FieldRow } from "../../../design-system/fieldgrid";
-import { Popover } from "../../../design-system/popover";
-import { provenanceOf, withCreator } from "../../../design-system/provenanceof";
 import { FieldGuard } from "../../../design-system/rbac";
-import { ProvenanceTag } from "../../../design-system/trust";
 import { calendarDaysUntil } from "../../../format/daysuntil";
 import {
   formatDateAbbrev,
   formatDayMonth,
   formatMoneyOrAbsent,
+  formatMoneyWhole,
   formatNumber,
 } from "../../../format/format";
 import {
   type Locale,
   type Translator,
   translatePlural,
+  useLocale,
   useT,
 } from "../../../i18n";
 import { closeDayOf } from "../../../lib/closeday";
-import { writtenByLabel } from "../../../lib/leadorigins";
+import { dealAmountWithheld } from "../../../lib/dealamount";
 import {
   lostReasonWords,
   useLossReasons,
 } from "../../../lib/lossreasons.queries";
-import { useViewerId } from "../../../lib/session";
 import { useInstallationSettings } from "../../../lib/uploadlimit";
 import { useViewerZone } from "../../../lib/viewerzone";
 import {
@@ -94,18 +93,34 @@ export function DealSubtitle({
   const masked = deal.masked_fields ?? [];
   if (masked.includes("company_id")) {
     return (
-      <div>
+      <span>
         {t("create.relatedCompany")} <FieldGuard mode="masked" />
-      </div>
+      </span>
     );
   }
   if (!deal.company_id) {
     return null;
   }
   return (
-    <div>
-      <EntityRef kind="company" id={deal.company_id} />
-    </div>
+    <span>
+      <CompanyPeekLink companyId={deal.company_id} />
+    </span>
+  );
+}
+
+// The deal's size beside its account, in whole units as its rows write it. A
+// withheld or unpriced value draws nothing here; the About panel says which.
+export function DealHeadValue({
+  deal,
+}: Readonly<{
+  deal: Pick<Deal, "amount_minor" | "currency" | "masked_fields">;
+}>): ReactNode {
+  const { locale } = useLocale();
+  if (dealAmountWithheld(deal) || deal.amount_minor == null || !deal.currency) {
+    return null;
+  }
+  return (
+    <span>{formatMoneyWhole(deal.amount_minor, deal.currency, locale)}</span>
   );
 }
 
@@ -127,7 +142,6 @@ export function DealRecordRows({
 }>): ReactNode {
   const t = useT();
   const zone = useViewerZone();
-  const viewerId = useViewerId();
   // The installation's own reporting currency: an unnamed base is not a euro
   // base.
   const baseCurrency = useInstallationSettings().data?.base_currency ?? null;
@@ -137,42 +151,20 @@ export function DealRecordRows({
   return (
     <>
       <FieldRow label={t("deals.stage")}>{stage?.name ?? "—"}</FieldRow>
-      {deal.fx_rate_to_base &&
-        !deal.masked_fields?.includes("amount_minor") && (
-          <FieldRow label={t("deal.standing.baseValue")}>
-            <FxLine
-              amountMinor={deal.amount_minor ?? null}
-              baseCurrency={baseCurrency}
-              fxRateToBase={deal.fx_rate_to_base}
-              fxRateDate={deal.fx_rate_date ?? null}
-              locale={locale}
-            />
-          </FieldRow>
-        )}
+      {deal.fx_rate_to_base && !dealAmountWithheld(deal) && (
+        <FieldRow label={t("deal.standing.baseValue")}>
+          <FxLine
+            amountMinor={deal.amount_minor ?? null}
+            baseCurrency={baseCurrency}
+            fxRateToBase={deal.fx_rate_to_base}
+            fxRateDate={deal.fx_rate_date ?? null}
+            locale={locale}
+          />
+        </FieldRow>
+      )}
       <ClosingRow deal={deal} />
-      <FieldRow label={t("deal.recordedBy")}>
-        <Popover
-          label={
-            <ProvenanceTag
-              provenance={withCreator(
-                provenanceOf(
-                  deal.captured_by,
-                  viewerId,
-                  deal.author,
-                  deal.source,
-                  deal.imported_from,
-                ),
-                deal.created_by,
-              )}
-            />
-          }
-        >
-          <p className="t-body">
-            {deal.source
-              ? writtenByLabel(deal.source, t)
-              : t("trust.sourceUnknown")}
-          </p>
-        </Popover>
+      <FieldRow label={t("trust.addedBy")}>
+        <AddedBy record={deal} />
       </FieldRow>
       {deal.created_at && (
         <FieldRow label={t("list.created")}>

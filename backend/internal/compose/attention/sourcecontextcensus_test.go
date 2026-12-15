@@ -14,7 +14,8 @@ import (
 // These are the context surfaces exercised by the frontend's generated-source census.
 // gatekit:fixture expected surfaces for the assembled attention producers
 var contextSurfaceBySource = map[crmcontracts.WorklistItemSource]string{
-	"task": "activity", "meeting": "activity", "meeting_outcome": "activity",
+	"recipient_suggestion": "activity",
+	"task":                 "activity", "meeting": "activity", "meeting_outcome": "activity",
 	"conversation_claim": "source", "awaiting_reply": "source", "meeting_follow_up": "source",
 	"customer_waiting": "record", "lead_response": "record", "brief_item": "record",
 	"deal_at_risk": "record", "relationship_decay": "record", "bounce": "record",

@@ -97,7 +97,7 @@ func TestEveryCacheReaderRejectsAnEarlierProjection(t *testing.T) {
 			t.Fatal(err)
 		}
 		var decoded stored
-		if decodeStored(payload, &decoded) {
+		if decodeCard(payload, &decoded) {
 			t.Fatalf("main card reader admitted old projection %q", version)
 		}
 		if _, ok := cardFromPayload(payload); ok {

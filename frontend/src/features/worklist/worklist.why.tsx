@@ -16,25 +16,21 @@ import { formatActivityWhen } from "../../format/activitywhen";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
-import { saysOpen } from "../../lib/worklistask";
 import {
   factReasons,
   partyName,
   reasonText,
   saidByTheWhenLine,
 } from "../../lib/worklistcopy";
-import {
-  happenedLines,
-  todoLine,
-  useHappenedClock,
-} from "../../lib/worklisthappened";
+import { TaskExplanationSections } from "./taskexplanation";
 import { WebsiteInquiryFacts } from "./websiteinquiryfacts";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import { consequenceLine } from "./worklist.consequence";
 import type { WorklistItem } from "./worklist.queries";
 import { codedDetail } from "./worklist.reader";
 import { inlineDecision, rowAnswer } from "./worklist.row.answer";
-import { TaskExplanationSections } from "./worklist.taskexplanation";
+import { saysOpen } from "./worklistask";
+import { happenedLines, todoLine, useHappenedClock } from "./worklisthappened";
 
 import "./worklist.why.css";
 
@@ -79,6 +75,7 @@ function TaskWhy({
   const reasons = whyReasons(item, false, t, clock.locale, clock.zone);
   const open = saysOpen(item);
   const subLevel = plain ? "h4" : "h3";
+  const request = item.request_check ? todoLine(item, t, false) : null;
   return (
     <WhyFrame plain={plain}>
       <div className="worklist-why">
@@ -95,7 +92,7 @@ function TaskWhy({
           todo={
             (open || answer) && (
               <>
-                {item.request_check && <p>{todoLine(item, t, false)}</p>}
+                {request && <p>{request}</p>}
                 <OurLastReply item={item} />
                 {answer && <RowVerbs item={item} />}
               </>
@@ -140,19 +137,25 @@ function RowWhy({
     clock.locale,
     clock.zone,
   );
-  const consequence = consequenceLine(item, t);
-  const detail = codedDetail(item, t);
   // A row asking whether our later mail kept its promise has no ask to say.
   const open = saysOpen(item);
+  const deadline = consequenceLine(item, t);
+  const detail = codedDetail(item, t);
+  const todo = open ? todoLine(item, t, told) : null;
   // Plain, the title is an h3 of its own, so each part sits a level under it.
   const subLevel = plain ? "h4" : "h3";
+  // The legal deadline reads with the event it belongs to, and stands alone
+  // when the row has none.
+  const sectioned = happened.length > 0 || Boolean(detail);
+  const facts = deadline && sectioned ? [...happened, deadline] : happened;
   const sections = (
     <div className="worklist-why">
-      {(happened.length > 0 || detail) && (
+      {!sectioned && deadline && <p>{deadline}</p>}
+      {sectioned && (
         <WhySection level={subLevel} heading={t("worklist.why.happened")}>
-          {happened.length > 0 && (
+          {facts.length > 0 && (
             <ul className="worklist-why-happened">
-              {happened.map((line) => (
+              {facts.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
@@ -187,18 +190,9 @@ function RowWhy({
           </ol>
         </WhySection>
       )}
-      {consequence && (
-        <WhySection level={subLevel} heading={t("worklist.why.consequence")}>
-          <p>{consequence}</p>
-        </WhySection>
-      )}
-      {(open || answer) && (
-        <WhySection level={subLevel} heading={t("worklist.why.todo")}>
-          {open && <p>{todoLine(item, t, told)}</p>}
-          <OurLastReply item={item} />
-          {answer && <RowVerbs item={item} />}
-        </WhySection>
-      )}
+      {todo && <p>{todo}</p>}
+      <OurLastReply item={item} />
+      {answer && <RowVerbs item={item} />}
     </div>
   );
   return <WhyFrame plain={plain}>{sections}</WhyFrame>;

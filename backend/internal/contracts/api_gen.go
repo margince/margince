@@ -433,6 +433,27 @@ func (e ActivityLanguage) Valid() bool {
 	}
 }
 
+// Defines values for ActivityMeetingCanceledBy.
+const (
+	ActivityMeetingCanceledByOther ActivityMeetingCanceledBy = "other"
+	ActivityMeetingCanceledByThem  ActivityMeetingCanceledBy = "them"
+	ActivityMeetingCanceledByUs    ActivityMeetingCanceledBy = "us"
+)
+
+// Valid indicates whether the value is a known member of the ActivityMeetingCanceledBy enum.
+func (e ActivityMeetingCanceledBy) Valid() bool {
+	switch e {
+	case ActivityMeetingCanceledByOther:
+		return true
+	case ActivityMeetingCanceledByThem:
+		return true
+	case ActivityMeetingCanceledByUs:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityMeetingNotesConnection.
 const (
 	ActivityMeetingNotesConnectionConnect              ActivityMeetingNotesConnection = "connect"
@@ -456,10 +477,11 @@ func (e ActivityMeetingNotesConnection) Valid() bool {
 
 // Defines values for ActivityMeetingStatus.
 const (
-	ActivityMeetingStatusBooked   ActivityMeetingStatus = "booked"
-	ActivityMeetingStatusCanceled ActivityMeetingStatus = "canceled"
-	ActivityMeetingStatusHeld     ActivityMeetingStatus = "held"
-	ActivityMeetingStatusNoShow   ActivityMeetingStatus = "no_show"
+	ActivityMeetingStatusBooked      ActivityMeetingStatus = "booked"
+	ActivityMeetingStatusCanceled    ActivityMeetingStatus = "canceled"
+	ActivityMeetingStatusHeld        ActivityMeetingStatus = "held"
+	ActivityMeetingStatusNoShow      ActivityMeetingStatus = "no_show"
+	ActivityMeetingStatusRescheduled ActivityMeetingStatus = "rescheduled"
 )
 
 // Valid indicates whether the value is a known member of the ActivityMeetingStatus enum.
@@ -472,6 +494,8 @@ func (e ActivityMeetingStatus) Valid() bool {
 	case ActivityMeetingStatusHeld:
 		return true
 	case ActivityMeetingStatusNoShow:
+		return true
+	case ActivityMeetingStatusRescheduled:
 		return true
 	default:
 		return false
@@ -1108,6 +1132,24 @@ func (e AddDealLineRequestTaxCategory) Valid() bool {
 	case AddDealLineRequestTaxCategoryReduced:
 		return true
 	case AddDealLineRequestTaxCategoryStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdvanceDealRequestBillingModel.
+const (
+	AdvanceDealRequestBillingModelOneTime   AdvanceDealRequestBillingModel = "one_time"
+	AdvanceDealRequestBillingModelRecurring AdvanceDealRequestBillingModel = "recurring"
+)
+
+// Valid indicates whether the value is a known member of the AdvanceDealRequestBillingModel enum.
+func (e AdvanceDealRequestBillingModel) Valid() bool {
+	switch e {
+	case AdvanceDealRequestBillingModelOneTime:
+		return true
+	case AdvanceDealRequestBillingModelRecurring:
 		return true
 	default:
 		return false
@@ -3079,6 +3121,24 @@ func (e AttachmentExtractionStatus) Valid() bool {
 	}
 }
 
+// Defines values for AttachmentOriginDirection.
+const (
+	AttachmentOriginDirectionInbound  AttachmentOriginDirection = "inbound"
+	AttachmentOriginDirectionOutbound AttachmentOriginDirection = "outbound"
+)
+
+// Valid indicates whether the value is a known member of the AttachmentOriginDirection enum.
+func (e AttachmentOriginDirection) Valid() bool {
+	switch e {
+	case AttachmentOriginDirectionInbound:
+		return true
+	case AttachmentOriginDirectionOutbound:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AttachmentReadRequestQuestion.
 const (
 	AttachmentReadRequestQuestionChatCapture AttachmentReadRequestQuestion = "chat_capture"
@@ -3117,27 +3177,28 @@ func (e AttachmentReadStartedStatus) Valid() bool {
 
 // Defines values for AttentionLanesFailed.
 const (
-	AttentionLanesFailedAiWorkHealth       AttentionLanesFailed = "ai_work_health"
-	AttentionLanesFailedAtRisk             AttentionLanesFailed = "at_risk"
-	AttentionLanesFailedAutomationHealth   AttentionLanesFailed = "automation_health"
-	AttentionLanesFailedBookingHealth      AttentionLanesFailed = "booking_health"
-	AttentionLanesFailedBounces            AttentionLanesFailed = "bounces"
-	AttentionLanesFailedCaptureHealth      AttentionLanesFailed = "capture_health"
-	AttentionLanesFailedCommitments        AttentionLanesFailed = "commitments"
-	AttentionLanesFailedDidNotRun          AttentionLanesFailed = "did_not_run"
-	AttentionLanesFailedDomainQuestions    AttentionLanesFailed = "domain_questions"
-	AttentionLanesFailedDoneForYou         AttentionLanesFailed = "done_for_you"
-	AttentionLanesFailedDsr                AttentionLanesFailed = "dsr"
-	AttentionLanesFailedIntroductions      AttentionLanesFailed = "introductions"
-	AttentionLanesFailedMeetings           AttentionLanesFailed = "meetings"
-	AttentionLanesFailedMeetingsUnreported AttentionLanesFailed = "meetings_unreported"
-	AttentionLanesFailedNeedsYou           AttentionLanesFailed = "needs_you"
-	AttentionLanesFailedNoticeCase         AttentionLanesFailed = "notice_case"
-	AttentionLanesFailedNotices            AttentionLanesFailed = "notices"
-	AttentionLanesFailedPlanned            AttentionLanesFailed = "planned"
-	AttentionLanesFailedRelationshipDecay  AttentionLanesFailed = "relationship_decay"
-	AttentionLanesFailedThisMorning        AttentionLanesFailed = "this_morning"
-	AttentionLanesFailedUndelivered        AttentionLanesFailed = "undelivered"
+	AttentionLanesFailedAiWorkHealth         AttentionLanesFailed = "ai_work_health"
+	AttentionLanesFailedAtRisk               AttentionLanesFailed = "at_risk"
+	AttentionLanesFailedAutomationHealth     AttentionLanesFailed = "automation_health"
+	AttentionLanesFailedBookingHealth        AttentionLanesFailed = "booking_health"
+	AttentionLanesFailedBounces              AttentionLanesFailed = "bounces"
+	AttentionLanesFailedCaptureHealth        AttentionLanesFailed = "capture_health"
+	AttentionLanesFailedCommitments          AttentionLanesFailed = "commitments"
+	AttentionLanesFailedDidNotRun            AttentionLanesFailed = "did_not_run"
+	AttentionLanesFailedDomainQuestions      AttentionLanesFailed = "domain_questions"
+	AttentionLanesFailedDoneForYou           AttentionLanesFailed = "done_for_you"
+	AttentionLanesFailedDsr                  AttentionLanesFailed = "dsr"
+	AttentionLanesFailedIntroductions        AttentionLanesFailed = "introductions"
+	AttentionLanesFailedMeetings             AttentionLanesFailed = "meetings"
+	AttentionLanesFailedMeetingsUnreported   AttentionLanesFailed = "meetings_unreported"
+	AttentionLanesFailedNeedsYou             AttentionLanesFailed = "needs_you"
+	AttentionLanesFailedNoticeCase           AttentionLanesFailed = "notice_case"
+	AttentionLanesFailedNotices              AttentionLanesFailed = "notices"
+	AttentionLanesFailedPlanned              AttentionLanesFailed = "planned"
+	AttentionLanesFailedRecipientSuggestions AttentionLanesFailed = "recipient_suggestions"
+	AttentionLanesFailedRelationshipDecay    AttentionLanesFailed = "relationship_decay"
+	AttentionLanesFailedThisMorning          AttentionLanesFailed = "this_morning"
+	AttentionLanesFailedUndelivered          AttentionLanesFailed = "undelivered"
 )
 
 // Valid indicates whether the value is a known member of the AttentionLanesFailed enum.
@@ -3179,6 +3240,8 @@ func (e AttentionLanesFailed) Valid() bool {
 		return true
 	case AttentionLanesFailedPlanned:
 		return true
+	case AttentionLanesFailedRecipientSuggestions:
+		return true
 	case AttentionLanesFailedRelationshipDecay:
 		return true
 	case AttentionLanesFailedThisMorning:
@@ -3192,27 +3255,28 @@ func (e AttentionLanesFailed) Valid() bool {
 
 // Defines values for AttentionLanesOmitted.
 const (
-	AttentionLanesOmittedAiWorkHealth       AttentionLanesOmitted = "ai_work_health"
-	AttentionLanesOmittedAtRisk             AttentionLanesOmitted = "at_risk"
-	AttentionLanesOmittedAutomationHealth   AttentionLanesOmitted = "automation_health"
-	AttentionLanesOmittedBookingHealth      AttentionLanesOmitted = "booking_health"
-	AttentionLanesOmittedBounces            AttentionLanesOmitted = "bounces"
-	AttentionLanesOmittedCaptureHealth      AttentionLanesOmitted = "capture_health"
-	AttentionLanesOmittedCommitments        AttentionLanesOmitted = "commitments"
-	AttentionLanesOmittedDidNotRun          AttentionLanesOmitted = "did_not_run"
-	AttentionLanesOmittedDomainQuestions    AttentionLanesOmitted = "domain_questions"
-	AttentionLanesOmittedDoneForYou         AttentionLanesOmitted = "done_for_you"
-	AttentionLanesOmittedDsr                AttentionLanesOmitted = "dsr"
-	AttentionLanesOmittedIntroductions      AttentionLanesOmitted = "introductions"
-	AttentionLanesOmittedMeetings           AttentionLanesOmitted = "meetings"
-	AttentionLanesOmittedMeetingsUnreported AttentionLanesOmitted = "meetings_unreported"
-	AttentionLanesOmittedNeedsYou           AttentionLanesOmitted = "needs_you"
-	AttentionLanesOmittedNoticeCase         AttentionLanesOmitted = "notice_case"
-	AttentionLanesOmittedNotices            AttentionLanesOmitted = "notices"
-	AttentionLanesOmittedPlanned            AttentionLanesOmitted = "planned"
-	AttentionLanesOmittedRelationshipDecay  AttentionLanesOmitted = "relationship_decay"
-	AttentionLanesOmittedThisMorning        AttentionLanesOmitted = "this_morning"
-	AttentionLanesOmittedUndelivered        AttentionLanesOmitted = "undelivered"
+	AttentionLanesOmittedAiWorkHealth         AttentionLanesOmitted = "ai_work_health"
+	AttentionLanesOmittedAtRisk               AttentionLanesOmitted = "at_risk"
+	AttentionLanesOmittedAutomationHealth     AttentionLanesOmitted = "automation_health"
+	AttentionLanesOmittedBookingHealth        AttentionLanesOmitted = "booking_health"
+	AttentionLanesOmittedBounces              AttentionLanesOmitted = "bounces"
+	AttentionLanesOmittedCaptureHealth        AttentionLanesOmitted = "capture_health"
+	AttentionLanesOmittedCommitments          AttentionLanesOmitted = "commitments"
+	AttentionLanesOmittedDidNotRun            AttentionLanesOmitted = "did_not_run"
+	AttentionLanesOmittedDomainQuestions      AttentionLanesOmitted = "domain_questions"
+	AttentionLanesOmittedDoneForYou           AttentionLanesOmitted = "done_for_you"
+	AttentionLanesOmittedDsr                  AttentionLanesOmitted = "dsr"
+	AttentionLanesOmittedIntroductions        AttentionLanesOmitted = "introductions"
+	AttentionLanesOmittedMeetings             AttentionLanesOmitted = "meetings"
+	AttentionLanesOmittedMeetingsUnreported   AttentionLanesOmitted = "meetings_unreported"
+	AttentionLanesOmittedNeedsYou             AttentionLanesOmitted = "needs_you"
+	AttentionLanesOmittedNoticeCase           AttentionLanesOmitted = "notice_case"
+	AttentionLanesOmittedNotices              AttentionLanesOmitted = "notices"
+	AttentionLanesOmittedPlanned              AttentionLanesOmitted = "planned"
+	AttentionLanesOmittedRecipientSuggestions AttentionLanesOmitted = "recipient_suggestions"
+	AttentionLanesOmittedRelationshipDecay    AttentionLanesOmitted = "relationship_decay"
+	AttentionLanesOmittedThisMorning          AttentionLanesOmitted = "this_morning"
+	AttentionLanesOmittedUndelivered          AttentionLanesOmitted = "undelivered"
 )
 
 // Valid indicates whether the value is a known member of the AttentionLanesOmitted enum.
@@ -3253,6 +3317,8 @@ func (e AttentionLanesOmitted) Valid() bool {
 	case AttentionLanesOmittedNotices:
 		return true
 	case AttentionLanesOmittedPlanned:
+		return true
+	case AttentionLanesOmittedRecipientSuggestions:
 		return true
 	case AttentionLanesOmittedRelationshipDecay:
 		return true
@@ -3451,6 +3517,7 @@ const (
 	AttentionItemSourceMeetingOutcome      AttentionItemSource = "meeting_outcome"
 	AttentionItemSourceNotice              AttentionItemSource = "notice"
 	AttentionItemSourceNoticeCase          AttentionItemSource = "notice_case"
+	AttentionItemSourceRecipientSuggestion AttentionItemSource = "recipient_suggestion"
 	AttentionItemSourceRelationshipDecay   AttentionItemSource = "relationship_decay"
 	AttentionItemSourceTagSuggestion       AttentionItemSource = "tag_suggestion"
 	AttentionItemSourceTask                AttentionItemSource = "task"
@@ -3503,6 +3570,8 @@ func (e AttentionItemSource) Valid() bool {
 	case AttentionItemSourceNotice:
 		return true
 	case AttentionItemSourceNoticeCase:
+		return true
+	case AttentionItemSourceRecipientSuggestion:
 		return true
 	case AttentionItemSourceRelationshipDecay:
 		return true
@@ -4858,6 +4927,81 @@ func (e BulkVerb) Valid() bool {
 	case BulkVerbRemoveFromList:
 		return true
 	case BulkVerbRemoveTag:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CallOutcomeItemKind.
+const (
+	CallOutcomeItemKindDeal CallOutcomeItemKind = "deal"
+	CallOutcomeItemKindLead CallOutcomeItemKind = "lead"
+)
+
+// Valid indicates whether the value is a known member of the CallOutcomeItemKind enum.
+func (e CallOutcomeItemKind) Valid() bool {
+	switch e {
+	case CallOutcomeItemKindDeal:
+		return true
+	case CallOutcomeItemKindLead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CallOutcomeReceiptOutcome.
+const (
+	CallOutcomeReceiptOutcomeCallBackLater CallOutcomeReceiptOutcome = "call_back_later"
+	CallOutcomeReceiptOutcomeFollowUpSet   CallOutcomeReceiptOutcome = "follow_up_set"
+	CallOutcomeReceiptOutcomeMeetingBooked CallOutcomeReceiptOutcome = "meeting_booked"
+	CallOutcomeReceiptOutcomeNoAnswer      CallOutcomeReceiptOutcome = "no_answer"
+	CallOutcomeReceiptOutcomeNotInterested CallOutcomeReceiptOutcome = "not_interested"
+	CallOutcomeReceiptOutcomeVoicemail     CallOutcomeReceiptOutcome = "voicemail"
+	CallOutcomeReceiptOutcomeWrongContact  CallOutcomeReceiptOutcome = "wrong_contact"
+)
+
+// Valid indicates whether the value is a known member of the CallOutcomeReceiptOutcome enum.
+func (e CallOutcomeReceiptOutcome) Valid() bool {
+	switch e {
+	case CallOutcomeReceiptOutcomeCallBackLater:
+		return true
+	case CallOutcomeReceiptOutcomeFollowUpSet:
+		return true
+	case CallOutcomeReceiptOutcomeMeetingBooked:
+		return true
+	case CallOutcomeReceiptOutcomeNoAnswer:
+		return true
+	case CallOutcomeReceiptOutcomeNotInterested:
+		return true
+	case CallOutcomeReceiptOutcomeVoicemail:
+		return true
+	case CallOutcomeReceiptOutcomeWrongContact:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CallOutcomeResultStatus.
+const (
+	CallOutcomeResultStatusConfirmationNeeded CallOutcomeResultStatus = "confirmation_needed"
+	CallOutcomeResultStatusNothingToUndo      CallOutcomeResultStatus = "nothing_to_undo"
+	CallOutcomeResultStatusRecorded           CallOutcomeResultStatus = "recorded"
+	CallOutcomeResultStatusUndone             CallOutcomeResultStatus = "undone"
+)
+
+// Valid indicates whether the value is a known member of the CallOutcomeResultStatus enum.
+func (e CallOutcomeResultStatus) Valid() bool {
+	switch e {
+	case CallOutcomeResultStatusConfirmationNeeded:
+		return true
+	case CallOutcomeResultStatusNothingToUndo:
+		return true
+	case CallOutcomeResultStatusRecorded:
+		return true
+	case CallOutcomeResultStatusUndone:
 		return true
 	default:
 		return false
@@ -10413,10 +10557,11 @@ func (e CreateActivityRequestLinksEntityType) Valid() bool {
 
 // Defines values for CreateActivityRequestMeetingStatus.
 const (
-	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusBooked   CreateActivityRequestMeetingStatus = "booked"
-	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusCanceled CreateActivityRequestMeetingStatus = "canceled"
-	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld     CreateActivityRequestMeetingStatus = "held"
-	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusNoShow   CreateActivityRequestMeetingStatus = "no_show"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusBooked      CreateActivityRequestMeetingStatus = "booked"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusCanceled    CreateActivityRequestMeetingStatus = "canceled"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld        CreateActivityRequestMeetingStatus = "held"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusNoShow      CreateActivityRequestMeetingStatus = "no_show"
+	CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusRescheduled CreateActivityRequestMeetingStatus = "rescheduled"
 )
 
 // Valid indicates whether the value is a known member of the CreateActivityRequestMeetingStatus enum.
@@ -10429,6 +10574,8 @@ func (e CreateActivityRequestMeetingStatus) Valid() bool {
 	case CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusHeld:
 		return true
 	case CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusNoShow:
+		return true
+	case CreateActivityRequestMeetingStatusCreateActivityRequestMeetingStatusRescheduled:
 		return true
 	default:
 		return false
@@ -11941,6 +12088,45 @@ func (e DealAdvancedWonWithoutContractReason) Valid() bool {
 	}
 }
 
+// Defines values for DealAdviceExchangeWrittenBy.
+const (
+	DealAdviceExchangeWrittenByOurs   DealAdviceExchangeWrittenBy = "ours"
+	DealAdviceExchangeWrittenByTheirs DealAdviceExchangeWrittenBy = "theirs"
+)
+
+// Valid indicates whether the value is a known member of the DealAdviceExchangeWrittenBy enum.
+func (e DealAdviceExchangeWrittenBy) Valid() bool {
+	switch e {
+	case DealAdviceExchangeWrittenByOurs:
+		return true
+	case DealAdviceExchangeWrittenByTheirs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DealAdviceTaskOrigin.
+const (
+	DealAdviceTaskOriginBuyerAgreed DealAdviceTaskOrigin = "buyer_agreed"
+	DealAdviceTaskOriginMargince    DealAdviceTaskOrigin = "margince"
+	DealAdviceTaskOriginOwn         DealAdviceTaskOrigin = "own"
+)
+
+// Valid indicates whether the value is a known member of the DealAdviceTaskOrigin enum.
+func (e DealAdviceTaskOrigin) Valid() bool {
+	switch e {
+	case DealAdviceTaskOriginBuyerAgreed:
+		return true
+	case DealAdviceTaskOriginMargince:
+		return true
+	case DealAdviceTaskOriginOwn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DealCommercialAmountBasis.
 const (
 	DealCommercialAmountBasisEstimate          DealCommercialAmountBasis = "estimate"
@@ -12640,6 +12826,63 @@ func (e DealSuggestionEvidenceKind) Valid() bool {
 	}
 }
 
+// Defines values for DealVerdictDriverKind.
+const (
+	DealVerdictDriverKindChampionLeft         DealVerdictDriverKind = "champion_left"
+	DealVerdictDriverKindClosePassed          DealVerdictDriverKind = "close_passed"
+	DealVerdictDriverKindCoverageGap          DealVerdictDriverKind = "coverage_gap"
+	DealVerdictDriverKindGoingCold            DealVerdictDriverKind = "going_cold"
+	DealVerdictDriverKindHealth               DealVerdictDriverKind = "health"
+	DealVerdictDriverKindMeetingBooked        DealVerdictDriverKind = "meeting_booked"
+	DealVerdictDriverKindNextStepOpen         DealVerdictDriverKind = "next_step_open"
+	DealVerdictDriverKindNoActivity           DealVerdictDriverKind = "no_activity"
+	DealVerdictDriverKindNoNextStep           DealVerdictDriverKind = "no_next_step"
+	DealVerdictDriverKindOverdueTask          DealVerdictDriverKind = "overdue_task"
+	DealVerdictDriverKindReplyOwed            DealVerdictDriverKind = "reply_owed"
+	DealVerdictDriverKindSingleThreadedOurs   DealVerdictDriverKind = "single_threaded_ours"
+	DealVerdictDriverKindSingleThreadedTheirs DealVerdictDriverKind = "single_threaded_theirs"
+	DealVerdictDriverKindStakeholderLeft      DealVerdictDriverKind = "stakeholder_left"
+	DealVerdictDriverKindStalled              DealVerdictDriverKind = "stalled"
+)
+
+// Valid indicates whether the value is a known member of the DealVerdictDriverKind enum.
+func (e DealVerdictDriverKind) Valid() bool {
+	switch e {
+	case DealVerdictDriverKindChampionLeft:
+		return true
+	case DealVerdictDriverKindClosePassed:
+		return true
+	case DealVerdictDriverKindCoverageGap:
+		return true
+	case DealVerdictDriverKindGoingCold:
+		return true
+	case DealVerdictDriverKindHealth:
+		return true
+	case DealVerdictDriverKindMeetingBooked:
+		return true
+	case DealVerdictDriverKindNextStepOpen:
+		return true
+	case DealVerdictDriverKindNoActivity:
+		return true
+	case DealVerdictDriverKindNoNextStep:
+		return true
+	case DealVerdictDriverKindOverdueTask:
+		return true
+	case DealVerdictDriverKindReplyOwed:
+		return true
+	case DealVerdictDriverKindSingleThreadedOurs:
+		return true
+	case DealVerdictDriverKindSingleThreadedTheirs:
+		return true
+	case DealVerdictDriverKindStakeholderLeft:
+		return true
+	case DealVerdictDriverKindStalled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DealViabilityDisposition.
 const (
 	DealViabilityDispositionNone        DealViabilityDisposition = "none"
@@ -12922,6 +13165,30 @@ func (e DirectCommunicationSendRequestReasonCode) Valid() bool {
 	}
 }
 
+// Defines values for DismissDealMoveRequestReason.
+const (
+	DismissDealMoveRequestReasonAlreadyDone  DismissDealMoveRequestReason = "already_done"
+	DismissDealMoveRequestReasonNotARequest  DismissDealMoveRequestReason = "not_a_request"
+	DismissDealMoveRequestReasonTooEarly     DismissDealMoveRequestReason = "too_early"
+	DismissDealMoveRequestReasonWrongContact DismissDealMoveRequestReason = "wrong_contact"
+)
+
+// Valid indicates whether the value is a known member of the DismissDealMoveRequestReason enum.
+func (e DismissDealMoveRequestReason) Valid() bool {
+	switch e {
+	case DismissDealMoveRequestReasonAlreadyDone:
+		return true
+	case DismissDealMoveRequestReasonNotARequest:
+		return true
+	case DismissDealMoveRequestReasonTooEarly:
+		return true
+	case DismissDealMoveRequestReasonWrongContact:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DismissDealSuggestionRequestReason.
 const (
 	DismissDealSuggestionRequestReasonAlreadyTracked DismissDealSuggestionRequestReason = "already_tracked"
@@ -13077,6 +13344,7 @@ const (
 	DormancyRungActive  DormancyRung = "active"
 	DormancyRungCooling DormancyRung = "cooling"
 	DormancyRungDormant DormancyRung = "dormant"
+	DormancyRungNew     DormancyRung = "new"
 	DormancyRungStale   DormancyRung = "stale"
 )
 
@@ -13088,6 +13356,8 @@ func (e DormancyRung) Valid() bool {
 	case DormancyRungCooling:
 		return true
 	case DormancyRungDormant:
+		return true
+	case DormancyRungNew:
 		return true
 	case DormancyRungStale:
 		return true
@@ -15078,16 +15348,17 @@ func (e HandoffAssigneeStatus) Valid() bool {
 
 // Defines values for HealthActionDestination.
 const (
-	HealthActionDestinationCompanyProfile HealthActionDestination = "company_profile"
-	HealthActionDestinationConfiguration  HealthActionDestination = "configuration"
-	HealthActionDestinationConnections    HealthActionDestination = "connections"
-	HealthActionDestinationDiagnostics    HealthActionDestination = "diagnostics"
-	HealthActionDestinationDisclosures    HealthActionDestination = "disclosures"
-	HealthActionDestinationLegalEntities  HealthActionDestination = "legal_entities"
-	HealthActionDestinationModels         HealthActionDestination = "models"
-	HealthActionDestinationRegional       HealthActionDestination = "regional"
-	HealthActionDestinationSearch         HealthActionDestination = "search"
-	HealthActionDestinationUpdates        HealthActionDestination = "updates"
+	HealthActionDestinationCompanyProfile    HealthActionDestination = "company_profile"
+	HealthActionDestinationConfiguration     HealthActionDestination = "configuration"
+	HealthActionDestinationConnections       HealthActionDestination = "connections"
+	HealthActionDestinationDiagnostics       HealthActionDestination = "diagnostics"
+	HealthActionDestinationDisclosures       HealthActionDestination = "disclosures"
+	HealthActionDestinationLegalEntities     HealthActionDestination = "legal_entities"
+	HealthActionDestinationMessagingAccounts HealthActionDestination = "messaging_accounts"
+	HealthActionDestinationModels            HealthActionDestination = "models"
+	HealthActionDestinationRegional          HealthActionDestination = "regional"
+	HealthActionDestinationSearch            HealthActionDestination = "search"
+	HealthActionDestinationUpdates           HealthActionDestination = "updates"
 )
 
 // Valid indicates whether the value is a known member of the HealthActionDestination enum.
@@ -15104,6 +15375,8 @@ func (e HealthActionDestination) Valid() bool {
 	case HealthActionDestinationDisclosures:
 		return true
 	case HealthActionDestinationLegalEntities:
+		return true
+	case HealthActionDestinationMessagingAccounts:
 		return true
 	case HealthActionDestinationModels:
 		return true
@@ -15541,6 +15814,348 @@ func (e HistoryEdgeOtherEntityType) Valid() bool {
 	}
 }
 
+// Defines values for HomeChannelPermissionVerdict.
+const (
+	HomeChannelPermissionVerdictAllowed HomeChannelPermissionVerdict = "allowed"
+	HomeChannelPermissionVerdictBlocked HomeChannelPermissionVerdict = "blocked"
+	HomeChannelPermissionVerdictUnknown HomeChannelPermissionVerdict = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the HomeChannelPermissionVerdict enum.
+func (e HomeChannelPermissionVerdict) Valid() bool {
+	switch e {
+	case HomeChannelPermissionVerdictAllowed:
+		return true
+	case HomeChannelPermissionVerdictBlocked:
+		return true
+	case HomeChannelPermissionVerdictUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealActionKind.
+const (
+	HomeDealActionKindBringInManager   HomeDealActionKind = "bring_in_manager"
+	HomeDealActionKindCall             HomeDealActionKind = "call"
+	HomeDealActionKindCreateTask       HomeDealActionKind = "create_task"
+	HomeDealActionKindEmail            HomeDealActionKind = "email"
+	HomeDealActionKindOpenMeetingBrief HomeDealActionKind = "open_meeting_brief"
+	HomeDealActionKindOpenTask         HomeDealActionKind = "open_task"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealActionKind enum.
+func (e HomeDealActionKind) Valid() bool {
+	switch e {
+	case HomeDealActionKindBringInManager:
+		return true
+	case HomeDealActionKindCall:
+		return true
+	case HomeDealActionKindCreateTask:
+		return true
+	case HomeDealActionKindEmail:
+		return true
+	case HomeDealActionKindOpenMeetingBrief:
+		return true
+	case HomeDealActionKindOpenTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealDueOwner.
+const (
+	HomeDealDueOwnerBuyer    HomeDealDueOwner = "buyer"
+	HomeDealDueOwnerMargince HomeDealDueOwner = "margince"
+	HomeDealDueOwnerSeller   HomeDealDueOwner = "seller"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealDueOwner enum.
+func (e HomeDealDueOwner) Valid() bool {
+	switch e {
+	case HomeDealDueOwnerBuyer:
+		return true
+	case HomeDealDueOwnerMargince:
+		return true
+	case HomeDealDueOwnerSeller:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealNotRightReason.
+const (
+	HomeDealNotRightReasonAlreadyDone  HomeDealNotRightReason = "already_done"
+	HomeDealNotRightReasonNotARequest  HomeDealNotRightReason = "not_a_request"
+	HomeDealNotRightReasonTooEarly     HomeDealNotRightReason = "too_early"
+	HomeDealNotRightReasonWrongContact HomeDealNotRightReason = "wrong_contact"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealNotRightReason enum.
+func (e HomeDealNotRightReason) Valid() bool {
+	switch e {
+	case HomeDealNotRightReasonAlreadyDone:
+		return true
+	case HomeDealNotRightReasonNotARequest:
+		return true
+	case HomeDealNotRightReasonTooEarly:
+		return true
+	case HomeDealNotRightReasonWrongContact:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealRowReaderRole.
+const (
+	HomeDealRowReaderRoleAccountOwner HomeDealRowReaderRole = "account_owner"
+	HomeDealRowReaderRoleBoth         HomeDealRowReaderRole = "both"
+	HomeDealRowReaderRoleDealOwner    HomeDealRowReaderRole = "deal_owner"
+	HomeDealRowReaderRoleViewer       HomeDealRowReaderRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealRowReaderRole enum.
+func (e HomeDealRowReaderRole) Valid() bool {
+	switch e {
+	case HomeDealRowReaderRoleAccountOwner:
+		return true
+	case HomeDealRowReaderRoleBoth:
+		return true
+	case HomeDealRowReaderRoleDealOwner:
+		return true
+	case HomeDealRowReaderRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealRowScoreBand.
+const (
+	HomeDealRowScoreBandCool HomeDealRowScoreBand = "cool"
+	HomeDealRowScoreBandHot  HomeDealRowScoreBand = "hot"
+	HomeDealRowScoreBandWarm HomeDealRowScoreBand = "warm"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealRowScoreBand enum.
+func (e HomeDealRowScoreBand) Valid() bool {
+	switch e {
+	case HomeDealRowScoreBandCool:
+		return true
+	case HomeDealRowScoreBandHot:
+		return true
+	case HomeDealRowScoreBandWarm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealRowState.
+const (
+	HomeDealRowStateActNow    HomeDealRowState = "act_now"
+	HomeDealRowStateReview    HomeDealRowState = "review"
+	HomeDealRowStateScheduled HomeDealRowState = "scheduled"
+	HomeDealRowStateSuggested HomeDealRowState = "suggested"
+	HomeDealRowStateWaiting   HomeDealRowState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealRowState enum.
+func (e HomeDealRowState) Valid() bool {
+	switch e {
+	case HomeDealRowStateActNow:
+		return true
+	case HomeDealRowStateReview:
+		return true
+	case HomeDealRowStateScheduled:
+		return true
+	case HomeDealRowStateSuggested:
+		return true
+	case HomeDealRowStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealSentenceMadeBy.
+const (
+	HomeDealSentenceMadeByModel HomeDealSentenceMadeBy = "model"
+	HomeDealSentenceMadeByRule  HomeDealSentenceMadeBy = "rule"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealSentenceMadeBy enum.
+func (e HomeDealSentenceMadeBy) Valid() bool {
+	switch e {
+	case HomeDealSentenceMadeByModel:
+		return true
+	case HomeDealSentenceMadeByRule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealSoftSignalKind.
+const (
+	HomeDealSoftSignalKindContractTermsAsked  HomeDealSoftSignalKind = "contract_terms_asked"
+	HomeDealSoftSignalKindInvoiceAddressAsked HomeDealSoftSignalKind = "invoice_address_asked"
+	HomeDealSoftSignalKindProcurementAsked    HomeDealSoftSignalKind = "procurement_asked"
+	HomeDealSoftSignalKindStartDateAsked      HomeDealSoftSignalKind = "start_date_asked"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealSoftSignalKind enum.
+func (e HomeDealSoftSignalKind) Valid() bool {
+	switch e {
+	case HomeDealSoftSignalKindContractTermsAsked:
+		return true
+	case HomeDealSoftSignalKindInvoiceAddressAsked:
+		return true
+	case HomeDealSoftSignalKindProcurementAsked:
+		return true
+	case HomeDealSoftSignalKindStartDateAsked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDealSourceKind.
+const (
+	HomeDealSourceKindExchange  HomeDealSourceKind = "exchange"
+	HomeDealSourceKindFollowUp  HomeDealSourceKind = "follow_up"
+	HomeDealSourceKindMeeting   HomeDealSourceKind = "meeting"
+	HomeDealSourceKindNone      HomeDealSourceKind = "none"
+	HomeDealSourceKindReadiness HomeDealSourceKind = "readiness"
+	HomeDealSourceKindRequest   HomeDealSourceKind = "request"
+	HomeDealSourceKindReview    HomeDealSourceKind = "review"
+	HomeDealSourceKindTask      HomeDealSourceKind = "task"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealSourceKind enum.
+func (e HomeDealSourceKind) Valid() bool {
+	switch e {
+	case HomeDealSourceKindExchange:
+		return true
+	case HomeDealSourceKindFollowUp:
+		return true
+	case HomeDealSourceKindMeeting:
+		return true
+	case HomeDealSourceKindNone:
+		return true
+	case HomeDealSourceKindReadiness:
+		return true
+	case HomeDealSourceKindRequest:
+		return true
+	case HomeDealSourceKindReview:
+		return true
+	case HomeDealSourceKindTask:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeDoneDealKinds.
+const (
+	HomeDoneDealKindsCloseLost       HomeDoneDealKinds = "close_lost"
+	HomeDoneDealKindsDealAmount      HomeDoneDealKinds = "deal_amount"
+	HomeDoneDealKindsDealCloseDate   HomeDoneDealKinds = "deal_close_date"
+	HomeDoneDealKindsDealOpen        HomeDoneDealKinds = "deal_open"
+	HomeDoneDealKindsDealProbability HomeDoneDealKinds = "deal_probability"
+	HomeDoneDealKindsDealRevive      HomeDoneDealKinds = "deal_revive"
+	HomeDoneDealKindsStageMove       HomeDoneDealKinds = "stage_move"
+)
+
+// Valid indicates whether the value is a known member of the HomeDoneDealKinds enum.
+func (e HomeDoneDealKinds) Valid() bool {
+	switch e {
+	case HomeDoneDealKindsCloseLost:
+		return true
+	case HomeDoneDealKindsDealAmount:
+		return true
+	case HomeDoneDealKindsDealCloseDate:
+		return true
+	case HomeDoneDealKindsDealOpen:
+		return true
+	case HomeDoneDealKindsDealProbability:
+		return true
+	case HomeDoneDealKindsDealRevive:
+		return true
+	case HomeDoneDealKindsStageMove:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeLeadActionKind.
+const (
+	HomeLeadActionKindCall     HomeLeadActionKind = "call"
+	HomeLeadActionKindEmail    HomeLeadActionKind = "email"
+	HomeLeadActionKindOpenLead HomeLeadActionKind = "open_lead"
+)
+
+// Valid indicates whether the value is a known member of the HomeLeadActionKind enum.
+func (e HomeLeadActionKind) Valid() bool {
+	switch e {
+	case HomeLeadActionKindCall:
+		return true
+	case HomeLeadActionKindEmail:
+		return true
+	case HomeLeadActionKindOpenLead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeLeadReplyState.
+const (
+	HomeLeadReplyStateAtRisk       HomeLeadReplyState = "at_risk"
+	HomeLeadReplyStateBreached     HomeLeadReplyState = "breached"
+	HomeLeadReplyStateWithinTarget HomeLeadReplyState = "within_target"
+)
+
+// Valid indicates whether the value is a known member of the HomeLeadReplyState enum.
+func (e HomeLeadReplyState) Valid() bool {
+	switch e {
+	case HomeLeadReplyStateAtRisk:
+		return true
+	case HomeLeadReplyStateBreached:
+		return true
+	case HomeLeadReplyStateWithinTarget:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeLeadRowState.
+const (
+	HomeLeadRowStateAnswered   HomeLeadRowState = "answered"
+	HomeLeadRowStateAttemptDue HomeLeadRowState = "attempt_due"
+	HomeLeadRowStateReplyDue   HomeLeadRowState = "reply_due"
+)
+
+// Valid indicates whether the value is a known member of the HomeLeadRowState enum.
+func (e HomeLeadRowState) Valid() bool {
+	switch e {
+	case HomeLeadRowStateAnswered:
+		return true
+	case HomeLeadRowStateAttemptDue:
+		return true
+	case HomeLeadRowStateReplyDue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeRepairTaskAction.
 const (
 	HomeRepairTaskActionArchiveAutomaticReminder HomeRepairTaskAction = "archive_automatic_reminder"
@@ -15634,6 +16249,144 @@ func (e HomeRepairTaskSource) Valid() bool {
 	case HomeRepairTaskSourceTask:
 		return true
 	case HomeRepairTaskSourceVerdict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSectionStateEmptyReason.
+const (
+	HomeSectionStateEmptyReasonNothingDue       HomeSectionStateEmptyReason = "nothing_due"
+	HomeSectionStateEmptyReasonSourceUnreadable HomeSectionStateEmptyReason = "source_unreadable"
+	HomeSectionStateEmptyReasonWorkOutsideToday HomeSectionStateEmptyReason = "work_outside_today"
+)
+
+// Valid indicates whether the value is a known member of the HomeSectionStateEmptyReason enum.
+func (e HomeSectionStateEmptyReason) Valid() bool {
+	switch e {
+	case HomeSectionStateEmptyReasonNothingDue:
+		return true
+	case HomeSectionStateEmptyReasonSourceUnreadable:
+		return true
+	case HomeSectionStateEmptyReasonWorkOutsideToday:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSectionStateState.
+const (
+	HomeSectionStateStateFailed  HomeSectionStateState = "failed"
+	HomeSectionStateStateLoaded  HomeSectionStateState = "loaded"
+	HomeSectionStateStatePartial HomeSectionStateState = "partial"
+)
+
+// Valid indicates whether the value is a known member of the HomeSectionStateState enum.
+func (e HomeSectionStateState) Valid() bool {
+	switch e {
+	case HomeSectionStateStateFailed:
+		return true
+	case HomeSectionStateStateLoaded:
+		return true
+	case HomeSectionStateStatePartial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSystemFixScreen.
+const (
+	HomeSystemFixScreenAiActivity        HomeSystemFixScreen = "ai_activity"
+	HomeSystemFixScreenAutomation        HomeSystemFixScreen = "automation"
+	HomeSystemFixScreenBookingSettings   HomeSystemFixScreen = "booking_settings"
+	HomeSystemFixScreenCaptureSettings   HomeSystemFixScreen = "capture_settings"
+	HomeSystemFixScreenMessagingAccounts HomeSystemFixScreen = "messaging_accounts"
+	HomeSystemFixScreenSystemHealth      HomeSystemFixScreen = "system_health"
+)
+
+// Valid indicates whether the value is a known member of the HomeSystemFixScreen enum.
+func (e HomeSystemFixScreen) Valid() bool {
+	switch e {
+	case HomeSystemFixScreenAiActivity:
+		return true
+	case HomeSystemFixScreenAutomation:
+		return true
+	case HomeSystemFixScreenBookingSettings:
+		return true
+	case HomeSystemFixScreenCaptureSettings:
+		return true
+	case HomeSystemFixScreenMessagingAccounts:
+		return true
+	case HomeSystemFixScreenSystemHealth:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSystemIssueKind.
+const (
+	HomeSystemIssueKindAiWork     HomeSystemIssueKind = "ai_work"
+	HomeSystemIssueKindAutomation HomeSystemIssueKind = "automation"
+	HomeSystemIssueKindBooking    HomeSystemIssueKind = "booking"
+	HomeSystemIssueKindCapture    HomeSystemIssueKind = "capture"
+	HomeSystemIssueKindMessaging  HomeSystemIssueKind = "messaging"
+	HomeSystemIssueKindOther      HomeSystemIssueKind = "other"
+)
+
+// Valid indicates whether the value is a known member of the HomeSystemIssueKind enum.
+func (e HomeSystemIssueKind) Valid() bool {
+	switch e {
+	case HomeSystemIssueKindAiWork:
+		return true
+	case HomeSystemIssueKindAutomation:
+		return true
+	case HomeSystemIssueKindBooking:
+		return true
+	case HomeSystemIssueKindCapture:
+		return true
+	case HomeSystemIssueKindMessaging:
+		return true
+	case HomeSystemIssueKindOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeSystemMessagingConcern.
+const (
+	HomeSystemMessagingConcernAwaitingApproval  HomeSystemMessagingConcern = "awaiting_approval"
+	HomeSystemMessagingConcernDeliveriesRefused HomeSystemMessagingConcern = "deliveries_refused"
+	HomeSystemMessagingConcernFilingFailed      HomeSystemMessagingConcern = "filing_failed"
+	HomeSystemMessagingConcernPermissionMissing HomeSystemMessagingConcern = "permission_missing"
+	HomeSystemMessagingConcernPollingStopped    HomeSystemMessagingConcern = "polling_stopped"
+	HomeSystemMessagingConcernStopped           HomeSystemMessagingConcern = "stopped"
+	HomeSystemMessagingConcernTokenExpiring     HomeSystemMessagingConcern = "token_expiring"
+	HomeSystemMessagingConcernTokenRefused      HomeSystemMessagingConcern = "token_refused"
+)
+
+// Valid indicates whether the value is a known member of the HomeSystemMessagingConcern enum.
+func (e HomeSystemMessagingConcern) Valid() bool {
+	switch e {
+	case HomeSystemMessagingConcernAwaitingApproval:
+		return true
+	case HomeSystemMessagingConcernDeliveriesRefused:
+		return true
+	case HomeSystemMessagingConcernFilingFailed:
+		return true
+	case HomeSystemMessagingConcernPermissionMissing:
+		return true
+	case HomeSystemMessagingConcernPollingStopped:
+		return true
+	case HomeSystemMessagingConcernStopped:
+		return true
+	case HomeSystemMessagingConcernTokenExpiring:
+		return true
+	case HomeSystemMessagingConcernTokenRefused:
 		return true
 	default:
 		return false
@@ -19441,6 +20194,105 @@ func (e MessengerTeamMemberState) Valid() bool {
 	}
 }
 
+// Defines values for MetaAppCheckLineCheck.
+const (
+	MetaAppCheckLineCheckAppSecret               MetaAppCheckLineCheck = "app_secret"
+	MetaAppCheckLineCheckSignupConfiguration     MetaAppCheckLineCheck = "signup_configuration"
+	MetaAppCheckLineCheckWebhookMessages         MetaAppCheckLineCheck = "webhook_messages"
+	MetaAppCheckLineCheckWebhookSmbMessageEchoes MetaAppCheckLineCheck = "webhook_smb_message_echoes"
+)
+
+// Valid indicates whether the value is a known member of the MetaAppCheckLineCheck enum.
+func (e MetaAppCheckLineCheck) Valid() bool {
+	switch e {
+	case MetaAppCheckLineCheckAppSecret:
+		return true
+	case MetaAppCheckLineCheckSignupConfiguration:
+		return true
+	case MetaAppCheckLineCheckWebhookMessages:
+		return true
+	case MetaAppCheckLineCheckWebhookSmbMessageEchoes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MetaAppCheckLineResult.
+const (
+	MetaAppCheckLineResultAtFirstSignup MetaAppCheckLineResult = "at_first_signup"
+	MetaAppCheckLineResultFailed        MetaAppCheckLineResult = "failed"
+	MetaAppCheckLineResultNotRun        MetaAppCheckLineResult = "not_run"
+	MetaAppCheckLineResultPassed        MetaAppCheckLineResult = "passed"
+	MetaAppCheckLineResultWarning       MetaAppCheckLineResult = "warning"
+)
+
+// Valid indicates whether the value is a known member of the MetaAppCheckLineResult enum.
+func (e MetaAppCheckLineResult) Valid() bool {
+	switch e {
+	case MetaAppCheckLineResultAtFirstSignup:
+		return true
+	case MetaAppCheckLineResultFailed:
+		return true
+	case MetaAppCheckLineResultNotRun:
+		return true
+	case MetaAppCheckLineResultPassed:
+		return true
+	case MetaAppCheckLineResultWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonthlyRevenueDealReason.
+const (
+	MonthlyRevenueDealReasonBillingWithheld MonthlyRevenueDealReason = "billing_withheld"
+	MonthlyRevenueDealReasonFxMissing       MonthlyRevenueDealReason = "fx_missing"
+	MonthlyRevenueDealReasonIncompleteLines MonthlyRevenueDealReason = "incomplete_lines"
+	MonthlyRevenueDealReasonMissingStart    MonthlyRevenueDealReason = "missing_start"
+	MonthlyRevenueDealReasonMoneyWithheld   MonthlyRevenueDealReason = "money_withheld"
+	MonthlyRevenueDealReasonNoLines         MonthlyRevenueDealReason = "no_lines"
+)
+
+// Valid indicates whether the value is a known member of the MonthlyRevenueDealReason enum.
+func (e MonthlyRevenueDealReason) Valid() bool {
+	switch e {
+	case MonthlyRevenueDealReasonBillingWithheld:
+		return true
+	case MonthlyRevenueDealReasonFxMissing:
+		return true
+	case MonthlyRevenueDealReasonIncompleteLines:
+		return true
+	case MonthlyRevenueDealReasonMissingStart:
+		return true
+	case MonthlyRevenueDealReasonMoneyWithheld:
+		return true
+	case MonthlyRevenueDealReasonNoLines:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MonthlyRevenueDealStatus.
+const (
+	MonthlyRevenueDealStatusOpen MonthlyRevenueDealStatus = "open"
+	MonthlyRevenueDealStatusWon  MonthlyRevenueDealStatus = "won"
+)
+
+// Valid indicates whether the value is a known member of the MonthlyRevenueDealStatus enum.
+func (e MonthlyRevenueDealStatus) Valid() bool {
+	switch e {
+	case MonthlyRevenueDealStatusOpen:
+		return true
+	case MonthlyRevenueDealStatusWon:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MorningBriefFactorsOmitted.
 const (
 	MorningBriefFactorsOmittedWarmth MorningBriefFactorsOmitted = "warmth"
@@ -19891,6 +20743,7 @@ const (
 	NotificationClassAutomation      NotificationClass = "automation"
 	NotificationClassCapture         NotificationClass = "capture"
 	NotificationClassCoach           NotificationClass = "coach"
+	NotificationClassCustomerChat    NotificationClass = "customer_chat"
 	NotificationClassLeadSla         NotificationClass = "lead_sla"
 	NotificationClassMeetingBooking  NotificationClass = "meeting_booking"
 	NotificationClassProjectHealth   NotificationClass = "project_health"
@@ -19908,6 +20761,8 @@ func (e NotificationClass) Valid() bool {
 	case NotificationClassCapture:
 		return true
 	case NotificationClassCoach:
+		return true
+	case NotificationClassCustomerChat:
 		return true
 	case NotificationClassLeadSla:
 		return true
@@ -20968,6 +21823,24 @@ func (e ProductTaxCategory) Valid() bool {
 	}
 }
 
+// Defines values for ProgressDealRequestBillingModel.
+const (
+	ProgressDealRequestBillingModelOneTime   ProgressDealRequestBillingModel = "one_time"
+	ProgressDealRequestBillingModelRecurring ProgressDealRequestBillingModel = "recurring"
+)
+
+// Valid indicates whether the value is a known member of the ProgressDealRequestBillingModel enum.
+func (e ProgressDealRequestBillingModel) Valid() bool {
+	switch e {
+	case ProgressDealRequestBillingModelOneTime:
+		return true
+	case ProgressDealRequestBillingModelRecurring:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProgressDealRequestSettle.
 const (
 	ProgressDealRequestSettleComplete ProgressDealRequestSettle = "complete"
@@ -21706,6 +22579,39 @@ func (e RecordAccessReasonCode) Valid() bool {
 	case RecordAccessReasonCodeWorkspaceVisible:
 		return true
 	case RecordAccessReasonCodeWriteShare:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RecordCallOutcomeRequestOutcome.
+const (
+	RecordCallOutcomeRequestOutcomeCallBackLater RecordCallOutcomeRequestOutcome = "call_back_later"
+	RecordCallOutcomeRequestOutcomeFollowUpSet   RecordCallOutcomeRequestOutcome = "follow_up_set"
+	RecordCallOutcomeRequestOutcomeMeetingBooked RecordCallOutcomeRequestOutcome = "meeting_booked"
+	RecordCallOutcomeRequestOutcomeNoAnswer      RecordCallOutcomeRequestOutcome = "no_answer"
+	RecordCallOutcomeRequestOutcomeNotInterested RecordCallOutcomeRequestOutcome = "not_interested"
+	RecordCallOutcomeRequestOutcomeVoicemail     RecordCallOutcomeRequestOutcome = "voicemail"
+	RecordCallOutcomeRequestOutcomeWrongContact  RecordCallOutcomeRequestOutcome = "wrong_contact"
+)
+
+// Valid indicates whether the value is a known member of the RecordCallOutcomeRequestOutcome enum.
+func (e RecordCallOutcomeRequestOutcome) Valid() bool {
+	switch e {
+	case RecordCallOutcomeRequestOutcomeCallBackLater:
+		return true
+	case RecordCallOutcomeRequestOutcomeFollowUpSet:
+		return true
+	case RecordCallOutcomeRequestOutcomeMeetingBooked:
+		return true
+	case RecordCallOutcomeRequestOutcomeNoAnswer:
+		return true
+	case RecordCallOutcomeRequestOutcomeNotInterested:
+		return true
+	case RecordCallOutcomeRequestOutcomeVoicemail:
+		return true
+	case RecordCallOutcomeRequestOutcomeWrongContact:
 		return true
 	default:
 		return false
@@ -27133,12 +28039,34 @@ func (e UpdateActivityRequestCallOutcome) Valid() bool {
 	}
 }
 
+// Defines values for UpdateActivityRequestMeetingCanceledBy.
+const (
+	UpdateActivityRequestMeetingCanceledByOther UpdateActivityRequestMeetingCanceledBy = "other"
+	UpdateActivityRequestMeetingCanceledByThem  UpdateActivityRequestMeetingCanceledBy = "them"
+	UpdateActivityRequestMeetingCanceledByUs    UpdateActivityRequestMeetingCanceledBy = "us"
+)
+
+// Valid indicates whether the value is a known member of the UpdateActivityRequestMeetingCanceledBy enum.
+func (e UpdateActivityRequestMeetingCanceledBy) Valid() bool {
+	switch e {
+	case UpdateActivityRequestMeetingCanceledByOther:
+		return true
+	case UpdateActivityRequestMeetingCanceledByThem:
+		return true
+	case UpdateActivityRequestMeetingCanceledByUs:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateActivityRequestMeetingStatus.
 const (
-	UpdateActivityRequestMeetingStatusBooked   UpdateActivityRequestMeetingStatus = "booked"
-	UpdateActivityRequestMeetingStatusCanceled UpdateActivityRequestMeetingStatus = "canceled"
-	UpdateActivityRequestMeetingStatusHeld     UpdateActivityRequestMeetingStatus = "held"
-	UpdateActivityRequestMeetingStatusNoShow   UpdateActivityRequestMeetingStatus = "no_show"
+	UpdateActivityRequestMeetingStatusBooked      UpdateActivityRequestMeetingStatus = "booked"
+	UpdateActivityRequestMeetingStatusCanceled    UpdateActivityRequestMeetingStatus = "canceled"
+	UpdateActivityRequestMeetingStatusHeld        UpdateActivityRequestMeetingStatus = "held"
+	UpdateActivityRequestMeetingStatusNoShow      UpdateActivityRequestMeetingStatus = "no_show"
+	UpdateActivityRequestMeetingStatusRescheduled UpdateActivityRequestMeetingStatus = "rescheduled"
 )
 
 // Valid indicates whether the value is a known member of the UpdateActivityRequestMeetingStatus enum.
@@ -27151,6 +28079,8 @@ func (e UpdateActivityRequestMeetingStatus) Valid() bool {
 	case UpdateActivityRequestMeetingStatusHeld:
 		return true
 	case UpdateActivityRequestMeetingStatusNoShow:
+		return true
+	case UpdateActivityRequestMeetingStatusRescheduled:
 		return true
 	default:
 		return false
@@ -27529,6 +28459,24 @@ func (e UpdateDealLineRequestTaxCategory) Valid() bool {
 	case UpdateDealLineRequestTaxCategoryReduced:
 		return true
 	case UpdateDealLineRequestTaxCategoryStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateDealRequestBillingModel.
+const (
+	UpdateDealRequestBillingModelOneTime   UpdateDealRequestBillingModel = "one_time"
+	UpdateDealRequestBillingModelRecurring UpdateDealRequestBillingModel = "recurring"
+)
+
+// Valid indicates whether the value is a known member of the UpdateDealRequestBillingModel enum.
+func (e UpdateDealRequestBillingModel) Valid() bool {
+	switch e {
+	case UpdateDealRequestBillingModelOneTime:
+		return true
+	case UpdateDealRequestBillingModelRecurring:
 		return true
 	default:
 		return false
@@ -29580,8 +30528,9 @@ func (e WhatsAppConnectionMailVisibility) Valid() bool {
 
 // Defines values for WhatsAppConnectionStatus.
 const (
-	WhatsAppConnectionStatusConnected    WhatsAppConnectionStatus = "connected"
-	WhatsAppConnectionStatusDisconnected WhatsAppConnectionStatus = "disconnected"
+	WhatsAppConnectionStatusConnected      WhatsAppConnectionStatus = "connected"
+	WhatsAppConnectionStatusDisconnected   WhatsAppConnectionStatus = "disconnected"
+	WhatsAppConnectionStatusReauthRequired WhatsAppConnectionStatus = "reauth_required"
 )
 
 // Valid indicates whether the value is a known member of the WhatsAppConnectionStatus enum.
@@ -29590,6 +30539,8 @@ func (e WhatsAppConnectionStatus) Valid() bool {
 	case WhatsAppConnectionStatusConnected:
 		return true
 	case WhatsAppConnectionStatusDisconnected:
+		return true
+	case WhatsAppConnectionStatusReauthRequired:
 		return true
 	default:
 		return false
@@ -30370,6 +31321,7 @@ const (
 	WorklistItemSourceMeetingOutcome      WorklistItemSource = "meeting_outcome"
 	WorklistItemSourceNotice              WorklistItemSource = "notice"
 	WorklistItemSourceNoticeCase          WorklistItemSource = "notice_case"
+	WorklistItemSourceRecipientSuggestion WorklistItemSource = "recipient_suggestion"
 	WorklistItemSourceRelationshipDecay   WorklistItemSource = "relationship_decay"
 	WorklistItemSourceTagSuggestion       WorklistItemSource = "tag_suggestion"
 	WorklistItemSourceTask                WorklistItemSource = "task"
@@ -30429,6 +31381,8 @@ func (e WorklistItemSource) Valid() bool {
 	case WorklistItemSourceNotice:
 		return true
 	case WorklistItemSourceNoticeCase:
+		return true
+	case WorklistItemSourceRecipientSuggestion:
 		return true
 	case WorklistItemSourceRelationshipDecay:
 		return true
@@ -30550,6 +31504,7 @@ const (
 	WorklistReachSourceMeetingOutcome      WorklistReachSource = "meeting_outcome"
 	WorklistReachSourceNotice              WorklistReachSource = "notice"
 	WorklistReachSourceNoticeCase          WorklistReachSource = "notice_case"
+	WorklistReachSourceRecipientSuggestion WorklistReachSource = "recipient_suggestion"
 	WorklistReachSourceRelationshipDecay   WorklistReachSource = "relationship_decay"
 	WorklistReachSourceTagSuggestion       WorklistReachSource = "tag_suggestion"
 	WorklistReachSourceTask                WorklistReachSource = "task"
@@ -30610,6 +31565,8 @@ func (e WorklistReachSource) Valid() bool {
 		return true
 	case WorklistReachSourceNoticeCase:
 		return true
+	case WorklistReachSourceRecipientSuggestion:
+		return true
 	case WorklistReachSourceRelationshipDecay:
 		return true
 	case WorklistReachSourceTagSuggestion:
@@ -30637,6 +31594,7 @@ const (
 	WorklistReasonKindBuyerWroteLast     WorklistReasonKind = "buyer_wrote_last"
 	WorklistReasonKindChampionUnknown    WorklistReasonKind = "champion_unknown"
 	WorklistReasonKindClosingSoon        WorklistReasonKind = "closing_soon"
+	WorklistReasonKindCouldNotSend       WorklistReasonKind = "could_not_send"
 	WorklistReasonKindDueToday           WorklistReasonKind = "due_today"
 	WorklistReasonKindEarlierRequests    WorklistReasonKind = "earlier_requests"
 	WorklistReasonKindExpectedRevenue    WorklistReasonKind = "expected_revenue"
@@ -30695,6 +31653,8 @@ func (e WorklistReasonKind) Valid() bool {
 	case WorklistReasonKindChampionUnknown:
 		return true
 	case WorklistReasonKindClosingSoon:
+		return true
+	case WorklistReasonKindCouldNotSend:
 		return true
 	case WorklistReasonKindDueToday:
 		return true
@@ -33214,6 +34174,24 @@ func (e ListDealOffersParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for PreviewWinBillingParamsBillingModel.
+const (
+	PreviewWinBillingParamsBillingModelOneTime   PreviewWinBillingParamsBillingModel = "one_time"
+	PreviewWinBillingParamsBillingModelRecurring PreviewWinBillingParamsBillingModel = "recurring"
+)
+
+// Valid indicates whether the value is a known member of the PreviewWinBillingParamsBillingModel enum.
+func (e PreviewWinBillingParamsBillingModel) Valid() bool {
+	switch e {
+	case PreviewWinBillingParamsBillingModelOneTime:
+		return true
+	case PreviewWinBillingParamsBillingModelRecurring:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListDedupeCandidatesParamsStatus.
 const (
 	ListDedupeCandidatesParamsStatusMerged        ListDedupeCandidatesParamsStatus = "merged"
@@ -33481,6 +34459,45 @@ func (e GetForecastMovementParamsReading) Valid() bool {
 	case GetForecastMovementParamsReadingQualifiedWeighted:
 		return true
 	case GetForecastMovementParamsReadingWeighted:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRevenueByMonthParamsScopeKind.
+const (
+	GetRevenueByMonthParamsScopeKindOwner     GetRevenueByMonthParamsScopeKind = "owner"
+	GetRevenueByMonthParamsScopeKindTeam      GetRevenueByMonthParamsScopeKind = "team"
+	GetRevenueByMonthParamsScopeKindWorkspace GetRevenueByMonthParamsScopeKind = "workspace"
+)
+
+// Valid indicates whether the value is a known member of the GetRevenueByMonthParamsScopeKind enum.
+func (e GetRevenueByMonthParamsScopeKind) Valid() bool {
+	switch e {
+	case GetRevenueByMonthParamsScopeKindOwner:
+		return true
+	case GetRevenueByMonthParamsScopeKindTeam:
+		return true
+	case GetRevenueByMonthParamsScopeKindWorkspace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetRevenueByMonthParamsFormat.
+const (
+	GetRevenueByMonthParamsFormatCsv  GetRevenueByMonthParamsFormat = "csv"
+	GetRevenueByMonthParamsFormatJson GetRevenueByMonthParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetRevenueByMonthParamsFormat enum.
+func (e GetRevenueByMonthParamsFormat) Valid() bool {
+	switch e {
+	case GetRevenueByMonthParamsFormatCsv:
+		return true
+	case GetRevenueByMonthParamsFormatJson:
 		return true
 	default:
 		return false
@@ -35168,6 +36185,9 @@ type Activity struct {
 	// MailboxImported Whether an import brought this in; the per-message audience write refuses it.
 	MailboxImported *bool `json:"mailbox_imported,omitempty"`
 
+	// MeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+	MeetingCanceledBy *ActivityMeetingCanceledBy `json:"meeting_canceled_by,omitempty"`
+
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
 
@@ -35179,6 +36199,17 @@ type Activity struct {
 
 	// MeetingStatus Set only when kind=meeting.
 	MeetingStatus *ActivityMeetingStatus `json:"meeting_status,omitempty"`
+
+	// MessageDelivery Present when `kind=message`, the reader may read it, and Margince staged a send for
+	// it. What became of that send, with the same states and reason codes as
+	// `email_summary.delivery`, so a chat reply the provider refused reads as not sent.
+	// Absent on a message captured from the chat, because Margince did not send it.
+	MessageDelivery *EmailDelivery `json:"message_delivery,omitempty"`
+
+	// MessageFiles Present when `kind=message`, the reader may read it, and files came with it. Each file
+	// the chat message carried, in the order they were stored. Metadata only; the bytes come
+	// from `GET /attachments/{id}`.
+	MessageFiles *[]EmailAttachmentSummary `json:"message_files,omitempty"`
 
 	// MessageMove Present exactly when `kind=message` and the reader may read it. Whose move the chat
 	// message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
@@ -35273,6 +36304,9 @@ type ActivityKind string
 // A detector's observation, not a declaration by its author, and it describes the message rather than the contact: the same contact writes in two languages and each message says which it is. A drafted reply follows it, so that a reply to an English thread is written in English whatever language its sender's own writing samples happen to be in.
 // Withheld with the rest of the content: it is derived from the body, so a caller who may discover the row without reading it is not told this either.
 type ActivityLanguage string
+
+// ActivityMeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+type ActivityMeetingCanceledBy string
 
 // ActivityMeetingNotesConnection A notes document is waiting within its reading window and this reader needs to connect meeting notes or repair the connection. Absent after the document becomes a transcript.
 type ActivityMeetingNotesConnection string
@@ -35671,6 +36705,9 @@ type AddDealLineRequest struct {
 	BillingIntervalMonths *AddDealLineRequestBillingIntervalMonths `json:"billing_interval_months,omitempty"`
 	BillingModel          *AddDealLineRequestBillingModel          `json:"billing_model,omitempty"`
 
+	// BillsInMonth One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1.
+	BillsInMonth *int `json:"bills_in_month,omitempty" minimum:"1"`
+
 	// Currency The currency of the lines. Defaults to the deal's; required on a deal with none. Every line of a deal shares one.
 	Currency         *string             `json:"currency,omitempty"`
 	Description      *string             `json:"description,omitempty"`
@@ -35742,6 +36779,15 @@ type AddressCountryMismatch struct {
 
 // AdvanceDealRequest defines model for AdvanceDealRequest.
 type AdvanceDealRequest struct {
+	// BillingModel One payment or monthly payments when creating the first billing line.
+	BillingModel *AdvanceDealRequestBillingModel `json:"billing_model,omitempty"`
+
+	// BillingMonths Contract length when creating the first billing line; omit billing answers to skip for now.
+	BillingMonths *int `json:"billing_months,omitempty" maximum:"1200" minimum:"1"`
+
+	// ConfirmedBillingTotalMinor Confirms the previewed total when monthly rounding changes the typed amount.
+	ConfirmedBillingTotalMinor *int64 `json:"confirmed_billing_total_minor,omitempty" minimum:"0"`
+
 	// LostReason A free note on a loss. A move to a lost stage needs `lost_reason_code`, this note, or both.
 	LostReason *string `json:"lost_reason,omitempty"`
 
@@ -35764,7 +36810,13 @@ type AdvanceDealRequest struct {
 
 	// WonWithoutContractReason Why this win has no agreement behind it (ADR-0109 §6). Omit when the deal has a signed contract with its paper attached; the server looks for one, and refuses a win that offers neither. Both answers are legitimate; recording which is what makes the gap countable.
 	WonWithoutContractReason *AdvanceDealRequestWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
+
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn *openapi_types.Date `json:"work_starts_on,omitempty"`
 }
+
+// AdvanceDealRequestBillingModel One payment or monthly payments when creating the first billing line.
+type AdvanceDealRequestBillingModel string
 
 // AdvanceDealRequestStatus Set when advancing into a terminal stage.
 type AdvanceDealRequestStatus string
@@ -39063,6 +40115,9 @@ type AttachmentOrigin struct {
 	// ActivityId The mail to open.
 	ActivityId openapi_types.UUID `json:"activity_id"`
 
+	// Direction Which way the mail went. An outbound mail with no `sender` was sent by the team from an account that names no member, such as a shared chat account; a client names the team.
+	Direction *AttachmentOriginDirection `json:"direction,omitempty"`
+
 	// Kind The activity kind the file arrived with: email, message.
 	Kind string `json:"kind"`
 
@@ -39076,6 +40131,9 @@ type AttachmentOrigin struct {
 	Sender  *EmailParty `json:"sender,omitempty"`
 	Subject *string     `json:"subject,omitempty"`
 }
+
+// AttachmentOriginDirection Which way the mail went. An outbound mail with no `sender` was sent by the team from an account that names no member, such as a shared chat account; a client names the team.
+type AttachmentOriginDirection string
 
 // AttachmentReadRequest defines model for AttachmentReadRequest.
 type AttachmentReadRequest struct {
@@ -39372,7 +40430,9 @@ type Attention struct {
 	NoticesMoreAvailable *bool `json:"notices_more_available,omitempty"`
 
 	// Planned Work already agreed: overdue first, then due today.
-	Planned []AttentionItem `json:"planned"`
+	Planned                           []AttentionItem  `json:"planned"`
+	RecipientSuggestions              *[]AttentionItem `json:"recipient_suggestions,omitempty"`
+	RecipientSuggestionsMoreAvailable *bool            `json:"recipient_suggestions_more_available,omitempty"`
 
 	// RelationshipDecay The reader's OWN relationships that have gone silent, longest silence first:
 	// contacts they were in contact with and are not any more.
@@ -39561,7 +40621,8 @@ type AttentionCounts struct {
 	Notices *int `json:"notices,omitempty" minimum:"0"`
 
 	// Planned How many pieces of agreed work are due by the end of the installation's day: EVERY one this caller may see, not the bounded page below it. The lane shows the soonest-due dozen; the number says how many there are, which is the reading `needs_you` has always had.
-	Planned int `json:"planned" minimum:"0"`
+	Planned              int  `json:"planned" minimum:"0"`
+	RecipientSuggestions *int `json:"recipient_suggestions,omitempty" minimum:"0"`
 
 	// RelationshipDecay How many lapsed relationships this lane is CARRYING: the bounded page, as the other lanes report. A rep past the bound sees the longest silences, which is the order the lane is in.
 	RelationshipDecay *int `json:"relationship_decay,omitempty" minimum:"0"`
@@ -39720,7 +40781,8 @@ type AttentionItem struct {
 	// ContactCase A group of contacts that may be duplicates of one another, as a `contact_case` row shows it. Sent
 	// only for `source: contact_case`. The row's id is the case's `anchor_id`; the full case,
 	// with evidence, is `GET /dedupe/contact-cases/{anchor_id}`.
-	ContactCase *AttentionContactCase `json:"contact_case,omitempty"`
+	ContactCase             *AttentionContactCase     `json:"contact_case,omitempty"`
+	ConversationSuggestions *[]ConversationSuggestion `json:"conversation_suggestions,omitempty"`
 
 	// Deal The deal behind a `deal_at_risk` item: the facts its card states, so a client
 	// draws value and ownership without a second read per row. Sent only for
@@ -40800,12 +41862,32 @@ type AvailableModelList struct {
 // AvailableModelListUnavailable Why the list is empty, when it is. Absent means the vendor answered. `no_key`: the vendor takes a credential and holds none. `profile_forbids`: the deployment profile does not permit reaching this vendor, so asking would be the egress the profile exists to prevent. `not_published`: this adapter, or the decision endpoint's host, publishes no list. `unreachable`: the vendor was asked and did not answer. `no_endpoint`: the provider has no host set, so there is no address to ask; or, for a `model` probe, the location does not serve that model.
 type AvailableModelListUnavailable string
 
+// BackfillFolder defines model for BackfillFolder.
+type BackfillFolder struct {
+	// Id The provider's own folder id, valid for this mailbox only.
+	Id string `json:"id"`
+
+	// MessageCount Messages the folder holds in all, whatever the window. The preview counts the chosen window.
+	MessageCount int `json:"message_count" minimum:"0"`
+
+	// Path Display path from the mailbox root, for example `Customers/Acme`.
+	Path string `json:"path"`
+}
+
 // BackfillFolderCount defines model for BackfillFolderCount.
 type BackfillFolderCount struct {
 	Count int `json:"count"`
 
 	// Name The folder by its canonical English label (Inbox, Sent Items, Archive); a subfolder carries its path joined by `/`, for example `Archive/Projects`.
 	Name string `json:"name"`
+}
+
+// BackfillFolderList defines model for BackfillFolderList.
+type BackfillFolderList struct {
+	Folders []BackfillFolder `json:"folders"`
+
+	// Partial True when the provider walk stopped at its request or depth budget, so folders it never reached are not listed. A folder missing from a partial list is not proven absent.
+	Partial bool `json:"partial"`
 }
 
 // BackfillPreview The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such; actual spend is metered per task.
@@ -40848,6 +41930,9 @@ type BackfillPreviewWindow string
 
 // BackfillPreviewRequest defines model for BackfillPreviewRequest.
 type BackfillPreviewRequest struct {
+	// FolderIds Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
+
 	// Window Bounded mail-history window, up to ten years. The default UI selection is six months.
 	Window BackfillPreviewRequestWindow `json:"window"`
 }
@@ -40878,6 +41963,12 @@ type BackfillStatus struct {
 
 	// FileName Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`.
 	FileName *string `json:"file_name,omitempty"`
+
+	// FileRef Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error and is `resumable` continues by starting again with this reference and `folder_ids`, with no new upload; one without a saved place starts a new run. The file is gone once a later upload replaces it, and that start then answers `file_missing`.
+	FileRef *string `json:"file_ref,omitempty"`
+
+	// FolderIds Set with `file_ref`: the folders the run reads. Empty means the default selection.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
 
 	// LastErrorClass Error class only; detail lives in system_log (0078 rationale).
 	LastErrorClass *string `json:"last_error_class,omitempty"`
@@ -41703,6 +42794,62 @@ type BuyerRoomView struct {
 	// StewardName Whom to contact. Present in every access state, because a paused buyer needs it most.
 	StewardName *string `json:"steward_name,omitempty"`
 }
+
+// CallOutcomeItem The deal or lead a call outcome is about.
+type CallOutcomeItem struct {
+	Id   openapi_types.UUID  `json:"id"`
+	Kind CallOutcomeItemKind `json:"kind"`
+}
+
+// CallOutcomeItemKind defines model for CallOutcomeItem.Kind.
+type CallOutcomeItemKind string
+
+// CallOutcomeReceipt The name of the logged call. The server keeps what the outcome changed on that call, so an undo names only the call and nothing the screen sends can widen it.
+type CallOutcomeReceipt struct {
+	CallId openapi_types.UUID `json:"call_id"`
+
+	// Item The deal or lead a call outcome is about.
+	Item    CallOutcomeItem           `json:"item"`
+	Outcome CallOutcomeReceiptOutcome `json:"outcome"`
+}
+
+// CallOutcomeReceiptOutcome defines model for CallOutcomeReceipt.Outcome.
+type CallOutcomeReceiptOutcome string
+
+// CallOutcomeResult defines model for CallOutcomeResult.
+type CallOutcomeResult struct {
+	// Attempts Unreached calls counted on the task after this write.
+	Attempts      int `json:"attempts" minimum:"0"`
+	CloseProposal *struct {
+		Reason string `json:"reason"`
+	} `json:"close_proposal,omitempty"`
+
+	// Deal The changed deal as GET /home/deals shows it. Its `rank` is 0, because the place in the day's order is the screen's to keep. Null for a lead.
+	Deal *HomeDealRow `json:"deal,omitempty"`
+
+	// Item The deal or lead a call outcome is about.
+	Item CallOutcomeItem `json:"item"`
+
+	// Lead The lead after the outcome. Null for a deal.
+	Lead               *Lead      `json:"lead,omitempty"`
+	NextAttemptAt      *time.Time `json:"next_attempt_at,omitempty"`
+	NextAttemptHasTime *bool      `json:"next_attempt_has_time,omitempty"`
+
+	// Opened The contact and the deal a lead became, when the write was asked to open one.
+	Opened *struct {
+		ContactId openapi_types.UUID `json:"contact_id"`
+		DealId    openapi_types.UUID `json:"deal_id"`
+	} `json:"opened,omitempty"`
+
+	// ProposeEmail True from the third unreached attempt.
+	ProposeEmail      bool                    `json:"propose_email"`
+	Receipt           *CallOutcomeReceipt     `json:"receipt,omitempty"`
+	Status            CallOutcomeResultStatus `json:"status"`
+	WindowCannotBeMet bool                    `json:"window_cannot_be_met"`
+}
+
+// CallOutcomeResultStatus defines model for CallOutcomeResult.Status.
+type CallOutcomeResultStatus string
 
 // CancelContractRequest defines model for CancelContractRequest.
 type CancelContractRequest struct {
@@ -42689,8 +43836,11 @@ type ChannelConnection struct {
 	CreatedAt    *time.Time `json:"createdAt,omitempty"`
 
 	// EventsSecretSet Whether a Dispact events secret is sealed for this connection, so signed notices of new messages are taken. The secret itself is never shown.
-	EventsSecretSet *bool              `json:"eventsSecretSet,omitempty"`
-	Id              openapi_types.UUID `json:"id"`
+	EventsSecretSet *bool `json:"eventsSecretSet,omitempty"`
+
+	// FailedEvents Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider. Absent from every answer but `listChannelConnections`.
+	FailedEvents *bool              `json:"failedEvents,omitempty"`
+	Id           openapi_types.UUID `json:"id"`
 
 	// LastPolledAt Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.
 	LastPolledAt *time.Time `json:"lastPolledAt,omitempty"`
@@ -43565,6 +44715,13 @@ type Company struct {
 	DisplayName string           `json:"display_name"`
 	Domains     *[]CompanyDomain `json:"domains,omitempty"`
 
+	// Dormancy The account's rung on the dormancy ladder today, read from the stored `last_activity_at` by
+	// the window the `dormancy` filter of `listCompanies` uses, so a row and that filter always
+	// agree. Sent on the rows of a company list (`listCompanies`, and the tools that list
+	// companies), never on a single-company read. The company page reads
+	// `state_strip.dormancy`, which also counts a later message its reader may open.
+	Dormancy *DormancyRung `json:"dormancy,omitempty"`
+
 	// Email The company's general address, for example info@example.com. It never creates or matches a contact.
 	Email *openapi_types.Email `json:"email,omitempty"`
 
@@ -43613,8 +44770,14 @@ type Company struct {
 	MergedIntoId *openapi_types.UUID `json:"merged_into_id,omitempty"`
 
 	// OpenDealCount How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it.
-	OpenDealCount *int                `json:"open_deal_count,omitempty" minimum:"0"`
-	OwnerId       *openapi_types.UUID `json:"owner_id,omitempty"`
+	OpenDealCount *int `json:"open_deal_count,omitempty" minimum:"0"`
+
+	// OpenPipelineMinorBase What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Absent, with `open_pipeline_partial` true, when open deals exist and none could be priced or the sum does not fit: the total cannot be stated. Absent together with `open_pipeline_partial` when the caller may not read it: no `deal:read` or `computed_field:read`, or a masked deal amount or currency. Sent on `listCompanies` only.
+	OpenPipelineMinorBase *int64 `json:"open_pipeline_minor_base,omitempty"`
+
+	// OpenPipelinePartial True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Absent when the caller may not read the pipeline, as described on `open_pipeline_minor_base`.
+	OpenPipelinePartial *bool               `json:"open_pipeline_partial,omitempty"`
+	OwnerId             *openapi_types.UUID `json:"owner_id,omitempty"`
 
 	// ParentCompanyId Single-level hierarchy FK; no cycles.
 	ParentCompanyId *openapi_types.UUID `json:"parent_company_id,omitempty"`
@@ -43725,7 +44888,7 @@ type Company360 struct {
 	// be a claim about the account rather than about what was readable.
 	Health *Company360Health `json:"health,omitempty"`
 
-	// LastContact The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws.
+	// LastContact The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact, and an inbound row counts only when one of the account's contacts wrote it, as on the contact page's `last_contact_at`. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws.
 	LastContact *Company360LastContact `json:"last_contact,omitempty"`
 
 	// LastInboundAt When one of the account's current contacts last wrote to your company: the newest of their own last_inbound_at, over the activities the timeline walks. Mail a colleague sent, and activity filed on the account alone, does not move it. Null means none of them ever wrote, which is a fact about the account, not a missing field. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
@@ -44273,7 +45436,7 @@ type Company360StateStrip struct {
 		TotalBasisValueMinorBase *int `json:"total_basis_value_minor_base,omitempty"`
 	} `json:"contracts,omitempty"`
 
-	// Dormancy How cold the account has gone, read from its stored `last_activity_at`.
+	// Dormancy How cold the account has gone for this reader, read from its stored `last_activity_at` or a later message they may open.
 	Dormancy *DormancyReading `json:"dormancy,omitempty"`
 
 	// Engagement Null when the caller has no activity grant: not assessed, as distinct from never contacted.
@@ -46340,9 +47503,12 @@ type CompanyVatCheckStatus string
 type CompleteWhatsAppSignupRequest struct {
 	PhoneNumberId string `json:"phoneNumberId"`
 
-	// ReaderTeamId The team that reads the number's messages.
-	ReaderTeamId openapi_types.UUID `json:"readerTeamId"`
-	WabaId       string             `json:"wabaId"`
+	// ReaderTeamId The team that reads the number's messages. Required for a number not yet connected; a renewal keeps the readers it has.
+	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
+
+	// RenewsConnectionId The `connectionId` the number list gave this number, sent to renew that connection. Left out for a number the list showed as not connected.
+	RenewsConnectionId *openapi_types.UUID `json:"renewsConnectionId,omitempty"`
+	WabaId             string              `json:"wabaId"`
 }
 
 // ComposedExtension One enabled extension unit and what it contributes to this binary.
@@ -47136,8 +48302,23 @@ type Contact struct {
 
 	// MergedIntoId Set when this row was merged away.
 	MergedIntoId *openapi_types.UUID `json:"merged_into_id,omitempty"`
-	OwnerId      *openapi_types.UUID `json:"owner_id,omitempty"`
-	Phones       *[]ContactPhone     `json:"phones,omitempty"`
+
+	// NextTaskDueAt Due time of that task, absent when it has none; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.
+	NextTaskDueAt *time.Time `json:"next_task_due_at,omitempty"`
+
+	// NextTaskDueHasTime True when next_task_due_at names a time of day; false when the next task is due on a date with no time.
+	NextTaskDueHasTime *bool `json:"next_task_due_has_time,omitempty"`
+
+	// NextTaskDueIntent The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader.
+	NextTaskDueIntent *IntentTime `json:"next_task_due_intent,omitempty"`
+
+	// NextTaskSubject Subject of the earliest open task linked to this contact that the caller may open, read as the same field on a lead row is. Never names a task the caller cannot open.
+	NextTaskSubject *string `json:"next_task_subject,omitempty"`
+
+	// OpenTaskCount Open tasks linked to this contact that the caller may open. Filled on `listContacts` only, as the next-task fields below are; absent for a caller with no `activity:read`.
+	OpenTaskCount *int                `json:"open_task_count,omitempty"`
+	OwnerId       *openapi_types.UUID `json:"owner_id,omitempty"`
+	Phones        *[]ContactPhone     `json:"phones,omitempty"`
 
 	// PrimaryEmail The one address this contact is reachable at, chosen by the server: the primary one if they have one, else the first live address in the order `emails` is sent in. Null when every address is archived, or when they have none.
 	// It is a derived field and not a second column. The choice used to be made in the browser, which meant each surface that needed "the address" re-made it, and a list could not be ORDERED by it at all, because the rule was not one the server knew. Sending the answer makes the address a reader sees and the address the page is arranged by the same string.
@@ -49334,7 +50515,7 @@ type CreateActivityRequest struct {
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
 
-	// MeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, and `canceled` one called off. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
+	// MeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, `canceled` one called off, and `rescheduled` one moved to another time. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
 	MeetingStatus *CreateActivityRequestMeetingStatus `json:"meeting_status,omitempty"`
 	OccurredAt    *time.Time                          `json:"occurred_at,omitempty"`
 
@@ -49407,7 +50588,7 @@ type CreateActivityRequestKind string
 // CreateActivityRequestLinksEntityType defines model for CreateActivityRequest.Links.EntityType.
 type CreateActivityRequestLinksEntityType string
 
-// CreateActivityRequestMeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, and `canceled` one called off. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
+// CreateActivityRequestMeetingStatus Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, `canceled` one called off, and `rescheduled` one moved to another time. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
 type CreateActivityRequestMeetingStatus string
 
 // CreateActivityReviewTemplateRequest defines model for CreateActivityReviewTemplateRequest.
@@ -49708,7 +50889,7 @@ type CreateDealRequest struct {
 	// AcquisitionSource An active key from `/acquisition-sources`. A retired key is refused for a NEW assignment (422 `acquisition_source_retired`) but a deal already holding one keeps it through unrelated edits. Null clears it.
 	AcquisitionSource *string `json:"acquisition_source,omitempty"`
 
-	// AmountMinor The deal's one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.
+	// AmountMinor What the company bills over the whole contract, in minor units of `currency`. A referral records only the company's share. Below zero is refused with 422 `amount_negative`.
 	AmountMinor *int64 `json:"amount_minor,omitempty" minimum:"0"`
 
 	// CommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose: one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
@@ -49753,8 +50934,11 @@ type CreateDealRequest struct {
 	SourceId *string `json:"source_id,omitempty"`
 
 	// SourceSystem Which external system this record came from, when a caller imported it. The reserved mirror: namespace is refused on this wire except for a declared importer: a signed-in human holding import_run:create (an agent carrying those grants is still refused).
-	SourceSystem         *string                `json:"source_system,omitempty"`
-	StageId              openapi_types.UUID     `json:"stage_id"`
+	SourceSystem *string            `json:"source_system,omitempty"`
+	StageId      openapi_types.UUID `json:"stage_id"`
+
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn         *openapi_types.Date    `json:"work_starts_on,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -51077,7 +52261,16 @@ type Deal struct {
 
 	// AiWrittenFields The fields of this deal that a model wrote and nobody has edited since, such as `description` or `amount_minor`. `currency` is named when the amount's words named no currency and the base currency was assumed. A client marks each as written by Margince. Any edit of a field removes it from the list. A field withheld from the reader (`masked_fields`) is never named. Filled only by `GET /deals/{id}`; every other read leaves it absent. Absent or empty means none.
 	AiWrittenFields *[]string `json:"ai_written_fields,omitempty"`
-	AmountMinor     *int64    `json:"amount_minor,omitempty"`
+
+	// AmountBaseCurrency The installation's base currency, present exactly when `amount_base_minor` is.
+	AmountBaseCurrency *string `json:"amount_base_currency,omitempty"`
+
+	// AmountBaseMinor `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Absent when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+	AmountBaseMinor *int64 `json:"amount_base_minor,omitempty"`
+
+	// AmountBaseRateDate The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate on or before today. Absent for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is absent.
+	AmountBaseRateDate *openapi_types.Date `json:"amount_base_rate_date,omitempty"`
+	AmountMinor        *int64              `json:"amount_minor,omitempty"`
 
 	// Archivable Whether THIS caller may archive THIS deal: the row write gate `writable` asks, plus the `deal:delete` grant or being the deal's owner with `deal:update`. An owner who named themselves owner (an edit or a claim) needs the delete grant. Server-computed per row, per caller. A UX signal, never the enforcement, exactly like `writable`; absent means NOT archivable.
 	Archivable *bool      `json:"archivable,omitempty"`
@@ -51229,6 +52422,9 @@ type Deal struct {
 	// WonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one; the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
 	WonWithoutContractReason *DealWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
 
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn *openapi_types.Date `json:"work_starts_on,omitempty"`
+
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
 	Writable             *bool                  `json:"writable,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
@@ -51262,7 +52458,16 @@ type DealAdvanced struct {
 
 	// AiWrittenFields The fields of this deal that a model wrote and nobody has edited since, such as `description` or `amount_minor`. `currency` is named when the amount's words named no currency and the base currency was assumed. A client marks each as written by Margince. Any edit of a field removes it from the list. A field withheld from the reader (`masked_fields`) is never named. Filled only by `GET /deals/{id}`; every other read leaves it absent. Absent or empty means none.
 	AiWrittenFields *[]string `json:"ai_written_fields,omitempty"`
-	AmountMinor     *int64    `json:"amount_minor,omitempty"`
+
+	// AmountBaseCurrency The installation's base currency, present exactly when `amount_base_minor` is.
+	AmountBaseCurrency *string `json:"amount_base_currency,omitempty"`
+
+	// AmountBaseMinor `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Absent when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+	AmountBaseMinor *int64 `json:"amount_base_minor,omitempty"`
+
+	// AmountBaseRateDate The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate on or before today. Absent for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is absent.
+	AmountBaseRateDate *openapi_types.Date `json:"amount_base_rate_date,omitempty"`
+	AmountMinor        *int64              `json:"amount_minor,omitempty"`
 
 	// Archivable Whether THIS caller may archive THIS deal: the row write gate `writable` asks, plus the `deal:delete` grant or being the deal's owner with `deal:update`. An owner who named themselves owner (an edit or a claim) needs the delete grant. Server-computed per row, per caller. A UX signal, never the enforcement, exactly like `writable`; absent means NOT archivable.
 	Archivable *bool      `json:"archivable,omitempty"`
@@ -51415,6 +52620,9 @@ type DealAdvanced struct {
 	// WonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one; the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
 	WonWithoutContractReason *DealAdvancedWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
 
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn *openapi_types.Date `json:"work_starts_on,omitempty"`
+
 	// Writable Whether THIS caller may change THIS row: the same question the server's write gate answers on a mutation (the owner, the owner's team where the role is team-scoped, a live `write` record grant, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed.
 	Writable             *bool                  `json:"writable,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
@@ -51440,6 +52648,99 @@ type DealAdvancedWinProbabilitySource string
 
 // DealAdvancedWonWithoutContractReason Why this deal was won with no contract behind it. NULL on a won deal that HAS one; the two are distinguishable, which is what makes "how many won deals have no paper, and why" answerable. Cleared on reopen and on any transition away from won.
 type DealAdvancedWonWithoutContractReason string
+
+// DealAdviceEvidence What the records hold about a deal's next step, kept apart so no one fact stands in for
+// another. A review Margince set, a step the buyer agreed and a booked meeting are three
+// facts. An absent field means the records show none, within the mail that was captured.
+type DealAdviceEvidence struct {
+	// LastExchange The newest exchange that counts as contact, and which side wrote it.
+	LastExchange *DealAdviceExchange `json:"last_exchange,omitempty"`
+
+	// LastHeldMeeting The newest meeting that took place, with the time it was held and the time it was filed.
+	LastHeldMeeting *DealAdviceMeeting `json:"last_held_meeting,omitempty"`
+
+	// NextMeeting The soonest meeting that is still booked.
+	NextMeeting *DealAdviceMeeting `json:"next_meeting,omitempty"`
+
+	// NextSteps Open tasks that a colleague set or the buyer agreed, soonest first.
+	NextSteps *[]DealAdviceTask `json:"next_steps,omitempty"`
+
+	// Proposals Files the seller sent by mail on this deal that the reader may see, newest first.
+	Proposals *[]DealAdviceProposal `json:"proposals,omitempty"`
+
+	// Review The open review the product filed on this deal. The advice opens or updates it and
+	// offers no second follow-up while it exists.
+	Review *DealAdviceTask `json:"review,omitempty"`
+}
+
+// DealAdviceExchange defines model for DealAdviceExchange.
+type DealAdviceExchange struct {
+	ActivityId openapi_types.UUID `json:"activity_id"`
+	At         time.Time          `json:"at"`
+
+	// AtPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	AtPrecision OccurredPrecision `json:"at_precision"`
+
+	// Kind The activity kind: email, call, meeting or message.
+	Kind string `json:"kind"`
+
+	// WrittenBy Which side wrote the exchange, read from its author. Absent when the record does not say.
+	WrittenBy *DealAdviceExchangeWrittenBy `json:"written_by,omitempty"`
+}
+
+// DealAdviceExchangeWrittenBy Which side wrote the exchange, read from its author. Absent when the record does not say.
+type DealAdviceExchangeWrittenBy string
+
+// DealAdviceMeeting defines model for DealAdviceMeeting.
+type DealAdviceMeeting struct {
+	ActivityId openapi_types.UUID `json:"activity_id"`
+
+	// At When the meeting starts, or started.
+	At time.Time `json:"at"`
+
+	// AtPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	AtPrecision OccurredPrecision `json:"at_precision"`
+
+	// FiledAt When the meeting was filed on the deal, which may be later than when it took place.
+	FiledAt *time.Time `json:"filed_at,omitempty"`
+	Subject *string    `json:"subject,omitempty"`
+}
+
+// DealAdviceProposal defines model for DealAdviceProposal.
+type DealAdviceProposal struct {
+	// ActivityId The mail the file went out with.
+	ActivityId   openapi_types.UUID `json:"activity_id"`
+	AttachmentId openapi_types.UUID `json:"attachment_id"`
+	Filename     string             `json:"filename"`
+	SentAt       time.Time          `json:"sent_at"`
+
+	// SentPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	SentPrecision OccurredPrecision `json:"sent_precision"`
+}
+
+// DealAdviceTask defines model for DealAdviceTask.
+type DealAdviceTask struct {
+	// AssignedToYou Whether the reader holds the task. Absent when nobody holds it.
+	AssignedToYou *bool `json:"assigned_to_you,omitempty"`
+
+	// AssigneeName Who holds the task when it is another seat. Absent when the reader holds it or nobody does.
+	AssigneeName *string    `json:"assignee_name,omitempty"`
+	DueAt        *time.Time `json:"due_at,omitempty"`
+	DueHasTime   *bool      `json:"due_has_time,omitempty"`
+
+	// DueIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
+	DueIntent *IntentTime `json:"due_intent,omitempty"`
+
+	// Origin Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
+	// a commitment made with the buyer. `own` is a reminder the seller set for themselves.
+	Origin  DealAdviceTaskOrigin `json:"origin"`
+	Subject *string              `json:"subject,omitempty"`
+	TaskId  openapi_types.UUID   `json:"task_id"`
+}
+
+// DealAdviceTaskOrigin Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
+// a commitment made with the buyer. `own` is a reminder the seller set for themselves.
+type DealAdviceTaskOrigin string
 
 // DealCommercial A deal's commercial state. In `lines` mode the deal's value is `committed_net_minor`: net,
 // excluding tax, with each recurring line counted for its committed periods. It is null until
@@ -51736,6 +53037,9 @@ type DealLine struct {
 
 	// BillingModel Null means nobody has classified the line yet, which leaves the deal's value incomplete.
 	BillingModel *DealLineBillingModel `json:"billing_model,omitempty"`
+
+	// BillsInMonth One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1.
+	BillsInMonth *int `json:"bills_in_month,omitempty" minimum:"1"`
 
 	// CatalogName The product's name when the line was added.
 	CatalogName *string `json:"catalog_name,omitempty"`
@@ -52410,73 +53714,6 @@ type DealRoomThreadListResponse struct {
 	Data []DealRoomThread `json:"data"`
 }
 
-// DealStatusCard Deal360: the deal page's written briefing, the thing a rep reads in a
-// minute before a call.
-//
-// It is a reading of the deal, not a restatement of it. The page already
-// shows the stage, the value and the timeline; this says what they MEAN:
-// why the deal is where it is, what the buyer is actually after, whether
-// it is still alive, and what to say next.
-//
-// Every section is optional except `story`, and an absent one means the
-// records do not support saying anything, never that the section was
-// forgotten. A section invented to fill the layout is the failure this
-// shape exists to prevent.
-type DealStatusCard struct {
-	// Blocker What is actually holding the deal up, named as a thing somebody can
-	// act on: an unsent mail, an unanswered objection, a decision-maker
-	// who has never replied. Absent when nothing is holding it up. "Time
-	// has passed" is not a blocker.
-	Blocker *DealStatusCardSection `json:"blocker,omitempty"`
-
-	// Buyer What the buyer wants, read from what they have said. What they are
-	// optimizing for, what they have not objected to, what they asked for
-	// and never got. Absent when the buyer has said too little to read.
-	Buyer       *DealStatusCardSection `json:"buyer,omitempty"`
-	DealId      openapi_types.UUID     `json:"deal_id"`
-	GeneratedAt time.Time              `json:"generated_at"`
-
-	// GeneratedBy Which writer produced a piece of generated prose. `model`: the configured model
-	// lane. `deterministic`: the structured fallback, used when no lane is configured,
-	// your company's AI budget is exhausted, the model call fails, or the checks the
-	// surface runs refuse the model's answer. Never silently interchangeable: a reader
-	// deciding how much to trust a sentence needs to know which wrote it.
-	GeneratedBy WrittenBy `json:"generated_by"`
-
-	// MailCoverage The calling reader's mail capture for the requested interval. This does
-	// not assert that no reply exists. Partial means capture has succeeded but
-	// does not attest a complete Inbox and Sent interval. Current providers do
-	// not record such an attestation; a cursor or completed import cannot supply it.
-	// No mailbox identity, credential, cursor or colleague account travels.
-	MailCoverage *MailCaptureCoverage `json:"mail_coverage,omitempty"`
-
-	// Next The one move to make, with the verb to perform it.
-	Next *DealStatusCardMove `json:"next,omitempty"`
-
-	// OurReply The current request on this deal that your company replied to, while that reply is the newest
-	// message on its thread. The card then says your company replied instead of saying the buyer
-	// waits, and offers to mark the reminder done.
-	OurReply *RequestReply `json:"our_reply,omitempty"`
-
-	// ReplyTo A confirmed current inbound request on this deal, admitted by the
-	// request owner's responsibility, settlement and currency rules, that
-	// is still owed your company's reply. Absent for historical or unconfirmed
-	// review, and while `our_reply` is present. Its absence makes no
-	// claim about whether an unrecorded reply exists.
-	ReplyTo *openapi_types.UUID `json:"reply_to,omitempty"`
-
-	// RequestBasis Current request evidence supporting reply_to; absent for historical review.
-	RequestBasis *WorkEvidenceBasis `json:"request_basis,omitempty"`
-
-	// Story What has happened and where that leaves things, in the order it
-	// happened. The section a reader with no memory of the deal starts at.
-	Story DealStatusCardSection `json:"story"`
-
-	// Verdict Whether this deal is real, and what that judgment rests on.
-	// Includes being willing to say it looks dead.
-	Verdict *DealStatusCardVerdict `json:"verdict,omitempty"`
-}
-
 // DealStatusCardMove The one thing to do next, and what performing it means. `action` is one of
 // `draft_email`, `create_task`, `open_task`, `open_meeting_brief`, `none`.
 // `open_task` opens existing work without creating another task. `arguments` is the body or operand the verb takes, ready
@@ -52534,6 +53771,13 @@ type DealStatusCardVerdict struct {
 	// Because What the call rests on, cited like every other sentence.
 	Because DealStatusCardSection `json:"because"`
 
+	// Driver The one fact the call rests on, read from the records, so a client can print it next to
+	// the word ("Slipping · no meeting booked"). The records decide `live` only when no risk
+	// the deal page reports is open and a next step is agreed. A risk always outranks a
+	// written `live`, so this never names a risk beside `live`. Absent when the call rests on
+	// no fact the records hold, such as a written `drifting` on a deal with no open risk.
+	Driver *DealVerdictDriver `json:"driver,omitempty"`
+
 	// Standing `live`: moving, with a next step both sides expect.
 	// `drifting`: nothing wrong, nothing happening; it dies of neglect if
 	// nobody acts.
@@ -52543,6 +53787,77 @@ type DealStatusCardVerdict struct {
 	// A plain string, not an inline enum, for the reason
 	// `DealRoomParticipantCapability` gives.
 	Standing string `json:"standing"`
+}
+
+// DealStatusReading What `GET /deals/{id}/status` answers: every field of the stored card (see
+// `DealStatusCard`), and beside them `home_row`, the row Home shows for the same
+// deal. The row is not part of the stored card, so it has no place on that schema.
+// The card's fields are spelled out here, not pulled in with allOf, so a client
+// and the contract diff see the response as a strict superset of the card.
+type DealStatusReading struct {
+	// Blocker What is actually holding the deal up, named as a thing somebody can
+	// act on: an unsent mail, an unanswered objection, a decision-maker
+	// who has never replied. Absent when nothing is holding it up. "Time
+	// has passed" is not a blocker.
+	Blocker *DealStatusCardSection `json:"blocker,omitempty"`
+
+	// Buyer What the buyer wants, read from what they have said. What they are
+	// optimizing for, what they have not objected to, what they asked for
+	// and never got. Absent when the buyer has said too little to read.
+	Buyer  *DealStatusCardSection `json:"buyer,omitempty"`
+	DealId openapi_types.UUID     `json:"deal_id"`
+
+	// Evidence The facts the advice and the deal overview state side by side: the follow-up that
+	// exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+	// Read fresh with every read of the card, so it is never older than the records.
+	Evidence    *DealAdviceEvidence `json:"evidence,omitempty"`
+	GeneratedAt time.Time           `json:"generated_at"`
+
+	// GeneratedBy Which writer produced a piece of generated prose. `model`: the configured model
+	// lane. `deterministic`: the structured fallback, used when no lane is configured,
+	// your company's AI budget is exhausted, the model call fails, or the checks the
+	// surface runs refuse the model's answer. Never silently interchangeable: a reader
+	// deciding how much to trust a sentence needs to know which wrote it.
+	GeneratedBy WrittenBy `json:"generated_by"`
+
+	// HomeRow The row Home shows for this deal, built by the same code: the same state,
+	// sentence, source, due time, action and task id. Absent for a deal that is not
+	// open or that the reader may not read. The overview heads with it in place of the
+	// card's own verdict line.
+	HomeRow *HomeDealRow `json:"home_row,omitempty"`
+
+	// MailCoverage The calling reader's mail capture for the requested interval. This does
+	// not assert that no reply exists. Partial means capture has succeeded but
+	// does not attest a complete Inbox and Sent interval. Current providers do
+	// not record such an attestation; a cursor or completed import cannot supply it.
+	// No mailbox identity, credential, cursor or colleague account travels.
+	MailCoverage *MailCaptureCoverage `json:"mail_coverage,omitempty"`
+
+	// Next The one move to make, with the verb to perform it.
+	Next *DealStatusCardMove `json:"next,omitempty"`
+
+	// OurReply The current request on this deal that your company replied to, while that reply is the newest
+	// message on its thread. The card then says your company replied instead of saying the buyer
+	// waits, and offers to mark the reminder done.
+	OurReply *RequestReply `json:"our_reply,omitempty"`
+
+	// ReplyTo A confirmed current inbound request on this deal, admitted by the
+	// request owner's responsibility, settlement and currency rules, that
+	// is still owed your company's reply. Absent for historical or unconfirmed
+	// review, and while `our_reply` is present. Its absence makes no
+	// claim about whether an unrecorded reply exists.
+	ReplyTo *openapi_types.UUID `json:"reply_to,omitempty"`
+
+	// RequestBasis Current request evidence supporting reply_to; absent for historical review.
+	RequestBasis *WorkEvidenceBasis `json:"request_basis,omitempty"`
+
+	// Story What has happened and where that leaves things, in the order it
+	// happened. The section a reader with no memory of the deal starts at.
+	Story DealStatusCardSection `json:"story"`
+
+	// Verdict Whether this deal is real, and what that judgment rests on.
+	// Includes being willing to say it looks dead.
+	Verdict *DealStatusCardVerdict `json:"verdict,omitempty"`
 }
 
 // DealSuggestion One Deal Scout suggestion: a deal the evidence says should exist on a company with no open deal.
@@ -52622,6 +53937,39 @@ type DealSuggestionListResponse struct {
 	Data []DealSuggestion `json:"data"`
 	Page PageInfo         `json:"page"`
 }
+
+// DealVerdictDriver The fact behind a deal's call, as a code with the numbers a sentence needs.
+type DealVerdictDriver struct {
+	// Count How many overdue tasks for `overdue_task`. Absent for the other kinds.
+	Count *int `json:"count,omitempty" minimum:"1"`
+
+	// Days Calendar days in the installation zone. Since the buyer's request for `reply_owed`,
+	// since the expected close date for `close_passed`, since the last activity for
+	// `stalled`, since the last captured touch for `going_cold`, since the last recorded
+	// exchange for `no_next_step` (absent when none is recorded), and until the meeting for
+	// `meeting_booked`. Absent for the other kinds.
+	Days *int `json:"days,omitempty" minimum:"0"`
+
+	// Kind Which fact drives the call. The risks are listed in the order the records rank them when
+	// several are open: a buyer waiting for a reply, an overdue task, nothing filed
+	// (`no_activity`), the stall window passed (`stalled`), the champion gone
+	// (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+	// meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+	// coverage findings, and last a health score at risk with no other named reason (`health`).
+	// The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+	// `meeting_booked` or `next_step_open`.
+	Kind DealVerdictDriverKind `json:"kind"`
+}
+
+// DealVerdictDriverKind Which fact drives the call. The risks are listed in the order the records rank them when
+// several are open: a buyer waiting for a reply, an overdue task, nothing filed
+// (`no_activity`), the stall window passed (`stalled`), the champion gone
+// (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+// meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+// coverage findings, and last a health score at risk with no other named reason (`health`).
+// The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+// `meeting_booked` or `next_step_open`.
+type DealVerdictDriverKind string
 
 // DealViability defines model for DealViability.
 type DealViability struct {
@@ -53000,10 +54348,16 @@ type DismissContactMomentRequest struct {
 	EvidenceFingerprint string `json:"evidence_fingerprint"`
 }
 
-// DismissDealMoveRequest The move to set aside, named by the fingerprint the card served it with.
+// DismissDealMoveRequest The advice to set aside, named by the fingerprint the card or the Home row served it with.
 type DismissDealMoveRequest struct {
 	Fingerprint string `json:"fingerprint"`
+
+	// Reason Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
+	Reason *DismissDealMoveRequestReason `json:"reason,omitempty"`
 }
+
+// DismissDealMoveRequestReason Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
+type DismissDealMoveRequestReason string
 
 // DismissDealSuggestionRequest defines model for DismissDealSuggestionRequest.
 type DismissDealSuggestionRequest struct {
@@ -53240,20 +54594,22 @@ type DormancyReading struct {
 	// LadderDays The silent days on which `cooling`, `dormant` and `stale` begin, each from 1 to 3650 and in rising order, so a reader can see the rule.
 	LadderDays []int `json:"ladder_days"`
 
-	// LastActivityAt The account's stored last activity the rung is counted from. Null when it has none.
+	// LastActivityAt The last activity the rung is counted from, the account's stored clock or a later message this reader may open. Null when there is neither.
 	LastActivityAt *time.Time `json:"last_activity_at,omitempty"`
 
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null.
 	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
 
-	// NoActivity True when the account has no activity recorded at all, which is why it reads as `stale`.
+	// NoActivity True when the account has no activity recorded at all, which is why it reads as `new` or `stale`.
 	NoActivity bool `json:"no_activity"`
 
 	// Rung How cold an account has gone, counted in calendar days of the installation zone since its
-	// stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+	// stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+	// message its reader may open. `active` before the first day of the ladder, `cooling` from it,
 	// `dormant` from the second and `stale` from the third. The days are the installation's
 	// `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-	// all is `stale`.
+	// all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+	// then on.
 	Rung DormancyRung `json:"rung"`
 
 	// SilentDays Calendar days from `last_activity_at` to today in the installation zone. 0 when there is no activity.
@@ -53261,10 +54617,12 @@ type DormancyReading struct {
 }
 
 // DormancyRung How cold an account has gone, counted in calendar days of the installation zone since its
-// stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+// stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+// message its reader may open. `active` before the first day of the ladder, `cooling` from it,
 // `dormant` from the second and `stale` from the third. The days are the installation's
 // `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-// all is `stale`.
+// all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+// then on.
 type DormancyRung string
 
 // DraftContentFinding defines model for DraftContentFinding.
@@ -53530,6 +54888,9 @@ type EmailCalendarInvitationResponse string
 // the bot, or because the credential was rejected rendered exactly like one the provider
 // confirmed. The rep was told their message went.
 type EmailDelivery struct {
+	// CanRetryDelivery The human author may explicitly send this stopped copy anyway.
+	CanRetryDelivery *bool `json:"can_retry_delivery,omitempty"`
+
 	// CanSendAgain True when the reader may send this bounced message again to a corrected address,
 	// by the same rule as the Worklist bounce row's `send_again`. Only the sender's own
 	// message that bounced hard qualifies, once, and not one an agent wrote.
@@ -53552,14 +54913,26 @@ type EmailDelivery struct {
 	Reason *string `json:"reason,omitempty"`
 
 	// ReasonCode What stopped it, as a code a client turns into a sentence in the reader's language.
-	// `bounced` for a bounce. For a parked message a consent refusal carries the consent
+	// `bounced` for a mail bounce. A chat message the provider took and later could not deliver
+	// carries `undelivered`, or the refusal code a send refused for that cause parks with. For a
+	// parked message a consent refusal carries the consent
 	// engine's reason code, such as `footer_incomplete`. Otherwise one of
 	// `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
 	// `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
 	// `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
-	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+	// `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed`,
+	// `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
 	// sentence for one it does not know. Null unless the state is `parked` or `bounced`.
 	ReasonCode *string `json:"reason_code,omitempty"`
+
+	// SentByHandActivityId Captured copy, only when its content is readable.
+	SentByHandActivityId *openapi_types.UUID `json:"sent_by_hand_activity_id,omitempty"`
+
+	// SentByHandAt Sent time of the readable captured copy.
+	SentByHandAt *time.Time `json:"sent_by_hand_at,omitempty"`
+
+	// SentByHandProvider Mail provider of the readable captured copy.
+	SentByHandProvider *string `json:"sent_by_hand_provider,omitempty"`
 
 	// State What became of the message. `pending` is staged and not yet attempted: a real
 	// state a reader may see, and not the same as parked.
@@ -54143,7 +55516,7 @@ type EntityResolutionCandidate struct {
 	// Emails Every address on the payload. For a company each address also gives its domain, unless it is a consumer mail domain.
 	Emails *[]string `json:"emails,omitempty"`
 
-	// Kind Which record type this candidate is. Leads are not resolved.
+	// Kind Which record type this candidate is. A contact also matches the live lead that holds one of its addresses, when the caller may read that lead.
 	Kind EntityResolutionCandidateKind `json:"kind"`
 
 	// LegalName The registered company name, when it differs from the trading name. Read for a company only.
@@ -54159,7 +55532,7 @@ type EntityResolutionCandidate struct {
 	Ref *string `json:"ref,omitempty"`
 }
 
-// EntityResolutionCandidateKind Which record type this candidate is. Leads are not resolved.
+// EntityResolutionCandidateKind Which record type this candidate is. A contact also matches the live lead that holds one of its addresses, when the caller may read that lead.
 type EntityResolutionCandidateKind string
 
 // EntityResolutionRequest What `resolve_entities` takes.
@@ -55826,12 +57199,12 @@ type HandoverCounts struct {
 type HealthAction struct {
 	Available bool `json:"available"`
 
-	// Destination Where the finding is acted on. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
+	// Destination Where the finding is acted on. `messaging_accounts` is the Integrations part that lists the messaging accounts. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
 	Destination HealthActionDestination `json:"destination"`
 	Reason      *string                 `json:"reason,omitempty"`
 }
 
-// HealthActionDestination Where the finding is acted on. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
+// HealthActionDestination Where the finding is acted on. `messaging_accounts` is the Integrations part that lists the messaging accounts. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
 type HealthActionDestination string
 
 // HealthDimension One named part of the relationship's health, with the reason for its rating.
@@ -56347,6 +57720,503 @@ type HistoryFilePreview struct {
 	TotalMessages int `json:"total_messages"`
 }
 
+// HomeChannelPermission defines model for HomeChannelPermission.
+type HomeChannelPermission struct {
+	// ConsentRecorded False when the verdict is unknown, so the row can say that no consent is recorded.
+	ConsentRecorded bool `json:"consent_recorded"`
+
+	// Permitted True when the channel is not blocked and the means exist.
+	Permitted  bool                         `json:"permitted"`
+	ReasonCode *string                      `json:"reason_code,omitempty"`
+	Verdict    HomeChannelPermissionVerdict `json:"verdict"`
+}
+
+// HomeChannelPermissionVerdict defines model for HomeChannelPermission.Verdict.
+type HomeChannelPermissionVerdict string
+
+// HomeColleagueContact defines model for HomeColleagueContact.
+type HomeColleagueContact struct {
+	At   time.Time     `json:"at"`
+	By   HomeDealParty `json:"by"`
+	Kind string        `json:"kind"`
+}
+
+// HomeColleagueHolder defines model for HomeColleagueHolder.
+type HomeColleagueHolder struct {
+	At time.Time     `json:"at"`
+	By HomeDealParty `json:"by"`
+}
+
+// HomeDealAction defines model for HomeDealAction.
+type HomeDealAction struct {
+	Kind HomeDealActionKind `json:"kind"`
+
+	// Label The button label in parts, so the screen sets it in the reader's language.
+	Label struct {
+		Object *string `json:"object,omitempty"`
+		Verb   string  `json:"verb"`
+	} `json:"label"`
+
+	// TaskId The existing task the action opens or completes. The action never creates a second one.
+	TaskId *openapi_types.UUID `json:"task_id,omitempty"`
+}
+
+// HomeDealActionKind defines model for HomeDealAction.Kind.
+type HomeDealActionKind string
+
+// HomeDealColleague defines model for HomeDealColleague.
+type HomeDealColleague struct {
+	// Answering Set when the reader is not the deal owner. This colleague answers the signal and the reader's row has no button.
+	Answering *HomeDealParty `json:"answering,omitempty"`
+
+	// Holder A colleague who holds a newer exchange on the deal that the reader may not open. Name and time only, never the content.
+	Holder      *HomeColleagueHolder  `json:"holder,omitempty"`
+	LastContact *HomeColleagueContact `json:"last_contact,omitempty"`
+}
+
+// HomeDealContact defines model for HomeDealContact.
+type HomeDealContact struct {
+	Call     HomeChannelPermission `json:"call"`
+	Email    HomeChannelPermission `json:"email"`
+	HasEmail bool                  `json:"has_email"`
+	HasPhone bool                  `json:"has_phone"`
+	Id       openapi_types.UUID    `json:"id"`
+
+	// Missing What stops the contact from being reached, as codes, for example `no_phone`, `phone_blocked`.
+	Missing []string `json:"missing"`
+	Name    string   `json:"name"`
+
+	// Phone The contact's main number as it is stored, for the row to show beside the call control. Left out when the contact has none or the reader's field mask withholds the number, while `has_phone` keeps its meaning.
+	Phone *string `json:"phone,omitempty"`
+
+	// TimeZone The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says.
+	TimeZone *string `json:"time_zone,omitempty"`
+}
+
+// HomeDealDue defines model for HomeDealDue.
+type HomeDealDue struct {
+	At      time.Time `json:"at"`
+	HasTime bool      `json:"has_time"`
+
+	// Owner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+	Owner HomeDealDueOwner `json:"owner"`
+
+	// WindowPassed True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline.
+	WindowPassed *bool `json:"window_passed,omitempty"`
+}
+
+// HomeDealDueOwner Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+type HomeDealDueOwner string
+
+// HomeDealNotRight defines model for HomeDealNotRight.
+type HomeDealNotRight struct {
+	Reason HomeDealNotRightReason `json:"reason"`
+
+	// RecommendationId The advice that was set aside. Send it to the restore route to take the mark back.
+	RecommendationId string `json:"recommendation_id"`
+}
+
+// HomeDealNotRightReason defines model for HomeDealNotRight.Reason.
+type HomeDealNotRightReason string
+
+// HomeDealParty defines model for HomeDealParty.
+type HomeDealParty struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
+// HomeDealRow One open deal as a finished row. Nothing in it needs a second request.
+type HomeDealRow struct {
+	// Action The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted.
+	Action *HomeDealAction `json:"action,omitempty"`
+
+	// Amount The deal amount. Null with `amount_masked` true when the reader may not see it.
+	Amount       *Money             `json:"amount,omitempty"`
+	AmountMasked *bool              `json:"amount_masked,omitempty"`
+	Colleague    *HomeDealColleague `json:"colleague,omitempty"`
+	Company      *struct {
+		Id   openapi_types.UUID `json:"id"`
+		Name string             `json:"name"`
+	} `json:"company,omitempty"`
+	Contact *HomeDealContact `json:"contact,omitempty"`
+
+	// CountsForToday False for a deal whose contact may be neither called nor mailed.
+	CountsForToday bool               `json:"counts_for_today"`
+	Due            *HomeDealDue       `json:"due,omitempty"`
+	Id             openapi_types.UUID `json:"id"`
+
+	// MailCoveragePartial True when mail capture of this deal is partial, which is never read as silence of the buyer.
+	MailCoveragePartial bool `json:"mail_coverage_partial"`
+
+	// MoreRequests The open requests beyond the cited one that the reader may open.
+	MoreRequests        int    `json:"more_requests" minimum:"0"`
+	MoreRequestsAtLeast bool   `json:"more_requests_at_least"`
+	Name                string `json:"name"`
+	NewSinceBrief       bool   `json:"new_since_brief"`
+
+	// NotRight Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere.
+	NotRight *HomeDealNotRight `json:"not_right,omitempty"`
+
+	// Rank The place of this row in the order of the whole list, from 0.
+	Rank int `json:"rank" minimum:"0"`
+
+	// ReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
+	ReaderRole HomeDealRowReaderRole `json:"reader_role"`
+
+	// RecommendationId Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse.
+	RecommendationId *string `json:"recommendation_id,omitempty"`
+
+	// ScoreBand Null until the overnight score is stored for deals.
+	ScoreBand *HomeDealRowScoreBand `json:"score_band,omitempty"`
+	Sentence  HomeDealSentence      `json:"sentence"`
+
+	// SoftSignal The newest softer readiness signal on this deal, such as a question about the invoice address, the contract terms or the buyer's procurement. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness.
+	SoftSignal *HomeDealSoftSignal `json:"soft_signal,omitempty"`
+	Source     HomeDealSource      `json:"source"`
+	StageLabel *string             `json:"stage_label,omitempty"`
+	State      HomeDealRowState    `json:"state"`
+
+	// UnchangedSinceBrief True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
+	UnchangedSinceBrief *bool `json:"unchanged_since_brief,omitempty"`
+}
+
+// HomeDealRowReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
+type HomeDealRowReaderRole string
+
+// HomeDealRowScoreBand Null until the overnight score is stored for deals.
+type HomeDealRowScoreBand string
+
+// HomeDealRowState defines model for HomeDealRow.State.
+type HomeDealRowState string
+
+// HomeDealRows The Home rows of the deals a reader asked for.
+type HomeDealRows struct {
+	// AsOf The instant this answer was read.
+	AsOf time.Time `json:"as_of"`
+
+	// Deals One finished row per open, readable deal asked for, in the order Home would list them.
+	Deals []HomeDealRow `json:"deals"`
+}
+
+// HomeDealSentence defines model for HomeDealSentence.
+type HomeDealSentence struct {
+	MadeAt time.Time              `json:"made_at"`
+	MadeBy HomeDealSentenceMadeBy `json:"made_by"`
+	Text   string                 `json:"text"`
+}
+
+// HomeDealSentenceMadeBy defines model for HomeDealSentence.MadeBy.
+type HomeDealSentenceMadeBy string
+
+// HomeDealSoftSignal A softer readiness signal the buyer gave, named with the message it came from.
+type HomeDealSoftSignal struct {
+	Kind HomeDealSoftSignalKind `json:"kind"`
+
+	// Ref The record this item is about, named so a reader knows who it concerns before opening anything.
+	Ref AttentionSubject `json:"ref"`
+}
+
+// HomeDealSoftSignalKind defines model for HomeDealSoftSignal.Kind.
+type HomeDealSoftSignalKind string
+
+// HomeDealSource defines model for HomeDealSource.
+type HomeDealSource struct {
+	// ActivityKind What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.
+	ActivityKind *string    `json:"activity_kind,omitempty"`
+	At           *time.Time `json:"at,omitempty"`
+
+	// BookedAt When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.
+	BookedAt *time.Time `json:"booked_at,omitempty"`
+
+	// IsReply True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote.
+	IsReply *bool              `json:"is_reply,omitempty"`
+	Kind    HomeDealSourceKind `json:"kind"`
+	Party   *HomeDealParty     `json:"party,omitempty"`
+
+	// Ref The record that opens the cited passage. Null when the reader may not open it.
+	Ref *AttentionSubject `json:"ref,omitempty"`
+}
+
+// HomeDealSourceKind defines model for HomeDealSource.Kind.
+type HomeDealSourceKind string
+
+// HomeDeals The first paint of Home: the reader's deals as finished rows, the other work, today's
+// meetings, the header values, the counts and the state of each section.
+type HomeDeals struct {
+	// AsOf The instant this answer was read.
+	AsOf time.Time `json:"as_of"`
+
+	// BriefGeneratedAt When the reader's newest brief run was generated. A row is new since the brief when its event is later. Null when the reader has no brief run.
+	BriefGeneratedAt *time.Time `json:"brief_generated_at,omitempty"`
+
+	// Counts Every count is computed once, from the rows of this answer.
+	Counts HomeDealsCounts `json:"counts"`
+
+	// Deals Every open deal of the reader, in the order Home shows them. No row is cut.
+	Deals  []HomeDealRow   `json:"deals"`
+	Header HomeDealsHeader `json:"header"`
+
+	// Leads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+	// which every seat that may take a lead sees. Someone who is also a contact on an open
+	// deal of the reader is on that deal's row and not here. Leads that owe an action today are
+	// `rows`, never cut. The rest are one `folded` line.
+	Leads HomeLeads `json:"leads"`
+
+	// Meetings The meetings of the reader's day, for the right column, as Worklist rows.
+	Meetings []WorklistItem `json:"meetings"`
+
+	// OtherWork Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
+	OtherWork []WorklistItem    `json:"other_work"`
+	Sections  HomeDealsSections `json:"sections"`
+
+	// System What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+	// capture and booking issues of their own connections and pages. A reader who holds
+	// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes, the
+	// workspace's messaging accounts that wait for an admin, colleagues' booking pages and AI
+	// runs, and automation failures. `counts.system_issues`
+	// is the length of `issues`.
+	System HomeSystemIssues `json:"system"`
+
+	// WorkNext Up to three deals to work next, listed only when no deal needs the reader now: no Act now, Suggested or Review row that counts for today. They stand outside every count. A Suggested deal is never here, because it is a full row. A deal whose buyer wrote or was written to in the last week is never here. Empty is a valid answer.
+	WorkNext *[]HomeWorkNext `json:"work_next,omitempty"`
+}
+
+// HomeDealsCounts Every count is computed once, from the rows of this answer.
+type HomeDealsCounts struct {
+	ByState HomeDealsStateCounts `json:"by_state"`
+
+	// DealsNeedYou Deals in Act now plus deals in Review that count for today. A deal with no permitted channel is left out.
+	DealsNeedYou int `json:"deals_need_you" minimum:"0"`
+
+	// LeadsNeedYou Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`.
+	LeadsNeedYou  int `json:"leads_need_you" minimum:"0"`
+	NewSinceBrief int `json:"new_since_brief" minimum:"0"`
+	OpenDeals     int `json:"open_deals" minimum:"0"`
+
+	// OtherThings Other work that is due today. A decision counts, since its date is when it expires. Work due on a later day and system issues are not in it.
+	OtherThings int `json:"other_things" minimum:"0"`
+
+	// Suggested Deals in Suggested that count for today, counted on their own.
+	Suggested int `json:"suggested" minimum:"0"`
+
+	// SystemIssues The length of `system.issues`. Zero for a reader who may not see System health.
+	SystemIssues int `json:"system_issues" minimum:"0"`
+
+	// WorkThrough Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read.
+	WorkThrough int `json:"work_through" minimum:"0"`
+}
+
+// HomeDealsHeader defines model for HomeDealsHeader.
+type HomeDealsHeader struct {
+	// AmountTotalMinor The sum of the amounts the reader may see, in minor units of `currency`, each converted to the base currency first.
+	AmountTotalMinor int64 `json:"amount_total_minor"`
+
+	// Currency The base currency code.
+	Currency string `json:"currency"`
+
+	// MaskedAmountsLeftOut True when at least one deal amount was masked from the reader and is not in the sum.
+	MaskedAmountsLeftOut bool `json:"masked_amounts_left_out"`
+	OpenDeals            int  `json:"open_deals" minimum:"0"`
+
+	// UnpricedDeals Deals whose amount is visible but has no rate into the base currency, or no currency. They are left out of the sum, never added as zero.
+	UnpricedDeals int `json:"unpriced_deals" minimum:"0"`
+}
+
+// HomeDealsSections defines model for HomeDealsSections.
+type HomeDealsSections struct {
+	Deals     HomeSectionState `json:"deals"`
+	Leads     HomeSectionState `json:"leads"`
+	Meetings  HomeSectionState `json:"meetings"`
+	OtherWork HomeSectionState `json:"other_work"`
+}
+
+// HomeDealsStateCounts defines model for HomeDealsStateCounts.
+type HomeDealsStateCounts struct {
+	ActNow    int `json:"act_now" minimum:"0"`
+	Review    int `json:"review" minimum:"0"`
+	Scheduled int `json:"scheduled" minimum:"0"`
+	Suggested int `json:"suggested" minimum:"0"`
+	Waiting   int `json:"waiting" minimum:"0"`
+}
+
+// HomeDone What Margince did for the reader: the changes to the reader's own deals first, every
+// other change as one count.
+type HomeDone struct {
+	// AsOf The instant this answer was read.
+	AsOf time.Time `json:"as_of"`
+
+	// BaseCurrency The currency of every `value_base_minor`.
+	BaseCurrency string `json:"base_currency"`
+
+	// Deals One entry per deal, the largest value first.
+	Deals []HomeDoneDeal `json:"deals"`
+
+	// DealsTotal Deals with a change the reader can still review. Never cut, even when `deals` is.
+	DealsTotal int `json:"deals_total" minimum:"0"`
+
+	// Maintenance The changes in the window that are not on a deal entry above, as one number.
+	Maintenance HomeDoneMaintenance `json:"maintenance"`
+
+	// Since Where the window of completed changes starts: the reader's last brief, or the last day.
+	Since time.Time `json:"since"`
+
+	// SourcesUnavailable Sources this read could not include. Each makes the answer partial.
+	SourcesUnavailable []WorklistSourceUnavailable `json:"sources_unavailable"`
+
+	// Truncated True when more deals have changes than `deals` lists.
+	Truncated bool `json:"truncated"`
+}
+
+// HomeDoneDeal defines model for HomeDoneDeal.
+type HomeDoneDeal struct {
+	// AuditLogIds The changes the list shows for this deal, newest first.
+	AuditLogIds []openapi_types.UUID `json:"audit_log_ids"`
+	DealId      openapi_types.UUID   `json:"deal_id"`
+	DealName    string               `json:"deal_name"`
+	Kinds       []HomeDoneDealKinds  `json:"kinds"`
+	LatestAt    time.Time            `json:"latest_at"`
+
+	// Receipts The receipts of this deal's listed changes that the window holds, newest first.
+	Receipts []Receipt `json:"receipts"`
+
+	// UndoableAuditLogIds The part of `audit_log_ids` that Undo can still take back, newest first. A change edited since is listed but never named here, so an Undo of the bundle cannot send it. Absent on older responses.
+	UndoableAuditLogIds *[]openapi_types.UUID `json:"undoable_audit_log_ids,omitempty"`
+
+	// Unloaded Listed changes of this deal that have no receipt in the window. They are still in `audit_log_ids`.
+	Unloaded int `json:"unloaded" minimum:"0"`
+
+	// ValueBaseMinor The deal's value in the base currency, in minor units. Absent when the deal has no amount or no rate.
+	ValueBaseMinor *int64 `json:"value_base_minor,omitempty"`
+
+	// Version The deal's version as read, for the first undo of the bundle.
+	Version int64 `json:"version"`
+}
+
+// HomeDoneDealKinds defines model for HomeDoneDeal.Kinds.
+type HomeDoneDealKinds string
+
+// HomeDoneMaintenance The changes in the window that are not on a deal entry above, as one number.
+type HomeDoneMaintenance struct {
+	// Count Receipt lines of the window outside `deals`. Retention and lookups are among them.
+	Count int `json:"count" minimum:"0"`
+
+	// IsFloor True when the read stopped at its bound or a source was cut. The real number is at least `count`.
+	IsFloor bool `json:"is_floor"`
+}
+
+// HomeLeadAction defines model for HomeLeadAction.
+type HomeLeadAction struct {
+	// Kind The one main action. `open_lead` when neither means is on file.
+	Kind HomeLeadActionKind `json:"kind"`
+}
+
+// HomeLeadActionKind The one main action. `open_lead` when neither means is on file.
+type HomeLeadActionKind string
+
+// HomeLeadAttempt defines model for HomeLeadAttempt.
+type HomeLeadAttempt struct {
+	At      *time.Time `json:"at"`
+	HasTime bool       `json:"has_time"`
+	Subject *string    `json:"subject,omitempty"`
+}
+
+// HomeLeadChannels Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
+type HomeLeadChannels struct {
+	Call  bool `json:"call"`
+	Email bool `json:"email"`
+
+	// Phone The lead's number as it is stored, for the row to show beside the call control. Left out when the lead has none or the reader's field mask withholds it.
+	Phone *string `json:"phone,omitempty"`
+}
+
+// HomeLeadReply defines model for HomeLeadReply.
+type HomeLeadReply struct {
+	// SlaDeadlineAt When the first reply falls due.
+	SlaDeadlineAt time.Time          `json:"sla_deadline_at"`
+	State         HomeLeadReplyState `json:"state"`
+}
+
+// HomeLeadReplyState defines model for HomeLeadReply.State.
+type HomeLeadReplyState string
+
+// HomeLeadRow One open lead as a finished row.
+type HomeLeadRow struct {
+	Action HomeLeadAction `json:"action"`
+
+	// Channels Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
+	Channels      HomeLeadChannels   `json:"channels"`
+	Company       *string            `json:"company,omitempty"`
+	Id            openapi_types.UUID `json:"id"`
+	Name          string             `json:"name"`
+	NewSinceBrief bool               `json:"new_since_brief"`
+
+	// NextAttempt The earliest open task of the lead.
+	NextAttempt *HomeLeadAttempt `json:"next_attempt,omitempty"`
+
+	// Rank The place of this row in the order of the section, from 0.
+	Rank int `json:"rank" minimum:"0"`
+
+	// Reply The first-reply clock. Null once the lead has been answered or when no target is set.
+	Reply *HomeLeadReply `json:"reply,omitempty"`
+
+	// Score The lead score. The screen reads the band from it.
+	Score  int `json:"score" maximum:"100" minimum:"0"`
+	Source struct {
+		// Channel The channel the lead arrived by.
+		Channel string `json:"channel"`
+
+		// Origin The label of the lead origin, when one is set.
+		Origin *string `json:"origin,omitempty"`
+	} `json:"source"`
+
+	// State `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+	State HomeLeadRowState `json:"state"`
+
+	// Unassigned True for an unassigned lead whose first reply is overdue. The reader may take it.
+	Unassigned bool `json:"unassigned"`
+
+	// Version The lead version, sent as `If-Match` when the reader takes an unassigned lead.
+	Version int64 `json:"version"`
+}
+
+// HomeLeadRowState `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+type HomeLeadRowState string
+
+// HomeLeadWaiting defines model for HomeLeadWaiting.
+type HomeLeadWaiting struct {
+	Company *string            `json:"company,omitempty"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+
+	// RepliedAt When the newest reply left.
+	RepliedAt time.Time `json:"replied_at"`
+}
+
+// HomeLeads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+// which every seat that may take a lead sees. Someone who is also a contact on an open
+// deal of the reader is on that deal's row and not here. Leads that owe an action today are
+// `rows`, never cut. The rest are one `folded` line.
+type HomeLeads struct {
+	// Folded The leads with no action due today. Absent when there are none.
+	Folded *HomeLeadsFolded `json:"folded,omitempty"`
+
+	// Rows Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.
+	Rows []HomeLeadRow `json:"rows"`
+
+	// Waiting Leads the reader answered today that have not written back since. Their first-reply
+	// deadline is met, so they owe no action and are not in `rows` or `folded`. A lead
+	// returns to `rows` when it writes again or when its next attempt is due. Absent when there are none.
+	Waiting *[]HomeLeadWaiting `json:"waiting,omitempty"`
+}
+
+// HomeLeadsFolded defines model for HomeLeadsFolded.
+type HomeLeadsFolded struct {
+	Count int `json:"count" minimum:"1"`
+
+	// NextDueAt The earliest open task among them. Null when none has one.
+	NextDueAt *time.Time `json:"next_due_at,omitempty"`
+}
+
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
 	Archive int `json:"archive" minimum:"0"`
@@ -56402,6 +58272,105 @@ type HomeRepairTaskBeforeVerdict string
 
 // HomeRepairTaskSource defines model for HomeRepairTask.Source.
 type HomeRepairTaskSource string
+
+// HomeSectionState defines model for HomeSectionState.
+type HomeSectionState struct {
+	// EmptyReason Why an empty section is empty. Null when the section holds rows.
+	EmptyReason   *HomeSectionStateEmptyReason `json:"empty_reason,omitempty"`
+	FailedSources *[]string                    `json:"failed_sources,omitempty"`
+
+	// LastGoodCheckAt When the failed source last answered, where this read knows it.
+	LastGoodCheckAt *time.Time `json:"last_good_check_at,omitempty"`
+
+	// State `partial` names the sources that failed in `failed_sources`. `failed` means the section could not be built.
+	State HomeSectionStateState `json:"state"`
+}
+
+// HomeSectionStateEmptyReason Why an empty section is empty. Null when the section holds rows.
+type HomeSectionStateEmptyReason string
+
+// HomeSectionStateState `partial` names the sources that failed in `failed_sources`. `failed` means the section could not be built.
+type HomeSectionStateState string
+
+// HomeSystemFix Where the issue is fixed.
+type HomeSystemFix struct {
+	// RecordId The connection, page or rule to open on that screen. Null when the screen has no single record.
+	RecordId *openapi_types.UUID `json:"record_id,omitempty"`
+	Screen   HomeSystemFixScreen `json:"screen"`
+}
+
+// HomeSystemFixScreen defines model for HomeSystemFix.Screen.
+type HomeSystemFixScreen string
+
+// HomeSystemIssue defines model for HomeSystemIssue.
+type HomeSystemIssue struct {
+	// Fix Where the issue is fixed.
+	Fix HomeSystemFix `json:"fix"`
+
+	// Id The id of the day row behind this issue.
+	Id string `json:"id"`
+
+	// Kind What stopped. The client writes its sentence from this value.
+	Kind HomeSystemIssueKind `json:"kind"`
+
+	// Messaging The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts it under. Null for every other kind.
+	Messaging *HomeSystemMessaging `json:"messaging,omitempty"`
+
+	// OccurredAt When it started to fail or failed last. Null for a state with no start, such as a disconnected mailbox.
+	OccurredAt *time.Time `json:"occurred_at,omitempty"`
+
+	// Occurrences How many alike failures this issue stands for.
+	Occurrences int `json:"occurrences" minimum:"1"`
+
+	// Title The name of the thing that stopped: the mailbox, the booking page, the task, the rule. Null when its source gives none.
+	Title *string `json:"title,omitempty"`
+}
+
+// HomeSystemIssueKind What stopped. The client writes its sentence from this value.
+type HomeSystemIssueKind string
+
+// HomeSystemIssues What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+// capture and booking issues of their own connections and pages. A reader who holds
+// `job_health` read also gets the workspace rows: colleagues' and shared mailboxes, the
+// workspace's messaging accounts that wait for an admin, colleagues' booking pages and AI
+// runs, and automation failures. `counts.system_issues`
+// is the length of `issues`.
+type HomeSystemIssues struct {
+	// Issues One entry per issue. The reader's own come in the day's order, then colleagues' workspace issues.
+	Issues []HomeSystemIssue `json:"issues"`
+
+	// State `partial` names the sources that did not answer in `failed_sources`. An empty list with `partial` or `failed` is not a clear System tab.
+	State HomeSectionState `json:"state"`
+
+	// Visible Always true. Every reader can have a capture or booking issue of their own.
+	Visible bool `json:"visible"`
+}
+
+// HomeSystemMessaging The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts it under. Null for every other kind.
+type HomeSystemMessaging struct {
+	Concern HomeSystemMessagingConcern `json:"concern"`
+
+	// Provider A reference to a messaging transport registered in THIS installation
+	// (ADR-0107). Deliberately a pattern-constrained string rather than an enum:
+	// which providers exist is a deployment fact (what this binary composed, including
+	// any extension unit present under `extensions/`), so an enum here would assert that
+	// the legal set is identical in every installation, which is false. The contract
+	// states the invariant; `GET /v1/channel-providers` resolves the live set.
+	Provider ProviderRef `json:"provider"`
+}
+
+// HomeSystemMessagingConcern defines model for HomeSystemMessaging.Concern.
+type HomeSystemMessagingConcern string
+
+// HomeWorkNext defines model for HomeWorkNext.
+type HomeWorkNext struct {
+	Company *string            `json:"company,omitempty"`
+	Id      openapi_types.UUID `json:"id"`
+	Name    string             `json:"name"`
+
+	// Reason One sentence in the reader's language that says why this deal is worth the time.
+	Reason string `json:"reason"`
+}
 
 // ImapCredentials Direct IMAP credentials (the `imap` provider only).
 type ImapCredentials struct {
@@ -59901,7 +61870,7 @@ type LicenseEntitlement struct {
 	//
 	// The two results are the server's, so a client cannot arrive at a different answer
 	// than the one the installation acts on. `in_grace` says the license is past its expiry
-	// and the module still accepts it. The installation is locked from `expiry` on, as
+	// and the module still accepts it. The installation refuses changes from `expiry` on, as
 	// `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
 	// warning opens as long before `expiry` as the grace period runs after it. The module
 	// reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -59941,7 +61910,9 @@ type LicenseEntitlement struct {
 	// every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 	// request routes, and a seat's own credential routes. Background jobs wait instead of
 	// running; they do not fail. A license that was refused, or is past its expiry, locks the
-	// installation the same way with `license_lapsed`, also with no grace period.
+	// installation the same way with `license_lapsed`. For a license past its expiry, a
+	// read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+	// describes.
 	Trial *LicenseTrial `json:"trial,omitempty"`
 }
 
@@ -59958,7 +61929,7 @@ type LicenseEntitlementState string
 //
 // The two results are the server's, so a client cannot arrive at a different answer
 // than the one the installation acts on. `in_grace` says the license is past its expiry
-// and the module still accepts it. The installation is locked from `expiry` on, as
+// and the module still accepts it. The installation refuses changes from `expiry` on, as
 // `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
 // warning opens as long before `expiry` as the grace period runs after it. The module
 // reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -59991,8 +61962,8 @@ type LicenseHolder struct {
 	Id string `json:"id"`
 
 	// InGrace The license is past `expiry` and the grace period still accepts it. The
-	// installation is locked all the same; the license check refuses the license
-	// only after `grace_until`.
+	// installation refuses changes all the same, read-only for 10 days and locked after
+	// them; the license check refuses the license only after `grace_until`.
 	InGrace bool `json:"in_grace"`
 
 	// RenewalDue Expiry is within the warning window, or already past it. True whenever `in_grace`
@@ -60015,7 +61986,9 @@ type LicenseHolder struct {
 // every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 // request routes, and a seat's own credential routes. Background jobs wait instead of
 // running; they do not fail. A license that was refused, or is past its expiry, locks the
-// installation the same way with `license_lapsed`, also with no grace period.
+// installation the same way with `license_lapsed`. For a license past its expiry, a
+// read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+// describes.
 type LicenseTrial struct {
 	// Ended Whether `ends_at` has passed, as the server decides it, so a client with a wrong clock shows the state the installation acts on.
 	Ended bool `json:"ended"`
@@ -61093,6 +63066,10 @@ type MailDraft struct {
 	// EditorState The author's drafting purpose and presentation state, restored with the words. These client-supplied values grant no send permission and do not attest model execution.
 	EditorState *MailDraftEditorState `json:"editor_state,omitempty"`
 
+	// FromConnectionId The mailbox the author chose to send from. Absent for the automatic choice, and when the
+	// author can no longer send from the mailbox they chose.
+	FromConnectionId *openapi_types.UUID `json:"from_connection_id,omitempty"`
+
 	// Grounding The records this draft was written from, which an agent draft records and a human draft leaves empty. The composer files a sent draft under these, so a draft grounded in a deal reaches that deal's timeline even when it is opened from the contact page.
 	Grounding *[]MailDraftGround `json:"grounding,omitempty"`
 	HtmlBody  *string            `json:"html_body,omitempty"`
@@ -61182,6 +63159,11 @@ type MailDraftInput struct {
 
 	// EditorState The author's drafting purpose and presentation state, restored with the words. These client-supplied values grant no send permission and do not attest model execution.
 	EditorState *MailDraftEditorState `json:"editor_state,omitempty"`
+
+	// FromConnectionId The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`.
+	// Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather
+	// than refused, so the draft still saves and the answer comes back without it.
+	FromConnectionId *openapi_types.UUID `json:"from_connection_id,omitempty"`
 
 	// HtmlBody The editor's markup beside the plain body, so reopening restores the formatting.
 	HtmlBody *string `json:"html_body,omitempty"`
@@ -61328,8 +63310,11 @@ type MeResponse struct {
 	// InstallationBrand The installation's own company as every seat already sees it on screen: its name and its marks, for the app's brand block. Absent until the installation has described itself. Deliberately nothing else: the rest of the company profile (`getAnchorCompany`) is an administrator's read, and this projection is not a way around it.
 	InstallationBrand *InstallationBrand `json:"installation_brand,omitempty"`
 
-	// LicenseLapsed True when this installation's license was refused or is past its expiry. There is no grace period. The installation is locked as `trial_ended` describes, and refused changes answer `license_lapsed`, until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial.
+	// LicenseLapsed True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes.
 	LicenseLapsed *bool `json:"license_lapsed,omitempty"`
+
+	// LicenseReadOnlyUntil Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+	LicenseReadOnlyUntil *time.Time `json:"license_read_only_until,omitempty"`
 
 	// NonProduction True when the installation runs a non-production posture (MARGINCE_ENV=dev|test). DEPRECATED as the gate for the "Reset data" action: read `data_reset_available` instead. A deployment being non-production is not consent to purge its tenant data, and inferring one from the other is why a `staging` installation full of real internal users could be wiped through the API.
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
@@ -62214,6 +64199,28 @@ type MessengerTeamMemberKind string
 // MessengerTeamMemberState defines model for MessengerTeamMember.State.
 type MessengerTeamMemberState string
 
+// MetaAppCheckLine defines model for MetaAppCheckLine.
+type MetaAppCheckLine struct {
+	// Check Which check the line is about.
+	Check MetaAppCheckLineCheck `json:"check"`
+
+	// Result `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed. `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an earlier line failed. `at_first_signup`: no Graph read returns the value.
+	Result MetaAppCheckLineResult `json:"result"`
+}
+
+// MetaAppCheckLineCheck Which check the line is about.
+type MetaAppCheckLineCheck string
+
+// MetaAppCheckLineResult `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed. `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an earlier line failed. `at_first_signup`: no Graph read returns the value.
+type MetaAppCheckLineResult string
+
+// MetaAppCheckResult What Meta said about the stored Meta app, one line per check in the order an admin reads them. Each check reads Meta again; nothing is remembered between checks.
+type MetaAppCheckResult struct {
+	// AppName The app's name as Meta returns it. Absent when the `app_secret` line did not pass or Meta did not answer the read.
+	AppName *string            `json:"appName,omitempty"`
+	Lines   []MetaAppCheckLine `json:"lines"`
+}
+
 // MfaChallenge Handed back by a 202 login when a second factor is required. The token is opaque, short-lived, and stands in for "this member passed the password step"; present it to POST /auth/mfa with a code.
 type MfaChallenge struct {
 	// MfaChallenge The opaque challenge to return with the authenticator code.
@@ -62255,6 +64262,24 @@ type Money struct {
 	// Currency ISO-4217 uppercase.
 	Currency *string `json:"currency,omitempty"`
 }
+
+// MonthlyRevenueDeal defines model for MonthlyRevenueDeal.
+type MonthlyRevenueDeal struct {
+	// AmountMinor Contract total in base currency; absent when masked or no FX rate exists.
+	AmountMinor   *int64                    `json:"amount_minor,omitempty"`
+	Amounts       []int64                   `json:"amounts"`
+	CloseDateUsed bool                      `json:"close_date_used"`
+	DealId        openapi_types.UUID        `json:"deal_id"`
+	Name          string                    `json:"name"`
+	Reason        *MonthlyRevenueDealReason `json:"reason,omitempty"`
+	Status        MonthlyRevenueDealStatus  `json:"status"`
+}
+
+// MonthlyRevenueDealReason defines model for MonthlyRevenueDeal.Reason.
+type MonthlyRevenueDealReason string
+
+// MonthlyRevenueDealStatus defines model for MonthlyRevenueDeal.Status.
+type MonthlyRevenueDealStatus string
 
 // MorningBrief One persisted Morning-Brief run for the acting rep (data-model §12.5 `brief_run` +
 // `brief_item`): the ranked, honest-short queue of winnable deals plus the metadata that
@@ -64060,9 +66085,12 @@ type PassportSummary struct {
 
 // Pipeline A pipeline. Mirrors the `pipeline` table (with embedded stages on GET).
 type Pipeline struct {
-	ArchivedAt *time.Time         `json:"archived_at,omitempty"`
-	CreatedAt  *time.Time         `json:"created_at,omitempty"`
-	Id         openapi_types.UUID `json:"id"`
+	ArchivedAt *time.Time `json:"archived_at,omitempty"`
+
+	// BillingAskedFromStageId Ask for work start and billing at this open stage and later stages. Null asks only at win.
+	BillingAskedFromStageId *openapi_types.UUID `json:"billing_asked_from_stage_id,omitempty"`
+	CreatedAt               *time.Time          `json:"created_at,omitempty"`
+	Id                      openapi_types.UUID  `json:"id"`
 
 	// IsDefault At most one default per company.
 	IsDefault bool       `json:"is_default"`
@@ -64648,7 +66676,10 @@ type ProductTranslationListResponse struct {
 // ProgressDealRequest What `progress_deal` takes besides the deal, which the path names.
 type ProgressDealRequest struct {
 	// ApprovalId The approval a human gave this exact call, on its retry.
-	ApprovalId *openapi_types.UUID `json:"approval_id,omitempty"`
+	ApprovalId                 *openapi_types.UUID              `json:"approval_id,omitempty"`
+	BillingModel               *ProgressDealRequestBillingModel `json:"billing_model,omitempty"`
+	BillingMonths              *int                             `json:"billing_months,omitempty" maximum:"1200" minimum:"1"`
+	ConfirmedBillingTotalMinor *int64                           `json:"confirmed_billing_total_minor,omitempty" minimum:"0"`
 
 	// IdempotencyKey Same key, same result. A key reused with other arguments is refused.
 	IdempotencyKey *string `json:"idempotency_key,omitempty"`
@@ -64676,7 +66707,11 @@ type ProgressDealRequest struct {
 
 	// WonWithoutContractReason Why a win has no contract behind it. Omit it when the deal has a signed contract with its paper attached.
 	WonWithoutContractReason *ProgressDealRequestWonWithoutContractReason `json:"won_without_contract_reason,omitempty"`
+	WorkStartsOn             *openapi_types.Date                          `json:"work_starts_on,omitempty"`
 }
+
+// ProgressDealRequestBillingModel defines model for ProgressDealRequest.BillingModel.
+type ProgressDealRequestBillingModel string
 
 // ProgressDealRequestSettle What becomes of the deal's open tasks when this move closes it. Omitted keeps them.
 type ProgressDealRequestSettle string
@@ -66165,6 +68200,43 @@ type RecordAssignment struct {
 type RecordAssignmentListResponse struct {
 	Data []RecordAssignment `json:"data"`
 }
+
+// RecordCallOutcomeRequest defines model for RecordCallOutcomeRequest.
+type RecordCallOutcomeRequest struct {
+	// At The agreed time or day. Needed by `call_back_later`, `meeting_booked` and `follow_up_set`.
+	At *time.Time `json:"at,omitempty"`
+
+	// AtHasTime True when `at` names a time of day. False when it names a day, read in the reader's zone.
+	AtHasTime *bool `json:"at_has_time,omitempty"`
+
+	// BuyerWindowEndsAt When the window the buyer named ends. Only `no_answer` and `voicemail` read it.
+	BuyerWindowEndsAt *time.Time `json:"buyer_window_ends_at,omitempty"`
+
+	// Confirmed True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it.
+	Confirmed *bool `json:"confirmed,omitempty"`
+
+	// ContactId The right contact for `wrong_contact`. On the other outcomes the contact the call was with.
+	ContactId *openapi_types.UUID `json:"contact_id,omitempty"`
+
+	// Item The deal or lead a call outcome is about.
+	Item CallOutcomeItem `json:"item"`
+
+	// OpenDeal Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same write, as the lead qualification does. Agents never reach this write.
+	OpenDeal *bool                           `json:"open_deal,omitempty"`
+	Outcome  RecordCallOutcomeRequestOutcome `json:"outcome"`
+
+	// ReasonId An active lead disqualify reason, from `GET /lead-disqualify-reasons`. `not_interested` on a lead needs it and answers 422 `required` without it. An unknown or retired reason answers 422.
+	ReasonId *openapi_types.UUID `json:"reason_id,omitempty"`
+
+	// TaskId The open task Home shows for the row. The server reads that task itself and refuses another one. Left out, the write uses that task, and makes a task only when the row has no open task at all.
+	TaskId *openapi_types.UUID `json:"task_id,omitempty"`
+
+	// Text What was agreed (`follow_up_set`), or the reason (`not_interested`), or a note on any other outcome.
+	Text *string `json:"text,omitempty"`
+}
+
+// RecordCallOutcomeRequestOutcome defines model for RecordCallOutcomeRequest.Outcome.
+type RecordCallOutcomeRequestOutcome string
 
 // RecordClaim defines model for RecordClaim.
 type RecordClaim struct {
@@ -68815,6 +70887,18 @@ type RetentionSettings struct {
 // `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
 type RetryAfterSeconds = int
 
+// RevenueByMonth defines model for RevenueByMonth.
+type RevenueByMonth struct {
+	BaseCurrency string               `json:"base_currency"`
+	CannotSpread []MonthlyRevenueDeal `json:"cannot_spread"`
+
+	// CannotSpreadCount Total matching deals that cannot be spread; the detail list contains at most 100.
+	CannotSpreadCount *int                 `json:"cannot_spread_count,omitempty" minimum:"0"`
+	Months            []openapi_types.Date `json:"months"`
+	Rows              []MonthlyRevenueDeal `json:"rows"`
+	Totals            []int64              `json:"totals"`
+}
+
 // ReviewChannelDeliveryRequest defines model for ReviewChannelDeliveryRequest.
 type ReviewChannelDeliveryRequest struct {
 	Acknowledged bool                               `json:"acknowledged"`
@@ -69923,6 +72007,15 @@ type ScheduledSend struct {
 	Bcc  *[]openapi_types.Email `json:"bcc,omitempty"`
 	Body *string                `json:"body,omitempty"`
 
+	// CanCancelDelivery `can_retry_delivery` holds and no attempt began the handover
+	// (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
+	CanCancelDelivery *bool `json:"can_cancel_delivery,omitempty"`
+
+	// CanRetryDelivery The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+	// on it, also after the handover started. False for a message an agent wrote, a channel
+	// reply, and any message that is not waiting.
+	CanRetryDelivery *bool `json:"can_retry_delivery,omitempty"`
+
 	// CanSendAgain The caller may send the parked message again with `sendScheduledSendAgain`. False once it
 	// was sent again, for a message an agent wrote, and for any caller but its human sender.
 	CanSendAgain *bool                  `json:"can_send_again,omitempty"`
@@ -69941,6 +72034,25 @@ type ScheduledSend struct {
 	// not pass it would answer a different question than the send.
 	ConsentPurpose *string   `json:"consent_purpose,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
+
+	// DeliveryAttempts How many delivery attempts have started, present once the message fired. While
+	// `delivery_status` is `in_progress` and `delivery_handover_started` is false, none of
+	// them reached the provider.
+	DeliveryAttempts *int `json:"delivery_attempts,omitempty"`
+
+	// DeliveryHandoverStarted True once an attempt began handing the message to the provider, so it may already be on
+	// its way. It stays true after a failure that does not prove the message stayed behind;
+	// `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+	// `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
+	DeliveryHandoverStarted *bool `json:"delivery_handover_started,omitempty"`
+
+	// DeliveryLastFault The latest sentence the delivery recorded, present only while `delivery_status` is
+	// `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+	// such as a sending pace that holds it back for now.
+	DeliveryLastFault *string `json:"delivery_last_fault,omitempty"`
+
+	// DeliveryMaxAttempts The most attempts the delivery makes before it gives up. Present with `delivery_attempts`.
+	DeliveryMaxAttempts *int `json:"delivery_max_attempts,omitempty"`
 
 	// DeliveryOutcome The delivery's own reason, present only when `delivery_status` is `parked`.
 	DeliveryOutcome *string `json:"delivery_outcome,omitempty"`
@@ -70036,8 +72148,14 @@ type ScheduledSend struct {
 	// `cancelled`: withdrawn before it fired; nothing was transmitted.
 	// `held`: a gate refused at fire, or the window was missed. It will not send itself;
 	// a human reschedules or cancels it.
-	Status    ScheduledSendStatus   `json:"status"`
-	Subject   string                `json:"subject"`
+	Status  ScheduledSendStatus `json:"status"`
+	Subject string              `json:"subject"`
+
+	// Timed Someone gave this message a send time. False for a refused message that was held so
+	// "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
+	// screen lists timed messages. Of the untimed ones it lists only those still held and those
+	// whose delivery gave up, both under Needs attention.
+	Timed     *bool                 `json:"timed,omitempty"`
 	To        []openapi_types.Email `json:"to"`
 	UpdatedAt time.Time             `json:"updated_at"`
 	Version   int64                 `json:"version"`
@@ -72453,7 +74571,10 @@ type SourceQuoteProof struct {
 // Stage A pipeline stage. Mirrors the `stage` table.
 type Stage struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
-	CreatedAt  *time.Time `json:"created_at,omitempty"`
+
+	// AsksForBilling This stage asks for any missing work start or billing answers. The answers may be skipped.
+	AsksForBilling *bool      `json:"asks_for_billing,omitempty"`
+	CreatedAt      *time.Time `json:"created_at,omitempty"`
 
 	// DealCount Live deals on this stage that the caller may see. Absent when the caller may not read deals, because a zero would claim the stage is empty. `archiveStage` refuses with `stage_occupied` on every live deal, counted whether or not the caller may see it, so a zero here does not guarantee the removal succeeds.
 	DealCount *int `json:"deal_count,omitempty" minimum:"0"`
@@ -72758,6 +74879,9 @@ type StandingOverridesPage struct {
 
 // StartBackfillRequest defines model for StartBackfillRequest.
 type StartBackfillRequest struct {
+	// FolderIds Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
+
 	// InternalMailPreviewToken Explicitly include internal operational history within the administrator's authorized source and date range. Must match this window's current preview. Omit to exclude internal history.
 	InternalMailPreviewToken *string `json:"internal_mail_preview_token,omitempty"`
 
@@ -73751,11 +75875,14 @@ type TelegramBusinessConnection struct {
 	// ConnectedAt When the owner first linked the bot.
 	ConnectedAt time.Time `json:"connectedAt"`
 
+	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry.
+	FailedEvents *bool `json:"failedEvents,omitempty"`
+
 	// HeldForApproval New messages not kept since `linkChangedAt`. A new wait and an approval set it back to 0, and it reads 0 while approved. Absent when Margince did not count these messages: for a wait that began before it counted them, and for an account that waits with no seat, such as one never approved.
 	HeldForApproval *int               `json:"heldForApproval,omitempty" minimum:"0"`
 	Id              openapi_types.UUID `json:"id"`
 
-	// LastErrorClass Class of a processing failure or retained failed work.
+	// LastErrorClass Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
 
 	// LastProcessedAt Most recent successfully processed business event.
@@ -74014,6 +76141,12 @@ type TransitionRef struct {
 	ToStageId   openapi_types.UUID `json:"to_stage_id"`
 }
 
+// UndoCallOutcomeRequest defines model for UndoCallOutcomeRequest.
+type UndoCallOutcomeRequest struct {
+	// CallId The call the outcome logged. Only the seller who recorded the outcome can take it back, once, and only what nobody has changed since.
+	CallId openapi_types.UUID `json:"call_id"`
+}
+
 // UndoMarginceChangeItem defines model for UndoMarginceChangeItem.
 type UndoMarginceChangeItem struct {
 	// ArchiveConfirmedFor The `team_work` a `needs_confirmation` answer named: the owner confirmed archiving
@@ -74149,6 +76282,9 @@ type UpdateActivityRequest struct {
 	// IsDone Completing a task writes one audit row + an `activity.updated` event carrying the `is_done` delta (there is no separate `task.*` family).
 	IsDone *bool `json:"is_done,omitempty"`
 
+	// MeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+	MeetingCanceledBy *UpdateActivityRequestMeetingCanceledBy `json:"meeting_canceled_by,omitempty"`
+
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
 	MeetingIntent *IntentTime `json:"meeting_intent,omitempty"`
 
@@ -74188,6 +76324,9 @@ type UpdateActivityRequest struct {
 
 // UpdateActivityRequestCallOutcome How a call ended: reached, not_reached (nobody answered), voicemail (left a voicemail), call_back_later (asked to be called back), put_through (passed to someone else who took it). Call only, optional. Only reached and put_through, or no outcome, count as contact. Sets or changes the outcome; a null removes it, and the call counts as contact again.
 type UpdateActivityRequestCallOutcome string
+
+// UpdateActivityRequestMeetingCanceledBy Who called the meeting off. Accepted with meeting_status canceled only.
+type UpdateActivityRequestMeetingCanceledBy string
 
 // UpdateActivityRequestMeetingStatus How the meeting went, set AFTER it happened. Meeting only, and 422 with a
 // `field_not_valid_for_kind` fault on the field otherwise: the same refusal create
@@ -74624,11 +76763,14 @@ type UpdateDataSubjectRequestStatus string
 type UpdateDealLineRequest struct {
 	BillingIntervalMonths *UpdateDealLineRequestBillingIntervalMonths `json:"billing_interval_months,omitempty"`
 	BillingModel          *UpdateDealLineRequestBillingModel          `json:"billing_model,omitempty"`
-	Description           *string                                     `json:"description,omitempty"`
-	DiscountPct           *float64                                    `json:"discount_pct,omitempty" maximum:"100" minimum:"0"`
-	ExpectedRevision      int64                                       `json:"expected_revision" minimum:"0"`
-	IntervalCount         *int                                        `json:"interval_count,omitempty" minimum:"1"`
-	Quantity              *float64                                    `json:"quantity,omitempty"`
+
+	// BillsInMonth One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1.
+	BillsInMonth     *int     `json:"bills_in_month,omitempty" minimum:"1"`
+	Description      *string  `json:"description,omitempty"`
+	DiscountPct      *float64 `json:"discount_pct,omitempty" maximum:"100" minimum:"0"`
+	ExpectedRevision int64    `json:"expected_revision" minimum:"0"`
+	IntervalCount    *int     `json:"interval_count,omitempty" minimum:"1"`
+	Quantity         *float64 `json:"quantity,omitempty"`
 
 	// TaxCategory Take the rate from the tax rate sheet. It drops a typed rate.
 	TaxCategory *UpdateDealLineRequestTaxCategory `json:"tax_category,omitempty"`
@@ -74653,15 +76795,24 @@ type UpdateDealRequest struct {
 	// AcquisitionSource An active key from `/acquisition-sources`. A retired key is refused for a NEW assignment (422 `acquisition_source_retired`) but a deal already holding one keeps it through unrelated edits. Null clears it.
 	AcquisitionSource *string `json:"acquisition_source,omitempty"`
 
-	// AmountMinor The deal's one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.
+	// AmountMinor What the company bills over the whole contract, in minor units of `currency`. A referral records only the company's share. Below zero is refused with 422 `amount_negative`.
 	AmountMinor *int64 `json:"amount_minor,omitempty" minimum:"0"`
+
+	// BillingModel One payment or monthly payments when creating the first billing line.
+	BillingModel *UpdateDealRequestBillingModel `json:"billing_model,omitempty"`
+
+	// BillingMonths Contract length when creating the first billing line.
+	BillingMonths *int `json:"billing_months,omitempty" maximum:"1200" minimum:"1"`
 
 	// CommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose: one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
 	CommercialMotion *UpdateDealRequestCommercialMotion `json:"commercial_motion,omitempty"`
 
 	// CompanyId The company this deal is for. Changing it is refused 422 (`deal_contracts_cross_company`) while contracts filed against the deal name another company, because a contract on a deal is visible through that deal alone. Archived contracts also count. Ask an administrator to correct the contract links before changing the company. An edit never changes a contract's company; only a company merge does. Null clears the company and is not refused.
 	CompanyId *openapi_types.UUID `json:"company_id,omitempty"`
-	Currency  *string             `json:"currency,omitempty"`
+
+	// ConfirmedBillingTotalMinor Confirms the previewed rounded contract total.
+	ConfirmedBillingTotalMinor *int64  `json:"confirmed_billing_total_minor,omitempty" minimum:"0"`
+	Currency                   *string `json:"currency,omitempty"`
 
 	// Description The human-authored statement of what the customer needs, what is in scope and what outcome is intended. Distinct from the GENERATED deal briefing: this is what a colleague wrote, and no assembler may overwrite it. It is supplied to the status/advice assembler as evidence, never as an instruction to follow.
 	Description *string `json:"description,omitempty"`
@@ -74698,9 +76849,15 @@ type UpdateDealRequest struct {
 	WaitUntil *openapi_types.Date      `json:"wait_until,omitempty"`
 
 	// WinProbability The deal's own win probability in percent. Null sets it back to the stage's probability. Refused 422 `probability_fixed_when_closed` on a won or lost deal, whose probability its stage fixes.
-	WinProbability       *int                   `json:"win_probability,omitempty" maximum:"100" minimum:"0"`
+	WinProbability *int `json:"win_probability,omitempty" maximum:"100" minimum:"0"`
+
+	// WorkStartsOn The day work and billing start.
+	WorkStartsOn         *openapi_types.Date    `json:"work_starts_on,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
+
+// UpdateDealRequestBillingModel One payment or monthly payments when creating the first billing line.
+type UpdateDealRequestBillingModel string
 
 // UpdateDealRequestCommercialMotion Why this deal exists commercially: `new_business` (first purchase by this customer), `renewal` (continuing an agreement, when that is the primary purpose), `upsell` (more capacity or a higher tier of something they already have), `cross_sell` (a different offering to an existing customer), `expansion` (growth spanning offerings, or outside the more specific choices), `existing_business` (the relationship is known, the motion is not). A combined renewal-and-growth deal takes its PRIMARY purpose: one value is a reporting classification, not revenue split across motions. Null means unknown, which is different from `existing_business`: unknown has not been asked, `existing_business` has been asked and answered "not more precisely than this".
 type UpdateDealRequestCommercialMotion string
@@ -75361,9 +77518,11 @@ type UpdatePartnerStageRequest struct {
 
 // UpdatePipelineRequest defines model for UpdatePipelineRequest.
 type UpdatePipelineRequest struct {
-	IsDefault *bool   `json:"is_default,omitempty"`
-	Name      *string `json:"name,omitempty" singleline:"true"`
-	Position  *int    `json:"position,omitempty"`
+	// BillingAskedFromStageId Ask for work start and billing at this open stage and later stages. Null asks only at win.
+	BillingAskedFromStageId *openapi_types.UUID `json:"billing_asked_from_stage_id,omitempty"`
+	IsDefault               *bool               `json:"is_default,omitempty"`
+	Name                    *string             `json:"name,omitempty" singleline:"true"`
+	Position                *int                `json:"position,omitempty"`
 }
 
 // UpdateProductRequest Any subset; omit a field to leave it unchanged. A price change never re-prices existing offer lines (they hold snapshots).
@@ -77590,15 +79749,21 @@ type WeeklyScorecardLeadBlock struct {
 	// this and `meetings_held`, which is what a funnel means; counting the current column
 	// would report no bookings at all for the week it was booked in.
 	MeetingsBooked int `json:"meetings_booked" minimum:"0"`
-	MeetingsHeld   int `json:"meetings_held" minimum:"0"`
-	MeetingsNoShow int `json:"meetings_no_show" minimum:"0"`
+
+	// MeetingsCanceled Absent on weeks frozen before this count was recorded.
+	MeetingsCanceled *int `json:"meetings_canceled,omitempty" minimum:"0"`
+	MeetingsHeld     int  `json:"meetings_held" minimum:"0"`
+	MeetingsNoShow   int  `json:"meetings_no_show" minimum:"0"`
 
 	// MeetingsPartialHistory Meetings whose only history row was invented from their current state when the history
 	// table was introduced. They cannot say when they were booked, so they are reported as
 	// partial coverage rather than counted. A non-zero value means the three counts above
 	// are a floor, and a reader should say so.
 	MeetingsPartialHistory int `json:"meetings_partial_history" minimum:"0"`
-	Promoted               int `json:"promoted" minimum:"0"`
+
+	// MeetingsRescheduled Absent on weeks frozen before this count was recorded.
+	MeetingsRescheduled *int `json:"meetings_rescheduled,omitempty" minimum:"0"`
+	Promoted            int  `json:"promoted" minimum:"0"`
 }
 
 // WhatsAppConnection One WhatsApp Business phone number connected to your company. No secret is part of it.
@@ -77610,6 +79775,9 @@ type WhatsAppConnection struct {
 	// DisplayPhoneNumber The number in the form WhatsApp shows it. Display only.
 	DisplayPhoneNumber string `json:"displayPhoneNumber"`
 
+	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry.
+	FailedEvents *bool `json:"failedEvents,omitempty"`
+
 	// FailedMediaDownloads Files in messages filed through this number that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
 	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
 
@@ -77620,7 +79788,7 @@ type WhatsAppConnection struct {
 	// LastEchoAt When the newest reply written in the WhatsApp Business app was sent, among the replies Meta delivered back as `smb_message_echoes` and Margince filed through this number. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in the app proves that Meta sends those replies and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
 
-	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
+	// LastErrorClass Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
 
 	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.
@@ -77651,8 +79819,16 @@ type WhatsAppConnection struct {
 	RefusedSince *time.Time `json:"refusedSince,omitempty"`
 
 	// SeatId The seat the number's messages file through.
-	SeatId *openapi_types.UUID      `json:"seatId,omitempty"`
+	SeatId *openapi_types.UUID `json:"seatId,omitempty"`
+
+	// Status `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 	Status WhatsAppConnectionStatus `json:"status"`
+
+	// TokenExpiresAt When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
+
+	// TokenWarnsAt When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.
+	TokenWarnsAt *time.Time `json:"tokenWarnsAt,omitempty"`
 
 	// WabaId The WhatsApp Business Account id.
 	WabaId string `json:"wabaId"`
@@ -77667,7 +79843,7 @@ type WhatsAppConnection struct {
 // WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
 type WhatsAppConnectionMailVisibility string
 
-// WhatsAppConnectionStatus defines model for WhatsAppConnection.Status.
+// WhatsAppConnectionStatus `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 type WhatsAppConnectionStatus string
 
 // WhatsAppConnectionCreated defines model for WhatsAppConnectionCreated.
@@ -77731,6 +79907,9 @@ type WhatsAppSetupResultPlatform string
 
 // WhatsAppSignupNumber defines model for WhatsAppSignupNumber.
 type WhatsAppSignupNumber struct {
+	// ConnectionId The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+	ConnectionId *openapi_types.UUID `json:"connectionId,omitempty"`
+
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
 
@@ -77758,6 +79937,14 @@ type WhatsAppWebhookReceipt struct {
 
 	// Stored Items kept and queued for filing. A redelivered item counts again and is stored once.
 	Stored int `json:"stored" minimum:"0"`
+}
+
+// WinBillingPreview defines model for WinBillingPreview.
+type WinBillingPreview struct {
+	ContractTotalMinor int64  `json:"contract_total_minor"`
+	Currency           string `json:"currency"`
+	DifferenceMinor    int64  `json:"difference_minor"`
+	UnitPriceMinor     int64  `json:"unit_price_minor"`
 }
 
 // WordingCorrectionContext The current approved wording, visible only to its original human approver while the
@@ -77859,8 +80046,7 @@ type WorkingHours struct {
 // cannot compare the position of one lane with another to work out that an item
 // several screens down matters more.
 //
-// `sources_unavailable` carries the same completeness guarantee `/attention`'s `lanes_omitted`
-// does, widened: a source the caller may not read is named as `withheld`, and one
+// `sources_unavailable` carries a completeness guarantee: a source the caller may not read is named as `withheld`, and one
 // that failed to answer is named as `failed`. Both keep the summary from claiming a
 // clear day it did not actually see.
 //
@@ -78043,10 +80229,9 @@ type Worklist struct {
 	// whole.
 	ScopeTruncated *bool `json:"scope_truncated,omitempty"`
 
-	// ServedStale True when this answer is Home's kept answer past its five-minute freshness,
-	// or older than the reader's own latest write, served while the server reads it again. It still holds every access rule the
-	// fresh read would apply. A client asks again a few seconds later for the fresh
-	// answer. Absent or false means the answer is fresh.
+	// ServedStale Deprecated. Home no longer keeps answers, so this is always false. A client may
+	// ignore it.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	ServedStale *bool `json:"served_stale,omitempty"`
 
 	// SourcesUnavailable Sources that could not be included, and why. Empty is the honest common case.
@@ -78724,7 +80909,8 @@ type WorklistItem struct {
 	Contact *WorklistContactFacts `json:"contact,omitempty"`
 
 	// ContactCase The contacts a `contact_case` row groups, forwarded from the lane feed. Sent only for that source.
-	ContactCase *AttentionContactCase `json:"contact_case,omitempty"`
+	ContactCase             *AttentionContactCase     `json:"contact_case,omitempty"`
+	ConversationSuggestions *[]ConversationSuggestion `json:"conversation_suggestions,omitempty"`
 
 	// Deal The deal behind an item, with the facts its card states. `expected_minor_base` is
 	// `amount_minor` converted to the installation's base currency: the only figure by
@@ -79773,6 +81959,9 @@ type ZaloOAConnection struct {
 	// ExpiredColleagueBatches Batches of held colleague forwards that the account never asked about and can no longer ask about: Zalo's reply window to the colleague closed first, or Zalo refused every attempt to ask. They stay held for the colleague, who can file them by hand until they are deleted 7 days after they arrived.
 	ExpiredColleagueBatches *int `json:"expiredColleagueBatches,omitempty" minimum:"0"`
 
+	// FailedEvents Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry.
+	FailedEvents *bool `json:"failedEvents,omitempty"`
+
 	// FailedMediaDownloads Files in messages filed through this Official Account that could not be downloaded, since `failedMediaSince`: the provider refused the file, its bytes did not match, it was empty, or it stayed unreachable through every retry. Each such message was filed without the file. A later message whose files were all kept sets it back to 0. A file over the size or count limit is not counted.
 	FailedMediaDownloads *int `json:"failedMediaDownloads,omitempty" minimum:"0"`
 
@@ -79786,7 +81975,7 @@ type ZaloOAConnection struct {
 	// LastEchoAt When the newest message the Official Account sent on Zalo's side was sent, such as a reply in OA Admin chat, among those Zalo delivered as an `oa_send_*` event and Margince filed through this Official Account. Margince sends nothing into these customer chats, so a message it sent is never one. Absent until one is filed; a reply filed before this field existed sets no time. A newer value after a reply in OA Admin proves that Zalo sends those events and that they reach the customer's History.
 	LastEchoAt *time.Time `json:"lastEchoAt,omitempty"`
 
-	// LastErrorClass Class of a processing failure or retained failed work. Later success does not hide retained failed events.
+	// LastErrorClass Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work.
 	LastErrorClass *string `json:"lastErrorClass,omitempty"`
 
 	// LastFailedMediaActivityId The message that most recently lost a file this way. Null when the caller may not read that message.
@@ -81547,7 +83736,7 @@ type UploadAttachmentMultipartBody struct {
 	// after upload.
 	HoldForChatCapture *bool `json:"hold_for_chat_capture,omitempty"`
 
-	// ReuseIdentical When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy.
+	// ReuseIdentical When true, a live file with the same bytes and agreement that this record already holds is answered with 200 instead of storing a copy. On a deal, contact, company or project, that is any file its Documents list shows the caller, a file of a linked message included.
 	ReuseIdentical *bool `json:"reuse_identical,omitempty"`
 }
 
@@ -81992,9 +84181,11 @@ type CatchUpOnRecordParamsRecordType string
 
 // WhatsAppSignupCallbackParams defines parameters for WhatsAppSignupCallback.
 type WhatsAppSignupCallbackParams struct {
-	State string  `form:"state" json:"state"`
-	Code  *string `form:"code,omitempty" json:"code,omitempty"`
-	Error *string `form:"error,omitempty" json:"error,omitempty"`
+	State            string  `form:"state" json:"state"`
+	Code             *string `form:"code,omitempty" json:"code,omitempty"`
+	Error            *string `form:"error,omitempty" json:"error,omitempty"`
+	ErrorReason      *string `form:"error_reason,omitempty" json:"error_reason,omitempty"`
+	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
 }
 
 // ReceiveSlackChannelEventJSONBody defines parameters for ReceiveSlackChannelEvent.
@@ -82301,7 +84492,7 @@ type ListCompaniesParams struct {
 
 	// Dormancy Companies on this rung of the dormancy ladder today, read from the stored
 	// `last_activity_at` by the same rule the company page's `state_strip.dormancy` uses.
-	// `stale` includes companies with no activity at all.
+	// `new` and `stale` split the companies with no activity at all by when they were created.
 	Dormancy *DormancyRung `form:"dormancy,omitempty" json:"dormancy,omitempty"`
 
 	// SourceSystem Companies that came from this outside system, matched exactly. Send `source_id`
@@ -83295,6 +85486,15 @@ type UploadConnectorHistoryFileParams struct {
 
 // StartConnectorHistoryFileParams defines parameters for StartConnectorHistoryFile.
 type StartConnectorHistoryFileParams struct {
+	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
+	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+	// the caller holds one mailbox of the provider; with several, a call without it answers 422
+	// and names this parameter.
+	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+}
+
+// ListConnectorBackfillFoldersParams defines parameters for ListConnectorBackfillFolders.
+type ListConnectorBackfillFoldersParams struct {
 	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
 	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
 	// the caller holds one mailbox of the provider; with several, a call without it answers 422
@@ -85135,6 +87335,20 @@ type GetDealStatusParams struct {
 	Refresh *bool `form:"refresh,omitempty" json:"refresh,omitempty"`
 }
 
+// PreviewWinBillingParams defines parameters for PreviewWinBilling.
+type PreviewWinBillingParams struct {
+	// AmountMinor A typed contract total to preview before saving the edit.
+	AmountMinor *int64 `form:"amount_minor,omitempty" json:"amount_minor,omitempty" minimum:"0"`
+
+	// Currency The typed total's currency.
+	Currency     *string                             `form:"currency,omitempty" json:"currency,omitempty"`
+	Months       int                                 `form:"months" json:"months" maximum:"1200" minimum:"1"`
+	BillingModel PreviewWinBillingParamsBillingModel `form:"billing_model" json:"billing_model"`
+}
+
+// PreviewWinBillingParamsBillingModel defines parameters for PreviewWinBilling.
+type PreviewWinBillingParamsBillingModel string
+
 // ListDedupeCandidatesParams defines parameters for ListDedupeCandidates.
 type ListDedupeCandidatesParams struct {
 	Status     *ListDedupeCandidatesParamsStatus     `form:"status,omitempty" json:"status,omitempty"`
@@ -85468,10 +87682,93 @@ type GetForecastMovementParams struct {
 // GetForecastMovementParamsReading defines parameters for GetForecastMovement.
 type GetForecastMovementParamsReading string
 
+// GetRevenueByMonthParams defines parameters for GetRevenueByMonth.
+type GetRevenueByMonthParams struct {
+	ScopeKind *GetRevenueByMonthParamsScopeKind `form:"scope_kind,omitempty" json:"scope_kind,omitempty"`
+	ScopeId   *openapi_types.UUID               `form:"scope_id,omitempty" json:"scope_id,omitempty"`
+
+	// From First month; defaults to this month in the installation timezone.
+	From *openapi_types.Date `form:"from,omitempty" json:"from,omitempty"`
+
+	// To Last month inclusive; defaults to eleven months after from. At most 60 months.
+	To     *openapi_types.Date            `form:"to,omitempty" json:"to,omitempty"`
+	Format *GetRevenueByMonthParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// GetRevenueByMonthParamsScopeKind defines parameters for GetRevenueByMonth.
+type GetRevenueByMonthParamsScopeKind string
+
+// GetRevenueByMonthParamsFormat defines parameters for GetRevenueByMonth.
+type GetRevenueByMonthParamsFormat string
+
 // ListFxRatesParams defines parameters for ListFxRates.
 type ListFxRatesParams struct {
 	// From 3-letter ISO currency; when set, returns that pair's history.
 	From *string `form:"from,omitempty" json:"from,omitempty"`
+}
+
+// RecordCallOutcomeParams defines parameters for RecordCallOutcome.
+type RecordCallOutcomeParams struct {
+	// IdempotencyKey Client-supplied key making a mutation safe to retry: an update exactly as much as a
+	// create (API-CC-6). **Scope:** the key is unique within
+	// `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+	// returns the original status + body. A connected agent's principal is its connection, so a
+	// retry on a refreshed token replays too. An agent tool that runs this route takes the same
+	// key as its `idempotency_key`. Reusing the same key with a *different* request body
+	// returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+	// do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+	// means the first request under the key is still running and carries `Retry-After`;
+	// resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+	// request under the key failed after it had started, so check whether it took effect before
+	// retrying under a new key.
+	// A request the server stopped for time answers `503 code: request_timed_out` with
+	// `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+	// If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+	// **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+	// answer lost": without it the blind retry answers `409 version_skew`, because the first
+	// attempt already bumped the version.
+	// **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+	// retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+	// (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+	// what makes an operation replay-safe**: an operation that omits it ignores the header rather
+	// than half-honoring it, so read this contract, not the client, to know which calls are safe
+	// to retry blind.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// UndoCallOutcomeParams defines parameters for UndoCallOutcome.
+type UndoCallOutcomeParams struct {
+	// IdempotencyKey Client-supplied key making a mutation safe to retry: an update exactly as much as a
+	// create (API-CC-6). **Scope:** the key is unique within
+	// `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+	// returns the original status + body. A connected agent's principal is its connection, so a
+	// retry on a refreshed token replays too. An agent tool that runs this route takes the same
+	// key as its `idempotency_key`. Reusing the same key with a *different* request body
+	// returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+	// do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+	// means the first request under the key is still running and carries `Retry-After`;
+	// resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+	// request under the key failed after it had started, so check whether it took effect before
+	// retrying under a new key.
+	// A request the server stopped for time answers `503 code: request_timed_out` with
+	// `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+	// If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+	// **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+	// answer lost": without it the blind retry answers `409 version_skew`, because the first
+	// attempt already bumped the version.
+	// **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+	// retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+	// (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+	// what makes an operation replay-safe**: an operation that omits it ignores the header rather
+	// than half-honoring it, so read this contract, not the client, to know which calls are safe
+	// to retry blind.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// GetHomeDealRowsParams defines parameters for GetHomeDealRows.
+type GetHomeDealRowsParams struct {
+	// Id The deals to read. Repeat the parameter for several, up to 100; more is `422`.
+	Id []openapi_types.UUID `form:"id" json:"id"`
 }
 
 // ListImportRunsParams defines parameters for ListImportRuns.
@@ -88743,6 +91040,12 @@ type AskSearchDataJSONBody struct {
 	Question string `json:"question"`
 }
 
+// UploadSharedMailboxHistoryFileMultipartBody defines parameters for UploadSharedMailboxHistoryFile.
+type UploadSharedMailboxHistoryFileMultipartBody struct {
+	// File The .pst file.
+	File openapi_types.File `json:"file"`
+}
+
 // ListSignalsParams defines parameters for ListSignals.
 type ListSignalsParams struct {
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
@@ -89971,7 +92274,9 @@ type GetWorklistParams struct {
 	// is still read and still reaches the queue. Nothing else on the page changes.
 	Relationships *GetWorklistParamsRelationships `form:"relationships,omitempty" json:"relationships,omitempty"`
 
-	// Shape How much of the ranked day the page carries. `queue` is the page of the queue
+	// Shape Deprecated. Home reads `/home/deals` and no longer sends `shape`; no announcing
+	// release is published yet, so `x-deprecation` stays absent. How much of the
+	// ranked day the page carries. `queue` is the page of the queue
 	// and its cursor. `home` is what Home draws: `focus`, every figure, and as `queue`
 	// the day's meeting rows plus every row that comes due in the next five minutes,
 	// with no cursor and no rows below the cut. Focus, the
@@ -90906,6 +93211,12 @@ type CreateForecastShareJSONRequestBody = NewForecastShare
 // SetFxRateJSONRequestBody defines body for SetFxRate for application/json ContentType.
 type SetFxRateJSONRequestBody = SetFxRateRequest
 
+// RecordCallOutcomeJSONRequestBody defines body for RecordCallOutcome for application/json ContentType.
+type RecordCallOutcomeJSONRequestBody = RecordCallOutcomeRequest
+
+// UndoCallOutcomeJSONRequestBody defines body for UndoCallOutcome for application/json ContentType.
+type UndoCallOutcomeJSONRequestBody = UndoCallOutcomeRequest
+
 // CreateImportRunJSONRequestBody defines body for CreateImportRun for application/json ContentType.
 type CreateImportRunJSONRequestBody = CreateImportRunRequest
 
@@ -91409,6 +93720,12 @@ type ConnectSharedMailboxJSONRequestBody = ConnectSharedMailboxRequest
 
 // UpdateSharedMailboxJSONRequestBody defines body for UpdateSharedMailbox for application/json ContentType.
 type UpdateSharedMailboxJSONRequestBody = UpdateSharedMailboxRequest
+
+// UploadSharedMailboxHistoryFileMultipartRequestBody defines body for UploadSharedMailboxHistoryFile for multipart/form-data ContentType.
+type UploadSharedMailboxHistoryFileMultipartRequestBody UploadSharedMailboxHistoryFileMultipartBody
+
+// StartSharedMailboxHistoryFileJSONRequestBody defines body for StartSharedMailboxHistoryFile for application/json ContentType.
+type StartSharedMailboxHistoryFileJSONRequestBody = StartHistoryFileRequest
 
 // StartSharedMailboxHistoryImportJSONRequestBody defines body for StartSharedMailboxHistoryImport for application/json ContentType.
 type StartSharedMailboxHistoryImportJSONRequestBody = SharedMailboxHistoryImportRequest
@@ -92004,6 +94321,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "mailbox_imported")
 	}
 
+	if raw, found := object["meeting_canceled_by"]; found {
+		err = json.Unmarshal(raw, &a.MeetingCanceledBy)
+		if err != nil {
+			return fmt.Errorf("error reading 'meeting_canceled_by': %w", err)
+		}
+		delete(object, "meeting_canceled_by")
+	}
+
 	if raw, found := object["meeting_intent"]; found {
 		err = json.Unmarshal(raw, &a.MeetingIntent)
 		if err != nil {
@@ -92034,6 +94359,22 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'meeting_status': %w", err)
 		}
 		delete(object, "meeting_status")
+	}
+
+	if raw, found := object["message_delivery"]; found {
+		err = json.Unmarshal(raw, &a.MessageDelivery)
+		if err != nil {
+			return fmt.Errorf("error reading 'message_delivery': %w", err)
+		}
+		delete(object, "message_delivery")
+	}
+
+	if raw, found := object["message_files"]; found {
+		err = json.Unmarshal(raw, &a.MessageFiles)
+		if err != nil {
+			return fmt.Errorf("error reading 'message_files': %w", err)
+		}
+		delete(object, "message_files")
 	}
 
 	if raw, found := object["message_move"]; found {
@@ -92574,6 +94915,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.MeetingCanceledBy != nil {
+		object["meeting_canceled_by"], err = json.Marshal(a.MeetingCanceledBy)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'meeting_canceled_by': %w", err)
+		}
+	}
+
 	if a.MeetingIntent != nil {
 		object["meeting_intent"], err = json.Marshal(a.MeetingIntent)
 		if err != nil {
@@ -92599,6 +94947,20 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["meeting_status"], err = json.Marshal(a.MeetingStatus)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'meeting_status': %w", err)
+		}
+	}
+
+	if a.MessageDelivery != nil {
+		object["message_delivery"], err = json.Marshal(a.MessageDelivery)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'message_delivery': %w", err)
+		}
+	}
+
+	if a.MessageFiles != nil {
+		object["message_files"], err = json.Marshal(a.MessageFiles)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'message_files': %w", err)
 		}
 	}
 
@@ -93042,6 +95404,14 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 		delete(object, "domains")
 	}
 
+	if raw, found := object["dormancy"]; found {
+		err = json.Unmarshal(raw, &a.Dormancy)
+		if err != nil {
+			return fmt.Errorf("error reading 'dormancy': %w", err)
+		}
+		delete(object, "dormancy")
+	}
+
 	if raw, found := object["email"]; found {
 		err = json.Unmarshal(raw, &a.Email)
 		if err != nil {
@@ -93160,6 +95530,22 @@ func (a *Company) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'open_deal_count': %w", err)
 		}
 		delete(object, "open_deal_count")
+	}
+
+	if raw, found := object["open_pipeline_minor_base"]; found {
+		err = json.Unmarshal(raw, &a.OpenPipelineMinorBase)
+		if err != nil {
+			return fmt.Errorf("error reading 'open_pipeline_minor_base': %w", err)
+		}
+		delete(object, "open_pipeline_minor_base")
+	}
+
+	if raw, found := object["open_pipeline_partial"]; found {
+		err = json.Unmarshal(raw, &a.OpenPipelinePartial)
+		if err != nil {
+			return fmt.Errorf("error reading 'open_pipeline_partial': %w", err)
+		}
+		delete(object, "open_pipeline_partial")
 	}
 
 	if raw, found := object["owner_id"]; found {
@@ -93417,6 +95803,13 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.Dormancy != nil {
+		object["dormancy"], err = json.Marshal(a.Dormancy)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'dormancy': %w", err)
+		}
+	}
+
 	if a.Email != nil {
 		object["email"], err = json.Marshal(a.Email)
 		if err != nil {
@@ -93517,6 +95910,20 @@ func (a Company) MarshalJSON() ([]byte, error) {
 		object["open_deal_count"], err = json.Marshal(a.OpenDealCount)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'open_deal_count': %w", err)
+		}
+	}
+
+	if a.OpenPipelineMinorBase != nil {
+		object["open_pipeline_minor_base"], err = json.Marshal(a.OpenPipelineMinorBase)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'open_pipeline_minor_base': %w", err)
+		}
+	}
+
+	if a.OpenPipelinePartial != nil {
+		object["open_pipeline_partial"], err = json.Marshal(a.OpenPipelinePartial)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'open_pipeline_partial': %w", err)
 		}
 	}
 
@@ -93900,6 +96307,46 @@ func (a *Contact) UnmarshalJSON(b []byte) error {
 		delete(object, "merged_into_id")
 	}
 
+	if raw, found := object["next_task_due_at"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskDueAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_due_at': %w", err)
+		}
+		delete(object, "next_task_due_at")
+	}
+
+	if raw, found := object["next_task_due_has_time"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskDueHasTime)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_due_has_time': %w", err)
+		}
+		delete(object, "next_task_due_has_time")
+	}
+
+	if raw, found := object["next_task_due_intent"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskDueIntent)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_due_intent': %w", err)
+		}
+		delete(object, "next_task_due_intent")
+	}
+
+	if raw, found := object["next_task_subject"]; found {
+		err = json.Unmarshal(raw, &a.NextTaskSubject)
+		if err != nil {
+			return fmt.Errorf("error reading 'next_task_subject': %w", err)
+		}
+		delete(object, "next_task_subject")
+	}
+
+	if raw, found := object["open_task_count"]; found {
+		err = json.Unmarshal(raw, &a.OpenTaskCount)
+		if err != nil {
+			return fmt.Errorf("error reading 'open_task_count': %w", err)
+		}
+		delete(object, "open_task_count")
+	}
+
 	if raw, found := object["owner_id"]; found {
 		err = json.Unmarshal(raw, &a.OwnerId)
 		if err != nil {
@@ -94240,6 +96687,41 @@ func (a Contact) MarshalJSON() ([]byte, error) {
 		object["merged_into_id"], err = json.Marshal(a.MergedIntoId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'merged_into_id': %w", err)
+		}
+	}
+
+	if a.NextTaskDueAt != nil {
+		object["next_task_due_at"], err = json.Marshal(a.NextTaskDueAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_due_at': %w", err)
+		}
+	}
+
+	if a.NextTaskDueHasTime != nil {
+		object["next_task_due_has_time"], err = json.Marshal(a.NextTaskDueHasTime)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_due_has_time': %w", err)
+		}
+	}
+
+	if a.NextTaskDueIntent != nil {
+		object["next_task_due_intent"], err = json.Marshal(a.NextTaskDueIntent)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_due_intent': %w", err)
+		}
+	}
+
+	if a.NextTaskSubject != nil {
+		object["next_task_subject"], err = json.Marshal(a.NextTaskSubject)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'next_task_subject': %w", err)
+		}
+	}
+
+	if a.OpenTaskCount != nil {
+		object["open_task_count"], err = json.Marshal(a.OpenTaskCount)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'open_task_count': %w", err)
 		}
 	}
 
@@ -96722,6 +99204,14 @@ func (a *CreateDealRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "stage_id")
 	}
 
+	if raw, found := object["work_starts_on"]; found {
+		err = json.Unmarshal(raw, &a.WorkStartsOn)
+		if err != nil {
+			return fmt.Errorf("error reading 'work_starts_on': %w", err)
+		}
+		delete(object, "work_starts_on")
+	}
+
 	if len(object) != 0 {
 		a.AdditionalProperties = make(map[string]interface{})
 		for fieldName, fieldBuf := range object {
@@ -96878,6 +99368,13 @@ func (a CreateDealRequest) MarshalJSON() ([]byte, error) {
 	object["stage_id"], err = json.Marshal(a.StageId)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'stage_id': %w", err)
+	}
+
+	if a.WorkStartsOn != nil {
+		object["work_starts_on"], err = json.Marshal(a.WorkStartsOn)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'work_starts_on': %w", err)
+		}
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -97570,6 +100067,30 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "ai_written_fields")
 	}
 
+	if raw, found := object["amount_base_currency"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseCurrency)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_currency': %w", err)
+		}
+		delete(object, "amount_base_currency")
+	}
+
+	if raw, found := object["amount_base_minor"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseMinor)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_minor': %w", err)
+		}
+		delete(object, "amount_base_minor")
+	}
+
+	if raw, found := object["amount_base_rate_date"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseRateDate)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_rate_date': %w", err)
+		}
+		delete(object, "amount_base_rate_date")
+	}
+
 	if raw, found := object["amount_minor"]; found {
 		err = json.Unmarshal(raw, &a.AmountMinor)
 		if err != nil {
@@ -98018,6 +100539,14 @@ func (a *Deal) UnmarshalJSON(b []byte) error {
 		delete(object, "won_without_contract_reason")
 	}
 
+	if raw, found := object["work_starts_on"]; found {
+		err = json.Unmarshal(raw, &a.WorkStartsOn)
+		if err != nil {
+			return fmt.Errorf("error reading 'work_starts_on': %w", err)
+		}
+		delete(object, "work_starts_on")
+	}
+
 	if raw, found := object["writable"]; found {
 		err = json.Unmarshal(raw, &a.Writable)
 		if err != nil {
@@ -98056,6 +100585,27 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		object["ai_written_fields"], err = json.Marshal(a.AiWrittenFields)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'ai_written_fields': %w", err)
+		}
+	}
+
+	if a.AmountBaseCurrency != nil {
+		object["amount_base_currency"], err = json.Marshal(a.AmountBaseCurrency)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_currency': %w", err)
+		}
+	}
+
+	if a.AmountBaseMinor != nil {
+		object["amount_base_minor"], err = json.Marshal(a.AmountBaseMinor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_minor': %w", err)
+		}
+	}
+
+	if a.AmountBaseRateDate != nil {
+		object["amount_base_rate_date"], err = json.Marshal(a.AmountBaseRateDate)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_rate_date': %w", err)
 		}
 	}
 
@@ -98433,6 +100983,13 @@ func (a Deal) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.WorkStartsOn != nil {
+		object["work_starts_on"], err = json.Marshal(a.WorkStartsOn)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'work_starts_on': %w", err)
+		}
+	}
+
 	if a.Writable != nil {
 		object["writable"], err = json.Marshal(a.Writable)
 		if err != nil {
@@ -98488,6 +101045,30 @@ func (a *DealAdvanced) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'ai_written_fields': %w", err)
 		}
 		delete(object, "ai_written_fields")
+	}
+
+	if raw, found := object["amount_base_currency"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseCurrency)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_currency': %w", err)
+		}
+		delete(object, "amount_base_currency")
+	}
+
+	if raw, found := object["amount_base_minor"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseMinor)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_minor': %w", err)
+		}
+		delete(object, "amount_base_minor")
+	}
+
+	if raw, found := object["amount_base_rate_date"]; found {
+		err = json.Unmarshal(raw, &a.AmountBaseRateDate)
+		if err != nil {
+			return fmt.Errorf("error reading 'amount_base_rate_date': %w", err)
+		}
+		delete(object, "amount_base_rate_date")
 	}
 
 	if raw, found := object["amount_minor"]; found {
@@ -98946,6 +101527,14 @@ func (a *DealAdvanced) UnmarshalJSON(b []byte) error {
 		delete(object, "won_without_contract_reason")
 	}
 
+	if raw, found := object["work_starts_on"]; found {
+		err = json.Unmarshal(raw, &a.WorkStartsOn)
+		if err != nil {
+			return fmt.Errorf("error reading 'work_starts_on': %w", err)
+		}
+		delete(object, "work_starts_on")
+	}
+
 	if raw, found := object["writable"]; found {
 		err = json.Unmarshal(raw, &a.Writable)
 		if err != nil {
@@ -98984,6 +101573,27 @@ func (a DealAdvanced) MarshalJSON() ([]byte, error) {
 		object["ai_written_fields"], err = json.Marshal(a.AiWrittenFields)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'ai_written_fields': %w", err)
+		}
+	}
+
+	if a.AmountBaseCurrency != nil {
+		object["amount_base_currency"], err = json.Marshal(a.AmountBaseCurrency)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_currency': %w", err)
+		}
+	}
+
+	if a.AmountBaseMinor != nil {
+		object["amount_base_minor"], err = json.Marshal(a.AmountBaseMinor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_minor': %w", err)
+		}
+	}
+
+	if a.AmountBaseRateDate != nil {
+		object["amount_base_rate_date"], err = json.Marshal(a.AmountBaseRateDate)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'amount_base_rate_date': %w", err)
 		}
 	}
 
@@ -99365,6 +101975,13 @@ func (a DealAdvanced) MarshalJSON() ([]byte, error) {
 		object["won_without_contract_reason"], err = json.Marshal(a.WonWithoutContractReason)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'won_without_contract_reason': %w", err)
+		}
+	}
+
+	if a.WorkStartsOn != nil {
+		object["work_starts_on"], err = json.Marshal(a.WorkStartsOn)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'work_starts_on': %w", err)
 		}
 	}
 
@@ -103036,6 +105653,14 @@ func (a *UpdateActivityRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "is_done")
 	}
 
+	if raw, found := object["meeting_canceled_by"]; found {
+		err = json.Unmarshal(raw, &a.MeetingCanceledBy)
+		if err != nil {
+			return fmt.Errorf("error reading 'meeting_canceled_by': %w", err)
+		}
+		delete(object, "meeting_canceled_by")
+	}
+
 	if raw, found := object["meeting_intent"]; found {
 		err = json.Unmarshal(raw, &a.MeetingIntent)
 		if err != nil {
@@ -103194,6 +105819,13 @@ func (a UpdateActivityRequest) MarshalJSON() ([]byte, error) {
 		object["is_done"], err = json.Marshal(a.IsDone)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'is_done': %w", err)
+		}
+	}
+
+	if a.MeetingCanceledBy != nil {
+		object["meeting_canceled_by"], err = json.Marshal(a.MeetingCanceledBy)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'meeting_canceled_by': %w", err)
 		}
 	}
 
@@ -104174,6 +106806,22 @@ func (a *UpdateDealRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "amount_minor")
 	}
 
+	if raw, found := object["billing_model"]; found {
+		err = json.Unmarshal(raw, &a.BillingModel)
+		if err != nil {
+			return fmt.Errorf("error reading 'billing_model': %w", err)
+		}
+		delete(object, "billing_model")
+	}
+
+	if raw, found := object["billing_months"]; found {
+		err = json.Unmarshal(raw, &a.BillingMonths)
+		if err != nil {
+			return fmt.Errorf("error reading 'billing_months': %w", err)
+		}
+		delete(object, "billing_months")
+	}
+
 	if raw, found := object["commercial_motion"]; found {
 		err = json.Unmarshal(raw, &a.CommercialMotion)
 		if err != nil {
@@ -104188,6 +106836,14 @@ func (a *UpdateDealRequest) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'company_id': %w", err)
 		}
 		delete(object, "company_id")
+	}
+
+	if raw, found := object["confirmed_billing_total_minor"]; found {
+		err = json.Unmarshal(raw, &a.ConfirmedBillingTotalMinor)
+		if err != nil {
+			return fmt.Errorf("error reading 'confirmed_billing_total_minor': %w", err)
+		}
+		delete(object, "confirmed_billing_total_minor")
 	}
 
 	if raw, found := object["currency"]; found {
@@ -104318,6 +106974,14 @@ func (a *UpdateDealRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "win_probability")
 	}
 
+	if raw, found := object["work_starts_on"]; found {
+		err = json.Unmarshal(raw, &a.WorkStartsOn)
+		if err != nil {
+			return fmt.Errorf("error reading 'work_starts_on': %w", err)
+		}
+		delete(object, "work_starts_on")
+	}
+
 	if len(object) != 0 {
 		a.AdditionalProperties = make(map[string]interface{})
 		for fieldName, fieldBuf := range object {
@@ -104351,6 +107015,20 @@ func (a UpdateDealRequest) MarshalJSON() ([]byte, error) {
 		}
 	}
 
+	if a.BillingModel != nil {
+		object["billing_model"], err = json.Marshal(a.BillingModel)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'billing_model': %w", err)
+		}
+	}
+
+	if a.BillingMonths != nil {
+		object["billing_months"], err = json.Marshal(a.BillingMonths)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'billing_months': %w", err)
+		}
+	}
+
 	if a.CommercialMotion != nil {
 		object["commercial_motion"], err = json.Marshal(a.CommercialMotion)
 		if err != nil {
@@ -104362,6 +107040,13 @@ func (a UpdateDealRequest) MarshalJSON() ([]byte, error) {
 		object["company_id"], err = json.Marshal(a.CompanyId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'company_id': %w", err)
+		}
+	}
+
+	if a.ConfirmedBillingTotalMinor != nil {
+		object["confirmed_billing_total_minor"], err = json.Marshal(a.ConfirmedBillingTotalMinor)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'confirmed_billing_total_minor': %w", err)
 		}
 	}
 
@@ -104474,6 +107159,13 @@ func (a UpdateDealRequest) MarshalJSON() ([]byte, error) {
 		object["win_probability"], err = json.Marshal(a.WinProbability)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'win_probability': %w", err)
+		}
+	}
+
+	if a.WorkStartsOn != nil {
+		object["work_starts_on"], err = json.Marshal(a.WorkStartsOn)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'work_starts_on': %w", err)
 		}
 	}
 
@@ -105689,6 +108381,9 @@ type ServerInterface interface {
 	// Who a reply to this message would be addressed to.
 	// (GET /activities/{id}/reply-recipient)
 	GetReplyRecipient(w http.ResponseWriter, r *http.Request, id Id)
+	// Send the author's stopped copy anyway after a matching hand-sent mail.
+	// (POST /activities/{id}/retry-hand-sent-delivery)
+	RetryHandSentDelivery(w http.ResponseWriter, r *http.Request, id Id)
 	// Send a (possibly edited) email draft: runs directly, consent-gated.
 	// (POST /activities/{id}/send-email)
 	SendEmail(w http.ResponseWriter, r *http.Request, id Id, params SendEmailParams)
@@ -106904,6 +109599,9 @@ type ServerInterface interface {
 	// Start importing an uploaded .pst file as the mailbox's past email.
 	// (POST /connectors/{provider}/backfill/file/start)
 	StartConnectorHistoryFile(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorHistoryFileParams)
+	// List the mailbox folders a history import may read besides the standing ones.
+	// (GET /connectors/{provider}/backfill/folders)
+	ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params ListConnectorBackfillFoldersParams)
 	// Preview a backfill window: the scope before the spend.
 	// (POST /connectors/{provider}/backfill/preview)
 	PreviewConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params PreviewConnectorBackfillParams)
@@ -107405,6 +110103,9 @@ type ServerInterface interface {
 	// Whether the customer still supports this deal, and the review behind the answer.
 	// (GET /deals/{id}/viability)
 	GetDealViability(w http.ResponseWriter, r *http.Request, id Id)
+	// Preview the line and rounded contract total before recording billing.
+	// (GET /deals/{id}/win-billing-preview)
+	PreviewWinBilling(w http.ResponseWriter, r *http.Request, id Id, params PreviewWinBillingParams)
 	// Whether the deal has the signed agreement a win rests on.
 	// (GET /deals/{id}/win-evidence)
 	GetDealWinEvidence(w http.ResponseWriter, r *http.Request, id Id)
@@ -107597,6 +110298,9 @@ type ServerInterface interface {
 	// What moved the forecast between two snapshots, and which deals moved it.
 	// (GET /forecast/movement)
 	GetForecastMovement(w http.ResponseWriter, r *http.Request, params GetForecastMovementParams)
+	// Won and weighted open deals spread over their billing months.
+	// (GET /forecast/revenue-by-month)
+	GetRevenueByMonth(w http.ResponseWriter, r *http.Request, params GetRevenueByMonthParams)
 	// Open a shared forecast view.
 	// (GET /forecast/shared/{token})
 	OpenForecastShare(w http.ResponseWriter, r *http.Request, token string)
@@ -107630,6 +110334,21 @@ type ServerInterface interface {
 	// Remove a currency from the FX rate sheet.
 	// (DELETE /fx-rates/{from})
 	RemoveFxRate(w http.ResponseWriter, r *http.Request, from string)
+	// Record how a call on a Home row ended, in one write.
+	// (POST /home/call-outcomes)
+	RecordCallOutcome(w http.ResponseWriter, r *http.Request, params RecordCallOutcomeParams)
+	// Take a recorded call outcome back and recompute the row from today's facts.
+	// (POST /home/call-outcomes/undo)
+	UndoCallOutcome(w http.ResponseWriter, r *http.Request, params UndoCallOutcomeParams)
+	// What Home shows on first paint, in one read, with no model call.
+	// (GET /home/deals)
+	GetHomeDeals(w http.ResponseWriter, r *http.Request)
+	// Home's row for each of several deals the reader may read, in one read.
+	// (GET /home/deals/rows)
+	GetHomeDealRows(w http.ResponseWriter, r *http.Request, params GetHomeDealRowsParams)
+	// What Margince did for the reader since the last brief, in one read.
+	// (GET /home/done)
+	GetHomeDone(w http.ResponseWriter, r *http.Request)
 	// List your company's recent CSV import runs, newest first.
 	// (GET /imports)
 	ListImportRuns(w http.ResponseWriter, r *http.Request, params ListImportRunsParams)
@@ -107714,6 +110433,9 @@ type ServerInterface interface {
 	// Every vendor whose OAuth app this installation can hold, and whether it holds one.
 	// (GET /installation/oauth-apps)
 	ListOauthApps(w http.ResponseWriter, r *http.Request)
+	// Check the stored Meta app with Meta before the first signup (admin/ops).
+	// (POST /installation/oauth-apps/meta/check)
+	CheckMetaApp(w http.ResponseWriter, r *http.Request)
 	// Remove one vendor's OAuth app (admin/ops).
 	// (DELETE /installation/oauth-apps/{provider})
 	DeleteOauthApp(w http.ResponseWriter, r *http.Request, provider string)
@@ -108767,6 +111489,12 @@ type ServerInterface interface {
 	// Delete a scheduled message before it fires.
 	// (POST /scheduled-sends/{id}/cancel)
 	CancelScheduledSend(w http.ResponseWriter, r *http.Request, id Id)
+	// Stop a fired message whose delivery has not reached the provider.
+	// (POST /scheduled-sends/{id}/cancel-delivery)
+	CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id)
+	// Try the delivery of a fired message again now.
+	// (POST /scheduled-sends/{id}/retry-delivery)
+	RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id)
 	// Send a scheduled message again after the send checks parked its delivery.
 	// (POST /scheduled-sends/{id}/send-again)
 	SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id)
@@ -108851,6 +111579,12 @@ type ServerInterface interface {
 	// Change who reads a shared mailbox, or its mail visibility.
 	// (PATCH /shared-mailboxes/{id})
 	UpdateSharedMailbox(w http.ResponseWriter, r *http.Request, id Id)
+	// Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+	// (POST /shared-mailboxes/{id}/backfill/file)
+	UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id)
+	// Start importing an uploaded .pst file as a shared mailbox's past email.
+	// (POST /shared-mailboxes/{id}/backfill/file/start)
+	StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id)
 	// Stop capturing a shared mailbox.
 	// (POST /shared-mailboxes/{id}/disconnect)
 	DisconnectSharedMailbox(w http.ResponseWriter, r *http.Request, id Id)
@@ -109493,6 +112227,12 @@ func (_ Unimplemented) ClaimTaskReminderDelivery(w http.ResponseWriter, r *http.
 // Who a reply to this message would be addressed to.
 // (GET /activities/{id}/reply-recipient)
 func (_ Unimplemented) GetReplyRecipient(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Send the author's stopped copy anyway after a matching hand-sent mail.
+// (POST /activities/{id}/retry-hand-sent-delivery)
+func (_ Unimplemented) RetryHandSentDelivery(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -111926,6 +114666,12 @@ func (_ Unimplemented) StartConnectorHistoryFile(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// List the mailbox folders a history import may read besides the standing ones.
+// (GET /connectors/{provider}/backfill/folders)
+func (_ Unimplemented) ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params ListConnectorBackfillFoldersParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Preview a backfill window: the scope before the spend.
 // (POST /connectors/{provider}/backfill/preview)
 func (_ Unimplemented) PreviewConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params PreviewConnectorBackfillParams) {
@@ -112928,6 +115674,12 @@ func (_ Unimplemented) GetDealViability(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Preview the line and rounded contract total before recording billing.
+// (GET /deals/{id}/win-billing-preview)
+func (_ Unimplemented) PreviewWinBilling(w http.ResponseWriter, r *http.Request, id Id, params PreviewWinBillingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Whether the deal has the signed agreement a win rests on.
 // (GET /deals/{id}/win-evidence)
 func (_ Unimplemented) GetDealWinEvidence(w http.ResponseWriter, r *http.Request, id Id) {
@@ -113312,6 +116064,12 @@ func (_ Unimplemented) GetForecastMovement(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Won and weighted open deals spread over their billing months.
+// (GET /forecast/revenue-by-month)
+func (_ Unimplemented) GetRevenueByMonth(w http.ResponseWriter, r *http.Request, params GetRevenueByMonthParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Open a shared forecast view.
 // (GET /forecast/shared/{token})
 func (_ Unimplemented) OpenForecastShare(w http.ResponseWriter, r *http.Request, token string) {
@@ -113375,6 +116133,36 @@ func (_ Unimplemented) ProposeFxRateRefresh(w http.ResponseWriter, r *http.Reque
 // Remove a currency from the FX rate sheet.
 // (DELETE /fx-rates/{from})
 func (_ Unimplemented) RemoveFxRate(w http.ResponseWriter, r *http.Request, from string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Record how a call on a Home row ended, in one write.
+// (POST /home/call-outcomes)
+func (_ Unimplemented) RecordCallOutcome(w http.ResponseWriter, r *http.Request, params RecordCallOutcomeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take a recorded call outcome back and recompute the row from today's facts.
+// (POST /home/call-outcomes/undo)
+func (_ Unimplemented) UndoCallOutcome(w http.ResponseWriter, r *http.Request, params UndoCallOutcomeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// What Home shows on first paint, in one read, with no model call.
+// (GET /home/deals)
+func (_ Unimplemented) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Home's row for each of several deals the reader may read, in one read.
+// (GET /home/deals/rows)
+func (_ Unimplemented) GetHomeDealRows(w http.ResponseWriter, r *http.Request, params GetHomeDealRowsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// What Margince did for the reader since the last brief, in one read.
+// (GET /home/done)
+func (_ Unimplemented) GetHomeDone(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -113543,6 +116331,12 @@ func (_ Unimplemented) CheckLicenseNow(w http.ResponseWriter, r *http.Request) {
 // Every vendor whose OAuth app this installation can hold, and whether it holds one.
 // (GET /installation/oauth-apps)
 func (_ Unimplemented) ListOauthApps(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check the stored Meta app with Meta before the first signup (admin/ops).
+// (POST /installation/oauth-apps/meta/check)
+func (_ Unimplemented) CheckMetaApp(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -115652,6 +118446,18 @@ func (_ Unimplemented) CancelScheduledSend(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Stop a fired message whose delivery has not reached the provider.
+// (POST /scheduled-sends/{id}/cancel-delivery)
+func (_ Unimplemented) CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Try the delivery of a fired message again now.
+// (POST /scheduled-sends/{id}/retry-delivery)
+func (_ Unimplemented) RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Send a scheduled message again after the send checks parked its delivery.
 // (POST /scheduled-sends/{id}/send-again)
 func (_ Unimplemented) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request, id Id) {
@@ -115817,6 +118623,18 @@ func (_ Unimplemented) ListReplyableSharedMailboxes(w http.ResponseWriter, r *ht
 // Change who reads a shared mailbox, or its mail visibility.
 // (PATCH /shared-mailboxes/{id})
 func (_ Unimplemented) UpdateSharedMailbox(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+// (POST /shared-mailboxes/{id}/backfill/file)
+func (_ Unimplemented) UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start importing an uploaded .pst file as a shared mailbox's past email.
+// (POST /shared-mailboxes/{id}/backfill/file/start)
+func (_ Unimplemented) StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -118431,6 +121249,38 @@ func (siw *ServerInterfaceWrapper) GetReplyRecipient(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReplyRecipient(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryHandSentDelivery operation middleware
+func (siw *ServerInterfaceWrapper) RetryHandSentDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryHandSentDelivery(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -129705,6 +132555,32 @@ func (siw *ServerInterfaceWrapper) WhatsAppSignupCallback(w http.ResponseWriter,
 		return
 	}
 
+	// ------------- Optional query parameter "error_reason" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error_reason", r.URL.Query(), &params.ErrorReason, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error_reason"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error_reason", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error_description" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error_description", r.URL.Query(), &params.ErrorDescription, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error_description"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error_description", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.WhatsAppSignupCallback(w, r, params)
 	}))
@@ -136241,6 +139117,54 @@ func (siw *ServerInterfaceWrapper) StartConnectorHistoryFile(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartConnectorHistoryFile(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListConnectorBackfillFolders operation middleware
+func (siw *ServerInterfaceWrapper) ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider CaptureProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListConnectorBackfillFoldersParams
+
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListConnectorBackfillFolders(w, r, provider, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -144752,6 +147676,95 @@ func (siw *ServerInterfaceWrapper) GetDealViability(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewWinBilling operation middleware
+func (siw *ServerInterfaceWrapper) PreviewWinBilling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewWinBillingParams
+
+	// ------------- Optional query parameter "amount_minor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "amount_minor", r.URL.Query(), &params.AmountMinor, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "amount_minor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "amount_minor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "currency" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "currency", r.URL.Query(), &params.Currency, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "currency"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "currency", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "months" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "months", r.URL.Query(), &params.Months, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "months"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "months", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "billing_model" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "billing_model", r.URL.Query(), &params.BillingModel, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "billing_model"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "billing_model", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewWinBilling(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetDealWinEvidence operation middleware
 func (siw *ServerInterfaceWrapper) GetDealWinEvidence(w http.ResponseWriter, r *http.Request) {
 
@@ -147113,6 +150126,99 @@ func (siw *ServerInterfaceWrapper) GetForecastMovement(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// GetRevenueByMonth operation middleware
+func (siw *ServerInterfaceWrapper) GetRevenueByMonth(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetRevenueByMonthParams
+
+	// ------------- Optional query parameter "scope_kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope_kind", r.URL.Query(), &params.ScopeKind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_kind", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "scope_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope_id", r.URL.Query(), &params.ScopeId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: "date"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRevenueByMonth(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // OpenForecastShare operation middleware
 func (siw *ServerInterfaceWrapper) OpenForecastShare(w http.ResponseWriter, r *http.Request) {
 
@@ -147411,6 +150517,179 @@ func (siw *ServerInterfaceWrapper) RemoveFxRate(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveFxRate(w, r, from)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordCallOutcome operation middleware
+func (siw *ServerInterfaceWrapper) RecordCallOutcome(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RecordCallOutcomeParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordCallOutcome(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoCallOutcome operation middleware
+func (siw *ServerInterfaceWrapper) UndoCallOutcome(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UndoCallOutcomeParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoCallOutcome(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHomeDeals operation middleware
+func (siw *ServerInterfaceWrapper) GetHomeDeals(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHomeDeals(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHomeDealRows operation middleware
+func (siw *ServerInterfaceWrapper) GetHomeDealRows(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetHomeDealRowsParams
+
+	// ------------- Required query parameter "id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "id", r.URL.Query(), &params.Id, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHomeDealRows(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHomeDone operation middleware
+func (siw *ServerInterfaceWrapper) GetHomeDone(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHomeDone(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -148255,6 +151534,26 @@ func (siw *ServerInterfaceWrapper) ListOauthApps(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListOauthApps(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckMetaApp operation middleware
+func (siw *ServerInterfaceWrapper) CheckMetaApp(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckMetaApp(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -163491,6 +166790,70 @@ func (siw *ServerInterfaceWrapper) CancelScheduledSend(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// CancelScheduledSendDelivery operation middleware
+func (siw *ServerInterfaceWrapper) CancelScheduledSendDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelScheduledSendDelivery(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryScheduledSendDelivery operation middleware
+func (siw *ServerInterfaceWrapper) RetryScheduledSendDelivery(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryScheduledSendDelivery(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SendScheduledSendAgain operation middleware
 func (siw *ServerInterfaceWrapper) SendScheduledSendAgain(w http.ResponseWriter, r *http.Request) {
 
@@ -164460,6 +167823,70 @@ func (siw *ServerInterfaceWrapper) UpdateSharedMailbox(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateSharedMailbox(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadSharedMailboxHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) UploadSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadSharedMailboxHistoryFile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartSharedMailboxHistoryFile operation middleware
+func (siw *ServerInterfaceWrapper) StartSharedMailboxHistoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartSharedMailboxHistoryFile(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -170946,6 +174373,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/activities/{id}/reply-recipient", wrapper.GetReplyRecipient)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/activities/{id}/retry-hand-sent-delivery", wrapper.RetryHandSentDelivery)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/{id}/send-email", wrapper.SendEmail)
 	})
 	r.Group(func(r chi.Router) {
@@ -172161,6 +175591,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill/file/start", wrapper.StartConnectorHistoryFile)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/connectors/{provider}/backfill/folders", wrapper.ListConnectorBackfillFolders)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill/preview", wrapper.PreviewConnectorBackfill)
 	})
 	r.Group(func(r chi.Router) {
@@ -172662,6 +176095,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/deals/{id}/viability", wrapper.GetDealViability)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/deals/{id}/win-billing-preview", wrapper.PreviewWinBilling)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/deals/{id}/win-evidence", wrapper.GetDealWinEvidence)
 	})
 	r.Group(func(r chi.Router) {
@@ -172854,6 +176290,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/forecast/movement", wrapper.GetForecastMovement)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/forecast/revenue-by-month", wrapper.GetRevenueByMonth)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/forecast/shared/{token}", wrapper.OpenForecastShare)
 	})
 	r.Group(func(r chi.Router) {
@@ -172885,6 +176324,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/fx-rates/{from}", wrapper.RemoveFxRate)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/home/call-outcomes", wrapper.RecordCallOutcome)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/home/call-outcomes/undo", wrapper.UndoCallOutcome)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/home/deals", wrapper.GetHomeDeals)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/home/deals/rows", wrapper.GetHomeDealRows)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/home/done", wrapper.GetHomeDone)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/imports", wrapper.ListImportRuns)
@@ -172969,6 +176423,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/installation/oauth-apps", wrapper.ListOauthApps)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/installation/oauth-apps/meta/check", wrapper.CheckMetaApp)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/installation/oauth-apps/{provider}", wrapper.DeleteOauthApp)
@@ -174024,6 +177481,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/scheduled-sends/{id}/cancel", wrapper.CancelScheduledSend)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scheduled-sends/{id}/cancel-delivery", wrapper.CancelScheduledSendDelivery)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scheduled-sends/{id}/retry-delivery", wrapper.RetryScheduledSendDelivery)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/scheduled-sends/{id}/send-again", wrapper.SendScheduledSendAgain)
 	})
 	r.Group(func(r chi.Router) {
@@ -174106,6 +177569,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/shared-mailboxes/{id}", wrapper.UpdateSharedMailbox)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/shared-mailboxes/{id}/backfill/file", wrapper.UploadSharedMailboxHistoryFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/shared-mailboxes/{id}/backfill/file/start", wrapper.StartSharedMailboxHistoryFile)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/shared-mailboxes/{id}/disconnect", wrapper.DisconnectSharedMailbox)

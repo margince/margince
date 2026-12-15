@@ -19,7 +19,6 @@ import {
   opensWorklistPanel,
   parentScreenOf,
   recordKindOf,
-  reservedPageTitle,
 } from "./nav";
 import { useOfferLocation } from "./offerlocation";
 
@@ -83,10 +82,6 @@ export function headsItself(route: Route): boolean {
 // current tab, filter or segment belongs beside that control, where it changes
 // with it; the page heading cannot see those and would go stale.
 export const PAGE_SUB_KEYS: Record<string, MessageKey> = {
-  // The library's line. It shows nowhere else under the screen: a focused
-  // filter page heads itself (headsItself), and the shell's subtitle goes
-  // with the heading it hangs on.
-  filters: "filters.subtitle",
   // A scheduled send holds unsent words and blind copies, and only the one who
   // scheduled it can read it; the page states that once.
   scheduled: "sched.sub",
@@ -215,10 +210,6 @@ export function usePagePath(
   }
   if (app) {
     return [translate(locale, app.label)];
-  }
-  const reserved = reservedPageTitle(route);
-  if (reserved) {
-    return [t(reserved), screenTitle];
   }
   const unit =
     route.screen === EXTENSION_SCREEN ? findExtension(route.id) : null;

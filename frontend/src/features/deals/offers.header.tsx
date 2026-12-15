@@ -311,7 +311,6 @@ export function EditOfferHeaderModal({
           {(control) => (
             <Textarea
               {...control}
-              grow
               value={values.intro_text}
               onChange={(event) => change({ intro_text: event.target.value })}
             />
@@ -321,7 +320,6 @@ export function EditOfferHeaderModal({
           {(control) => (
             <Textarea
               {...control}
-              grow
               value={values.terms_text}
               onChange={(event) => change({ terms_text: event.target.value })}
             />

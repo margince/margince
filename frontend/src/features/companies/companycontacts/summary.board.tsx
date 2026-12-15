@@ -152,7 +152,6 @@ export function CommitteeBoard({
   // Offered only where there is a choice: each open deal has its own committee.
   const dealPicker = coverage.deals.length > 1 && (
     <Select
-      appearance="compact"
       aria-label={t("co.contacts.board.deal")}
       options={coverage.deals.map((deal) => ({
         value: deal.deal_id,

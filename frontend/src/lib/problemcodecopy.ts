@@ -25,6 +25,9 @@ const CHAT_CREDENTIAL_REFUSALS: Readonly<
   whatsapp_two_step_pin_set: "twoStepPinSet",
   whatsapp_account_received_elsewhere: "accountReceivedElsewhere",
   whatsapp_account_taken_over: "accountTakenOver",
+  whatsapp_echoes_off: "echoesOff",
+  whatsapp_number_on_own_app: "numberOnOwnApp",
+  whatsapp_selection_changed: "selectionChanged",
   zalo_oa_mismatch: "zaloOAMismatch",
   zalo_grant_refused: "zaloGrantRefused",
   zalo_token_spent: "zaloTokenSpent",
@@ -86,6 +89,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   // An Outlook data file the import refused, or a stored one that is gone.
   ["pst_not_a_pst", "backfill.pstError.notPst"],
   ["pst_ansi", "backfill.pstError.ansi"],
+  ["pst_four_k_pages", "backfill.pstError.fourK"],
   ["pst_encrypted", "backfill.pstError.encrypted"],
   ["pst_damaged", "backfill.pstError.damaged"],
   ["pst_too_many_items", "backfill.pstError.tooMany"],
@@ -144,6 +148,19 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["channel_already_linked", "channelLink.refused.channelAlreadyLinked"],
   ["record_already_linked", "channelLink.refused.recordAlreadyLinked"],
   ["channel_provider_unreachable", "channelLink.refused.providerUnreachable"],
+  // The messaging account refusals; each detail is an English sentence for operators.
+  ["channel_connections_not_configured", "connectors.problem.notConfigured"],
+  ["channel_credentials_not_configured", "connectors.problem.credentialStore"],
+  ["channel_provider_rejected", "connectors.problem.providerRejected"],
+  ["channel_retry_unavailable", "connectors.problem.retryUnavailable"],
+  ["channel_token_rejected", "connectors.problem.tokenRejected"],
+  ["channel_workspace_already_bound", "connectors.problem.botAlreadyConnected"],
+  ["whatsapp_signup_expired", "connectors.problem.signupExpired"],
+  [
+    "zalo_domain_settings_not_configured",
+    "connectors.problem.zaloDomainSettings",
+  ],
+  ["zalo_domain_file_unavailable", "connectors.problem.zaloDomainFile"],
   [
     "channel_conversation_already_chosen",
     "channelLink.refused.conversationAlreadyChosen",
@@ -307,4 +324,28 @@ export function roleCannotCaptureCopy(
 ): MessageKey | undefined {
   if (problemCode(problem) !== "role_cannot_capture") return undefined;
   return captureRefusalCopy(problemDetails(problem)?.missing);
+}
+
+// Not in PROBLEM_CODE_COPY: other routes send too_large, unsupported_type and
+// not_implemented with other meanings, so only the photo reading asks for these.
+const CARD_PHOTO_REFUSAL_COPY: Readonly<Record<string, MessageKey>> = {
+  unsupported_type: "vcardImport.photoRefused.unsupportedType",
+  too_large: "vcardImport.photoRefused.tooLarge",
+  body_too_large: "vcardImport.photoRefused.tooLarge",
+  not_readable: "vcardImport.photoRefused.notReadable",
+  too_many_cards: "vcardImport.photoRefused.tooManyCards",
+  no_cards: "vcardImport.photoRefused.noCards",
+  not_implemented: "vcardImport.photoRefused.noModel",
+};
+
+// A card photo's refusal names its reason on the `file` fault, or in the code of
+// a refusal that names no field.
+export function cardPhotoRefusalCopy(problem: unknown): MessageKey | undefined {
+  const code =
+    problemFieldErrors(problem).find((fault) => fault.field === "file")?.code ??
+    problemCode(problem) ??
+    "";
+  return Object.hasOwn(CARD_PHOTO_REFUSAL_COPY, code)
+    ? CARD_PHOTO_REFUSAL_COPY[code]
+    : undefined;
 }

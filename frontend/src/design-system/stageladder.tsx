@@ -105,7 +105,7 @@ export function StageLadder({
    */
   wrap?: boolean;
   /**
-   * `bars` is the record page's ladder inside How it stands. It shows "Stage N
+   * `bars` is the ladder in a record's stage chip popover. It shows "Stage N
    * of M" and the move to the next stage over one bar per stage with its `sub`
    * line. The ways out are chips. `chevrons` is every other ladder.
    */

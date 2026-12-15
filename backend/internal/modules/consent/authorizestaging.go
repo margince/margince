@@ -125,7 +125,7 @@ func (g *Gate) stageDecisions(ctx context.Context, tx pgx.Tx, deliveryID ids.UUI
 	// Refused here, while the draft can still be edited; transmit holds what
 	// slips past.
 	set = withSubjectLabels(set, countries, req.Subject)
-	if req.OmitsAdvertisingDuties && set.AdvertisesToASubject() {
+	if req.OmitsAdvertisingDuties && set.OwesAdvertisingDuties(req.Context) {
 		return commsauthz.DecisionSet{}, errAdvertisingDutiesMissing
 	}
 	// THE AUTHORITY IS DECIDED BEFORE THE ROWS ARE WRITTEN, because it is part
@@ -195,6 +195,7 @@ func (g *Gate) recordStagingDecisions(ctx context.Context, tx pgx.Tx, deliveryID
 	if err != nil {
 		return err
 	}
+	footer := stagedFooterClaim(req)
 	for i, d := range set.Decisions {
 		// The ids THIS RECIPIENT'S decision was taken on, so the transmit phase
 		// can put the same questions to the same records.
@@ -205,7 +206,7 @@ func (g *Gate) recordStagingDecisions(ctx context.Context, tx pgx.Tx, deliveryID
 		// is absent here rather than being handed to a phase that runs as the
 		// system principal. See authorizeevidencecarry.go, and decideOne's own
 		// note on why the two differ.
-		evidence, err := evidenceJSON(d.Evidence, countries[i].Sender)
+		evidence, err := evidenceJSON(d.Evidence, countries[i].Sender, footer)
 		if err != nil {
 			return err
 		}

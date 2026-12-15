@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { browserZone } from "../../format/timezone";
+import { en } from "../../i18n/en";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   jsonResponse,
@@ -64,6 +66,60 @@ export const ActiveMember: Story = {
     member({ allowed_actions: ["issue_password_link", "deactivate"] }),
   ),
   play: open,
+};
+
+const trigger = (canvasElement: HTMLElement) =>
+  within(canvasElement).findByRole("button", {
+    name: "Actions for Dana Kessler",
+  });
+
+/** Every verb offered: Edit, Access, Admin, Remove, each a group of its own. */
+export const EveryVerbInItsGroup: Story = {
+  render: verbs(
+    member({
+      allowed_actions: [
+        "edit",
+        "merge",
+        "remove",
+        "issue_password_link",
+        "resend_invite",
+        "remove_mfa",
+        "hand_over",
+        "deactivate",
+      ],
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, a separator shows only between two runs of lines
+    await expect(await openedMenuLines(await trigger(canvasElement))).toEqual([
+      en["users.edit"],
+      "|",
+      en["users.resendInvite"],
+      en["users.link.action"],
+      en["users.removeMfa"],
+      "|",
+      en["users.handover.action"],
+      en["users.merge"],
+      "|",
+      en["users.deactivate"],
+      en["users.remove"],
+    ]);
+  },
+};
+
+/** Two verbs offered: the empty Edit and Admin groups take their separators. */
+export const EmptyGroupsCollapse: Story = {
+  render: verbs(
+    member({ allowed_actions: ["issue_password_link", "deactivate"] }),
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, an emptied group draws neither itself nor its separator
+    await expect(await openedMenuLines(await trigger(canvasElement))).toEqual([
+      en["users.link.action"],
+      "|",
+      en["users.deactivate"],
+    ]);
+  },
 };
 
 export const DeactivatedMember: Story = {

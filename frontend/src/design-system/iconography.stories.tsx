@@ -398,7 +398,10 @@ export const UsageRules: Story = {
           glyph is the verb: mail, phone, calendar, pencil, link, the overflow
           ellipsis. A verb whose consequence must be read first keeps its words.
         </li>
-        <li>Items in an overflow menu are words with no glyph.</li>
+        <li>
+          Every item in an overflow menu leads with the glyph of its verb from{" "}
+          <code>ACTION_ICONS</code>, or none does.
+        </li>
         <li>
           Sparkles marks an agent, and it is always drawn solid. Indigo glyphs
           mean a machine did it, and nothing a human wrote wears one.

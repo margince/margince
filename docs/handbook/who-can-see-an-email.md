@@ -26,9 +26,9 @@ as not kept.
 A sender verdict does not apply to a sender you marked as business on the
 Senders page. It does not apply to an address on a contact either. An archived
 contact does not count. Nor does an address that came only from a file import,
-a contact card, **Quick capture** or a chat app. A reply does not change it: mail
-from a sender judged personal loses its files even after you or a colleague
-answered that sender.
+a contact card, a chat app or **New contact** with **More details** empty.
+Saved with anything under **More details**, that address does count. A reply does not change it: mail
+from a sender judged personal loses its files even after you or a colleague answered.
 
 Mail that came in before the verdict loses its files later, once you have
 time to change your view. On a thread held as personal, Margince stops keeping its
@@ -140,7 +140,7 @@ Only the mailbox owner can open it up, by choosing **Share with the company** on
 Also called: email not visible, cannot read email, content for participants only.
 
 ### Does showing an email in my language share it with anyone?
-No. **Show in my language** works only on an email you can read, and nobody else sees the version in your language. Margince does not save it. A message that is withheld from you offers no button, because its words are not yours to read.
+No. **Translate** works only on an email you can read, and nobody else sees the version in your language. Margince does not save it. A message that is withheld from you offers no **Translate**, because its words are not yours to read.
 Also called: a held email in my language, who sees a translation.
 
 ### Can I read a mail I sent when only a colleague's mailbox captured it?

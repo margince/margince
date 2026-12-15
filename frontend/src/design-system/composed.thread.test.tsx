@@ -11,10 +11,9 @@ import { navigate } from "../lib/router";
 import { GroupedTimelineList } from "./timeline";
 import type { TimelineEntry, TimelineGroup } from "./timelineentry";
 
-// What a thread on the chronology SAYS, as assertions: the card's head names
-// the kind, the count and the other side; each message says who wrote it in
-// words the row can stand behind; and every row on the axis carries its time
-// under its day.
+// What a thread on the chronology says, as assertions. The card's head names
+// the count and the other side. Each message says who wrote it, in words the
+// row can stand behind. Every row on the axis carries its time under its day.
 
 afterEach(cleanup);
 
@@ -56,9 +55,8 @@ describe("a thread's card", () => {
         groups={[thread([invitation, ...theirs, ...ours])]}
       />,
     );
-    expect(
-      screen.getByText("10 messages · 4 from them, 5 from your team"),
-    ).toBeTruthy();
+    expect(screen.getByText("10 messages")).toBeTruthy();
+    expect(screen.getByText("4 from them, 5 from your team")).toBeTruthy();
     expect(
       screen.getByText(englishCopy["timeline.automatic.calendar"]),
     ).toBeTruthy();
@@ -88,15 +86,14 @@ describe("a thread's card", () => {
         ]}
       />,
     );
-    expect(
-      screen.getByText("3 messages · 1 from them, 1 from your team"),
-    ).toBeTruthy();
+    expect(screen.getByText("3 messages")).toBeTruthy();
+    expect(screen.getByText("1 from them, 1 from your team")).toBeTruthy();
     expect(
       screen.getByText(englishCopy["timeline.automatic.bulk"]),
     ).toBeTruthy();
   });
 
-  it("names the kind, the count and who it was with, and seats the verbs in its head", () => {
+  it("names the count and who it was with, and seats the verbs in its head", () => {
     render(
       <GroupedTimelineList
         zone="UTC"
@@ -124,10 +121,8 @@ describe("a thread's card", () => {
         ]}
       />,
     );
-    expect(screen.getByText("Thread")).toBeTruthy();
-    expect(
-      screen.getByText("3 messages · 2 from them, 1 from your team"),
-    ).toBeTruthy();
+    expect(screen.getByText("3 messages")).toBeTruthy();
+    expect(screen.getByText("2 from them, 1 from your team")).toBeTruthy();
     // Each name once, however many messages it was on.
     expect(screen.getByText("Ida Keller, Marc Dubois")).toBeTruthy();
     // In the row's own verb slot, where every other entry keeps its verbs.
@@ -136,7 +131,7 @@ describe("a thread's card", () => {
     ).toBeTruthy();
   });
 
-  it("says who wrote each message, and claims 'you' only for the reader's own", () => {
+  it("says who wrote each message, and claims 'you' only for the reader's own", async () => {
     render(
       <GroupedTimelineList
         zone="UTC"
@@ -167,11 +162,12 @@ describe("a thread's card", () => {
         ]}
       />,
     );
+    await userEvent.click(screen.getByRole("button", { name: /earlier/ }));
     const leads = Array.from(document.querySelectorAll(".tl-msg-lead")).map(
       (lead) => lead.textContent,
     );
     expect(leads).toEqual([
-      "Ida Kellerwrote",
+      "Ida Keller",
       "Yousent to Ida Keller",
       "Your teamsent to Ida Keller",
     ]);
@@ -181,7 +177,7 @@ describe("a thread's card", () => {
     expect(document.querySelectorAll(".tl-msg-mark")).toHaveLength(2);
   });
 
-  it("counts each contact once across messages, and gives a face to one contact", () => {
+  it("counts each contact once across messages, and gives a face to one contact", async () => {
     render(
       <GroupedTimelineList
         zone="UTC"
@@ -214,6 +210,7 @@ describe("a thread's card", () => {
     expect(screen.queryByText(/Ida Keller, Ida Keller/)).toBeNull();
     // The face on the two-contact message is the first contact's, never a
     // monogram of the phrase.
+    await userEvent.click(screen.getByRole("button", { name: /earlier/ }));
     expect(screen.getAllByText("IK")).toHaveLength(2);
   });
 
@@ -284,12 +281,13 @@ describe("a thread's card", () => {
         ]}
       />,
     );
-    await user.click(screen.getByText("what m1 said"));
+    await user.click(screen.getByRole("button", { name: /earlier/ }));
+    await user.click(screen.getByRole("button", { name: /what m1 said/ }));
     expect(opened).toEqual(["m1"]);
     expect(
-      screen
-        .getByRole("button", { name: /what m2 said/ })
-        .getAttribute("aria-haspopup"),
+      document
+        .querySelector('[data-entry="m2"] .tl-msg-opener')
+        ?.getAttribute("aria-haspopup"),
     ).toBe("dialog");
   });
 
@@ -315,7 +313,7 @@ describe("a thread's card", () => {
 });
 
 describe("a row's place on the axis", () => {
-  it("carries the time under the day, in the record's zone", () => {
+  it("carries the time under the day, in the record's zone", async () => {
     render(
       <GroupedTimelineList
         zone="Europe/Berlin"
@@ -344,9 +342,12 @@ describe("a row's place on the axis", () => {
       (when) => when.textContent,
     );
     expect(gutter).toEqual(["01/09/202614:22", "26/08/202615:00"]);
-    // Inside the card each message carries day AND time: the gutter holds the
-    // newest member's day, and an older member may be from another.
-    expect(screen.getByText("27/08/2026 08:15")).toBeTruthy();
+    // Inside the card an older member from another day carries its day and
+    // time: the gutter holds only the newest member's day.
+    await userEvent.click(screen.getByRole("button", { name: /earlier/ }));
+    expect(
+      document.querySelector('[data-entry="m1"] .tl-msg-when')?.textContent,
+    ).toMatch(/^27 Aug( 2026)? · 08:15$/);
   });
 });
 
@@ -382,7 +383,7 @@ describe("the files a thread carried", () => {
     preview: "words",
   });
 
-  it("totals them under the card's subject and keeps each message's own count on it", () => {
+  it("totals them under the card's subject and keeps each message's own count on it", async () => {
     render(
       <GroupedTimelineList
         zone="UTC"
@@ -405,15 +406,16 @@ describe("the files a thread carried", () => {
     );
     const card = document.querySelector(".tl-thread-messages")?.parentElement;
     expect(
-      card?.querySelector(":scope > .tl-meta .emailentry__files")?.textContent,
+      card?.querySelector(":scope > .tl-head .emailentry__files")?.textContent,
     ).toBe("3 attachments");
+    await userEvent.click(screen.getByRole("button", { name: /earlier/ }));
     const members = Array.from(document.querySelectorAll(".tl-msg")).map(
       (message) => message.querySelector(".emailentry__files")?.textContent,
     );
     expect(members).toEqual(["2 attachments", undefined, "1 attachment"]);
   });
 
-  it("counts no files for a message the reader may not open, and says the rest once", () => {
+  it("counts no files for a message the reader may not open, and says the rest once", async () => {
     render(
       <GroupedTimelineList
         zone="UTC"
@@ -433,8 +435,8 @@ describe("the files a thread carried", () => {
         ]}
       />,
     );
-    // The one readable message carries the only file and is on screen, so its
-    // own mark is the total.
+    // Once the one readable message is on screen, its own mark is the total.
+    await userEvent.click(screen.getByRole("button", { name: /earlier/ }));
     expect(document.querySelectorAll(".emailentry__files")).toHaveLength(1);
     expect(
       document.querySelector(".tl-msg .emailentry__files")?.textContent,
@@ -462,7 +464,7 @@ describe("the files a thread carried", () => {
     expect(
       document
         .querySelector(".tl-thread-messages")
-        ?.parentElement?.querySelector(":scope > .tl-meta .emailentry__files")
+        ?.parentElement?.querySelector(":scope > .tl-head .emailentry__files")
         ?.textContent,
     ).toBe("2 attachments");
 

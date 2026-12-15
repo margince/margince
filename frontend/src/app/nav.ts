@@ -28,11 +28,7 @@ import { NO_URL_PARAMS, type UrlParams } from "../lib/urlstate";
 import { drawerOpen } from "../lib/worklistrouting";
 import { CUSTOM_SCREEN, customNavItems } from "./custom";
 import { appItems } from "./navapps";
-import {
-  opensReservedPage,
-  type ReservedPageScreen,
-  reservedPageOf,
-} from "./reservedpages";
+import { opensReservedPage } from "./reservedpages";
 import {
   type NavLevelEntry,
   type NavSection,
@@ -232,11 +228,6 @@ export const RECORD_VIEW_SCREENS: ReadonlySet<Screen> = new Set([
   "projects",
 ]);
 
-// The name of each reserved page.
-const RESERVED_PAGE_TITLES: Readonly<Record<ReservedPageScreen, MessageKey>> = {
-  contacts: "vcardImport.title",
-};
-
 // Off-rail screens that belong to a rail destination: the rail marks the
 // destination, and the tab title names it after the page.
 const PARENT_SCREENS: Readonly<Partial<Record<Screen, Screen>>> = {
@@ -246,12 +237,6 @@ const PARENT_SCREENS: Readonly<Partial<Record<Screen, Screen>>> = {
 
 export function parentScreenOf(route: Route): Screen | undefined {
   return PARENT_SCREENS[route.screen];
-}
-
-// The page heading, the agent's subject and the rail read its name here.
-export function reservedPageTitle(route: Route): MessageKey | undefined {
-  const page = reservedPageOf(route);
-  return page === undefined ? undefined : RESERVED_PAGE_TITLES[page];
 }
 
 // The page heading, the agent's subject and the rail all ask this.
@@ -372,12 +357,11 @@ function primaryLevel(
 }
 
 // Whether the active row is only the section the page sits in. That is a record,
-// a reserved page (`#/contacts/import`), or a page below the Filters library.
+// or a page below the Filters library.
 // Not `route.id !== undefined`: `#/filters/views` is the library itself.
 function opensAPageBelow(route: Route): boolean {
   return (
     recordKindOf(route) !== undefined ||
-    reservedPageTitle(route) !== undefined ||
     parentScreenOf(route) !== undefined ||
     opensAFocusedFiltersPage(route)
   );

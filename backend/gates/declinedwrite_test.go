@@ -6,7 +6,6 @@ package gates
 
 import (
 	"go/ast"
-	"io/fs"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -52,7 +51,6 @@ var returningRow = regexp.MustCompile(`(?i)\bRETURNING\b`)
 // missing check.
 var declinedWriteIsSilent = gatekit.Waive(map[string]string{
 	"backend/internal/modules/capture/channelpoll.go:RecordChannelPoll":                          "stamping a poll time only while the row names the token that was polled: no match means the token was replaced mid-poll, and the new token must not read as polled until a poll of it lands",
-	"backend/internal/modules/capture/chatasker.go:ask":                                          "a sent question clears only its obsolete permission error; no match means the error was already cleared or another error replaced it, and the accepted question remains sent",
 	"backend/internal/compose/weekly/weeklymovement.go:freezeMovement":                           "freezing a week's bars once (outlook_movement IS NULL): a retried job finds the bars the first run froze and keeps them, because a second write would replace a record the review has already shown",
 	"backend/internal/modules/approvals/failureack.go:AcknowledgeEffectFailure":                  "writing the lapse a sweep has not yet recorded, only for a decider's own unredeemed row past its window: a row already marked, or not lapsed, is the common case, and the locked read that follows decides what the caller is told",
 	"backend/internal/modules/comms/partysettle.go:SettlePartyAdmission":                         "acknowledging a sent delivery's party admission: a delivery no longer sent has no sent admission to settle, and clearing a flag already clear is idempotent",
@@ -206,19 +204,14 @@ func TestAConditionalByIDWriteReportsThatItDeclined(t *testing.T) {
 	countingCache := map[string]map[string]bool{}
 	var unchecked []string
 	var corpus int
-	// The module root, one up from this package.
-	if err := gatekit.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
-		if err == nil && d.IsDir() && skipForeignTree(d.Name()) {
-			return fs.SkipDir
-		}
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") ||
-			strings.HasSuffix(path, "_test.go") || isIntegrationTagged(path) {
-			return err
+	for _, path := range sourceFilesEndingIn(t, ".go") {
+		if strings.HasSuffix(path, "_test.go") || isIntegrationTagged(path) {
+			continue
 		}
 		path = filepath.ToSlash(path)
-		file, parseErr := gatekit.ParseFile(path, 0)
-		if parseErr != nil {
-			return parseErr
+		file, err := gatekit.ParseFile(path, 0)
+		if err != nil {
+			t.Fatal(err)
 		}
 		var imported []map[string][]string
 		for _, dir := range inModuleImportDirs(file) {
@@ -296,9 +289,6 @@ func TestAConditionalByIDWriteReportsThatItDeclined(t *testing.T) {
 			}
 			unchecked = append(unchecked, subject)
 		}
-		return nil
-	}); err != nil {
-		t.Fatal(err)
 	}
 
 	// The floor measures the corpus, not the findings. A register emptying as

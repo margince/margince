@@ -43,27 +43,27 @@ func withProjectReasons(catalog map[ReasonCode]reasonEntry) map[ReasonCode]reaso
 var projectReasons = map[ReasonCode]reasonEntry{
 	ReasonProjectUnnamed: {text: map[textlang.Lang]string{
 		textlang.English:    "Give the project a name.",
-		textlang.German:     "Geben Sie dem Projekt einen Namen.",
+		textlang.German:     "Gib dem Projekt einen Namen.",
 		textlang.Vietnamese: "Hãy đặt tên cho dự án.",
 	}},
 	ReasonProjectCompanyMissing: {text: map[textlang.Lang]string{
 		textlang.English:    "A project belongs to a company. Name it in the company column.",
-		textlang.German:     "Ein Projekt gehört zu einem Unternehmen. Nennen Sie es in der Unternehmensspalte.",
+		textlang.German:     "Ein Projekt gehört zu einem Unternehmen. Nenne es in der Unternehmensspalte.",
 		textlang.Vietnamese: "Dự án thuộc về một công ty. Hãy nêu công ty trong cột công ty.",
 	}},
 	ReasonProjectCompanyFixed: {text: map[textlang.Lang]string{
 		textlang.English:    "A project keeps the company it was created for, so this row is not applied. Leave the company column as it is, or import the row as a new project.",
-		textlang.German:     "Ein Projekt behält das Unternehmen, für das es erstellt wurde, daher wird diese Zeile nicht übernommen. Lassen Sie die Unternehmensspalte unverändert oder importieren Sie die Zeile als neues Projekt.",
+		textlang.German:     "Ein Projekt behält das Unternehmen, für das es erstellt wurde, daher wird diese Zeile nicht übernommen. Lass die Unternehmensspalte unverändert oder importiere die Zeile als neues Projekt.",
 		textlang.Vietnamese: "Dự án giữ công ty mà nó được tạo cho, nên hàng này không được áp dụng. Hãy giữ nguyên cột công ty, hoặc nhập hàng này làm dự án mới.",
 	}},
 	ReasonProjectPhaseUnknown: {params: []string{paramValue, paramNames}, text: map[textlang.Lang]string{
 		textlang.English:    "“{value}” is not a phase a project starts in. The phases are: {names}.",
-		textlang.German:     "{value:q} ist keine Startphase eines Projekts. Mögliche Phasen: {names}.",
-		textlang.Vietnamese: "{value:q} không phải giai đoạn bắt đầu của dự án. Các giai đoạn: {names}.",
+		textlang.German:     "„{value}“ ist keine Startphase eines Projekts. Mögliche Phasen: {names}.",
+		textlang.Vietnamese: "“{value}” không phải giai đoạn bắt đầu của dự án. Các giai đoạn: {names}.",
 	}},
 	ReasonProjectPhaseClosed: {text: map[textlang.Lang]string{
 		textlang.English:    "A project is not created closed, because closing needs a reason. Import it in another phase, then close it in the app.",
-		textlang.German:     "Ein Projekt wird nicht geschlossen erstellt, weil das Schließen einen Grund braucht. Importieren Sie es in einer anderen Phase und schließen Sie es dann in der App.",
+		textlang.German:     "Ein Projekt wird nicht geschlossen erstellt, weil das Schließen einen Grund braucht. Importiere es in einer anderen Phase und schließe es dann in der App.",
 		textlang.Vietnamese: "Dự án không được tạo ở trạng thái đã đóng, vì đóng dự án cần có lý do. Hãy nhập ở giai đoạn khác rồi đóng trong ứng dụng.",
 	}},
 	ReasonProjectDatesInverted: {text: map[textlang.Lang]string{
@@ -78,12 +78,12 @@ var projectReasons = map[ReasonCode]reasonEntry{
 	}},
 	ReasonProductUnnamed: {text: map[textlang.Lang]string{
 		textlang.English:    "Give the product a name.",
-		textlang.German:     "Geben Sie dem Produkt einen Namen.",
+		textlang.German:     "Gib dem Produkt einen Namen.",
 		textlang.Vietnamese: "Hãy đặt tên cho sản phẩm.",
 	}},
 	ReasonProductSKUHeld: {params: []string{paramValue}, text: map[textlang.Lang]string{
 		textlang.English:    "Another live product already has the SKU “{value}”.",
-		textlang.German:     "Ein anderes aktives Produkt hat bereits die Artikelnummer {value:q}.",
-		textlang.Vietnamese: "Một sản phẩm đang dùng khác đã có mã SKU {value:q}.",
+		textlang.German:     "Ein anderes aktives Produkt hat bereits die Artikelnummer „{value}“.",
+		textlang.Vietnamese: "Một sản phẩm đang dùng khác đã có mã SKU “{value}”.",
 	}},
 }

@@ -425,7 +425,6 @@ export function RecordDecisionDialog({
             <Textarea
               {...field}
               value={draft.expected}
-              rows={3}
               onChange={(event) => set("expected", event.target.value)}
             />
           )}

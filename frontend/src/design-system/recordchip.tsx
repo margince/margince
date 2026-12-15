@@ -48,7 +48,11 @@ export function RecordChip({
       ) : (
         // Not hidden: the name holds what the chip prints (WCAG 2.5.3).
         <span className="record-chip-avatar">
-          <Avatar name={label} identity={identity} />
+          <Avatar
+            name={label}
+            identity={identity}
+            kind={kind === "company" ? "company" : "human"}
+          />
         </span>
       )}
       <span className="record-chip-label">{label}</span>

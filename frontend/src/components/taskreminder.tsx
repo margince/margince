@@ -79,6 +79,7 @@ export function TaskRemindMenu({
       icon={<Bell size={12} aria-hidden="true" />}
       align="start"
       pending={update.isPending}
+      glyphs="none"
     >
       <TaskReminderLines task={task} update={update} />
     </OverflowMenu>
@@ -133,17 +134,26 @@ export function TaskReminderLines({
       {choices.map((choice) => (
         <Button
           key={choice.key}
+          action="remind"
           disabled={update.isPending}
           onClick={() => chooseNow(choice.key)}
         >
           {t(`tasks.remind.${choice.key}`)}
         </Button>
       ))}
-      <Button disabled={update.isPending} onClick={() => setPicking(true)}>
+      <Button
+        action="remind"
+        disabled={update.isPending}
+        onClick={() => setPicking(true)}
+      >
         {t("tasks.remind.pick")}
       </Button>
       {task.remind_at && (
-        <Button disabled={update.isPending} onClick={() => choose(null)}>
+        <Button
+          action="remove"
+          disabled={update.isPending}
+          onClick={() => choose(null)}
+        >
           {t("tasks.remind.remove")}
         </Button>
       )}

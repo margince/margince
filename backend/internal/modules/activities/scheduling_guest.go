@@ -113,7 +113,7 @@ func (h Handlers) bookPublicInvitation(w http.ResponseWriter, r *http.Request, p
 	if !ok {
 		return
 	}
-	if err := h.publicConsent.RecordBookingInquiry(r.Context(), contact, ids.UUID(out.Id)); err != nil {
+	if err := h.publicConsent.RecordBookingInquiry(r.Context(), contact, ids.UUID(out.Id), string(req.Booker.Email)); err != nil {
 		slog.WarnContext(r.Context(), "booking: inquiry basis could not be recorded", "activity_id", out.Id, "err", err)
 	}
 	writePublicInvitation(w, out, marketing)

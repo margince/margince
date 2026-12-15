@@ -3,13 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { parseHash, routeHash } from "../lib/router";
-import {
-  NAV,
-  RAIL_LESS_SCREENS,
-  railTrail,
-  recordKindOf,
-  reservedPageTitle,
-} from "./nav";
+import { NAV, RAIL_LESS_SCREENS, railTrail, recordKindOf } from "./nav";
 
 describe("the rail and a composed unit", () => {
   // The product's own destinations, and no group an installation can add to.
@@ -147,20 +141,18 @@ describe("a row that leads to a record instead of being one", () => {
     expect(primary.ancestor).toBe(true);
   });
 
-  it("steps back on the import page, which is a page below the list", () => {
-    const [primary] = railTrail(parseHash("#/contacts/import"));
-    expect(primary.activeId).toBe("contacts");
-    expect(primary.ancestor).toBe(true);
+  it.each([
+    "#/deals/new",
+    "#/contacts/new",
+    "#/companies/new",
+    "#/leads/new",
+    "#/projects/new",
+    "#/contacts/import",
+  ])("is the page on the list %s opens a form or drawer over", (hash) => {
+    const [primary] = railTrail(parseHash(hash));
+    expect(primary.activeId).toBe(parseHash(hash).screen);
+    expect(primary.ancestor).toBe(false);
   });
-
-  it.each(["deals", "contacts", "companies", "leads", "projects"])(
-    "is the page on the %s list with its create form open",
-    (screen) => {
-      const [primary] = railTrail(parseHash(`#/${screen}/new`));
-      expect(primary.activeId).toBe(screen);
-      expect(primary.ancestor).toBe(false);
-    },
-  );
 });
 
 // A reserved segment read as an id is a fetch for a contact called "import"
@@ -181,16 +173,6 @@ describe("the segments a screen reserves", () => {
     ["#/deals/import", "deal"],
   ])("reads %s as record kind %s", (hash, kind) => {
     expect(recordKindOf(parseHash(hash))).toBe(kind);
-  });
-
-  it.each([
-    ["#/contacts/import", "vcardImport.title"],
-    ["#/deals/new", undefined],
-    ["#/contacts/new", undefined],
-    ["#/contacts/c-1", undefined],
-    ["#/leads/import", undefined],
-  ])("names %s's own page as %s", (hash, key) => {
-    expect(reservedPageTitle(parseHash(hash))).toBe(key);
   });
 });
 

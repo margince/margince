@@ -33,15 +33,19 @@ const ComposeWindow = lazy(async () => ({
 /**
  * The composer, as every surface opens it. Inside the app's shell it hands
  * itself to the dock, so the message outlives the page that opened it.
- * Anywhere else (a story, a test) it draws in place.
+ * In its opener's panel, and anywhere without a dock (a story, a test), it draws
+ * in place.
  */
 export function ComposeModal(props: ComposeProps) {
   const dock = useContext(ComposeDockContext);
-  if (!dock) {
+  if (!dock || props.pane) {
+    // Its words are kept on the server too, so leaving the page asks nothing.
     return (
-      <Suspense fallback={null}>
-        <ComposeWindow {...props} />
-      </Suspense>
+      <BesidePage>
+        <Suspense fallback={null}>
+          <ComposeWindow {...props} />
+        </Suspense>
+      </BesidePage>
     );
   }
   return <DockedLauncher dock={dock} props={props} />;
@@ -54,18 +58,15 @@ function DockedLauncher({
   props,
 }: Readonly<{ dock: ComposeDock; props: ComposeProps }>) {
   const id = useId();
-  const latest = useRef(props);
-  useEffect(() => {
-    latest.current = props;
-  });
   const { open } = props;
   useEffect(() => {
-    if (open) {
-      dock.show({ id, props: latest.current });
-    } else {
-      dock.hide(id);
-    }
+    if (!open) dock.hide(id);
   }, [open, dock, id]);
+  // Every render while open, so what the caller settles after opening, such
+  // as a read that lifts a hold on Send, reaches the docked window.
+  useEffect(() => {
+    if (open) dock.show({ id, props });
+  });
   return null;
 }
 
@@ -85,8 +86,7 @@ export function ComposeDockProvider({
     () => ({
       show: (entry) => {
         const before = current.current;
-        if (before?.id === entry.id) return;
-        before?.props.onClose();
+        if (before && before.id !== entry.id) before.props.onClose();
         current.current = entry;
         setDocked(entry);
       },

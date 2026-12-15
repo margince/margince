@@ -419,10 +419,18 @@ function TeamMenu({
   }
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: team.name })}>
+      <OverflowMenu
+        label={t("table.rowActions", { name: team.name })}
+        glyphs="action"
+      >
         {verbs.canRename && <RenameTeamAction team={team} />}
         {verbs.canArchive && (
-          <Button variant="danger" disabled={writing} onClick={onArchive}>
+          <Button
+            action="archive"
+            variant="danger"
+            disabled={writing}
+            onClick={onArchive}
+          >
             {t("users.teamArchive")}
           </Button>
         )}

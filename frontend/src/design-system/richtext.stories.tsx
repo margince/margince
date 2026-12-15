@@ -48,7 +48,6 @@ function Demo({
           link: "Link",
         }}
         placeholder="Write your message…"
-        rows={6}
         thinking={thinking}
       />
       <div className="t-caption">
@@ -61,8 +60,52 @@ function Demo({
   );
 }
 
+// The surface a field of `lines` full lines takes: its lines and its insets.
+function linesTall(surface: HTMLElement, lines: number): number {
+  const style = getComputedStyle(surface);
+  const px = (value: string) => Number.parseFloat(value);
+  return (
+    lines * px(style.lineHeight) +
+    px(style.paddingTop) +
+    px(style.paddingBottom)
+  );
+}
+
 /** Empty, showing the placeholder. */
-export const Empty: Story = { render: () => <Demo initial="" /> };
+export const Empty: Story = {
+  render: () => <Demo initial="" />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, an empty surface is three lines tall
+    const surface = within(canvasElement).getByRole("textbox", {
+      name: "Message",
+    });
+    await waitFor(() =>
+      expect(surface.offsetHeight).toBeCloseTo(linesTall(surface, 3), 0),
+    );
+  },
+};
+
+/** Forty lines: the surface stops at fifteen and scrolls inside. */
+export const LongText: Story = {
+  render: () => (
+    <Demo
+      initial={Array.from(
+        { length: 40 },
+        (_, at) => `<p>Line ${at + 1} of the call notes</p>`,
+      ).join("")}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, a long text stops the surface at fifteen lines and scrolls inside it
+    const surface = within(canvasElement).getByRole("textbox", {
+      name: "Message",
+    });
+    await waitFor(() => {
+      expect(surface.offsetHeight).toBeCloseTo(linesTall(surface, 15), 0);
+      expect(surface.scrollHeight).toBeGreaterThan(surface.clientHeight);
+    });
+  },
+};
 
 /** A model writing the first draft: its speck rows stand where the words will land. */
 export const Thinking: Story = {
@@ -177,8 +220,6 @@ function MarkdownDemo({ initial }: Readonly<{ initial: string }>) {
           link: "Link",
           heading: "Heading",
         }}
-        rows={8}
-        grow
       />
       <pre className="t-caption" style={{ whiteSpace: "pre-wrap", margin: 0 }}>
         {value || "—"}

@@ -40,6 +40,7 @@ import { HistoryFieldDiff } from "./historyfielddiff";
 import "./history.css";
 import { useViewerZone } from "../../lib/viewerzone";
 import "./historyfields.css";
+import "../../design-system/timeline.css";
 
 // The per-field old→new diff view (B-EP09.x): every field-change row the
 // audit spine projects for one record, grouped by field and narrowable by

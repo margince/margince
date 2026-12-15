@@ -151,15 +151,11 @@ export function GoalFields({
           />
         )}
       </Field>
-      <Field
-        label={t("reporting.describeInitiative")}
-        hint={t("reporting.describeInitiativeHint")}
-      >
+      <Field label={t("reporting.describeInitiative")}>
         {(field) => (
           <Textarea
             {...field}
             value={goal.description}
-            rows={3}
             maxLength={TEXT_LIMITS.document}
             onChange={(event) =>
               onChange({ ...goal, description: event.target.value })

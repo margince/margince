@@ -6,7 +6,7 @@
 // Each row's "Catch me up" puts the follow-up question in the chat. The card
 // calls no tool itself, so it declares no actions.
 
-import { monogramOf } from "../../design-system/avatarmesh";
+import { monogramOf } from "../../design-system/avatarfallback";
 import { formatDueCompact, isRenderableZone } from "../../format/format.dates";
 import { sumMinor } from "../../format/minorsum";
 import { UTC_ZONE } from "../../format/timezone";
@@ -25,6 +25,7 @@ import {
   type Warning,
 } from "../types";
 import { compactMoney, money } from "../values";
+import { hostLang, say, sayCount } from "../words";
 import "../view.css";
 
 /** render draws the card, keeping the reader's place across a redraw. */
@@ -38,7 +39,7 @@ function draw(
 ): void {
   root.replaceChildren();
   if (call.refusal !== null) {
-    root.appendChild(refusalPanel("Nothing to show", call.refusal));
+    root.appendChild(refusalPanel(say("mcpApps.nothingToShow"), call.refusal));
     return;
   }
   const answer = asRecord(data);
@@ -49,7 +50,7 @@ function draw(
   } else if (Array.isArray(answer.deals)) {
     root.appendChild(slippingCard(answer));
   } else {
-    root.appendChild(refusalPanel("Nothing to show", null));
+    root.appendChild(refusalPanel(say("mcpApps.nothingToShow"), null));
   }
 }
 
@@ -93,7 +94,9 @@ function row(r: Row): HTMLElement {
     r.marker,
     text,
     end,
-    arrowAction(`Catch me up on ${r.name}`, () => askAssistant(r.question)),
+    arrowAction(say("mcpApps.att.catchMe", { name: r.name }), () =>
+      askAssistant(r.question),
+    ),
   );
   return item;
 }
@@ -101,7 +104,7 @@ function row(r: Row): HTMLElement {
 /** A deal's tile: its monogram on a quiet square, as a list of companies
  *  reads in the app. */
 function dealTile(name: string): HTMLElement {
-  const node = el("span", "attention-tile", monogramOf(name));
+  const node = el("span", "attention-tile", monogramOf(name, "deal"));
   node.setAttribute("aria-hidden", "true");
   return node;
 }
@@ -112,15 +115,11 @@ function reasonLine(words: string): HTMLElement {
   return el("span", "meta attention-reason", words);
 }
 
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
-
 function slippingCard(answer: Record<string, unknown>): HTMLElement {
   const deals = asList(answer.deals).map(asRecord);
-  const { card, body } = frame("Slipping this week", deals.length);
+  const { card, body } = frame(say("mcpApps.att.slipTitle"), deals.length);
   if (deals.length === 0) {
-    body.appendChild(el("p", "intro", "No deal is slipping this week."));
+    body.appendChild(el("p", "intro", say("mcpApps.att.slipNone")));
     return card;
   }
   const stake = atStake(deals);
@@ -134,14 +133,18 @@ function slippingCard(answer: Record<string, unknown>): HTMLElement {
   body.appendChild(
     hero({
       figure: stake.figure,
-      caption: stake.total === null ? "deals slipping" : "at stake",
-      sentence: `${plural(deals.length, "deal is", "deals are")} slipping. ${plural(quiet, "has", "have")} gone quiet.`,
+      caption:
+        stake.total === null
+          ? say("mcpApps.att.slipCaption")
+          : say("mcpApps.att.atStake"),
+      sentence: `${sayCount("mcpApps.att.slipping", deals.length)} ${sayCount("mcpApps.att.quiet", quiet)}`,
       ...(stake.parts.length > 1 ? { picture: segments(stake.parts) } : {}),
     }),
   );
   const list = el("ol", "attention-list");
   deals.forEach((deal, index) => {
-    const name = asText(deal.name) || "Unnamed deal";
+    const name = asText(deal.name) || say("mcpApps.att.unnamedDeal");
+    const asked = asText(deal.name) || "Unnamed deal";
     const amount = asFiniteNumber(deal.amount_minor);
     const rank = asFiniteNumber(deal.rank) ?? index + 1;
     list.appendChild(
@@ -158,7 +161,7 @@ function slippingCard(answer: Record<string, unknown>): HTMLElement {
           ? {}
           : { bar: share(amount / stake.total, "flat") }),
         urgent: rank === 1,
-        question: `Catch me up on the deal “${name}” (${asText(deal.deal_id)}): what happened, and what is my next step?`,
+        question: `Catch me up on the deal “${asked}” (${asText(deal.deal_id)}): what happened, and what is my next step?`,
       }),
     );
   });
@@ -193,7 +196,7 @@ function atStake(deals: Record<string, unknown>[]): {
     return { figure: String(deals.length), total: null, parts: [] };
   }
   const parts: Part[] = priced.map((d, i) => ({
-    label: asText(d.name) || "Unnamed deal",
+    label: asText(d.name) || say("mcpApps.att.unnamedDeal"),
     value: asFiniteNumber(d.amount_minor) ?? 0,
     shown: compactMoney(d.amount_minor, only),
     tone: i === 0 ? "warning" : "neutral",
@@ -204,27 +207,31 @@ function atStake(deals: Record<string, unknown>[]): {
 function atRiskCard(answer: Record<string, unknown>): HTMLElement {
   const deals = asList(answer.deals).map(asRecord);
   const scanned = asFiniteNumber(answer.deals_scanned) ?? 0;
-  const { card, body } = frame("Relationships at risk", deals.length);
+  const { card, body } = frame(say("mcpApps.att.riskTitle"), deals.length);
   const floor =
     answer.truncated === true
-      ? `The check stopped after ${scanned} deals, so there may be more.`
+      ? sayCount("mcpApps.att.stopped", scanned)
       : answer.coverage_withheld === true
-        ? "Some deals could not be checked with your access."
+        ? say("mcpApps.att.withheld")
         : undefined;
   body.appendChild(
     hero({
       figure: String(deals.length),
-      caption: `of ${plural(scanned, "deal", "deals")} at risk`,
+      caption: sayCount("mcpApps.att.ofDeals", scanned),
       sentence:
         deals.length === 0
           ? floor === undefined
-            ? "No open deal rests on one contact or has gone quiet."
-            : "None of the deals checked rests on one contact or has gone quiet."
-          : "These rest on one contact, or the contacts on them have gone quiet.",
+            ? say("mcpApps.att.riskNone")
+            : say("mcpApps.att.riskNoneChecked")
+          : say("mcpApps.att.riskSome"),
       picture: segments([
-        { label: "At risk", value: deals.length, tone: "warning" },
         {
-          label: "Covered",
+          label: say("mcpApps.att.atRisk"),
+          value: deals.length,
+          tone: "warning",
+        },
+        {
+          label: say("mcpApps.att.covered"),
           value: Math.max(0, scanned - deals.length),
           tone: "neutral",
         },
@@ -235,13 +242,14 @@ function atRiskCard(answer: Record<string, unknown>): HTMLElement {
   if (deals.length === 0) return card;
   const list = el("ol", "attention-list");
   deals.forEach((deal) => {
-    const name = asText(deal.name) || "Unnamed deal";
+    const name = asText(deal.name) || say("mcpApps.att.unnamedDeal");
+    const asked = asText(deal.name) || "Unnamed deal";
     list.appendChild(
       row({
         marker: dealTile(name),
         name,
         reasons: asList(deal.risks).map(asRecord).map(riskLine),
-        question: `Catch me up on the deal “${name}” (${asText(deal.deal_id)}): who does my team know there, and how can my team widen its reach there?`,
+        question: `Catch me up on the deal “${asked}” (${asText(deal.deal_id)}): who does my team know there, and how can my team widen its reach there?`,
       }),
     );
   });
@@ -265,25 +273,33 @@ function commitmentsCard(answer: Record<string, unknown>): HTMLElement {
     promises.filter((p) => asText(p.state) === s).length;
   const overdue = count("overdue");
   const unowned = promises.filter((p) => asText(p.assignee_name) === "").length;
-  const { card, body } = frame("Open commitments", promises.length);
+  const { card, body } = frame(say("mcpApps.att.commitTitle"), promises.length);
   if (promises.length === 0) {
-    body.appendChild(el("p", "intro", "No open commitments to customers."));
+    body.appendChild(el("p", "intro", say("mcpApps.att.commitNone")));
     return card;
   }
   const parts: Part[] = [
-    { label: "Overdue", value: overdue, tone: "danger" },
-    { label: "Coming up", value: count("upcoming"), tone: "accent" },
-    { label: "No date", value: count("undated"), tone: "neutral" },
+    { label: say("mcpApps.att.overdue"), value: overdue, tone: "danger" },
+    {
+      label: say("mcpApps.att.comingUp"),
+      value: count("upcoming"),
+      tone: "accent",
+    },
+    {
+      label: say("mcpApps.att.noDate"),
+      value: count("undated"),
+      tone: "neutral",
+    },
   ];
   body.appendChild(
     hero({
       figure: String(overdue),
-      caption: "overdue",
+      caption: say("mcpApps.att.overdueCaption"),
       sentence:
         unowned === 0
-          ? "Every commitment has an owner."
-          : `${plural(unowned, "commitment has", "commitments have")} nobody to keep it.`,
-      beside: ring(parts, String(promises.length), "open"),
+          ? say("mcpApps.att.allOwned")
+          : sayCount("mcpApps.att.unowned", unowned),
+      beside: ring(parts, String(promises.length), say("mcpApps.att.open")),
     }),
   );
   const list = el("ol", "attention-list");
@@ -301,17 +317,22 @@ function promiseRow(
   promise: Record<string, unknown>,
   zone: string,
 ): HTMLElement {
-  const subject = asText(promise.subject) || "A commitment";
+  const subject = asText(promise.subject) || say("mcpApps.att.aCommitment");
+  const asked = asText(promise.subject) || "A commitment";
   const owner = asText(promise.assignee_name);
   const status = el("span", "meta attention-status");
   status.append(dueBadge(promise, zone), " ");
-  status.append(owner === "" ? badge("Nobody owns this", "warning") : owner);
+  status.append(
+    owner === "" ? badge(say("mcpApps.att.nobodyOwns"), "warning") : owner,
+  );
   const reasons = [status];
   const about = asList(promise.about)
     .map((a) => asText(asRecord(a).name))
     .filter((n) => n !== "");
   if (about.length > 0) {
-    reasons.push(reasonLine(`For ${about.join(", ")}`));
+    reasons.push(
+      reasonLine(say("mcpApps.att.forAbout", { names: about.join(", ") })),
+    );
   }
   const quote = asText(promise.quote);
   if (quote !== "") reasons.push(el("p", "attention-quote", quote));
@@ -320,7 +341,7 @@ function promiseRow(
     name: subject,
     reasons,
     urgent: asText(promise.state) === "overdue",
-    question: `Catch me up on the commitment “${subject}”${about.length > 0 ? ` to ${about.join(", ")}` : ""} (${promiseRef(promise)}): where does it stand, and what should happen next?`,
+    question: `Catch me up on the commitment “${asked}”${about.length > 0 ? ` to ${about.join(", ")}` : ""} (${promiseRef(promise)}): where does it stand, and what should happen next?`,
   });
 }
 
@@ -355,7 +376,7 @@ function dueBadge(promise: Record<string, unknown>, zone: string): HTMLElement {
       : formatDueCompact(
           at,
           promise.due_has_time === true,
-          "en",
+          hostLang(),
           zone,
           dueIntentOf(promise),
         );
@@ -363,13 +384,19 @@ function dueBadge(promise: Record<string, unknown>, zone: string): HTMLElement {
     case "overdue": {
       const days = asFiniteNumber(promise.days_overdue) ?? 0;
       return badge(
-        days === 0 ? "Late" : `${days} ${days === 1 ? "day" : "days"} late`,
+        days === 0
+          ? say("mcpApps.att.late")
+          : sayCount("mcpApps.att.daysLate", days),
         "danger",
       );
     }
     case "upcoming":
-      return badge(due === "" ? "Coming up" : `Due ${due}`);
+      return badge(
+        due === ""
+          ? say("mcpApps.att.comingUp")
+          : say("mcpApps.att.due", { date: due }),
+      );
     default:
-      return badge("No date");
+      return badge(say("mcpApps.att.noDate"));
   }
 }

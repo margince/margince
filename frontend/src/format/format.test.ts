@@ -3,6 +3,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  ageParts,
+  formatAgeParts,
   formatAnalyticsPercent,
   formatAnalyticsPercentPoints,
   formatBytes,
@@ -15,6 +17,7 @@ import {
   formatDayMonthNearYear,
   formatDayRange,
   formatDuration,
+  formatHourOfDay,
   formatHours,
   formatMoney,
   formatMoneyCompact,
@@ -25,6 +28,7 @@ import {
   formatSignedMoney,
   formatTimeOfDay,
   formatUsdPerMTok,
+  formatWallHour,
   identifierNumber,
   isRenderableZone,
   MONEY_ABSENT,
@@ -374,6 +378,20 @@ describe("date/time formatting (B-EP09.17/19)", () => {
     expect(formatTimeOfDay(instant, "en", "Pacific/Auckland")).toBe("09:30");
   });
 
+  it("renders the hour alone, without a locale's word for o'clock", () => {
+    expect(formatHourOfDay(instant, "de", "Pacific/Auckland")).toBe("09");
+    expect(formatHourOfDay(instant, "vi", "Pacific/Auckland")).toBe("09");
+  });
+
+  it("marks a wall-clock hour with no instant, so 24 reads as midnight", () => {
+    expect([2, 8, 18, 24].map((hour) => formatWallHour(hour, "en"))).toEqual([
+      "02",
+      "08",
+      "18",
+      "00",
+    ]);
+  });
+
   it("refuses a fixed offset from the day-month and time renderings as well", () => {
     // The rule is the module's, not one function's: a renderer added without
     // the assertion would accept an offset that freezes the DST rules of the
@@ -637,5 +655,25 @@ describe("a percent in the reader's locale", () => {
   it("keeps the analytics marks for a rounded or tiny figure", () => {
     expect(formatAnalyticsPercentPoints(12.4, "de")).toBe("≈12\u00a0%");
     expect(formatAnalyticsPercentPoints(0.2, "en")).toBe("<1%");
+  });
+});
+
+describe("formatAgeParts", () => {
+  it("draws each unit in the reader's own short spelling", () => {
+    expect(formatAgeParts({ unit: "day", count: 3 }, "en")).toBe("3d");
+    expect(formatAgeParts({ unit: "hour", count: 5 }, "en")).toBe("5h");
+    expect(formatAgeParts({ unit: "minute", count: 20 }, "en")).toBe("20m");
+  });
+
+  it("counts an earlier date in days and today in hours", () => {
+    const now = Date.parse("2026-11-25T10:30:00Z");
+    expect(ageParts("2026-11-22T23:00:00Z", now, "UTC")).toEqual({
+      unit: "day",
+      count: 3,
+    });
+    expect(ageParts("2026-11-25T01:00:00Z", now, "UTC")).toEqual({
+      unit: "hour",
+      count: 9,
+    });
   });
 });

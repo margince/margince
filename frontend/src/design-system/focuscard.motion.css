@@ -1,0 +1,214 @@
+/* The reveal reuses the product's arrival (enter.css), so a card arrives the
+   way every other surface does. */
+
+.focus-card {
+  position: relative;
+}
+
+/* The edge: 2px along the top, round both corners and down the sides, fading
+   on the glow's own stops so edge and wash read as one light. It lies over the
+   pane's border and under the pointer light. */
+.focus-card:not([data-light="neutral"])::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 2px 1px 0;
+  border-radius: var(--r-lg);
+  background: linear-gradient(
+    to bottom,
+    var(--focus-hue),
+    color-mix(in oklab, var(--focus-hue) 45%, transparent) 14%,
+    color-mix(in oklab, var(--focus-hue) 12%, transparent) 24%,
+    transparent 33%
+  );
+  mask-image:
+    linear-gradient(currentColor 0 0), linear-gradient(currentColor 0 0);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The reveal stands in for the page's arrival (enter.css): both at once
+     would be one dimmer fade, and the arrival would replay as it ends. */
+  .focus-card[data-revealed] {
+    animation: none;
+  }
+  .focus-card[data-reveal]
+    > .focus-card-pane:not(.focus-card-ghost)
+    > :is(
+      .focus-card-head,
+      .focus-card-step,
+      .focus-card-evidence,
+      .focus-card-timeline
+    ),
+  .focus-card[data-reveal]
+    > .focus-card-pane:not(.focus-card-ghost)
+    .focus-card-signal {
+    animation:
+      ds-arrive-fade var(--dur-enter) var(--ease-out) backwards,
+      ds-arrive-rise var(--dur-move) var(--ease-out) backwards;
+    animation-delay: calc(var(--focus-arrive, 0) * var(--stagger-enter));
+  }
+  .focus-card[data-reveal] .focus-card-step {
+    --focus-arrive: 1;
+  }
+  .focus-card[data-reveal] .focus-card-evidence {
+    --focus-arrive: 2;
+  }
+  /* The signals left to right, then the timeline last. */
+  .focus-card[data-reveal] .focus-card-signal:nth-child(1) {
+    --focus-arrive: 3;
+  }
+  .focus-card[data-reveal] .focus-card-signal:nth-child(2) {
+    --focus-arrive: 4;
+  }
+  .focus-card[data-reveal] .focus-card-signal:nth-child(3) {
+    --focus-arrive: 5;
+  }
+  .focus-card[data-reveal] .focus-card-signal:nth-child(n + 4) {
+    --focus-arrive: 6;
+  }
+  .focus-card[data-reveal] .focus-card-timeline {
+    --focus-arrive: 7;
+  }
+
+  /* The light comes on first: the edge grows from the centre out and down
+     the sides while the glow under it fades in. The pane's own top border
+     waits out the reveal, so only the growing edge shows. */
+  .focus-card[data-reveal]:not([data-light="neutral"])
+    > .focus-card-pane:not(.focus-card-ghost) {
+    position: relative;
+    isolation: isolate;
+    border-block-start-color: transparent;
+    background-image: none;
+  }
+  /* The glow on a layer of its own under the contents, so it fades in on the
+     compositor instead of repainting the pane every frame. */
+  .focus-card[data-reveal]:not([data-light="neutral"])
+    > .focus-card-pane:not(.focus-card-ghost)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image: var(--focus-glow-layer);
+    background-repeat: no-repeat;
+    pointer-events: none;
+    animation: ds-arrive-fade var(--dur-draw) var(--ease-out) backwards;
+  }
+  .focus-card[data-reveal]:not([data-light="neutral"])::before {
+    animation: focus-card-edge-in var(--dur-draw) var(--ease-out) backwards;
+  }
+}
+@keyframes focus-card-edge-in {
+  from {
+    clip-path: inset(0 50%);
+  }
+}
+
+/* "+N more": the rows fade as their box folds, on the fold's time and curve,
+   so the close is the open played backwards. */
+.focus-card-more > .focus-card-more-list {
+  transition: opacity var(--dur-move) var(--ease-in-out);
+}
+.focus-card-more-toggle[aria-expanded="false"]
+  + .focus-card-more
+  > .focus-card-more-list {
+  opacity: 0;
+}
+@starting-style {
+  .focus-card-more > .focus-card-more-list {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-card-more > .focus-card-more-list {
+    transition: none;
+  }
+}
+
+/* The skeleton the reader saw, over the arriving card, fading out as the
+   contents rise: it takes no space, so nothing is laid out twice. */
+.focus-card > .focus-card-ghost.focus-card-pane {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--r-lg);
+  background: none;
+  pointer-events: none;
+  animation: focus-card-ghost-out var(--dur-move) var(--ease-out) forwards;
+}
+.focus-card:not([data-light="neutral"]) > .focus-card-ghost.focus-card-pane {
+  border-block-start: 2px solid transparent;
+  background: none;
+}
+@keyframes focus-card-ghost-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The light under a fine pointer: the border lit near it and a faint pool on
+   the pane, in the state's hue (a closed card's in quiet ink). It only shows
+   and moves: usePointerLight writes its place, nothing under it is laid out,
+   and only its own layer repaints. */
+.focus-card-light {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .focus-card-light {
+    --focus-light: var(--focus-hue, var(--textSecondary));
+    display: block;
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: var(--r-lg);
+    pointer-events: none;
+    contain: strict;
+    opacity: 0;
+    transition: opacity var(--dur-state) var(--ease-out);
+  }
+  .focus-card:hover > .focus-card-light {
+    opacity: 1;
+    transition-duration: var(--dur-move);
+    will-change: opacity;
+  }
+  .focus-card-light::before,
+  .focus-card-light::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  /* The border: a ring one pixel wide, cut from a glow round the pointer. */
+  .focus-card-light::before {
+    padding: 1px;
+    background: radial-gradient(
+      16rem circle at var(--focus-light-x, 50%) var(--focus-light-y, 0),
+      color-mix(
+        in oklab,
+        var(--focus-light) calc(55% * var(--focusGlowScale)),
+        transparent
+      ),
+      transparent
+    );
+    mask-image:
+      linear-gradient(currentColor 0 0), linear-gradient(currentColor 0 0);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
+  }
+  .focus-card-light::after {
+    background: radial-gradient(
+      17.5rem circle at var(--focus-light-x, 50%) var(--focus-light-y, 0),
+      color-mix(
+        in oklab,
+        var(--focus-light) calc(6% * var(--focusGlowScale)),
+        transparent
+      ),
+      transparent
+    );
+  }
+}

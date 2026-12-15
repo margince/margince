@@ -12,6 +12,7 @@ import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { ProblemError } from "../lib/problem";
 import { steppedClock } from "../testing/steppedclock";
+import { Button } from "./atoms";
 import {
   ProjectLinks,
   type ProjectLinksAdapter,
@@ -27,15 +28,12 @@ function confirmAttach() {
   });
 }
 
-// The row's verb: its overflow menu, named for the record, then Remove.
+// The row's one verb: Remove, named for the record.
 async function openRemove(
   user: ReturnType<typeof userEvent.setup>,
   name: string,
 ) {
-  await user.click(
-    screen.getByRole("button", { name: `More actions for ${name}` }),
-  );
-  await user.click(screen.getByRole("button", { name: "Remove" }));
+  await user.click(screen.getByRole("button", { name: `Remove, ${name}` }));
 }
 
 function draw(adapter: Partial<ProjectLinksAdapter> = {}, bare = false) {
@@ -52,7 +50,6 @@ function draw(adapter: Partial<ProjectLinksAdapter> = {}, bare = false) {
       <ProjectLinks
         adapter={full}
         titleKey="companyProjects.title"
-        emptyBody="companyProjects.empty"
         bare={bare}
       />
     </LocaleProvider>,
@@ -61,29 +58,24 @@ function draw(adapter: Partial<ProjectLinksAdapter> = {}, bare = false) {
 }
 
 describe("ProjectLinks", () => {
-  it("says how a link comes to exist when there are none", () => {
-    draw();
-    // One quiet line, no display heading over it: as a pane of its own the
-    // section already carries its name in the head.
+  it("draws no body for an empty pane, whose head holds the verbs", () => {
+    const { container } = draw();
+    expect(screen.getByRole("button", { name: /attach/i })).toBeTruthy();
     expect(
       screen.queryByText(englishCopy["projectLinks.emptyTitle"]),
     ).toBeNull();
-    // The instructional line, not a bare "nothing here": a reader who cannot
-    // see any is the reader who needs telling how one appears.
-    expect(screen.getByText(/once it is on a project/)).toBeTruthy();
-    // And that line alone. As a pane of its own the section already carries
-    // its name in the head, so a heading under it says the same word twice
-    // and makes an absence the loudest thing in the column.
-    expect(
-      screen.queryByText(englishCopy["projectLinks.emptyTitle"]),
-    ).toBeNull();
+    expect(container.querySelector(".panel-body")).toBeNull();
+    expect(container.querySelector(".surfacestate-empty")).toBeNull();
   });
 
-  // Bare, the section is a GROUP inside a pane the caller holds: no pane of
-  // its own, the title as a group head one level down with the verb beside
-  // it, and the empty state as the plate an empty group draws — titled there,
-  // because a group head is not a pane head and the plate is what carries the
-  // absence.
+  it("draws no body and no verb for an empty read-only pane", () => {
+    const { container } = draw({ readOnly: true });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(container.querySelector(".panel-body")).toBeNull();
+  });
+
+  // Bare, the section is a group inside a pane the caller holds. It draws a
+  // group head with the verb beside it, and the bare title for an absence.
   it("stands as a group inside a pane when the caller holds the pane", () => {
     const { container } = draw({}, true);
     expect(container.querySelector(".panel")).toBeNull();
@@ -93,7 +85,6 @@ describe("ProjectLinks", () => {
     expect(
       container.querySelector(".panel-grouphead button")?.textContent,
     ).toBe(englishCopy["projectLinks.attach"]);
-    expect(container.querySelector(".empty-plate")).toBeTruthy();
     expect(
       screen.getByText(englishCopy["projectLinks.emptyTitle"]),
     ).toBeTruthy();
@@ -298,7 +289,7 @@ describe("ProjectLinks", () => {
     for (const verb of [
       "New project",
       "Attach project",
-      "More actions for ERP rollout",
+      "Remove, ERP rollout",
     ]) {
       expect(screen.queryByRole("button", { name: verb })).toBeNull();
     }
@@ -361,7 +352,6 @@ describe("ProjectLinks", () => {
             detach: async () => undefined,
           }}
           titleKey="projectCompanies.title"
-          emptyBody="projectCompanies.empty"
           words={{
             attach: "Attach company",
             move: "Attach company",
@@ -457,28 +447,26 @@ describe("ProjectLinks", () => {
     expect(screen.getByTestId("caller-key").textContent).toBe("ERP-1");
   });
 
-  // Each row's menu is reached from the keyboard alone, and Escape puts the
-  // reader back on its trigger without removing anything.
-  it("opens the row's menu from the keyboard and closes it on Escape", async () => {
+  // Each row's Remove is reached from the keyboard alone, and Escape on its
+  // question puts the reader back on it without removing anything.
+  it("asks before removing from the keyboard and backs out on Escape", async () => {
     const user = userEvent.setup();
     const detach = vi.fn(async () => undefined);
     draw({ linked: [{ project_id: "p1", name: "ERP rollout" }], detach });
 
-    const trigger = screen.getByRole("button", {
-      name: "More actions for ERP rollout",
-    });
-    trigger.focus();
+    const remove = screen.getByRole("button", { name: "Remove, ERP rollout" });
+    remove.focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(remove));
     expect(detach).not.toHaveBeenCalled();
   });
 });
 
 describe("RemoveLinkMenu", () => {
-  it("names its menu for the record, or generically when it has no name", () => {
+  it("names its lone Remove for the record, or generically when it has no name", () => {
     render(
       <LocaleProvider initial="en">
         <RemoveLinkMenu name="Brandt Automotive GmbH" onRemove={() => {}} />
@@ -486,12 +474,25 @@ describe("RemoveLinkMenu", () => {
       </LocaleProvider>,
     );
     expect(
+      screen.getByRole("button", { name: "Remove, Brandt Automotive GmbH" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: englishCopy["rel.remove"] }),
+    ).toBeTruthy();
+  });
+
+  it("folds Remove into a menu named for the record once the row has other verbs", () => {
+    render(
+      <LocaleProvider initial="en">
+        <RemoveLinkMenu name="Brandt Automotive GmbH" onRemove={() => {}}>
+          <Button action="edit">Edit employment</Button>
+        </RemoveLinkMenu>
+      </LocaleProvider>,
+    );
+    expect(
       screen.getByRole("button", {
         name: "More actions for Brandt Automotive GmbH",
       }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: englishCopy["record.moreActions"] }),
     ).toBeTruthy();
   });
 });

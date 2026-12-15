@@ -8,6 +8,9 @@ package gatekit_test
 // thing the census exists to find.
 
 import (
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -61,5 +64,17 @@ func TestTheStatementReaderSeesEachShapeAStatementIsWrittenIn(t *testing.T) {
 				t.Errorf("the reader did not produce %q; it read %q", tc.want, statements)
 			}
 		})
+	}
+}
+
+func TestTheStatementsOfAFileOnDiskAreTheStatementsOfItsSource(t *testing.T) {
+	t.Parallel()
+	source := "package p\nvar q = \"SELECT id \" + \"FROM contact\"\nvar r = `UPDATE contact SET name = $1`\n"
+	path := filepath.Join(t.TempDir(), "probe.go")
+	if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := gatekit.SQLStatementsAt(t, path), gatekit.SQLStatementsIn(t, path, source); !slices.Equal(got, want) || len(got) != 2 {
+		t.Errorf("the file on disk reads as %q, its source as %q", got, want)
 	}
 }

@@ -131,7 +131,7 @@ var queryEnumTable = map[string][]queryEnum{
 	},
 	"GET /v1/companies": {
 		{Name: "captured_by_kind", Values: []string{"human", "agent", "connector", "system"}, Array: false, Explode: true},
-		{Name: "dormancy", Values: []string{"active", "cooling", "dormant", "stale"}, Array: false, Explode: true},
+		{Name: "dormancy", Values: []string{"new", "active", "cooling", "dormant", "stale"}, Array: false, Explode: true},
 		{Name: "industry", Values: []string{"agriculture", "automotive", "aerospace_defense", "chemicals_materials", "construction", "consumer_goods_retail", "education", "energy_utilities", "entertainment_media", "financial_services", "food_beverage", "government_public_sector", "healthcare", "hospitality_tourism", "insurance", "it_services", "software", "legal_professional_services", "logistics_transport", "manufacturing", "marketing_advertising", "mining_metals", "nonprofit", "pharma_biotech", "real_estate", "telecommunications"}, Array: false, Explode: true},
 		{Name: "partner_kind", Values: []string{"hosting", "consulting", "strategic", "referral"}, Array: false, Explode: true},
 		{Name: "partner_stage_meaning", Values: []string{"candidate", "signed", "ready", "active", "dormant", "ended"}, Array: false, Explode: true},
@@ -194,6 +194,9 @@ var queryEnumTable = map[string][]queryEnum{
 	"GET /v1/deals/{id}/offers": {
 		{Name: "status", Values: []string{"draft", "sent", "accepted", "rejected", "expired", "superseded"}, Array: false, Explode: true},
 	},
+	"GET /v1/deals/{id}/win-billing-preview": {
+		{Name: "billing_model", Values: []string{"one_time", "recurring"}, Array: false, Explode: true},
+	},
 	"GET /v1/dedupe/candidates": {
 		{Name: "entity_type", Values: []string{"contact", "company", "lead"}, Array: false, Explode: true},
 		{Name: "status", Values: []string{"open", "merged", "not_a_duplicate"}, Array: false, Explode: true},
@@ -221,6 +224,10 @@ var queryEnumTable = map[string][]queryEnum{
 	},
 	"GET /v1/forecast/movement": {
 		{Name: "reading", Values: []string{"open", "weighted", "evidence", "qualified_evidence", "qualified_weighted"}, Array: false, Explode: true},
+	},
+	"GET /v1/forecast/revenue-by-month": {
+		{Name: "format", Values: []string{"json", "csv"}, Array: false, Explode: true},
+		{Name: "scope_kind", Values: []string{"workspace", "team", "owner"}, Array: false, Explode: true},
 	},
 	"GET /v1/imports": {
 		{Name: "view", Values: []string{"history", "drafts"}, Array: false, Explode: true},
@@ -494,6 +501,10 @@ var queryMinimumTable = map[string][]queryMinimum{
 	"GET /v1/deals/{id}/offers": {
 		{Name: "limit", Minimum: 1},
 	},
+	"GET /v1/deals/{id}/win-billing-preview": {
+		{Name: "amount_minor", Minimum: 0},
+		{Name: "months", Minimum: 1},
+	},
 	"GET /v1/dedupe/candidates": {
 		{Name: "limit", Minimum: 1},
 	},
@@ -634,6 +645,7 @@ var queryMinimumTable = map[string][]queryMinimum{
 }
 
 var deprecationTable = map[string]map[string]string{
+	"GET /v1/attention":                                          {"Link": "</v1/openapi.json>; rel=\"deprecation\"; type=\"application/json\", <https://github.com/margince/margince/blob/develop/docs/reference/api-compatibility.md>; rel=\"deprecation\"; type=\"text/markdown\""},
 	"GET /v1/companies/{id}/brief":                               {"Link": "</v1/openapi.json>; rel=\"deprecation\"; type=\"application/json\", <https://github.com/margince/margince/blob/develop/docs/reference/api-compatibility.md>; rel=\"deprecation\"; type=\"text/markdown\""},
 	"GET /v1/deals/{id}/viability":                               {"Link": "</v1/openapi.json>; rel=\"deprecation\"; type=\"application/json\", <https://github.com/margince/margince/blob/develop/docs/reference/api-compatibility.md>; rel=\"deprecation\"; type=\"text/markdown\""},
 	"GET /v1/digest":                                             {"Link": "</v1/openapi.json>; rel=\"deprecation\"; type=\"application/json\", <https://github.com/margince/margince/blob/develop/docs/reference/api-compatibility.md>; rel=\"deprecation\"; type=\"text/markdown\""},

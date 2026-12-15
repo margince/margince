@@ -339,6 +339,7 @@ export function RenameTeamAction({ team }: Readonly<{ team: Team }>) {
   return (
     <>
       <Button
+        action="rename"
         onClick={() => {
           rename.reset();
           setOpen(true);

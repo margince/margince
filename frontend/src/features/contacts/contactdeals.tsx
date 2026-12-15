@@ -1,4 +1,5 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Badge } from "../../design-system/atoms";
@@ -25,6 +26,7 @@ import { openValue } from "../../lib/openvalue";
 import { dealRoleLabel } from "../../lib/recordlabels";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ContactDealRooms } from "./contactdealrooms";
+import { SeatEdit } from "./contactdealseat";
 import "./contacttabs.css";
 
 type Contact360 = components["schemas"]["Contact360"];
@@ -127,16 +129,23 @@ function closeLine(
 // One deal this contact sits on, as the board draws a deal, with its stage
 // and this contact's seat. Until the deal itself is read, or where it may not
 // be, the row that `deal_roles` alone can carry stands in.
-function DealTile({ role }: Readonly<{ role: DealRole }>) {
+function DealTile({
+  role,
+  edit,
+}: Readonly<{ role: DealRole; edit?: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
-  const deal = useDealSummary(role.deal_id).data;
+  const dealRead = useDealSummary(role.deal_id);
+  const deal = dealRead.data;
   const companyRead = useDealCompany(deal?.company_id);
   const company = companyRead.data;
   const roleWord = dealRoleLabel(role.role, t);
   if (!deal) {
-    return <DealRow role={role} roleWord={roleWord} />;
+    // The card replaces this row when the read lands. An editor open on the
+    // row would lose its form then, so Edit waits for the read to settle.
+    const settledEdit = dealRead.isPending ? undefined : edit;
+    return <DealRow role={role} roleWord={roleWord} edit={settledEdit} />;
   }
   const marks = new Map(
     company
@@ -177,6 +186,7 @@ function DealTile({ role }: Readonly<{ role: DealRole }>) {
             {role.seat_current === false && (
               <Badge>{t("contact.deals.seatEnded")}</Badge>
             )}
+            {edit}
           </>
         }
       />
@@ -189,7 +199,8 @@ function DealTile({ role }: Readonly<{ role: DealRole }>) {
 function DealRow({
   role,
   roleWord,
-}: Readonly<{ role: DealRole; roleWord: string | null }>) {
+  edit,
+}: Readonly<{ role: DealRole; roleWord: string | null; edit?: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
@@ -214,6 +225,7 @@ function DealRow({
         <span className="t-caption">{meta}</span>
       </div>
       {roleWord && <Badge>{roleWord}</Badge>}
+      {edit}
     </li>
   );
 }
@@ -398,7 +410,15 @@ export function ContactDealsTab({
             />
             <ul className="ct-deal-grid">
               {cards.map((role) => (
-                <DealTile key={role.relationship_id} role={role} />
+                <DealTile
+                  key={role.relationship_id}
+                  role={role}
+                  edit={
+                    view?.contact.id ? (
+                      <SeatEdit contactId={view.contact.id} role={role} />
+                    ) : undefined
+                  }
+                />
               ))}
             </ul>
           </PanelBody>

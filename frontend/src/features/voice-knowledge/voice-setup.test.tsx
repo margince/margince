@@ -18,7 +18,6 @@ import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { settingsReach } from "../../lib/settingscatalog";
 import { useSetupChecklist } from "../../lib/setup-checklist";
-import { STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { meFixture } from "../../testing/mefixture";
 import { candidateVersion } from "../../testing/voice-candidate";
 import { VoiceDnaCard } from "./voice-dna";
@@ -197,13 +196,15 @@ function answer(request: Request): Response {
 
 function SetupPanel() {
   const setup = useSetupChecklist(REACH);
+  // The voice is a later step; the harness reads the whole list.
+  const steps = [...setup.steps, ...setup.later];
   if (!setup.settled) return null;
   return (
     <section aria-label="Setup">
-      {setup.done === setup.total ? (
+      {steps.every((step) => step.state === "done") ? (
         <p>Setup complete</p>
       ) : (
-        <SetupSteps steps={setup.steps} count={setup} />
+        <SetupSteps steps={steps} />
       )}
     </section>
   );
@@ -228,14 +229,6 @@ async function setupPanel() {
 }
 
 beforeEach(() => {
-  // The three personal steps are answered, so completion turns on the voice.
-  writeStored(
-    {
-      family: STORAGE_KEYS.setupPermissionsSeen,
-      member: meFixture({}).user.id,
-    },
-    "1",
-  );
   noProfile = false;
   applyStatus = 200;
   globalThis.location.hash = "#/settings/voice";
@@ -310,7 +303,7 @@ describe("finishing setup with a trained voice awaiting review", () => {
     );
 
     expect(
-      await within(await setupPanel()).findByText("Setup complete"),
+      await within(await setupPanel()).findByText(englishCopy["ob.conv.done"]),
     ).toBeTruthy();
   });
 
@@ -336,7 +329,7 @@ describe("finishing setup with a trained voice awaiting review", () => {
         name: englishCopy["setup.action.voiceReview"],
       }),
     ).toBeTruthy();
-    expect(within(setup).queryByText("Setup complete")).toBeNull();
+    expect(within(setup).queryByText(englishCopy["ob.conv.done"])).toBeNull();
   });
 
   it("keeps setup complete for an active voice with a newer candidate", async () => {
@@ -351,7 +344,7 @@ describe("finishing setup with a trained voice awaiting review", () => {
     renderBoth();
 
     expect(
-      await within(await setupPanel()).findByText("Setup complete"),
+      await within(await setupPanel()).findByText(englishCopy["ob.conv.done"]),
     ).toBeTruthy();
     expect(await screen.findByText("Voice v2 ready for review")).toBeTruthy();
   });

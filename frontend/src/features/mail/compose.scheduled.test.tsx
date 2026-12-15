@@ -73,7 +73,8 @@ function jsonResponse(body: unknown, status = 200) {
 // The send answers with the status under test and everything else answers
 // empty, so nothing this screen reads on mount can fail the case for a reason
 // that is not about the door.
-function stubSend(status: number) {
+function stubSend(status: number | readonly number[]) {
+  const bodies: unknown[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -84,7 +85,20 @@ function stubSend(status: number) {
       );
       const method = request?.method ?? init?.method ?? "GET";
       if (method === "POST" && url.pathname.endsWith("/send-email")) {
-        return jsonResponse(ACTIVITY, status);
+        const body: unknown = request
+          ? await request.clone().json()
+          : JSON.parse(String(init?.body));
+        bodies.push(body);
+        const code =
+          typeof status === "number"
+            ? status
+            : status[Math.min(bodies.length - 1, status.length - 1)];
+        return jsonResponse(
+          code === 201 || code === 202
+            ? ACTIVITY
+            : { detail: "Mailbox unavailable" },
+          code,
+        );
       }
       if (isPreviewDoor(url.pathname)) {
         const body: unknown = request
@@ -98,6 +112,7 @@ function stubSend(status: number) {
       return jsonResponse({ data: [], page: { next_cursor: null } });
     }),
   );
+  return bodies;
 }
 
 function render(ui: ReactNode) {
@@ -116,7 +131,7 @@ function render(ui: ReactNode) {
   );
 }
 
-async function composeAndSend(user: UserEvent) {
+async function composeAndSend(user: UserEvent, send = true) {
   const onClose = vi.fn();
   render(
     <ComposeWindow
@@ -137,7 +152,7 @@ async function composeAndSend(user: UserEvent) {
     screen.getByRole("combobox", { name: WHY_ASK }),
     WHY_LABEL,
   );
-  await pressSend(user);
+  if (send) await pressSend(user);
   return onClose;
 }
 
@@ -193,5 +208,65 @@ describe("a scheduled send is reachable again", () => {
     expect(
       screen.queryByText(englishCopy["compose.scheduledQueued"]),
     ).toBeNull();
+  });
+});
+
+describe("choosing a send time", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({
+      now: new Date("2026-11-20T09:00:00Z"),
+      shouldAdvanceTime: true,
+      advanceTimeDelta: 1,
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+    });
+  });
+
+  async function chooseTomorrow(user: UserEvent) {
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["compose.sendOptions"] }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["compose.scheduleSend"] }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["compose.scheduleTomorrow"]),
+      }),
+    );
+  }
+
+  it("schedules a reply once on the preset press and names the queue", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const requests = stubSend(201);
+    const onClose = await composeAndSend(user, false);
+    await chooseTomorrow(user);
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(requests).toEqual([
+      expect.objectContaining({
+        scheduled_at: expect.any(String),
+        scheduled_tz: expect.any(String),
+        scheduled_intent: expect.objectContaining({
+          wall_clock: expect.any(String),
+        }),
+      }),
+    ]);
+    expect(
+      await screen.findByText(englishCopy["compose.scheduledQueued"]),
+    ).toBeTruthy();
+  });
+
+  it("keeps a refused schedule open and lets the main button retry once", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const requests = stubSend([503, 201]);
+    const onClose = await composeAndSend(user, false);
+    await chooseTomorrow(user);
+    await screen.findByText("Mailbox unavailable");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(1);
+    expect(screen.getByText(/^Not scheduled\. Chosen time:/)).toBeTruthy();
+    await pressSend(user, englishCopy["compose.schedule"]);
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toEqual(requests[0]);
   });
 });

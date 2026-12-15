@@ -104,6 +104,30 @@ describe("the deal's products", () => {
     expect(screen.queryByText(/No products yet/)).toBeNull();
   });
 
+  it.each([
+    ["offer", true],
+    ["manual", false],
+  ] as const)(
+    "shows the replacement warning for %s products: %s",
+    async (source, warned) => {
+      const rows = FROM_OFFER.map((row) => ({ ...row, source }));
+      installFetchStub({
+        [`GET ${ROUTE}`]: () => jsonResponse({ data: rows, tag: "read-1" }),
+      });
+      show();
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: englishCopy["deal.products.edit"],
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      const warning = within(dialog).queryByText(
+        englishCopy["deal.products.replacesOffer"],
+      );
+      expect(warning !== null).toBe(warned);
+    },
+  );
+
   it("replaces the offer's products with the list set by hand", async () => {
     const sent: unknown[] = [];
     const saved: DealProduct[] = [

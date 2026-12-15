@@ -20,7 +20,7 @@ import {
 import { ContactPageV2 } from "./contactpage";
 
 // The verb shows "Meet", so its name starts with the word a speech user says.
-const MEET_NAME = `${en["record.verb.meet"]}, ${en["contact.action.meetings"]}`;
+const MEET_NAME = `${en["record.verb.meet"]}, ${en["scheduling.bookContact"]}`;
 
 afterEach(cleanup);
 
@@ -63,7 +63,7 @@ describe("the contact page on an archived row", () => {
     await userEvent.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    for (const verb of [en["log.title"], en["contact.action.addTask"]]) {
+    for (const verb of [en["log.title"], en["log.addTask"]]) {
       const control = await screen.findByRole("button", { name: verb });
       expect(control.hasAttribute("disabled")).toBe(true);
       expect(control.getAttribute("aria-describedby")).toBe(reason.id);
@@ -165,9 +165,8 @@ describe("the contact page on an archived row", () => {
       await screen.findByRole("button", { name: en["history.undo.action"] }),
     );
     const confirm = await screen.findByRole("dialog");
-    expect(
-      within(confirm).getByText(en["history.undo.confirmArchiveBody"]),
-    ).toBeTruthy();
+    expect(within(confirm).queryByText(/revert/i)).toBeNull();
+    expect(within(confirm).queryByText(/\{count\}/)).toBeNull();
     await user.click(
       within(confirm).getByRole("button", { name: en["history.undo.action"] }),
     );

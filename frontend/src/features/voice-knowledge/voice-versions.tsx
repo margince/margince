@@ -1,4 +1,9 @@
-import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+} from "@tanstack/react-query";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -9,7 +14,6 @@ import { ErrorLine } from "../../design-system/errorline";
 import { PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { useLastSubject } from "../../design-system/presence";
 import { QueryGate } from "../../design-system/querystates";
-import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber, identifierNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
@@ -272,17 +276,7 @@ export function VoiceHistory({
       <QueryGate query={versions} pendingLabel={t("voice.history.label")}>
         {(loaded) => {
           const allVersions = loadedVersions(loaded.pages);
-          return allVersions.length === 0 ? (
-            <PanelBody>
-              <SurfaceState
-                state="empty"
-                emptyLabel={t("voice.history.empty")}
-                loadingLabel={t("voice.history.label")}
-              >
-                {null}
-              </SurfaceState>
-            </PanelBody>
-          ) : (
+          return allVersions.length === 0 ? null : (
             <>
               <DataTable
                 bleed
@@ -306,7 +300,7 @@ export function VoiceHistory({
               {versions.hasNextPage && (
                 <PanelBody>
                   <Button
-                    disabled={versions.isFetchingNextPage}
+                    pending={versions.isFetchingNextPage}
                     onClick={() => versions.fetchNextPage()}
                   >
                     {t("voice.history.loadMore")}
@@ -373,13 +367,14 @@ export function VoiceChangeLog({ profileId }: Readonly<{ profileId: string }>) {
       setAllDeltas((prev) => mergeById(prev, data.data));
       return { items: data.data, next: data.page.next_cursor ?? null };
     },
+    // The page on screen stays while the next one reads. Its Load more then
+    // shows the wait, and the whole log does not fall back to a skeleton.
+    placeholderData: keepPreviousData,
   });
   return (
     <QueryGate query={deltas} pendingLabel={t("voice.history.deltasLabel")}>
       {(page) =>
-        allDeltas.length === 0 ? (
-          <p>{t("voice.history.deltasEmpty")}</p>
-        ) : (
+        allDeltas.length === 0 ? null : (
           <div className="form-stack">
             <DataTable
               fold
@@ -389,7 +384,10 @@ export function VoiceChangeLog({ profileId }: Readonly<{ profileId: string }>) {
               rowKey={(delta) => delta.id}
             />
             {page.next && (
-              <Button onClick={() => setDeltaCursor(page.next ?? undefined)}>
+              <Button
+                pending={deltas.isPlaceholderData}
+                onClick={() => setDeltaCursor(page.next ?? undefined)}
+              >
                 {t("voice.history.loadMore")}
               </Button>
             )}

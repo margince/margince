@@ -19,6 +19,9 @@ import (
 // BotCredentialRefresh rotates sealed bot credentials while the registry holds their binding.
 type BotCredentialRefresh func(context.Context, []byte) ([]byte, error)
 
+// botRefreshLifecycle names a bot credential refresh in the credential queue and its log lines.
+const botRefreshLifecycle = "bot credential refresh"
+
 // LiveBotUsing serializes credential rotation with installation revocation.
 func (r *Registry) LiveBotUsing(ctx context.Context, provider string, refresh BotCredentialRefresh) (LiveBot, error) {
 	if refresh == nil {
@@ -76,10 +79,13 @@ func (r *Registry) LiveBotUsing(ctx context.Context, provider string, refresh Bo
 			return err
 		}
 		retired = keyvault.Ref(ref)
+		if err := keyvault.Retire(ctx, tx, retired, botRefreshLifecycle); err != nil {
+			return err
+		}
 		return auditLifecycle(ctx, tx, "update", channelConnectionObject, binding.id, channelAuditImage(current), channelAuditImage(after))
 	})
-	rotation := keyvault.Rotation{Created: created, Retired: retired, Lifecycle: "bot credential refresh"}
-	outcome, err := keyvault.Settle(ctx, r.vault, slog.Default(), ws.UUID, rotation, err, func(ctx context.Context) (keyvault.Ref, error) {
+	rotation := keyvault.Rotation{Created: created, Retired: retired, Lifecycle: botRefreshLifecycle}
+	outcome, err := keyvault.Settle(ctx, r.vault, slog.Default(), ws.UUID, rotation, err, r.db.Tx, func(ctx context.Context) (keyvault.Ref, error) {
 		return r.botCredentialRef(ctx, binding.id)
 	})
 	if err != nil {

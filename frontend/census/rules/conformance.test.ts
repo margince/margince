@@ -117,7 +117,7 @@ describe("the conformance rule", () => {
     ].join("\n");
     const findings = plantedFindings(rule, [{ path, area: "src", text }]);
     expect(findings).toContain(
-      'src/features/planted.tsx: font-family "Comic Sans MS" is outside the three-family rule',
+      'src/features/planted.tsx: font-family "Comic Sans MS" is outside the four-family rule',
     );
     expect(findings).toContain(
       "src/features/planted.tsx:2 hard-codes a colour — read it from a token",

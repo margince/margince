@@ -29,7 +29,7 @@ func (s *Store) SendMessage(ctx context.Context, anchorID ids.ActivityID, in Sen
 		return crmcontracts.Activity{}, err
 	}
 	var sent crmcontracts.Activity
-	err = s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.txRetryingLockCycles(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		var err error
 		sent, err = s.stageChannelReplyTx(ctx, tx, message, stager)
 		return err
@@ -74,28 +74,13 @@ func (s *Store) prepareChannelReply(
 	if provider == "" {
 		return outboundChannelMessage{}, &NotAChannelConversationError{Kind: string(anchor.Kind)}
 	}
-	// A send accepted with no bot to carry it would park where the rep never sees it.
-	capable, err := s.canSend(ctx, provider)
-	if err != nil {
-		return outboundChannelMessage{}, err
-	}
-	if !capable {
-		return outboundChannelMessage{}, &ChannelNotSendCapableError{Provider: provider}
-	}
-	var entity ids.UUID
-	if err := s.tx(ctx, func(tx pgx.Tx) error {
-		var err error
-		entity, err = storekit.WorkspaceBotEntity(ctx, tx, provider)
-		return err
-	}); err != nil {
-		return outboundChannelMessage{}, err
-	}
 	conversation, err := s.resolveConversation(ctx, anchorID, provider)
 	if err != nil {
 		return outboundChannelMessage{}, err
 	}
-	if conversation.business != nil {
-		entity = conversation.business.entity
+	entity, err := s.channelSendingEntity(ctx, provider, conversation)
+	if err != nil {
+		return outboundChannelMessage{}, err
 	}
 	// Files resolve to snapshots under the sender's own read gate. One that
 	// cannot be resolved refuses the whole reply, so none goes with fewer files.
@@ -119,11 +104,16 @@ func (s *Store) stageChannelReplyTx(
 	if err := auth.EnsureActivityContentVisible(ctx, tx, message.anchorID.UUID); err != nil {
 		return crmcontracts.Activity{}, err
 	}
+	if err := FromActivity(message.anchorID).holdReplyAnchor(ctx, tx); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	business := message.conversation.business
 	if err := business.lockLinkTx(ctx, tx); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	sent, _, err := logActivityInTx(ctx, tx, message.activity())
+	record := message.activity()
+	record.answers = &message.anchorID.UUID
+	sent, _, err := logActivityInTx(ctx, tx, record)
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
@@ -131,11 +121,17 @@ func (s *Store) stageChannelReplyTx(
 	if err := stager.StageChannelTx(ctx, tx, message.delivery(id)); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	if business == nil {
-		return sent, nil
-	}
-	if err := followAccountReadersTx(ctx, tx, id); err != nil {
+	if err := fileSentUploadsTx(ctx, tx, id, message.files, categoryMessageAttachment); err != nil {
 		return crmcontracts.Activity{}, err
+	}
+	// The reply is read again once a file or the account's readers changed it,
+	// so the answer shows what was committed.
+	if business != nil {
+		if err := followAccountReadersTx(ctx, tx, id); err != nil {
+			return crmcontracts.Activity{}, err
+		}
+	} else if len(message.files) == 0 {
+		return sent, nil
 	}
 	return readActivityAt(ctx, tx, id, storekit.LiveOnly, s.now())
 }
@@ -171,4 +167,27 @@ func (s *Store) answerChannelRefusal(ctx context.Context, message outboundChanne
 		refusal = &repeatedSendError{refusal: refusal}
 	}
 	return refusal
+}
+
+// channelSendingEntity is the legal entity a channel reply speaks for. A business reply goes
+// out through the account's own link, which the conversation already proved
+// live. Any other reply needs the workspace bot, or it would park unseen.
+func (s *Store) channelSendingEntity(ctx context.Context, provider string, conversation channelConversation) (ids.UUID, error) {
+	if conversation.business != nil {
+		return conversation.business.entity, nil
+	}
+	capable, err := s.canSend(ctx, provider)
+	if err != nil {
+		return ids.Nil, err
+	}
+	if !capable {
+		return ids.Nil, &ChannelNotSendCapableError{Provider: provider}
+	}
+	var entity ids.UUID
+	err = s.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		entity, err = storekit.WorkspaceBotEntity(ctx, tx, provider)
+		return err
+	})
+	return entity, err
 }

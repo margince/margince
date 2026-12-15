@@ -1,4 +1,4 @@
-import type { Locale, Translator } from "../i18n";
+import type { Locale } from "../i18n";
 import { handScaledUnit } from "./compactscale";
 import { calendarDaysBetween } from "./format.dates";
 import { numberFormat } from "./formatters";
@@ -25,7 +25,9 @@ export {
   formatDayRange,
   formatDue,
   formatDueCompact,
+  formatHourOfDay,
   formatTimeOfDay,
+  formatWallHour,
   fullDayName,
   hourInZone,
   isRenderableZone,
@@ -372,27 +374,7 @@ function byteScale(bytes: number): [number, "byte" | "kilobyte" | "megabyte"] {
   return [bytes, "byte"];
 }
 
-/** A count of calendar days since a moment, said the way a contact says it. */
-export function daysAgoText(
-  days: number,
-  t: Translator,
-  locale: Locale,
-): string {
-  if (days <= 0) {
-    return t("contact.strip.today");
-  }
-  if (days === 1) {
-    return t("contact.strip.yesterday");
-  }
-  // The count is a MAGNITUDE, so it is grouped in the reader's own notation.
-  // Handed to `t` as a raw number it reached the catalog sentence through
-  // string coercion, which groups for nobody: a contact last written to 1200
-  // days ago read "1200 days" in a German sentence that spells every other
-  // figure on the page "1.200".
-  return t("contact.strip.days", { count: formatNumber(days, locale) });
-}
-
-// Response times and timers measure elapsed duration; record ages use formatAge.
+// Response times and timers measure elapsed duration; record ages use ageParts.
 export function formatDuration(ms: number, locale: Locale): string {
   const days = Math.floor(ms / 86_400_000);
   const hours = Math.floor((ms % 86_400_000) / 3_600_000);
@@ -411,23 +393,43 @@ export function formatDuration(ms: number, locale: Locale): string {
   }).format(hours);
 }
 
+/** A count of whole days as a short age: "24d" in English. */
+export function formatDaysShort(days: number, locale: Locale): string {
+  return numberFormat(locale, {
+    style: "unit",
+    unit: "day",
+    unitDisplay: "narrow",
+  }).format(days);
+}
+
+/** A short age: a count and the unit it is counted in. */
+export type AgeParts = Readonly<{
+  unit: "minute" | "hour" | "day";
+  count: number;
+}>;
+
 /** Age on the record calendar, retaining hours for events earlier today. */
-export function formatAge(
-  at: string,
-  now: number,
-  locale: Locale,
-  zone: string,
-): string {
+export function ageParts(at: string, now: number, zone: string): AgeParts {
   const days = Math.max(
     0,
     calendarDaysBetween(new Date(at), new Date(now), zone),
   );
-  const hours = Math.max(0, Math.floor((now - Date.parse(at)) / 3_600_000));
+  if (days > 0) {
+    return { unit: "day", count: days };
+  }
+  return {
+    unit: "hour",
+    count: Math.max(0, Math.floor((now - Date.parse(at)) / 3_600_000)),
+  };
+}
+
+/** An age as "3d", "5h" or "20m", in the reader's own spelling. */
+export function formatAgeParts(age: AgeParts, locale: Locale): string {
   return numberFormat(locale, {
     style: "unit",
-    unit: days > 0 ? "day" : "hour",
+    unit: age.unit,
     unitDisplay: "narrow",
-  }).format(days > 0 ? days : hours);
+  }).format(age.count);
 }
 
 export {

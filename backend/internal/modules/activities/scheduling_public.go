@@ -194,7 +194,8 @@ type ConsentCapturer interface {
 	// nobody can look up is an assertion, and the meeting they booked is the
 	// thing that happened. Called only from the PUBLIC door, since a rep
 	// booking on somebody's behalf is not that somebody initiating contact.
-	RecordBookingInquiry(ctx context.Context, contactID, activityID ids.UUID) error
+	// address is the one the booker gave; the request covers only it.
+	RecordBookingInquiry(ctx context.Context, contactID, activityID ids.UUID, address string) error
 	// CaptureLeadBookingConsent records the operational grant for a booker who
 	// is a live lead. A newsletter tick is asked about through the lead's own
 	// address, by the same confirmation link a contact gets.

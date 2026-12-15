@@ -96,12 +96,19 @@ export function useConfinement(
  * The one screen a signed-in seat is held to, or null when it reaches the app.
  * First an account confined until it does one thing. Then a locked
  * installation, by an ended trial or a lapsed license: no screen can do its
- * work, and this one says why.
+ * work, and this one says why. A license in its read-only period locks no
+ * screen: the app opens, and its banner and refused controls say why.
  */
 export function lockScreen(
   confinement: ReturnType<typeof useConfinement>,
   refusal: unknown,
-  me: Readonly<{ trial_ended?: boolean; license_lapsed?: boolean }> | undefined,
+  me:
+    | Readonly<{
+        trial_ended?: boolean;
+        license_lapsed?: boolean;
+        license_read_only_until?: string;
+      }>
+    | undefined,
 ): ReactNode {
   if (confinement) {
     return <ConfinedAccountScreen {...confinement} />;
@@ -109,7 +116,7 @@ export function lockScreen(
   if (refusal !== null) {
     return null;
   }
-  if (me?.license_lapsed === true) {
+  if (me?.license_lapsed === true && me.license_read_only_until === undefined) {
     return <TrialEndedScreen reason="license" />;
   }
   if (me?.trial_ended === true) {

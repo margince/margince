@@ -104,7 +104,9 @@ export function DemoteAction({ id }: Readonly<{ id: string }>) {
   };
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t("lead.demote")}</Button>
+      <Button action="reverseQualification" onClick={() => setOpen(true)}>
+        {t("lead.demote")}
+      </Button>
       <ConfirmModal
         open={open}
         onClose={close}

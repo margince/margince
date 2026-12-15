@@ -7,11 +7,11 @@ import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import type { ContactTab } from "../../lib/contacttab";
 import { ContactDealsTab } from "./contactdeals";
+import { ContactFocusCard } from "./contactfocus";
 import { ContactMeetingsTab } from "./contactmeetings";
 import { ContactPageV2 } from "./contactpage";
 import { providerCompletedProfile } from "./contactprovider.fixtures";
 import { ContactTimelineTab } from "./contacttabs";
-import { ContactToday } from "./contacttoday";
 import "./contact360.css";
 import {
   callMessengersRoute,
@@ -94,11 +94,11 @@ const goneQuietMoment: components["schemas"]["ContactMoment"] = {
 };
 
 // The seven rungs of the ladder LeadMoment/LeadMomentWarning above never
-// reach: ContactToday renders one ContactMomentRule per fixture, and a gallery
-// with only meeting_prep and gone_quiet on screen hides the other seven the
-// component can render. Spread across them: two evidence items (the
-// "sources" plural), a `will_confirm` action, a `blocked` one with its
-// reason, and a freshness older than the moment's own headline date.
+// reach. ContactFocusCard renders one ContactMomentRule per fixture. A gallery
+// with only meeting_prep and gone_quiet hides the other seven it can render.
+// Spread across them are two evidence items (the "sources" plural) and a
+// `will_confirm` action. A `blocked` one carries its reason, and one
+// freshness is older than the moment's own headline date.
 
 const reEngagedMoment: components["schemas"]["ContactMoment"] = {
   claim_key: "re_engaged:p-1",
@@ -546,15 +546,15 @@ export const PageConsentRefused: Story = {
   render: () => <Page guardEntries={guardRefusesMail} />,
 };
 
-// --- Lead moment: ContactToday in both tints ---------------------------------
+// --- Lead moment: the Focus card's step in both tints ---------------------------------
 
 export const LeadMoment: Story = {
   render: () => (
     <StoryProviders>
       <div style={{ maxWidth: 720 }}>
-        <ContactToday
-          view={populated}
-          moment={meetingPrepMoment}
+        <ContactFocusCard
+          view={{ ...populated, moment: meetingPrepMoment }}
+          onOpenTab={() => {}}
           onAction={() => {}}
         />
       </div>
@@ -566,9 +566,9 @@ export const LeadMomentWarning: Story = {
   render: () => (
     <StoryProviders>
       <div style={{ maxWidth: 720 }}>
-        <ContactToday
-          view={populated}
-          moment={goneQuietMoment}
+        <ContactFocusCard
+          view={{ ...populated, moment: goneQuietMoment }}
+          onOpenTab={() => {}}
           onAction={() => {}}
         />
       </div>
@@ -603,10 +603,10 @@ export const LeadMomentLadder: Story = {
         }}
       >
         {REMAINING_MOMENTS.map((moment) => (
-          <ContactToday
-            view={populated}
+          <ContactFocusCard
+            view={{ ...populated, moment }}
+            onOpenTab={() => {}}
             key={moment.claim_key}
-            moment={moment}
             onAction={() => {}}
           />
         ))}
@@ -687,9 +687,9 @@ export const LeadMomentPromised: Story = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 720 }}>
-          <ContactToday
-            view={promised}
-            moment={openPromiseMoment}
+          <ContactFocusCard
+            view={{ ...promised, moment: openPromiseMoment }}
+            onOpenTab={() => {}}
             onAction={() => {}}
           />
         </div>
@@ -735,9 +735,9 @@ export const LeadNextTaskFromCall: Story = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 720 }}>
-          <ContactToday
-            view={calledBack}
-            moment={nothingNeededMoment}
+          <ContactFocusCard
+            view={{ ...calledBack, moment: nothingNeededMoment }}
+            onOpenTab={() => {}}
             onAction={() => {}}
           />
         </div>
@@ -783,9 +783,9 @@ export const LeadMomentFromCall: Story = {
     return (
       <StoryProviders>
         <div style={{ maxWidth: 720 }}>
-          <ContactToday
-            view={calledBack}
-            moment={owedCallMoment}
+          <ContactFocusCard
+            view={{ ...calledBack, moment: owedCallMoment }}
+            onOpenTab={() => {}}
             onAction={() => {}}
           />
         </div>
@@ -802,7 +802,7 @@ export const DetailsOnPhone: Story = {
   render: () => <Page />,
   play: async () => {
     // browser: layout, the details column does not scroll the page sideways
-    await screen.findByText(en["contact.aside.consent"]);
+    await screen.findByRole("heading", { name: en["record.reach.label"] });
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       window.innerWidth,
     );
@@ -833,37 +833,30 @@ const longAddress: View = {
   },
 };
 
-function expectWhole(half: HTMLElement) {
-  return expect(half.scrollWidth).toBeLessThanOrEqual(half.clientWidth);
-}
-
-// The About panel's address on a wide window, its copy glyph shown as on
-// hover. Every letter reads, and the glyph sits on the address's line.
+// The Reach row's address on a wide window: one line, read whole. Its copy
+// glyph ends that line, in a box it keeps whether shown or not.
 export const PageLongAddress: Story = {
   name: "Page · long address",
   tags: ["uat-wide"],
   render: () => <Page view={longAddress} />,
   play: async () => {
-    // browser: layout, a long address reads whole and its copy glyph sits on the address line.
+    // browser: layout, a long address reads whole on one line and its copy glyph ends that line.
     // The page hosts the composer, so the address is the button that opens it.
     const link = await screen.findByRole("button", { name: LONG_ADDRESS });
-    const local = link.querySelector<HTMLElement>(".contactlink-email-local");
-    const domain = link.querySelector<HTMLElement>(".contactlink-email-domain");
     const copy = link.parentElement?.querySelector<HTMLElement>(".copy-action");
-    const column = link.closest(".factlist-value");
-    if (!local || !domain || !copy || !column) {
-      throw new Error("the address lost a half or its copy glyph");
+    const row = link.closest(".recorddetails-reachrow");
+    if (!copy || !row) {
+      throw new Error("the address left its Reach row or lost its copy glyph");
     }
-    copy.style.maxInlineSize = "none";
-    await expectWhole(local);
-    await expectWhole(domain);
+    await expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);
     const address = link.getBoundingClientRect();
     const glyph = copy.getBoundingClientRect();
+    await expect(glyph.width).toBeGreaterThan(0);
     await expect(glyph.left).toBeGreaterThanOrEqual(address.right - 0.5);
     await expect(glyph.top).toBeLessThan(address.bottom);
     await expect(glyph.bottom).toBeGreaterThan(address.top);
     await expect(glyph.right).toBeLessThanOrEqual(
-      column.getBoundingClientRect().right + 0.5,
+      row.getBoundingClientRect().right + 0.5,
     );
   },
 };

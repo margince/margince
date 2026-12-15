@@ -30,9 +30,8 @@ function mount() {
   );
   return client;
 }
-const nativeScroll = Element.prototype.scrollIntoView;
 afterEach(() => {
-  Element.prototype.scrollIntoView = nativeScroll;
+  vi.restoreAllMocks();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -68,8 +67,9 @@ it("shows the manual-policy consequence and sends only the reader's kind prefere
 
 it("opens an explicit include-muted review without changing the preference", async () => {
   const user = userEvent.setup();
-  const scrolled = vi.fn();
-  Element.prototype.scrollIntoView = scrolled;
+  const scrolled = vi
+    .spyOn(Element.prototype, "scrollIntoView")
+    .mockImplementation(() => undefined);
   const reviews: URL[] = [];
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
     const req = input instanceof Request ? input : new Request(String(input));

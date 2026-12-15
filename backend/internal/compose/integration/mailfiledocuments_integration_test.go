@@ -271,3 +271,35 @@ func TestAMailFileWithoutAContentTypeStaysOnTheDealList(t *testing.T) {
 		t.Errorf("a file with no content type left a list: deal=%v contact=%v", d[file], c[file])
 	}
 }
+
+// A chat photo is small because the network compressed it, not because it is a
+// signature logo. Every Documents list keeps it; the mail's logo stays off.
+func TestASmallChatPhotoIsListedAndASmallMailLogoIsNot(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	pipeline, stage, _ := DealFixture(t, e)
+	company := e.SeedCompany(t, "Acme", &e.Rep1)
+	deal := e.SeedDeal(t, "D", pipeline, stage, &e.Rep1)
+	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, deal, company)
+	contact := e.SeedContact(t, "Ada", &e.Rep1)
+	e.WsExec(t, `INSERT INTO relationship (kind, contact_id, company_id, source, captured_by)
+		VALUES ('employment', $1, $2, 'manual', 'human:test')`, contact, company)
+	mail := seedActivityWithContact(t, e, contact)
+	chat := seedActivityWithContact(t, e, contact)
+	e.WsExec(t, `UPDATE activity SET kind = 'message', channel_provider = 'zalo_oa', subject = NULL WHERE id = $1`, chat)
+	for _, message := range []ids.UUID{mail, chat} {
+		linkMail(t, e, message, "deal_id", deal)
+	}
+	logo := captureMailFile(t, e, mail, "logo.png", "image/png", make([]byte, 4096))
+	photo := captureMailFile(t, e, chat, "photo.jpg", "image/jpeg", make([]byte, 4096))
+
+	d, c, co := documentIDs(e.Admin(), t, e, deal, contact, company)
+	for name, got := range map[string]map[ids.UUID]bool{"deal": d, "contact": c, "company": co} {
+		if !got[photo] {
+			t.Errorf("%s list leaves out a 4 KB chat photo", name)
+		}
+		if got[logo] {
+			t.Errorf("%s list holds a 4 KB mail logo", name)
+		}
+	}
+}

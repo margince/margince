@@ -69,11 +69,10 @@
    One class for the menu's rows and the flyouts'. A class rather than an
    element selector, because a flyout nests its own controls inside a row's
    wrapper and a descendant rule would reach controls that are not rows. */
-/* Almost no leading glyphs. A gear beside "Settings" is the word twice, so the
-   destinations are labels the eye reads straight down — and the ONE row that
-   ends the session keeps its mark, because it is the one row here whose result
-   is not another screen. The trailing marks say what is behind a row: a chevron
-   for a layer, an arrow out of a box for another tab. */
+/* Every row leads with its verb's glyph from the shared table
+   (design-system/actionicons.ts), as an overflow menu's rows do, and the head
+   leads with the seat's chip. The trailing marks say what is behind a row: a
+   chevron for a layer, an arrow out of a box for another tab. */
 .acctrow {
   display: flex;
   align-items: center;
@@ -112,6 +111,13 @@
 }
 .acctmore {
   flex: none;
+}
+/* The overflow menu's glyph: one size and a quieter ink than the words. */
+.acctrow > .action-glyph {
+  flex: none;
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
+  color: var(--textSecondary);
 }
 /* The groups: who you are, where you go, then the way out. An <hr> rather than a
    border on the first row of a group — it is a separator, and a screen reader is
@@ -261,7 +267,7 @@
 
 /* ===== the trigger =====
    The seat's own chip, filling the bar's square as a circle, inside the same
-   control edge a picture has everywhere, so a pale mesh keeps its edge too. */
+   control edge a picture has everywhere, so a pale tone keeps its edge too. */
 .account-trigger:has(.account-face) {
   border-radius: var(--r-full);
 }

@@ -71,7 +71,13 @@ function menuVerbs() {
 describe("an account's reason line and status", () => {
   it("offers the test hint and waits for a first message before one arrived", async () => {
     mount("whatsapp", { accounts: [number] });
-    expect(await rowReason()).toBe(en["connectors.business.testSetup"]);
+    // The handling line follows once the plan is read, so wait for it.
+    await waitFor(async () =>
+      expect(await rowReasonLines()).toEqual([
+        en["connectors.business.testSetup"],
+        en["chatplan.gapNone"],
+      ]),
+    );
     expect(badge(en["connectors.business.awaiting"])).not.toHaveClass(
       "badge-success",
     );
@@ -175,6 +181,40 @@ describe("an account's verbs", () => {
     expect(replace.closest(".overflow-menu-items")).toBeNull();
   });
 
+  it("puts Replace credentials on the row once the provider refused them", async () => {
+    mount("whatsapp", {
+      accounts: [{ ...number, lastErrorClass: "auth", failedEvents: false }],
+    });
+    const replace = await screen.findByRole("button", {
+      name: en["connectors.business.replaceCredentials"],
+    });
+    expect(replace.closest(".overflow-menu-items")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: en["connectors.business.retryEvents"],
+      }),
+    ).toBeNull();
+  });
+
+  it("makes primary the first Replace credentials the reader can press", async () => {
+    const stopped = {
+      ...number,
+      id: "wa-stopped",
+      displayPhoneNumber: "+49 170 7654321",
+      status: "error",
+      refusedDeliveries: 2,
+      refusedSince: RECEIVED,
+    };
+    mount("whatsapp", {
+      accounts: [stopped, { ...number, status: "reauth_required" }],
+    });
+    const replace = await screen.findAllByRole("button", {
+      name: en["connectors.business.replaceCredentials"],
+    });
+    expect(replace).toHaveLength(1);
+    expect(replace[0]).toHaveClass("btn-primary");
+  });
+
   it("keeps Resume capture in the menu of a paused account whose deliveries are refused", async () => {
     const writes = mount("whatsapp", {
       accounts: [
@@ -237,14 +277,24 @@ describe("an account's verbs", () => {
     );
   });
 
-  // No field says whether work is retained, so a capturing account always
-  // offers the retry; a paused one has nothing it would run.
-  it("offers retry on a capturing account and not on a paused one", async () => {
+  // Retry is offered for work that ran out of its retries, and only while
+  // the account captures.
+  it("offers retry only on a capturing account that reports failed work", async () => {
+    const failed = {
+      ...number,
+      lastErrorClass: "retained_events",
+      failedEvents: true,
+    };
     mount("whatsapp", {
       accounts: [
-        number,
+        failed,
         {
           ...number,
+          id: "wa-clean",
+          displayPhoneNumber: "+49 170 1111111",
+        },
+        {
+          ...failed,
           id: "wa-off",
           displayPhoneNumber: "+49 170 7654321",
           captureEnabled: false,
@@ -254,26 +304,28 @@ describe("an account's verbs", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: actions }));
     expect(menuVerbs()).toContain(en["connectors.business.retryEvents"]);
-    await user.keyboard("{Escape}");
-    await user.click(
-      screen.getByRole("button", { name: rowActions("+49 170 7654321") }),
-    );
-    expect(menuVerbs()).not.toContain(en["connectors.business.retryEvents"]);
+    for (const phone of ["+49 170 1111111", "+49 170 7654321"]) {
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: rowActions(phone) }));
+      expect(menuVerbs()).not.toContain(en["connectors.business.retryEvents"]);
+    }
   });
 
   it("orders the menu with Disconnect last", async () => {
     mount("whatsapp", {
-      accounts: [{ ...number, lastErrorClass: "retained_events" }],
+      accounts: [
+        { ...number, lastErrorClass: "retained_events", failedEvents: true },
+      ],
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: actions }));
     expect(menuVerbs()).toEqual([
-      en["connectors.tgbiz.changeReaders"],
-      en["chatplan.menu"],
-      en["connectors.business.replaceCredentials"],
-      en["connectors.capture.pause"],
       en["connectors.whatsapp.checkSetup"],
       en["connectors.business.setup"],
+      en["connectors.business.replaceCredentials"],
+      en["connectors.tgbiz.changeReaders"],
+      en["chatplan.menu"],
+      en["connectors.capture.pause"],
       en["connectors.business.retryEvents"],
       en["connectors.disconnect"],
     ]);
@@ -431,4 +483,27 @@ describe("focus after a disconnect", () => {
       await waitFor(() => expect(menu).toHaveFocus());
     },
   );
+});
+
+it("brings the row a Fix names into view and focus, and leaves the others", async () => {
+  const other = {
+    ...number,
+    id: "wa-other",
+    displayPhoneNumber: "+49 170 7654321",
+  };
+  window.location.hash = `#/settings/integrations/telegram?record=${number.id}`;
+  try {
+    mount("whatsapp", { accounts: [other, number] });
+    const name = await screen.findByRole("heading", {
+      name: number.displayPhoneNumber,
+    });
+    const named = name.closest(".messaging-row-named");
+    await waitFor(() => expect(named).toHaveFocus());
+    const otherName = screen.getByRole("heading", {
+      name: other.displayPhoneNumber,
+    });
+    expect(otherName.closest(".messaging-row-named")).toBeNull();
+  } finally {
+    window.location.hash = "";
+  }
 });

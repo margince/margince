@@ -284,7 +284,7 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	// It runs before the recipient probe for the same reason that probe runs
 	// after the consent gate — the caller learns the row-scope answer about the
 	// record they named before anything answers about anybody else.
-	if err := origin.lockAnchorLive(ctx, tx); err != nil {
+	if err := origin.holdReplyAnchor(ctx, tx); err != nil {
 		return crmcontracts.Activity{}, err
 	}
 	// An account-started send names its own addressees, so each must
@@ -300,11 +300,17 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	sent, _, err := logActivityInTx(ctx, tx, p.message.activity(chain))
+	record := p.message.activity(chain)
+	record.answers = origin.answeredActivity()
+	sent, _, err := logActivityInTx(ctx, tx, record)
 	if err != nil {
 		return crmcontracts.Activity{}, err
 	}
 	if err := stager.StageTx(ctx, tx, p.message.delivery(ids.UUID(sent.Id), chain, origin)); err != nil {
+		return crmcontracts.Activity{}, err
+	}
+	sentID := ids.From[ids.ActivityKind](ids.UUID(sent.Id))
+	if err := fileSentUploadsTx(ctx, tx, sentID, p.message.files, categoryEmailAttachment); err != nil {
 		return crmcontracts.Activity{}, err
 	}
 	// in.Body, not message.body: the judgment is about the text the HUMAN
@@ -320,7 +326,11 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	if err := discardComposedDraftTx(ctx, tx, p.in.MailDraftID, origin); err != nil {
 		return crmcontracts.Activity{}, err
 	}
-	return sent, nil
+	if len(p.message.files) == 0 {
+		return sent, nil
+	}
+	// The answer counts the attachments this send just filed on the message.
+	return readActivityAt(ctx, tx, sentID, storekit.LiveOnly, s.now())
 }
 
 // sendingEntity is the legal entity the acting sender sends for, by the

@@ -5,24 +5,11 @@ import {
   useRef,
   useState,
 } from "react";
-import { Button } from "../design-system/atoms";
-import {
-  type ListChip,
-  type ListColumn,
-  type ListRefusal,
-  type ListSelection,
-  ListTable as ListSurface,
-  type ViewRow,
-} from "../design-system/listtable";
-import { stable } from "../format/collate";
+import { ListTable as ListSurface } from "../design-system/listtable";
 import { useT } from "../i18n";
-import type { MessageKey } from "../i18n/en";
-import type { CfObject } from "../lib/customfields.logic";
 import { entryDepth } from "../lib/historydepth";
-import { problemMessageOf, problemStatus } from "../lib/problem";
 import {
   navigate,
-  type Route,
   routeHash,
   samePage,
   useHash,
@@ -34,38 +21,36 @@ import {
   useNarrowedFromOutside,
   useUrlParams,
 } from "../lib/urlstate";
+import { useSeatRefusal } from "../lib/writerefusal";
 import { useListCustomFields } from "./listcustomfields";
-import type {
-  FilterSpec,
-  ListState,
-  RailView,
-  SavedViewTab,
-  ViewSpec,
-} from "./listquery";
+import type { RailView } from "./listquery";
+import { filtersKey, ReadFailure, readFailureOf } from "./listqueryfailure";
 import {
   listPageOf,
   ownDials,
   SEARCH_DEBOUNCE_MS,
   withListPage,
 } from "./listqueryparams";
+import type { ListQueryTableProps } from "./listquerytable.props";
 import {
   chosenFor,
+  groupedChips,
   pickedFilters,
   translateChip,
   translateView,
   useActiveView,
   withOpenedView,
 } from "./listqueryviews";
+import { quickFilterRow } from "./listquickfilters";
 
 /**
  * The list surface bound to the server query. Every screen renders the same
- * state ladder: skeletons while pending, an error with a retry, otherwise the
- * table. Search, sort and filters go back into the ListQuery, so the server
- * answers them.
+ * state ladder: skeletons while pending, the withheld sentence for a 403, a
+ * failure with its Retry, otherwise the table. Search, sort and filters go back
+ * into the ListQuery, so the server answers them.
  *
- * The empty case belongs to the table, not this ladder. The table knows if the
- * list is empty because nothing exists yet or because the filters excluded
- * everything. Only the second case should offer to clear them.
+ * The empty case belongs to the table, which knows whether nothing exists yet
+ * or the filters or the search excluded everything.
  */
 export function ListTable<Row>({
   title,
@@ -78,13 +63,18 @@ export function ListTable<Row>({
   layoutKey = unit,
   chips = [],
   dataChips = [],
+  quickFilters = [],
+  filterGroups = [],
   views = [],
   dataViews = [],
   action,
+  more,
   refusal,
   caption,
+  banner,
   footer,
   searchable = true,
+  searchHint,
   showArchivedToggle = true,
   tools,
   lead,
@@ -94,6 +84,7 @@ export function ListTable<Row>({
   notice,
   emptyNote,
   emptyLine,
+  emptyAction,
   scopeKey,
   body,
   bodyOwnsPaging = false,
@@ -102,104 +93,10 @@ export function ListTable<Row>({
   countScope,
   selection,
   hideShortChrome,
-}: Readonly<{
-  /**
-   * The page's own name, for a screen where this table is the page. Handed
-   * through to the design-system surface, which documents the obligation that
-   * comes with it: the screen also joins `SELF_HEADED_SCREENS`.
-   */
-  title?: ReactNode;
-  customFieldsKind?: CfObject;
-  state: ListState<Row>;
-  columns: readonly ListColumn<Row>[];
-  rowKey: (row: Row) => string;
-  /** Row selection for a bulk action; see the design-system ListTable. */
-  selection?: ListSelection<Row>;
-  /**
-   * A second view of the same query, rendered instead of the grid. The
-   * surface keeps its search, chips, views and page-size dial. See the
-   * design-system ListTable's own `body`.
-   */
-  body?: ReactNode;
-  /** The alternate body renders its own complete-count/load-more contract. */
-  bodyOwnsPaging?: boolean;
-  /** The body settled with nothing in it; see the design-system table. */
-  bodyEmpty?: boolean;
-  /** The count for a body that pages itself; see the design-system table. */
-  bodyCount?: ReactNode;
-  /** What the table's count names its rows as part of (the deals pipeline). */
-  countScope?: string;
-  /** See the design-system table's own `hideShortChrome`. */
-  hideShortChrome?: boolean;
-  /**
-   * Where a row's record lives. One declaration drives both ways in: clicking
-   * the row navigates, and the identity cell becomes a real link that opens in
-   * a new tab. Declaring them separately is how the two drift apart.
-   */
-  rowRoute?: (row: Row) => Route;
-  /** Message key for the plural noun in the empty state. */
-  unit: MessageKey;
-  /**
-   * Names the table for the column widths and order it remembers. Defaults to
-   * `unit`; two tables that share a unit pass keys of their own.
-   */
-  layoutKey?: string;
-  chips?: readonly FilterSpec[];
-  /**
-   * Chips whose options are runtime record names rather than message keys:
-   * the stages of a pipeline, the companies on the workspace. Already
-   * translated by definition, since the server is what named them.
-   */
-  dataChips?: readonly ListChip[];
-  views?: readonly ViewSpec[];
-  /**
-   * View tabs whose labels are server strings rather than message keys: the
-   * reader's own saved views. Rendered after the screen's built-in presets, so
-   * All/Mine/A-Z keep their positions as a saved view is added or removed.
-   */
-  dataViews?: readonly SavedViewTab[];
-  action?: ReactNode;
-  /** Why `action` is refused; see the design-system ListTable. */
-  refusal?: ListRefusal;
-  /** What this list is, for the lists that need saying. Never the screen name. */
-  caption?: MessageKey;
-  footer?: ReactNode;
-  /** False for a list whose GET has no `q` param, e.g. /partners. */
-  searchable?: boolean;
-  showArchivedToggle?: boolean;
-  /** A verb that is not a dial, at the toolbar's end; see `ListSurface`. */
-  tools?: ReactNode;
-  /** A scope picker before the search (the deals pipeline); see `Toolbar`. */
-  lead?: ReactNode;
-  /** Table or Board, at the top of the View panel; see `ListSurface`. */
-  layout?: ReactNode;
-  /** The screen's own dials in the View panel (a pipeline); see `ListSurface`. */
-  viewRows?: readonly ViewRow[];
-  /** Save view and Manage views, in the View panel's footer. */
-  saveView?: ReactNode;
-  /** A line under the search; see `ListSurface`. */
-  notice?: ReactNode;
-  /**
-   * What the empty table says under its generic line, when this screen knows
-   * why it is empty. Example: a filter the reader's role cannot apply.
-   */
-  emptyNote?: ReactNode;
-  /**
-   * What the empty table says in place of its generic line and Clear filters.
-   * Example: a "Mine" view for a reader who owns nothing, with the way back.
-   */
-  emptyLine?: ReactNode;
-  /**
-   * What this list is reading, when the screen narrows it by something that
-   * is neither a chip nor a filter. Passed to the surface, which resets the
-   * reader to page 1 when it changes. Deals is the case: its pipeline picker
-   * is screen state. So switching pipelines leaves `filters` untouched while
-   * the result set changes entirely.
-   */
-  scopeKey?: string;
-}>): ReactNode {
+}: ListQueryTableProps<Row>): ReactNode {
   const t = useT();
-  const { rows, query, setQuery, isPending, isError, error, refetch } = state;
+  const seatRefused = useSeatRefusal();
+  const { rows, query, setQuery, isPending } = state;
   // The rendered page is a dial like the rest, so it comes from the address.
   // Read here rather than threaded through ListState: it is the only dial the
   // table owns by default.
@@ -246,7 +143,7 @@ export function ListTable<Row>({
       q: "",
       includeArchived: false,
     })),
-    ...dataViews,
+    ...dataViews.map((tab) => ({ ...tab, saved: true })),
   ];
   const [view, pickView, openedView] = useActiveView(railViews, query, state);
   // No tab lit means the list departs from every view this rail offers.
@@ -256,11 +153,15 @@ export function ListTable<Row>({
   // which chips there are must see it. Reading `chips` alone once made picking
   // Unassigned send `owner=unassigned:true` instead of `unassigned=true`, and
   // the server answered the whole list.
-  const allChips: readonly ListChip[] = [
-    ...chips.map((chip) => translateChip(chip, t)),
-    ...dataChips,
-    ...custom.chips,
-  ];
+  const allChips = groupedChips(
+    [
+      ...chips.map((chip) => translateChip(chip, t)),
+      ...dataChips,
+      ...custom.chips,
+    ],
+    filterGroups,
+    t,
+  );
   // Keyed on the filters, which are what the list reads. The table treats a
   // new `chosen` identity as the reader narrowing the list and resets to
   // page 1. So this identity must change only when the answer changes.
@@ -272,9 +173,7 @@ export function ListTable<Row>({
   // Sorted, so re-picking the same value cannot reorder the object and read as
   // a change. setFilter deletes a composite param and re-adds it. That moves
   // its insertion order without moving what it selects.
-  const narrowKey = JSON.stringify(
-    Object.entries(query.filters).sort(([a], [b]) => stable(a, b)),
-  );
+  const narrowKey = filtersKey(query.filters);
   // Rebuilt every render, so a dial shows what is chosen the moment its
   // options arrive. Nothing resets on this (`narrowKey` is the trigger), so a
   // fresh object here costs nothing.
@@ -338,12 +237,8 @@ export function ListTable<Row>({
     return () => clearTimeout(timer);
   }, [localSearch, setQuery, searchable]);
 
-  // Neither state replaces the surface. The header, the dials and the primary
-  // action belong to the screen rather than to the response. So they stay put,
-  // and only the body reports what happened.
-  // A 422 refuses the list's own dials, a sort or filter from an old link or
-  // saved view. A retry asks the same thing again; clearing them does not.
-  const refusedDials = isError && problemStatus(error) === 422;
+  // A failure keeps the surface: the header, the dials and the primary action
+  // belong to the screen rather than to the response.
   const clearDials = () => {
     committed.current = "";
     typed.current = "";
@@ -355,22 +250,7 @@ export function ListTable<Row>({
       filters: { ...state.initialFilters },
     }));
   };
-  const problem = isError ? (
-    <>
-      <p>{t(refusedDials ? "table.dialsRefused" : "common.error")}</p>
-      {/* ds:ignore the cause under a headline with its own Retry, a composite */}
-      <p className="listquery-cause">{problemMessageOf(error, t)}</p>
-      {refusedDials ? (
-        <Button className="listquery-retry" onClick={clearDials}>
-          {t("table.clearFilters")}
-        </Button>
-      ) : (
-        <Button className="listquery-retry" onClick={() => refetch()}>
-          {t("common.retry")}
-        </Button>
-      )}
-    </>
-  ) : undefined;
+  const { filteredBy, withheld, failure } = readFailureOf(state, t(unit), t);
 
   // Pressing a tab pins it and restores the list state it holds. The surface
   // rewrites sort and filters; this layer rewrites the ListQuery dials the
@@ -401,6 +281,15 @@ export function ListTable<Row>({
       ...prev,
       filters: pickedFilters(allChips, prev.filters, key, value),
     }));
+  const { quick, stated } = quickFilterRow({
+    specs: quickFilters,
+    chips: allChips,
+    filters: query.filters,
+    litTab: railViews[view]?.filters,
+    t,
+    onFilters: (next) =>
+      setQuery((prev) => ({ ...prev, filters: next(prev.filters) })),
+  });
 
   return (
     <ListSurface<Row>
@@ -413,9 +302,12 @@ export function ListTable<Row>({
       unit={t(unit)}
       emptyNote={emptyNote}
       emptyLine={emptyLine}
+      emptyAction={emptyAction}
       action={action}
+      more={more}
       refusal={refusal}
       caption={caption ? t(caption) : undefined}
+      banner={banner}
       footer={footer}
       tools={tools}
       lead={lead}
@@ -424,14 +316,26 @@ export function ListTable<Row>({
       changed={changed}
       saveView={withOpenedView(saveView, openedView)}
       notice={notice}
+      quick={quick}
+      stated={stated}
       search={
         searchable
           ? {
               value: localSearch,
               answered: query.q,
+              placeholder: searchHint && t(searchHint),
+              shortPlaceholder:
+                searchHint && t("list.searchUnit", { unit: t(unit) }),
               onChange: (next) => {
                 typed.current = next;
                 setLocalSearch(next);
+                // An emptied box has no word to settle: the whole list answers now.
+                if (next === "") {
+                  committed.current = "";
+                  setQuery((prev) =>
+                    prev.q === "" ? prev : { ...prev, q: "" },
+                  );
+                }
               },
             }
           : undefined
@@ -447,6 +351,7 @@ export function ListTable<Row>({
       views={railViews}
       activeView={view}
       narrowKey={narrowKey}
+      filteredBy={filteredBy}
       scopeKey={scopeKey}
       onViewChange={applyViewState}
       archived={
@@ -484,9 +389,21 @@ export function ListTable<Row>({
       bodyEmpty={bodyEmpty}
       bodyCount={bodyCount}
       countScope={countScope}
-      selection={selection}
+      // A seat that may not write has no bulk verb, so no row takes a tick.
+      selection={seatRefused === undefined ? selection : undefined}
       pending={isPending}
-      problem={problem}
+      problem={
+        failure && (
+          <ReadFailure
+            kind={failure}
+            error={state.error}
+            unit={t(unit)}
+            onClearDials={clearDials}
+            onRetry={() => state.refetch()}
+          />
+        )
+      }
+      withheld={withheld}
     />
   );
 }

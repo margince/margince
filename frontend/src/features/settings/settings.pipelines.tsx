@@ -29,6 +29,8 @@ import { unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { useUrlParams } from "../../lib/urlstate";
+import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
+import { PipelineBillingSetting } from "./settings.pipelinebilling";
 import { SETTINGS_PIPELINES, usePipelineOrder } from "./settings.pipelineorder";
 import { MakeDefault, PipelineRetirement } from "./settings.pipelineverbs";
 import { StageLadderEditor } from "./settings.stages";
@@ -227,6 +229,7 @@ function NewPipeline({
 }>) {
   const t = useT();
   const refusal = useWriteRefusal("pipeline", "create", {
+    license: t(WRITE_BLOCK_REFUSAL.license),
     seat: t("settings.seatRefused"),
     grant: t("pipeline.createRefused"),
   });
@@ -308,9 +311,7 @@ function PipelineCatalog({
         <PanelBody>
           <QueryStates query={query} pendingLabel={t("pipeline.catalog")}>
             {pipelines.length === 0 ? (
-              <EmptyState plate title={t("pipeline.none")}>
-                {t("pipeline.noneNote")}
-              </EmptyState>
+              <EmptyState>{t("pipeline.none")}</EmptyState>
             ) : (
               <CatalogList
                 pipelines={pipelines}
@@ -396,6 +397,13 @@ function PipelineDetail({
           <PanelIntro>{t("pipeline.retiredNote")}</PanelIntro>
         </PanelBody>
       )}
+      <PanelBody>
+        <PipelineBillingSetting
+          key={pipeline.id}
+          pipeline={pipeline}
+          canEdit={canEdit}
+        />
+      </PanelBody>
       <StageLadderEditor pipeline={pipeline} canEdit={canEdit} />
       {(retired ? canEdit : canRetire) && (
         <SettingList bleed="settings">

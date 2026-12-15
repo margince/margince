@@ -3,7 +3,13 @@
 :is(.recorddetails, tr) .copy-action .btn-icon:not(:hover, :focus-visible) {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
   color: var(--textSecondary);
+}
+/* Under the pointer or keyboard focus it takes the accent ink, as the chat
+   marks after a number do (callaction.css). */
+:is(.recorddetails, tr) .copy-action .btn-icon:is(:hover, :focus-visible) {
+  color: var(--accentText);
 }
 /* In a table row it shows only while the pointer or focus is on the row. It
    keeps its box, so the address does not re-cut as the pointer moves.

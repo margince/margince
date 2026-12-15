@@ -599,8 +599,130 @@ describe("business account setup", () => {
   });
 });
 
+it("opens the guided steps at an existing number's connect step and asks Meta again", async () => {
+  mount("whatsapp", {
+    accounts: [
+      {
+        id: "existing",
+        displayPhoneNumber: "+49 170 1234567",
+        status: "connected",
+        readerTeamId: team.id,
+        mailVisibility: "held",
+      },
+    ],
+  });
+  const user = userEvent.setup({ delay: null });
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for +49 170 1234567" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["connectors.business.setup"] }),
+  );
+  expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  expect(globalThis.location.hash).toContain("add_step=connect");
+  expect(globalThis.location.hash).toContain("add_account=existing");
+  expect(globalThis.location.hash).toContain("add_guide=1");
+  expect(
+    await screen.findByRole("list", {
+      name: en["addChannel.whatsapp.checkLabel"],
+    }),
+  ).toBeVisible();
+  globalThis.history.replaceState(null, "", "/");
+});
+
+it("opens an OA's setup guide on its connect step and asks Zalo again", async () => {
+  mount("zalo-oa", {
+    accounts: [
+      {
+        id: "oa-existing",
+        oaId: "9990001",
+        appId: "1",
+        displayName: "Demo OA",
+        status: "connected",
+        readerTeamId: team.id,
+        mailVisibility: "held",
+      },
+    ],
+  });
+  const user = userEvent.setup({ delay: null });
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for Demo OA" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["connectors.business.setup"] }),
+  );
+  expect(
+    await screen.findByText(
+      new RegExp(
+        `${en["connectors.zalo.check.renewed"]}|${en["connectors.zalo.check.fresh"]}`,
+      ),
+    ),
+  ).toBeVisible();
+  expect(globalThis.location.hash).toContain("add_step=connect");
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: en["common.close"],
+    }),
+  );
+  expect(globalThis.location.hash).not.toContain("add_account");
+  globalThis.history.replaceState(null, "", "/");
+});
+
+// The guided steps take saved credentials as checked, which a refused account
+// has not passed.
+it("shows the plain setup guide for an account whose credentials were refused", async () => {
+  mount("whatsapp", {
+    accounts: [
+      {
+        id: "refused",
+        displayPhoneNumber: "+49 170 1234567",
+        status: "reauth_required",
+        readerTeamId: team.id,
+        mailVisibility: "held",
+        webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
+      },
+    ],
+  });
+  const user = userEvent.setup({ delay: null });
+  await user.click(
+    await screen.findByRole("button", { name: "Actions for +49 170 1234567" }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["connectors.business.setup"] }),
+  );
+  expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  expect(globalThis.location.hash).not.toContain("add_step");
+});
+
+// A panel has one primary: the first refused account's fix. The next refused
+// account offers the same verb without the fill.
+it("fills only the first refused account's Replace credentials", async () => {
+  const refused = {
+    status: "reauth_required",
+    readerTeamId: team.id,
+    mailVisibility: "held",
+    webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
+  };
+  mount("whatsapp", {
+    accounts: [
+      { ...refused, id: "first", displayPhoneNumber: "+49 170 1234567" },
+      { ...refused, id: "second", displayPhoneNumber: "+49 170 7654321" },
+    ],
+  });
+  const fixes = await screen.findAllByRole("button", {
+    name: en["connectors.business.replaceCredentials"],
+  });
+  expect(fixes.map((fix) => fix.classList.contains("btn-primary"))).toEqual([
+    true,
+    false,
+  ]);
+});
+
+// A reader who may not connect cannot open the guided steps, so the setup
+// guide shows the values to copy.
 it("can retrieve the webhook token again from an existing account's setup guide", async () => {
   mount("whatsapp", {
+    grants: ["read", "update"],
     accounts: [
       {
         id: "existing",

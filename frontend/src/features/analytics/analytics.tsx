@@ -341,18 +341,16 @@ function SectionBody({
       );
     default:
       return (
-        <>
-          <ReportBoard
-            reports={SECTION_REPORTS[section]}
-            stages={stages}
-            locale={locale}
-            note={
-              section === "delivery"
-                ? t("analytics.deliveryCoversAll")
-                : undefined
-            }
-          />
-        </>
+        <ReportBoard
+          reports={SECTION_REPORTS[section]}
+          stages={stages}
+          locale={locale}
+          note={
+            section === "delivery"
+              ? t("analytics.deliveryCoversAll")
+              : undefined
+          }
+        />
       );
   }
 }

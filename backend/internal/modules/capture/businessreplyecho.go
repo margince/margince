@@ -19,6 +19,10 @@ import (
 // Filed now, it would land as a second message.
 var ErrBusinessReplyInFlight = errors.New("capture: a reply to this business conversation is still being sent")
 
+// ErrBusinessReplyCopyRaced is a copy that lost its reply to another copy of the
+// same message. Its filing rolls back and is tried again; nothing is failing.
+var ErrBusinessReplyCopyRaced = errors.New("capture: another copy of the account's message took this reply")
+
 // BusinessReplyEcho files the reply that the account's copy of a sent message
 // copies under the copy's natural key, in the capture transaction. body and
 // copiedAt are the copy's text and the provider's time for it. It answers the

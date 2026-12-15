@@ -9,6 +9,8 @@ import (
 	"encoding/base64"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -100,16 +102,46 @@ func (s *Store) openSecret(ctx context.Context, f Form) ([]byte, error) {
 	return s.vault.Get(ctx, ws, keyvault.Ref(*f.SecretRef))
 }
 
-// dropSecret destroys a secret no row points at any more. It runs after the
-// change that orphaned it is settled, and never fails that change.
-func (s *Store) dropSecret(ctx context.Context, ref *string, lifecycle string) {
+// The lifecycles name why a form's secret is destroyed, in the credential queue and its log lines.
+const (
+	secretReplaced = "web form secret replaced"
+	secretRotated  = "web form secret rotated"
+	formArchived   = "web form archived"
+)
+
+// retireSecret queues a secret for deletion in the transaction that stops naming it.
+func retireSecret(ctx context.Context, tx pgx.Tx, ref *string, lifecycle string) error {
 	if ref == nil {
-		return
+		return nil
+	}
+	return keyvault.Retire(ctx, tx, keyvault.Ref(*ref), lifecycle)
+}
+
+// dropSecret destroys a secret retireSecret queued. It runs after the change
+// that orphaned it is settled, and never fails that change.
+func (s *Store) dropSecret(ctx context.Context, ref *string, lifecycle string) {
+	if ws, ok := s.cleanupCompany(ctx, ref); ok {
+		keyvault.DeleteDetached(ctx, s.vault, s.log, ws, keyvault.Ref(*ref), lifecycle)
+	}
+}
+
+// discardSecret destroys a secret sealed for a change that did not commit.
+func (s *Store) discardSecret(ctx context.Context, cause error, ref *string, lifecycle string) {
+	if ws, ok := s.cleanupCompany(ctx, ref); ok {
+		keyvault.Discard(ctx, cause, s.db.Tx, s.vault, s.log, ws, lifecycle, keyvault.Ref(*ref))
+	}
+}
+
+// cleanupCompany names the company a secret is destroyed under, or reports
+// that there is nothing to destroy or no company to name.
+func (s *Store) cleanupCompany(ctx context.Context, ref *string) (ids.UUID, bool) {
+	if ref == nil {
+		return ids.UUID{}, false
 	}
 	ws, err := s.db.Workspace(ctx)
 	if err != nil {
 		s.log.WarnContext(ctx, "a signing secret was not destroyed, because no live company could be named", "err", err)
-		return
+		return ids.UUID{}, false
 	}
-	keyvault.DeleteDetached(ctx, s.vault, s.log, ws.UUID, keyvault.Ref(*ref), lifecycle)
+	return ws.UUID, true
 }

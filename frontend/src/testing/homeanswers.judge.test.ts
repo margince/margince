@@ -26,40 +26,40 @@ function history() {
 
 it("retains actual fresh day answers and names their source journey", () => {
   const { history: observed, advance } = history();
-  const received = answer("worklist");
+  const received = answer("deals");
   observed.received(received, observed.documentID());
   advance(20);
   expect(observed.fill([], [])).toEqual({
     answers: [received],
-    retained: [{ read: "worklist", journey: "load-0", ageMs: 20 }],
+    retained: [{ read: "deals", journey: "load-0", ageMs: 20 }],
   });
 });
 
 it("does not borrow an answer for a read that started in this journey", () => {
   const { history: observed } = history();
-  observed.received(answer("worklist"), observed.documentID());
-  expect(observed.fill([], ["worklist"]).answers).toEqual([]);
+  observed.received(answer("deals"), observed.documentID());
+  expect(observed.fill([], ["deals"]).answers).toEqual([]);
 });
 
 it("keeps a new failure visible instead of replacing it with cached success", () => {
   const { history: observed } = history();
-  observed.received(answer("worklist"), observed.documentID());
-  const refused = answer("worklist", 503);
+  observed.received(answer("deals"), observed.documentID());
+  const refused = answer("deals", 503);
   observed.received(refused, observed.documentID());
-  expect(observed.fill([refused], ["worklist"]).answers).toEqual([refused]);
+  expect(observed.fill([refused], ["deals"]).answers).toEqual([refused]);
   expect(observed.fill([], []).answers).toEqual([]);
 });
 
 it("a transport failure invalidates its prior success", () => {
   const { history: observed } = history();
-  observed.received(answer("worklist"), observed.documentID());
-  observed.failed("worklist", observed.documentID());
+  observed.received(answer("deals"), observed.documentID());
+  observed.failed("deals", observed.documentID());
   expect(observed.fill([], []).answers).toEqual([]);
 });
 
 it("expires at the product's own day freshness boundary", () => {
   const { history: observed, advance } = history();
-  observed.received(answer("brief"), observed.documentID());
+  observed.received(answer("deals"), observed.documentID());
   advance(HOME_DAY_FRESH_MS);
   expect(observed.fill([], []).answers).toEqual([]);
 });
@@ -67,9 +67,9 @@ it("expires at the product's own day freshness boundary", () => {
 it("never carries an old document's late reply into a new one", () => {
   const { history: observed } = history();
   const old = observed.documentID();
-  observed.received(answer("magic"), old);
+  observed.received(answer("deals"), old);
   observed.beginDocument();
-  observed.received(answer("magic"), old);
+  observed.received(answer("deals"), old);
   expect(observed.fill([], []).answers).toEqual([]);
 });
 
@@ -79,24 +79,27 @@ it.each([
   answer("me", 503),
 ])("a failed or different-reader probe disables retention: %j", (probe) => {
   const { history: observed } = history();
-  observed.received(answer("worklist"), observed.documentID());
+  observed.received(answer("deals"), observed.documentID());
   observed.received(probe, observed.documentID());
   observed.received(
     answer("me", 200, { user: { id: "reader" } }),
     observed.documentID(),
   );
-  observed.received(answer("worklist"), observed.documentID());
+  observed.received(answer("deals"), observed.documentID());
   expect(observed.fill([], []).answers).toEqual([]);
 });
 
-it("does not retain the handled lane outside the day-cache policy", () => {
+it("does not retain the reader's own probe as a day answer", () => {
   const { history: observed } = history();
-  observed.received(answer("handled"), observed.documentID());
+  observed.received(
+    answer("me", 200, { user: { id: "reader" } }),
+    observed.documentID(),
+  );
   expect(observed.fill([], []).answers).toEqual([]);
 });
 
 it("cannot retain answers without a verified reader", () => {
   const observed = new AnswerHistory(undefined, () => 10);
-  observed.received(answer("worklist"), observed.documentID());
+  observed.received(answer("deals"), observed.documentID());
   expect(observed.fill([], []).answers).toEqual([]);
 });

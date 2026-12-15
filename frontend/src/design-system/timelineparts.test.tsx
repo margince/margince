@@ -1,24 +1,16 @@
 /** @vitest-environment happy-dom */
-import {
-  cleanup,
-  render,
-  renderHook,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
-import { useRoute } from "../lib/router";
 import { GroupedTimelineList } from "./timeline";
 import type { TimelineEntry } from "./timelineentry";
 import { groupChronology } from "./timelinegroups";
 
 afterEach(() => {
   cleanup();
-  history.replaceState(null, "", "#/home");
   vi.restoreAllMocks();
 });
 
@@ -41,11 +33,8 @@ function entry(
   };
 }
 
-it("reveals either thread part without navigating away from the record", async () => {
+it("keeps a thread as one row at its newest message, the older one behind its expander", async () => {
   const user = userEvent.setup();
-  history.replaceState(null, "", "#/contacts/contact-one?tab=history");
-  const { result } = renderHook(useRoute);
-  const address = location.hash;
   const groups = groupChronology([
     entry("new", "email", "Re: Pricing", "10", "thread-one"),
     entry("task", "task", "Send quote", "05"),
@@ -57,32 +46,21 @@ it("reveals either thread part without navigating away from the record", async (
       <GroupedTimelineList groups={groups} zone={browserZone()} />
     </LocaleProvider>,
   );
-  const rows = container.querySelectorAll<HTMLLIElement>(".timeline > li");
-  expect(rows).toHaveLength(4);
+  const rows = container.querySelectorAll<HTMLLIElement>(
+    ".timeline > li:not(.tl-day)",
+  );
+  expect(rows).toHaveLength(3);
+  expect(within(rows[0]).getByText("2 messages")).toBeTruthy();
   expect(within(rows[1]).getByText("Send quote")).toBeTruthy();
   expect(within(rows[2]).getByText("Review")).toBeTruthy();
-  const older = screen.getByRole("button", {
-    name: englishCopy["timeline.group.olderPart"],
+  const expander = within(rows[0]).getByRole("button", {
+    name: englishCopy["timeline.group.earlier_one"].replace("{count}", "1"),
   });
-  const newer = screen.getByRole("button", {
-    name: englishCopy["timeline.group.newerPart"],
-  });
-  const olderScroll = vi.fn();
-  const newerScroll = vi.fn();
-  rows[3].scrollIntoView = olderScroll;
-  rows[0].scrollIntoView = newerScroll;
-  await user.click(older);
-  expect(olderScroll).toHaveBeenCalledOnce();
-  await user.click(newer);
-  expect(newerScroll).toHaveBeenCalledOnce();
-  expect(location.hash).toBe(address);
-  expect(result.current).toEqual({
-    screen: "contacts",
-    id: "contact-one",
-    id2: undefined,
-    id3: undefined,
-  });
-  expect(within(rows[0]).getByText("2 messages")).toBeTruthy();
-  expect(within(rows[3]).getByText("2 messages")).toBeTruthy();
-  expect(within(rows[3]).getByText("Re: Pricing")).toBeTruthy();
+  expect(expander.getAttribute("aria-expanded")).toBe("false");
+  await user.click(expander);
+  expect(
+    within(rows[0])
+      .getByRole("button", { name: englishCopy["timeline.group.hideEarlier"] })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
 });

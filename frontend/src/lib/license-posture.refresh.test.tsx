@@ -4,7 +4,11 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
-import { TRIAL_END_RETRY_MS, useRefreshAtTrialEnd } from "./license-posture";
+import {
+  TRIAL_END_RETRY_MS,
+  useRefreshAtReadOnlyEnd,
+  useRefreshAtTrialEnd,
+} from "./license-posture";
 
 type LicenseTrial = components["schemas"]["LicenseTrial"];
 
@@ -64,4 +68,25 @@ it("stops asking once the server reports the trial ended", () => {
   hook.rerender({ current: trial(0, true) });
   vi.advanceTimersByTime(5 * TRIAL_END_RETRY_MS);
   expect(refreshes()).toBe(1);
+});
+
+it("reads the full lock at the read-only period's end, and stops once the server reports it", () => {
+  const client = new QueryClient();
+  const reads = vi.spyOn(client, "invalidateQueries");
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const until = new Date(NOW + 60_000).toISOString();
+  const hook = renderHook(
+    ({ current }: { current: string | undefined }) =>
+      useRefreshAtReadOnlyEnd(current),
+    { wrapper, initialProps: { current: until as string | undefined } },
+  );
+  vi.advanceTimersByTime(59_999);
+  expect(reads).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(reads.mock.calls.length / 2).toBe(1);
+  hook.rerender({ current: undefined });
+  vi.advanceTimersByTime(5 * TRIAL_END_RETRY_MS);
+  expect(reads.mock.calls.length / 2).toBe(1);
 });

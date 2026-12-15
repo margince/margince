@@ -6,9 +6,11 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
+import { CellStack } from "../../design-system/cellstack";
 import { Disclosure } from "../../design-system/disclosure";
 import { AutonomyDot } from "../../design-system/trust";
 import { formatDateTime } from "../../format/format";
+import { formatRelativeTime } from "../../format/relativetime";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { RUN_OUTCOME_WORD, runReasonWords } from "../../lib/automationrun";
@@ -25,6 +27,7 @@ import {
 
 type AutomationRun = components["schemas"]["AutomationRun"];
 type Outcome = AutomationRun["outcome"];
+type Automation = components["schemas"]["Automation"];
 
 const TIER_DOT: Readonly<Record<AutomationRun["tier"], "auto" | "confirm">> = {
   auto_execute: "auto",
@@ -65,7 +68,7 @@ export function OutcomeBadge({ outcome }: Readonly<{ outcome: Outcome }>) {
   const t = useT();
   const look = outcomeLook(outcome);
   return (
-    <Badge tone={look.tone} icon={look.icon}>
+    <Badge job="status" tone={look.tone} icon={look.icon}>
       {t(look.word)}
     </Badge>
   );
@@ -201,5 +204,46 @@ export function RunRow({ run }: Readonly<{ run: AutomationRun }>) {
         </Disclosure>
       )}
     </li>
+  );
+}
+
+// Fired and queued are the ordinary ends of a run; only a failure or a block
+// earns a badge.
+function RunOutcome({
+  outcome,
+}: Readonly<{ outcome: Automation["last_run_outcome"] }>) {
+  const t = useT();
+  if (!outcome) {
+    return null;
+  }
+  const look = outcomeLook(outcome);
+  return outcome === "failed" || outcome === "blocked" ? (
+    <Badge job="status" tone={look.tone}>
+      {t(look.word)}
+    </Badge>
+  ) : (
+    <span className="t-caption">{t(look.word)}</span>
+  );
+}
+
+/** When the rule last ran, relative to `now`, and how that run ended. */
+export function LastRun({
+  automation,
+  now,
+}: Readonly<{ automation: Automation; now: number }>) {
+  const readerZone = useViewerZone();
+  const t = useT();
+  const { locale } = useLocale();
+  const at = automation.last_run_at;
+  if (!at) {
+    return <span className="t-caption">{t("auto.lastRunNever")}</span>;
+  }
+  return (
+    <CellStack>
+      <time dateTime={at} title={formatDateTime(at, locale, readerZone)}>
+        {formatRelativeTime(at, locale, new Date(now))}
+      </time>
+      <RunOutcome outcome={automation.last_run_outcome} />
+    </CellStack>
   );
 }

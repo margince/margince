@@ -106,6 +106,18 @@ func (h WorkingHours) Location() (*time.Location, error) {
 // starting point and a screen showing a decision somebody made are different
 // screens, and a caller that could not tell them apart would have to guess.
 func WorkingHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHours, bool, error) {
+	return readWorkingHours(ctx, tx, user, LiveMemberSQL(""))
+}
+
+// OwnerWorkingHoursOf is WorkingHoursOf for the owner of a record, whatever the
+// owner's status. A deal's day is its owner's day even while the owner is
+// invited, suspended or gone, so the deal's standing does not change with that.
+// It answers ErrNotFound for an agent or an id with no member behind it.
+func OwnerWorkingHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHours, bool, error) {
+	return readWorkingHours(ctx, tx, user, "NOT is_agent")
+}
+
+func readWorkingHours(ctx context.Context, tx pgx.Tx, user ids.UserID, who string) (WorkingHours, bool, error) {
 	// ApplyTx, not the gated read: this answers a rep asking about their own
 	// week and a customer opening a public booking link, neither of whom holds
 	// installation_settings.read — and the zone is disclosed by every time
@@ -119,7 +131,7 @@ func WorkingHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHou
 	var zone *string
 	if err := tx.QueryRow(ctx, `
 		SELECT work_start_minute, work_end_minute, work_days, timezone
-		  FROM app_user WHERE id = $1 AND `+LiveMemberSQL(""),
+		  FROM app_user WHERE id = $1 AND `+who,
 		user).Scan(&start, &end, &days, &zone); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return WorkingHours{}, false, apperrors.ErrNotFound
@@ -219,6 +231,12 @@ func (s *Service) SaveMyWorkingHours(ctx context.Context, in WorkingHours) (Work
 			if _, err := storekit.Audit(ctx, tx, "update", "user", human,
 				workingHoursImage(before), workingHoursImage(normalized)); err != nil {
 				return err
+			}
+			// The stored deal standings of this member's deals read the window.
+			if s.workingHoursChanged != nil {
+				if err := s.workingHoursChanged(ctx, tx, human); err != nil {
+					return err
+				}
 			}
 		}
 		if in.Timezone == "" {

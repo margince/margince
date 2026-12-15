@@ -20,7 +20,12 @@ import type { VoiceProfile } from "./voice-dna";
 import { BuildControls, reportFailure } from "./voice-dna.build";
 import { useVoiceGo, VOICE_SECTIONS } from "./voice-dna.setup";
 import { DerivedVoice } from "./voice-dna.standing";
-import { VoiceChangeLog, VoiceHistory } from "./voice-versions";
+import {
+  loadedVersions,
+  useVoiceVersions,
+  VoiceChangeLog,
+  VoiceHistory,
+} from "./voice-versions";
 
 // The Writing voice page's Rules and Builds tabs, and the section wrapper every
 // tab lands links on.
@@ -58,8 +63,9 @@ export function VoiceRules({
             )}
           />
           {/* Once a build is active the hero quotes this text, so showing it
-              too would say it twice. */}
-          {!learned && (
+              too would say it twice. With no derived text there is nothing to
+              open. */}
+          {!learned && Boolean(profile.voice_profile_md) && (
             <Disclosure summary={t("settings.voice.derivedLabel")}>
               <DerivedVoice profile={profile} />
             </Disclosure>
@@ -85,6 +91,10 @@ export function VoiceBuilds({
   const go = useVoiceGo();
   const [deltasAsked, setDeltasAsked] = useState(false);
   const built = (profile.profile_version ?? 0) > 0;
+  // A comparison needs two versions to compare, whatever their status: an
+  // active one and a candidate count as two.
+  const compared =
+    loadedVersions(useVoiceVersions(profile.id).data?.pages).length > 1;
   return (
     <VoiceSection id={VOICE_SECTIONS.builds}>
       <Panel title={t("settings.voice.buildsTitle")}>
@@ -119,12 +129,14 @@ export function VoiceBuilds({
         {/* Diagnostic: the deltas answer "why did it change", which a reader
             asks occasionally and never on arrival, so they are read on the
             first opening rather than with the page. */}
-        <Disclosure
-          summary={t("voice.history.deltasLabel")}
-          onToggle={(open) => open && setDeltasAsked(true)}
-        >
-          {deltasAsked && <VoiceChangeLog profileId={profile.id} />}
-        </Disclosure>
+        {compared && (
+          <Disclosure
+            summary={t("voice.history.deltasLabel")}
+            onToggle={(open) => open && setDeltasAsked(true)}
+          >
+            {deltasAsked && <VoiceChangeLog profileId={profile.id} />}
+          </Disclosure>
+        )}
       </Panel>
     </VoiceSection>
   );
@@ -195,7 +207,6 @@ function PersonalityEditor({
           A disabled textarea leaves the tab order, so a keyboard could not reach them. */}
       <Textarea
         {...control}
-        rows={4}
         value={text}
         readOnly={!canEdit}
         placeholder={t("settings.voice.personalityPlaceholder")}

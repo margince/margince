@@ -102,7 +102,19 @@ export const calledContact360 = {
   sections_omitted: [],
 };
 
-const readable = [loggedCall, loggedNote, taskFromCall];
+// The task row the worklist mock shows, read whole as the drawer's task view does.
+const worklistTask = {
+  ...activity({
+    id: "01a05500-0000-7000-8000-0000000000d1",
+    kind: "task",
+    subject: "Send the retrofit quote to Turbinenbau",
+    occurred_at: "2026-07-06T09:00:00Z",
+  }),
+  due_at: "2026-07-06T13:00:00Z",
+  task_type: "reply",
+};
+
+const readable = [loggedCall, loggedNote, taskFromCall, worklistTask];
 
 // The other activity ids keep the answer the rows below this one give them.
 export const activityById: Handler = ({ params, json }) => {

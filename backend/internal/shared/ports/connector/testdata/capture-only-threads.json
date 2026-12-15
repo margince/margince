@@ -21,7 +21,7 @@
     "provider": "whatsapp",
     "thread": "whatsapp:biz:account:customer",
     "captureOnly": true,
-    "businessReply": false
+    "businessReply": true
   },
   {
     "provider": "whatsapp",
@@ -39,7 +39,7 @@
     "provider": "zalo_oa",
     "thread": "zalo_oa:biz:account:customer",
     "captureOnly": true,
-    "businessReply": false
+    "businessReply": true
   },
   {
     "provider": "zalo_oa",

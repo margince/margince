@@ -36,6 +36,10 @@ func (s stubChannelSenders) BusinessReplySenderFor(context.Context, ids.UserID, 
 	return s.sender, connector.Auth("account-link"), s.err
 }
 
+func (s stubChannelSenders) RecheckBusinessReply(context.Context, ids.UserID, string, ids.UUID, ids.ActivityID) error {
+	return s.err
+}
+
 type stubChannelSender struct{}
 
 func (stubChannelSender) SendMessage(context.Context, connector.Auth, connector.ChannelMessage) (connector.SendReceipt, error) {
@@ -68,6 +72,11 @@ func TestChannelResolverTranslatesOnlyTheDeploymentFacts(t *testing.T) {
 			_, _, viaAccount := comms.BusinessChannelResolver(r).ResolveBusinessChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram, ids.NewV7(), ids.New[ids.ActivityKind]())
 			if !errors.Is(viaAccount, tc.want) || !errors.Is(viaAccount, tc.from) {
 				t.Fatalf("ResolveBusinessChannel on %v → %v, want it to match %v", tc.from, viaAccount, tc.want)
+			}
+			// The recheck before the wire reads them the same way again.
+			rechecked := r.RecheckBusinessChannel(context.Background(), ids.New[ids.UserKind](), capture.ProviderTelegram, ids.NewV7(), ids.New[ids.ActivityKind]())
+			if !errors.Is(rechecked, tc.want) || !errors.Is(rechecked, tc.from) {
+				t.Fatalf("RecheckBusinessChannel on %v → %v, want it to match %v", tc.from, rechecked, tc.want)
 			}
 
 			if !errors.Is(err, tc.want) {

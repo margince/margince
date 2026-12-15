@@ -10,7 +10,11 @@ import { type Locale, LocaleProvider } from "../i18n";
 import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import { vi as viCatalog } from "../i18n/vi";
-import { offersReaderRendering, ReaderRendering } from "./readerrendering";
+import {
+  offersReaderRendering,
+  ReaderRendering,
+  TranslateToggle,
+} from "./readerrendering";
 
 afterEach(() => {
   cleanup();
@@ -32,19 +36,23 @@ function answer(status: number, body: unknown) {
   return fetch;
 }
 
-function draw(
-  locale: Locale,
-  language: "de" | "en" | "vi" | null,
-  note = false,
-) {
+// A surface as every caller is one: it draws the words it is handed and sets
+// the press after the last of them.
+function draw(locale: Locale, language: "de" | "en" | "vi" | null) {
   const client = new QueryClient({
     defaultOptions: { mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial={locale}>
-        <ReaderRendering activityId={ACTIVITY} language={language} note={note}>
-          <p>{ORIGINAL}</p>
+        <ReaderRendering activityId={ACTIVITY} language={language}>
+          {(view) => (
+            <p>
+              {view.subject && <strong>{view.subject}</strong>}
+              <span>{view.body ?? ORIGINAL}</span>
+              {view.press && <TranslateToggle {...view.press} />}
+            </p>
+          )}
         </ReaderRendering>
       </LocaleProvider>
     </QueryClientProvider>,
@@ -74,16 +82,16 @@ describe("ReaderRendering", () => {
     ).toBeNull();
   });
 
-  it("shows the rendering marked as AI-written, and the original one press away", async () => {
-    const fetch = answer(200, rendered);
-    draw("en", "de");
+  it("hands the surface the rendering in the original's place, marked as AI-written, and the original one press away", async () => {
+    const fetch = answer(200, { ...rendered, subject: "The renewal" });
+    const { container } = draw("en", "de");
     fireEvent.click(
       screen.getByRole("button", { name: en["readerRendering.show"] }),
     );
     expect(await screen.findByText(rendered.body)).toBeTruthy();
+    expect(screen.getByText("The renewal")).toBeTruthy();
     expect(screen.queryByText(ORIGINAL)).toBeNull();
-    expect(screen.getByText(en["readerRendering.disclaimer"])).toBeTruthy();
-    expect(screen.getByText(en["trust.agentUnnamed"])).toBeTruthy();
+    expect(container.querySelector(".readerrendering__mark")).toBeTruthy();
     const request = fetch.mock.calls[0]?.[0];
     expect(await request?.json()).toEqual({ locale: "en" });
 
@@ -92,6 +100,24 @@ describe("ReaderRendering", () => {
     );
     expect(screen.getByText(ORIGINAL)).toBeTruthy();
     expect(screen.queryByText(rendered.body)).toBeNull();
+  });
+
+  it("tells a screen reader the words shown are machine-made, and is silent over the original", async () => {
+    answer(200, rendered);
+    draw("en", "de");
+    expect(screen.queryByRole("status")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: en["readerRendering.show"] }),
+    );
+
+    const notice = screen.getByRole("status");
+    expect(await screen.findByText(rendered.body)).toBeTruthy();
+    expect(notice.textContent).toBe(en["readerRendering.disclaimer"]);
+    fireEvent.click(
+      screen.getByRole("button", { name: en["readerRendering.showOriginal"] }),
+    );
+    expect(notice.textContent).toBe("");
   });
 
   it("says a text is already in the reader's language and keeps the original", async () => {
@@ -109,6 +135,24 @@ describe("ReaderRendering", () => {
       await screen.findByText(en["readerRendering.alreadyYours"]),
     ).toBeTruthy();
     expect(screen.getByText(ORIGINAL)).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: en["readerRendering.show"] }),
+    ).toBeNull();
+  });
+
+  it("reads Translating while the model writes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
+    draw("en", "de");
+    fireEvent.click(
+      screen.getByRole("button", { name: en["readerRendering.show"] }),
+    );
+    const pending = await screen.findByRole("button", {
+      name: en["readerRendering.pending"],
+    });
+    expect(pending.getAttribute("aria-disabled")).toBe("true");
   });
 
   for (const [locale, catalog] of [
@@ -131,34 +175,4 @@ describe("ReaderRendering", () => {
       });
     }
   }
-});
-
-// A note's rendering is a note's markdown, drawn as the original is: emphasis
-// as emphasis, and each line its own line. A mail's stays plain text.
-describe("a note's rendering", () => {
-  const body = "**Next step:** send the offer\nName: A\nEmail: b@example.com";
-
-  it("reads as the note it renders", async () => {
-    answer(200, { ...rendered, body });
-    const { container } = draw("en", "de", true);
-    fireEvent.click(
-      screen.getByRole("button", { name: en["readerRendering.show"] }),
-    );
-    expect(await screen.findByText("Next step:")).toBeTruthy();
-    const shown = container.querySelector(".readerrendering__body");
-    expect(shown?.querySelector("strong")?.textContent).toBe("Next step:");
-    expect(shown?.querySelectorAll("br")).toHaveLength(2);
-  });
-
-  it("keeps a mail's rendering as text", async () => {
-    answer(200, { ...rendered, body });
-    const { container } = draw("en", "de");
-    fireEvent.click(
-      screen.getByRole("button", { name: en["readerRendering.show"] }),
-    );
-    expect(
-      await screen.findByText(body, { normalizer: (t) => t }),
-    ).toBeTruthy();
-    expect(container.querySelector(".readerrendering__body strong")).toBeNull();
-  });
 });

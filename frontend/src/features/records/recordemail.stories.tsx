@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { CalendarDays, MessageCircle, Phone } from "lucide-react";
 import type { ReactNode } from "react";
 import { IconAction } from "../../design-system/iconaction";
 import { LocaleProvider } from "../../i18n";
@@ -42,14 +41,10 @@ export const WriteVerb: Story = {
       <div style={{ maxWidth: "18.75rem" }}>
         <div className="record-split-verbs">
           <EmailVerb onClick={() => {}} />
+          <IconAction label="Call" action="call" onClick={() => {}} />
           <IconAction
-            label="Call"
-            icon={<Phone aria-hidden="true" />}
-            onClick={() => {}}
-          />
-          <IconAction
-            label="Meetings"
-            icon={<CalendarDays aria-hidden="true" />}
+            label="Book a meeting"
+            action="bookMeeting"
             onClick={() => {}}
           />
         </div>
@@ -62,11 +57,7 @@ export const WriteVerb: Story = {
 export const WriteVerbOnAnotherTransport: Story = {
   render: () =>
     withClient(
-      <EmailVerb
-        label="Send a WhatsApp"
-        icon={<MessageCircle size={15} aria-hidden="true" />}
-        onClick={() => {}}
-      />,
+      <EmailVerb label="Send a WhatsApp" action="message" onClick={() => {}} />,
     ),
 };
 

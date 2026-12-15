@@ -17,8 +17,8 @@ import { en as englishCopy } from "../../i18n/en";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
-  LeadCompany,
   LeadCompanyName,
+  LeadCompanyOffer,
   useLeadCompanyName,
   useLeadCompanyNameReading,
 } from "./leadcompany";
@@ -101,24 +101,10 @@ function render(
   );
 }
 
-describe("LeadCompany", () => {
-  it("opens the linked company under the company's own name", async () => {
-    stubServer();
-    render(<LeadCompany lead={{ ...lead, company_id: "c-7" }} />);
-    const link = await screen.findByRole("link", {
-      name: "Nordwind Holding SE",
-    });
-    expect(link.getAttribute("href")).toContain("c-7");
-    expect(screen.queryByText("Nordwind Logistik")).toBeNull();
-  });
-
+describe("LeadCompanyOffer", () => {
   it("offers the matched company and says the contact waits for qualifying", async () => {
     const posted = stubServer();
-    render(<LeadCompany lead={{ ...lead, company_match: match }} />);
-    expect(screen.getByText("Nordwind Logistik")).toBeTruthy();
-    expect(
-      screen.queryByText(englishCopy["lead.company.addedOnQualify"]),
-    ).toBeNull();
+    render(<LeadCompanyOffer lead={{ ...lead, company_match: match }} />);
     fireEvent.click(
       screen.getByRole("button", { name: "Link to Nordwind Logistik GmbH" }),
     );
@@ -143,7 +129,7 @@ describe("LeadCompany", () => {
 
   it("says the name matched, and what that rule saw", () => {
     stubServer();
-    render(<LeadCompany lead={{ ...lead, company_match: match }} />);
+    render(<LeadCompanyOffer lead={{ ...lead, company_match: match }} />);
     const offer = screen.getByRole("button", {
       name: "Link to Nordwind Logistik GmbH",
     });
@@ -156,10 +142,27 @@ describe("LeadCompany", () => {
     ).toBeTruthy();
   });
 
+  it("does not repeat a matched company's name when it is the typed name", () => {
+    stubServer();
+    render(
+      <LeadCompanyOffer
+        lead={{
+          ...lead,
+          company_match: { ...match, name: "Nordwind Logistik" },
+        }}
+      />,
+    );
+    const offer = screen.getByRole("button", {
+      name: englishCopy["lead.company.linkConfirm"],
+    });
+    expect(offer).toHaveAccessibleDescription("Same company name");
+    expect(screen.queryByText("Nordwind Logistik")).toBeNull();
+  });
+
   it("offers a company the website domain matched, with no company name typed", () => {
     stubServer();
     render(
-      <LeadCompany
+      <LeadCompanyOffer
         lead={{
           ...lead,
           company_name: null,
@@ -180,60 +183,19 @@ describe("LeadCompany", () => {
     ).toBeTruthy();
   });
 
-  it("keeps the compact company name free of qualifying guidance", () => {
-    stubServer();
-    render(<LeadCompany lead={lead} />);
-    expect(screen.getByText("Nordwind Logistik")).toBeTruthy();
-    expect(screen.queryByRole("link")).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(
-      screen.queryByText(englishCopy["lead.company.addedOnQualify"]),
-    ).toBeNull();
-  });
-
-  it("says beside the typed name that qualifying links or creates the company", () => {
-    stubServer();
-    render(<LeadCompany lead={lead} nameShown />);
-    expect(
-      screen.getByText(englishCopy["lead.company.addedOnQualify"]),
-    ).toBeTruthy();
-  });
-
-  it("says nothing about adding a company to a lead that can no longer be qualified", () => {
-    stubServer();
-    for (const over of [
-      { status: "promoted" as const },
-      { status: "disqualified" as const },
-      { archived_at: "2026-09-01T00:00:00Z" },
-      { writable: false },
-    ]) {
-      cleanup();
-      render(<LeadCompany lead={{ ...lead, ...over }} nameShown />);
-      expect(
-        screen.queryByText(englishCopy["lead.company.addedOnQualify"]),
-      ).toBeNull();
-    }
-  });
-
-  it("says nothing about a missing record once a company matches", () => {
-    stubServer();
-    render(<LeadCompany lead={{ ...lead, company_match: match }} nameShown />);
-    expect(
-      screen.queryByText(englishCopy["lead.company.addedOnQualify"]),
-    ).toBeNull();
-  });
-
   it("offers no link to a reader who may not change the lead", () => {
     stubServer();
     render(
-      <LeadCompany lead={{ ...lead, writable: false, company_match: match }} />,
+      <LeadCompanyOffer
+        lead={{ ...lead, writable: false, company_match: match }}
+      />,
     );
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("offers no link to a reader without lead update", () => {
     stubServer();
-    render(<LeadCompany lead={{ ...lead, company_match: match }} />, {
+    render(<LeadCompanyOffer lead={{ ...lead, company_match: match }} />, {
       ...LINK_GRANTS,
       lead: ["read"],
     });

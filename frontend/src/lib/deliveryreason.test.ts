@@ -30,6 +30,24 @@ describe("deliveryReasonSentence", () => {
     );
   });
 
+  it("tells a reply past the customer's window from a mailbox that cannot send", () => {
+    expect(deliveryReasonSentence(en, "reply_window_closed")).toBe(
+      translate("en", "deliveryReason.replyWindowClosed"),
+    );
+    expect(deliveryReasonSentence(en, "reply_window_closed")).not.toBe(
+      translate("en", "deliveryReason.cannotSend"),
+    );
+  });
+
+  it("tells a chat message the provider later could not deliver from a returned mail", () => {
+    expect(deliveryReasonSentence(en, "undelivered", "whatsapp")).toBe(
+      translate("en", "deliveryReason.undelivered"),
+    );
+    expect(deliveryReasonSentence(en, "undelivered")).not.toBe(
+      translate("en", "deliveryReason.bounced"),
+    );
+  });
+
   it("tells an unconfirmed double opt-in from a missing permission", () => {
     expect(deliveryReasonSentence(en, "unconfirmed_double_opt_in")).toBe(
       translate("en", "deliveryReason.unconfirmed"),
@@ -83,6 +101,26 @@ describe("deliveryReasonSentence", () => {
       expect(account).toMatch(
         new RegExp(replaceCredentials.split(" ")[0] ?? "", "i"),
       );
+    }
+  });
+
+  it("names the messaging account, never a mailbox, when a chat reply fails", () => {
+    const codes = [
+      "no_mailbox",
+      "mailbox_cannot_send",
+      "shared_mailbox_gone",
+      "sender_inactive",
+      "retries_exhausted",
+    ];
+    for (const locale of ["en", "de", "vi"] as const) {
+      const t = translatorFor(locale);
+      for (const code of codes) {
+        const chat = deliveryReasonSentence(t, code, "zalo_oa");
+        expect(chat).not.toBe(deliveryReasonSentence(t, code));
+        expect(chat).not.toMatch(
+          { en: /mail/i, de: /Postfach|Mail/, vi: /hộp thư|thư/ }[locale],
+        );
+      }
     }
   });
 

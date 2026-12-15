@@ -23,7 +23,11 @@ import {
   PanelIntro,
   PanelRow,
 } from "../../design-system/panel";
-import { QueryGate, QueryStates } from "../../design-system/querystates";
+import {
+  LoadMoreButton,
+  QueryGate,
+  QueryStates,
+} from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { formatDateTime, formatMoneyOrAbsent } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
@@ -47,16 +51,24 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { calendarDayLabel, LegalReviewPack } from "./legalreviewpack";
 import "./privacy.css";
 
+/** Whether this reader has a legal review queue to open. */
+export function useLegalReviewQueueOffered(): boolean {
+  const available = useLegalReviewAvailable();
+  const reviewer = useCan("legal_review", "read");
+  return available === true && reviewer;
+}
+
 /** The door from the deals page, for a reader who reviews. */
 export function LegalReviewQueueLink() {
   const t = useT();
-  const available = useLegalReviewAvailable();
-  const reviewer = useCan("legal_review", "read");
-  if (!available || !reviewer) {
+  if (!useLegalReviewQueueOffered()) {
     return null;
   }
   return (
-    <Button onClick={() => navigate({ screen: LEGAL_REVIEWS_SCREEN })}>
+    <Button
+      action="open"
+      onClick={() => navigate({ screen: LEGAL_REVIEWS_SCREEN })}
+    >
       {t("legalReview.queueTitle")}
     </Button>
   );
@@ -102,14 +114,7 @@ function LegalReviewsScreen() {
           ))}
         </QueryStates>
       </Panel>
-      {queue.hasNextPage && (
-        <Button
-          disabled={queue.isFetchingNextPage}
-          onClick={() => void queue.fetchNextPage()}
-        >
-          {t("list.loadMore")}
-        </Button>
-      )}
+      <LoadMoreButton query={queue} />
     </div>
   );
 }

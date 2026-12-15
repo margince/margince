@@ -56,10 +56,10 @@ func TestAdjacentLanesOnOneBudgetSendNoTimeoutStatementsBetweenThem(t *testing.T
 			t.Errorf("the lanes ran under %q and %q, want 1s each", first, second)
 		}
 		// The first lane reads the page's timeout, opens and sets its budget. The
-		// second opens with its savepoint alone. Without the shortcut it would also
+		// second opens with its savepoint alone, carried by its first read. Without the shortcut it would also
 		// restore, read and set: 13 statements.
-		if cost.Statements != 10 || cost.Exchanges != 5 {
-			t.Errorf("two lanes and a read after them sent %d statements in %d exchanges, want 10 in 5", cost.Statements, cost.Exchanges)
+		if cost.Statements != 10 || cost.Exchanges != 3 {
+			t.Errorf("two lanes and a read after them sent %d statements in %d exchanges, want 10 in 3", cost.Statements, cost.Exchanges)
 		}
 	})
 }

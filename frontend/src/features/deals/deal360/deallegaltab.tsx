@@ -55,7 +55,7 @@ export function RequestLegalReviewAction({
   }
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
+      <Button action="requestLegalReview" onClick={() => setOpen(true)}>
         {previousReviewId
           ? t("legalReview.requestAgain")
           : t("legalReview.request")}

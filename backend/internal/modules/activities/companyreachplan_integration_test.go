@@ -118,12 +118,12 @@ func checkCollapsedHistoryHydration(t *testing.T, scale busyAccountScale) {
 		t.Fatal(err)
 	}
 	const limit = 25
-	in := ListActivitiesInput{EntityType: new("company"), EntityID: &busy, CollapseSeatCopies: true}
+	in := ListActivitiesInput{EntityType: new("company"), EntityID: &busy, CollapseSeatCopies: true, KeepPlan: true}
 	page, err := timelinePageSQL(ctx, in, limit)
 	if err != nil {
 		t.Fatal(err)
 	}
-	args := waitingListArgs(ctx, in, page.args)
+	args := listPlanArgs(ctx, in, page.args)
 	if _, err := tx.Exec(ctx, page.sql, append([]any{pgx.QueryExecModeCacheStatement}, args...)...); err != nil {
 		t.Fatal(err)
 	}

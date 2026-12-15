@@ -52,6 +52,12 @@ const storedClock = "stored clock without a precision column, issue #8910"
 // place, each with the reason. Keyed "<spec> <schema path>.<property>" as the
 // census prints it.
 var precisionlessTimes = gatekit.Waive(map[string]string{
+	"api/crm.yaml HomeSystemIssue.occurred_at":                            "when a health condition began to fail or last failed, a server instant and not an activity time",
+	"api/crm.yaml HomeLeadWaiting.replied_at":                             "when the newest outgoing email left, read from email activities only, which a day entry never is",
+	"api/crm.yaml HomeDeals.brief_generated_at":                           "when the reader's newest brief run was generated, a server instant and not an activity time",
+	"api/crm.yaml HomeSectionState.last_good_check_at":                    "when a failed source last answered a check, a server instant and not an activity time",
+	"api/crm.yaml HomeDealSentence.made_at":                               "when the stored standing was made, a server instant and not an activity time",
+	"api/crm.yaml EmailDelivery.sent_by_hand_at":                          "the provider-attested sent email instant; capture refuses DateOnly records before matching, so a day anchor never reaches this value",
 	"api/crm.yaml ChannelEndedSync.last_posted_at":                        "when the provider accepted the last outgoing card, a delivery instant rather than the source activity time",
 	"api/crm.yaml ActivityBusinessReply.window_closes_at":                 "the network's reply deadline, a day after the customer's last chat message, which a chat network dates to the second",
 	"api/crm.yaml ChannelSyncHealth.coverage_at":                          "when source metadata discovery completed, an operational instant rather than a source message date",
@@ -185,6 +191,8 @@ var instantTimeNames = gatekit.Waive(map[string]string{
 	"handling_cutover_at": "server timestamp of the policy conversion, not an activity occurrence",
 	"example_due_at":      "computed deadline for the preview receipt time and selected local-day policy",
 	"expected_updated_at": rowStamp,
+	"booked_at":           "when the buyer booked the meeting through the booking page, the booking's own write stamp, not the time it takes place",
+	"filed_at":            "when the meeting was filed on the deal, the row's own write stamp, not the time it took place",
 	"queued_at":           rowStamp,
 	"enrolled_at":         "server timestamp of source enrollment, never an activity occurrence",
 	"opened_at":           actStamp, "enabled_at": actStamp, "suspended_at": actStamp,
@@ -218,7 +226,7 @@ var instantTimeNames = gatekit.Waive(map[string]string{
 	"link_requested_at": actStamp, "double_opt_in_confirmed_at": actStamp, "confirmed_at": actStamp, "state_at": actStamp,
 	"refuted_at": actStamp, "left_at": actStamp, "received_at": actStamp, "acquired_at": actStamp, "done_at": actStamp,
 
-	"started_at": spanStamp, "ended_at": spanStamp, "start_at": spanStamp, "end_at": spanStamp,
+	"started_at": spanStamp, "ended_at": spanStamp, "buyer_window_ends_at": spanStamp, "start_at": spanStamp, "end_at": spanStamp,
 })
 
 // wireTime is one `*_at` in a contract, and whether its precision sits beside it.

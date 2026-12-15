@@ -16,7 +16,7 @@ import {
   meRoute,
 } from "../../testing/story-utils";
 import { useContact360 } from "./contact360";
-import { ContactToday } from "./contacttoday";
+import { ContactFocusCard } from "./contactfocus";
 
 // The contact page's moment can be set aside in place, and the Undo brings it
 // back. The page re-reads after each, so the row leaves and returns because
@@ -71,9 +71,9 @@ function Page() {
   const read = useContact360("p-1");
   if (!read.data) return null;
   return (
-    <ContactToday
+    <ContactFocusCard
       view={read.data}
-      moment={read.data.moment}
+      onOpenTab={() => {}}
       onAction={() => {}}
     />
   );

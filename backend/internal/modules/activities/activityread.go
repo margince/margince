@@ -200,6 +200,7 @@ func (s *Store) ListActivitiesIn(ctx context.Context, tx pgx.Tx, in ListActiviti
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
+	in.sentReader = readerOrNobody(ctx)
 	if in.AsOf == nil {
 		in.AsOf = new(s.now())
 	}
@@ -447,6 +448,7 @@ func scanActivity(ctx context.Context, row pgx.Row) (crmcontracts.Activity, erro
 // of the rows it counts, and a number that moved when a colleague captured a
 // contact the reader may not see would disclose that contact.
 func (s *Store) CountActivities(ctx context.Context, in ListActivitiesInput) (int, error) {
+	in.sentReader = readerOrNobody(ctx)
 	if in.AsOf == nil {
 		in.AsOf = new(s.now())
 	}
@@ -485,7 +487,7 @@ func (s *Store) CountActivities(ctx context.Context, in ListActivitiesInput) (in
 		// determine data type of parameter").
 		return tx.QueryRow(ctx,
 			`SELECT count(*) FROM (SELECT `+columns+
-				` FROM activity a WHERE `+strings.Join(where, " AND ")+`) counted`, waitingListArgs(ctx, in, args)...).Scan(&total)
+				` FROM activity a WHERE `+strings.Join(where, " AND ")+`) counted`, listPlanArgs(ctx, in, args)...).Scan(&total)
 	})
 	return total, err
 }

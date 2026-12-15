@@ -22,7 +22,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/dormancy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/companytypes"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -235,16 +234,17 @@ func companyListSpec(in ListCompaniesInput, now time.Time, declared companytypes
 		entity: companyEntity,
 		cursor: in.Cursor,
 		offset: in.Offset,
+		// Read on every page: each row carries its rung, not only a filtered one.
 		prepare: func(ctx context.Context, tx pgx.Tx) (context.Context, error) {
-			if in.Dormancy == nil {
-				return ctx, nil
-			}
 			policy, err := DormancyPolicyTx(ctx, tx)
 			ladder = policy.Ladder
 			return ctx, err
 		},
-		columns: func(context.Context, func(any) int) (string, error) { return companyColumns, nil },
-		fields:  companyListFields,
+		// The rung rides the page's own select rather than a second read.
+		columns: func(_ context.Context, arg func(any) int) (string, error) {
+			return companyColumns + ", " + dormancyRungSQL(ladder, asOfSQL(now, arg), arg), nil
+		},
+		fields: companyListFields,
 		filters: func(ctx context.Context, active []fieldcatalog.Column, arg func(any) int) ([]string, error) {
 			where, err := shared.clauses(active, arg)
 			if err != nil {
@@ -372,21 +372,25 @@ func relationshipTypeClause(argument int) string {
 		  AND rt.relationship_type = $%d AND rt.archived_at IS NULL)`, argument)
 }
 
-// scanCompanyPage drains one list query's rows: each company
-// plus, under a non-default sort, the row's cursor key (the trailing
-// __cursor_key column CursorKeySuffix appended).
+// scanCompanyPage drains one list query's rows: each company with its
+// dormancy rung. Under a non-default sort it keeps each row's cursor key too,
+// the trailing __cursor_key column CursorKeySuffix appended.
 func scanCompanyPage(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Company, []*string, error) {
 	var companies []crmcontracts.Company
 	var cursorKeys []*string
 	for rows.Next() {
-		var key *string
+		var key, rung *string
 		extra := []any{}
 		if sorted != nil {
 			extra = append(extra, &key)
 		}
-		o, err := scanCompany(rows, active, extra...)
+		o, err := scanCompany(rows, active, &rung, extra...)
 		if err != nil {
 			return nil, nil, err
+		}
+		if rung != nil {
+			stated := crmcontracts.DormancyRung(*rung)
+			o.Dormancy = &stated
 		}
 		companies = append(companies, o)
 		cursorKeys = append(cursorKeys, key)
@@ -435,21 +439,4 @@ func appendCompanyStandingClauses(
 		return nil, err
 	}
 	return append(where, clause), nil
-}
-
-// dormancyClause narrows to the companies on one rung today, by the window the
-// company page's reading agrees with (dormancy.Ladder.WindowOf).
-func dormancyClause(rung string, ladder dormancy.Ladder, now time.Time, arg func(any) int) (string, error) {
-	if !slices.Contains(dormancy.Rungs(), dormancy.Rung(rung)) {
-		return "", httperr.Validation("dormancy", "not_a_known_value",
-			"filter by active, cooling, dormant or stale, or leave the parameter off")
-	}
-	asOf := fmt.Sprintf("$%d::timestamptz", arg(now))
-	// A date-only last activity sits in the window from the start of its own date,
-	// as the company page's reading counts it. The loosened window on the stored
-	// column is the indexed range; the precision is read only for the rows in it.
-	window := ladder.WindowOf(dormancy.Rung(rung))
-	lastActivity := occurredday.StartAtSQL("company.last_activity_at",
-		"(CASE WHEN "+LastActivityDaySQL("company")+" THEN 'day' ELSE 'instant' END)")
-	return window.Loosened().SQL("company.last_activity_at", asOf) + " AND " + window.SQL(lastActivity, asOf), nil
 }

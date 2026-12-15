@@ -113,12 +113,22 @@ export function VocabRowMenu({
   const t = useT();
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: label })}>
+      <OverflowMenu
+        label={t("table.rowActions", { name: label })}
+        glyphs="action"
+      >
         {verbs.canEdit && (
-          <Button onClick={onRename}>{t("leadSources.rename")}</Button>
+          <Button action="rename" onClick={onRename}>
+            {t("leadSources.rename")}
+          </Button>
         )}
         {verbs.canRemove && (
-          <Button variant="danger" reason={refusal} onClick={onRemove}>
+          <Button
+            action="remove"
+            variant="danger"
+            reason={refusal}
+            onClick={onRemove}
+          >
             {t("leadSources.remove")}
           </Button>
         )}

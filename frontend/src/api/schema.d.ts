@@ -911,6 +911,9 @@ export interface paths {
          *     available to agents, with the same authority and approval requirements. Without a
          *     named employer, work email evidence enters the shared domain matching and durable
          *     triage process. Consumer and suppressed domains do not invent employers.
+         *
+         *     The Idempotency-Key shares one scope with `quickCaptureContact`: a key spent on one is
+         *     spent on the other, which answers `409 idempotency_key_conflict` whatever its body.
          */
         post: operations["createContact"];
         delete?: never;
@@ -939,8 +942,13 @@ export interface paths {
          *     `company_name` creates one. Neither is required: a contact with no employer
          *     is a contact.
          *
-         *     Provenance is `manual` with the capturing user as `captured_by`, and the profile
-         *     URL is stored as given. Nothing here fetches that URL, now or ever.
+         *     Provenance is `manual`, the source the contact form sends, with the capturing user as
+         *     `captured_by`. The profile URL is stored as given, with `https://` put before a bare
+         *     host. Nothing here fetches that URL, now or ever.
+         *
+         *     The Idempotency-Key shares one scope with `createContact`: one form sends either call
+         *     under one key, so a key spent on one is spent on the other, which answers
+         *     `409 idempotency_key_conflict` whatever its body.
          *
          *     A `company_id` the caller cannot read answers 422 naming `company_id`, the same for a
          *     missing company and for one hidden by row scope.
@@ -4964,6 +4972,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/deals/{id}/win-billing-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /** Preview the line and rounded contract total before recording billing. */
+        get: operations["previewWinBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/deals/{id}/lines": {
         parameters: {
             query?: never;
@@ -6563,6 +6591,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/{id}/retry-hand-sent-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the author's stopped copy anyway after a matching hand-sent mail. */
+        post: operations["retryHandSentDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activities/{id}": {
         parameters: {
             query?: never;
@@ -7819,12 +7867,15 @@ export interface paths {
         put?: never;
         /**
          * Send a (possibly edited) email draft: runs directly, consent-gated.
-         * @description The `send_email` MCP verb. It RUNS DIRECTLY (ADR-0055): a passport carries the
-         *     granting human's own seat, grants and row scope, so a send it can make is one its
-         *     holder could make unaided in the app, and asking that same contact to confirm again
-         *     made the agent surface weaker than the contact behind it rather than safer. An
-         *     installation that wants sends confirmed sets a tier floor on `send_email`, which
-         *     stages the call for a human exactly as it always did.
+         * @description The `send_email` MCP verb. It runs directly (ADR-0055), except a reply on a conversation
+         *     filed under a project the caller can see: that reply waits for a member, whose approval
+         *     files it under that project. Such a reply is refused when the conversation changed after
+         *     the approval, and when it sets `scheduled_at` or `scheduled_intent`. A passport carries the granting human's own
+         *     seat, grants and row scope, so a send it can make is one its holder could make unaided in
+         *     the app, and asking that same contact to confirm again made the agent surface weaker than
+         *     the contact behind it rather than safer. An installation that wants sends confirmed sets a
+         *     tier floor on `send_email`, which stages the call for a human exactly as it always did.
+         *
          *     Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4): the send is
          *     suppressed (409, `code: consent_not_granted`) unless an active, proven `granted`
          *     `contact_consent` row exists for the *purpose* this send falls under (passed as
@@ -7997,6 +8048,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scheduled-sends/{id}/retry-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try the delivery of a fired message again now.
+         * @description Moves the delivery's queued attempt to run now instead of at its next retry time. It queues
+         *     no second attempt, and the attempt passes the same send checks as any other. Only the human
+         *     sender may ask. It may also ask once an attempt started the handover
+         *     (`delivery_handover_started`): the attempt first asks the provider whether the message
+         *     already arrived, so it does not send it twice.
+         *
+         *     It answers 409 when no attempt is queued: the delivery is sent, parked, canceled or being
+         *     attempted right now. Another user's message answers 404.
+         */
+        post: operations["retryScheduledSendDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scheduled-sends/{id}/cancel-delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a fired message whose delivery has not reached the provider.
+         * @description Stops the delivery, archives the email saved when the message fired, and puts the message
+         *     back in the sender's drafts for the place it was written from. The scheduled message ends
+         *     `cancelled`. No provider call is made. Only the human sender may ask.
+         *
+         *     It answers 409 when an attempt holds the delivery or has started the handover to the
+         *     provider (`delivery_handover_started`): the message is on its way and can no longer be
+         *     stopped. It also answers 409 when the sender already holds a draft for that place, and
+         *     when the delivery is sent or parked. Another user's message answers 404.
+         */
+        post: operations["cancelScheduledSendDelivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mail-drafts": {
         parameters: {
             query?: never;
@@ -8074,10 +8185,13 @@ export interface paths {
         put?: never;
         /**
          * Reply on a captured messaging-channel conversation: runs directly, consent-gated.
-         * @description The `send_message` MCP verb: the channel twin of `send_email`. It RUNS DIRECTLY
-         *     (ADR-0055), on the passport holder's own seat, grants and row scope: a reply it can
-         *     send is one that contact could send unaided in the app. An installation that wants
-         *     replies confirmed sets a tier floor on `send_message`.
+         * @description The `send_message` MCP verb: the channel twin of `send_email`. It runs directly
+         *     (ADR-0055), except a reply on a conversation filed under a project the caller can see:
+         *     that reply waits for a member, whose approval files it under that project, and it is
+         *     refused when the conversation changed after the approval. It runs on the passport
+         *     holder's own seat, grants and row scope: a reply it can send is one that contact could
+         *     send unaided in the app. An installation that wants replies confirmed sets a tier floor
+         *     on `send_message`.
          *
          *     The `{id}` activity is the conversation being answered, and its `channel_provider` names
          *     the transport the reply transmits through, NOT its `kind`, which since ADR-0107 says
@@ -8086,14 +8200,14 @@ export interface paths {
          *     the human who opened it. A contact with no live channel identity, or one who blocked the
          *     company's bot, is refused with 422 before anything is staged.
          *
-         *     A conversation of a linked Telegram Business account is answered as that account, to
-         *     the customer of the chat, through the link. Only a human member of the account's reader
+         *     A conversation of a linked Telegram Business, WhatsApp Business or Zalo OA account is
+         *     answered as that account, to the customer of the chat, through the link. Only a human member of the account's reader
          *     team sends it: an assistant drafts and is refused with `business_reply_needs_human`. The
          *     other refusals, all 422 before anything is staged, are `business_reply_not_reader`,
          *     `business_reply_account_offline`, `business_reply_no_reply_right` and
          *     `business_reply_window_closed`; the row's `business_reply` names the same reason. A
-         *     WhatsApp or Zalo business conversation is only read here and is refused with
-         *     `conversation_capture_only`.
+         *     retained forward, filed under the key it had before its account was linked, is only
+         *     read here and is refused with `conversation_capture_only`.
          *
          *     Consent gate is **default-deny per purpose** (ADR-0011, data-model §3.4), exactly as
          *     for mail: the send is suppressed (409, `code: consent_not_granted`) unless an active,
@@ -11897,6 +12011,7 @@ export interface paths {
          * @description Admin only. Retries retained discarded ingest jobs for this account and rearms eligible unsent author questions.
          *     A Telegram Business retry is scoped to the selected account. Retrying its parent bot also covers its active approved business links.
          *     Does not fetch history from the provider or recreate erased originals.
+         *     Each call queues at most 100 failed jobs. The answer counts them, so call again while it reports 100.
          */
         post: operations["retryChatConnectionEvents"];
         delete?: never;
@@ -12174,8 +12289,9 @@ export interface paths {
          *     short-lived cookie that only this admin's session can use. Every return, the ones that
          *     connect nothing included, goes back to the Messaging accounts page with `whatsapp_signup`
          *     naming what happened: `ready`; `expired` (the state ran out or does not verify);
-         *     `other_browser` (this browser did not start the signup); `denied` (the admin canceled
-         *     Meta's login); `no_code`; `no_access` (the admin may no longer connect channels);
+         *     `other_browser` (this browser did not start the signup); `denied` (Meta's login returned an
+         *     `error`, as when the admin cancels it or Meta stops it; the log line holds Meta's `error`,
+         *     `error_reason` and `error_description`); `no_code`; `no_access` (the admin may no longer connect channels);
          *     `read_only_seat`; `no_app` (no Meta app with an Embedded Signup configuration id);
          *     `code_refused` (the code ran out or was used); `app_refused` (Meta refused the Meta app's
          *     secret, redirect address or token); `meta_unreachable`; `no_account` (the login granted no
@@ -12240,6 +12356,18 @@ export interface paths {
          *     removed again and the error names the step, so a failed signup never looks like a working
          *     number; start the signup again. A connected number clears the pending signup. Admin only,
          *     in a signed-in session.
+         *
+         *     A number that is connected already (its `connectionId` in the signup's number list) is
+         *     renewed in place and answered `200`: the same connection gets the signup's token, the Meta
+         *     app's secret and the token's `tokenExpiresAt`, and its seat, readers and filed messages stay.
+         *     Meta is asked first, so a refused renewal leaves the number on its old token. A renewal
+         *     never registers the number and needs no `readerTeamId`. It names the connection in
+         *     `renewsConnectionId`, and needs both create and update on `channel_connection`. When the
+         *     number's connection is no longer the one the request names, as when another admin
+         *     connected or disconnected it after the list loaded, the answer is `409` with
+         *     `code: whatsapp_selection_changed` and nothing changes; list the numbers again. A number
+         *     whose stored app secret is not the Meta app's is not renewed: the answer is `409` with
+         *     `code: whatsapp_number_on_own_app`, and Replace credentials renews it.
          */
         post: operations["completeWhatsAppSignup"];
         delete?: never;
@@ -12264,13 +12392,21 @@ export interface paths {
          * Check a connected number with Meta, and subscribe the app when it is missing.
          * @description Reads the number from `GET /{waba-id}/phone_numbers` and the subscription from
          *     `GET /{waba-id}/subscribed_apps` with the connection's sealed token. When the token's app is
-         *     not subscribed it subscribes it with `POST` and reads the subscription again. The
-         *     connection is not changed, whatever Meta answers, so a failed check never takes a working
-         *     number offline; run it again after fixing the cause. Admin only, in a signed-in session.
+         *     not subscribed it subscribes it with `POST` and reads the subscription again. Only Meta's
+         *     verdict on the token changes the connection: a refused token (`whatsapp_token_rejected`)
+         *     moves a `connected` number to `reauth_required`, and a later check Meta accepts moves it
+         *     back. Any other failure leaves it as it was, so run the check again after fixing the cause.
+         *     Both moves apply only when the connection did not change while Meta checked, as a credential
+         *     replacement or a capture pause does. Otherwise the status stays as it was, so run the check
+         *     again. Admin only, in a signed-in session.
          *     A refusal answers `422` or `502` with a `code`: those of the number lookup,
          *     `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`. When the account's
          *     `override_callback_uri` names another address, another installation's later signup took the
-         *     account over, and the check answers `409` with `code: whatsapp_account_taken_over`.
+         *     account over, and the check answers `409` with `code: whatsapp_account_taken_over`. A
+         *     Coexistence number whose Meta app does not take the webhook field `smb_message_echoes`
+         *     answers `422` with `code: whatsapp_echoes_off`, because replies typed in the WhatsApp
+         *     Business app would never reach Margince. The app's fields are read from
+         *     `GET /{app-id}/subscriptions` with the app's own token.
          */
         post: operations["checkWhatsAppConnectionSetup"];
         delete?: never;
@@ -13397,6 +13533,7 @@ export interface paths {
          *     The form version and, for an edit, the automation version must still match the
          *     review. Enabling handles future accepted submissions; it does not scan old leads.
          *     A paused linked policy keeps legacy handling stopped. No outbound mail is sent.
+         *     A save without `If-Match` answers `422` with `missing_if_match`.
          */
         put: operations["saveWebFormHandling"];
         post?: never;
@@ -16102,6 +16239,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shared-mailboxes/{id}/backfill/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an Outlook data file (.pst) and preview the mail it holds, for a shared mailbox.
+         * @description The first half of importing a `.pst` file as a connected shared mailbox's past email, as
+         *     `uploadConnectorHistoryFile` does for a member's own mailbox: the same reader, the same
+         *     refusals and the same preview. The stored file is the admin's, one at a time, and a new
+         *     upload replaces the last. `409 backfill_running` means a history import is live on the
+         *     mailbox, or a file import on any mailbox of that admin. `422` with `connector_unsupported`
+         *     means the mailbox is not an Outlook one.
+         *
+         *     Admin only, in a signed-in session.
+         */
+        post: operations["uploadSharedMailboxHistoryFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shared-mailboxes/{id}/backfill/file/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start importing an uploaded .pst file as a shared mailbox's past email.
+         * @description Creates a history run for the shared mailbox that reads the stored file, as
+         *     `startConnectorHistoryFile` does for a member's own mailbox. Every message goes through the
+         *     same capture path as any history import. Progress and cancel are the shared mailbox's
+         *     history run. `422` with `folder_unknown` or `file_missing` and `409 backfill_running` read
+         *     as on the member's start.
+         *
+         *     Admin only, in a signed-in session.
+         */
+        post: operations["startSharedMailboxHistoryFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shared-mailboxes/{id}/history-import/preview": {
         parameters: {
             query?: never;
@@ -16508,6 +16704,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/connectors/{provider}/backfill/folders": {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the mailbox folders a history import may read besides the standing ones.
+         * @description The optional discovery step before a history import: the folders of the connected mailbox that
+         *     the installation allows to be picked, with their paths and message counts. Inbox and Sent Items
+         *     are always read and never listed; Junk Email, Deleted Items and Drafts are never offered. An
+         *     empty list means nothing is offered, so the import reads what it always did. Folder ids are the
+         *     provider's own and differ for every mailbox, so a client passes them back as `folder_ids` to the
+         *     preview and the start. Asks the provider to list the folders, so an outage surfaces as 502.
+         */
+        get: operations["listConnectorBackfillFolders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/connectors/{provider}/backfill": {
         parameters: {
             query?: {
@@ -16613,7 +16858,7 @@ export interface paths {
          *     and can stop the import later. Only an Outlook data file in the Unicode format is read.
          *     Each refusal stores nothing:
          *     `413` when the file is larger than 2,147,483,648 bytes; `422` with `pst_not_a_pst` for a
-         *     file that is not a data file, `pst_ansi` for the older ANSI format, `pst_encrypted` for a
+         *     file that is not a data file, `pst_ansi` for the older ANSI format, `pst_four_k_pages` for the newer 4K-page format, `pst_encrypted` for a
          *     password protected or encrypted file, `pst_damaged` for a file whose header or folder index
          *     cannot be read, and `pst_too_many_items` when it holds more folders, messages or nesting than one
          *     import reads. Each detail says what to do next. `422` with `connector_unsupported` means
@@ -16699,7 +16944,11 @@ export interface paths {
         };
         /**
          * Everything waiting on the acting rep, in one read, tiered by whether it needs a decision.
-         * @description The feed reads staged approvals, duplicate pairs, open tasks and the ranked
+         * @deprecated
+         * @description Deprecated. Use `/worklist` for the ranked day, `/magic` for the receipt and
+         *     `/digest` for the overnight digest.
+         *
+         *     The feed reads staged approvals, duplicate pairs, open tasks and the ranked
          *     Morning-Brief queue. Home reads the stored overnight digest separately through
          *     `/digest`; the digest is not a lane in this feed.
          *
@@ -16801,7 +17050,7 @@ export interface paths {
          *     * `done`: machine actions that already happened. Nothing to decide; the reader
          *       may disagree, and every line says whether it can be undone and why not when it
          *       cannot.
-         *     * `needs_you`: a decision waiting. The same staged approvals `/attention` serves,
+         *     * `needs_you`: a decision waiting. The staged approvals,
          *       in one place with the rest of the machinery's output.
          *     * `could_not_complete`: work that was approved or scheduled and did not land.
          *       NOT part of `done`: a failure reported as an achievement is the one thing this
@@ -16879,10 +17128,8 @@ export interface paths {
         };
         /**
          * The rep's day as ONE ranked queue: every actionable item, ordered by what to do next.
-         * @description The Worklist. `/attention` answers "which producers have rows?" and leaves the
-         *     reader to compare fourteen lanes; this answers "what comes next, why does
-         *     it matter, and can it be done here?": one list, ordered, with the reason for the
-         *     order on every row.
+         * @description The Worklist. It answers "what comes next, why does it matter, and can it be
+         *     done here?": one list, ordered, with the reason for the order on every row.
          *
          *     The order is HARD LEVELS first, then tie-breaks inside a level. The levels are a
          *     product rule, not a score: a customer waiting outranks a commitment, a commitment
@@ -16902,8 +17149,7 @@ export interface paths {
          *     nothing, which is the question a queue exists to answer.
          *
          *     A source the caller may not read is NOT reported as empty: it is named in
-         *     `sources_unavailable`, exactly as `/attention` names a withheld lane, and a
-         *     source that FAILED is named there too. A day cannot read as clear while something
+         *     `sources_unavailable`, and a source that FAILED is named there too. A day cannot read as clear while something
          *     that would have filled it never answered.
          *
          *     `If-None-Match` with the answer's `ETag` answers 304 when the bytes have not
@@ -16913,6 +17159,210 @@ export interface paths {
         get: operations["getWorklist"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Home shows on first paint, in one read, with no model call.
+         * @description Every open deal the reader owns, or whose company the reader owns, as one finished row.
+         *     A user who holds both roles gets the deal once. Beside the rows the answer carries the
+         *     leads, the other work, today's meetings, the header values and the counts, so the screen
+         *     needs no second request.
+         *
+         *     `leads` holds the open leads the reader owns and the unassigned leads whose first reply
+         *     is overdue, which every seat that may take a lead sees. Someone who is also a contact on
+         *     one of the listed deals is on the deal only. Taking an unassigned lead is
+         *     `POST /records/lead/{id}/claim` with `If-Match` on the row's `version`.
+         *
+         *     The read writes nothing and calls no model. The sentence on each row comes from the fixed
+         *     rules and says so in `sentence.made_by`. A deal's state is the stored standing read at
+         *     this moment in the reader's zone. The evidence it cites is checked against the reader's
+         *     own access, so a reader who may not open a mail gets no content of it, only the name of the
+         *     colleague who holds it.
+         *
+         *     Each section reports its own state in `sections`. A source that failed names itself there
+         *     and never empties another section: with the accounting sync down, every deal row is
+         *     still here.
+         *
+         *     `If-None-Match` with the answer's `ETag` answers 304 when the bytes have not changed.
+         *     The answer is `private, no-cache`.
+         */
+        get: operations["getHomeDeals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/deals/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Home's row for each of several deals the reader may read, in one read.
+         * @description The pipeline board shows every card with the row Home shows for the same deal: the same
+         *     state, sentence, source, due time and action. This is that row, for the deals the board
+         *     holds, built by the code that builds the rows of `GET /home/deals`. The read costs the same
+         *     number of statements for one deal as for a hundred.
+         *
+         *     Any reader who may read a deal gets its row, and not only its owners. A reader who owns
+         *     neither the deal nor its account gets `reader_role` `viewer` and no action, and sees who
+         *     answers. An id the reader may not read, a deal that is not open and an unknown id are left
+         *     out without a word, so the answer never says which of them it was. The amount follows the
+         *     reader's field mask: a masked amount is `amount_masked` with no figure.
+         *
+         *     `rank` is the place among the rows of this answer and not among the reader's whole list.
+         *
+         *     The read writes nothing and calls no model.
+         */
+        get: operations["getHomeDealRows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Margince did for the reader since the last brief, in one read.
+         * @description The right column's "Done for you". It has its own request, after Home's first paint,
+         *     and it replaces three reads: `GET /worklist/handled`, the done lane of `GET /magic` and
+         *     `GET /deal-corrections/pending`.
+         *
+         *     `deals` lists the changes Margince made to the reader's own deals that nobody has
+         *     undone, one entry per deal, the largest value first, each with its receipts. This is
+         *     what the seller reviews. `maintenance` is every other change in the same window,
+         *     counted once and never listed.
+         *
+         *     The completed changes of the window are read once. The changes a deal entry shows are
+         *     taken out of that population, so a change is in `deals` or in `maintenance.count`, never
+         *     in both. The read runs under the reader's own access: a deal the reader may not open is
+         *     not named and not counted, an amount a field mask withholds is absent, and a message the
+         *     reader may not read is neither shown as a source nor counted.
+         *
+         *     A source that could not be read is named in `sources_unavailable`. The read is then
+         *     partial and says so; it is never an empty answer.
+         */
+        get: operations["getHomeDone"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/call-outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record how a call on a Home row ended, in one write.
+         * @description One press on Home's outcome list. The write logs one call, moves the one open task of the
+         *     row and changes the deal or lead, all in one transaction, and answers the changed row so
+         *     the screen needs no second read. It builds no Home. Send the same `Idempotency-Key` on a
+         *     retry and it makes one call.
+         *
+         *     `no_answer` and `voicemail` count an unreached attempt. The next attempt is four working
+         *     hours after the first, and on the next working day after the second and every later
+         *     one, on the reader's own working hours. The third unreached attempt sets
+         *     `propose_email`. When the buyer named a window and the next attempt would fall after it,
+         *     the next attempt is 20 minutes before the window ends, and never sooner than 15 minutes
+         *     from now. When that is not possible `window_cannot_be_met` is true and the task keeps the
+         *     ordinary time for the seller to change.
+         *
+         *     `call_back_later`, `meeting_booked` and `follow_up_set` need `at`. With
+         *     `at_has_time` true the moment is the agreed time and may not lie in the past. With it
+         *     false `at` names a day, read in the reader's zone, and the task is due at the end of that
+         *     day. A moment that is missing or in the past answers 422 `invalid_time`. `follow_up_set`
+         *     needs `text`, the action agreed, and puts it on the existing task. It creates a task only
+         *     when the row has none.
+         *
+         *     `wrong_contact` needs `contact_id`, and the contact must work at the company of the deal or
+         *     lead. The chosen contact replaces the contact link of the task, and the call is logged on
+         *     that contact.
+         *
+         *     The server finds the row's open task itself, in the same transaction, from the standing Home
+         *     draws. A `task_id` that is not that task answers 422 `not_current_task`. Only the seller who
+         *     owns the deal, or the assignee of the task, may record. A caller who is neither answers 403.
+         *     With no `task_id` the write uses that task, answers 422 `task_required` when the row has
+         *     open tasks that Home does not cite, and makes a task only when the row has none.
+         *
+         *     `meeting_booked` on a lead with `open_deal` true also turns the lead into a contact with a deal,
+         *     through the lead qualification, in the same transaction. The lead leaves Leads, the contact
+         *     is the one the lead holds or a new one, and the deal carries the meeting task. A retry with the
+         *     same `Idempotency-Key` answers the first result again, as long as the caller can still see the
+         *     retired lead and the contact and deal it became. A press under a new key finds the lead archived,
+         *     answers 409 and makes no second contact or deal. That outcome has no undo: its undo answers
+         *     `nothing_to_undo`.
+         *
+         *     `not_interested` on a lead closes it with `reason_id` as its reason and `text` as the optional note. On a deal it only proposes:
+         *     without `confirmed` it writes nothing and answers `status: confirmation_needed` with
+         *     `close_proposal`. With `confirmed` true it logs the call, closes the deal as lost with
+         *     `text` as the reason and completes the task.
+         *
+         *     The answer holds `receipt`. Send its `call_id` to `POST /home/call-outcomes/undo` to take the
+         *     outcome back.
+         *
+         *     An archived deal or lead answers `409 record_archived`. So does an archived `task_id` or
+         *     `contact_id` that belongs to that row. One that does not belong to the row answers the same
+         *     422 as a live one.
+         */
+        post: operations["recordCallOutcome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home/call-outcomes/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a recorded call outcome back and recompute the row from today's facts.
+         * @description Takes the call back by its id. The server keeps what the outcome changed on the call itself and
+         *     checks that the caller is the seller who recorded it. It puts back only what is exactly as the
+         *     outcome left it: the task at the version the outcome wrote, the deal while the close it wrote
+         *     is its newest stage move, the lead at the version the close wrote. Whatever a colleague or a
+         *     later outcome changed stays. A call that is already taken back, or that was never an outcome,
+         *     answers `nothing_to_undo` with the current row and writes nothing. A call of another seller
+         *     answers 404.
+         */
+        post: operations["undoCallOutcome"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17808,6 +18258,40 @@ export interface paths {
          *     Audit-only write (no event stream, EVT-NOEVT-3).
          */
         delete: operations["deleteOauthApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/installation/oauth-apps/meta/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the stored Meta app with Meta before the first signup (admin/ops).
+         * @description Reads the stored Meta app back from Meta, one line per check. `app_secret`: Meta grants
+         *     an app token for the app id and app secret (`GET /oauth/access_token` with
+         *     `grant_type=client_credentials`), so the two belong to one app; the token then reads the
+         *     app's `name` (`GET /{app-id}`). `webhook_messages` and `webhook_smb_message_echoes`: the
+         *     app's own subscription for WhatsApp Business Accounts (`GET /{app-id}/subscriptions`)
+         *     holds the field. A missing `messages` fails; a missing `smb_message_echoes` is a warning,
+         *     because only a Coexistence number needs it. `signup_configuration`: no Graph read returns
+         *     an Embedded Signup configuration or the return address, so Meta's login dialog judges
+         *     them at the first signup, and the line always answers `at_first_signup`.
+         *
+         *     A line Meta did not answer for is `not_run`, as are the lines a failed `app_secret`
+         *     leaves without a token: the check still answers `200`, so a save followed by a check
+         *     reads as saved. Nothing is written; the secret is never part of the answer.
+         *
+         *     Gated on `capture_settings` update, like the write. Human session only.
+         */
+        post: operations["checkMetaApp"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -25135,6 +25619,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/forecast/revenue-by-month": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Won and weighted open deals spread over their billing months. */
+        get: operations["getRevenueByMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/forecast": {
         parameters: {
             query?: never;
@@ -26839,6 +27340,10 @@ export interface paths {
          *     One set-aside per reader and deal: a second one replaces the first, because the card
          *     shows one move. Reading the deal is the license to set its move aside; an id the
          *     caller cannot read answers 404, the same as one that does not exist.
+         *
+         *     A `reason` is taken only for the advice the deal's Home row gives now, named by that
+         *     row's `recommendation_id`. Any other fingerprint with a reason answers 409, so a screen
+         *     that went stale never stores a reason for advice nobody sees.
          */
         post: operations["dismissDealMove"];
         /**
@@ -31121,7 +31626,9 @@ export interface components {
          *     every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
          *     request routes, and a seat's own credential routes. Background jobs wait instead of
          *     running; they do not fail. A license that was refused, or is past its expiry, locks the
-         *     installation the same way with `license_lapsed`, also with no grace period.
+         *     installation the same way with `license_lapsed`. For a license past its expiry, a
+         *     read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
+         *     describes.
          */
         LicenseTrial: {
             /**
@@ -31147,7 +31654,7 @@ export interface components {
          *
          *     The two results are the server's, so a client cannot arrive at a different answer
          *     than the one the installation acts on. `in_grace` says the license is past its expiry
-         *     and the module still accepts it. The installation is locked from `expiry` on, as
+         *     and the module still accepts it. The installation refuses changes from `expiry` on, as
          *     `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
          *     warning opens as long before `expiry` as the grace period runs after it. The module
          *     reports the end of the grace period as `grace_until`. With no `grace_until` later than
@@ -31189,8 +31696,8 @@ export interface components {
             grace_until?: string;
             /**
              * @description The license is past `expiry` and the grace period still accepts it. The
-             *     installation is locked all the same; the license check refuses the license
-             *     only after `grace_until`.
+             *     installation refuses changes all the same, read-only for 10 days and locked after
+             *     them; the license check refuses the license only after `grace_until`.
              */
             in_grace: boolean;
             /**
@@ -31679,6 +32186,24 @@ export interface components {
              * @description The absolute URL to register, exactly as it must be pasted.
              */
             url: string;
+        };
+        /** @description What Meta said about the stored Meta app, one line per check in the order an admin reads them. Each check reads Meta again; nothing is remembered between checks. */
+        MetaAppCheckResult: {
+            /** @description The app's name as Meta returns it. Absent when the `app_secret` line did not pass or Meta did not answer the read. */
+            appName?: string | null;
+            lines: components["schemas"]["MetaAppCheckLine"][];
+        };
+        MetaAppCheckLine: {
+            /**
+             * @description Which check the line is about.
+             * @enum {string}
+             */
+            check: "app_secret" | "webhook_messages" | "webhook_smb_message_echoes" | "signup_configuration";
+            /**
+             * @description `failed`: Meta refused, and Connect with Meta cannot work until the value is fixed. `warning`: only a Coexistence number is affected. `not_run`: Meta did not answer, or an earlier line failed. `at_first_signup`: no Graph read returns the value.
+             * @enum {string}
+             */
+            result: "passed" | "failed" | "warning" | "not_run" | "at_first_signup";
         };
         ConnectorAppInput: {
             /** @description Slack only. The app signing secret used to verify channel notifications. Stored sealed with the client secret. */
@@ -33345,6 +33870,20 @@ export interface components {
          */
         EmailDelivery: {
             /**
+             * Format: uuid
+             * @description Captured copy, only when its content is readable.
+             */
+            sent_by_hand_activity_id?: string;
+            /** @description Mail provider of the readable captured copy. */
+            sent_by_hand_provider?: string;
+            /**
+             * Format: date-time
+             * @description Sent time of the readable captured copy.
+             */
+            sent_by_hand_at?: string;
+            /** @description The human author may explicitly send this stopped copy anyway. */
+            can_retry_delivery?: boolean;
+            /**
              * @description What became of the message. `pending` is staged and not yet attempted: a real
              *     state a reader may see, and not the same as parked.
              *
@@ -33363,12 +33902,15 @@ export interface components {
             reason?: string | null;
             /**
              * @description What stopped it, as a code a client turns into a sentence in the reader's language.
-             *     `bounced` for a bounce. For a parked message a consent refusal carries the consent
+             *     `bounced` for a mail bounce. A chat message the provider took and later could not deliver
+             *     carries `undelivered`, or the refusal code a send refused for that cause parks with. For a
+             *     parked message a consent refusal carries the consent
              *     engine's reason code, such as `footer_incomplete`. Otherwise one of
              *     `consent_refused`, `send_scope_missing`, `connection_rejected`, `no_mailbox`,
              *     `mailbox_cannot_send`, `shared_mailbox_gone`, `sender_inactive`, `file_unavailable`,
              *     `files_not_carried`, `caption_too_long`, `legal_requirements`, `retries_exhausted`,
-             *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete` or `unknown`. More codes may come; a client shows a neutral
+             *     `outcome_unknown`, `deferred_too_long`, `mail_setup_incomplete`, `reply_window_closed`,
+             *     `recipient_refused`, `recipient_not_allowed` or `unknown`. More codes may come; a client shows a neutral
              *     sentence for one it does not know. Null unless the state is `parked` or `bounced`.
              */
             reason_code?: string | null;
@@ -34198,6 +34740,21 @@ export interface components {
              * @enum {string}
              */
             window: "none" | "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m";
+            /** @description Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`, except for window `none`, which reads nothing and ignores it. Omit or leave empty to read what the import always read. */
+            folder_ids?: string[];
+        };
+        BackfillFolder: {
+            /** @description The provider's own folder id, valid for this mailbox only. */
+            id: string;
+            /** @description Display path from the mailbox root, for example `Customers/Acme`. */
+            path: string;
+            /** @description Messages the folder holds in all, whatever the window. The preview counts the chosen window. */
+            message_count: number;
+        };
+        BackfillFolderList: {
+            folders: components["schemas"]["BackfillFolder"][];
+            /** @description True when the provider walk stopped at its request or depth budget, so folders it never reached are not listed. A folder missing from a partial list is not proven absent. */
+            partial: boolean;
         };
         /** @description A separate internal-mail import is allowed only within this administrator-authorized scope and only after the mailbox owner explicitly selects it when starting. */
         InternalMailHistoryPreview: {
@@ -34250,6 +34807,8 @@ export interface components {
              * @enum {string}
              */
             window: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m";
+            /** @description Extra folders to read besides Inbox and Sent Items, as the web app's folder choice offers them for this mailbox. An id that choice does not hold is refused with `422 folder_unknown`. Leave empty to read what the import always read, or to continue a stopped run with the folders it stored; a start with other folders opens a new run. */
+            folder_ids?: string[];
             /** @description Read the window again from the newest message even where the last run ended on an error and could be continued (BackfillStatus.resumable). Omitted or false continues that run, with its counts, when its window covers this one. */
             start_over?: boolean;
         };
@@ -34292,6 +34851,10 @@ export interface components {
             window?: "3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m" | null;
             /** @description Set when the run reads an uploaded Outlook data file: the name it was uploaded under. Such a run has no `window`. */
             file_name?: string | null;
+            /** @description Set with `file_name`: the stored file the run reads, as `startConnectorHistoryFile` takes it. A run that ended on an error and is `resumable` continues by starting again with this reference and `folder_ids`, with no new upload; one without a saved place starts a new run. The file is gone once a later upload replaces it, and that start then answers `file_missing`. */
+            file_ref?: string | null;
+            /** @description Set with `file_ref`: the folders the run reads. Empty means the default selection. */
+            folder_ids?: string[];
             /** @description The windows THIS installation admits, in reach order: the product's supported set narrowed by `capture.max_backfill_months` where an operator set one. A picker offers these and no others: the preview and the start both refuse a window above the cap, so offering one is offering a choice that 422s. Absent or empty means the client should fall back to the full supported set rather than render an empty picker. */
             offered_windows?: ("3m" | "6m" | "12m" | "24m" | "36m" | "60m" | "84m" | "120m")[];
             /** @description The previewed count the user consented to: the progress fraction's denominator. */
@@ -35766,6 +36329,8 @@ export interface components {
             readonly lastUpdateAt?: string | null;
             /** @description Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from `updatedAt`, which a new token moves while it clears the poll time. False for every other provider. */
             readonly pollingStopped?: boolean;
+            /** @description Whether messages this Telegram bot received failed to file since its capture last resumed. `retryChatConnectionEvents` replays them. False for every other provider. Absent from every answer but `listChannelConnections`. */
+            readonly failedEvents?: boolean;
             /**
              * Format: uuid
              * @description The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
@@ -35814,8 +36379,10 @@ export interface components {
              * @description Most recent event processed successfully. This does not attest a complete capture interval.
              */
             readonly lastProcessedAt?: string | null;
-            /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
+            /** @description Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work. */
             readonly lastErrorClass?: string | null;
+            /** @description Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry. */
+            readonly failedEvents?: boolean;
             /** @description Events naming this Official Account and app that its saved OA secret key did not sign, since `refusedSince`. Nothing of them was kept for this account; an event no saved key signs is answered `403`. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong OA secret key. Recording a refusal can fail, so this counts the refusals recorded. */
             readonly refusedDeliveries?: number;
             /**
@@ -35978,8 +36545,10 @@ export interface components {
              * @description Most recent successfully processed business event.
              */
             readonly lastProcessedAt?: string | null;
-            /** @description Class of a processing failure or retained failed work. */
+            /** @description Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work. */
             readonly lastErrorClass?: string | null;
+            /** @description Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry. */
+            readonly failedEvents?: boolean;
             /** Format: uuid */
             id: string;
             /** @description The owner's Telegram user id, the key a repeated link keeps its row by. */
@@ -36095,8 +36664,10 @@ export interface components {
              * @description Most recent event processed successfully. This does not attest a complete capture interval.
              */
             readonly lastProcessedAt?: string | null;
-            /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
+            /** @description Class of the account's failure. `auth` and `forbidden` wait for an admin; any other class is work its job still retries; `retained_events` is failed work that waits for Retry. Later success does not hide failed work. */
             readonly lastErrorClass?: string | null;
+            /** @description Whether work of this account failed since its capture last resumed: messages that ran out of retries, or a question to a colleague that could not be sent. `retryChatConnectionEvents` replays it while capture is on. `lastErrorClass` cannot say so alone: a refused credential outranks the failed work, and work still retried has none. Only failed work offers Retry. */
+            readonly failedEvents?: boolean;
             /** @description Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded. */
             readonly refusedDeliveries?: number;
             /**
@@ -36139,8 +36710,11 @@ export interface components {
             phoneNumberId: string;
             /** @description The number in the form WhatsApp shows it. Display only. */
             displayPhoneNumber: string;
-            /** @enum {string} */
-            status: "connected" | "disconnected";
+            /**
+             * @description `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
+             * @enum {string}
+             */
+            status: "connected" | "reauth_required" | "disconnected";
             /** Format: date-time */
             connectedAt: string;
             /**
@@ -36158,6 +36732,16 @@ export interface components {
              * @enum {string|null}
              */
             mailVisibility?: "held" | "shared" | null;
+            /**
+             * Format: date-time
+             * @description When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+             */
+            readonly tokenExpiresAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.
+             */
+            readonly tokenWarnsAt?: string | null;
         };
         WhatsAppConnectionListResponse: {
             data: components["schemas"]["WhatsAppConnection"][];
@@ -36216,6 +36800,11 @@ export interface components {
             /** @description The WhatsApp Business Account the number belongs to. */
             wabaId: string;
             number: components["schemas"]["WhatsAppPhoneNumber"];
+            /**
+             * Format: uuid
+             * @description The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+             */
+            connectionId?: string;
         };
         WhatsAppSignupNumberList: {
             data: components["schemas"]["WhatsAppSignupNumber"][];
@@ -36225,9 +36814,14 @@ export interface components {
             phoneNumberId: string;
             /**
              * Format: uuid
-             * @description The team that reads the number's messages.
+             * @description The team that reads the number's messages. Required for a number not yet connected; a renewal keeps the readers it has.
              */
-            readerTeamId: string;
+            readerTeamId?: string;
+            /**
+             * Format: uuid
+             * @description The `connectionId` the number list gave this number, sent to renew that connection. Left out for a number the list showed as not connected.
+             */
+            renewsConnectionId?: string;
         };
         /** @description What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`. */
         WhatsAppSetupResult: {
@@ -37549,7 +38143,7 @@ export interface components {
          *     raises is placed in one of them.
          * @enum {string}
          */
-        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "meeting_booking" | "capture" | "coach" | "system" | "project_health";
+        NotificationClass: "automation" | "lead_sla" | "approval_pending" | "website_lead" | "customer_chat" | "meeting_booking" | "capture" | "coach" | "system" | "project_health";
         /**
          * @description Where a class of notification reaches its reader.
          *
@@ -38485,6 +39079,19 @@ export interface components {
              * @description When something last happened with this contact: the newest `occurred_at` at or before now of an activity linked to it, so a booked meeting counts once it starts. A task never counts, whoever filed it, and neither does a canceled or no-show meeting. It is maintained on the activity write as `deal.last_activity_at` is (a read accelerator that a rebuild must reproduce). NULL until the first linked activity. Sortable (DM-VOCAB-1).
              */
             readonly last_activity_at?: string | null;
+            /** @description Open tasks linked to this contact that the caller may open. Filled on `listContacts` only, as the next-task fields below are; absent for a caller with no `activity:read`. */
+            readonly open_task_count?: number;
+            /** @description Subject of the earliest open task linked to this contact that the caller may open, read as the same field on a lead row is. Never names a task the caller cannot open. */
+            readonly next_task_subject?: string;
+            /**
+             * Format: date-time
+             * @description Due time of that task, absent when it has none; undated tasks follow dated ones. Sortable on `listContacts`: the order never reflects a task the caller cannot open.
+             */
+            readonly next_task_due_at?: string;
+            /** @description True when next_task_due_at names a time of day; false when the next task is due on a date with no time. */
+            readonly next_task_due_has_time?: boolean;
+            /** @description The date and clock the next task was set for, in the zone it was chosen in. A task with only a date is due on this date for every reader. */
+            readonly next_task_due_intent?: components["schemas"]["IntentTime"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -39076,6 +39683,13 @@ export interface components {
             readonly hidden_contact_holders?: components["schemas"]["HiddenRecordHolder"][];
             /** @description How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company: the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it. */
             readonly open_deal_count?: number;
+            /**
+             * Format: int64
+             * @description What this account's open deals are worth in the installation's base currency: the same sum, from the same view, as the `open_pipeline` row of `computed_fields` on `getCompany`. `0` when the account has no open deal. Absent, with `open_pipeline_partial` true, when open deals exist and none could be priced or the sum does not fit: the total cannot be stated. Absent together with `open_pipeline_partial` when the caller may not read it: no `deal:read` or `computed_field:read`, or a masked deal amount or currency. Sent on `listCompanies` only.
+             */
+            readonly open_pipeline_minor_base?: number;
+            /** @description True when `open_pipeline_minor_base` leaves out an open deal that could not be priced or cannot be stated, so it is a floor and not the whole pipeline. False means the sum covers every open deal. Absent when the caller may not read the pipeline, as described on `open_pipeline_minor_base`. */
+            readonly open_pipeline_partial?: boolean;
             /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it. */
             source: string;
             /** @description The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none. */
@@ -39113,6 +39727,14 @@ export interface components {
             readonly last_activity_at?: string | null;
             /** @description How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null. */
             readonly last_activity_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * @description The account's rung on the dormancy ladder today, read from the stored `last_activity_at` by
+             *     the window the `dormancy` filter of `listCompanies` uses, so a row and that filter always
+             *     agree. Sent on the rows of a company list (`listCompanies`, and the tools that list
+             *     companies), never on a single-company read. The company page reads
+             *     `state_strip.dormancy`, which also counts a later message its reader may open.
+             */
+            readonly dormancy?: components["schemas"]["DormancyRung"];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -40210,26 +40832,28 @@ export interface components {
         };
         /**
          * @description How cold an account has gone, counted in calendar days of the installation zone since its
-         *     stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
+         *     stored `last_activity_at`, or, in a company page's `DormancyReading`, since a later
+         *     message its reader may open. `active` before the first day of the ladder, `cooling` from it,
          *     `dormant` from the second and `stale` from the third. The days are the installation's
          *     `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-         *     all is `stale`.
+         *     all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+         *     then on.
          * @enum {string}
          */
-        DormancyRung: "active" | "cooling" | "dormant" | "stale";
+        DormancyRung: "new" | "active" | "cooling" | "dormant" | "stale";
         /** @description Where one account stands on the dormancy ladder, with the facts that put it there. */
         DormancyReading: {
             rung: components["schemas"]["DormancyRung"];
             /**
              * Format: date-time
-             * @description The account's stored last activity the rung is counted from. Null when it has none.
+             * @description The last activity the rung is counted from, the account's stored clock or a later message this reader may open. Null when there is neither.
              */
             last_activity_at?: string | null;
             /** @description How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null. */
             readonly last_activity_precision?: components["schemas"]["OccurredPrecision"];
             /** @description Calendar days from `last_activity_at` to today in the installation zone. 0 when there is no activity. */
             silent_days: number;
-            /** @description True when the account has no activity recorded at all, which is why it reads as `stale`. */
+            /** @description True when the account has no activity recorded at all, which is why it reads as `new` or `stale`. */
             no_activity: boolean;
             /** @description The silent days on which `cooling`, `dormant` and `stale` begin, each from 1 to 3650 and in rising order, so a reader can see the rule. */
             ladder_days: number[];
@@ -40246,7 +40870,7 @@ export interface components {
                 status: "unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified";
                 relationship_types: ("customer" | "partner" | "supplier" | "investor" | "portfolio_company" | "competitor" | "other")[];
             };
-            /** @description How cold the account has gone, read from its stored `last_activity_at`. */
+            /** @description How cold the account has gone for this reader, read from its stored `last_activity_at` or a later message they may open. */
             dormancy?: components["schemas"]["DormancyReading"];
             /** @description Null when the caller has no activity grant: not assessed, as distinct from never contacted. */
             engagement?: {
@@ -40853,7 +41477,7 @@ export interface components {
             last_outbound_precision?: components["schemas"]["OccurredPrecision"];
             /** @description Which sides have written, rolled up from the account's current contacts. Absent together with last_inbound_at, named in `sections_omitted` as `last_touch`. */
             relationship_direction?: components["schemas"]["RelationshipDirection"];
-            /** @description The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws. */
+            /** @description The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact, and an inbound row counts only when one of the account's contacts wrote it, as on the contact page's `last_contact_at`. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws. */
             last_contact?: components["schemas"]["Company360LastContact"];
             state_strip?: components["schemas"]["Company360StateStrip"];
             next_meeting?: components["schemas"]["Company360NextMeeting"];
@@ -41647,9 +42271,14 @@ export interface components {
             claim_key: string;
             evidence_fingerprint: string;
         };
-        /** @description The move to set aside, named by the fingerprint the card served it with. */
+        /** @description The advice to set aside, named by the fingerprint the card or the Home row served it with. */
         DismissDealMoveRequest: {
             fingerprint: string;
+            /**
+             * @description Why the advice was not right, from the Home row's "Not right" link. Absent for the card's "Not now". It is stored with the fingerprint and counted per reason in `margince_home_not_right_reasons`.
+             * @enum {string}
+             */
+            reason?: "wrong_contact" | "already_done" | "too_early" | "not_a_request";
         };
         /**
          * @description The pre-meeting brief for one booked meeting (ADR-0097 D5), assembled fresh on every
@@ -42708,6 +43337,76 @@ export interface components {
             days_since_touch?: number | null;
         };
         /**
+         * @description What `GET /deals/{id}/status` answers: every field of the stored card (see
+         *     `DealStatusCard`), and beside them `home_row`, the row Home shows for the same
+         *     deal. The row is not part of the stored card, so it has no place on that schema.
+         *     The card's fields are spelled out here, not pulled in with allOf, so a client
+         *     and the contract diff see the response as a strict superset of the card.
+         */
+        DealStatusReading: {
+            mail_coverage?: components["schemas"]["MailCaptureCoverage"];
+            /** Format: uuid */
+            deal_id: string;
+            /**
+             * @description What has happened and where that leaves things, in the order it
+             *     happened. The section a reader with no memory of the deal starts at.
+             */
+            story: components["schemas"]["DealStatusCardSection"];
+            /**
+             * @description What is actually holding the deal up, named as a thing somebody can
+             *     act on: an unsent mail, an unanswered objection, a decision-maker
+             *     who has never replied. Absent when nothing is holding it up. "Time
+             *     has passed" is not a blocker.
+             */
+            blocker?: components["schemas"]["DealStatusCardSection"];
+            /**
+             * @description What the buyer wants, read from what they have said. What they are
+             *     optimizing for, what they have not objected to, what they asked for
+             *     and never got. Absent when the buyer has said too little to read.
+             */
+            buyer?: components["schemas"]["DealStatusCardSection"];
+            /**
+             * @description Whether this deal is real, and what that judgment rests on.
+             *     Includes being willing to say it looks dead.
+             */
+            verdict?: components["schemas"]["DealStatusCardVerdict"];
+            /** @description The one move to make, with the verb to perform it. */
+            next?: components["schemas"]["DealStatusCardMove"];
+            /** @description Current request evidence supporting reply_to; absent for historical review. */
+            request_basis?: components["schemas"]["WorkEvidenceBasis"];
+            /**
+             * Format: uuid
+             * @description A confirmed current inbound request on this deal, admitted by the
+             *     request owner's responsibility, settlement and currency rules, that
+             *     is still owed your company's reply. Absent for historical or unconfirmed
+             *     review, and while `our_reply` is present. Its absence makes no
+             *     claim about whether an unrecorded reply exists.
+             */
+            reply_to?: string | null;
+            /**
+             * @description The current request on this deal that your company replied to, while that reply is the newest
+             *     message on its thread. The card then says your company replied instead of saying the buyer
+             *     waits, and offers to mark the reminder done.
+             */
+            our_reply?: components["schemas"]["RequestReply"];
+            /**
+             * @description The facts the advice and the deal overview state side by side: the follow-up that
+             *     exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+             *     Read fresh with every read of the card, so it is never older than the records.
+             */
+            evidence?: components["schemas"]["DealAdviceEvidence"];
+            /** Format: date-time */
+            generated_at: string;
+            generated_by: components["schemas"]["WrittenBy"];
+            /**
+             * @description The row Home shows for this deal, built by the same code: the same state,
+             *     sentence, source, due time, action and task id. Absent for a deal that is not
+             *     open or that the reader may not read. The overview heads with it in place of the
+             *     card's own verdict line.
+             */
+            home_row?: components["schemas"]["HomeDealRow"];
+        };
+        /**
          * @description Deal360: the deal page's written briefing, the thing a rep reads in a
          *     minute before a call.
          *
@@ -42767,9 +43466,99 @@ export interface components {
              *     waits, and offers to mark the reminder done.
              */
             our_reply?: components["schemas"]["RequestReply"];
+            /**
+             * @description The facts the advice and the deal overview state side by side: the follow-up that
+             *     exists, the last held meeting, the next booked meeting and the proposals sent by mail.
+             *     Read fresh with every read of the card, so it is never older than the records.
+             */
+            evidence?: components["schemas"]["DealAdviceEvidence"];
             /** Format: date-time */
             generated_at: string;
             generated_by: components["schemas"]["WrittenBy"];
+        };
+        /**
+         * @description What the records hold about a deal's next step, kept apart so no one fact stands in for
+         *     another. A review Margince set, a step the buyer agreed and a booked meeting are three
+         *     facts. An absent field means the records show none, within the mail that was captured.
+         */
+        DealAdviceEvidence: {
+            /**
+             * @description The open review the product filed on this deal. The advice opens or updates it and
+             *     offers no second follow-up while it exists.
+             */
+            review?: components["schemas"]["DealAdviceTask"];
+            /** @description Open tasks that a colleague set or the buyer agreed, soonest first. */
+            next_steps?: components["schemas"]["DealAdviceTask"][];
+            /** @description The newest meeting that took place, with the time it was held and the time it was filed. */
+            last_held_meeting?: components["schemas"]["DealAdviceMeeting"];
+            /** @description The soonest meeting that is still booked. */
+            next_meeting?: components["schemas"]["DealAdviceMeeting"];
+            /** @description The newest exchange that counts as contact, and which side wrote it. */
+            last_exchange?: components["schemas"]["DealAdviceExchange"];
+            /** @description Files the seller sent by mail on this deal that the reader may see, newest first. */
+            proposals?: components["schemas"]["DealAdviceProposal"][];
+        };
+        DealAdviceTask: {
+            /** Format: uuid */
+            task_id: string;
+            subject?: string | null;
+            /** Format: date-time */
+            due_at?: string | null;
+            due_has_time?: boolean;
+            due_intent?: components["schemas"]["IntentTime"];
+            /** @description Whether the reader holds the task. Absent when nobody holds it. */
+            assigned_to_you?: boolean;
+            /** @description Who holds the task when it is another seat. Absent when the reader holds it or nobody does. */
+            assignee_name?: string;
+            /**
+             * @description Who set the date. `margince` is an internal review the product filed. `buyer_agreed` is
+             *     a commitment made with the buyer. `own` is a reminder the seller set for themselves.
+             * @enum {string}
+             */
+            origin: "margince" | "buyer_agreed" | "own";
+        };
+        DealAdviceMeeting: {
+            /** Format: uuid */
+            activity_id: string;
+            subject?: string | null;
+            /**
+             * Format: date-time
+             * @description When the meeting starts, or started.
+             */
+            at: string;
+            at_precision: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description When the meeting was filed on the deal, which may be later than when it took place.
+             */
+            filed_at?: string;
+        };
+        DealAdviceExchange: {
+            /** Format: uuid */
+            activity_id: string;
+            /** @description The activity kind: email, call, meeting or message. */
+            kind: string;
+            /**
+             * @description Which side wrote the exchange, read from its author. Absent when the record does not say.
+             * @enum {string}
+             */
+            written_by?: "ours" | "theirs";
+            /** Format: date-time */
+            at: string;
+            at_precision: components["schemas"]["OccurredPrecision"];
+        };
+        DealAdviceProposal: {
+            /** Format: uuid */
+            attachment_id: string;
+            /**
+             * Format: uuid
+             * @description The mail the file went out with.
+             */
+            activity_id: string;
+            filename: string;
+            /** Format: date-time */
+            sent_at: string;
+            sent_precision: components["schemas"]["OccurredPrecision"];
         };
         /**
          * @description An honest call on whether the deal closes, and why.
@@ -42792,7 +43581,41 @@ export interface components {
             standing: string;
             /** @description What the call rests on, cited like every other sentence. */
             because: components["schemas"]["DealStatusCardSection"];
+            /**
+             * @description The one fact the call rests on, read from the records, so a client can print it next to
+             *     the word ("Slipping · no meeting booked"). The records decide `live` only when no risk
+             *     the deal page reports is open and a next step is agreed. A risk always outranks a
+             *     written `live`, so this never names a risk beside `live`. Absent when the call rests on
+             *     no fact the records hold, such as a written `drifting` on a deal with no open risk.
+             */
+            driver?: components["schemas"]["DealVerdictDriver"];
         };
+        /** @description The fact behind a deal's call, as a code with the numbers a sentence needs. */
+        DealVerdictDriver: {
+            kind: components["schemas"]["DealVerdictDriverKind"];
+            /**
+             * @description Calendar days in the installation zone. Since the buyer's request for `reply_owed`,
+             *     since the expected close date for `close_passed`, since the last activity for
+             *     `stalled`, since the last captured touch for `going_cold`, since the last recorded
+             *     exchange for `no_next_step` (absent when none is recorded), and until the meeting for
+             *     `meeting_booked`. Absent for the other kinds.
+             */
+            days?: number;
+            /** @description How many overdue tasks for `overdue_task`. Absent for the other kinds. */
+            count?: number;
+        };
+        /**
+         * @description Which fact drives the call. The risks are listed in the order the records rank them when
+         *     several are open: a buyer waiting for a reply, an overdue task, nothing filed
+         *     (`no_activity`), the stall window passed (`stalled`), the champion gone
+         *     (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+         *     meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+         *     coverage findings, and last a health score at risk with no other named reason (`health`).
+         *     The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+         *     `meeting_booked` or `next_step_open`.
+         * @enum {string}
+         */
+        DealVerdictDriverKind: "reply_owed" | "overdue_task" | "no_activity" | "stalled" | "champion_left" | "close_passed" | "no_next_step" | "coverage_gap" | "single_threaded_theirs" | "stakeholder_left" | "going_cold" | "single_threaded_ours" | "health" | "meeting_booked" | "next_step_open";
         DealStatusCardSection: {
             /**
              * @description Each sentence cites the record it rests on. A sentence whose citations do
@@ -43026,7 +43849,7 @@ export interface components {
         /** @description One contact or company named in a payload, by every key it carries. */
         EntityResolutionCandidate: {
             /**
-             * @description Which record type this candidate is. Leads are not resolved.
+             * @description Which record type this candidate is. A contact also matches the live lead that holds one of its addresses, when the caller may read that lead.
              * @enum {string}
              */
             kind: "contact" | "company";
@@ -43489,6 +44312,13 @@ export interface components {
         };
         /** @description What `progress_deal` takes besides the deal, which the path names. */
         ProgressDealRequest: {
+            /** Format: date */
+            work_starts_on?: string | null;
+            billing_months?: number;
+            /** @enum {string} */
+            billing_model?: "one_time" | "recurring";
+            /** Format: int64 */
+            confirmed_billing_total_minor?: number;
             /**
              * Format: uuid
              * @description The stage to move to. Its semantic decides whether the move is confirm-first.
@@ -44810,6 +45640,8 @@ export interface components {
          *     number at all: no quantity, price, discount, tax rate, billing period, term or figure.
          */
         DealLine: {
+            /** @description One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1. */
+            bills_in_month?: number | null;
             /** Format: uuid */
             id: string;
             position: number;
@@ -44928,6 +45760,8 @@ export interface components {
          *     `unit_price_minor` (422 `product_currency_mismatch`). Without `product_id`, `description` is required.
          */
         AddDealLineRequest: {
+            /** @description One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1. */
+            bills_in_month?: number | null;
             /** Format: int64 */
             expected_revision: number;
             /** @description Replace the value a human typed with the lines. Required while the deal holds one. */
@@ -44961,6 +45795,8 @@ export interface components {
             interval_count?: number | null;
         };
         UpdateDealLineRequest: {
+            /** @description One-time lines only. The billing month from work start; 1 is the start month. Empty also means 1. */
+            bills_in_month?: number | null;
             /** Format: int64 */
             expected_revision: number;
             description?: string;
@@ -45186,6 +46022,11 @@ export interface components {
         };
         /** @description A deal. Mirrors the `deal` table. */
         Deal: {
+            /**
+             * Format: date
+             * @description The day work and billing start.
+             */
+            work_starts_on?: string | null;
             /** @description True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit. */
             readonly legal_hold?: boolean;
             tags?: components["schemas"]["RowTag"][];
@@ -45223,6 +46064,18 @@ export interface components {
             fx_rate_to_base?: string | null;
             /** Format: date */
             fx_rate_date?: string | null;
+            /**
+             * Format: int64
+             * @description `amount_minor` in the installation's base currency, in minor units of `amount_base_currency`. Filled on list reads only. It is the figure the Value sort orders by, read at the same instant: a closed deal reads the amount frozen at close, an open one the latest rate on or before today. A deal already in the base currency carries its own amount. Absent when the deal has no amount, no rate converts its currency, or `amount_minor` or `currency` is withheld (`masked_fields`).
+             */
+            readonly amount_base_minor?: number;
+            /** @description The installation's base currency, present exactly when `amount_base_minor` is. */
+            readonly amount_base_currency?: string;
+            /**
+             * Format: date
+             * @description The day `amount_base_minor`'s rate belongs to: for a closed deal the day its rate was frozen on (`fx_rate_date`, the close day), for an open one the rate-sheet day of the newest rate on or before today. Absent for a deal in the base currency, where nothing was converted, and whenever `amount_base_minor` is absent.
+             */
+            readonly amount_base_rate_date?: string;
             /**
              * Format: uuid
              * @description The deal's pipeline. A zero/placeholder UUID here is forbidden (dangling FK).
@@ -45378,10 +46231,15 @@ export interface components {
             [key: string]: unknown;
         };
         CreateDealRequest: {
+            /**
+             * Format: date
+             * @description The day work and billing start.
+             */
+            work_starts_on?: string | null;
             name: string;
             /**
              * Format: int64
-             * @description The deal's one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.
+             * @description What the company bills over the whole contract, in minor units of `currency`. A referral records only the company's share. Below zero is refused with 422 `amount_negative`.
              */
             amount_minor?: number | null;
             currency?: string | null;
@@ -45452,10 +46310,27 @@ export interface components {
             [key: string]: unknown;
         };
         UpdateDealRequest: {
+            /** @description Contract length when creating the first billing line. */
+            billing_months?: number;
+            /**
+             * Format: int64
+             * @description Confirms the previewed rounded contract total.
+             */
+            confirmed_billing_total_minor?: number;
+            /**
+             * @description One payment or monthly payments when creating the first billing line.
+             * @enum {string}
+             */
+            billing_model?: "one_time" | "recurring";
+            /**
+             * Format: date
+             * @description The day work and billing start.
+             */
+            work_starts_on?: string | null;
             name?: string;
             /**
              * Format: int64
-             * @description The deal's one-off price in minor units of `currency`. Below zero is refused with 422 `amount_negative`.
+             * @description What the company bills over the whole contract, in minor units of `currency`. A referral records only the company's share. Below zero is refused with 422 `amount_negative`.
              */
             amount_minor?: number | null;
             currency?: string | null;
@@ -45547,7 +46422,58 @@ export interface components {
              */
             pipeline_id: string;
         };
+        RevenueByMonth: {
+            months: string[];
+            base_currency: string;
+            rows: components["schemas"]["MonthlyRevenueDeal"][];
+            totals: number[];
+            cannot_spread: components["schemas"]["MonthlyRevenueDeal"][];
+            /** @description Total matching deals that cannot be spread; the detail list contains at most 100. */
+            cannot_spread_count?: number;
+        };
+        MonthlyRevenueDeal: {
+            /** Format: uuid */
+            deal_id: string;
+            name: string;
+            /** @enum {string} */
+            status: "open" | "won";
+            close_date_used: boolean;
+            amounts: number[];
+            /**
+             * Format: int64
+             * @description Contract total in base currency; absent when masked or no FX rate exists.
+             */
+            amount_minor?: number | null;
+            /** @enum {string} */
+            reason?: "no_lines" | "missing_start" | "incomplete_lines" | "money_withheld" | "billing_withheld" | "fx_missing";
+        };
+        WinBillingPreview: {
+            /** Format: int64 */
+            unit_price_minor: number;
+            /** Format: int64 */
+            contract_total_minor: number;
+            /** Format: int64 */
+            difference_minor: number;
+            currency: string;
+        };
         AdvanceDealRequest: {
+            /** @description Contract length when creating the first billing line; omit billing answers to skip for now. */
+            billing_months?: number;
+            /**
+             * Format: int64
+             * @description Confirms the previewed total when monthly rounding changes the typed amount.
+             */
+            confirmed_billing_total_minor?: number;
+            /**
+             * @description One payment or monthly payments when creating the first billing line.
+             * @enum {string}
+             */
+            billing_model?: "one_time" | "recurring";
+            /**
+             * Format: date
+             * @description The day work and billing start.
+             */
+            work_starts_on?: string | null;
             /**
              * Format: uuid
              * @description Target stage (must belong to the deal's pipeline).
@@ -46738,6 +47664,8 @@ export interface components {
         };
         /** @description A pipeline stage. Mirrors the `stage` table. */
         Stage: {
+            /** @description This stage asks for any missing work start or billing answers. The answers may be skipped. */
+            readonly asks_for_billing?: boolean;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -47003,6 +47931,11 @@ export interface components {
         };
         /** @description A pipeline. Mirrors the `pipeline` table (with embedded stages on GET). */
         Pipeline: {
+            /**
+             * Format: uuid
+             * @description Ask for work start and billing at this open stage and later stages. Null asks only at win.
+             */
+            billing_asked_from_stage_id?: string | null;
             /** Format: uuid */
             id: string;
             name: string;
@@ -47055,6 +47988,11 @@ export interface components {
             win_probability?: number;
         };
         UpdatePipelineRequest: {
+            /**
+             * Format: uuid
+             * @description Ask for work start and billing at this open stage and later stages. Null asks only at win.
+             */
+            billing_asked_from_stage_id?: string | null;
             name?: string;
             is_default?: boolean;
             position?: number;
@@ -47653,6 +48591,11 @@ export interface components {
          *     `withheld`.
          */
         Activity: {
+            /**
+             * @description Who called the meeting off. Accepted with meeting_status canceled only.
+             * @enum {string|null}
+             */
+            meeting_canceled_by?: "them" | "us" | "other" | null;
             meeting_intent?: components["schemas"]["IntentTime"];
             due_intent?: components["schemas"]["IntentTime"];
             remind_intent?: components["schemas"]["IntentTime"];
@@ -47751,6 +48694,13 @@ export interface components {
             /** @description Present only on a mail sent through the installation's own relay. Absent on every other row. */
             readonly controller_send?: components["schemas"]["ControllerSend"] | null;
             /**
+             * @description Present when `kind=message`, the reader may read it, and Margince staged a send for
+             *     it. What became of that send, with the same states and reason codes as
+             *     `email_summary.delivery`, so a chat reply the provider refused reads as not sent.
+             *     Absent on a message captured from the chat, because Margince did not send it.
+             */
+            readonly message_delivery?: components["schemas"]["EmailDelivery"];
+            /**
              * @description Present exactly when `kind=message` and the reader may read it. Whose move the chat
              *     message is, by the rules `email_summary.move` follows for mail: `needs_reply` on one
              *     still owed a reply, `waiting_for_them` on one a seat sent that is still the last
@@ -47759,6 +48709,12 @@ export interface components {
              * @enum {string}
              */
             readonly message_move?: "needs_reply" | "waiting_for_them" | "none";
+            /**
+             * @description Present when `kind=message`, the reader may read it, and files came with it. Each file
+             *     the chat message carried, in the order they were stored. Metadata only; the bytes come
+             *     from `GET /attachments/{id}`.
+             */
+            readonly message_files?: components["schemas"]["EmailAttachmentSummary"][];
             /** @description The provider's own conversation id (Gmail threadId, Graph conversationId, the RFC822 References root), stamped by capture. It is what makes a thread a thread: grouping by subject would merge two unrelated "Re: Update" exchanges and split one that was renamed mid-conversation. Null on anything capture did not thread: a note, a task, a message whose provider offered none. */
             readonly thread_key?: string | null;
             /**
@@ -47795,7 +48751,7 @@ export interface components {
              * @description Set only when kind=meeting.
              * @enum {string|null}
              */
-            meeting_status?: null | "booked" | "held" | "no_show" | "canceled";
+            meeting_status?: null | "booked" | "held" | "no_show" | "canceled" | "rescheduled";
             /**
              * @description A notes document is waiting within its reading window and this reader needs to connect meeting notes or repair the connection. Absent after the document becomes a transcript.
              * @enum {string}
@@ -48268,10 +49224,10 @@ export interface components {
              */
             call_outcome?: null | "reached" | "not_reached" | "voicemail" | "call_back_later" | "put_through";
             /**
-             * @description Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, and `canceled` one called off. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
+             * @description Meeting only. `held` records a report that the meeting took place, and `no_show` that the other side did not come. Either ends `awaiting_outcome`. `booked` is a meeting still to come, `canceled` one called off, and `rescheduled` one moved to another time. Leave it out when nobody said whether the meeting happened: a start in the past is not attendance, so such a meeting still asks for its outcome.
              * @enum {string|null}
              */
-            meeting_status?: null | "booked" | "held" | "no_show" | "canceled";
+            meeting_status?: null | "booked" | "held" | "no_show" | "canceled" | "rescheduled";
             source_system?: string | null;
             /**
              * Format: uuid
@@ -48611,6 +49567,11 @@ export interface components {
         };
         /** @description A sparse patch. The company's active activity custom fields travel as extra top-level `cf_` keys, and an explicit `null` clears one. A key that is not `cf_`-prefixed, names no active activity field, or carries a value of the wrong shape for its field returns `422`. A value for a field that does not apply to the stored kind returns `422 field_not_valid_for_kind`; a `null` clears it all the same. */
         UpdateActivityRequest: {
+            /**
+             * @description Who called the meeting off. Accepted with meeting_status canceled only.
+             * @enum {string|null}
+             */
+            meeting_canceled_by?: "them" | "us" | "other" | null;
             /** @description True marks the activity's words as AI-assisted, when a model rewrote the subject or body this patch writes. The mark stays once set, so false and absent change nothing. Only a human sets it: an agent or a connector is refused with 422 on `ai_assisted`. */
             ai_assisted?: boolean;
             /** @description Task only: the kind of work, which decides its one button. */
@@ -48664,7 +49625,7 @@ export interface components {
              *     refuses it like any status other than `held` or `no_show`.
              * @enum {string|null}
              */
-            meeting_status?: null | "booked" | "held" | "no_show" | "canceled";
+            meeting_status?: null | "booked" | "held" | "no_show" | "canceled" | "rescheduled";
         } & {
             [key: string]: unknown;
         };
@@ -48840,6 +49801,11 @@ export interface components {
             occurred_precision: components["schemas"]["OccurredPrecision"];
             /** @description Who the mail is from, named as the caller may see them: a contact's name only when the caller may see that contact. Absent when capture recorded no sender. */
             sender?: components["schemas"]["EmailParty"];
+            /**
+             * @description Which way the mail went. An outbound mail with no `sender` was sent by the team from an account that names no member, such as a shared chat account; a client names the team.
+             * @enum {string|null}
+             */
+            direction?: null | "inbound" | "outbound";
         };
         AddAttachmentLinkRequest: {
             /** @enum {string} */
@@ -49659,6 +50625,13 @@ export interface components {
              */
             review_actions?: string[];
             /**
+             * @description Someone gave this message a send time. False for a refused message that was held so
+             *     "Send anyway" could resume it, until someone picks a time for it. The Scheduled messages
+             *     screen lists timed messages. Of the untimed ones it lists only those still held and those
+             *     whose delivery gave up, both under Needs attention.
+             */
+            timed?: boolean;
+            /**
              * @description Where the delivery stands once the message fired, null before. `in_progress`: handed to the
              *     delivery machinery, not yet accepted by the provider. `sent`: the provider confirmed it.
              *     `parked`: delivery gave up and the message did not leave; `delivery_outcome` says why.
@@ -49674,10 +50647,42 @@ export interface components {
              */
             delivery_reason_code?: string | null;
             /**
+             * @description How many delivery attempts have started, present once the message fired. While
+             *     `delivery_status` is `in_progress` and `delivery_handover_started` is false, none of
+             *     them reached the provider.
+             */
+            delivery_attempts?: number;
+            /** @description The most attempts the delivery makes before it gives up. Present with `delivery_attempts`. */
+            delivery_max_attempts?: number;
+            /**
+             * @description True once an attempt began handing the message to the provider, so it may already be on
+             *     its way. It stays true after a failure that does not prove the message stayed behind;
+             *     `retryScheduledSendDelivery` still works then. While it is false and `delivery_status` is
+             *     `in_progress`, the message has not left and `cancelScheduledSendDelivery` can still stop it.
+             */
+            delivery_handover_started?: boolean;
+            /**
+             * @description The latest sentence the delivery recorded, present only while `delivery_status` is
+             *     `in_progress`. It names why the latest attempt failed, or why the delivery is waiting,
+             *     such as a sending pace that holds it back for now.
+             */
+            delivery_last_fault?: string | null;
+            /**
              * @description The caller may send the parked message again with `sendScheduledSendAgain`. False once it
              *     was sent again, for a message an agent wrote, and for any caller but its human sender.
              */
             can_send_again?: boolean;
+            /**
+             * @description The message waits for another delivery attempt, so `retryScheduledSendDelivery` may act
+             *     on it, also after the handover started. False for a message an agent wrote, a channel
+             *     reply, and any message that is not waiting.
+             */
+            can_retry_delivery?: boolean;
+            /**
+             * @description `can_retry_delivery` holds and no attempt began the handover
+             *     (`delivery_handover_started` is false), so `cancelScheduledSendDelivery` may stop it.
+             */
+            can_cancel_delivery?: boolean;
             /**
              * Format: date-time
              * @description When the provider confirmed the send. Absent until then, and distinct from `scheduled_at`, the moment the sender chose.
@@ -49761,6 +50766,13 @@ export interface components {
             /** @description The IANA zone name `scheduled_at` was picked in. Required with `scheduled_at`. */
             scheduled_tz?: string | null;
             /**
+             * Format: uuid
+             * @description The mailbox the rep chose to send from, as `from_connection_id` on `SendEmailRequest`.
+             *     Omit it for the automatic choice. A mailbox the rep may not send from is dropped rather
+             *     than refused, so the draft still saves and the answer comes back without it.
+             */
+            from_connection_id?: string | null;
+            /**
              * @description The reason the rep typed for sending this message past a refusal, kept so a reopened
              *     composer still holds it. It grants nothing: the send still needs its own decision. Omit
              *     it for none.
@@ -49817,6 +50829,12 @@ export interface components {
             scheduled_at?: string;
             /** @description The IANA zone `scheduled_at` was picked in. Present exactly when it is. */
             scheduled_tz?: string;
+            /**
+             * Format: uuid
+             * @description The mailbox the author chose to send from. Absent for the automatic choice, and when the
+             *     author can no longer send from the mailbox they chose.
+             */
+            from_connection_id?: string;
             /** @description The reason the author typed for sending past a refusal. Absent when none was. */
             override_explanation?: string;
             /**
@@ -54815,8 +55833,13 @@ export interface components {
         MeResponse: {
             /** @description True when this installation runs with no license and its 14-day trial is over. Every seat gets it, not only those who may read the license, because every seat is locked until a license is configured. `LicenseTrial` lists what the lock refuses. Absent while the installation is licensed or still on its trial. */
             trial_ended?: boolean;
-            /** @description True when this installation's license was refused or is past its expiry. There is no grace period. The installation is locked as `trial_ended` describes, and refused changes answer `license_lapsed`, until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. */
+            /** @description True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes. */
             license_lapsed?: boolean;
+            /**
+             * Format: date-time
+             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+             */
+            license_read_only_until?: string;
             /** @description Whether this human caller may use the configured activity reader-rendering lane. Absent or false keeps generated text original until an explicit request. */
             reader_rendering_available?: boolean;
             analytics_startup?: components["schemas"]["AnalyticsStartup"];
@@ -57125,10 +58148,10 @@ export interface components {
         };
         HealthAction: {
             /**
-             * @description Where the finding is acted on. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
+             * @description Where the finding is acted on. `messaging_accounts` is the Integrations part that lists the messaging accounts. `regional` is the Company settings part that holds the installation timezone. `legal_entities` is the Company settings part that lists the legal entities, and `company_profile` the one that names the company. `disclosures` is the jurisdiction page that holds the company details every mail discloses.
              * @enum {string}
              */
-            destination: "diagnostics" | "connections" | "models" | "search" | "updates" | "configuration" | "regional" | "legal_entities" | "company_profile" | "disclosures";
+            destination: "diagnostics" | "connections" | "models" | "search" | "updates" | "configuration" | "regional" | "legal_entities" | "company_profile" | "disclosures" | "messaging_accounts";
             available: boolean;
             reason?: string;
         };
@@ -64740,6 +65763,10 @@ export interface components {
             meetings_booked: number;
             meetings_held: number;
             meetings_no_show: number;
+            /** @description Absent on weeks frozen before this count was recorded. */
+            meetings_canceled?: number | null;
+            /** @description Absent on weeks frozen before this count was recorded. */
+            meetings_rescheduled?: number | null;
             /**
              * @description Meetings whose only history row was invented from their current state when the history
              *     table was introduced. They cannot say when they were booked, so they are reported as
@@ -65498,6 +66525,8 @@ export interface components {
              *     (not empty) on an installation whose feed does not read booking pages.
              */
             booking_health?: components["schemas"]["AttentionItem"][];
+            recipient_suggestions?: components["schemas"]["AttentionItem"][];
+            recipient_suggestions_more_available?: boolean;
             /**
              * @description Up to 100 undecided domains whose captured mail belongs to this reader.
              *     Each item names the domain, its typed reason, and the permitted answer
@@ -65652,12 +66681,12 @@ export interface components {
              */
             introductions?: components["schemas"]["AttentionItem"][];
             /** @description Lanes withheld because the caller may not read what they contain. Never returned empty instead. */
-            lanes_omitted?: ("this_morning" | "needs_you" | "planned" | "done_for_you" | "commitments" | "at_risk" | "meetings" | "relationship_decay" | "did_not_run" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_questions" | "ai_work_health" | "bounces" | "undelivered" | "automation_health" | "notices" | "introductions" | "meetings_unreported")[];
+            lanes_omitted?: ("this_morning" | "needs_you" | "planned" | "done_for_you" | "commitments" | "at_risk" | "meetings" | "relationship_decay" | "did_not_run" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_questions" | "recipient_suggestions" | "ai_work_health" | "bounces" | "undelivered" | "automation_health" | "notices" | "introductions" | "meetings_unreported")[];
             /**
              * @description Lanes that could not be read. Separate from `lanes_omitted` because withheld and broken are different answers: one is this caller's access, the other is this installation's health, and only the second is worth an operator's attention.
              *     A lane named here is ABSENT from the answer rather than empty, and carries no count, so nothing about it reads as "there is none". A client MUST surface the day as partial when this is present. Rendering it as a quiet day is the one reading the field exists to prevent, and the reason the feed used to fail the whole request instead.
              */
-            lanes_failed?: ("this_morning" | "needs_you" | "planned" | "done_for_you" | "commitments" | "at_risk" | "meetings" | "relationship_decay" | "did_not_run" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_questions" | "ai_work_health" | "bounces" | "undelivered" | "automation_health" | "notices" | "introductions" | "meetings_unreported")[];
+            lanes_failed?: ("this_morning" | "needs_you" | "planned" | "done_for_you" | "commitments" | "at_risk" | "meetings" | "relationship_decay" | "did_not_run" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_questions" | "recipient_suggestions" | "ai_work_health" | "bounces" | "undelivered" | "automation_health" | "notices" | "introductions" | "meetings_unreported")[];
             counts: components["schemas"]["AttentionCounts"];
         };
         /**
@@ -65704,6 +66733,7 @@ export interface components {
             capture_health?: number;
             /** @description How many paused booking pages need the reader's hand: zero or one. */
             booking_health?: number;
+            recipient_suggestions?: number;
             /** @description How many open domain questions the bounded reader returned. This is a lower bound when `domain_questions_more_available` is true. The paged domain review provides the remaining questions. */
             domain_questions?: number;
             /** @description How many troubled AI runs the lane is CARRYING: the bounded page, as the other lanes report. A reader past the bound sees the newest failures. */
@@ -65838,6 +66868,7 @@ export interface components {
              *     language. `detail` keeps the English sentence.
              */
             effect_failure_code?: string;
+            conversation_suggestions?: components["schemas"]["ConversationSuggestion"][];
             domain_context?: components["schemas"]["DomainQuestionContext"];
             notice_origin?: components["schemas"]["NoticeOrigin"];
             /** @description The owning record's id, as its own endpoint spells it. */
@@ -65846,7 +66877,7 @@ export interface components {
              * @description Which producer raised it, and therefore which endpoint its verbs go to.
              * @enum {string}
              */
-            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome";
+            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "recipient_suggestion" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome";
             /** @description The producer's own sub-type (an approval kind, a dedupe entity type), for the icon and the label, never for authority. */
             kind?: string;
             /** @description On a meeting the reader attends, their own preparation for it. Absent otherwise. */
@@ -66309,12 +67340,566 @@ export interface components {
             total: number;
         };
         /**
+         * @description The first paint of Home: the reader's deals as finished rows, the other work, today's
+         *     meetings, the header values, the counts and the state of each section.
+         */
+        HomeDeals: {
+            /**
+             * Format: date-time
+             * @description The instant this answer was read.
+             */
+            as_of: string;
+            /**
+             * Format: date-time
+             * @description When the reader's newest brief run was generated. A row is new since the brief when its event is later. Null when the reader has no brief run.
+             */
+            brief_generated_at?: string | null;
+            header: components["schemas"]["HomeDealsHeader"];
+            counts: components["schemas"]["HomeDealsCounts"];
+            /** @description Every open deal of the reader, in the order Home shows them. No row is cut. */
+            deals: components["schemas"]["HomeDealRow"][];
+            leads: components["schemas"]["HomeLeads"];
+            /** @description Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too. */
+            other_work: components["schemas"]["WorklistItem"][];
+            /** @description The meetings of the reader's day, for the right column, as Worklist rows. */
+            meetings: components["schemas"]["WorklistItem"][];
+            system: components["schemas"]["HomeSystemIssues"];
+            sections: components["schemas"]["HomeDealsSections"];
+            /** @description Up to three deals to work next, listed only when no deal needs the reader now: no Act now, Suggested or Review row that counts for today. They stand outside every count. A Suggested deal is never here, because it is a full row. A deal whose buyer wrote or was written to in the last week is never here. Empty is a valid answer. */
+            work_next?: components["schemas"]["HomeWorkNext"][];
+        };
+        HomeWorkNext: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            company?: string | null;
+            /** @description One sentence in the reader's language that says why this deal is worth the time. */
+            reason: string;
+        };
+        /** @description The Home rows of the deals a reader asked for. */
+        HomeDealRows: {
+            /**
+             * Format: date-time
+             * @description The instant this answer was read.
+             */
+            as_of: string;
+            /** @description One finished row per open, readable deal asked for, in the order Home would list them. */
+            deals: components["schemas"]["HomeDealRow"][];
+        };
+        /**
+         * @description What Margince did for the reader: the changes to the reader's own deals first, every
+         *     other change as one count.
+         */
+        HomeDone: {
+            /**
+             * Format: date-time
+             * @description The instant this answer was read.
+             */
+            as_of: string;
+            /**
+             * Format: date-time
+             * @description Where the window of completed changes starts: the reader's last brief, or the last day.
+             */
+            since: string;
+            /** @description The currency of every `value_base_minor`. */
+            base_currency: string;
+            /** @description Deals with a change the reader can still review. Never cut, even when `deals` is. */
+            deals_total: number;
+            /** @description True when more deals have changes than `deals` lists. */
+            truncated: boolean;
+            /** @description One entry per deal, the largest value first. */
+            deals: components["schemas"]["HomeDoneDeal"][];
+            maintenance: components["schemas"]["HomeDoneMaintenance"];
+            /** @description Sources this read could not include. Each makes the answer partial. */
+            sources_unavailable: components["schemas"]["WorklistSourceUnavailable"][];
+        };
+        /** @description One deal with the changes Margince made to it, and the receipts that tell each one. */
+        HomeDoneDeal: components["schemas"]["MarginceChangeBundle"] & {
+            /** @description The receipts of this deal's listed changes that the window holds, newest first. */
+            receipts: components["schemas"]["Receipt"][];
+            /** @description Listed changes of this deal that have no receipt in the window. They are still in `audit_log_ids`. */
+            unloaded: number;
+        };
+        /** @description The changes in the window that are not on a deal entry above, as one number. */
+        HomeDoneMaintenance: {
+            /** @description Receipt lines of the window outside `deals`. Retention and lookups are among them. */
+            count: number;
+            /** @description True when the read stopped at its bound or a source was cut. The real number is at least `count`. */
+            is_floor: boolean;
+        };
+        /**
+         * @description What stopped working, for the System tab of the Worklist drawer. Every reader gets the
+         *     capture and booking issues of their own connections and pages. A reader who holds
+         *     `job_health` read also gets the workspace rows: colleagues' and shared mailboxes, the
+         *     workspace's messaging accounts that wait for an admin, colleagues' booking pages and AI
+         *     runs, and automation failures. `counts.system_issues`
+         *     is the length of `issues`.
+         */
+        HomeSystemIssues: {
+            /** @description Always true. Every reader can have a capture or booking issue of their own. */
+            visible: boolean;
+            /** @description One entry per issue. The reader's own come in the day's order, then colleagues' workspace issues. */
+            issues: components["schemas"]["HomeSystemIssue"][];
+            /** @description `partial` names the sources that did not answer in `failed_sources`. An empty list with `partial` or `failed` is not a clear System tab. */
+            state: components["schemas"]["HomeSectionState"];
+        };
+        HomeSystemIssue: {
+            /** @description The id of the day row behind this issue. */
+            id: string;
+            /**
+             * @description What stopped. The client writes its sentence from this value.
+             * @enum {string}
+             */
+            kind: "capture" | "booking" | "ai_work" | "automation" | "messaging" | "other";
+            /** @description The name of the thing that stopped: the mailbox, the booking page, the task, the rule. Null when its source gives none. */
+            title?: string | null;
+            /**
+             * Format: date-time
+             * @description When it started to fail or failed last. Null for a state with no start, such as a disconnected mailbox.
+             */
+            occurred_at?: string | null;
+            /** @description How many alike failures this issue stands for. */
+            occurrences: number;
+            messaging?: components["schemas"]["HomeSystemMessaging"];
+            fix: components["schemas"]["HomeSystemFix"];
+        };
+        /** @description The messaging account of an issue of kind `messaging`: its channel, and the concern System health counts it under. Null for every other kind. */
+        HomeSystemMessaging: {
+            provider: components["schemas"]["ProviderRef"];
+            /** @enum {string} */
+            concern: "token_refused" | "token_expiring" | "stopped" | "permission_missing" | "deliveries_refused" | "filing_failed" | "awaiting_approval" | "polling_stopped";
+        } | null;
+        /** @description Where the issue is fixed. */
+        HomeSystemFix: {
+            /** @enum {string} */
+            screen: "capture_settings" | "booking_settings" | "ai_activity" | "automation" | "messaging_accounts" | "system_health";
+            /**
+             * Format: uuid
+             * @description The connection, page or rule to open on that screen. Null when the screen has no single record.
+             */
+            record_id?: string | null;
+        };
+        HomeDealsHeader: {
+            open_deals: number;
+            /**
+             * Format: int64
+             * @description The sum of the amounts the reader may see, in minor units of `currency`, each converted to the base currency first.
+             */
+            amount_total_minor: number;
+            /** @description The base currency code. */
+            currency: string;
+            /** @description True when at least one deal amount was masked from the reader and is not in the sum. */
+            masked_amounts_left_out: boolean;
+            /** @description Deals whose amount is visible but has no rate into the base currency, or no currency. They are left out of the sum, never added as zero. */
+            unpriced_deals: number;
+        };
+        /** @description Every count is computed once, from the rows of this answer. */
+        HomeDealsCounts: {
+            /** @description Deals in Act now plus deals in Review that count for today. A deal with no permitted channel is left out. */
+            deals_need_you: number;
+            /** @description Deals in Suggested that count for today, counted on their own. */
+            suggested: number;
+            open_deals: number;
+            /** @description Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`. */
+            leads_need_you: number;
+            /** @description Other work that is due today. A decision counts, since its date is when it expires. Work due on a later day and system issues are not in it. */
+            other_things: number;
+            /** @description The length of `system.issues`. Zero for a reader who may not see System health. */
+            system_issues: number;
+            /** @description Deals that need the reader, suggested deals and other things. A deal with no permitted channel is not in it. Waiting leads are added by the lead read. */
+            work_through: number;
+            new_since_brief: number;
+            by_state: components["schemas"]["HomeDealsStateCounts"];
+        };
+        HomeDealsStateCounts: {
+            act_now: number;
+            suggested: number;
+            review: number;
+            scheduled: number;
+            waiting: number;
+        };
+        HomeDealsSections: {
+            deals: components["schemas"]["HomeSectionState"];
+            leads: components["schemas"]["HomeSectionState"];
+            other_work: components["schemas"]["HomeSectionState"];
+            meetings: components["schemas"]["HomeSectionState"];
+        };
+        HomeSectionState: {
+            /**
+             * @description `partial` names the sources that failed in `failed_sources`. `failed` means the section could not be built.
+             * @enum {string}
+             */
+            state: "loaded" | "partial" | "failed";
+            failed_sources?: string[];
+            /**
+             * Format: date-time
+             * @description When the failed source last answered, where this read knows it.
+             */
+            last_good_check_at?: string | null;
+            /**
+             * @description Why an empty section is empty. Null when the section holds rows.
+             * @enum {string|null}
+             */
+            empty_reason?: "nothing_due" | "work_outside_today" | "source_unreadable" | null;
+        };
+        /** @description The deal or lead a call outcome is about. */
+        CallOutcomeItem: {
+            /** @enum {string} */
+            kind: "deal" | "lead";
+            /** Format: uuid */
+            id: string;
+        };
+        RecordCallOutcomeRequest: {
+            item: components["schemas"]["CallOutcomeItem"];
+            /**
+             * Format: uuid
+             * @description The open task Home shows for the row. The server reads that task itself and refuses another one. Left out, the write uses that task, and makes a task only when the row has no open task at all.
+             */
+            task_id?: string | null;
+            /** @enum {string} */
+            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_contact" | "meeting_booked" | "follow_up_set" | "not_interested";
+            /**
+             * Format: date-time
+             * @description The agreed time or day. Needed by `call_back_later`, `meeting_booked` and `follow_up_set`.
+             */
+            at?: string | null;
+            /** @description True when `at` names a time of day. False when it names a day, read in the reader's zone. */
+            at_has_time?: boolean;
+            /** @description What was agreed (`follow_up_set`), or the reason (`not_interested`), or a note on any other outcome. */
+            text?: string | null;
+            /**
+             * Format: uuid
+             * @description The right contact for `wrong_contact`. On the other outcomes the contact the call was with.
+             */
+            contact_id?: string | null;
+            /**
+             * Format: date-time
+             * @description When the window the buyer named ends. Only `no_answer` and `voicemail` read it.
+             */
+            buyer_window_ends_at?: string | null;
+            /** @description True when the seller confirmed closing a deal as lost. Only `not_interested` on a deal reads it. */
+            confirmed?: boolean;
+            /**
+             * Format: uuid
+             * @description An active lead disqualify reason, from `GET /lead-disqualify-reasons`. `not_interested` on a lead needs it and answers 422 `required` without it. An unknown or retired reason answers 422.
+             */
+            reason_id?: string | null;
+            /** @description Only `meeting_booked` on a lead reads it. True turns the lead into a contact with a deal in the same write, as the lead qualification does. Agents never reach this write. */
+            open_deal?: boolean;
+        };
+        /** @description The name of the logged call. The server keeps what the outcome changed on that call, so an undo names only the call and nothing the screen sends can widen it. */
+        CallOutcomeReceipt: {
+            /** Format: uuid */
+            call_id: string;
+            item: components["schemas"]["CallOutcomeItem"];
+            /** @enum {string} */
+            outcome: "no_answer" | "voicemail" | "call_back_later" | "wrong_contact" | "meeting_booked" | "follow_up_set" | "not_interested";
+        };
+        UndoCallOutcomeRequest: {
+            /**
+             * Format: uuid
+             * @description The call the outcome logged. Only the seller who recorded the outcome can take it back, once, and only what nobody has changed since.
+             */
+            call_id: string;
+        };
+        CallOutcomeResult: {
+            /** @enum {string} */
+            status: "recorded" | "confirmation_needed" | "undone" | "nothing_to_undo";
+            item: components["schemas"]["CallOutcomeItem"];
+            /** @description The changed deal as GET /home/deals shows it. Its `rank` is 0, because the place in the day's order is the screen's to keep. Null for a lead. */
+            deal?: components["schemas"]["HomeDealRow"];
+            /** @description The lead after the outcome. Null for a deal. */
+            lead?: components["schemas"]["Lead"];
+            /** @description Unreached calls counted on the task after this write. */
+            attempts: number;
+            /** Format: date-time */
+            next_attempt_at?: string | null;
+            next_attempt_has_time?: boolean;
+            /** @description True from the third unreached attempt. */
+            propose_email: boolean;
+            window_cannot_be_met: boolean;
+            close_proposal?: {
+                reason: string;
+            } | null;
+            /** @description The contact and the deal a lead became, when the write was asked to open one. */
+            opened?: {
+                /** Format: uuid */
+                contact_id: string;
+                /** Format: uuid */
+                deal_id: string;
+            } | null;
+            receipt?: components["schemas"]["CallOutcomeReceipt"];
+        };
+        /** @description One open deal as a finished row. Nothing in it needs a second request. */
+        HomeDealRow: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            company?: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            stage_label?: string | null;
+            /** @description The deal amount. Null with `amount_masked` true when the reader may not see it. */
+            amount?: components["schemas"]["Money"];
+            amount_masked?: boolean;
+            /** @enum {string} */
+            state: "act_now" | "suggested" | "review" | "scheduled" | "waiting";
+            /** @description The place of this row in the order of the whole list, from 0. */
+            rank: number;
+            /**
+             * @description `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
+             * @enum {string}
+             */
+            reader_role: "deal_owner" | "account_owner" | "both" | "viewer";
+            sentence: components["schemas"]["HomeDealSentence"];
+            source: components["schemas"]["HomeDealSource"];
+            due?: components["schemas"]["HomeDealDue"];
+            /** @description The open requests beyond the cited one that the reader may open. */
+            more_requests: number;
+            more_requests_at_least: boolean;
+            /** @description The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted. */
+            action?: components["schemas"]["HomeDealAction"];
+            contact?: components["schemas"]["HomeDealContact"];
+            /** @description True when mail capture of this deal is partial, which is never read as silence of the buyer. */
+            mail_coverage_partial: boolean;
+            /** @description True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`. */
+            unchanged_since_brief?: boolean;
+            colleague?: components["schemas"]["HomeDealColleague"];
+            /**
+             * @description Null until the overnight score is stored for deals.
+             * @enum {string|null}
+             */
+            score_band?: "hot" | "warm" | "cool" | null;
+            new_since_brief: boolean;
+            /** @description False for a deal whose contact may be neither called nor mailed. */
+            counts_for_today: boolean;
+            /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
+            recommendation_id?: string | null;
+            /** @description The newest softer readiness signal on this deal, such as a question about the invoice address, the contract terms or the buyer's procurement. It lifts the row among rows of the same state and names the message. It never sets a date and never puts a deal in Act now. Absent when the deal has none, or when the row already says the buyer shows readiness. */
+            soft_signal?: components["schemas"]["HomeDealSoftSignal"];
+            /** @description Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere. */
+            not_right?: components["schemas"]["HomeDealNotRight"];
+        };
+        /** @description A softer readiness signal the buyer gave, named with the message it came from. */
+        HomeDealSoftSignal: {
+            /** @enum {string} */
+            kind: "invoice_address_asked" | "start_date_asked" | "contract_terms_asked" | "procurement_asked";
+            ref: components["schemas"]["AttentionSubject"];
+        };
+        HomeDealNotRight: {
+            /** @enum {string} */
+            reason: "wrong_contact" | "already_done" | "too_early" | "not_a_request";
+            /** @description The advice that was set aside. Send it to the restore route to take the mark back. */
+            recommendation_id: string;
+        };
+        /**
+         * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
+         *     which every seat that may take a lead sees. Someone who is also a contact on an open
+         *     deal of the reader is on that deal's row and not here. Leads that owe an action today are
+         *     `rows`, never cut. The rest are one `folded` line.
+         */
+        HomeLeads: {
+            /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
+            rows: components["schemas"]["HomeLeadRow"][];
+            /** @description The leads with no action due today. Absent when there are none. */
+            folded?: components["schemas"]["HomeLeadsFolded"];
+            /**
+             * @description Leads the reader answered today that have not written back since. Their first-reply
+             *     deadline is met, so they owe no action and are not in `rows` or `folded`. A lead
+             *     returns to `rows` when it writes again or when its next attempt is due. Absent when there are none.
+             */
+            waiting?: components["schemas"]["HomeLeadWaiting"][];
+        };
+        HomeLeadWaiting: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            company?: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest reply left.
+             */
+            replied_at: string;
+        };
+        HomeLeadsFolded: {
+            count: number;
+            /**
+             * Format: date-time
+             * @description The earliest open task among them. Null when none has one.
+             */
+            next_due_at?: string | null;
+        };
+        /** @description One open lead as a finished row. */
+        HomeLeadRow: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: int64
+             * @description The lead version, sent as `If-Match` when the reader takes an unassigned lead.
+             */
+            version: number;
+            name: string;
+            company?: string | null;
+            /**
+             * @description `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
+             * @enum {string}
+             */
+            state: "reply_due" | "answered" | "attempt_due";
+            /** @description The place of this row in the order of the section, from 0. */
+            rank: number;
+            /** @description True for an unassigned lead whose first reply is overdue. The reader may take it. */
+            unassigned: boolean;
+            new_since_brief: boolean;
+            /** @description The lead score. The screen reads the band from it. */
+            score: number;
+            source: {
+                /** @description The channel the lead arrived by. */
+                channel: string;
+                /** @description The label of the lead origin, when one is set. */
+                origin?: string | null;
+            };
+            /** @description The first-reply clock. Null once the lead has been answered or when no target is set. */
+            reply?: components["schemas"]["HomeLeadReply"];
+            /** @description The earliest open task of the lead. */
+            next_attempt?: components["schemas"]["HomeLeadAttempt"];
+            channels: components["schemas"]["HomeLeadChannels"];
+            action: components["schemas"]["HomeLeadAction"];
+        };
+        HomeLeadReply: {
+            /**
+             * Format: date-time
+             * @description When the first reply falls due.
+             */
+            sla_deadline_at: string;
+            /** @enum {string} */
+            state: "within_target" | "at_risk" | "breached";
+        };
+        HomeLeadAttempt: {
+            /** Format: date-time */
+            at: string | null;
+            has_time: boolean;
+            subject?: string | null;
+        };
+        /** @description Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls. */
+        HomeLeadChannels: {
+            email: boolean;
+            call: boolean;
+            /** @description The lead's number as it is stored, for the row to show beside the call control. Left out when the lead has none or the reader's field mask withholds it. */
+            phone?: string;
+        };
+        HomeLeadAction: {
+            /**
+             * @description The one main action. `open_lead` when neither means is on file.
+             * @enum {string}
+             */
+            kind: "email" | "call" | "open_lead";
+        };
+        HomeDealSentence: {
+            text: string;
+            /** @enum {string} */
+            made_by: "rule" | "model";
+            /** Format: date-time */
+            made_at: string;
+        };
+        HomeDealSource: {
+            /** @enum {string} */
+            kind: "request" | "task" | "meeting" | "follow_up" | "readiness" | "review" | "exchange" | "none";
+            party?: components["schemas"]["HomeDealParty"];
+            /** Format: date-time */
+            at?: string | null;
+            /** @description What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it. */
+            activity_kind?: string | null;
+            /** @description True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote. */
+            is_reply?: boolean;
+            /**
+             * Format: date-time
+             * @description When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.
+             */
+            booked_at?: string | null;
+            /** @description The record that opens the cited passage. Null when the reader may not open it. */
+            ref?: components["schemas"]["AttentionSubject"];
+        };
+        HomeDealParty: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        HomeDealDue: {
+            /** Format: date-time */
+            at: string;
+            has_time: boolean;
+            /**
+             * @description Whose date this is, the buyer's request, the seller's follow-up, or a check Margince set.
+             * @enum {string}
+             */
+            owner: "buyer" | "seller" | "margince";
+            /** @description True when the buyer named a time of day and it has passed. The row then offers a new time and `at` is when the window ended, no longer a deadline. */
+            window_passed?: boolean;
+        };
+        HomeDealAction: {
+            /** @enum {string} */
+            kind: "call" | "email" | "open_task" | "create_task" | "open_meeting_brief" | "bring_in_manager";
+            /** @description The button label in parts, so the screen sets it in the reader's language. */
+            label: {
+                verb: string;
+                object?: string | null;
+            };
+            /**
+             * Format: uuid
+             * @description The existing task the action opens or completes. The action never creates a second one.
+             */
+            task_id?: string | null;
+        };
+        HomeDealContact: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description The contact's time zone as an IANA name. It is read from the contact's address country, else from the country of the contact's current employer, and only when that country lies in one zone. Null when the record names no such country, which the screen says. */
+            time_zone?: string | null;
+            has_phone: boolean;
+            /** @description The contact's main number as it is stored, for the row to show beside the call control. Left out when the contact has none or the reader's field mask withholds the number, while `has_phone` keeps its meaning. */
+            phone?: string;
+            has_email: boolean;
+            call: components["schemas"]["HomeChannelPermission"];
+            email: components["schemas"]["HomeChannelPermission"];
+            /** @description What stops the contact from being reached, as codes, for example `no_phone`, `phone_blocked`. */
+            missing: string[];
+        };
+        HomeChannelPermission: {
+            /** @description True when the channel is not blocked and the means exist. */
+            permitted: boolean;
+            /** @enum {string} */
+            verdict: "allowed" | "blocked" | "unknown";
+            reason_code?: string | null;
+            /** @description False when the verdict is unknown, so the row can say that no consent is recorded. */
+            consent_recorded: boolean;
+        };
+        HomeDealColleague: {
+            /** @description Set when the reader is not the deal owner. This colleague answers the signal and the reader's row has no button. */
+            answering?: components["schemas"]["HomeDealParty"];
+            last_contact?: components["schemas"]["HomeColleagueContact"];
+            /** @description A colleague who holds a newer exchange on the deal that the reader may not open. Name and time only, never the content. */
+            holder?: components["schemas"]["HomeColleagueHolder"];
+        };
+        HomeColleagueContact: {
+            by: components["schemas"]["HomeDealParty"];
+            kind: string;
+            /** Format: date-time */
+            at: string;
+        };
+        HomeColleagueHolder: {
+            by: components["schemas"]["HomeDealParty"];
+            /** Format: date-time */
+            at: string;
+        };
+        /**
          * @description The rep's day, ranked. One list rather than fourteen lanes, because a reader
          *     cannot compare the position of one lane with another to work out that an item
          *     several screens down matters more.
          *
-         *     `sources_unavailable` carries the same completeness guarantee `/attention`'s `lanes_omitted`
-         *     does, widened: a source the caller may not read is named as `withheld`, and one
+         *     `sources_unavailable` carries a completeness guarantee: a source the caller may not read is named as `withheld`, and one
          *     that failed to answer is named as `failed`. Both keep the summary from claiming a
          *     clear day it did not actually see.
          *
@@ -66368,10 +67953,9 @@ export interface components {
              */
             as_of: string;
             /**
-             * @description True when this answer is Home's kept answer past its five-minute freshness,
-             *     or older than the reader's own latest write, served while the server reads it again. It still holds every access rule the
-             *     fresh read would apply. A client asks again a few seconds later for the fresh
-             *     answer. Absent or false means the answer is fresh.
+             * @deprecated
+             * @description Deprecated. Home no longer keeps answers, so this is always false. A client may
+             *     ignore it.
              */
             served_stale?: boolean;
             /**
@@ -66561,7 +68145,7 @@ export interface components {
              * @description Which producer these numbers are about. The same vocabulary as an item source.
              * @enum {string}
              */
-            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome" | "weekly_commitment" | "awaiting_reply" | "meeting_follow_up" | "batch";
+            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "recipient_suggestion" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome" | "weekly_commitment" | "awaiting_reply" | "meeting_follow_up" | "batch";
             /** @description How many candidates from this source were read and ranked. */
             considered: number;
             /** @description How many of them the queue is carrying after folding, filtering and the page cut. A folded group counts as its members, so this is in items, not cards. */
@@ -67589,6 +69173,7 @@ export interface components {
              *     language. `detail` keeps the English sentence.
              */
             effect_failure_code?: string;
+            conversation_suggestions?: components["schemas"]["ConversationSuggestion"][];
             domain_context?: components["schemas"]["DomainQuestionContext"];
             notice_origin?: components["schemas"]["NoticeOrigin"];
             /** @description The owning record's id, as its own endpoint spells it. */
@@ -67601,7 +69186,7 @@ export interface components {
              *     row rather than a hundred. Its own facts ride in `batch`.
              * @enum {string}
              */
-            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome" | "weekly_commitment" | "awaiting_reply" | "meeting_follow_up" | "batch";
+            source: "approval" | "dedupe_candidate" | "contact_case" | "deal_suggestion" | "tag_suggestion" | "task" | "brief_item" | "conversation_claim" | "customer_waiting" | "lead_response" | "deal_at_risk" | "meeting" | "relationship_decay" | "failed_approval" | "dsr" | "notice_case" | "capture_health" | "booking_health" | "domain_question" | "recipient_suggestion" | "ai_work_health" | "bounce" | "undelivered" | "automation_run" | "notice" | "introduction_request" | "meeting_outcome" | "weekly_commitment" | "awaiting_reply" | "meeting_follow_up" | "batch";
             /**
              * @description The badge, and the filter it answers to. A reader groups by this; the ORDER never does.
              * @enum {string}
@@ -68486,7 +70071,7 @@ export interface components {
              * @description Which fact this is. The client writes the phrase. `reminder_due` says the reader is the task's assignee and its reminder came due. `read_only` says why a row offers no way off the list: the reader may read its record and not change it. `bcc_from_stranger` and `link_off_sender` say why a first-time sender's request is routine: it reached the reader only by Bcc, or a link in it leads to a site unrelated to the sender.
              * @enum {string}
              */
-            kind: "pinned" | "reminder_due" | "buyer_wrote_last" | "non_buyer_request" | "waiting_days" | "overdue" | "due_today" | "closing_soon" | "expected_revenue" | "material" | "below_material" | "quiet_days" | "no_champion" | "champion_unknown" | "promised" | "approved_and_failed" | "blocks_customer_work" | "account_termination" | "routine" | "repeated_failure" | "legal_deadline" | "opened_overdue" | "earlier_requests" | "first_asked" | "no_next_step" | "meeting_soon" | "meeting_booked" | "meeting_unprepared" | "response_overdue" | "response_due_soon" | "unassigned" | "stale" | "no_reply_history" | "asks_nothing" | "addressed_elsewhere" | "bcc_from_stranger" | "link_off_sender" | "outcome_unrecorded" | "you_wrote_last" | "no_reply_days" | "met_days_ago" | "nothing_sent_since" | "no_attendee_on_file" | "read_only";
+            kind: "pinned" | "reminder_due" | "buyer_wrote_last" | "non_buyer_request" | "waiting_days" | "overdue" | "due_today" | "closing_soon" | "expected_revenue" | "material" | "below_material" | "quiet_days" | "no_champion" | "champion_unknown" | "promised" | "approved_and_failed" | "could_not_send" | "blocks_customer_work" | "account_termination" | "routine" | "repeated_failure" | "legal_deadline" | "opened_overdue" | "earlier_requests" | "first_asked" | "no_next_step" | "meeting_soon" | "meeting_booked" | "meeting_unprepared" | "response_overdue" | "response_due_soon" | "unassigned" | "stale" | "no_reply_history" | "asks_nothing" | "addressed_elsewhere" | "bcc_from_stranger" | "link_off_sender" | "outcome_unrecorded" | "you_wrote_last" | "no_reply_days" | "met_days_ago" | "nothing_sent_since" | "no_attendee_on_file" | "read_only";
             value?: components["schemas"]["WorklistValue"];
         };
         /**
@@ -73173,7 +74758,7 @@ export interface operations {
                 /**
                  * @description Companies on this rung of the dormancy ladder today, read from the stored
                  *     `last_activity_at` by the same rule the company page's `state_strip.dormancy` uses.
-                 *     `stale` includes companies with no activity at all.
+                 *     `new` and `stale` split the companies with no activity at all by when they were created.
                  */
                 dormancy?: components["schemas"]["DormancyRung"];
                 /**
@@ -77313,6 +78898,39 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    previewWinBilling: {
+        parameters: {
+            query: {
+                /** @description A typed contract total to preview before saving the edit. */
+                amount_minor?: number;
+                /** @description The typed total's currency. */
+                currency?: string;
+                months: number;
+                billing_model: "one_time" | "recurring";
+            };
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The same pricing the win will write, with any rounding difference. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinBillingPreview"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getDealLines: {
         parameters: {
             query?: never;
@@ -80343,6 +81961,31 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    retryHandSentDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The existing delivery attempt is queued to run now. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getActivity: {
         parameters: {
             query?: never;
@@ -82152,6 +83795,78 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["SendRefused"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    retryScheduledSendDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The scheduled message, with its delivery state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSend"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description No attempt is queued for this delivery. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    cancelScheduledSendDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The canceled scheduled message. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledSend"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The message can no longer be stopped, or the sender already holds a draft for its place. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationError"];
         };
     };
@@ -90327,6 +92042,8 @@ export interface operations {
                 state: string;
                 code?: string;
                 error?: string;
+                error_reason?: string;
+                error_description?: string;
             };
             header?: never;
             path?: never;
@@ -90407,6 +92124,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description A connected number renewed with the signup's token, and what Meta confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConnectionCreated"];
+                };
+            };
             /** @description The connection and what Meta confirmed. */
             201: {
                 headers: {
@@ -90429,7 +92155,7 @@ export interface operations {
             };
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
-            /** @description Meta could not be reached or did not confirm a step. Nothing stays connected; retry. */
+            /** @description Meta could not be reached or did not confirm a step. A new number does not stay connected, and a renewed one keeps its old token. Retry. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -90473,7 +92199,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
-            /** @description Another installation now receives the account's events (`code: whatsapp_account_taken_over`). */
+            /** @description Another installation now receives the account's events (`code: whatsapp_account_taken_over`), or another check of this number is still running; retry once it ends. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -96593,6 +98319,77 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    uploadSharedMailboxHistoryFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The .pst file.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The file's folders and what a default import would read. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryFilePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    startSharedMailboxHistoryFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartHistoryFileRequest"];
+            };
+        };
+        responses: {
+            /** @description The file import is queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     previewSharedMailboxHistoryImport: {
         parameters: {
             query?: never;
@@ -97007,6 +98804,63 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             /** @description Provider unreachable: the estimate needs the provider (`code: provider_unreachable`). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listConnectorBackfillFolders: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Which of the caller's mailboxes of this provider the call is about: the `id` of a
+                 *     `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+                 *     the caller holds one mailbox of the provider; with several, a call without it answers 422
+                 *     and names this parameter.
+                 */
+                connection_id?: components["parameters"]["CaptureConnectionId"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The mail/calendar provider. Every provider connects through
+                 *     the same operation; gmail/gcal/gdocs/graph/graphcal authorize by OAuth redirect, imap by
+                 *     credential submission, and test_mailbox connects immediately with neither (a QC-only
+                 *     connector, reachable only when the deployment armed operations.allow_test_mailbox; a
+                 *     real deployment answers connector_unsupported for it, the same as for an unrecognized
+                 *     provider). `gmail`/`gcal` = Google mail+calendar, `graph`/`graphcal` =
+                 *     Microsoft 365 mail+calendar (Outlook via Graph), `imap` = the self-hostable IMAP
+                 *     engine. Mail and calendar are always SEPARATE connections on either vendor: one
+                 *     consent each, so a contact can bring one without the other and disconnect either.
+                 *     `gdocs` is a Google account's grant to read the Google Docs Meet writes its notes and
+                 *     transcripts into (`documents.readonly`); it is its own connection beside the calendar.
+                 *     WhatsApp/Telegram connect is the messaging-channels surface, not this one.
+                 */
+                provider: components["parameters"]["CaptureProvider"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The folders offered for this mailbox. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillFolderList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["RoleCannotCapture"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Provider unreachable: the listing needs the provider (`code: provider_unreachable`). */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -97595,7 +99449,10 @@ export interface operations {
                  */
                 relationships?: "include" | "omit";
                 /**
-                 * @description How much of the ranked day the page carries. `queue` is the page of the queue
+                 * @deprecated
+                 * @description Deprecated. Home reads `/home/deals` and no longer sends `shape`; no announcing
+                 *     release is published yet, so `x-deprecation` stays absent. How much of the
+                 *     ranked day the page carries. `queue` is the page of the queue
                  *     and its cursor. `home` is what Home draws: `focus`, every figure, and as `queue`
                  *     the day's meeting rows plus every row that comes due in the next five minutes,
                  *     with no cursor and no rows below the cut. Focus, the
@@ -97637,6 +99494,226 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    getHomeDeals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The reader's own day, deals first. */
+            200: {
+                headers: {
+                    /** @description A weak tag of the answer's bytes, quoted. */
+                    ETag?: string;
+                    /** @description Always `private, no-cache`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDeals"];
+                };
+            };
+            /** @description The client already holds this answer. */
+            304: {
+                headers: {
+                    /** @description The tag the client holds, quoted. */
+                    ETag?: string;
+                    /** @description Always `private, no-cache`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getHomeDealRows: {
+        parameters: {
+            query: {
+                /** @description The deals to read. Repeat the parameter for several, up to 100; more is `422`. */
+                id: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rows of the deals that are open and readable. */
+            200: {
+                headers: {
+                    /** @description Always `private, no-cache`. */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDealRows"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getHomeDone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was done for the reader. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeDone"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    recordCallOutcome: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Client-supplied key making a mutation safe to retry: an update exactly as much as a
+                 *     create (API-CC-6). **Scope:** the key is unique within
+                 *     `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+                 *     returns the original status + body. A connected agent's principal is its connection, so a
+                 *     retry on a refreshed token replays too. An agent tool that runs this route takes the same
+                 *     key as its `idempotency_key`. Reusing the same key with a *different* request body
+                 *     returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+                 *     do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+                 *     means the first request under the key is still running and carries `Retry-After`;
+                 *     resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+                 *     request under the key failed after it had started, so check whether it took effect before
+                 *     retrying under a new key.
+                 *     A request the server stopped for time answers `503 code: request_timed_out` with
+                 *     `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+                 *     If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+                 *     **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+                 *     answer lost": without it the blind retry answers `409 version_skew`, because the first
+                 *     attempt already bumped the version.
+                 *     **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+                 *     retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+                 *     (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+                 *     what makes an operation replay-safe**: an operation that omits it ignores the header rather
+                 *     than half-honoring it, so read this contract, not the client, to know which calls are safe
+                 *     to retry blind.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordCallOutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description The outcome, or the proposal that needs a confirmation. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOutcomeResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /**
+             * @description The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+             *     the first request under the key is still running; send the same request again after
+             *     `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+             *     retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+             *     started; check whether it took effect before you retry under a new key.
+             *     `record_archived`: the deal or lead is archived, or so is the task or contact it names
+             *     on that row.
+             */
+            409: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
+        };
+    };
+    undoCallOutcome: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Client-supplied key making a mutation safe to retry: an update exactly as much as a
+                 *     create (API-CC-6). **Scope:** the key is unique within
+                 *     `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+                 *     returns the original status + body. A connected agent's principal is its connection, so a
+                 *     retry on a refreshed token replays too. An agent tool that runs this route takes the same
+                 *     key as its `idempotency_key`. Reusing the same key with a *different* request body
+                 *     returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+                 *     do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+                 *     means the first request under the key is still running and carries `Retry-After`;
+                 *     resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+                 *     request under the key failed after it had started, so check whether it took effect before
+                 *     retrying under a new key.
+                 *     A request the server stopped for time answers `503 code: request_timed_out` with
+                 *     `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+                 *     If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+                 *     **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+                 *     answer lost": without it the blind retry answers `409 version_skew`, because the first
+                 *     attempt already bumped the version.
+                 *     **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+                 *     retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+                 *     (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+                 *     what makes an operation replay-safe**: an operation that omits it ignores the header rather
+                 *     than half-honoring it, so read this contract, not the client, to know which calls are safe
+                 *     to retry blind.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndoCallOutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description The row after the undo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CallOutcomeResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     pinWorklistRow: {
@@ -98569,6 +100646,46 @@ export interface operations {
             };
             409: components["responses"]["SettingLocked"];
             /** @description This installation has no key vault, so there is no sealed secret to remove. The remedy is the operator's (the vault root key), not anything the caller sent. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkMetaApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Meta said about the stored app. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaAppCheckResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description No Meta app is stored; set one up first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This installation has no key vault to open the secret from, or this process has no Graph client. The remedy is the operator's, not anything the caller sent. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -110155,6 +112272,37 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    getRevenueByMonth: {
+        parameters: {
+            query?: {
+                scope_kind?: "workspace" | "team" | "owner";
+                scope_id?: string;
+                /** @description First month; defaults to this month in the installation timezone. */
+                from?: string;
+                /** @description Last month inclusive; defaults to eleven months after from. At most 60 months. */
+                to?: string;
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report in the installation base currency, or its CSV. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueByMonth"];
+                    "text/csv": string;
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getForecast: {
         parameters: {
             query?: {
@@ -111821,7 +113969,7 @@ export interface operations {
                     entity_id: string;
                     /** Format: binary */
                     file: string;
-                    /** @description When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy. */
+                    /** @description When true, a live file with the same bytes and agreement that this record already holds is answered with 200 instead of storing a copy. On a deal, contact, company or project, that is any file its Documents list shows the caller, a file of a linked message included. */
                     reuse_identical?: boolean;
                     /**
                      * @description When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
@@ -111837,7 +113985,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`. */
+            /** @description The identical file the record already held, which may belong to a linked message rather than the record. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`. */
             200: {
                 headers: {
                     Location?: string;
@@ -112070,7 +114218,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DealStatusCard"];
+                    "application/json": components["schemas"]["DealStatusReading"];
                 };
             };
             /** @description The conditional recommendation parameters are invalid or facts_only is missing. */
@@ -112115,6 +114263,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

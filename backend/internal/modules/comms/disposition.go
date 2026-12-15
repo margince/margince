@@ -87,7 +87,10 @@ func (d *Dispatcher) throttled(ctx context.Context, del Delivery, retryAfter tim
 // durable field read alongside the message — and read by whoever can read the
 // delivery, which is not the same audience.
 func (d *Dispatcher) retry(ctx context.Context, id ids.UUID, cause error) (Outcome, time.Duration, error) {
-	if err := d.store.RecordFailure(ctx, id, faultReason(cause)); err != nil {
+	reason := faultReason(cause)
+	// The job log line is matched to the comms_outbound row by this id.
+	cause = fmt.Errorf("comms: delivery %s: %w", id, cause)
+	if err := d.store.RecordFailure(ctx, id, reason); err != nil {
 		if errors.Is(err, ErrTerminal) {
 			// A newer attempt already owns this row and will report its own
 			// outcome. The cause is dropped rather than returned because

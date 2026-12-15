@@ -48,8 +48,12 @@ func (s *Store) draftContentFindings(ctx context.Context, in PreviewSendInput, d
 		return nil, nil
 	}
 	advertising := in.Context == commsauthz.CategoryMarketing
+	asClaimed := in.Context != "" && !advertising
 	for _, d := range decisions.Decisions {
-		advertising = advertising || d.Resolved == commsauthz.CategoryMarketing
+		// A refused recipient gets this mail only as the claimed kind. Unlike the
+		// footer rule, a recipient with no known subject still counts here.
+		sentAsClaimed := asClaimed && d.WouldRefuse(d.Mode)
+		advertising = advertising || (d.Resolved == commsauthz.CategoryMarketing && !sentAsClaimed)
 	}
 	if !advertising {
 		return nil, nil

@@ -52,7 +52,9 @@ export function ListSettingsAction({ list }: Readonly<{ list: List }>) {
   };
   return (
     <>
-      <Button onClick={openForm}>{t("lists.settings")}</Button>
+      <Button action="edit" onClick={openForm}>
+        {t("lists.settings")}
+      </Button>
       <ConfirmModal
         open={open}
         onClose={() => setOpen(false)}

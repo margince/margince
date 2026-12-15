@@ -92,8 +92,8 @@ const SPOKEN_SOURCE: VoiceCorpusSource = {
 };
 
 // A profile that exists but has not built a derived voice yet: status isn't
-// "ready", so the card falls back to DerivedVoice's empty placeholder instead
-// of quoting a voice_profile_md nobody has produced.
+// "ready", so the card draws no derived-voice disclosure. It does not quote a
+// voice_profile_md nobody has produced.
 const COLLECTING_PROFILE: VoiceProfile = {
   ...PROFILE,
   status: "collecting",
@@ -263,10 +263,8 @@ export const Built: Story = {
   ),
 };
 
-// A profile that exists but hasn't built a voice yet: the derived-voice panel
-// falls back to its empty placeholder (voice_profile_md is "" pre-build)
-// instead of quoting text nobody produced, while the corpus/build controls
-// underneath are already live.
+// A profile that has not built a voice yet. It has no derived text, so no
+// derived-voice disclosure. The corpus and build controls are already live.
 export const Collecting: Story = {
   render: voiceStory({
     "GET /voice-profiles": () =>

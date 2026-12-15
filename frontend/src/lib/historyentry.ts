@@ -24,6 +24,13 @@ export function useHistoryChange(): string | undefined {
   return useEntryParam(CHANGE_PARAM);
 }
 
+/** Whether the address names a History entry or change: the page opens on History. */
+export function useOpensOnHistory(): boolean {
+  const entry = useHistoryEntry();
+  const change = useHistoryChange();
+  return Boolean(entry || change);
+}
+
 function useEntryParam(name: string): string | undefined {
   const [params] = useUrlParams();
   const entry = params.get(name);

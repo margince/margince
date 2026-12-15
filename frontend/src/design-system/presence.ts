@@ -124,7 +124,7 @@ export function useLastSubject<Subject>(
 // pulse under a write that is still out. Those never finish, and a surface
 // waiting on one stays on the screen forever, which is worse than having no
 // exit at all. A loop is not an exit; it is something the dialog was doing.
-function ends(animation: Animation): boolean {
+export function ends(animation: Animation): boolean {
   const timing = animation.effect?.getComputedTiming();
   return timing !== undefined && timing.iterations !== Number.POSITIVE_INFINITY;
 }
@@ -134,7 +134,7 @@ function ends(animation: Animation): boolean {
 // every bit as over as a completed one. Letting that rejection through would
 // leave the surface mounted forever, which is the one outcome worse than no
 // animation at all.
-function settled(animation: Animation): Promise<void> {
+export function settled(animation: Animation): Promise<void> {
   return animation.finished.then(
     () => undefined,
     () => undefined,

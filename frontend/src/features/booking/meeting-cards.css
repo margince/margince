@@ -87,10 +87,3 @@
   gap: var(--space-2);
   color: var(--textSecondary);
 }
-
-/* The drawer's title and intro pair tight; the head band owns the space below. */
-.meeting-drawer-heading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}

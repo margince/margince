@@ -376,12 +376,12 @@ func TestAMergeCarriesQualifyingEventsWithoutDoublingOne(t *testing.T) {
 		return ids.UUID(activity.Id)
 	}
 	booking, ownBooking := makeInquiry("Shared inquiry"), makeInquiry("Source inquiry")
-	for _, who := range []ids.ContactID{retired, survivor} {
-		if err := c.consent.RecordInquiry(c.admin, who, booking); err != nil {
+	for who, address := range map[ids.ContactID]string{retired: "basis@carry.test", survivor: "basis-survivor@carry.test"} {
+		if err := c.consent.RecordInquiry(c.admin, who, booking, address); err != nil {
 			t.Fatalf("recording the inquiry: %v", err)
 		}
 	}
-	if err := c.consent.RecordInquiry(c.admin, retired, ownBooking); err != nil {
+	if err := c.consent.RecordInquiry(c.admin, retired, ownBooking, "basis@carry.test"); err != nil {
 		t.Fatalf("recording the retired contact's own inquiry: %v", err)
 	}
 

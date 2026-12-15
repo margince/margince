@@ -105,6 +105,7 @@ export function WorkspaceChip({ id }: Readonly<{ id?: string }>) {
       {/* The brand read carries no company id, so the name keys the chip. */}
       <Avatar
         identity={installation.display_name}
+        kind="company"
         name={installation.display_name}
         src={mark}
       />

@@ -93,14 +93,19 @@ export const LongNumberPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: async ({ canvasElement }) => {
-    // browser: layout, the chat glyph stays on the page and nothing runs past the edge
+    // browser: layout, the chat marks stay on the page and nothing runs past the edge
     const canvas = within(canvasElement);
-    const chat = await canvas.findByRole("button", { name: "Open a chat" });
+    const chats = await canvas.findAllByRole("link", {
+      name: /^Open chat in /,
+    });
+    const first = chats[0];
+    const last = chats.at(-1);
+    if (!first || !last) throw new Error("the number lost its chat marks");
     const number = canvas.getByRole("link", { name: LONG_NUMBER });
-    await expect(chat.getBoundingClientRect().right).toBeLessThanOrEqual(
+    await expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
     );
-    await expect(chat.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    await expect(first.getBoundingClientRect().left).toBeGreaterThanOrEqual(
       number.getBoundingClientRect().left - 0.5,
     );
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(

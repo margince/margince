@@ -220,7 +220,6 @@ function MeetingTranscriptContents({
               {(control) => (
                 <Textarea
                   {...control}
-                  rows={8}
                   disabled={saving || stored || readingFile}
                   value={body}
                   onChange={(event) => {

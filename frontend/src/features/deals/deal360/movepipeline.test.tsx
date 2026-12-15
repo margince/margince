@@ -89,7 +89,7 @@ async function openMore() {
   await user.click(
     await screen.findByRole("button", { name: en["record.moreActions"] }),
   );
-  await screen.findByRole("button", { name: en["log.addTask"] });
+  await screen.findByRole("button", { name: en["record.copyLink"] });
   return user;
 }
 

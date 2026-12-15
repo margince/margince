@@ -10,6 +10,9 @@ type Worklist = components["schemas"]["Worklist"];
 export const WORKLIST_FILTER_PARAM = "filter";
 export const WORKLIST_VIEW_PARAM = "queue_view";
 
+/** The queue entry a Home row asked the drawer to show: `deal:<id>`, `lead:<id>` or an other-work key. */
+export const QUEUE_ITEM_PARAM = "queue_item";
+
 /** Whether these dials open Home's Worklist panel. */
 export const drawerOpen = (params: UrlParams): boolean =>
   params.get("queue") === "1";
@@ -48,6 +51,8 @@ export function worklistHistoryHref() {
     routeHash({ screen: "home" }),
     new Map([
       ["queue", "1"],
+      // The history panel is on the Worklist screen, not on Home's own day.
+      ["queue_scope", "mine"],
       [WORKLIST_SECTION_PARAM, CHANGE_HISTORY_SECTION],
     ]),
   );

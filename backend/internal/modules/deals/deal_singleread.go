@@ -37,7 +37,7 @@ var dealColumns = `id, name, amount_minor, expected_arr_minor, arr_source_offer_
 	company_id, project_id, owner_id, partner_company_id, partner_attribution, status, lost_reason,
 	lost_reason_code, lost_reason_basis, won_without_contract_reason, won_without_contract_detail,
 	description, commercial_motion, priority, acquisition_source,
-	expected_close_date, close_date_provisional, closed_at, win_probability_override, win_probability_set_by,
+	expected_close_date, work_starts_on, close_date_provisional, closed_at, win_probability_override, win_probability_set_by,
 	` + StageWinProbabilitySQL("") + `, wait_until, ` + PauseEndsSQL("") + `, last_activity_at,
 	` + MeetingAheadSQL("") + `, ` + LastActivityDaySQL(dealTable) + `,
 	source, captured_by,
@@ -64,6 +64,12 @@ func readDeal(ctx context.Context, tx pgx.Tx, id ids.DealID, archived storekit.A
 // trailing expressions the caller's SELECT appended (the sorted list's
 // cursor key).
 func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontracts.Deal, error) {
+	return scanDealColumns(row, active, nil, extra...)
+}
+
+// scanDealColumns is scanDeal for a SELECT that put more columns right after
+// dealColumns, ahead of the custom-field ones. lead receives them.
+func scanDealColumns(row pgx.Row, active []fieldcatalog.Column, lead []any, extra ...any) (crmcontracts.Deal, error) {
 	var d crmcontracts.Deal
 	var id, pipelineID, stageID ids.UUID
 	var companyID, projectID, ownerID, partnerID, arrSource, mergedInto *ids.UUID
@@ -71,7 +77,7 @@ func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontr
 	var override *int
 	var overrideBy *string
 	var stageProbability int
-	var expectedClose, waitUntil, fxRateDate, pauseEnds *time.Time
+	var workStarts, expectedClose, waitUntil, fxRateDate, pauseEnds *time.Time
 	var closeDateProvisional, meetingAhead, lastActivityDay bool
 	var version int64
 
@@ -84,14 +90,14 @@ func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontr
 		&companyID, &projectID, &ownerID, &partnerID, &d.PartnerAttribution, &status, &d.LostReason,
 		&d.LostReasonCode, &lossBasis, &wonReason, &d.WonWithoutContractDetail,
 		&d.Description, &motion, &priority, &d.AcquisitionSource,
-		&expectedClose, &closeDateProvisional, &d.ClosedAt, &override, &overrideBy, &stageProbability, &waitUntil, &pauseEnds, &d.LastActivityAt,
+		&expectedClose, &workStarts, &closeDateProvisional, &d.ClosedAt, &override, &overrideBy, &stageProbability, &waitUntil, &pauseEnds, &d.LastActivityAt,
 		&meetingAhead, &lastActivityDay,
 		&d.Source, &d.CapturedBy,
 		&sourceSystem, &authorID, &authorName, &authorSeatName,
 		&version, &d.CreatedAt, &d.UpdatedAt, &d.ArchivedAt, &d.LegalHold, &mergedInto,
 	}
 	cf := storekit.ScanDests(active)
-	if err := row.Scan(append(append(dests, cf...), extra...)...); err != nil {
+	if err := row.Scan(append(append(append(dests, lead...), cf...), extra...)...); err != nil {
 		return d, err
 	}
 	if values := storekit.ExtractValues(active, cf); len(values) > 0 {
@@ -114,16 +120,8 @@ func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontr
 	d.OwnerId = uuidPtr(ownerID)
 	d.PartnerCompanyId = uuidPtr(partnerID)
 	d.Status = crmcontracts.DealStatus(status)
-	if expectedClose != nil {
-		d.ExpectedCloseDate = &openapi_types.Date{Time: *expectedClose}
-	}
-	if fxRateDate != nil {
-		d.FxRateDate = &openapi_types.Date{Time: *fxRateDate}
-	}
+	setDealDays(&d, workStarts, expectedClose, fxRateDate, waitUntil)
 	d.CloseDateProvisional = &closeDateProvisional
-	if waitUntil != nil {
-		d.WaitUntil = &openapi_types.Date{Time: *waitUntil}
-	}
 	d.WaitEndsAt = pauseEnds
 	d.Version = &version
 	d.Author = sourceAuthorOf(authorID, authorSeatName, authorName, sourceSystem)
@@ -132,6 +130,18 @@ func scanDeal(row pgx.Row, active []fieldcatalog.Column, extra ...any) (crmcontr
 	d.Stalled = &stalled
 	d.LastActivityPrecision = occurredday.ClockPrecision[crmcontracts.OccurredPrecision](d.LastActivityAt, lastActivityDay)
 	return d, nil
+}
+
+// setDealDays maps the four nullable day columns onto their wire dates.
+func setDealDays(d *crmcontracts.Deal, workStarts, expectedClose, fxRateDate, waitUntil *time.Time) {
+	day := func(v *time.Time) *openapi_types.Date {
+		if v == nil {
+			return nil
+		}
+		return &openapi_types.Date{Time: *v}
+	}
+	d.WorkStartsOn, d.ExpectedCloseDate = day(workStarts), day(expectedClose)
+	d.FxRateDate, d.WaitUntil = day(fxRateDate), day(waitUntil)
 }
 
 // setDealEnums maps the four nullable enum columns onto their wire types.

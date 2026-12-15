@@ -162,6 +162,7 @@ export function DomainQuestionAnswer({
     <>
       {suggestion && canLink && (
         <Button
+          action="confirmMatch"
           pending={confirm.isPending}
           title={confirmEffect(
             { t, plural, locale },
@@ -187,7 +188,11 @@ export function DomainQuestionAnswer({
         </Button>
       )}
       {canLink && (
-        <Button disabled={confirm.isPending} onClick={() => setReview(true)}>
+        <Button
+          action="chooseCompany"
+          disabled={confirm.isPending}
+          onClick={() => setReview(true)}
+        >
           {t(
             suggestion
               ? "worklist.domainQuestion.chooseAnother"
@@ -219,6 +224,7 @@ export function DomainQuestionMenu({ item }: Readonly<{ item: WorklistItem }>) {
       {actions.includes("keep") &&
         item.domain_reason_code !== "forwarded_identity" && (
           <Button
+            action="createCompany"
             variant="ghost"
             disabled={busy}
             onClick={() =>
@@ -233,6 +239,7 @@ export function DomainQuestionMenu({ item }: Readonly<{ item: WorklistItem }>) {
         )}
       {actions.includes("keep_as_vendor") && (
         <Button
+          action="keepAsVendor"
           variant="ghost"
           disabled={busy}
           onClick={() =>
@@ -248,6 +255,7 @@ export function DomainQuestionMenu({ item }: Readonly<{ item: WorklistItem }>) {
       )}
       {actions.includes("discard") && (
         <Button
+          action="exclude"
           variant="ghost"
           disabled={busy}
           title={t("worklist.domainQuestion.stopCapturingEffect", { domain })}

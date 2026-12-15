@@ -4,8 +4,7 @@ import {
   LeadKnowCard,
   LeadQualifyPreviewCard,
 } from "./leadcards";
-import { LeadHowItStands } from "./leadhowitstands";
-import { LeadNextBar } from "./leadnext";
+import { LeadFocusCard } from "./leadfocus";
 import type { Lead, LeadWriter } from "./leads";
 import type { PromotionRecord } from "./leads.promotion";
 import { LeadScoreCard } from "./leads.score";
@@ -19,8 +18,7 @@ export function LeadOverviewPane({
   thread,
   asOf,
   onOpenEmail,
-  onQualify,
-  onDisqualify,
+  onLogged,
 }: Readonly<{
   lead: Lead;
   id: string;
@@ -33,28 +31,17 @@ export function LeadOverviewPane({
   // The instant the page read the lead at; every reading here is made at it.
   asOf: string;
   onOpenEmail: (activityId: string) => void;
-  onQualify: () => void;
-  onDisqualify: () => void;
+  onLogged?: () => void;
 }>) {
   return (
     <>
-      {!lead.archived_at && (
-        <LeadNextBar
-          lead={lead}
-          activities={thread.activities}
-          asOf={asOf}
-          refusedReasonId={writer.readOnly ? terminalReasonId : undefined}
-          onQualify={onQualify}
-        />
-      )}
-      <LeadHowItStands
+      <LeadFocusCard
         lead={lead}
         writer={writer}
-        terminalReasonId={terminalReasonId}
         thread={thread}
         asOf={asOf}
-        onQualify={onQualify}
-        onDisqualify={onDisqualify}
+        onLogged={onLogged}
+        onOpenEmail={onOpenEmail}
       />
       <div className="lead-cards">
         <div className="lead-cards-stack">

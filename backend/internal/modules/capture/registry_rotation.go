@@ -46,6 +46,12 @@ type rotationSink struct {
 	log     *slog.Logger
 }
 
+// The lifecycles name why a rotation destroys a credential, in the credential queue and its log lines.
+const (
+	rotationSuperseded = "rotation-superseded"
+	rotationRetired    = "rotation"
+)
+
 // Rotated seals the replacement and points the connection at it.
 //
 // The order is seal → record → retire, the same one the Google-app store uses
@@ -88,13 +94,11 @@ func (s *rotationSink) Rotated(ctx context.Context, auth connector.Auth) error {
 		// The connection changed under this sync — disconnected, reconnected,
 		// or rotated by a cycle that got there first. Its credential is not
 		// this sink's to move, and the blob just sealed belongs to nobody.
-		keyvault.DeleteDetached(ctx, s.registry.vault, s.log, ws, ref, "rotation-superseded")
+		keyvault.DeleteDetached(ctx, s.registry.vault, s.log, ws, ref, rotationSuperseded)
 		return nil
 	}
 	s.readRef = new(string(ref))
-	if previous != "" && previous != string(ref) {
-		keyvault.DeleteDetached(ctx, s.registry.vault, s.log, ws, keyvault.Ref(previous), "rotation")
-	}
+	keyvault.DeleteDetached(ctx, s.registry.vault, s.log, ws, keyvault.Ref(previous), rotationRetired)
 	return nil
 }
 
@@ -129,13 +133,16 @@ func (s *rotationSink) record(ctx context.Context, ref keyvault.Ref) (superseded
 			s.connectionID, string(ref), s.generation, s.readRef).Scan(&prior)
 		if scanErr == pgx.ErrNoRows {
 			superseded = true
-			return nil
+			return keyvault.Retire(ctx, tx, ref, rotationSuperseded)
 		}
 		if scanErr != nil {
 			return scanErr
 		}
 		if prior != nil {
 			previous = *prior
+		}
+		if err := keyvault.Retire(ctx, tx, keyvault.Ref(previous), rotationRetired); err != nil {
+			return err
 		}
 		// Recorded in the SAME transaction as the ref it describes, so the
 		// ledger cannot claim a rotation that was rolled back.

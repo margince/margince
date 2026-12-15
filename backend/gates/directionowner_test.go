@@ -24,6 +24,7 @@ import (
 // exchangeReaderRenderers mark a file as a reader of exchanges.
 var exchangeReaderRenderers = []string{
 	"InteractionCountsSQL", "InteractionCountsAtSQL", "DirectionClockSQL", "WrittenByHumanSQL", "ContactExchangeSQL",
+	"ExchangeSQL", "HeardFromSQL",
 }
 
 // directionRuleRenderers are relstrength's direction rule.
@@ -35,6 +36,9 @@ var literalDirection = regexp.MustCompile(`direction\s*(=|<>|IS DISTINCT FROM|IS
 // messageStateReaders read a direction to answer a question about one message
 // or thread, not which sides of a relationship have written.
 var messageStateReaders = gatekit.Waive(map[string]string{
+	"internal/modules/activities/homesources.go":             "tells whether one cited message came in, to pick whether a Home row names its author or its contact; it never counts which side of a relationship wrote",
+	"internal/modules/activities/dealnextsteps.go":           "asks whether one cited message holds the buyer's own words, inbound mail or a buyer's transcript line, on a deal the reader may read; it never counts which side of a relationship wrote",
+	"internal/modules/capture/recipientsuggestions.go":       "offers unbound recipients from one inbound captured mail owned by this mailbox seat; this is not evidence of who wrote in a relationship",
 	"internal/modules/activities/dealactions.go":             "lists the outgoing mails sent on a deal inside a window, as work done; it never counts which side of a relationship wrote",
 	"internal/modules/contacts/signaturedetails.go":          "asks whether one message is inbound mail its sender's domain vouched for, before a signature's further address or employer street lands; it never counts which side of a relationship wrote",
 	"internal/modules/contacts/employerchange.go":            "asks whether one message is mail the contact sent, from an address of theirs on one domain, to raise an employer question; it never counts which side of a relationship wrote",
@@ -42,6 +46,7 @@ var messageStateReaders = gatekit.Waive(map[string]string{
 	"internal/modules/activities/calendarinvitation.go":      "asks whether one inbound message is an invitation the reader may answer; it never counts which side of a relationship wrote",
 	"internal/modules/activities/replysettled.go":            "stamps when one inbound message was settled on its own thread; it never counts which side of a relationship wrote",
 	"internal/modules/activities/businessreply.go":           "asks when the customer last wrote in one business chat, and whether one message is a reply sent as the account; it never counts which side of a relationship wrote",
+	"internal/platform/database/storekit/businesslink.go":    "asks when the customer last wrote in one business chat, for its reply window; it never counts which side of a relationship wrote",
 	"internal/modules/activities/calendarmethodbackfill.go":  "re-reads the calendar method of one stored message of either direction; it never counts which side of a relationship wrote",
 	"internal/modules/activities/calendarchange.go":          "asks what one inbound calendar mail changed about its meeting; it never counts which side of a relationship wrote",
 	"internal/modules/activities/taskanswered.go":            "Checks one attested outgoing message and its actual sending seat to complete that seat's tasks; it does not count relationship sides.",

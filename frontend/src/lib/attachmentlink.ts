@@ -23,7 +23,12 @@ export function attachmentAnchor(file: Attachment): AttachmentAnchor {
   if (file.url && WEB_ADDRESS.test(file.url)) {
     return { href: file.url, target: "_blank", rel: "noopener noreferrer" };
   }
-  return { href: `/v1/attachments/${file.id}`, download: file.filename };
+  return { href: attachmentHref(file.id), download: file.filename };
+}
+
+/** The same-origin route a stored file's bytes download from. */
+export function attachmentHref(id: string): string {
+  return `/v1/attachments/${id}`;
 }
 
 // The same rule in the shape `FileChip` takes: a stored file's route, or the

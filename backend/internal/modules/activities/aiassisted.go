@@ -7,6 +7,9 @@ import (
 	"context"
 	"slices"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -52,6 +55,19 @@ func checkLoggedMark(ctx context.Context, in LogActivityInput) error {
 		return &AIAssistedError{Field: fieldAIAssistedOn, Reason: "ai_assisted_on must name one of links or the record the form started on, where the words were polished"}
 	}
 	return nil
+}
+
+// ensureMarkTarget passes the record ai_assisted_on names through the
+// row-scope gate a link passes, whether or not the mark is set. A record the
+// caller cannot read, or an archived one, answers as one that does not exist.
+func ensureMarkTarget(ctx context.Context, tx pgx.Tx, on *ActivityLinkInput) error {
+	if on == nil {
+		return nil
+	}
+	if linkColumn(on.EntityType) == "" {
+		return &InvalidLinkTypeError{EntityType: on.EntityType}
+	}
+	return auth.EnsureReferenceTarget(ctx, tx, fieldAIAssistedOn, on.EntityType, on.EntityID)
 }
 
 // startedOn reports whether the record is the one a call or meeting form

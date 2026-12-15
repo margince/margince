@@ -5,15 +5,11 @@ import type { Translator } from "../../i18n";
 import {
   ladderDates,
   leadDims,
-  leadFigures,
   leadNext,
-  leadScoreReading,
-  nextBookedMeeting,
   type ReadingContext,
 } from "./leadstandingparts";
 
 type Lead = components["schemas"]["Lead"];
-type Activity = components["schemas"]["Activity"];
 
 // Each reading names the fact it is read from, so the fake translator echoes
 // the key and its parameters rather than catalog copy.
@@ -38,22 +34,6 @@ function lead(extra: Partial<Lead> = {}): Lead {
     captured_by: "human:u1",
     created_at: "2026-08-02T08:00:00Z",
     updated_at: "2026-08-09T08:00:00Z",
-    ...extra,
-  };
-}
-
-function activity(extra: Partial<Activity>): Activity {
-  return {
-    occurred_precision: "instant",
-    offers_email: false,
-    id: "a1",
-    kind: "email",
-    occurred_at: "2026-08-09T09:00:00Z",
-    is_done: true,
-    source: "manual",
-    captured_by: "human:u1",
-    created_at: "2026-08-09T09:00:00Z",
-    updated_at: "2026-08-09T09:00:00Z",
     ...extra,
   };
 }
@@ -161,211 +141,6 @@ describe("leadDims", () => {
   });
 });
 
-describe("leadScoreReading", () => {
-  it.each([
-    [72, "success"],
-    [45, "warning"],
-    [12, "neutral"],
-  ] as const)("tones a score of %i as %s", (value, tone) => {
-    expect(leadScoreReading(lead({ score: value }), [], ctx)).toMatchObject({
-      score: value,
-      tone,
-    });
-  });
-
-  it("opens every signal with the points it put on the score", () => {
-    const { peek } = leadScoreReading(lead(), factors, ctx);
-    expect(peek.items.map((item) => item.right)).toEqual([
-      "+25",
-      "+20",
-      "+15",
-      "+5",
-    ]);
-    expect(peek.foot).toBeUndefined();
-  });
-
-  it("says a score set by hand is a user's", () => {
-    const { peek } = leadScoreReading(
-      lead({ score_override_reason: "Met them at a fair" }),
-      factors,
-      ctx,
-    );
-    expect(peek.foot).toBe(
-      'lead.score.setByHand:{"reason":"Met them at a fair"}',
-    );
-  });
-});
-
-describe("leadFigures", () => {
-  it("reads first response, last touch, the next meeting and the company", () => {
-    const figures = leadFigures(
-      lead({
-        first_response_at: "2026-08-02T10:00:00Z",
-        last_activity_at: "2026-08-09T09:00:00Z",
-        company_name: "Weber Logistik",
-      }),
-      [
-        activity({
-          id: "m1",
-          kind: "meeting",
-          meeting_status: "booked",
-          subject: "Depot demo",
-          occurred_at: "2026-08-15T09:00:00Z",
-        }),
-      ],
-      ctx,
-    );
-    expect(figures.map((figure) => [figure.key, figure.value])).toEqual([
-      ["first-response", 'lead.figure.respondedIn:{"span":"2h"}'],
-      ["last-touch", "9 Aug"],
-      ["meeting", "15 Aug"],
-      ["company", "Weber Logistik"],
-    ]);
-    expect(figures[2].detail).toBe("Depot demo");
-  });
-
-  it("names a linked company by the name it goes by now", () => {
-    const figures = leadFigures(
-      lead({ company_name: "Weber Logistik", company_id: "c-7" }),
-      [],
-      ctx,
-      false,
-      "Weber Holding SE",
-    );
-    expect(figures[3]).toMatchObject({
-      key: "company",
-      value: "Weber Holding SE",
-    });
-    expect(figures[3].href).toContain("c-7");
-  });
-
-  it("reads last touch off what has happened, never the meeting still ahead", () => {
-    const figures = leadFigures(
-      lead({ last_activity_at: "2026-08-15T09:00:00Z" }),
-      [
-        activity({
-          id: "m1",
-          kind: "meeting",
-          meeting_status: "booked",
-          occurred_at: "2026-08-15T09:00:00Z",
-        }),
-        activity({ id: "e1", occurred_at: "2026-08-09T09:00:00Z" }),
-      ],
-      ctx,
-    );
-    expect(figures[1]).toMatchObject({ key: "last-touch", value: "9 Aug" });
-  });
-
-  it("trusts the whole history over a stored last activity a task set", () => {
-    const figures = leadFigures(
-      lead({ last_activity_at: "2026-08-10T09:00:00Z" }),
-      [
-        activity({
-          kind: "task",
-          is_done: false,
-          occurred_at: "2026-08-10T09:00:00Z",
-        }),
-      ],
-      ctx,
-      true,
-    );
-    expect(figures[1].value).toBe("standing.noneYet");
-  });
-
-  // Noon UTC is the next morning in Kiritimati. A stored last touch known by
-  // its date alone still names that date; one known to the minute does not.
-  it("reads a stored last touch by the precision the lead carries", () => {
-    const east = { ...ctx, zone: "Pacific/Kiritimati" };
-    const stored = { last_activity_at: "2026-08-09T12:00:00Z" } as const;
-    const day = leadFigures(
-      lead({ ...stored, last_activity_precision: "day" }),
-      [],
-      east,
-    );
-    const instant = leadFigures(lead(stored), [], east);
-    expect(day[1].value).toBe("9 Aug");
-    expect(instant[1].value).toBe("10 Aug");
-  });
-
-  // Stored at noon UTC, a day touch dated today lies ahead of a 10:00 reading.
-  it("reads a stored day touch dated today before its stored noon", () => {
-    const figures = leadFigures(
-      lead({
-        last_activity_at: "2026-08-13T12:00:00Z",
-        last_activity_precision: "day",
-      }),
-      [],
-      ctx,
-    );
-    expect(figures[1].value).toBe("13 Aug");
-  });
-
-  it("ignores a stored last activity that lies ahead of the reading", () => {
-    const figures = leadFigures(
-      lead({ last_activity_at: "2026-08-15T09:00:00Z" }),
-      [],
-      ctx,
-    );
-    expect(figures[1].value).toBe("standing.noneYet");
-  });
-
-  // Every figure is a word when the lead lacks it, never an empty cell or 0.
-  it("says what a new lead does not have yet", () => {
-    const figures = leadFigures(lead({ status: "new" }), [], ctx);
-    expect(figures.map((figure) => figure.value)).toEqual([
-      "standing.noneYet",
-      "standing.noneYet",
-      "lead.figure.noneBooked",
-      "lead.readings.noCompany",
-    ]);
-  });
-
-  it("reads an overdue first response off the server's clock", () => {
-    const [first] = leadFigures(
-      lead({
-        status: "new",
-        sla_state: "breached",
-        sla_deadline_at: "2026-08-02T12:00:00Z",
-      }),
-      [],
-      ctx,
-    );
-    expect(first).toMatchObject({ value: "lead.sla.breached", tone: "danger" });
-  });
-});
-
-describe("nextBookedMeeting", () => {
-  it("takes the soonest booked meeting ahead, never one held or called off", () => {
-    const rows = [
-      activity({
-        id: "late",
-        kind: "meeting",
-        meeting_status: "booked",
-        occurred_at: "2026-08-20T09:00:00Z",
-      }),
-      activity({
-        id: "soon",
-        kind: "meeting",
-        meeting_status: "booked",
-        occurred_at: "2026-08-15T09:00:00Z",
-      }),
-      activity({
-        id: "gone",
-        kind: "meeting",
-        meeting_status: "canceled",
-        occurred_at: "2026-08-14T09:00:00Z",
-      }),
-      activity({
-        id: "past",
-        kind: "meeting",
-        meeting_status: "booked",
-        occurred_at: "2026-08-10T09:00:00Z",
-      }),
-    ];
-    expect(nextBookedMeeting(rows, ctx.asOf, ctx.record)?.id).toBe("soon");
-  });
-});
-
 describe("leadNext for a next task with only a date", () => {
   const picked = {
     status: "contacted" as const,
@@ -427,9 +202,9 @@ describe("leadNext for a next task with only a date and no chosen clock", () => 
       },
     );
     expect(next).toMatchObject({
-      sub: `co.next.due:{"when":"3 Dec"}`,
-      late: { label: "co.next.overdue", tone: "danger" },
+      late: { label: "co.next.overdue", tone: "danger", on: "3 Dec" },
     });
+    expect(next.sub).toBeUndefined();
   });
 });
 

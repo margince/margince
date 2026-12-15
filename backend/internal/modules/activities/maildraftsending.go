@@ -3,10 +3,11 @@
 
 package activities
 
-// A draft's files, reason for contact and moment, each held to the send's own rule.
+// A draft's files, reason for contact, moment and mailbox, each held to the send's own rule.
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,7 +38,30 @@ func (s *Store) prepareDraft(ctx context.Context, anchor MailDraftAnchor, conten
 	for _, file := range files.attachable {
 		content.AttachmentIDs = append(content.AttachmentIDs, file.AttachmentID)
 	}
+	if content.FromConnection, err = s.draftMailbox(ctx, content.FromConnection); err != nil {
+		return MailDraftContent{}, resolvedFiles{}, err
+	}
 	return content, files, nil
+}
+
+// draftMailbox keeps the mailbox a draft names only while its author may still
+// send from it, as the send itself asks. A removed or foreign mailbox reopens
+// as the automatic choice.
+func (s *Store) draftMailbox(ctx context.Context, from ids.UUID) (ids.UUID, error) {
+	if from.IsZero() || s.sendAuthority == nil {
+		return ids.UUID{}, nil
+	}
+	_, chosen, err := s.sendAuthority.SendableMailbox(ctx, from, ids.ActivityID{})
+	if _, unconnected := errors.AsType[*MailboxNotConnectedError](err); unconnected {
+		return ids.UUID{}, nil
+	}
+	if err != nil {
+		return ids.UUID{}, err
+	}
+	if chosen != from {
+		return ids.UUID{}, nil
+	}
+	return from, nil
 }
 
 // draftFilesOf is what the chosen files are to the caller now. A read runs it

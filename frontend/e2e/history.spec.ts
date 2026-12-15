@@ -157,16 +157,16 @@ test("an account's tab is an address, and Back steps between tabs", async ({
   await expect(page).toHaveURL(/#\/companies\/o-brandt\/tasks$/);
 });
 
-// A record id the address mirrors under `/r/<type>/<id>`. The seed's ids are
-// not UUIDs, so without one no entry here ever leaves the `/` path.
+// A record id a card path can name: the seed's ids are not UUIDs, and the
+// card path takes nothing else.
 const mirroredCompanyId = "0195c3a0-0000-7000-8000-00000000c0de";
 
-test("Back and Forward across a record's own path draw the screen the address names", async ({
+test("a pasted record link opens at the root, and Back and Forward walk it", async ({
   page,
 }) => {
-  // Moving between entries whose paths differ fires `popstate` and no
-  // `hashchange`. A store that heard only the second left the screen one step
-  // behind the address for the rest of the walk.
+  // The link arrives at the record's card path, which a preview fetcher reads.
+  // The bar then names the record once, in its fragment, and every entry of
+  // the walk stays on the `/` path.
   await page.route(`**/v1/companies/${mirroredCompanyId}`, (route) =>
     route.fulfill({ json: { ...brandt, id: mirroredCompanyId } }),
   );
@@ -177,12 +177,17 @@ test("Back and Forward across a record's own path draw the screen the address na
   const record = page
     .getByRole("main")
     .getByRole("heading", { name: brandt.display_name, level: 1 });
-  const onRecord = new RegExp(`/r/companies/${mirroredCompanyId}#`);
+  const onRecord = new RegExp(
+    `^https?://[^/]+/#/companies/${mirroredCompanyId}$`,
+  );
 
   await page.goto("/#/settings/system-health");
   await expect(health).toBeVisible();
-  await page.goto(`/#/companies/${mirroredCompanyId}`);
+  await page.goto(
+    `/r/companies/${mirroredCompanyId}#/companies/${mirroredCompanyId}`,
+  );
   await expect(page).toHaveURL(onRecord);
+  await expect(record).toBeVisible();
   await page.getByRole("button", { name: "Verlauf", exact: true }).click();
   await expect(page).toHaveURL(/\/timeline$/);
 

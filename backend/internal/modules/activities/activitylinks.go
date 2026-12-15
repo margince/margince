@@ -102,13 +102,21 @@ func insertActivityLinks(ctx context.Context, tx pgx.Tx, activityID ids.Activity
 	if err != nil {
 		return err
 	}
+	released, err := releasedReplyProjects(ctx, tx, in.answers)
+	if err != nil {
+		return err
+	}
 	seen := make(map[ActivityLinkInput]struct{}, len(links))
 	for _, link := range ordered {
 		if _, duplicate := seen[link]; duplicate {
 			continue
 		}
 		seen[link] = struct{}{}
-		if err := gateFor(carried, attendees, link)(ctx, tx, link); err != nil {
+		gate := gateFor(carried, attendees, link)
+		if released[link] {
+			gate = mayFileReleased
+		}
+		if err := gate(ctx, tx, link); err != nil {
 			return linkRefusal(fromRequest, err)
 		}
 		column := linkColumn(link.EntityType)
@@ -218,6 +226,16 @@ func attendeesNeedOnlySight(ctx context.Context, tx pgx.Tx, kind string, links [
 func mayCarry(ctx context.Context, tx pgx.Tx, link ActivityLinkInput) error {
 	return mayLink(ctx, tx, link, auth.EnsureLinkTarget)
 }
+
+// mayFileReleased is mayCarry for a project a member approved filing a reply
+// under. The caller still sees the project and still holds activity:update;
+// only the refusal of an unattended filing is lifted, for this one link.
+func mayFileReleased(ctx context.Context, tx pgx.Tx, link ActivityLinkInput) error {
+	return mayCarry(context.WithValue(ctx, filingReleasedKey{}, true), tx, link)
+}
+
+// filingReleasedKey marks a context handed to mayCarry by mayFileReleased alone.
+type filingReleasedKey struct{}
 
 func mayLink(ctx context.Context, tx pgx.Tx, link ActivityLinkInput,
 	probe func(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error,
@@ -401,15 +419,42 @@ func (e *InvalidLinkTypeError) FieldFault() (field, code, message string) {
 // overnight_at_risk_sweep logs a note per at-risk deal. Raising these would tell
 // an operator the AI is working while it waits for them.
 //
+// One path is approved: a reply on a project conversation, once a member
+// released that send (releasedReplyProjects).
+//
 // A human at a form, a REST caller, and the capture sink are untouched — none
 // of them is an agent principal, and having a contact in the loop is the whole
 // distinction being drawn.
 func refuseAnUnattendedFiling(ctx context.Context) error {
-	actor, ok := principal.Actor(ctx)
-	if !ok || actor.Type != principal.PrincipalAgent {
+	if released, ok := ctx.Value(filingReleasedKey{}).(bool); ok && released {
+		return nil
+	}
+	if !actsUnattended(ctx) {
 		return nil
 	}
 	return &UnattendedProjectFilingError{}
+}
+
+// actsUnattended is the one test of who the project-filing refusal is for.
+func actsUnattended(ctx context.Context) bool {
+	actor, ok := principal.Actor(ctx)
+	return ok && actor.Type == principal.PrincipalAgent
+}
+
+// WithoutUnattendedProjectFilings takes out the project links an agent may not
+// file a new activity under. A human at the same call keeps every link.
+func WithoutUnattendedProjectFilings(ctx context.Context, links []ActivityLinkInput) (kept, held []ActivityLinkInput) {
+	if !actsUnattended(ctx) {
+		return links, nil
+	}
+	for _, link := range links {
+		if link.EntityType == linkEntityProject {
+			held = append(held, link)
+			continue
+		}
+		kept = append(kept, link)
+	}
+	return kept, held
 }
 
 // UnattendedProjectFilingError refuses an agent filing a NEW activity under a

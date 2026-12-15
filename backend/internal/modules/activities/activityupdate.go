@@ -57,7 +57,8 @@ type UpdateActivityInput struct {
 	// cannot tell from a field not mentioned.
 	Clear []string
 	// A patch cannot change kind, so MeetingStatus is checked against the stored kind.
-	MeetingStatus *string
+	MeetingStatus     *string
+	MeetingCanceledBy *string
 	// CallOutcome is how a call ended; refused on another kind, like
 	// MeetingStatus, against the kind the row carries.
 	CallOutcome *string
@@ -164,7 +165,8 @@ func activityColumnImage(a crmcontracts.Activity) map[string]any {
 		// can change and the diff cannot see leaves an audit row saying nothing
 		// happened. "Who recorded that the meeting was a no-show" is exactly the
 		// question the trail is read for.
-		"meeting_status": derefOrNil(a.MeetingStatus),
+		"meeting_status":            derefOrNil(a.MeetingStatus),
+		auditFieldMeetingCanceledBy: derefOrNil(a.MeetingCanceledBy),
 		// How a call ended: writable on the patch, so the diff must see it.
 		fieldCallOutcome: derefOrNil(a.CallOutcome),
 		fieldTaskType:    derefOrNil(a.TaskType),

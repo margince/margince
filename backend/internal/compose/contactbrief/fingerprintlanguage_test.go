@@ -3,19 +3,7 @@
 
 package contactbrief
 
-// The language belongs to the cache key.
-//
-// A brief is written in the installation's language. When an admin switches
-// that setting nothing about the relationship has moved — every other component
-// of the key is identical — so a key that did not carry the language would
-// report a hit and serve the old-language brief indefinitely, until some
-// unrelated fact happened to change. The setting would appear to do nothing.
-//
-// The brief is cached per READER, and that is about permissions rather than
-// preference: it is assembled from records that reader may see, so two contacts
-// with different access get different facts. Language is not a permission, so
-// it does not follow the reader — it follows the installation, like every other
-// AI surface.
+// Language changes invalidate the reader's cached brief.
 
 import (
 	"testing"
@@ -23,7 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func TestTheBriefFingerprintMovesWhenTheInstallationChangesLanguage(t *testing.T) {
+func TestTheBriefFingerprintMovesWhenTheReaderChangesLanguage(t *testing.T) {
 	t.Parallel()
 	in := inputFixture()
 
@@ -36,8 +24,8 @@ func TestTheBriefFingerprintMovesWhenTheInstallationChangesLanguage(t *testing.T
 		t.Fatalf("fingerprint: %v", err)
 	}
 	if english == german {
-		t.Error("the same relationship hashes identically in English and German, so an installation " +
-			"that switched language would keep serving its old-language briefs until an unrelated fact moved")
+		t.Error("the same relationship hashes identically in English and German, so a reader " +
+			"who switched language would keep serving its old-language briefs until an unrelated fact moved")
 	}
 
 	// The other direction, and it is not redundant: a key that hashed the

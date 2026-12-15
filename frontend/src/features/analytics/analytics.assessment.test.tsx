@@ -287,15 +287,19 @@ it("omits legacy checking assurances while keeping measured actions", async () =
     cells: ["metric:open_pipeline"],
   };
   renderPanel({ ...written, sentences: [line], paragraphs: [[line]] });
-  expect(
-    await screen.findByRole("button", { name: "Review open pipeline (4)" }),
-  ).toBeVisible();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Review open pipeline (4)" }),
+    ).toBeVisible(),
+  );
   expect(screen.queryByText(/I checked/)).not.toBeInTheDocument();
-  expect(
-    screen.queryByRole("region", {
-      name: englishCopy["analytics.outlook.selectedSales"],
-    }),
-  ).not.toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("region", {
+        name: englishCopy["analytics.outlook.selectedSales"],
+      }),
+    ).not.toBeInTheDocument(),
+  );
 });
 
 it.each(["de", "vi"] as const)(
@@ -351,8 +355,10 @@ it("omits unsupported compact legacy prose", async () => {
     cells: ["metric:open_pipeline"],
   };
   renderPanel({ ...written, sentences: [line], paragraphs: [[line]] });
-  expect(
-    await screen.findByRole("button", { name: "Review open pipeline (4)" }),
-  ).toBeVisible();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Review open pipeline (4)" }),
+    ).toBeVisible(),
+  );
   expect(screen.queryByText(/€420k/)).toBeNull();
 });

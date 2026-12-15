@@ -227,14 +227,27 @@ function ParticipantRow({
         {mayManage && !revoked ? (
           <OverflowMenu
             label={t("table.rowActions", { name: participant.full_name })}
+            glyphs="action"
           >
-            <Button variant="ghost" onClick={() => setConfirming("reissue")}>
+            <Button
+              action="issueLink"
+              variant="ghost"
+              onClick={() => setConfirming("reissue")}
+            >
               {t("access.issueLink")}
             </Button>
-            <Button variant="ghost" onClick={() => setConfirming("capability")}>
+            <Button
+              action="permissions"
+              variant="ghost"
+              onClick={() => setConfirming("capability")}
+            >
               {t("access.changeCapability")}
             </Button>
-            <Button variant="ghost" onClick={() => setConfirming("revoke")}>
+            <Button
+              action="revokeAccess"
+              variant="ghost"
+              onClick={() => setConfirming("revoke")}
+            >
               {t("access.revoke")}
             </Button>
           </OverflowMenu>

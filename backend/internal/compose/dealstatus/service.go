@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
@@ -41,6 +42,10 @@ const timelineWindow = 25
 // which is describing the deal as it was before the thing that just happened.
 const modelCallFloor = 5 * time.Minute
 
+// ModelCallFloor is modelCallFloor for the Home sentence, which shares it: one
+// deal costs one model call in the window whichever writer asks.
+const ModelCallFloor = modelCallFloor
+
 // laneDeadline caps the model call. The card is read inline on the deal page
 // and the API's write window is 30s, so the lane must give up early enough
 // that the deterministic floor still answers within it.
@@ -59,6 +64,11 @@ type Service struct {
 	lane             Completer
 	routingVersion   func() string
 	now              func() time.Time
+	// queueStanding queues the recompute of a deal's stored standing in the
+	// caller's transaction. Nil queues nothing.
+	queueStanding func(ctx context.Context, tx pgx.Tx, deal ids.UUID) error
+	// homeRow builds the Home row the card carries beside its own reading.
+	homeRow HomeRowReader
 }
 
 // NewService binds the reads. Each store carries its own gates.
@@ -67,6 +77,12 @@ func NewService(pool *pgxpool.Pool, d *deals.Store, a *activities.Store, r *deal
 		now = time.Now
 	}
 	return &Service{pool: pool, deals: d, activities: a, rooms: r, now: now}
+}
+
+// WithStandingQueue binds the queue a set-aside writes to, in its transaction.
+func (s *Service) WithStandingQueue(queue func(ctx context.Context, tx pgx.Tx, deal ids.UUID) error) *Service {
+	s.queueStanding = queue
+	return s
 }
 
 // WithSeats binds the read that says who is on the deal. Without it the card
@@ -113,6 +129,11 @@ type facts struct {
 	// database rather than taken off the timeline page: nil means nothing is
 	// booked at all, which the timeline could only ever suggest.
 	nextMeeting *activities.BookedMeeting
+	// reviews are the open tasks the product filed on this deal itself,
+	// such as a quiet-deal review. Nobody agreed any of them with the buyer.
+	reviews []activities.OpenTask
+	// lastHeld is the newest meeting on the deal that took place.
+	lastHeld *crmcontracts.Activity
 	// followUps are the reader's meetings on this deal owed a follow-up.
 	followUps []activities.AwaitingReply
 	room      *crmcontracts.DealRoom
@@ -129,7 +150,16 @@ type facts struct {
 	lang string
 	// say words the Next box's fixed sentences for the reader; empty means lang.
 	say string
+
+	// coverageRisks are the coverage findings read with the seats; empty when
+	// the reader may not read the stakeholder edge, as seats are.
+	coverageRisks []CoverageRisk
+	// focus, when set, is the one obligation the move must act on.
+	focus *focus
 }
+
+// focusAllows reports whether the move may rest on this kind of obligation.
+func focusAllows(f facts, kind SourceKind) bool { return f.focus == nil || f.focus.Kind == kind }
 
 // Get returns the deal's status card, writing it when no current one is
 // cached. A refresh forces the rewrite: the reader asking for a second
@@ -180,7 +210,7 @@ func (s *Service) readCard(ctx context.Context, dealID ids.DealID, policy cardRe
 	if err != nil {
 		return crmcontracts.DealStatusCard{}, err
 	}
-	return withRefusedMove(ctx, card), nil
+	return withRefusedMove(ctx, s.withAdviceEvidence(ctx, dealID, card)), nil
 }
 
 // cardEvidence collects the card's citations that could name a message: the
@@ -221,11 +251,13 @@ func (s *Service) decideFromCache(
 	if policy.refresh {
 		return cacheVerdict{askModel: true}
 	}
+	// One floor per deal across both writers.
+	held := s.withinFloor(ctx, dealID, now)
 	cached, found, err := s.cached(ctx, userID, dealID)
 	if err != nil || !found {
 		// A cache that cannot be read is a miss, never a failed request: the
 		// card is derived content and writing it again is the whole fallback.
-		return cacheVerdict{askModel: true}
+		return cacheVerdict{askModel: !held}
 	}
 	if cached.Fingerprint == fingerprint && (policy.factsOnly || !cached.FactsOnly) {
 		return cacheVerdict{card: cached.Card, serve: true}
@@ -233,9 +265,9 @@ func (s *Service) decideFromCache(
 	if cached.FactsOnly {
 		// The call floor counts from a model call, and this card made none. The
 		// model it skipped is still owed, so a facts-only rewrite stays marked.
-		return cacheVerdict{askModel: true}
+		return cacheVerdict{askModel: !held}
 	}
-	return cacheVerdict{askModel: now.Sub(cached.GeneratedAt) >= modelCallFloor}
+	return cacheVerdict{askModel: !held && now.Sub(cached.GeneratedAt) >= modelCallFloor}
 }
 
 // write asks the lane for the card's words and falls back to the floor. A
@@ -356,15 +388,19 @@ func (s *Service) gatherSnapshot(ctx context.Context, dealID ids.DealID) (facts,
 	// a deal three weeks silent was told to go tick off a forecast input. The
 	// exclusion is the module's own SQL predicate, so the answer is
 	// authoritative rather than a page filtered after it was read.
+	owner := ownerOf(f)
 	open, more, err := s.activities.ListOpenTasks(ctx, activities.ListOpenTasksInput{
 		AsOf:       f.now,
 		EntityType: &entityType, EntityID: &dealID.UUID, Limit: timelineWindow,
-		ExcludeSystemMinted: true,
+		ExcludeSystemMinted: true, AssignedToOrNobody: &owner,
 	})
 	if err != nil {
 		return facts{}, fmt.Errorf("deal status: reading the deal's open tasks: %w", err)
 	}
 	f.openTasks, f.moreTasks = open, more
+	if err := s.readReviews(ctx, dealID, &f); err != nil {
+		return facts{}, err
+	}
 	// Asked of the database rather than read off the timeline page above: that
 	// page holds 25 rows newest-first, so a busy deal hides its own booked
 	// meeting behind newer notes, and the card would tell a rep to arrange what
@@ -386,11 +422,11 @@ func (s *Service) gatherSnapshot(ctx context.Context, dealID ids.DealID) (facts,
 		return facts{}, err
 	}
 	if s.seatsOf != nil {
-		seats, err := s.seatsOf(ctx, dealID, f.now)
+		committee, err := s.seatsOf(ctx, dealID, f.now)
 		if err != nil {
 			return facts{}, fmt.Errorf("deal status: reading who is on the deal: %w", err)
 		}
-		f.seats = seats
+		f.seats, f.coverageRisks = committee.Seats, committee.Risks
 	}
 	if err = s.gatherInstallation(ctx, &f); err != nil {
 		return facts{}, err
@@ -447,6 +483,17 @@ func (s *Service) gatherLastExchange(ctx context.Context, dealID ids.DealID, f *
 	f.contactChecked = true
 	if len(contactRows) > 0 {
 		f.lastExchange = &contactRows[0]
+	}
+	meeting := string(crmcontracts.ActivityKindMeeting)
+	heldRows, _, err := s.activities.ListActivities(ctx, activities.ListActivitiesInput{
+		EntityType: &entityType, EntityID: &dealID.UUID, Kind: &meeting, Limit: &one,
+		InteractionsAsOf: &f.now, CollapseSeatCopies: true, FactsOnly: true,
+	})
+	if err != nil {
+		return fmt.Errorf("deal status: reading the last held meeting: %w", err)
+	}
+	if len(heldRows) > 0 {
+		f.lastHeld = &heldRows[0]
 	}
 	return nil
 }

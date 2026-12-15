@@ -123,12 +123,12 @@ func humanSenseSentences() []string {
 	entry := regexp.MustCompile(`(?m)^\s*"(?:[^"\\]|\\.)+":\s*"((?:[^"\\]|\\.)*)",\s*$`)
 	seen := map[string]bool{}
 	for _, locale := range []string{"en", "de", "vi"} {
-		body, err := gatekit.ReadFile(filepath.Join( // #nosec G304 -- a fixed catalog name
+		body, err := gatekit.ReadText(filepath.Join( // #nosec G304 -- a fixed catalog name
 			repoRoot, "frontend", "src", "i18n", locale+".ts"))
 		if err != nil {
 			continue
 		}
-		for _, m := range entry.FindAllStringSubmatch(string(body), -1) {
+		for _, m := range entry.FindAllStringSubmatch(body, -1) {
 			value, _, _ := strings.Cut(m[1], "{")
 			value = strings.TrimSpace(value)
 			if len(value) >= 10 && namesTheRetiredWord(value) {
@@ -207,6 +207,10 @@ var retired = gatekit.Waive(map[string]string{
 	"backend/internal/compose/messengeraccounts/roster.go":                  "RecordPerson is an internal assignee or owner resolved to a provider participant, never a CRM contact",
 	"backend/internal/compose/messengeraccounts/roster_integration_test.go": "fixture directory participants and internal assignees exercise the provider roster, never the CRM contact type",
 
+	"frontend/e2e/homewalk.ts":                      "quotes the release-12 click dummy verbatim; the product's own copy is checked where it ships",
+	"frontend/e2e/reference/home-reference.data.ts": "quotes the release-12 click dummy verbatim; the product's own copy is checked where it ships",
+	"frontend/e2e/reference/home-reference.html":    "the release-12 click dummy itself, a frozen file; the product's own copy is checked where it ships",
+
 	"backend/internal/modules/contacts/reachfunction.go":      "\"head of people\" is an HR job title the reach card sorts LinkedIn connections by, not the record type",
 	"backend/internal/modules/contacts/reachfunction_test.go": "the same HR job titles, as the test table that pins them",
 
@@ -274,6 +278,7 @@ var retired = gatekit.Waive(map[string]string{
 	"frontend/src/features/settings/users-handover.stories.tsx":      "a page under the seats settings group",
 	"frontend/src/features/settings/users-admin.stories.tsx":         "a page under the seats settings group",
 	"frontend/src/features/settings/users-invite-form.stories.tsx":   "a page under the seats settings group",
+	"frontend/src/features/settings/users-teams.stories.tsx":         "a page under the seats settings group",
 	"frontend/src/features/settings/users-memberverbs.stories.tsx":   "a page under the seats settings group",
 	"frontend/src/features/settings/users-membercells.stories.tsx":   "a page under the seats settings group",
 	"frontend/src/features/settings/users-password-link.stories.tsx": "a page under the seats settings group",

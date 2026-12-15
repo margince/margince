@@ -237,8 +237,7 @@ under **Handled for you** on the Worklist rather than as an approval.
 
 This is set per seat, and it is **on by default**. The switches are at
 **Settings → AI assistants**, under **Your agent**. The **Automatic changes**
-card says: "Each switch lets one kind of change run without your review. It
-applies to your work, not the whole team."
+card says: "Applies only to you. Enabled actions run without approval."
 
 Each switch shows how you have answered that kind of proposal so far.
 It reads: "So far: {clean} approved as proposed, {edited} approved after edits, {rejected}
@@ -375,6 +374,7 @@ yourself.
    - You decide the "{count} next steps awaiting review" yourself.
    - "Sent to {name} to confirm" waits in that colleague's Worklist, not yours.
    - A reading that found nothing says "Transcript read in full. No next steps found."
+   - If the meeting is filed under a project, a task it wrote for you leaves out that project and says so: add the project yourself.
 7. Go to **Home → Worklist** and open the **Decisions** tab.
    A full queue can hide a new proposal, so look for the subject you chose in step 3.
 8. Choose **Decide** and open the evidence. It shows the transcript lines the

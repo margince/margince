@@ -15,10 +15,10 @@ import { useToast } from "../../design-system/toast";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { problemMessageOf } from "../../lib/problem";
+import { calendarSnooze } from "../../lib/snoozetime";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { BriefMarkRequest } from "../brief/brief.queries";
 import { useBriefItemMark } from "../brief/brief.queries";
-import { calendarSnooze } from "./snoozetime";
 import type { WorklistItem } from "./worklist.queries";
 
 /**
@@ -133,6 +133,7 @@ export function BriefAct({
   const t = useT();
   return (
     <Button
+      action="done"
       pending={brief.working}
       onClick={() => brief.answer({ itemId: item.id, mark: "act" })}
     >
@@ -194,12 +195,13 @@ export function BriefSetAsides({
   return (
     <>
       {item.actions.includes("set_aside") && (
-        <Button pending={brief.working} onClick={setAside}>
+        <Button action="snooze" pending={brief.working} onClick={setAside}>
           {t("brief.snooze")}
         </Button>
       )}
       {item.actions.includes("dismiss") && (
         <Button
+          action="dismiss"
           pending={brief.working}
           onClick={() => brief.answer({ itemId: item.id, mark: "dismiss" })}
         >

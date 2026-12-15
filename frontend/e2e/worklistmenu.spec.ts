@@ -80,7 +80,10 @@ async function openQueue(page: Page, wide: string) {
       json: { ...worklist, queue: [WAITING_ROW, ...worklist.queue] },
     }),
   );
-  await page.goto("/#/home?queue=1", { waitUntil: "networkidle" });
+  // The full Worklist inside the drawer: Home's own day has no row menu.
+  await page.goto("/#/home?queue=1&queue_scope=mine", {
+    waitUntil: "networkidle",
+  });
 }
 
 for (const { name, wide } of WIDTHS) {
@@ -137,7 +140,7 @@ function openPanelShape(page: Page) {
     .evaluate((panel) => {
       const box = panel.getBoundingClientRect();
       return {
-        lines: [...panel.children].map((line) =>
+        lines: [...panel.querySelectorAll(".btn, a[href]")].map((line) =>
           Math.round(line.getBoundingClientRect().height),
         ),
         scrolls: panel.scrollHeight > panel.clientHeight + 1,

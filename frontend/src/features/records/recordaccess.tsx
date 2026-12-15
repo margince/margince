@@ -324,6 +324,17 @@ const OWNER_HINT = {
 // A probe that fails is NOT an answer of gone: the write landed, and a throw
 // here would turn its success into a refusal. The page's own refetch then
 // reports whatever the network is doing.
+
+/** Who may read the record, as the sentence alone: the View only panel says it
+ *  for a reader who may not change it, in place of the chip. */
+export function RecordAudience({
+  kind,
+  record,
+}: Readonly<{ kind: RecordKind; record: AccessibleRecord }>) {
+  const sentence = useAudienceSentence(kind, record);
+  return sentence ? <p className="t-caption">{sentence}</p> : null;
+}
+
 // Who may read the record, true for THIS reader. A private record open in
 // front of anyone but its owner is open because it was shared with them or
 // their team (an administrator's role does not lift owner-privacy), so the

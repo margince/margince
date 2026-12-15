@@ -1,0 +1,650 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
+import { ChannelReplyProvider } from "../../lib/channelreply";
+import type { HomeDealRow } from "../../lib/homedeals";
+import { hideHomeRows } from "../../lib/homerows";
+import { readingsDay } from "../../testing/brief.fixtures";
+import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
+import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
+import { BriefScreen } from "./brief";
+
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+const inMinutes = (minutes: number) =>
+  new Date(Date.now() + minutes * 60_000).toISOString();
+
+const due = (minutes: number): Partial<HomeDealRow> => ({
+  due: { at: inMinutes(minutes), has_time: true, owner: "buyer" },
+});
+
+const task = (id: string, title: string) => ({
+  ...taskRow(id, title),
+  actions: ["complete", "open"] as ("complete" | "open")[],
+});
+
+function answer(body: ReturnType<typeof homeDeals>) {
+  return stubApi({ "GET /home/deals": () => jsonResponse(body) });
+}
+
+async function openDrawer(count: number) {
+  const user = userEvent.setup();
+  const button = await screen.findByRole("button", {
+    name: `Work through ${count}`,
+  });
+  await user.click(button);
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  return { user, button, queue };
+}
+
+const titles = (queue: HTMLElement) =>
+  within(queue)
+    .getAllByRole("button")
+    .map((row) => row.querySelector("b")?.textContent);
+
+it("lists the earliest deadline first, then the rest in Home's order, and none of the waiting", async () => {
+  answer(
+    homeDeals(
+      [
+        dealRow("late", "act_now", { rank: 1, ...due(240) }),
+        dealRow("nodue", "suggested", { rank: 2 }),
+        dealRow("soon", "review", { rank: 3, ...due(30) }),
+        dealRow("wait", "waiting", { rank: 4, ...due(60) }),
+        dealRow("sched", "scheduled", { rank: 5, ...due(90) }),
+      ],
+      [task("t1", "Send the contract")],
+    ),
+  );
+  render(<BriefScreen />);
+  const { queue } = await openDrawer(4);
+  expect(titles(queue)).toEqual([
+    "Deal soon",
+    "Deal late",
+    "Deal nodue",
+    "Send the contract",
+  ]);
+  expect(within(queue).queryByText("€12,000")).toBeNull();
+});
+
+it("holds as many rows as the button counts and sends no read when it opens", async () => {
+  const calls = answer(
+    homeDeals(
+      [dealRow("a", "act_now", due(30)), dealRow("s", "suggested")],
+      [task("t1", "One"), task("t2", "Two")],
+    ),
+  );
+  render(<BriefScreen />);
+  await screen.findByRole("button", { name: "Work through 4" });
+  const queueReads = () =>
+    calls.filter(
+      (call) => call.path === "/home/deals" || call.path === "/worklist",
+    ).length;
+  expect(queueReads()).toBe(1);
+  const { queue } = await openDrawer(4);
+  expect(within(queue).getAllByRole("button")).toHaveLength(4);
+  expect(queueReads()).toBe(1);
+});
+
+it("leaves out a deal whose contact may be neither called nor mailed", async () => {
+  const body = homeDeals([
+    dealRow("a", "act_now"),
+    dealRow("held", "act_now", { counts_for_today: false }),
+  ]);
+  body.counts.deals_need_you = 1;
+  body.counts.work_through = 1;
+  answer(body);
+  render(<BriefScreen />);
+  const { queue } = await openDrawer(1);
+  expect(titles(queue)).toEqual(["Deal a"]);
+});
+
+it("moves in the queue with the arrow keys, but not inside a text field", async () => {
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  expect(heading()).toContain("Deal a");
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(heading()).toContain("Deal b"));
+  const field = document.createElement("input");
+  queue.closest(".home-drawer")?.appendChild(field);
+  field.focus();
+  fireEvent.keyDown(field, { key: "ArrowUp" });
+  expect(heading()).toContain("Deal b");
+  field.remove();
+  await user.keyboard("{ArrowUp}");
+  await waitFor(() => expect(heading()).toContain("Deal a"));
+});
+
+it("leaves the arrow keys alone in a text area inside the drawer and on the page once the drawer is closed", async () => {
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  const area = document.createElement("textarea");
+  queue.closest(".home-drawer")?.appendChild(area);
+  area.focus();
+  fireEvent.keyDown(area, { key: "ArrowDown" });
+  expect(heading()).toContain("Deal a");
+  area.remove();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const before = window.location.hash;
+  const event = new KeyboardEvent("keydown", {
+    key: "ArrowDown",
+    bubbles: true,
+    cancelable: true,
+  });
+  document.body.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+  expect(window.location.hash).toBe(before);
+});
+
+it("returns focus to the opener after the drawer is closed with its own button", async () => {
+  answer(homeDeals([dealRow("a", "act_now")]));
+  render(<BriefScreen />);
+  const { user, button } = await openDrawer(1);
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", { name: /^Close/ }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(button));
+});
+
+it("keeps the same buyer in the panel when Home is read again and the order changes", async () => {
+  let flipped = false;
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals(
+          flipped
+            ? [
+                dealRow("b", "act_now", { rank: 1, ...due(5) }),
+                dealRow("a", "act_now", { rank: 2, ...due(20) }),
+              ]
+            : [
+                dealRow("a", "act_now", { rank: 1, ...due(10) }),
+                dealRow("b", "act_now", { rank: 2, ...due(20) }),
+              ],
+        ),
+      ),
+  });
+  const { client } = render(<BriefScreen />);
+  const { user } = await openDrawer(2);
+  const heading = () =>
+    within(screen.getByRole("dialog"))
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(heading()).toContain("Deal b"));
+  flipped = true;
+  await act(() => client.invalidateQueries());
+  await waitFor(() =>
+    expect(
+      titles(screen.getByRole("list", { name: en["brief.queue.title"] })),
+    ).toEqual(["Deal b", "Deal a"]),
+  );
+  expect(heading()).toContain("Deal b");
+});
+
+it("sends nothing and finishes nothing when Enter is pressed in a task's view", async () => {
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([], [task("t1", "Send the contract")])),
+    "GET /activities/t1": () =>
+      jsonResponse({
+        id: "t1",
+        kind: "task",
+        subject: "Send the contract",
+        occurred_at: "2026-09-13T08:00:00Z",
+        is_done: false,
+        version: 1,
+        links: [],
+      }),
+  });
+  render(<BriefScreen />);
+  const { user } = await openDrawer(1);
+  const open = await waitFor(() => {
+    const main = screen
+      .getByRole("dialog")
+      .querySelector<HTMLElement>(".home-task h2");
+    if (!main) throw new Error("the panel has no task view");
+    return main;
+  });
+  open.focus();
+  await user.keyboard("{Enter}");
+  expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
+});
+
+it("closes with Escape and hands focus back to the button that opened it", async () => {
+  answer(homeDeals([dealRow("a", "act_now")]));
+  render(<BriefScreen />);
+  const { user, button } = await openDrawer(1);
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(window.location.hash).not.toContain("queue=1"));
+  await waitFor(() => expect(document.activeElement).toBe(button));
+});
+
+it("says nothing is due now, and what comes next, rather than all clear", async () => {
+  answer(homeDeals([dealRow("w", "waiting", due(600))]));
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  expect(await screen.findByText(en["home.drawer.nothingNow"])).toBeTruthy();
+  // The drawer and the top sentence both name the next commitment.
+  expect((await screen.findAllByText(/Next: Deal w, /)).length).toBe(2);
+});
+
+it("says all clear only when every source answered", async () => {
+  answer(homeDeals());
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  expect(await screen.findByText(en["home.drawer.allClear"])).toBeTruthy();
+});
+
+it("never says all clear when a source could not be read", async () => {
+  answer(
+    homeDeals([], [], {
+      sections: {
+        deals: { state: "failed", failed_sources: ["mail"] },
+        leads: { state: "loaded" },
+        other_work: { state: "loaded" },
+        meetings: { state: "loaded" },
+      },
+    }),
+  );
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  expect(await screen.findByText(en["home.drawer.nothingNow"])).toBeTruthy();
+  expect(screen.queryByText(en["home.drawer.allClear"])).toBeNull();
+});
+
+it("shows the System tab only when there are system issues, and Decisions as a cut", async () => {
+  answer(
+    homeDeals(
+      [],
+      [
+        task("t1", "A task"),
+        {
+          ...taskRow("a1", "A decision"),
+          source: "approval",
+          category: "decisions",
+          actions: ["decide", "open"],
+        },
+      ],
+      {
+        counts: {
+          ...homeDeals().counts,
+          other_things: 2,
+          work_through: 2,
+          system_issues: 1,
+        },
+        system: {
+          visible: true,
+          state: { state: "loaded" },
+          issues: [
+            {
+              id: "i1",
+              kind: "capture",
+              occurrences: 1,
+              fix: { screen: "system_health" },
+            },
+          ],
+        },
+      },
+    ),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  expect(screen.getByRole("button", { name: /^System\s*,\s*1$/ })).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /^Decisions\s*,\s*1$/ }));
+  await waitFor(() => expect(titles(queue)).toEqual(["A decision"]));
+});
+
+it("drops a piece of other work from the queue and the count when it is put down", async () => {
+  answer(
+    homeDeals(
+      [dealRow("a", "act_now", due(60))],
+      [task("t1", "Send the quote"), task("t2", "Book the room")],
+    ),
+  );
+  const { client } = render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => expect(titles(queue)).toHaveLength(3));
+  await act(async () => {
+    await hideHomeRows(client, [{ source: "task", id: "t1" }]);
+  });
+  await waitFor(() => expect(titles(queue)).toHaveLength(2));
+  expect(within(queue).queryByText("Send the quote")).toBeNull();
+  expect(screen.getByRole("button", { name: "Work through 2" })).toBeTruthy();
+});
+
+const decision = (id: string, source: string, title: string) =>
+  ({
+    ...taskRow(id, title),
+    source,
+    category: "decisions",
+    actions: ["open"],
+  }) as ReturnType<typeof taskRow>;
+
+it("files every decision source under Decisions and opens each one's own detail", async () => {
+  answer(
+    homeDeals(
+      [],
+      [
+        task("t1", "A task"),
+        decision("m1", "dedupe_candidate", "Two entries look alike"),
+        decision("q1", "domain_question", "Which domain is yours"),
+      ],
+    ),
+  );
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(3);
+  expect(
+    screen.getByRole("button", { name: /^Decisions\s*,\s*2$/ }),
+  ).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: /^Decisions\s*,\s*2$/ }));
+  await waitFor(() =>
+    expect(titles(queue)).toEqual([
+      "Two entries look alike",
+      "Which domain is yours",
+    ]),
+  );
+  for (const title of ["Two entries look alike", "Which domain is yours"]) {
+    await user.click(within(queue).getByText(title));
+    const panel = document.querySelector(".home-focus") as HTMLElement;
+    await user.click(
+      within(panel).getByRole("button", { name: new RegExp(`Open: ${title}`) }),
+    );
+    await waitFor(() =>
+      expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1),
+    );
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(1));
+  }
+});
+
+it("offers the row's own verbs in the panel and puts a row down through the shared write", async () => {
+  let snoozed = false;
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals(
+          [],
+          [
+            ...(snoozed
+              ? []
+              : [
+                  {
+                    ...task("t1", "Send the quote"),
+                    dispositions: ["handled", "snooze", "not_mine"] as (
+                      | "handled"
+                      | "snooze"
+                      | "not_mine"
+                    )[],
+                  },
+                ]),
+            task("t2", "Book the room"),
+          ],
+        ),
+      ),
+    "PUT /activities/t1/disposition": () => {
+      snoozed = true;
+      return jsonResponse({});
+    },
+  });
+  render(<BriefScreen />);
+  const { user, queue } = await openDrawer(2);
+  const panel = () => document.querySelector(".home-focus") as HTMLElement;
+  expect(
+    await within(panel()).findByRole("button", {
+      name: /Dismiss: Send the quote/,
+    }),
+  ).toBeTruthy();
+  await user.click(
+    within(panel()).getByRole("button", { name: /Dismiss: Send the quote/ }),
+  );
+  await waitFor(() =>
+    expect(
+      calls.some((c) => c.method === "PUT" && c.path.includes("/disposition")),
+    ).toBe(true),
+  );
+  await waitFor(() => expect(titles(queue)).toEqual(["Book the room"]));
+});
+
+it("leads a row whose verbs the panel lacks to the detail where they are, never to nothing", async () => {
+  answer(
+    homeDeals(
+      [],
+      [{ ...task("r1", "Reply to Anna"), source: "customer_waiting" }],
+    ),
+  );
+  render(<BriefScreen />);
+  const { user } = await openDrawer(1);
+  const panel = document.querySelector(".home-focus") as HTMLElement;
+  await user.click(
+    within(panel).getByRole("button", { name: /Open: Reply to Anna/ }),
+  );
+  await waitFor(() =>
+    expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1),
+  );
+});
+
+it("opens the full Worklist screen for a filter the drawer has no tab for", async () => {
+  stubApi({
+    "GET /home/deals": () => jsonResponse(homeDeals()),
+    "GET /worklist": () => jsonResponse(readingsDay({}, [])),
+  });
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1&filter=customer_waiting";
+  await screen.findByRole("dialog", { name: en["brief.queue.title"] });
+  expect(document.querySelector(".home-drawer")).toBeNull();
+  await waitFor(() =>
+    expect(document.querySelector(".brief-queue-body")).not.toBeNull(),
+  );
+});
+
+it("reaches the full Worklist, and its optional reconnections, from the drawer's foot", async () => {
+  stubApi({
+    "GET /home/deals": () => jsonResponse(homeDeals([dealRow("a", "act_now")])),
+    "GET /worklist": () => jsonResponse(readingsDay({}, [])),
+  });
+  render(<BriefScreen />);
+  const { user } = await openDrawer(1);
+  await user.click(
+    screen.getByRole("button", { name: en["home.drawer.fullWorklist"] }),
+  );
+  expect(window.location.hash).toContain("queue_scope=mine");
+  await waitFor(() =>
+    expect(document.querySelector(".home-drawer")).toBeNull(),
+  );
+});
+
+it("leaves the arrow keys to a dialog opened above the drawer", async () => {
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { user } = await openDrawer(2);
+  const heading = () =>
+    within(document.querySelector(".home-focus") as HTMLElement)
+      .getAllByRole("heading", { level: 2 })
+      .map((h) => h.textContent);
+  expect(heading()).toContain("Deal a");
+  const nested = document.createElement("div");
+  nested.setAttribute("role", "dialog");
+  const button = document.createElement("button");
+  nested.appendChild(button);
+  document.body.appendChild(nested);
+  button.focus();
+  await user.keyboard("{ArrowDown}");
+  expect(heading()).toContain("Deal a");
+  nested.remove();
+  await user.keyboard("{ArrowDown}");
+  await waitFor(() => expect(heading()).toContain("Deal b"));
+});
+
+it("shows the empty state in the queue step on a phone", async () => {
+  answer(homeDeals());
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1";
+  await screen.findByText(en["home.drawer.allClear"]);
+  expect(
+    document.querySelector(".home-drawer")?.getAttribute("data-step"),
+  ).toBe("detail");
+});
+
+it("draws the reader's own System view from Home's read, with or without queue_scope=mine", async () => {
+  const calls = answer(
+    homeDeals([], [], {
+      system: {
+        visible: true,
+        state: { state: "loaded" },
+        issues: [
+          {
+            id: "i1",
+            kind: "booking",
+            title: "Discovery calls",
+            occurrences: 2,
+            fix: { screen: "booking_settings" },
+          },
+        ],
+      },
+    }),
+  );
+  render(<BriefScreen />);
+  window.location.hash = "#/home?queue=1&queue_scope=mine&queue_view=system";
+  expect(
+    await screen.findByText("Discovery calls failed 2 times"),
+  ).toBeTruthy();
+  expect(calls.some((call) => call.path === "/worklist")).toBe(false);
+});
+
+it("selects the row of the deal a link names, also when the queue is read after the link opens", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:b";
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("b", "act_now", { rank: 2, ...due(20) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => {
+    const current = queue.querySelector('[aria-current="true"]');
+    expect(current?.getAttribute("data-key")).toBe("deal:b");
+  });
+  expect(queue.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+});
+
+it("shows a waiting deal opened from Home as the selected row without counting it", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:w";
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { rank: 1, ...due(10) }),
+      dealRow("w", "waiting", { rank: 2 }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => {
+    const current = queue.querySelector('[aria-current="true"]');
+    expect(current?.getAttribute("data-key")).toBe("deal:w");
+  });
+  expect(titles(queue)).toEqual(["Deal w", "Deal a"]);
+  expect(screen.getByRole("button", { name: "Work through 1" })).toBeTruthy();
+});
+
+it("lists the reader's own deals before a colleague's, whatever their deadlines", async () => {
+  answer(
+    homeDeals([
+      dealRow("c", "act_now", { rank: 1, reader_role: "viewer", ...due(5) }),
+      dealRow("a", "act_now", { rank: 2, ...due(30) }),
+    ]),
+  );
+  render(<BriefScreen />);
+  const { queue } = await openDrawer(2);
+  expect(titles(queue)).toEqual(["Deal a", "Deal c"]);
+});
+
+it("starts no draft for the first deal while the deal a link names is still arriving", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:b";
+  const mailed = (id: string, minutes: number) =>
+    dealRow(id, "act_now", {
+      rank: id === "a" ? 1 : 2,
+      ...due(minutes),
+      action: { kind: "email", label: { verb: "Reply" } },
+    } as Partial<HomeDealRow>);
+  answer(homeDeals([mailed("a", 10), mailed("b", 20)]));
+  const composed: string[] = [];
+  const composer = {
+    reply: () => null,
+    relink: () => null,
+    compose: (props: { entityId: string }) => {
+      composed.push(props.entityId);
+      return <span>hosted composer</span>;
+    },
+  };
+  render(
+    <ChannelReplyProvider composer={composer}>
+      <BriefScreen />
+    </ChannelReplyProvider>,
+  );
+  const queue = await screen.findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  await waitFor(() => {
+    const current = queue.querySelector('[aria-current="true"]');
+    expect(current?.getAttribute("data-key")).toBe("deal:b");
+  });
+  await waitFor(() => expect(composed).toContain("b"));
+  expect(composed).not.toContain("a");
+});

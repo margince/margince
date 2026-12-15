@@ -69,9 +69,6 @@ export function VoiceHero({
             <Heading size="large" as="h2" className="vdna-identity">
               {t("settings.voice.heroPending")}
             </Heading>
-            <p className="vdna-thinking">
-              {t("settings.voice.heroPendingBody")}
-            </p>
           </div>
         )}
         {review ? (

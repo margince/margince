@@ -186,7 +186,7 @@ func TestEveryMailedHomeDialIsOneTheAppReads(t *testing.T) {
 	t.Parallel()
 	back := readFiscalSource(t, backendMailLink)
 	front := readFiscalSource(t, "../frontend/src/lib/taskreminders.ts") +
-		readFiscalSource(t, "../frontend/src/features/brief/brief.focuslink.ts")
+		readFiscalSource(t, "../frontend/src/features/brief/home.focuslink.ts")
 	dials := regexp.MustCompile(`Home(\w+)Param\s*=\s*"([^"]*)"`).FindAllStringSubmatch(back, -1)
 	if len(dials) < 2 {
 		t.Fatalf("%s declares %d Home*Param dial(s); this gate can no longer see its subject", backendMailLink, len(dials))

@@ -5,8 +5,8 @@ import { createContext } from "react";
 import type { ComposeProps } from "./compose";
 
 /**
- * One composer the app holds open. The props are the caller's at the moment
- * it opened the composer, since a composer reads its seed once, as it mounts.
+ * One composer the app holds open, with its caller's latest props. A seed is
+ * still read once, as the window mounts; a hold the caller lifts later is not.
  */
 export type DockedCompose = Readonly<{ id: string; props: ComposeProps }>;
 

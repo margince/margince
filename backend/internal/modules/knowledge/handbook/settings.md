@@ -318,6 +318,8 @@ System health and Reset data sit in the **System** group, and Data import in **D
 
 **The reporting timezone cannot be read** means the server cannot load the saved time zone, so background work counts its days in UTC. Its button opens **Regional and calendar**, where an admin chooses the time zone again. **Mail footers lack company details** names a legal entity whose mail must show a detail nobody filled in, such as a privacy contact. A send by a person that needs it is held for review, and a background send such as a meeting reminder is dropped. The warning counts both since the details last changed, and goes once they are complete. Only a seat that may change the installation settings sees the warning, and its button opens the page with the first missing detail.
 
+A messaging account that needs an admin shows as its own warning, such as **Telegram bots that stopped checking for messages**, never as a mailbox. Its button, **Open Messaging accounts**, opens the page whose account row names the cause and its fix; see [Fix business messaging](business-messaging-recovery.md#what-does-system-health-say-about-messaging-accounts).
+
 **Not set up yet** lists each part nobody has set up, such as AI providers, search or restore tests. Each says what happened, why it matters and what to do, with a button that goes there. **Passing** lists the checks with nothing to do. **All checks** holds service status; **Diagnostics** shows the technical details.
 
 With **AI diagnostics read**, a **For information** group below **Passing** lists **Changes Home leaves out**. These are automatic changes from the last 7 days that Home cannot show. **All checks** counts them by record type and action. They are facts, not problems: they need no action, and the counts at the top leave them out.
@@ -328,8 +330,7 @@ With **AI diagnostics read**, a **For information** group below **Passing** list
 
 A canceled run is not a failed run. Deleted runs do not prove the work is done. **Copy technical report** copies recorded errors, attempts and run IDs; it sends no message.
 
-**System health > Schedules and sending** holds background schedules and mail send limits. Edits use the page save bar. The read-only [Configuration](configuration.md) page is separate.
-Moving to another view asks you to save a draft first. **Search settings** opens the view with the control you asked for.
+**System health > Schedules and sending** holds background schedules and mail send limits. Edits use the page save bar. The read-only [Configuration](configuration.md) page is separate. Moving to another view asks you to save a draft first. **Search settings** opens the view with the control you asked for.
 
 - **Data import**: a ZIP of CSV files, or one CSV, of companies, contacts, leads, deals and activities. The limit is 10 MB unless the installation sets another. Nothing is written until you check the test run.
 - **Search index**: building the index again, behind search and behind what the AI finds.

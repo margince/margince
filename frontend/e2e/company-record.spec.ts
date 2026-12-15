@@ -49,13 +49,11 @@ test.skip(
 
 const SHOTS = process.env.E2E_SHOT_DIR ?? "/tmp/e2e-company";
 
-// The figures plate at the foot of How it stands, by the test id it hands its
-// StatStrip. Not by class. The plate is the shared primitive's
-// (design-system/statstrip.tsx). A class selector here would name the
-// primitive and match the contact record's row too. Or it would name a screen
-// class that only exists to be selected. The test id names this row on this page. That is
-// what these assertions are about.
-const STRIP = '[data-testid="company-figures"]';
+// The account's Focus card, and the signals plate on it. Both are the shared
+// card's (design-system/focuscard.tsx); on this page there is one of each.
+const FOCUS = ".co-overview-stack .focus-card";
+const STRIP = `${FOCUS} .stat-strip`;
+const SLOTS = `${STRIP} .stat-card`;
 
 /**
  * Open a company and wait for the 360 to settle.
@@ -113,7 +111,7 @@ test.describe("company record — the glance's page shape", () => {
   // of the pair and not the other is a door the eye sweeps past.
   test("every reading carries a label and a value", async ({ page }) => {
     await openCompany(page, POPULATED_COMPANY as string);
-    const slots = page.locator(`${STRIP} > *`);
+    const slots = page.locator(SLOTS);
     // Waited for, not counted straight away: a bare count() resolves against
     // whatever is mounted at that instant, which on a composite read is an
     // empty strip.
@@ -149,15 +147,12 @@ test.describe("company record — the glance's page shape", () => {
     ).toHaveCount(isPartnerAccount ? 9 : 8);
   });
 
-  test("the overview leads with the account standing before its evidence cards", async ({
-    page,
-  }) => {
+  test("the overview leads with the account's Focus card", async ({ page }) => {
     await openCompany(page, POPULATED_COMPANY as string);
-    const standing = page.getByRole("heading", { name: /^Wie es steht/ });
-    const recent = page.getByRole("heading", { name: "Zuletzt", exact: true });
-    await expect(standing).toBeVisible();
-    await expect(recent).toBeVisible();
-    expect(await topOf(standing)).toBeLessThan(await topOf(recent));
+    await expect(page.locator(FOCUS)).toBeVisible();
+    await expect(
+      page.locator(".co-overview-stack > :first-child.focus-card"),
+    ).toHaveCount(1);
     await expect(
       page.getByRole("heading", { name: "Unternehmensbericht" }),
     ).toHaveCount(0);
@@ -174,7 +169,7 @@ test.describe("company record — the glance's page shape", () => {
     page,
   }) => {
     await openCompany(page, POPULATED_COMPANY as string);
-    const standing = page.getByRole("heading", { name: /^Wie es steht/ });
+    const standing = page.locator(FOCUS);
     await expect(standing).toBeVisible();
     await page
       .locator("[data-testid='co-tabs']")
@@ -218,10 +213,8 @@ test.describe("company record — the glance's page shape", () => {
     );
     // The readings here too, on an account that can answer almost none of
     // them: each slot says which reading it has none of.
-    await expect(page.locator(`${STRIP} > *`).nth(2)).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /^Wie es steht/ }),
-    ).toHaveCount(1);
+    await expect(page.locator(SLOTS).nth(2)).toBeVisible();
+    await expect(page.locator(FOCUS)).toHaveCount(1);
   });
 
   // Not an assertion — the artifact a human compares against the design. It is
@@ -236,7 +229,7 @@ test.describe("company record — the glance's page shape", () => {
       // openCompany waits for the h1, which the router paints before the
       // composite read returns. The strip's second slot comes from that read,
       // so its arrival is the proxy for a settled page.
-      await expect(page.locator(`${STRIP} > *`).nth(1)).toBeVisible();
+      await expect(page.locator(SLOTS).nth(1)).toBeVisible();
       await page.screenshot({
         path: `${SHOTS}/company-${name}.png`,
         fullPage: true,

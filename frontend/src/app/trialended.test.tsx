@@ -148,6 +148,15 @@ it("leaves an installation still on its trial, and a refused session, to the res
   ).toBeNull();
 });
 
+it("opens the app, not the lock screen, in the read-only period", () => {
+  expect(
+    lockScreen(null, null, {
+      license_lapsed: true,
+      license_read_only_until: "2026-12-20T09:00:00Z",
+    }),
+  ).toBeNull();
+});
+
 it("lets an admin who may change the installation check the licence again from the lock", async () => {
   const user = userEvent.setup();
   const reads: string[] = [];

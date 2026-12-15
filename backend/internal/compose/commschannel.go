@@ -35,6 +35,7 @@ import (
 type channelSenders interface {
 	ChannelSenderFor(ctx context.Context, provider string) (connector.MessageSender, connector.Auth, error)
 	BusinessReplySenderFor(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) (connector.MessageSender, connector.Auth, error)
+	RecheckBusinessReply(ctx context.Context, user ids.UserID, network string, seat ids.UUID, reply ids.ActivityID) error
 }
 
 var _ channelSenders = (*capture.Registry)(nil)
@@ -76,6 +77,12 @@ func (r commsResolver) ResolveBusinessChannel(ctx context.Context, userID ids.Us
 		return nil, nil, sendfault.Translate(err)
 	}
 	return sender, auth, nil
+}
+
+// RecheckBusinessChannel asks again, just before the wire, whether the reply may
+// still go out as the business account.
+func (r commsResolver) RecheckBusinessChannel(ctx context.Context, userID ids.UserID, provider string, seat ids.UUID, reply ids.ActivityID) error {
+	return sendfault.Translate(r.channels.RecheckBusinessReply(ctx, userID, provider, seat, reply))
 }
 
 // channelReachability is the send path's other cross-module edge: the contacts

@@ -87,6 +87,7 @@ export function CustomFieldListExample({
         refetch: () => {},
         hasMore: false,
         loadMore: () => {},
+        loadingMore: false,
       }}
     />
   );

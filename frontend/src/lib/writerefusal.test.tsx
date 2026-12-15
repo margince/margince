@@ -10,6 +10,7 @@ import {
   useActionRefusal,
   useArchiveRefusal,
   useKindWriteRefusal,
+  useSeatRefusal,
 } from "./writerefusal";
 
 function stubMe(body: unknown) {
@@ -163,5 +164,29 @@ describe("useArchiveRefusal", () => {
     expect(await settled(() => useArchiveRefusal("project"))).toBe(
       en["record.actionRefused"],
     );
+  });
+});
+
+describe("the read-only period after a licence lapses", () => {
+  const readOnly = {
+    ...meFixture({ allow: { company: ["read", "update"] } }),
+    license_lapsed: true,
+    license_read_only_until: "2026-12-20T09:00:00Z",
+  };
+
+  it("names the lapsed licence on every refusal a full seat with the grant meets", async () => {
+    stubMe(readOnly);
+    const sentence = en["license.readOnly.refused"];
+
+    expect(
+      await settled(() => useKindWriteRefusal("company", { writable: true })),
+    ).toBe(sentence);
+    expect(
+      await settled(() =>
+        useActionRefusal({ object: "company", action: "update" }),
+      ),
+    ).toBe(sentence);
+    expect(await settled(() => useArchiveRefusal("company"))).toBe(sentence);
+    expect(await settled(() => useSeatRefusal())).toBe(sentence);
   });
 });

@@ -190,6 +190,19 @@ async function reschedule(user: ReturnType<typeof userEvent.setup>) {
   );
 }
 
+it("keeps the current schedule visible while editing before saving a replacement", async () => {
+  const user = userEvent.setup();
+  mount([NEW_MESSAGE]);
+  await user.click(
+    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
+  );
+  const footer = await screen.findByText(/^Sends /, {
+    selector: ".compose-foot-status",
+  });
+  expect(footer).toHaveTextContent(/^Sends /);
+  expect(footer).not.toHaveTextContent("Not scheduled");
+});
+
 it("sends the edited copy once when a moment is chosen, and not again on a later render", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE]);

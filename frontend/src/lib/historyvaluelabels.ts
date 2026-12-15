@@ -58,6 +58,7 @@ const MEETING_STATUS_WORDS: Readonly<
   booked: "history.value.meeting_status.booked",
   held: "history.value.meeting_status.held",
   no_show: "history.value.meeting_status.no_show",
+  rescheduled: "history.value.meeting_status.rescheduled",
   canceled: "history.value.meeting_status.canceled",
 };
 
@@ -132,6 +133,21 @@ const HISTORY_VALUE_LABELS = new Map<
   ["visibility", VISIBILITY_WORDS],
   ["direction", DIRECTION_WORDS],
   ["meeting_status", MEETING_STATUS_WORDS],
+  [
+    "meeting_canceled_by",
+    {
+      them: "meeting.calledOffBy.them",
+      us: "meeting.calledOffBy.us",
+      other: "meeting.calledOffBy.other",
+    },
+  ],
+  [
+    "billing_model",
+    {
+      one_time: "product.billingOneTime",
+      recurring: "product.billingRecurring",
+    },
+  ],
   ["kind", ACTIVITY_KIND_LABEL],
 ]);
 

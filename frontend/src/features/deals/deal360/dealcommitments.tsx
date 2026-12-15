@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
+import { ClipboardCheck } from "lucide-react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { DismissClaimButton } from "../../../components/claimdismiss";
@@ -79,6 +80,7 @@ export function DealCommitmentsCard({
   return (
     <OverviewCard
       title={title}
+      glyph={ClipboardCheck}
       empty={t("deal.commitments.empty")}
       foot={foot || undefined}
       footTone={complete ? undefined : "warn"}

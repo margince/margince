@@ -87,7 +87,7 @@ function expectAddresses(want: readonly string[]) {
   }
 }
 
-describe("a contact's addresses and numbers in the About group", () => {
+describe("a contact's addresses and numbers in the Reach group", () => {
   it("lists every live address with its kind", async () => {
     show([
       email("pe-1", "dana@brandt.example", 0),
@@ -142,10 +142,14 @@ describe("a contact's addresses and numbers in the About group", () => {
       .getAllByRole("link", { name: /^\+49/ })
       .map((line) => line.textContent);
     expect(numbers).toEqual(["+491701234567", "+493012345678"]);
-    expect(screen.getByText(en["field.phoneMobile"])).toBeInTheDocument();
+    expect(
+      screen
+        .getByText(en["field.phoneMobile"])
+        .closest(".recorddetails-reachmeta"),
+    ).not.toBeNull();
   });
 
-  it("holds every address and number in one card named for a screen reader", async () => {
+  it("draws each address and number as a row of its own, named for a screen reader", async () => {
     show(
       [email("pe-1", "dana@brandt.example", 0)],
       [phone("pp-1", "+493012345678", 0)],
@@ -153,20 +157,86 @@ describe("a contact's addresses and numbers in the About group", () => {
     const address = await screen.findByRole("link", {
       name: "dana@brandt.example",
     });
-    const card = address.closest(".reachcard");
-    expect(card).not.toBeNull();
-    expect(card).toContainElement(
+    const row = address.closest(".recorddetails-reachrow");
+    expect(row).not.toBeNull();
+    expect(row).not.toContainElement(
       screen.getByRole("link", { name: "+493012345678" }),
     );
-    expect(screen.getByText(en["record.reach.label"])).toHaveClass("sr-only");
+    expect(screen.getByText(`${en["create.email"]}:`)).toHaveClass("sr-only");
+    expect(
+      screen.getByRole("heading", { name: en["record.reach.label"] }),
+    ).toBeInTheDocument();
   });
 
-  it("folds a missing kind as its own empty row", async () => {
-    const user = userEvent.setup();
+  it("draws no row for a kind the contact lacks", async () => {
     show([], [phone("pp-1", "+493012345678", 0)]);
     await screen.findByRole("link", { name: "+493012345678" });
-    expect(screen.queryByText(en["create.email"])).toBeNull();
-    await user.click(screen.getByRole("button", { name: /empty field/ }));
-    expect(screen.getByText(en["create.email"])).toBeInTheDocument();
+    expect(screen.queryByText(`${en["create.email"]}:`)).toBeNull();
+  });
+});
+
+describe("a contact's chat channels in the Reach group", () => {
+  type Identity = NonNullable<
+    components["schemas"]["Contact"]["channel_identities"]
+  >[number];
+
+  function showChats(identities: Identity[]) {
+    installFetchStub({
+      "GET /me": meRoute({ contact: ["read"] }, { seat: "full" }),
+    });
+    render(
+      <StoryProviders>
+        <About
+          page={{
+            ...view,
+            contact: {
+              ...view.contact,
+              emails: [],
+              phones: [phone("pp-1", "+84906520611", 0)],
+              channel_identities: identities,
+            },
+          }}
+        />
+      </StoryProviders>,
+    );
+  }
+
+  it("writes a WhatsApp number as the phone number it is", async () => {
+    showChats([{ provider: "whatsapp", customer_id: "84906520611" }]);
+    await screen.findByRole("link", { name: "+84906520611" });
+    expect(screen.getAllByText("+84906520611")).toHaveLength(2);
+    expect(screen.queryByText("84906520611")).toBeNull();
+  });
+
+  it("never offers a business-scoped id as a way to reach the contact", async () => {
+    showChats([
+      { provider: "whatsapp", customer_id: "84906520611" },
+      {
+        provider: "whatsapp",
+        customer_id: "VN.1473427314327882",
+        account_scope: "90071450001",
+      },
+      {
+        provider: "zalo_oa",
+        customer_id: "8807311",
+        account_scope: "4318826401",
+      },
+    ]);
+    await screen.findByRole("link", { name: "+84906520611" });
+    expect(screen.queryByText("VN.1473427314327882")).toBeNull();
+    expect(screen.queryByText("8807311")).toBeNull();
+    expect(screen.getAllByText("+84906520611")).toHaveLength(2);
+  });
+
+  it("keeps a customer known only by username under that username", async () => {
+    showChats([
+      {
+        provider: "whatsapp",
+        customer_id: "VN.1473427314327882",
+        account_scope: "90071450001",
+        username: "demo_buyer",
+      },
+    ]);
+    expect(await screen.findByText("@demo_buyer")).toBeInTheDocument();
   });
 });

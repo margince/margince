@@ -9,6 +9,7 @@ import { entryFieldChanges } from "./history.logic";
 import { HistoryFieldDiff, HistoryFieldValue } from "./historyfielddiff";
 import { netChanges, type PairRow } from "./historyreversal";
 import "./history.css";
+import "../../design-system/timeline.css";
 
 // The reversal and the change it reversed, drawn as ONE line the reader can
 // open.

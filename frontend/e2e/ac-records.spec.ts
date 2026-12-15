@@ -309,36 +309,37 @@ test.describe("calling a contact", () => {
       await mockApi(page, { callTasks: true });
     });
 
+    // Home opens a task in the Worklist drawer, beside the list, as its task
+    // panel.
     async function openTask(page: Page, subject: string) {
       await page.goto("/#/home");
       await expectShellRendered(page);
-      await page
-        .getByRole("button", { name: new RegExp(`^${de["brief.queue.show"]}`) })
-        .click();
       const opener = page.getByRole("button", { name: subject, exact: true });
       await opener.click();
-      const dialog = page.getByRole("dialog", { name: subject });
-      await expect(dialog).toBeVisible();
-      return { opener, dialog };
+      const panel = page.getByRole("dialog").locator(".home-task");
+      await expect(
+        panel.getByRole("heading", { level: 2, name: subject }),
+      ).toBeVisible();
+      return { opener, panel };
     }
 
     test("a reply to a call offers its number, its chats, Copy number and Call, in tab order", async ({
       page,
     }) => {
-      const { opener, dialog } = await openTask(page, taskFromCall.subject);
-      const number = dialog.locator(`a[href="${tel}"]`).first();
-      const copy = dialog.getByRole("button", {
+      const { opener, panel } = await openTask(page, taskFromCall.subject);
+      const number = panel.locator(`a[href="${tel}"]`).first();
+      const copy = panel.getByRole("button", {
         name: de["task.next.copyNumber"],
         exact: true,
       });
-      const call = callVerb(dialog);
+      const call = callVerb(panel);
       await expect(number).toBeVisible();
       await expect(copy).toBeVisible();
       await expect(call).toHaveAttribute("href", tel);
       await settleAnimations(page);
       await expectNoAaViolations(page, "home (task to call open)");
 
-      await dialog.locator("a[href], button:not([disabled])").first().focus();
+      await panel.locator("a[href], button:not([disabled])").first().focus();
       for (let press = 0; press < 12; press += 1) {
         if (await number.evaluate((node) => node === document.activeElement)) {
           break;
@@ -346,17 +347,21 @@ test.describe("calling a contact", () => {
         await page.keyboard.press("Tab");
       }
       await expect(number).toBeFocused();
-      await page.keyboard.press("Tab");
-      await expect(
-        dialog.getByRole("button", { name: de["callAction.chats"] }),
-      ).toBeFocused();
+      for (const app of ["WhatsApp", "Telegram", "Zalo"]) {
+        await page.keyboard.press("Tab");
+        await expect(
+          panel.getByRole("link", {
+            name: de["callAction.openChat"].replace("{app}", app),
+          }),
+        ).toBeFocused();
+      }
       await page.keyboard.press("Tab");
       await expect(copy).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(call).toBeFocused();
 
       // Mail is the other way, kept under More after the call.
-      await openMore(dialog);
+      await openMore(panel);
       await expect(
         page.getByRole("button", {
           name: de["task.next.draftEmail"],
@@ -365,7 +370,7 @@ test.describe("calling a contact", () => {
       ).toBeVisible();
       await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(opener).toBeFocused();
     });
   });

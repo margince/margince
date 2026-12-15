@@ -24,7 +24,6 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
-	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/nextstep"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -39,12 +38,13 @@ import (
 // task body uses. They are named rather than typed at each site because a typo
 // in one copy is a button that carries no operand and says nothing about why.
 const (
-	argActivityID = "activity_id"
-	argEntityType = "entity_type"
-	argEntityID   = "entity_id"
-	argLinks      = "links"
-	linkDeal      = "deal"
-	linkContact   = "contact"
+	argActivityID        = "activity_id"
+	argRequestActivityID = "request_activity_id"
+	argEntityType        = "entity_type"
+	argEntityID          = "entity_id"
+	argLinks             = "links"
+	linkDeal             = "deal"
+	linkContact          = "contact"
 )
 
 const (
@@ -81,55 +81,32 @@ func decideMove(f facts) crmcontracts.DealStatusCardMove {
 
 func nextMove(f facts) crmcontracts.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
-	if meeting, ok := upcomingMeeting(f); ok {
+	if meeting, ok := upcomingMeeting(f); ok && focusAllows(f, SourceMeeting) {
 		activityID := openapi_types.UUID(meeting.ID)
 		subject := meeting.Subject
 		if subject == "" {
 			subject = said.Say(statusWords.Meeting)
 		}
 		return ruleMove(rulePrepareMeeting,
-			fmt.Sprintf(said.Say(statusWords.Prepare), said.until(f.now, meetingDay(meeting, f.loc), f.loc)),
+			fmt.Sprintf(said.Say(statusWords.Prepare), said.until(daysToMeeting(meeting, f.now, f.loc))),
 			map[string]any{argActivityID: activityID},
 			untimed(&activityID, fmt.Sprintf(said.Say(statusWords.Booked), subject)))
 	}
 	// A follow-up owed after a meeting outranks open work. The open task is
 	// often this card's own generic step, and the buyer waits on the mail.
-	if met, ok := followUpOwed(f); ok {
+	if met, ok := followUpOwed(f); ok && focusAllows(f, SourceFollowUp) {
 		return followUpMove(f, met)
 	}
 	// Existing work is the next step until somebody completes it. Creating
 	// another generic follow-up here duplicates the task the card just read.
-	if len(f.openTasks) > 0 {
+	if len(f.openTasks) > 0 && focusAllows(f, SourceTask) {
 		task := f.openTasks[0]
 		activityID := openapi_types.UUID(task.ID)
 		return ruleMove(ruleOpenTask, fmt.Sprintf(said.Say(statusWords.Complete), task.Subject), map[string]any{argActivityID: activityID},
 			untimed(&activityID, task.Subject))
 	}
-	if request, current, ok := requestForMove(f); ok {
-		if reply := ourReplyOn(request); current && reply != nil && reply.ReminderId != nil {
-			return repliedMove(said, f, request, *reply)
-		}
-		if request.EmailSummary != nil && request.EmailSummary.RequestHasReminder != nil && *request.EmailSummary.RequestHasReminder {
-			reason := said.Say(statusWords.Reminder)
-			if reply := ourReplyOn(request); current && reply != nil {
-				reason = said.repliedReason(f, *reply)
-			}
-			if !current {
-				reason = fmt.Sprintf(said.Say(statusWords.ReviewReply), said.subjectOf(request))
-			}
-			return ruleMove(ruleRequestReminder, reason, map[string]any{argActivityID: request.Id},
-				evidenceOf(request, fmt.Sprintf(said.Say(statusWords.Request), said.subjectOf(request))))
-		}
-		reason := fmt.Sprintf(said.Say(statusWords.OwnReply), said.subjectOf(request))
-		if !current {
-			reason = fmt.Sprintf(said.Say(statusWords.ReviewReply), said.subjectOf(request))
-		}
-		//nolint:goconst // "source" is the record's provenance KEY, and the Go census
-		// (backend/gates/recordsourcespelling_test.go) reads that key as a string literal
-		// at each site — a shared constant here would be a key the census cannot see.
-		return ruleMove(ruleAcceptRequest, reason,
-			map[string]any{"subject": said.subjectOf(request), "request_activity_id": request.Id, "source": provenance.RecordSourceManual},
-			evidenceOf(request, fmt.Sprintf(said.Say(statusWords.Request), said.subjectOf(request))))
+	if request, current, ok := requestForMove(f); ok && focusAllows(f, SourceRequest) {
+		return requestMove(said, f, request, current)
 	}
 	if f.deal.Status != crmcontracts.DealStatusOpen {
 		return crmcontracts.DealStatusCardMove{
@@ -162,7 +139,7 @@ func farMeetingMove(f facts) crmcontracts.DealStatusCardMove {
 	}
 	activityID := openapi_types.UUID(meeting.ID)
 	return ruleMove(ruleFarMeeting,
-		fmt.Sprintf(said.Say(statusWords.FarMeeting), said.until(f.now, meetingDay(meeting, f.loc), f.loc)),
+		fmt.Sprintf(said.Say(statusWords.FarMeeting), said.until(daysToMeeting(meeting, f.now, f.loc))),
 		map[string]any{argActivityID: activityID},
 		untimed(&activityID, fmt.Sprintf(said.Say(statusWords.Booked), subject)))
 }
@@ -178,6 +155,10 @@ func farMeetingMove(f facts) crmcontracts.DealStatusCardMove {
 // this work here: kernel/nextstep is now the one predicate both ask.
 func quietDealMove(f facts) crmcontracts.DealStatusCardMove {
 	said := statusCopyFor(cmp.Or(f.say, f.lang))
+	// A review the product already filed is opened, never doubled.
+	if review, ok := openReview(f); ok {
+		return reviewMove(f, review)
+	}
 	missing := nextstep.Missing(nextstep.Facts{
 		DealOpen:       true,
 		MeetingBooked:  f.nextMeeting != nil,
@@ -228,9 +209,12 @@ func meetingRequest(f facts, seat Seat) crmcontracts.DealStatusCardMove {
 	if !seat.Attachable || seat.ContactID == (ids.UUID{}) {
 		seat.Name = ""
 	}
+	reason := fmt.Sprintf(said.Say(statusWords.Book), sinceLastContact(f), said.seatWords(seat))
+	if f.lastHeld != nil {
+		reason = fmt.Sprintf(said.Say(statusWords.BookHeld), heldSince(f), said.seatWords(seat))
+	}
 	return ruleMove(ruleMeetingRequest,
-		fmt.Sprintf(said.Say(statusWords.Book),
-			sinceLastContact(f), said.seatWords(seat)),
+		reason,
 		map[string]any{
 			"subject": said.meetingSubject(seat, f.deal),
 			argLinks:  links,
@@ -403,6 +387,9 @@ func nextStepReason(f facts) string {
 	if !ok {
 		return said.Say(statusWords.NoContactNext)
 	}
+	if f.lastHeld != nil {
+		return fmt.Sprintf(said.Say(statusWords.QuietNextHeld), heldSince(f))
+	}
 	return fmt.Sprintf(said.Say(statusWords.QuietNext),
 		said.since(f.now, activitywhen.MomentOf(last), f.loc))
 }
@@ -465,17 +452,7 @@ func (said statusCopy) since(now time.Time, then occurredday.Moment, loc *time.L
 	return said.spell(occurredday.DaysSince(then, now, loc))
 }
 
-// meetingDay is when the booked meeting falls for a day count. A day meeting
-// counts by its own date, not by where its stored noon falls in loc.
-func meetingDay(meeting activities.BookedMeeting, loc *time.Location) time.Time {
-	if !occurredday.IsDay(meeting.Precision) {
-		return meeting.StartsAt
-	}
-	return occurredday.Begins(meeting.StartsAt, loc)
-}
-
-func (said statusCopy) until(now, then time.Time, loc *time.Location) string {
-	days := elapsed.Days(now, then, loc)
+func (said statusCopy) until(days int) string {
 	switch days {
 	case 0:
 		return said.Say(statusWords.Today)

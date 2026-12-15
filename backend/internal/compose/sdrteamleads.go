@@ -84,6 +84,11 @@ func readSdrTeamLeads(ctx context.Context, tx pgx.Tx, seats []ids.UUID, window s
 	return out, rows.Err()
 }
 
+// sdrTeamSeatSQL holds for the seat bound as $1 when it is a human member of a
+// live team, which is who the team review lists. Home offers the unassigned
+// overdue leads to those seats only.
+var sdrTeamSeatSQL = `EXISTS (SELECT 1 FROM ` + teamMembershipFrom() + ` WHERE tm.user_id = $1 AND NOT u.is_agent)`
+
 // mayReadHandoffs is the one grant every handoff figure of a review answers
 // to, the team's and each member's, in either workflow.
 func mayReadHandoffs(ctx context.Context) bool {

@@ -27,7 +27,7 @@ func TestCurrentMovesFollowSourceChangesWithoutWaitingForEvents(t *testing.T) {
 			store := activities.NewStore(e.DB()).WithClock(func() time.Time { return at })
 			subject := "Agree the next delivery"
 			task, _, err := store.LogActivity(e.Admin(), activities.LogActivityInput{
-				Kind: "task", Subject: &subject, Source: "manual",
+				Kind: "task", Subject: &subject, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.Rep1)),
 				Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: deal}},
 			})
 			if err != nil {

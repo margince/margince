@@ -7,6 +7,7 @@ import type { MessageKey } from "../../i18n/en";
 import { deliveryUnconfirmed } from "../../lib/deliveryreason";
 import { labelFor } from "../../lib/labelfor";
 import type { ScheduledSend, Status } from "./scheduledqueue";
+import { isUndelivered } from "./scheduledsends.undelivered";
 
 // What each status says, in the five-state vocabulary. `scheduled` is work
 // still in flight, `sent` is the favourable outcome, `held` needs a human
@@ -36,6 +37,13 @@ const STATUS_LABEL: Record<Status, MessageKey> = {
  */
 export function StatusBadge({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
+  if (isUndelivered(send)) {
+    return (
+      <Badge job="status" tone="warning">
+        {t("sched.status.notSentYet")}
+      </Badge>
+    );
+  }
   if (send.delivery_status !== "parked") {
     return (
       <Badge job="status" tone={STATUS_TONE[send.status]}>

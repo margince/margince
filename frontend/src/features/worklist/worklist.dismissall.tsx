@@ -4,8 +4,8 @@
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
+import { useNudgeDismissal } from "../../lib/worklistwrites";
 import type { WorklistItem } from "./worklist.queries";
-import { useNudgeDismissal } from "./worklist.writes";
 
 // The rows a reader could set aside one by one: the same test `rowAnswer`
 // applies before it draws the row's own "Not now".

@@ -98,6 +98,14 @@ function advance(
     // The dot beside the title reads the agent-tool tiers. The deal's tasks
     // feed the question about them, and a win reads its signed contract.
     installFetchStub({
+      "GET /deals/deal-1": () =>
+        jsonResponse({
+          id: "deal-1",
+          project_id: null,
+          work_starts_on: "2026-03-01",
+        }),
+      "GET /deals/deal-1/lines": () =>
+        jsonResponse({ lines: [{ id: "line-1" }], money_withheld: false }),
       "GET /agent-tools": () =>
         jsonResponse({ data: [{ name: "progress_deal", tier: "confirm" }] }),
       "GET /activities": () =>

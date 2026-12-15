@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { components } from "../../src/api/schema";
 import {
   briefManager,
   briefReady,
@@ -66,6 +67,40 @@ export const createContact: Handler = (
       primary_email: primaryEmailOf(body.emails ?? []),
       captured_by: "human:u1",
       source: "manual",
+    },
+    201,
+  );
+};
+
+// The quick path's answer: the contact, plus the employer fields the real
+// endpoint adds.
+export const quickCaptureContact: Handler = (
+  { route, json },
+  { recordReferences },
+) => {
+  const body = route.request().postDataJSON();
+  recordReferences.set("contact:p-new", {
+    id: "p-new",
+    name: String(body.full_name),
+    archived: false,
+  });
+  const emails = body.email
+    ? [{ email: String(body.email), is_primary: true }]
+    : [];
+  return json(
+    {
+      contact: {
+        ...anna,
+        id: "p-new",
+        full_name: String(body.full_name),
+        title: body.title ?? null,
+        emails,
+        primary_email: primaryEmailOf(emails),
+        captured_by: "human:u1",
+        source: "manual",
+      },
+      company_id: null,
+      company_created: false,
     },
     201,
   );
@@ -450,4 +485,31 @@ export const getDealWinEvidence: Handler = ({ json }) =>
 export const getDeal: Handler = ({ path, json }, { dealPatches }) => {
   const base = deals.find((deal) => path.endsWith(deal.id)) ?? deals[0];
   return json({ ...base, ...dealPatches[base.id] });
+};
+
+export const getDealCommercial: Handler = ({ params, json }) =>
+  json({
+    deal_id: params[0],
+    mode: "estimate",
+    commercial_revision: 0,
+    currency: "EUR",
+    lines: [],
+    complete: false,
+    missing: ["lines"],
+    money_withheld: false,
+    writable: true,
+  } satisfies components["schemas"]["DealCommercial"]);
+
+export const getDealWinBillingPreview: Handler = (
+  { params, json },
+  { dealPatches },
+) => {
+  const base = deals.find((deal) => deal.id === params[0]) ?? deals[0];
+  const deal = { ...base, ...dealPatches[base.id] };
+  return json({
+    currency: deal.currency,
+    unit_price_minor: deal.amount_minor,
+    contract_total_minor: deal.amount_minor,
+    difference_minor: 0,
+  } satisfies components["schemas"]["WinBillingPreview"]);
 };

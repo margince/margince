@@ -7,7 +7,7 @@ import { useT } from "../../i18n";
 
 type Lead = components["schemas"]["Lead"];
 
-// The ladder a lead climbs, as How it stands draws it:
+// The ladder a lead climbs, as the status chip's panel draws it:
 // New → Contacted → Engaged → Qualified | Disqualified. Steps up to the
 // current one are filled; an open step is a button that places the lead
 // there by hand; the two terminal steps open their dialogs, because each is
@@ -44,7 +44,7 @@ export function LeadStepper({
   dates,
 }: Readonly<{
   lead: Lead;
-  // `bars` inside How it stands, with the day the lead entered each rung.
+  // `bars` in the status chip's panel, with the day the lead entered each rung.
   variant?: "chevrons" | "bars";
   tone?: ReadingTone;
   dates?: Partial<Record<LadderOpenStep, ReactNode>>;

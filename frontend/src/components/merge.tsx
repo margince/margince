@@ -115,6 +115,7 @@ export function MergeAction<Survivor extends { id: string }>({
   return (
     <>
       <Button
+        action="merge"
         reasonId={disabledReasonId}
         reason={
           refused

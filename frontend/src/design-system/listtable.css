@@ -138,6 +138,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: end;
+  /* A reading about the rows, below the tabs and verbs a reader presses. */
+  color: var(--textSecondary);
 }
 
 .lt-actions {
@@ -162,6 +164,11 @@
   padding: var(--space-2) var(--space-4);
 }
 .lt-caption {
+  border-bottom: 1px solid var(--borderSubtle);
+}
+/* A dismissable note about the list, a band under the head like the caption. */
+.lt-banner {
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--borderSubtle);
 }
 
@@ -251,7 +258,19 @@
   background: currentColor;
 }
 
-.lt-applied {
+/* Table or Board, beside the search from a tablet up (`Toolbar`). */
+.lt-layout {
+  flex: none;
+}
+
+/* View keeps the row's end whether or not a search stands before it, so it
+   is where a reader left it on every list. */
+.lt-tools > .lt-menu-wrap:has(.lt-vtrigger) {
+  margin-inline-start: auto;
+}
+
+.lt-applied,
+.lt-quick {
   flex: 1 1 100%;
   min-inline-size: 0;
 }
@@ -310,13 +329,14 @@
 .lt-vtoggle[aria-pressed="true"] .lt-vrow-value {
   color: var(--textPrimary);
 }
-/* Standing alone on a bare list's toolbar, it is as wide as its words. */
-.lt-tools > .lt-vtoggle {
-  inline-size: auto;
-}
 /* Off keeps the check's column, so On and Off rows line up. */
 .lt-vcheck-off {
   visibility: hidden;
+}
+/* Alone, it is as wide as its words; it draws no check, so they end at the
+   toolbar's edge and stay put when pressed. */
+.lt-vtoggle-alone {
+  inline-size: auto;
 }
 /* A dial's name, then what it holds, which is the part that gives way. */
 .lt-vrow {
@@ -450,6 +470,10 @@
  * value down with its "⋮" rather than leaving the "⋮" on a line of its own. */
 .lt-frow > .lt-menu-wrap:has(> .lt-frow-more) {
   margin-inline-start: calc(-1 * var(--controlHeight));
+}
+/* A flag row has no value to draw over, so its "⋮" follows the name. */
+.lt-frow-flag > .lt-menu-wrap:has(> .lt-frow-more) {
+  margin-inline-start: 0;
 }
 .lt-frow-seg.lt-frow-value {
   min-inline-size: 0;
@@ -614,6 +638,13 @@
 /* The attribute search, at the top of the Filter button's first step. Full
  * width of the menu rather than the fixed 180px of the search box in the
  * toolbar itself — this one has no icon competing for the space. */
+/* A heading over a group of filters, in the menu's caption voice. */
+.lt-fgroup {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1) var(--space-3);
+  color: var(--textSecondary);
+}
+
 .lt-fsearch {
   display: block;
   padding: var(--space-1) var(--space-2);
@@ -850,6 +881,10 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* A gloss under a figure wraps instead: the figure holds the column's floor. */
+.lt-table td .lt-gloss {
+  white-space: normal;
+}
 
 /* `CellStrip` — several pills in one cell, on one line. A strip that grew a
  * second line would push every row below it down; clipped at the column edge
@@ -897,12 +932,13 @@
   flex-wrap: nowrap;
 }
 
-/* The header is a quiet label row in sentence case: a table's headers are
- * read once, and set as shouting caps they competed with the rows for the
- * eye. Its WEIGHT is the `thead th` rule in app.css, which every table in the
- * product reads — a copy here would be this table's own answer to a question
- * the document already answers. A hairline under them, the same rule every row
- * draws. */
+/* The header is a quiet label row in sentence case, at the small size in the
+ * supporting ink: a table's headers are read once, and the rows are what the
+ * eye is for. The `font` shorthand resets the weight, so the medium weight of
+ * app.css's `thead th` is stated again. A hairline under them, the same rule
+ * every row draws. A label stays on one line, so the row is one height; the
+ * column's floor holds the whole label, and only a column dragged narrower
+ * cuts it. */
 .lt-table th {
   position: sticky;
   top: 0;
@@ -911,31 +947,41 @@
   padding: var(--space-2) var(--space-3);
   background: var(--ground);
   border-bottom: 1px solid var(--borderSubtle);
-  /* A label wraps between its words; the column's floor holds its longest one.
-     A column dragged narrower still hyphenates where the language allows. */
-  hyphens: auto;
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lt-head-label {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* A 44px row: enough that two rows cannot be mistaken for one, which is the
  * test the language sets for every list. The dense table keeps its own rhythm
- * (below); a cell's height is a floor in a table, so a tall cell still grows. */
+ * (below); a cell's height is a floor in a table, so a tall cell still grows.
+ * The block padding is what a 24px chip fits in at that height, so a list with
+ * chips and one without stand at the same row height. */
 .lt-table:not(.dense) td {
   block-size: var(--lt-row-h);
 }
 .lt-table td {
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   /* Every cell centres on the row, so a cell carrying a chip and a cell
    * carrying one line of text read as the same row rather than two. */
   vertical-align: middle;
   border-bottom: 1px solid var(--borderSubtle);
 }
 
-/* Column dividers. The rows already have horizontal rules, so the verticals turn
- * the table into a real grid and let the eye track one column down the page.
- * Lighter than the row rule on purpose: they separate, they do not frame. The
- * empty-state cell spans everything, so it takes none. */
-.lt-table th:not(:last-child),
-.lt-table td:not(:last-child) {
+/* Column dividers, in Compact alone. There the tighter rows read as a grid and
+ * the verticals let the eye track one column down the page; at the default
+ * density the row's hairline is the only line, so the name, not the grid, is
+ * what a row shows first. Lighter than the row rule: they separate, they do
+ * not frame. The empty-state cell spans everything, so it takes none. */
+.lt-table.dense th:not(:last-child),
+.lt-table.dense td:not(:last-child) {
   border-right: 1px solid
     color-mix(in srgb, var(--borderSubtle) 65%, transparent);
 }
@@ -948,8 +994,8 @@
 .lt-slack {
   padding: 0;
 }
-.lt-table th:nth-last-child(2),
-.lt-table td:nth-last-child(2) {
+.lt-table.dense th:nth-last-child(2),
+.lt-table.dense td:nth-last-child(2) {
   border-right: 0;
 }
 /* The header's gap is a td, so the row's sticky rule does not reach it and the
@@ -995,8 +1041,40 @@
   background: var(--groundHover);
 }
 
+/* A ticked row keeps a tint of the accent, lighter than the hover, so the rows
+ * a bulk verb will act on can be told from the rest at a glance. */
+.lt-table tbody tr:has(> td .lt-select input:checked) td {
+  background: color-mix(in srgb, var(--accentLight) 55%, var(--ground));
+}
+.lt-table tbody tr:has(> td .lt-select input:checked):hover td {
+  background: var(--groundHover);
+}
+
 .lt-rowlink {
   cursor: pointer;
+}
+
+/* The name is the row's anchor: the one cell at medium weight. A caption or a
+ * badge beside it sets its own font, so only the name takes it. */
+.lt-table td.lt-identity {
+  font-weight: var(--fontWeightMedium);
+}
+
+/* A link in any other cell (an address, a company) reads as a value in the
+ * row's ink, never louder than the name; the accent comes back on hover and on
+ * focus, where it says the cell answers a press of its own. */
+.lt-table td:not(.lt-identity) :is(.link-button, .entity-link) {
+  --btnInk: var(--textPrimary);
+  color: var(--textPrimary);
+}
+.lt-table
+  td:not(.lt-identity)
+  :is(.link-button, .entity-link):not(:disabled, [aria-disabled="true"]):is(
+    :hover,
+    :focus-visible
+  ) {
+  --btnInk: var(--accentText);
+  color: var(--accentText);
 }
 
 /* The identity cell's link fills its cell, so the whole cell is the target and
@@ -1042,6 +1120,8 @@
   left: 0;
   z-index: 2;
   background: var(--ground);
+}
+.lt-table.dense .lt-identity {
   border-right: 1px solid var(--borderSubtle);
 }
 
@@ -1094,9 +1174,9 @@
   background: var(--groundHover);
 }
 
-/* A chip comes down to 20px wherever a 28px mark would make its row taller
- * than its neighbours: every cell of a compact table, and a chip beside a value
- * (an owner, an employer) after the identity cell at either density.
+/* A chip comes down wherever a 28px mark would make its row taller than its
+ * neighbours: to 20px in every cell of a compact table and beside a value (an
+ * owner, an employer) after the identity cell, and to 24px beside the name.
  *
  * This is the ONE avatar size a prop cannot carry — the row height is the
  * table's decision and the chip arrives already built from a caller's cell
@@ -1106,6 +1186,11 @@
 .lt-table td:not(.lt-identity) .avatar {
   width: 20px;
   height: 20px;
+}
+/* The name's own chip at 24px, the one a 44px row holds. */
+.lt-table:not(.dense) td.lt-identity .avatar {
+  width: 24px;
+  height: 24px;
 }
 
 /* The value beside a chip ends in an ellipsis, as a bare value does: the cell's
@@ -1133,12 +1218,10 @@
 /* The grip on a column's trailing edge. Its hit area is wider than the line it
  * lights, so it can be grabbed without hunting for a 1px target.
  *
- * It draws NOTHING at rest. The divider between two columns is the cell's own
- * `border-right` above, and a second hairline inset 4px beside it read as a
- * rendering fault: two parallel lines, different colours, different heights,
- * on every column of every table. What the grip owns is the LIT state — the
- * same edge, thickened and in the accent, while a reader is over it or moving
- * it. */
+ * It draws NOTHING at rest. In Compact the divider between two columns is the
+ * cell's own `border-right` above, and a second hairline inset 4px beside it
+ * read as a rendering fault. What the grip owns is the LIT state — the column's
+ * edge, in the accent, while a reader is over it or moving it. */
 .lt-grip {
   position: absolute;
   top: 0;
@@ -1189,6 +1272,7 @@
   /* The arrow's slot may reach into the cell's end padding up to the grip, so a
    * label that fits is never broken for an arrow hidden until the column sorts. */
   margin-inline-end: calc(var(--lt-grip-w) - var(--space-3));
+  max-inline-size: 100%;
   cursor: pointer;
 }
 .lt-sort:hover {
@@ -1218,9 +1302,12 @@
   }
 }
 
+/* Left in its zone, at the column heads' inset: a wide table scrolls, and a
+   sentence centred across it can sit off screen. It wraps like prose. */
 .lt-empty td {
-  padding: var(--space-6);
-  text-align: center;
+  padding: var(--space-4) var(--space-3);
+  text-align: start;
+  white-space: normal;
 }
 
 .lt-linkish {
@@ -1387,10 +1474,9 @@
 :root:has(.lt-foot) .toast-region {
   /* The strip, and the range and the page size under it where the row folds. */
   --lt-foot-height: calc(
-    var(--controlHeight) +
-    var(--space-3) +
-    var(--inputHeight) +
     2 *
+    var(--lt-foot-row, var(--controlHeight)) +
+    3 *
     var(--space-3)
   );
   bottom: calc(
@@ -1685,7 +1771,6 @@
 
   .lt-empty td {
     display: block;
-    text-align: center;
   }
   .lt-empty td::before {
     content: none;
@@ -1697,7 +1782,6 @@
   .lt-title {
     width: 100%;
   }
-
   /* The view rail is ONE row that continues sideways, never two rows that
      wrap — the same rule the record page's tab strip keeps, and for the same
      reason: wrapped tabs read as two rows of navigation rather than one row
@@ -1714,17 +1798,20 @@
      The rules that do it are in the 1100px block above, which covers this
      width too. */
 
-  /* The applied filters are ONE line that scrolls sideways, each row whole. */
+  /* The quick filters and the applied filters are each ONE line that scrolls
+     sideways, each pill and row whole. */
   .lt-applied {
     position: relative;
   }
-  .lt-applied-rows {
+  .lt-applied-rows,
+  .lt-quick > .filterpills {
     position: relative;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .lt-applied-rows::-webkit-scrollbar {
+  .lt-applied-rows::-webkit-scrollbar,
+  .lt-quick > .filterpills::-webkit-scrollbar {
     display: none;
   }
   .lt-applied .lt-frow {
@@ -1894,7 +1981,25 @@
   min-inline-size: 9rem;
 }
 
-/* Select all and Clear sit at the bar's far end, apart from the verbs. */
+/* In the toolbar the bar takes the search's row and its height, so ticking a
+   row moves no row; it needs no edge of its own there. */
+.lt-bulkbar-row {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+  min-block-size: var(--controlHeight);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  margin-bottom: 0;
+}
+@media (min-width: 721px) {
+  .lt-bulkbar-row {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Select all sits at the bar's far end, apart from the verbs. */
 .lt-bulkall {
   display: inline-flex;
   align-items: center;
@@ -2008,6 +2113,13 @@
   }
 }
 
+/* The search's place in a list still loading its code (`ListSkeleton`). */
+.lt-skeleton-search {
+  inline-size: min(20rem, 100%);
+  block-size: var(--controlHeight);
+  border-radius: var(--r-control);
+}
+
 /* An empty short list says so in one sentence, a band of the surface like its
    caption, on the surface's own ground. */
 .lt-emptyline {
@@ -2019,16 +2131,50 @@
   background: none;
 }
 
-/* The coarse-pointer floor (WCAG 2.2 AA), the way `.segmented button` takes it
-   in atoms.css: the View trigger, the search beside it, and the panel's rows
-   and way back under a thumb. */
+/* The coarse-pointer floor every control takes (base.css), for the list's own
+   controls that are not a Button: searches, view tabs, filter rows, pages, menu rows. */
 @media (pointer: coarse) {
   .lt-search,
+  .lt-fsearch-input,
   .lt-vtrigger,
+  .lt-vtab,
+  .lt-frow,
+  .lt-frow-more,
+  .lt-vtoggle-alone,
+  .lt-quick .filterpill,
+  .lt-pager button,
   .lt-tools .select-control.input,
   .lt-tools input.input,
-  .lt-vpanel :is(.lt-mi, .lt-mback),
-  .lt-vfoot .btn {
+  .lt-vpanel :is(.lt-mi, .lt-mback) {
     min-block-size: max(var(--controlHeight), 44px);
+  }
+  :root:has(.lt-foot) .toast-region {
+    --lt-foot-row: max(var(--controlHeight), 44px);
+  }
+}
+
+/* A press in a working list settles on the standard curve. The spring a verb
+   releases on elsewhere overshoots, and across a toolbar, a row or a column
+   of cards that read as the list playing rather than answering. */
+.lt {
+  --ease-press: var(--ease-out);
+}
+
+/* A row signal's neutral fact; one that asks for action is a Badge. */
+.lt-signal-fact {
+  color: var(--textSecondary);
+}
+/* Beside a subject the badge is the signal, so it keeps its words and the
+   subject gives way whole: "Overdue 3d" cut to "Ove…" says nothing. */
+.lt-strip:has(> .lt-signal-subject) > .badge {
+  flex: none;
+}
+
+/* A phone row's name is the target that opens the record, so a thumb gets the
+   same 44px the box beside it has. */
+@media (max-width: 700px) and (pointer: coarse) {
+  .lt-table.lt-phonerows .lt-identity-row > .lt-cellink {
+    min-block-size: 44px;
+    align-content: center;
   }
 }

@@ -4,7 +4,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { components } from "../../api/schema";
-import { Button, OverflowMenu } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -16,11 +17,9 @@ import { ContactRecordActions } from "./contactrecordactions";
 
 type Contact = components["schemas"]["Contact"];
 
-// The record's core write verbs as both callers draw them: rows of an
-// OverflowMenu, worded, with the destructive one last. The menu is what the
-// story is FOR — these three have no standalone face any more, so a story
-// showing them in a bare row would document a shape the product does not
-// have.
+// The record's core write verbs as the contact header draws them. They are the
+// Admin and Remove groups that close its OverflowMenu, each led by a glyph.
+// These verbs have no face outside the menu, so the story draws the menu.
 const meta: Meta = {
   title: "Records/Contact 360/Write verbs",
   parameters: { layout: "padded" },
@@ -60,16 +59,15 @@ function ContactMenu({
   disabledReasonId,
 }: Readonly<{ contact: Contact; disabledReasonId?: string }>) {
   return (
-    <OverflowMenu label="More actions">
+    <OverflowMenu label="More actions" glyphs="action">
+      {/* The caller's own groups come first; on the record page these are
+          Act, Organise and Inspect. */}
+      <MenuGroup>
+        <Button action="share">Share</Button>
+      </MenuGroup>
       <ContactRecordActions
         contact={contact}
         disabledReasonId={disabledReasonId}
-        beforeArchive={
-          // What `beforeArchive` is for: the caller's own quieter rows, seated
-          // ahead of the destructive one. On the record page this is Share,
-          // Full history and Research.
-          <Button>Share</Button>
-        }
       />
     </OverflowMenu>
   );

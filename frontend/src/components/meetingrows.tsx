@@ -111,7 +111,11 @@ function DaysAway({
         : plural("contact.meetings.inDays", days, {
             days: formatNumber(days, locale),
           });
-  return <Badge tone={lead ? "accent" : "default"}>{label}</Badge>;
+  return (
+    <Badge job="status" tone={lead ? "accent" : "default"}>
+      {label}
+    </Badge>
+  );
 }
 
 // The subject a row shows, redacted the same way the timeline's own row is.
@@ -164,10 +168,20 @@ export function MeetingStatus({
   const t = useT();
   if (invitation && invitation !== "confirmed")
     return <InvitationBadge status={invitation} />;
+  if (outcome === "rescheduled")
+    return (
+      <Badge job="status">
+        {t("history.value.meeting_status.rescheduled")}
+      </Badge>
+    );
   if (outcome === "no_show")
-    return <Badge tone="warning">{t("contact.meetings.noShow")}</Badge>;
+    return (
+      <Badge job="status" tone="warning">
+        {t("contact.meetings.noShow")}
+      </Badge>
+    );
   if (outcome === "canceled")
-    return <Badge>{t("contact.meetings.canceled")}</Badge>;
+    return <Badge job="status">{t("contact.meetings.canceled")}</Badge>;
   return null;
 }
 

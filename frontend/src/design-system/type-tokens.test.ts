@@ -48,7 +48,11 @@ describe("the type scale and the control geometry", () => {
       "--fontPlateFigure",
       "--fontPlateLeadFigure",
       "--fontLead",
+      "--fontVoiceGreeting",
+      "--fontVoiceLead",
+      "--fontVoice",
       "--fontFamilyBody",
+      "--fontFamilySerif",
       "--controlHeight",
       "--controlPaddingX",
       "--controlGap",
@@ -73,12 +77,11 @@ describe("the type scale and the control geometry", () => {
       "--controlPaddingX": "var(--space-3)",
       "--controlGap": "6px",
       "--controlIcon": "16px",
-      // A text input is the one control that is not --controlHeight tall, and
-      // its height is arithmetic rather than taste: 20px of line, 8px of
-      // padding top and bottom, 1px of edge on each side.
-      "--inputHeight": "40px",
+      // A field is the control height: 20px of line, 4px of padding top and
+      // bottom, 1px of edge on each side, and 2px to spare.
+      "--inputHeight": "var(--controlHeight)",
       "--inputPaddingX": "6px",
-      "--inputPaddingY": "var(--space-2)",
+      "--inputPaddingY": "var(--space-1)",
     };
     for (const [name, value] of Object.entries(want)) {
       expect(normalize(light[name] ?? ""), name).toBe(normalize(value));
@@ -102,14 +105,11 @@ describe("the type scale and the control geometry", () => {
     expect(tokensCss).not.toMatch(/pointer:\s*coarse/);
   });
 
-  // The input's parts have to FIT the height it declares. Asserted as the
-  // inequality rather than as a sum, because the sum is not what breaks: a
-  // padding raised past the height is an input that clips the text being typed
-  // into it, and that holds whatever slack the height was given. (It has 2px
-  // today — 20px of line, 2x8 of padding and 2x1 of edge is 38 in a 40px box.)
+  // The input's parts fit inside the height it declares with room to spare. A
+  // padding that fills it to the pixel clips a line drawn a pixel taller.
   it("fits the input's parts inside its height", () => {
-    // One level of var() is resolved, because the padding names a rung of the
-    // spacing scale rather than restating its value — which is the point of it.
+    // var() is resolved, because the height names the control height rather
+    // than restating its value.
     const px = (name: string): number => {
       const value = light[name] ?? "";
       const alias = /^var\((--[\w-]+)\)$/.exec(value.trim());
@@ -117,8 +117,8 @@ describe("the type scale and the control geometry", () => {
     };
     const line = 20;
     const edges = 2;
-    expect(px("--inputPaddingY")).toBe(8);
-    expect(line + 2 * px("--inputPaddingY") + edges).toBeLessThanOrEqual(
+    expect(px("--inputPaddingY")).toBe(4);
+    expect(line + 2 * px("--inputPaddingY") + edges).toBeLessThan(
       px("--inputHeight"),
     );
   });
@@ -128,7 +128,9 @@ describe("the type scale and the control geometry", () => {
   // and this file is the one place that gate cannot speak for.
   it("spells no weight by value in the type scale", () => {
     const spelled = Object.entries(light)
-      .filter(([name]) => /^--font(Body|Heading|Display|Plate|Lead)/.test(name))
+      .filter(([name]) =>
+        /^--font(Body|Heading|Display|Plate|Lead|Voice)/.test(name),
+      )
       .filter(([, value]) => !value.startsWith("var(--fontWeight"))
       .map(([name, value]) => `${name}: ${value}`);
     expect(spelled, spelled.join("\n")).toEqual([]);

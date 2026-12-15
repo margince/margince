@@ -179,7 +179,7 @@ sentence. The main button repeats the verb and object: `Delete stage`. The
 second button is `Cancel`. Never `Yes`, `No`, `OK` or `Confirm`.
 
 **Empty state.** One sentence of fact, then one action if there is one.
-`No contacts match these filters.` `No deals yet. Create the first deal.`
+`No contacts match these filters.` `No contacts match “acme”.` `No deals yet. New deal.`
 
 **Success.** Past participle, no period, no celebration: `Stage added`,
 `Invitation sent`. It names the object, not the feeling.

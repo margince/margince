@@ -276,6 +276,7 @@ function MarkPreview({
   const monogram = (
     <Avatar
       identity={profile.company_id}
+      kind="company"
       name={profile.display_name}
       size="md"
     />

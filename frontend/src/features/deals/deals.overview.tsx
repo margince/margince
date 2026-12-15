@@ -1,3 +1,4 @@
+import { ReceiptText } from "lucide-react";
 import { useContext, useId } from "react";
 import type { components } from "../../api/schema";
 import { ChannelPanel } from "../../components/channelpanel";
@@ -8,9 +9,11 @@ import {
   OverviewList,
   OverviewRow,
 } from "../../design-system/overviewcard";
+import { activityDayNearYear } from "../../format/activitywhen";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatMoney } from "../../format/format";
-import { type Locale, usePlural, useT } from "../../i18n";
+import { type Locale, useLocale, usePlural, useT } from "../../i18n";
+import { attachmentHref } from "../../lib/attachmentlink";
 import { useCanWriteRecord } from "../../lib/capability";
 import { useCompanyZone } from "../../lib/companyzone";
 import { navigate } from "../../lib/router";
@@ -22,7 +25,8 @@ import { DealApprovals } from "./deal360/dealapprovals";
 import { DealBrief } from "./deal360/dealbrief";
 import { DealCommitmentsCard } from "./deal360/dealcommitments";
 import { DealCommitteeCard } from "./deal360/dealcommitteecard";
-import { DealHowItStands } from "./deal360/dealhowitstands";
+import { DealFactsCard } from "./deal360/dealfactscard";
+import { DealFocusCard } from "./deal360/dealfocus";
 import { useDealLines } from "./deal360/deallinestotal";
 import { DealLinksCard } from "./deal360/deallinkscard";
 import { DealMarginceChangesCard } from "./deal360/dealmarginchanges";
@@ -38,6 +42,49 @@ import "./deal360/deal360.css";
 
 type Approval = components["schemas"]["Approval"];
 
+function countRows(
+  offers: readonly unknown[] | undefined,
+  proposals: readonly unknown[] | undefined,
+): number {
+  return (offers?.length ?? 0) + (proposals?.length ?? 0);
+}
+
+type Proposal = components["schemas"]["DealAdviceProposal"];
+
+// A proposal sent as a mail attachment is its own kind of row. It is listed
+// beside the native offers and opens the file that went out.
+function ProposalRows({
+  proposals,
+  asOf,
+}: Readonly<{ proposals?: readonly Proposal[]; asOf?: string }>) {
+  const t = useT();
+  const zone = useViewerZone();
+  const locale = useLocale().locale;
+  return (proposals ?? []).map((proposal) => (
+    <OverviewRow
+      key={proposal.attachment_id}
+      title={
+        <a
+          className="deal-offer-open"
+          href={attachmentHref(proposal.attachment_id)}
+          download={proposal.filename}
+        >
+          {proposal.filename}
+        </a>
+      }
+      sub={t("deal.facts.proposalSent", {
+        date: activityDayNearYear(
+          proposal.sent_at,
+          proposal.sent_precision,
+          locale,
+          zone,
+          new Date(asOf ?? proposal.sent_at),
+        ),
+      })}
+    />
+  ));
+}
+
 // Exported so a render test can reach the refusal state directly. Whether the
 // New-offer link is refused depends on its props alone.
 export function OffersPanel({
@@ -48,9 +95,15 @@ export function OffersPanel({
   dealCurrency,
   refusedReasonId,
   fromLines,
+  proposals,
+  inputsAsOf,
   onCreate,
 }: Readonly<{
+  inputsAsOf?: string;
   offers: readonly Offer[] | undefined;
+  // Proposals that went out as a mail attachment. They are not native offers,
+  // so each is its own row that opens the sent file.
+  proposals?: readonly components["schemas"]["DealAdviceProposal"][];
   creating: boolean;
   refusal?: string;
   locale: Locale;
@@ -71,6 +124,7 @@ export function OffersPanel({
   const t = useT();
   const zone = useViewerZone();
   const currencyReasonId = useId();
+  const rowCount = countRows(offers, proposals);
   const currency = fromLines ? fromLines.currency : dealCurrency;
   // The sentence for an unpriced deal closes the card, so the link keeps its
   // place beside the title; the refused link points at it.
@@ -100,7 +154,8 @@ export function OffersPanel({
           </Button>
         )
       }
-      empty={offers ? t("deal.offersEmpty") : undefined}
+      glyph={ReceiptText}
+      empty={offers && !proposals?.length ? t("deal.offersEmpty") : undefined}
       foot={
         onCreate && needsCurrency ? (
           <span id={currencyReasonId}>
@@ -113,9 +168,10 @@ export function OffersPanel({
         ) : undefined
       }
     >
-      {offers && offers.length > 0 && (
+      {rowCount > 0 && (
         <OverviewList>
-          {offers.map((offer) => {
+          <ProposalRows proposals={proposals} asOf={inputsAsOf} />
+          {offers?.map((offer) => {
             const row = offerRow(offer, t, locale, zone);
             return (
               <OverviewRow
@@ -140,9 +196,9 @@ export function OffersPanel({
   );
 }
 
-// The deal's Overview: the next move, How it stands, then the cards in the
-// design's two columns. Apart from DealScreen so the tab switch does not push
-// the screen's render closure over the cognitive-complexity budget.
+// The deal's Overview: the Focus card, then the cards in two columns. Apart
+// from DealScreen so the tab switch does not push the screen's render closure
+// over the cognitive-complexity budget.
 export function DealOverviewPane({
   inputs,
   creatingOffer,
@@ -150,6 +206,7 @@ export function DealOverviewPane({
   locale,
   onCreateOffer,
   readOnly,
+  readOnlyReason,
   refusedReasonId,
   onOpenEmail,
   onOpenTab,
@@ -157,7 +214,7 @@ export function DealOverviewPane({
   dealApprovals,
   onDecide,
 }: Readonly<{
-  // What How it stands reads, and the ladder's write path.
+  // What the Focus card reads, and the ladder's write path.
   inputs: DealStandingInputs;
   creatingOffer: boolean;
   // Why the last New offer failed, until the next one is pressed.
@@ -169,6 +226,9 @@ export function DealOverviewPane({
    * closed deal: correcting the brief of a deal won last week is an ordinary
    * edit the server accepts. */
   readOnly: boolean;
+  /** Why the deal takes no changes, said in the Focus card in place of the
+   * verbs this reader may not take. */
+  readOnlyReason?: string;
   /** The id of the page's sentence about why this deal takes no changes, or
    * undefined while it does. */
   refusedReasonId?: string;
@@ -180,7 +240,7 @@ export function DealOverviewPane({
   // with more behind it would be a floor the bar cannot mark. So it is left
   // out until then.
   threadComplete: boolean;
-  // The deal's pending approvals, answered in place under How it stands.
+  // The deal's pending approvals, answered in place under the Focus card.
   dealApprovals: Approval[];
   onDecide: (input: {
     approvalId: string;
@@ -237,31 +297,41 @@ export function DealOverviewPane({
       {/* The server refuses an archived deal's status card, so its reading
           is the records' own and nothing model-written is claimed. */}
       {deal.archived_at ? (
-        <DealHowItStands
+        <DealFocusCard
           head={unreadHead(deal, t)}
+          move={{ about: [] }}
           inputs={inputs}
+          more={more}
+          readOnly
+          onOpenEmail={onOpenEmail}
           onOpenHistory={() => onOpenTab("history")}
         />
       ) : (
         <DealStatusCardPanel
           deal={deal}
           onOpenEmail={onOpenEmail}
-          more={more}
           viewOnly={viewOnly}
-          renderStanding={(head) => (
-            <DealHowItStands
+          renderFocus={(head, move) => (
+            <DealFocusCard
               head={head}
+              move={move}
               inputs={inputs}
+              more={more}
+              statement={readOnly ? readOnlyReason : undefined}
+              onOpenEmail={onOpenEmail}
               onOpenHistory={() => onOpenTab("history")}
             />
           )}
         />
       )}
+      {!deal.archived_at && <DealFactsCard inputs={inputs} />}
       <DealApprovals approvals={dealApprovals} decide={onDecide} />
       <div className="deal-overview-grid">
         <div className="deal-overview-column">
           <OffersPanel
             offers={offers}
+            proposals={card?.evidence?.proposals}
+            inputsAsOf={inputs.asOf}
             creating={creatingOffer}
             refusal={createRefusal}
             locale={locale}

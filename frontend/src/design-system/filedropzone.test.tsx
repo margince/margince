@@ -193,6 +193,68 @@ describe("choosing a file", () => {
     expect(screen.getByLabelText("Document")).toBe(target());
   });
 
+  it("reads its hint as the input's description beside the field's own", () => {
+    render(
+      <LocaleProvider initial="en">
+        <Field label="Document" hint="Signed copies only.">
+          {(control) => (
+            <FileDropzoneControl
+              control={control}
+              emptyLabel="Drop a file here"
+              choose="or choose a file"
+              hint="PDF or Word"
+              icon={FileUp}
+              onPick={vi.fn()}
+            />
+          )}
+        </Field>
+      </LocaleProvider>,
+    );
+
+    const described = (target().getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual(["Signed copies only.", "PDF or Word"]);
+    expect(screen.getByLabelText("Document")).toBe(target());
+  });
+
+  it("drops the choose words once a file is held, and keeps them from the reading", () => {
+    const { rerender } = render(
+      <LocaleProvider initial="en">
+        <Field label="Document">
+          {(control) => (
+            <FileDropzoneControl
+              control={control}
+              emptyLabel="Drop a file here"
+              choose="or choose a file"
+              onPick={vi.fn()}
+            />
+          )}
+        </Field>
+      </LocaleProvider>,
+    );
+    expect(
+      screen.getByText("or choose a file").closest("[aria-hidden]"),
+    ).toBeTruthy();
+
+    rerender(
+      <LocaleProvider initial="en">
+        <Field label="Document">
+          {(control) => (
+            <FileDropzoneControl
+              control={control}
+              emptyLabel="Drop a file here"
+              choose="or choose a file"
+              file={ORDER_FORM()}
+              onPick={vi.fn()}
+            />
+          )}
+        </Field>
+      </LocaleProvider>,
+    );
+    expect(screen.queryByText("or choose a file")).toBeNull();
+  });
+
   // Dropping a folder's worth of files at once is the point of asking for
   // several. Taking only the first would look like it worked and quietly file
   // one of ten.

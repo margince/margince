@@ -134,6 +134,9 @@ export const PROVIDER_LINKS = {
   zaloTokenGuide:
     "https://developers.zalo.me/docs/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new",
   zaloApiExplorer: "https://developers.zalo.me/tools/explorer",
+  zaloOaChat: "https://oa.zalo.me/chat",
+  whatsappWeb: "https://web.whatsapp.com/",
+  telegramBotFather: "https://t.me/BotFather",
   metaDashboard: VENDOR_CONSOLE.meta,
   metaGetStarted:
     "https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started",
@@ -190,7 +193,7 @@ export function ZaloWebhookSteps({
 }: Readonly<{ webhookUrl?: string; loaded?: boolean; last: ReactNode }>) {
   const t = useT();
   return (
-    <Checklist>
+    <Checklist label={t("connectors.business.zaloStepsLabel")}>
       <ChecklistStep
         state="open"
         title={t("connectors.business.zaloPaste")}
@@ -222,16 +225,19 @@ export function ZaloWebhookSteps({
 }
 
 /** The webhook steps in Meta's app Configuration. `last` is what follows:
- *  the add-channel flow tests on its own step, so it passes nothing. */
+ *  the add-channel flow tests on its own step, so it passes nothing.
+ *  `fields` adds the steps Meta's webhook check does not cover. */
 export function WhatsAppWebhookSteps({
   webhookUrl,
   verifyToken,
   revealToken,
   last,
-}: Omit<SetupValues, "provider"> & Readonly<{ last?: ReactNode }>) {
+  fields = true,
+}: Omit<SetupValues, "provider"> &
+  Readonly<{ last?: ReactNode; fields?: boolean }>) {
   const t = useT();
   return (
-    <Checklist>
+    <Checklist label={t("connectors.business.metaStepsLabel")}>
       <ChecklistStep
         state="open"
         title={t("connectors.business.metaOpen")}
@@ -277,13 +283,36 @@ export function WhatsAppWebhookSteps({
           />
         </div>
       </ChecklistStep>
-      <ChecklistStep
-        state="open"
-        title={t("connectors.business.metaFields")}
-        caption={t("connectors.business.metaSubscribe")}
-      />
+      {fields && <WhatsAppFieldsStep />}
+      {fields && <WhatsAppTestNumberStep />}
       {last}
     </Checklist>
+  );
+}
+
+/** Whom Meta's test number reaches. A callback Meta checked says nothing of
+ *  it, so this step stays in view once the pasted values are done. */
+export function WhatsAppTestNumberStep() {
+  const t = useT();
+  return (
+    <ChecklistStep
+      state="open"
+      title={t("connectors.business.metaTestNumber")}
+      caption={t("connectors.business.metaTestNumberHelp")}
+    />
+  );
+}
+
+/** Meta's message fields. A callback Meta checked says nothing of them, so
+ *  this step stays in view once the pasted values are done. */
+export function WhatsAppFieldsStep() {
+  const t = useT();
+  return (
+    <ChecklistStep
+      state="open"
+      title={t("connectors.business.metaFields")}
+      caption={t("connectors.business.metaSubscribe")}
+    />
   );
 }
 
@@ -313,35 +342,38 @@ export function BusinessSetupInstructions({
     );
   }
   return (
-    <WhatsAppWebhookSteps
-      webhookUrl={webhookUrl}
-      verifyToken={verifyToken}
-      revealToken={revealToken}
-      last={
-        <>
-          <ChecklistStep
-            state="open"
-            title={t("connectors.business.metaConfirmAccount")}
-            caption={t("connectors.business.metaAccountHelp")}
-          >
-            <Disclosure summary={t("connectors.business.metaAdmin")}>
-              <p className="t-caption">
-                {t("connectors.business.metaAccountCheck")}
-              </p>
-              <OffsiteLink href={PROVIDER_LINKS.metaSubscribedApps}>
-                {t("connectors.business.metaAccountDocs")}
-                <NewTabMark size={14} />
-              </OffsiteLink>
-            </Disclosure>
-          </ChecklistStep>
-          <ChecklistStep
-            state="open"
-            title={t("connectors.business.metaTest")}
-            caption={t("connectors.business.metaTestHelp")}
-          />
-        </>
-      }
-    />
+    <div className="form-stack">
+      <WhatsAppWebhookSteps
+        webhookUrl={webhookUrl}
+        verifyToken={verifyToken}
+        revealToken={revealToken}
+        last={
+          <>
+            <ChecklistStep
+              state="open"
+              title={t("connectors.business.metaConfirmAccount")}
+              caption={t("connectors.business.metaAccountHelp")}
+            >
+              <Disclosure summary={t("connectors.business.metaAdmin")}>
+                <p className="t-caption">
+                  {t("connectors.business.metaAccountCheck")}
+                </p>
+                <OffsiteLink href={PROVIDER_LINKS.metaSubscribedApps}>
+                  {t("connectors.business.metaAccountDocs")}
+                  <NewTabMark size={14} />
+                </OffsiteLink>
+              </Disclosure>
+            </ChecklistStep>
+            <ChecklistStep
+              state="open"
+              title={t("connectors.business.metaTest")}
+              caption={t("connectors.business.metaTestHelp")}
+            />
+          </>
+        }
+      />
+      <p className="t-caption">{t("connectors.business.historyLimit")}</p>
+    </div>
   );
 }
 
@@ -371,6 +403,26 @@ export function BusinessSetupGuide({
         {setup && <WhatsAppSetupFacts setup={setup} />}
         <BusinessSetupInstructions {...values} />
         {error && <ErrorLine>{error}</ErrorLine>}
+      </div>
+    </Modal>
+  );
+}
+
+/** The owner's steps on their own, for a reader who may not start the guided
+ *  setup, which also adds channels. */
+export function TelegramOwnerGuide({
+  username,
+  onClose,
+}: Readonly<{ username: string; onClose: () => void }>) {
+  const t = useT();
+  const titleId = useId();
+  return (
+    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
+      <Heading size="large" className="t-h2 modal-title" id={titleId}>
+        {t("connectors.business.setup")}
+      </Heading>
+      <div className="form-stack">
+        <TelegramOwnerSteps username={username} />
       </div>
     </Modal>
   );

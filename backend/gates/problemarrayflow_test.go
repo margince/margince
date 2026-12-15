@@ -131,7 +131,11 @@ func (r *problemFileReader) checkBodyStatus(open int, transport statusRead) {
 
 func TestEveryProblemMockBodyAgreesWithItsTransport(t *testing.T) {
 	t.Parallel()
-	_, scans := frontendProblemMocks(t)
+	mocks, scans := frontendProblemMocks(t)
+	if len(mocks) < problemMockFloor {
+		t.Fatalf("read %d Problem mocks in the frontend and expected at least %d: the scan has gone blind",
+			len(mocks), problemMockFloor)
+	}
 	for _, scan := range scans {
 		for _, fault := range scan.faults {
 			t.Error(fault)

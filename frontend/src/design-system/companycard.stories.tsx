@@ -3,9 +3,10 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LocaleProvider } from "../i18n";
-import { Avatar, Badge, Button, OverflowMenu } from "./atoms";
+import { Avatar, Badge } from "./atoms";
 import { CompanyCard } from "./companycard";
 import { CompanyLogo } from "./companylogo";
+import { IconAction } from "./iconaction";
 
 const meta: Meta<typeof CompanyCard> = {
   title: "Components/Text and data display/Company card",
@@ -37,11 +38,7 @@ export const WithFactsAndVerbs: Story = {
     title: <a href="#/companies/netcare">Netcare</a>,
     badges: <Badge>customer</Badge>,
     facts: "3 contacts · 1 open deal",
-    actions: (
-      <OverflowMenu label="More actions">
-        <Button variant="danger">Detach</Button>
-      </OverflowMenu>
-    ),
+    actions: <IconAction label="Detach Netcare" action="unlink" />,
   },
 };
 

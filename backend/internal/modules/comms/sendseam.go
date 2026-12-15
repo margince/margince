@@ -80,6 +80,7 @@ type sendSeam struct {
 func (d *Dispatcher) channelSeam(ctx context.Context, del Delivery) (sendSeam, error) {
 	var sender connector.MessageSender
 	var auth connector.Auth
+	var recheck func(context.Context) error
 	var err error
 	switch business, ok := d.resolver.(BusinessChannelResolver); {
 	case del.ConnectionID == nil:
@@ -88,21 +89,21 @@ func (d *Dispatcher) channelSeam(ctx context.Context, del Delivery) (sendSeam, e
 		err = fmt.Errorf("%w: this installation sends as no business account", ErrCannotSend)
 	default:
 		sender, auth, err = business.ResolveBusinessChannel(ctx, del.UserID, del.Provider, *del.ConnectionID, del.ActivityID)
+		recheck = func(ctx context.Context) error {
+			return business.RecheckBusinessChannel(ctx, del.UserID, del.Provider, *del.ConnectionID, del.ActivityID)
+		}
 	}
 	if err != nil {
 		return sendSeam{}, err
 	}
-	return sendSeam{carriage: connector.CarriageOf(sender), transmit: func(ctx context.Context, files []connector.OutboundFile, handoff connector.SendHandoff) (connector.SendReceipt, error) {
+	return sendSeam{recheck: recheck, carriage: connector.CarriageOf(sender), transmit: func(ctx context.Context, files []connector.OutboundFile, handoff connector.SendHandoff) (connector.SendReceipt, error) {
 		return handoff(ctx, func(wire context.Context) (connector.SendReceipt, error) {
 			return sender.SendMessage(wire, auth, connector.ChannelMessage{
 				ActivityID: del.ActivityID,
 				// Account IDs remain stable when a username changes owners.
-				Recipient: connector.ChannelIdentity{
-					Provider:      del.Provider,
-					ChannelUserID: del.ChannelRecipient(),
-				},
-				Body:    del.Body,
-				ReplyTo: del.InReplyTo,
+				Recipient: del.ChannelIdentity(),
+				Body:      del.Body,
+				ReplyTo:   del.InReplyTo,
 				// A delivery keeps its idempotency key across retries.
 				IdempotencyKey: del.ID.String(),
 				Attempt:        transmissionsBefore(del),
@@ -195,9 +196,34 @@ const unknownOutcomeReason = "the provider never confirmed whether this message 
 // to address records. It names the RECIPIENT because that is the true cause, and
 // it says what does not help: the two actions an operator would otherwise reach
 // for — retry, and reconnect the channel — are both wasted here.
-const unreachableRecipientReason = "the messaging provider will not deliver to this recipient: " +
-	"they blocked the sender, or their account no longer exists. " +
+const unreachableRecipientReason = "the messaging provider will not deliver to this recipient. " +
 	"Retrying and reconnecting the channel both change nothing — reach them another way"
+
+// recipientNotAllowedReason is what a delivery records when its recipient is
+// missing from the sender's allowed list. A test number has such a list.
+const recipientNotAllowedReason = "the messaging provider lets this sender message only the recipients on its allowed list, " +
+	"and this recipient is not on it. Add them to the list in the provider's settings, or send from a number without one"
+
+// replyWindowClosedReason is what a reply records when the customer last wrote
+// too long ago for the provider to carry it.
+func replyWindowClosedReason(provider string) string {
+	return fmt.Sprintf("the customer's %s reply window closed before the reply went out; reply again once the customer writes", provider)
+}
+
+// recipientRefusalReason words a provider's definite refusal of one recipient.
+// A refused send parks with it. A sent message reported failed later bounces
+// with it, so both say the same thing about the same refusal.
+func recipientRefusalReason(err error, provider string) (string, bool) {
+	switch {
+	case errors.Is(err, connector.ErrRecipientNotAllowed):
+		return recipientNotAllowedReason, true
+	case errors.Is(err, connector.ErrRecipientUnreachable):
+		return unreachableRecipientReason, true
+	case errors.Is(err, connector.ErrOutsideReplyWindow):
+		return replyWindowClosedReason(provider), true
+	}
+	return "", false
+}
 
 // filesNotCarriedReason is what a delivery refused BELOW the carriage gate
 // records — the connector honouring its own bounds when its declaration and its
@@ -218,24 +244,22 @@ const filesNotCarriedReason = "this channel refused to carry the files this mess
 	"and it was not sent: sending the text without them would misrepresent what it contains. " +
 	"Retrying changes nothing — check the files against what this channel accepts, or share them another way"
 
-// guardAtMostOnce protects the seams whose retries cannot detect a prior send,
-// and returns outcomeUndecided for the ones that can — mail resolves through
-// here untouched.
+// guardAtMostOnce commits the handover marker before the provider call, for
+// every seam. From then on the message may leave, and a sender's cancel is
+// refused.
 //
-// It does the two things §8.4 requires, in this order and no other. A delivery
-// that ALREADY carries the marker had an earlier attempt reach the provider with
-// its outcome never recorded — a crash, a killed worker, a cancelled job — and
-// nothing can ask the provider what became of that message, so it parks. A
-// delivery that does not carries one from now on, committed before the call
-// rather than after it, which is what makes the crash case visible at all.
+// A seam whose retries cannot detect a prior send also gets the in-flight
+// marker. A delivery that already carries it had an earlier attempt whose
+// outcome nobody recorded (a crash, a killed worker). Nothing can ask the
+// provider about that message, so it parks.
 func (d *Dispatcher) guardAtMostOnce(ctx context.Context, del Delivery, seam sendSeam) (Outcome, time.Duration, error) {
+	mark := d.store.MarkInFlight
 	if seam.detectsPriorSend {
-		return outcomeUndecided, 0, nil
-	}
-	if del.InFlightAt != nil {
+		mark = d.store.MarkHandover
+	} else if del.InFlightAt != nil {
 		return d.park(ctx, del.ID, unknownOutcomeReason)
 	}
-	if err := d.store.MarkInFlight(ctx, del.ID); err != nil {
+	if err := mark(ctx, del.ID); err != nil {
 		if errors.Is(err, ErrTerminal) {
 			return OutcomeSkipped, 0, nil
 		}
@@ -245,7 +269,7 @@ func (d *Dispatcher) guardAtMostOnce(ctx context.Context, del Delivery, seam sen
 		// The failure note may of course fail for whatever reason the marker
 		// did; retry then hands back both causes and the disposition is the one
 		// this line would have returned anyway.
-		return d.retry(ctx, del.ID, fmt.Errorf("comms: marking the transmission in flight: %w", err))
+		return d.retry(ctx, del.ID, fmt.Errorf("comms: marking the handover to the provider: %w", err))
 	}
 	return outcomeUndecided, 0, nil
 }

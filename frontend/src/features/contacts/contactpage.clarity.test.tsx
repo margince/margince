@@ -34,13 +34,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// The Focus card at the top of the Overview, once the 360 has drawn it.
+function focusCard(): Promise<HTMLElement> {
+  return waitFor(() => {
+    const card = document.querySelector(".focus-card");
+    if (!(card instanceof HTMLElement)) throw new Error("no Focus card yet");
+    return card;
+  });
+}
+
 describe("a contact with little context", () => {
   it("leads with recorded facts without fabricated work or sources", async () => {
     mount("overview", sparse);
-    expect(
-      await screen.findByRole("heading", { name: /^How it stands/ }),
-    ).toBeTruthy();
-    // The Next bar answers where the question is asked. On a thin
+    expect(await focusCard()).toBeTruthy();
+    // The Focus card's step answers where the question is asked. On a thin
     // relationship the answer is what the server found and how far the
     // reading reached. It never says "nothing is due", a claim about a
     // record nobody has written anything about. It never shows a move read
@@ -63,10 +70,9 @@ describe("a contact with little context", () => {
     expect(screen.queryByRole("heading", { name: "Consent" })).toBeNull();
   });
 
-  it("names who wrote the record on the Research tab's details", async () => {
-    const user = userEvent.setup();
+  it("names who added the record on the Research tab's details, in words", async () => {
     mount("research", sparse);
-    const label = await screen.findByText("Entered by", {
+    const label = await screen.findByText(en["trust.addedBy"], {
       selector: ".fieldgrid-label",
     });
     expect(
@@ -74,10 +80,10 @@ describe("a contact with little context", () => {
     ).toBeNull();
     const sourceFact = label.nextElementSibling;
     if (!(sourceFact instanceof HTMLElement)) {
-      throw new Error("the Entered by fact is not on the page");
+      throw new Error("the Added by fact is not on the page");
     }
-    await user.click(within(sourceFact).getByRole("button"));
-    expect(screen.getByText("manual")).toBeTruthy();
+    expect(sourceFact.textContent).toMatch(/, typed in$/);
+    expect(screen.queryByText("manual")).toBeNull();
   });
 
   it("keeps a failed permission read distinct from successful emptiness, and retries", async () => {
@@ -150,6 +156,9 @@ describe("a contact with little context", () => {
       name: en["consent.manage"],
     });
     expect(ledgerReads).toBe(0);
+    expect(
+      (await screen.findAllByText(en["consent.reason.no_consent"])).length,
+    ).toBeGreaterThan(0);
     expect(screen.getAllByTestId("confirm-details-ask")).toHaveLength(1);
     expect(screen.getByText("Send to dana@brandt.example")).toBeTruthy();
     await user.click(manage);
@@ -163,11 +172,14 @@ describe("a contact with little context", () => {
     expect(await within(dialog).findByText("granted")).toBeTruthy();
     expect(within(dialog).queryByTestId("confirm-details-ask")).toBeNull();
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
-    // The left column and the Research tab's panel read the one guard.
+    // The left column and the Research tab's panel read the one guard: the
+    // column's warning beside the address goes once the verdict allows.
     expect(
-      (await screen.findAllByText(en["contact.consent.fact.saidWeMayWrite"]))
-        .length,
-    ).toBe(2);
+      await screen.findByText(en["contact.consent.fact.saidWeMayWrite"]),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByText(en["consent.reason.no_consent"])).toBeNull(),
+    );
   });
 
   it("does not offer a confirmation send on a read-only record", async () => {
@@ -234,7 +246,7 @@ it("names restricted overview sections even when an open commitment leads", asyn
 it("draws the details column beside the feed, with no switch to hide it", async () => {
   mount("overview", sparse);
   expect(
-    await screen.findByRole("heading", { name: en["contact.aside.consent"] }),
+    await screen.findByRole("heading", { name: en["record.reach.label"] }),
   ).toBeTruthy();
   expect(
     screen.queryByRole("button", { name: /details and permissions/ }),
@@ -290,7 +302,7 @@ describe("the contact overview states no mail coverage", () => {
             },
           }),
     });
-    await screen.findByRole("heading", { name: /^How it stands/ });
+    await focusCard();
     expect(
       document.querySelector('a[href="#/settings/connections"]'),
     ).toBeNull();

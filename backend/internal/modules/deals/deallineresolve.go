@@ -36,7 +36,7 @@ func (s *Store) resolveNewDealLine(ctx context.Context, tx pgx.Tx, currency stri
 		Description: in.Description, Unit: in.Unit, Price: in.UnitPriceMinor, TaxRate: in.TaxRate,
 		TaxCategory: in.TaxCategory, BillingModel: in.BillingModel, IntervalMonths: in.IntervalMonths,
 	}
-	line := dealLineRow{ID: ids.NewV7(), Currency: currency, Quantity: in.Quantity, DiscountPct: zeroPct, IntervalCount: in.IntervalCount}
+	line := dealLineRow{ID: ids.NewV7(), Currency: currency, Quantity: in.Quantity, DiscountPct: zeroPct, IntervalCount: in.IntervalCount, BillsInMonth: in.BillsInMonth}
 	if in.DiscountPct != nil {
 		line.DiscountPct = *in.DiscountPct
 	}
@@ -102,6 +102,12 @@ func (s *Store) patchDealLine(ctx context.Context, tx pgx.Tx, cur dealLineRow, i
 			next.IntervalCount = nil
 		}
 	}
+	if in.Classified && (next.BillingModel == nil || *next.BillingModel != BillingOneTime) {
+		next.BillsInMonth = nil
+	}
+	if in.BillsInMonthSet {
+		next.BillsInMonth = in.BillsInMonth
+	}
 	if in.IntervalCountSet {
 		next.IntervalCount = in.IntervalCount
 	}
@@ -142,6 +148,9 @@ func (s *Store) checkDealLine(ctx context.Context, tx pgx.Tx, line dealLineRow) 
 		}
 	}
 	if err := validBillingShape(line.BillingModel, line.IntervalMonths); err != nil {
+		return err
+	}
+	if err := validBillsInMonth(line.BillingModel, line.BillsInMonth); err != nil {
 		return err
 	}
 	if err := validIntervalCount(line.BillingModel, line.IntervalCount); err != nil {
@@ -230,6 +239,7 @@ func dealLineValues(line dealLineRow) []columnValue {
 		{lineBillingModelColumn, line.BillingModel},
 		{billingIntervalColumn, line.IntervalMonths},
 		{intervalCountField, line.IntervalCount},
+		{billsInMonthField, line.BillsInMonth},
 	}
 }
 
@@ -240,7 +250,7 @@ func sameDealLine(a, b dealLineRow) bool {
 		sameDecimal(a.Quantity, b.Quantity) && samePtr(a.UnitPriceMinor, b.UnitPriceMinor) &&
 		sameDecimal(&a.DiscountPct, &b.DiscountPct) && sameDecimal(a.TaxRate, b.TaxRate) &&
 		samePtr(a.TaxCategory, b.TaxCategory) && samePtr(a.BillingModel, b.BillingModel) &&
-		samePtr(a.IntervalMonths, b.IntervalMonths) && samePtr(a.IntervalCount, b.IntervalCount)
+		samePtr(a.IntervalMonths, b.IntervalMonths) && samePtr(a.IntervalCount, b.IntervalCount) && samePtr(a.BillsInMonth, b.BillsInMonth)
 }
 
 func samePtr[T comparable](a, b *T) bool {

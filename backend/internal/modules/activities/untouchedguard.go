@@ -29,6 +29,9 @@ type archiveOptions struct {
 	pristineTask   bool
 	reason         string
 	ruleVersion    string
+	// unsentCopy marks the saved copy of a message that never left. Its
+	// sender retires it, and the delete rule for sent mail does not apply.
+	unsentCopy bool
 }
 
 // NotTouchedByHumanSince refuses the archive when a colleague has acted on the
@@ -45,6 +48,13 @@ func OnlyPristineAutomaticTask() ArchiveOption {
 // WithArchiveReason keeps a reviewed correction's reason beside the ordinary archive audit.
 func WithArchiveReason(reason, ruleVersion string) ArchiveOption {
 	return func(o *archiveOptions) { o.reason, o.ruleVersion = reason, ruleVersion }
+}
+
+// archiveUnsentCopy retires the saved copy of a message its sender stopped
+// before the provider had it. The archive rule guards mail a customer
+// received, and no customer received this.
+func archiveUnsentCopy() ArchiveOption {
+	return func(o *archiveOptions) { o.unsentCopy = true; o.reason = unsentCopyReason }
 }
 
 func collectArchiveOptions(opts []ArchiveOption) archiveOptions {

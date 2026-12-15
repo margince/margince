@@ -101,6 +101,18 @@ function stubLead(overrides: Partial<Lead> = {}, grants: unknown[] = []) {
   );
 }
 
+// What a sighted reader sees: the text a screen reader alone hears is left out.
+function seenText(element: Element | null): string {
+  const copy = element?.cloneNode(true);
+  if (!(copy instanceof Element)) {
+    return "";
+  }
+  for (const hidden of copy.querySelectorAll(".sr-only")) {
+    hidden.remove();
+  }
+  return copy.textContent ?? "";
+}
+
 describe("the lead page's head", () => {
   it("reads the title and the company each on a line of its own", async () => {
     stubLead();
@@ -113,9 +125,6 @@ describe("the lead page's head", () => {
     expect(lines).toHaveLength(2);
     expect(lines[0].textContent).toBe("VP Sales");
     expect(within(lines[1]).getByText("Nordwind Logistik")).toBeTruthy();
-    expect(
-      within(lines[1]).queryByText(en["lead.company.addedOnQualify"]),
-    ).toBeNull();
   });
 
   it("shows the lead marker, the ladder status and who may open it as pills, and nothing else there", async () => {
@@ -124,7 +133,11 @@ describe("the lead page's head", () => {
 
     await screen.findByRole("button", { name: "Not shared" });
     const row = document.querySelector(".record-split-pills");
-    expect(row?.textContent).toBe("LeadContactedNot shared");
+    expect(seenText(row)).toBe("LeadContactedNot shared");
+    // The status is the chip that opens the ladder, named for what it holds.
+    expect(
+      screen.getByRole("button", { name: "Lead status: Contacted" }),
+    ).toBeTruthy();
     // That this is a lead is a kind, so its pill takes no state colour.
     expect(row?.querySelector(".badge")?.className).not.toMatch(/badge-accent/);
   });
@@ -145,7 +158,9 @@ describe("the lead page's head", () => {
     await screen.findByRole("heading", { level: 1, name: "Jonas Petersen" });
     const details = document.querySelector(".record-aside") as HTMLElement;
     expect(
-      await within(details).findAllByRole("button", { name: "Edit Ownership" }),
+      await within(details).findAllByRole("button", {
+        name: `Edit ${en["record.details.team"]}`,
+      }),
     ).toHaveLength(1);
     // No facts strip is left in the head to hold a second copy.
     expect(
@@ -160,12 +175,11 @@ describe("the lead page's head", () => {
     render(<LeadScreen id="l-1" />);
 
     await screen.findByRole("heading", { level: 1, name: "Jonas Petersen" });
-    // The timeline's first event is the lead's arrival, named by its source.
-    const timeline = (await screen.findAllByRole("list")).find((list) =>
-      list.textContent?.includes("Imported from pipedrive-export"),
-    );
-    expect(timeline).toBeTruthy();
-    expect(timeline?.textContent).not.toMatch(/mirror/i);
+    // The Focus card's source tile names the lead's arrival by its upload.
+    expect(
+      (await screen.findAllByText("Imported from pipedrive-export")).length,
+    ).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/mirror:/i);
   });
 
   it("draws a disqualified lead's status as a quiet result", async () => {
@@ -175,11 +189,9 @@ describe("the lead page's head", () => {
     });
     render(<LeadScreen id="l-1" />);
 
-    const row = await screen.findByText("Lead");
-    const pill = row
-      .closest(".record-split-pills")
-      ?.querySelector(".badge:last-child");
-    expect(pill?.textContent).toBe(en["lead.disqualified"]);
-    expect(pill?.className).toBe("badge badge-status");
+    const chip = await screen.findByRole("button", {
+      name: `${en["lead.ladder"]}: ${en["lead.disqualified"]}`,
+    });
+    expect(chip.className).toBe("popover-trigger chip chip-dense stage-chip");
   });
 });

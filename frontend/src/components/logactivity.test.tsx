@@ -669,11 +669,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     // The label swaps once checked — pasting is a transcript, not "details".
     expect(screen.queryByLabelText("Details")).toBeNull();
@@ -704,11 +704,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     await userEvent.type(screen.getByLabelText("Subject *"), "Kickoff call");
     // fireEvent rather than userEvent.type: a leading space/newline is
@@ -732,11 +732,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     const file = new File(["Anna: hello from a file"], "meeting.txt", {
       type: "text/plain",
@@ -757,11 +757,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     const file = new File(
       ["WEBVTT\n\n00:00.000 --> 00:01.000\nhi"],
@@ -795,11 +795,11 @@ describe("log activity from a 360", () => {
     render(<LogActivity entityType="deal" entityId="d1" />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
     const file = new File(["Anna: hello"], "meeting.txt", {
       type: "text/plain",
@@ -820,28 +820,26 @@ describe("log activity from a 360", () => {
   });
 });
 
-// In the drawer Details is the rich editor and takes the drawer's height. The
-// card in a record's rail keeps three lines. A transcript is never formatted,
-// because a citation points at its lines.
+// Details is the rich editor, sized as a field in the drawer and on the card
+// alike. A transcript is never formatted, because a citation points at its lines.
 describe("the Details field", () => {
-  it("is a growing rich editor in the drawer, not the three-row box", () => {
+  it("is a rich editor sized as a field, not filling the drawer", async () => {
     stubApi({});
     render(<LogActivityAction entityType="deal" entityId="d1" openOnMount />);
-    const details = screen.getByRole("textbox", { name: "Details" });
+    const details = await screen.findByRole("textbox", { name: "Details" });
 
     expect(details.getAttribute("contenteditable")).toBe("true");
-    expect(details.closest(".richtext")?.classList).toContain("is-growing");
-    expect(details.style.minHeight).toBe("12em");
-    expect(details.style.height).toBe("");
+    expect(details.closest(".richtext")?.classList).not.toContain("is-filling");
+    expect(details.getAttribute("style")).toBeNull();
   });
 
-  it("keeps its compact height on the record's card", () => {
+  it("is the same field on the record's card", () => {
     stubApi({});
     render(<LogActivity entityType="deal" entityId="d1" />);
     const details = screen.getByRole("textbox", { name: "Details" });
 
-    expect(details.style.height).toBe("4.5em");
-    expect(details.closest(".richtext")?.classList).not.toContain("is-growing");
+    expect(details.closest(".richtext")?.classList).not.toContain("is-filling");
+    expect(details.getAttribute("style")).toBeNull();
   });
 
   it("sends the formatting as markdown", async () => {
@@ -868,11 +866,11 @@ describe("the Details field", () => {
     render(<LogActivityAction entityType="deal" entityId="d1" openOnMount />);
     await pickOption(
       userEvent.setup(),
-      screen.getByLabelText("Type"),
+      await screen.findByLabelText("Type"),
       "Meeting",
     );
     await userEvent.click(
-      screen.getByLabelText(englishCopy["log.asTranscript"]),
+      await screen.findByLabelText(englishCopy["log.asTranscript"]),
     );
 
     expect(screen.getByLabelText("Transcript").tagName).toBe("TEXTAREA");

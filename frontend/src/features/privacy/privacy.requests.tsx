@@ -24,7 +24,7 @@ import { StatusBadge } from "../../design-system/statusbadge";
 import { formatDate } from "../../format/format";
 import { ruleText } from "../../format/jurisdiction";
 import { type Translator, useLocale, useT } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWriteWhileLocked } from "../../lib/capability";
 import { ConnectivityError } from "../../lib/connectivity";
 import { useMemberName } from "../../lib/membernames";
 import {
@@ -235,7 +235,7 @@ export function DsrDetail({
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
-  const canWork = useCanWrite("privacy_request", "update");
+  const canWork = useCanWriteWhileLocked("privacy_request", "update");
   const answer = useClosingDraft(dsr);
   const closing = answer.closing;
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();

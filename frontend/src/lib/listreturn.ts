@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from "react";
-import { stepBackOutOf, steppedBackOutOf } from "./historydepth";
+import {
+  depthBackOutOf,
+  hashAt,
+  stepBackOutOf,
+  steppedBackOutOf,
+  traverseOr,
+} from "./historydepth";
 import {
   navigateReplacing,
   parseHash,
@@ -172,43 +178,78 @@ const onRecord = (record: Route) => (hash: string) => isOnRecord(record, hash);
 
 /**
  * Leave a record for the screen before it, which history restores with its
- * filter and scroll. With none of ours behind, go to `parent`: the record's
- * list, unless the page names another.
+ * filter and scroll. With none of ours behind, go to the record's list.
  */
-export function leaveRecord(
-  record: Route,
-  parent = listAddress(record.screen),
-): void {
+export function leaveRecord(record: Route): void {
   stepBackOutOf(onRecord(record), () => {
-    globalThis.location.hash = parent;
+    globalThis.location.hash = listAddress(record.screen);
   });
 }
 
 /**
  * Whether the bar has already left `record` the way `leaveRecord` would: just
- * behind it, or on its parent. A bar still on the record has left nothing.
+ * behind it, or on its list. A bar still on the record has left nothing.
  */
-export function leftRecord(
-  record: Route,
-  bar: string,
-  parent = listAddress(record.screen),
-): boolean {
+export function leftRecord(record: Route, bar: string): boolean {
   return (
     !isOnRecord(record, bar) &&
-    (steppedBackOutOf(onRecord(record)) || samePage(bar, parent))
+    (steppedBackOutOf(onRecord(record)) ||
+      samePage(bar, listAddress(record.screen)))
   );
 }
 
-/** Close a list's create form onto the list, replacing the form's address so
- *  Back from the list does not open the form again. */
-export function leaveCreateForm(
+/**
+ * The list a reserved page stands over. A page opened from its list carries
+ * that list's dials; one opened without any leads back to the list remembered.
+ */
+function listUnderPage(screen: Screen, hash: string): string {
+  const dials = new Map(parseParams(hash));
+  for (const key of GLOBAL_DIALS) {
+    dials.delete(key);
+  }
+  return dials.size === 0
+    ? listAddress(screen)
+    : hashWithParams(routeHash({ screen }), dials);
+}
+
+/**
+ * Put a list's reserved page, its create form or its import drawer, back on
+ * the list at once. The page's address is replaced, so Back does not reopen it.
+ */
+export function replaceReservedPage(
   screen: Screen,
   { navigateReplacing }: AddressWriters,
+): void {
+  const hash = globalThis.location.hash;
+  const here = parseHash(hash);
+  if (here.screen !== screen || here.id === undefined) {
+    return;
+  }
+  const list = listUnderPage(screen, hash);
+  navigateReplacing(parseHash(list), parseParams(list));
+}
+
+/**
+ * Close a list's reserved page on the reader's own ask. With its list just
+ * behind, step back to it; otherwise replace the page's address. The step lands
+ * a task later, so a close followed by a navigation must replace instead.
+ */
+export function leaveReservedPage(
+  screen: Screen,
+  writers: AddressWriters,
 ): void {
   const here = parseHash(globalThis.location.hash);
   if (here.screen !== screen || here.id === undefined) {
     return;
   }
-  const list = listAddress(screen);
-  navigateReplacing(parseHash(list), parseParams(list));
+  const behind = depthBackOutOf(onRecord(here));
+  const behindHash = behind === undefined ? undefined : hashAt(behind);
+  if (behind !== undefined && behindHash !== undefined) {
+    const before = parseHash(behindHash);
+    if (before.screen === screen && before.id === undefined) {
+      traverseOr(behind, () => replaceReservedPage(screen, writers));
+      return;
+    }
+  }
+  replaceReservedPage(screen, writers);
 }

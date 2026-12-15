@@ -91,7 +91,7 @@ function ContactRowActions({
   );
 }
 
-/** The newest unanswered thing the contact sent, for the Overview's Next bar. */
+/** The newest unanswered thing the contact sent, for the Overview's Focus card. */
 export function ContactLatestInbound({
   latest,
   contactId,

@@ -23,9 +23,15 @@ export default meta;
 
 type Story = StoryObj<typeof DealPulsePills>;
 
-/** The team owes the buyer a reply on an open deal. */
+/** The team owes the buyer a reply on an open deal. An open deal draws no
+ *  status pill: the stage chip beside the row says where it stands. */
 export const YourMove: Story = {
   args: { status: "open", archived: false, yourMove: true },
+};
+
+/** A won deal: its outcome is the one status the head adds to the stage. */
+export const Won: Story = {
+  args: { status: "won", archived: false, yourMove: false },
 };
 
 /** A lost, archived deal: both pills read grey, since neither asks for a move. */

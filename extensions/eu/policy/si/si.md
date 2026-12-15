@@ -4,6 +4,7 @@ version: 1
 created: 2026-11-19
 instruments:
   - name: "Zakon o elektronskih komunikacijah (ZEKom-2)"
+    provision: "226. člen"
     source-url: https://pisrs.si/pregledPredpisa?id=ZAKO8611
     text-version: current
 fixtures:
@@ -37,12 +38,13 @@ citations:
 
 This layer sits on `regional/eu.md` and may only tighten it. It rests on the Electronic
 Communications Act (Zakon o elektronskih komunikacijah, ZEKom-2), whose article on unsolicited
-communications carries Art. 13 into Slovenian law. The review must name the article.
+communications, art. 226, carries Art. 13 into Slovenian law.
 
 ## Advertising to a company
 
-The national rule covers legal persons as well as natural persons, so advertising to a company
-address needs consent too. That is what the EU layer already applies.
+Art. 226(4) binds the consent rule to subscribers who are natural persons only. The engine cannot
+tell a company's general address from an individual's own address, so this pack asks for consent
+for every address. That is stricter than the law, and the core already applies it.
 
 ## The existing-customer exception
 
@@ -55,7 +57,7 @@ The EU layer's disclosures apply.
 
 ## Where this layer takes the stricter reading
 
-- The article number in ZEKom-2 was not checked; the review must add it.
+- Advertising to a legal person still needs consent here.
 
 ## Review
 

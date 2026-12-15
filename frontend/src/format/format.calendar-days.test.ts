@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { calendarDaysBetween, daysAgoText } from "./format";
+import { calendarDaysBetween } from "./format";
 
 // Day counting reads the CALENDAR, not the clock.
 //
@@ -12,12 +12,6 @@ import { calendarDaysBetween, daysAgoText } from "./format";
 // one card, agreeing only around midnight. The server now counts one way
 // (shared/kernel/elapsed), and these cases are the ones where the two spellings
 // visibly disagree.
-
-// Mirrors the real translator's parameter type rather than a wider one. A
-// double that accepted a number would accept the raw count `daysAgoText` must
-// not hand across.
-const t = (key: string, vars?: Record<string, string>) =>
-  vars ? `${key}:${JSON.stringify(vars)}` : key;
 
 describe("calendarDaysBetween", () => {
   it("counts a midnight crossing as a day, though two hours passed", () => {
@@ -99,26 +93,5 @@ describe("calendarDaysBetween in a reader zone", () => {
         "Asia/Kolkata",
       ),
     ).toBe(1);
-  });
-});
-
-describe("daysAgoText", () => {
-  it("says today for none and for a future count, yesterday for one", () => {
-    expect(daysAgoText(0, t, "en")).toBe("contact.strip.today");
-    expect(daysAgoText(-3, t, "en")).toBe("contact.strip.today");
-    expect(daysAgoText(1, t, "en")).toBe("contact.strip.yesterday");
-  });
-
-  it("hands the count across already grouped for this reader", () => {
-    // A four-figure count is where the two notations part: a German reader
-    // reads "1.200" and an English one "1,200", and a raw number would have
-    // reached the sentence as "1200" for both.
-    expect(daysAgoText(96, t, "en")).toBe('contact.strip.days:{"count":"96"}');
-    expect(daysAgoText(1200, t, "en")).toBe(
-      'contact.strip.days:{"count":"1,200"}',
-    );
-    expect(daysAgoText(1200, t, "de")).toBe(
-      'contact.strip.days:{"count":"1.200"}',
-    );
   });
 });

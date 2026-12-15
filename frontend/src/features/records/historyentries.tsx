@@ -39,6 +39,7 @@ import { LeftBehindNotice, useLeftBehind } from "./historyleftbehind";
 import { historyRows } from "./historyreversal";
 import { actorName, ReversalPairRow } from "./historyreversalrow";
 import "./history.css";
+import "../../design-system/timeline.css";
 
 // The per-record change list: one sentence per audit_log row, from its verb
 // and actor, never from its before/after diffs. A link change is worded from the
@@ -130,10 +131,12 @@ function refusalSentence(
 }
 
 // What undoing an entry of each of these verbs does to the record, said before
-// the press lands. The verbs are the audit trail's own.
-const INVERSE_CONFIRM: Readonly<Record<string, MessageKey | undefined>> = {
+// the press lands. The verbs are the audit trail's own. An archive is
+// confirmed without a sentence. The plural field wording that fills any other
+// entry would read wrongly there.
+const INVERSE_CONFIRM: Readonly<Record<string, MessageKey | null>> = {
   create: "history.undo.confirmCreateBody",
-  archive: "history.undo.confirmArchiveBody",
+  archive: null,
   promote: "history.undo.confirmPromoteBody",
 };
 
@@ -204,7 +207,9 @@ function UndoButton({
   // An undo that archives, un-archives or demotes says so first: it moves the
   // whole record rather than a field.
   // A link's own entries keep the link's wording.
-  const verbBody = entry.edge ? undefined : INVERSE_CONFIRM[entry.action];
+  const verbConfirmed =
+    !entry.edge && Object.hasOwn(INVERSE_CONFIRM, entry.action);
+  const verbBody = verbConfirmed ? INVERSE_CONFIRM[entry.action] : undefined;
   const upFront = advisory.undoable
     ? undefined
     : (refusalSentence(advisory.reason, advisory.detail, t) ??
@@ -218,12 +223,35 @@ function UndoButton({
     // connection between two records rather than editing a value on this one.
     // An edge entry carries no field changes at all, so the field count alone
     // would wave through the more consequential of the two.
-    if (changes.length > 1 || entry.edge || verbBody) {
+    if (changes.length > 1 || entry.edge || verbConfirmed) {
       setConfirming(true);
       return;
     }
     putBack.mutate({ kind, id, auditId: entry.id, version });
   };
+
+  let confirmBody: ReactNode = null;
+  if (verbBody) {
+    confirmBody = <p>{t(verbBody)}</p>;
+  } else if (entry.edge) {
+    confirmBody = (
+      <p>
+        {t("history.undo.confirmEdgeBody", {
+          other: entry.edge.other_label ?? t("ref.nameLoadFailed"),
+        })}
+      </p>
+    );
+  } else if (!verbConfirmed) {
+    confirmBody = (
+      <p>
+        {plural(words.body, changes.length, {
+          count: formatNumber(changes.length, locale),
+        })}
+      </p>
+    );
+  }
+
+  const hasBody = confirmBody !== null || changes.length > 0;
 
   return (
     <span className="entry-undo">
@@ -247,35 +275,27 @@ function UndoButton({
           putBack.mutate({ kind, id, auditId: entry.id, version })
         }
       >
-        <div>
-          <p>
-            {verbBody
-              ? t(verbBody)
-              : entry.edge
-                ? t("history.undo.confirmEdgeBody", {
-                    other: entry.edge.other_label ?? t("ref.nameLoadFailed"),
-                  })
-                : plural(words.body, changes.length, {
-                    count: formatNumber(changes.length, locale),
-                  })}
-          </p>
-          <ul className="entry-fields">
-            {changes.map((change) => (
-              <li key={change.field} className="entry-field">
-                <span>{historyFieldLabel(change.field, t)}</span>
-                <span>
-                  <HistoryFieldValue
-                    field={change.field}
-                    value={change.oldValue}
-                    precision={change.oldPrecision}
-                    values={{ currency, locale, zone: readerZone }}
-                    cleared={t("history.cleared")}
-                  />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {hasBody && (
+          <div>
+            {confirmBody}
+            <ul className="entry-fields">
+              {changes.map((change) => (
+                <li key={change.field} className="entry-field">
+                  <span>{historyFieldLabel(change.field, t)}</span>
+                  <span>
+                    <HistoryFieldValue
+                      field={change.field}
+                      value={change.oldValue}
+                      precision={change.oldPrecision}
+                      values={{ currency, locale, zone: readerZone }}
+                      cleared={t("history.cleared")}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </ConfirmModal>
     </span>
   );

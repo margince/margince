@@ -91,6 +91,10 @@ func TestTheFollowUpNeedsAColdRungAnOwnerAndTheSwitch(t *testing.T) {
 			in.dormancy.lastActivity = nil
 			in.dormancy.reading = dormancy.Default.Read(nil, dormancyNow, time.UTC)
 		},
+		"new account": func(in *suggestionInputs) {
+			in.dormancy.lastActivity = nil
+			in.dormancy.reading = dormancy.Default.ReadAccount(nil, dormancyNow.AddDate(0, 0, -5), dormancyNow, time.UTC)
+		},
 	}
 	for name, change := range cases {
 		in := coldAccount(ids.NewV7())
@@ -117,5 +121,19 @@ func TestTheStripStatesTheRuleBesideTheRung(t *testing.T) {
 	got := coldAccount(ids.NewV7()).dormancy.wire()
 	if got.Rung != "dormant" || got.SilentDays != 70 || got.NoActivity || !slices.Equal(got.LadderDays, []int{30, 60, 90}) {
 		t.Errorf("the strip reads %+v, want dormant on day 70 under 30, 60 and 90", got)
+	}
+}
+
+// A company added this week that nobody has spoken to yet reads new, not
+// stale: it has not gone quiet, nothing has started.
+func TestTheStripReadsAYoungAccountWithNoActivityAsNew(t *testing.T) {
+	t.Parallel()
+	in := dormancyInputs{
+		reading: dormancy.Default.ReadAccount(nil, dormancyNow.AddDate(0, 0, -5), dormancyNow, time.UTC),
+		ladder:  dormancy.Default,
+	}
+	got := in.wire()
+	if got.Rung != crmcontracts.DormancyRungNew || !got.NoActivity || got.LastActivityAt != nil {
+		t.Errorf("the strip reads %+v, want new with no activity", got)
 	}
 }

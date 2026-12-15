@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/relationships.tsx frontend/src/lib/relationshipcandidates.ts frontend/src/design-system/editablevalue.tsx frontend/src/design-system/fieldeditdialog.tsx frontend/src/components/railfield.tsx backend/internal/compose/leadworktasks.go frontend/src/features/leads frontend/src/features/deals frontend/src/features/projects backend/internal/modules/contacts/promoteexistingdeal.go backend/internal/compose/leadqualifydeal.go backend/internal/modules/contacts/leadstatus.go backend/internal/modules/contacts/leadscore.go backend/internal/modules/contacts/leadcompanyfacts.go backend/internal/modules/deals/deal_create.go backend/internal/modules/deals/deal_update.go backend/internal/modules/projects -->
+<!-- describes: frontend/src/components/relationships.tsx frontend/src/lib/relationshipcandidates.ts frontend/src/design-system/editablevalue.tsx frontend/src/design-system/fieldeditdialog.tsx frontend/src/components/railfield.tsx backend/internal/compose/leadworktasks.go frontend/src/features/leads frontend/src/features/deals frontend/src/features/projects backend/internal/modules/contacts/promoteexistingdeal.go backend/internal/compose/leadqualifydeal.go backend/internal/modules/contacts/leadstatus.go backend/internal/modules/contacts/leadscore.go backend/internal/modules/contacts/leadcompanyfacts.go backend/internal/modules/deals/deal_create.go backend/internal/modules/deals/deal_update.go backend/internal/modules/deals/winbilling.go backend/internal/modules/deals/pipelinebilling.go backend/internal/modules/projects -->
 # Leads, deals and projects
 
 A lead is someone you may sell to. A deal is one opportunity with one company, and a project is work a deal may belong to. See [Records](records.md) for contacts, companies, archiving, undo, custom fields and tags.
@@ -19,7 +19,6 @@ To create a lead in Margince, open **Leads** in the sidebar and choose **New lea
 5. Pick **Referred by partner** if a partner sent the lead. The choice shows once a company is a partner, and only to a role that may see companies and partners.
 6. Fill any custom fields, then choose **Create**.
 Many leads at once come in through Settings → **Data import**.
-Also called: add a prospect, new lead.
 
 ### What if someone is already a contact?
 Someone is either a lead or a contact, never both. Open a deal when an existing contact has a new opportunity.
@@ -37,9 +36,9 @@ A lead has five statuses. The first three are open, the last two are final.
 | **Qualified** | A contact now exists for this lead |
 | **Disqualified** | Closed, with a reason |
 
-Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which.
+Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
-You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Margince itself only ever moves it forward.
+A lead's **Overview** opens on one card, whose first line says how long the lead has waited for a first touch, or what engaged it. A lead marked **Engaged** with no reply or meeting on record reads **Not confirmed**. The step under it is **Ready to qualify**, the next open task, or **Make the first touch**, each with its buttons. If you may only read the lead, the card says why in place of the buttons. Its figures are **First touch**, **Score** with the factor that adds the most, **Source**, and **Company** while no company is linked. **Details** holds the score's **Fit** and **Engagement** and the full figures, and the dated timeline opens the **History** tab.
 
 On the leads board, the **Qualified** and **Disqualified** columns follow the board's filters, both their counts and their cards. When a filter cannot be counted, such as a search or tags, the count is withheld and the column says why. An open column lists a page of matching leads, and **Load more** at its foot adds the next page. If the owner filter names someone whose figures you may not see, it says "No count for this owner’s leads. Only an administrator can let you measure them." If the counts or the leads fail to load, the board offers **Retry**.
 
@@ -50,7 +49,6 @@ To qualify a lead in Margince, open the lead and choose **Qualify**. The dialog 
 3. Read **Why** and add an **Evidence note (optional)**.
 4. Choose **Qualify**, **Qualify and add to deal**, or **Qualify and open deal**.
 **Qualify** is turned off until the lead has an email address and an open status.
-Also called: convert a lead, promote a lead, turn a lead into a contact or opportunity.
 
 Qualifying a lead records what started it: a reply that came in, a meeting booked, a meeting held, or your own call. A synced meeting nobody marked counts as booked. A reply or meeting counts only within the last 30 days, or the shorter time your team's reply speed sets. The **Why** line in the dialog is filled from that activity, or reads "Reason: qualified by you." when there is none. Mail you sent that had no reply **does not count**. A lead qualifies when they engage with you; importing it or writing to it is not enough.
 
@@ -88,7 +86,6 @@ The lead goes back to the open status Engaged. A contact the qualification creat
 
 A qualification that merged into an older contact cannot be reversed. Reversing it would make the same record both a lead and a contact.
 It is refused while the contact is a stakeholder on a live deal.
-Also called: undo a qualification, unqualify, demote a lead.
 
 What reversing does depends on how the lead was qualified:
 - If it **created** a contact: the contact is archived, unless other records now depend on it (see the last point). The lead comes back to the queue at Engaged. Activities captured since the qualification stay on the contact's timeline.
@@ -104,7 +101,6 @@ To disqualify a lead in Margince, open the lead, choose **More actions**, then *
 2. You may add a **Note (optional)**.
 3. Choose **Disqualify**.
 To disqualify several, tick them on the **Leads** list, pick a reason in the bulk bar and choose **Disqualify**. A message then says how many leads were disqualified, and the bar names any lead that was not. Leads have no archive action; disqualifying is how you close one.
-Also called: reject a lead, close a lead, archive a lead.
 
 Disqualifying archives the lead. It records a reason, from a list that administrators manage, and a note if you add one. You can still open the lead, but it becomes read-only: "Disqualified. This lead is read-only." Its overview says "Closed: {reason}. The record is kept as history." with your note under it.
 
@@ -173,7 +169,7 @@ To create a deal in Margince, open **Deals** in the sidebar and choose **New dea
 1. Enter a **Deal name** (required).
 2. Pick a **Currency** (required) and a **Stage** (required; only open stages are offered).
    The form opens on your base currency. Type a code or a name, such as "dong", to find another.
-3. You may add a **Value**, a **Company**, and a **Project** (offered once a company is chosen).
+3. You may fill **Total we bill over the whole contract**, **Company** and **Project** (offered once a company is chosen).
    You may also set the **Owner** (you by default), **Acquisition source**, partner details, **Expected close** and custom fields.
 4. Choose **Create**. If a required field is empty, Create says so under it and takes you to the first one.
 The currency is saved only when you also enter a value.
@@ -192,12 +188,14 @@ To edit a deal in Margince, open it from **Deals** and press **Edit** in a secti
 1. If the panel is hidden, choose **Show details**.
 2. Press **Edit** in the section, change the fields in the dialog, and press **Save**. Nothing in the dialog is stored until **Save**; **Cancel** or Esc closes without saving. To rename the deal, press the name at the top.
 
-**About** holds **Expected close**, **Probability**, **Wait until**, **Commercial motion** and **Priority**. A closed deal offers neither **Expected close** nor **Probability**. **Value** holds **Value**, **Expected ARR** and **Currency**, **Ownership** holds **Owner**, and **Registration** holds **Acquisition source** and **Tags**. In the dialog, **Change Tags** closes it and opens the tags in a panel of their own, where a change saves at once. **Company**, **Project**, **Referring partner** and custom fields change only in **Edit details**, where you press a value; the stage moves on the **Stage** ladder.
+**About** holds **Expected close**, **Probability**, **Wait until**, **Commercial motion** and **Priority**. A closed deal offers neither **Expected close** nor **Probability**. **Value** holds **Total we bill over the whole contract**, **Expected ARR** and **Currency**, **Ownership** holds **Owner**, and **Registration** holds **Acquisition source** and **Tags**. In the dialog, **Change Tags** closes it and opens the tags in a panel of their own, where a change saves at once. **Company**, **Project**, **Referring partner** and custom fields change only in **Edit details**, where you press a value; the stage moves on the **Stage** ladder.
 Also called: update an opportunity, rename a deal, change deal details.
 
 ### How do I change a deal's value or currency?
+The **Total we bill over the whole contract** is our revenue before tax. For a referral, enter only our share. The client’s full cost can go in the description. **Work starts on** records the first day of the work. See [When billing is asked](deal-billing.md#when-does-margince-ask-for-a-deals-billing).
+
 To change a deal's value or currency, press **Edit** in the **Value** section of the deal's **Details** panel, change them and choose **Save**.
-Value and currency go together: a value with no currency is refused, and so is a currency with no value. Changing the currency keeps the figures as typed and converts nothing; empty **Value** on an open deal to remove its price.
+Value and currency go together: a value with no currency is refused, and so is a currency with no value. A new currency keeps the figures as typed and converts nothing; to remove an open deal's price, empty **Total we bill over the whole contract**.
 The recurring value may come from an accepted offer. Then the row reads **Expected ARR**, "comes from the accepted offer and is not edited here"; accepting another offer replaces it.
 Also called: change the amount, update deal size, switch to dollars.
 
@@ -205,7 +203,7 @@ Also called: change the amount, update deal size, switch to dollars.
 To change when a deal is expected to close, open the deal and press **Edit** in the **About** section of its **Details** panel. Pick the date under **Expected close** and press **Save**. On a closed deal, use **More actions** → **Edit details** and press **Expected close**. On the **Board** view, an open deal's card has **Change close date** in its **…** menu.
 
 An open deal cannot get a date in the past: "an open deal cannot claim a close date in the past; pick today or later". A closed deal keeps its dates open to edits, past ones included.
-To hold a deal until a date without moving its close date, set **Wait until** instead. **How it stands** reads **On hold** until that day, and **Follow-up overdue** from that day on.
+To hold a deal until a date without moving its close date, set **Wait until** instead. The card at the top of the deal's **Overview** reads **On hold** until that day, and **Follow-up overdue** from that day on.
 Also called: push the close date, change closing date, slip a deal.
 
 ### How do I change a deal's company or project?
@@ -280,11 +278,11 @@ The project is created on the deal's company.
 Also called: add a project to a client.
 
 ### What is on a project page?
-A project page in Margince brings together everything filed under the work. Its phase and key are beside the name, with **Log** and **More actions** in the header. **More actions** holds **Add task**, **Edit project**, **Share**, **Assign to a colleague**, **Companies and contacts**, **Record reading**, **Full history** and **Archive project**. **Correct reading** joins them once a reading stands.
+A project page in Margince brings together everything filed under the work. Its phase and key are beside the name, with **Log** and **More actions** in the header. **More actions** holds **Add task**, **Edit project**, **Share**, **Assign to a colleague**, **Companies and contacts**, **Record reading**, **Full history** and **Archive project**. **Correct reading** joins them once a reading stands. Press the phase under the name to open the **Phase** ladder, with the days spent in each phase and the move to another.
 
-The page opens with the next step, then **How it stands**. That card holds a sentence on how the work is going, the **Phase** bar, the readings **Open tasks**, **Time used** and **Deals**, and the timeline. Its figures are **Phase time**, **Open deal value**, **Won deal value**, **Open tasks** and **Documents**.
+The top card shows the delivery rating a colleague or the health check recorded, or else the schedule the dates and tasks support. With neither, it names the phase and how long the project has been in it. Under that line is the next step: the soonest open task with its own buttons and **Snooze**, or **Rate delivery** while nobody has rated it. The figures are **Planned end**, **Overdue tasks**, **Last from the customer** and **Won deal value**, each shown only when there is something to show. **Details** holds the readings **Open tasks**, **Time used** and **Deals**, and the figures **Phase time**, **Open deal value**, **Won deal value**, **Open tasks** and **Documents**. It also holds **Undo the AI reading** when the health check wrote the rating.
 
-Under it come the **Deals** card with **New deal**, and **Open tasks**. **Open tasks** lists the open tasks filed under the project, soonest due first, late ones marked **Overdue**. With none open, the card is not shown, unless you may not see the tasks. Beside them are **Contracts**, **Team chat** when chats are linked, and **Phase history**. The **Details** panel holds **About** and **Ownership**.
+Under it come the **Deals** card with **New deal**, and **Open tasks**. **Open tasks** lists the open tasks filed under the project, soonest due first, late ones marked **Overdue**. With none open, the card is not shown, unless you may not see the tasks. Beside them are **Contracts**, **Team chat** when chats are linked, and **Phase history**. The **Details** panel holds **About** and **Ownership**. The dated timeline opens at the top of **More actions** → **Full history**.
 
 The project's **Companies**, **Responsibilities** and **Stakeholders** open from **More actions** → **Companies and contacts**. **Phase history** records every phase move, with who made it and the reason. A move an AI agent made names the colleague it worked for and the tool, as in "Anna Weber, via Claude, moved it". If nobody recorded who made a move, Phase history says so; it is never shown as **System**.
 
@@ -308,7 +306,7 @@ Also called: hand over a project, change project lead, transfer a project, relea
 ### How do I add or remove a company on a project?
 To add a company to a project in Margince, open the project and choose **More actions** → **Companies and contacts**, then **Attach company** under **Companies**. Search under **Search companies by name** and pick the company. Pick its role under **As** (**Customer**, **Partner** or **Subcontractor**), then choose **Attach company**.
 
-To take one off, open **More actions** → **Companies and contacts** in the same way. On the company's card, choose **More actions** → **Remove**, then **Remove company** in "Remove company from project?". The only company on a project has no **More actions**. A company that still has deals on the project is refused until those deals move to another project or are archived.
+To take one off, open **More actions** → **Companies and contacts** in the same way. On the company's card, choose **Remove**, then **Remove company** in "Remove company from project?". The only company on a project has no **Remove**. A company that still has deals on the project is refused until those deals move to another project or are archived.
 Also called: add a partner to a project, link a client to a project.
 
 ### How do I move a project to another phase or close it?
@@ -316,6 +314,7 @@ To move a project in Margince, open it and click the phase you need on its **Pha
 In **Move to {phase}**, add a **Reason** and choose **Move**. In **Close project** the button is **Close project**, and the reason is required: "A closed project needs a reason."
 Click another phase on a closed project to reopen it.
 Also called: close a project, finish delivery, reopen a project.
+
 
 ### How do I start delivery when a deal is won?
 To start delivery on a won deal in Margince, open the deal and press **Start delivery** in the box on its page.
@@ -382,7 +381,7 @@ To add a contact to a project in Margince, open the project, choose **More actio
 1. Search under **Search contacts by name** and pick the contact.
 2. Pick the **Role**: one of those listed above.
 3. Choose **Add**. A contact already on the project takes the new role instead: one role per contact.
-To take someone off, choose **More actions** → **Remove** on the row, then **Remove** in the **Remove stakeholder?** dialog. Their activity stays where it is.
+To take someone off, choose **Remove** on the row, then **Remove** in the **Remove stakeholder?** dialog. Their activity stays where it is.
 Also called: add a sponsor, add a project lead, add someone to a project team.
 
 ### Who may do what

@@ -5,6 +5,7 @@ package whatsapp
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -74,6 +75,11 @@ func TestSplitStatusKeysSeparateTheStatesOfOneMessage(t *testing.T) {
 		if err != nil || len(again.Statuses) != 1 {
 			t.Fatalf("item %s decodes to %+v, %v", item.Key, again, err)
 		}
+		// The receiver trusts an item only under the account its number was
+		// connected with, so a status names its entry's account as a message does.
+		if !item.Status || item.WABAID == "" {
+			t.Errorf("item %s: status=%v account=%q, want a status naming its account", item.Key, item.Status, item.WABAID)
+		}
 	}
 	want := []string{"status:wamid.OUT1:delivered", "status:wamid.OUT2:failed"}
 	if !reflect.DeepEqual(keys, want) {
@@ -93,6 +99,82 @@ func TestSplitItemKeepsOnlyTheCustomersContact(t *testing.T) {
 	stored := string(out.Items[0].Body)
 	if !strings.Contains(stored, "Ada") || strings.Contains(stored, "Bob") || strings.Contains(stored, "4930999") {
 		t.Errorf("stored item = %s, want Ada's contact only", stored)
+	}
+}
+
+func TestSplitItemNamesThePhoneOfABSUIDOnlyMessageFromItsContact(t *testing.T) {
+	body := `{"object":"whatsapp_business_account","entry":[{"id":"W","changes":[{"field":"messages","value":{
+	"metadata":{"display_phone_number":"1","phone_number_id":"P"},
+	"contacts":[{"profile":{"name":"Decoy"},"user_id":"OTHER"},{"profile":{"name":"Ada"},"wa_id":"+491701234567","user_id":"BSUID.A"}],
+	"messages":[{"from_user_id":"BSUID.A","id":"wamid.A","timestamp":"1764000300","type":"text","text":{"body":"hi"}}]}}]}]}`
+	out, err := SplitItems([]byte(body))
+	if err != nil || len(out.Items) != 1 {
+		t.Fatalf("SplitItems = %+v, %v", out, err)
+	}
+	want := []Identity{{UserID: "491701234567"}, {Scope: "W", UserID: "BSUID.A"}}
+	if got := out.Items[0].Identities; !reflect.DeepEqual(got, want) {
+		t.Errorf("identities = %v, want %v", got, want)
+	}
+	if stored := string(out.Items[0].Body); !strings.Contains(stored, "Ada") || strings.Contains(stored, "Decoy") {
+		t.Errorf("stored item = %s, want Ada's contact only", stored)
+	}
+}
+
+// A repeated metadata or contacts key leaves the typed read holding fields the
+// stored bytes lack. An item must be accepted only as its stored body reads.
+func TestSplitItemsReadsAnItemAsItsStoredBodyDoes(t *testing.T) {
+	const head = `{"object":"whatsapp_business_account","entry":[{"id":"W","changes":[{"field":"messages","value":{`
+	const tail = `"messages":[{"from":"222","id":"wamid.A","timestamp":"1764000300","type":"text","text":{"body":"hi"}}]}}]}]}`
+	t.Run("a repeated metadata key", func(t *testing.T) {
+		out, err := SplitItems([]byte(head + `"metadata":{"phone_number_id":"P"},"metadata":{"display_phone_number":"1"},` + tail))
+		if err != nil || len(out.Items) != 0 || len(out.Errors) != 1 {
+			t.Fatalf("items = %d, errors = %d, err = %v, want the item refused", len(out.Items), len(out.Errors), err)
+		}
+	})
+	t.Run("a repeated contacts key", func(t *testing.T) {
+		out, err := SplitItems([]byte(head + `"metadata":{"phone_number_id":"P"},` +
+			`"contacts":[{"wa_id":"111","user_id":"A"}],"contacts":[{"wa_id":"222"}],` + tail))
+		if err != nil || len(out.Items) != 1 {
+			t.Fatalf("SplitItems = %+v, %v", out, err)
+		}
+		if got, want := out.Items[0].Identities, []Identity{{UserID: "222"}}; !reflect.DeepEqual(got, want) {
+			t.Errorf("identities = %v, want %v", got, want)
+		}
+	})
+}
+
+// A batch of n messages from n contacts must cost a fixed amount of work per
+// message. Reading the whole contacts array again for every message would cost n
+// times n, which the allocation count shows long before the time does.
+func TestSplitItemsCostsTheSamePerMessageHoweverManyContactsTheBatchHolds(t *testing.T) {
+	const n = 2000
+	var contacts, messages []string
+	for i := range n {
+		contacts = append(contacts, fmt.Sprintf(`{"profile":{"name":"C%d"},"wa_id":"4917%07d"}`, i, i))
+		messages = append(messages, fmt.Sprintf(`{"from":"4917%07d","id":"wamid.%d","timestamp":"1764000300","type":"text","text":{"body":"hi"}}`, i, i))
+	}
+	body := []byte(`{"object":"whatsapp_business_account","entry":[{"id":"W","changes":[{"field":"messages","value":{` +
+		`"metadata":{"display_phone_number":"1","phone_number_id":"P"},"contacts":[` + strings.Join(contacts, ",") +
+		`],"messages":[` + strings.Join(messages, ",") + `]}}]}]}`)
+
+	var out Split
+	allocs := testing.AllocsPerRun(1, func() {
+		var err error
+		if out, err = SplitItems(body); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if len(out.Items) != n || len(out.Errors) != 0 {
+		t.Fatalf("items = %d, errors = %d, want %d items", len(out.Items), len(out.Errors), n)
+	}
+	if perMessage := allocs / n; perMessage > 100 {
+		t.Errorf("%.0f allocations per message, want a count that does not grow with the %d contacts", perMessage, n)
+	}
+	for i, item := range out.Items {
+		stored := string(item.Body)
+		if !strings.Contains(stored, fmt.Sprintf(`"name":"C%d"`, i)) || strings.Count(stored, `"wa_id"`) != 1 {
+			t.Fatalf("item %d stored %s, want its own contact only", i, stored)
+		}
 	}
 }
 

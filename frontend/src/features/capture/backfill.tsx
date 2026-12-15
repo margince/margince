@@ -19,6 +19,8 @@ import {
   ImportWindowPicker,
 } from "../../mail-history/window-picker";
 import { RunView } from "./backfillrunview";
+import { FolderChoice } from "./folderchoice";
+import { useHistoryFile } from "./history-file";
 import { HistoryFileImport } from "./historyfile";
 import { InternalMailHistoryChoice } from "./internalmailhistorychoice";
 import "../../components/backfill.css";
@@ -73,6 +75,7 @@ export function ImportPastEmailDialog({
   connectionId,
   initial,
   baseline,
+  fileFirst,
   open,
   onClose,
 }: Readonly<{
@@ -81,6 +84,8 @@ export function ImportPastEmailDialog({
   connectionId?: string;
   initial?: BackfillStatus;
   baseline?: ReactNode;
+  /** Opens on the Outlook data file step instead of the window pick. */
+  fileFirst?: boolean;
   open: boolean;
   onClose: () => void;
 }>) {
@@ -97,6 +102,7 @@ export function ImportPastEmailDialog({
           connectionId={connectionId}
           initial={initial}
           baseline={baseline}
+          fileFirst={fileFirst}
           onClose={onClose}
         />
       )}
@@ -120,15 +126,36 @@ function internalHistoryOffer(
   return { internalOffer, includeInternal };
 }
 
+// A refused continuation belongs to the file it named, and a refused window
+// start to a window run. A later run of the other kind must not show either.
+export function resumeErrorOf(
+  start: { error: unknown; isError: boolean },
+  startFile: {
+    error: unknown;
+    isError: boolean;
+    variables?: { fileRef: string };
+  },
+  fileRef: string | null | undefined,
+  t: ReturnType<typeof useT>,
+): string | null {
+  const own = startFile.isError && startFile.variables?.fileRef === fileRef;
+  // A window start's refusal says nothing about a file run.
+  const failed = own ? startFile : fileRef ? null : start;
+  return failed?.isError ? problemMessageOf(failed.error, t) : null;
+}
+
 export function BackfillPanel({
   provider,
   connectionId,
   initial,
   onClose,
   baseline,
+  fileFirst = false,
 }: {
   provider: Provider;
   connectionId?: string;
+  /** Opens on the Outlook data file step, as the account menu's item asks. */
+  fileFirst?: boolean;
   // The run row already embedded in GET /connectors (CaptureConnection.
   // backfill): seeds the first render so a live run shows immediately.
   initial?: BackfillStatus;
@@ -139,11 +166,21 @@ export function BackfillPanel({
   baseline?: ReactNode;
 }) {
   const t = useT();
-  const importRun = useBackfillRun({ provider, connectionId, initial });
+  const importRun = useBackfillRun({
+    provider,
+    connectionId,
+    initial,
+    offerFolders: true,
+  });
   const { status, preview, start, cancel, window, setWindow } = importRun;
   const [internalConsent, setInternalConsent] = useState<string | null>(null);
   // The Outlook data file path, in place of the window pick.
-  const [fileMode, setFileMode] = useState(false);
+  const [fileMode, setFileMode] = useState(fileFirst);
+  // A failed file import starts again with the file it already stored.
+  const { start: startFile } = useHistoryFile(
+    { provider, id: connectionId },
+    () => {},
+  );
   const { internalOffer, includeInternal } = internalHistoryOffer(
     preview,
     window,
@@ -169,7 +206,7 @@ export function BackfillPanel({
   }
 
   const run = status.data;
-  if (importRun.isSetup && fileMode) {
+  if (fileMode) {
     return (
       <HistoryFileImport
         mailbox={{ provider, id: connectionId }}
@@ -188,13 +225,14 @@ export function BackfillPanel({
         onWindowChange={setWindow}
         unsupported={unsupported}
         narrowing={narrowing}
-        previewPending={preview.isPending}
+        previewPending={preview.isPending || importRun.foldersLoading}
         previewData={preview.data}
         offeredWindows={run?.offered_windows}
         previewErrorMessage={
           preview.isError ? problemMessageOf(preview.error, t) : null
         }
         startPending={start.isPending}
+        startBlocked={importRun.foldersLoading}
         startErrorMessage={
           start.isError ? problemMessageOf(start.error, t) : null
         }
@@ -204,6 +242,18 @@ export function BackfillPanel({
             onClose,
             includeInternal ? internalOffer?.preview_token : undefined,
           )
+        }
+        folderChoice={
+          <FolderChoice
+            folders={importRun.folders}
+            partial={importRun.foldersPartial}
+            failed={importRun.foldersFailed}
+            retrying={importRun.foldersRetrying}
+            onRetry={importRun.retryFolders}
+            picked={importRun.folderIds}
+            disabled={start.isPending}
+            onChange={importRun.setFolderIds}
+          />
         }
         internalHistory={
           <InternalMailHistoryChoice
@@ -231,9 +281,16 @@ export function BackfillPanel({
       cancelError={cancel.isError ? problemMessageOf(cancel.error, t) : null}
       onCancel={() => cancel.mutate()}
       onRestart={() => importRun.restart(run)}
-      onResume={() => importRun.resume(run)}
-      resuming={start.isPending}
-      resumeError={start.isError ? problemMessageOf(start.error, t) : null}
+      onResume={() =>
+        run.file_ref
+          ? startFile.mutate({
+              fileRef: run.file_ref,
+              folderIds: run.folder_ids ?? [],
+            })
+          : importRun.resume(run)
+      }
+      resuming={start.isPending || startFile.isPending}
+      resumeError={resumeErrorOf(start, startFile, run.file_ref, t)}
     />
   );
 }
@@ -253,11 +310,13 @@ function BackfillSetup({
   offeredWindows,
   previewErrorMessage,
   startPending,
+  startBlocked = false,
   startErrorMessage,
   onStart,
   onSkip,
   onPickFile,
   baseline,
+  folderChoice,
   internalHistory,
 }: {
   window: ImportWindow;
@@ -270,12 +329,15 @@ function BackfillSetup({
   offeredWindows: readonly ImportWindow[] | undefined;
   previewErrorMessage: string | null;
   startPending: boolean;
+  /** The folder listing is still on its way, so a start now would skip it. */
+  startBlocked?: boolean;
   startErrorMessage: string | null;
   onStart: () => void;
   onSkip: () => void;
   /** Offers the Outlook data file path; absent for a provider with none. */
   onPickFile?: () => void;
   baseline?: ReactNode;
+  folderChoice?: ReactNode;
   internalHistory?: ReactNode;
 }) {
   const t = useT();
@@ -296,7 +358,6 @@ function BackfillSetup({
   return (
     <Panel actions={<Button onClick={onSkip}>{t("backfill.skip")}</Button>}>
       <PanelBody className="form-stack">
-        <p>{t("backfill.intro")}</p>
         <ImportWindowPicker
           value={window}
           onChange={onWindowChange}
@@ -305,6 +366,7 @@ function BackfillSetup({
         />
         <p className="t-caption">{t("backfill.extendNote")}</p>
         {baseline}
+        {folderChoice}
         {internalHistory}
         {onPickFile && (
           <Button onClick={onPickFile}>{t("backfill.pstCta")}</Button>
@@ -315,6 +377,7 @@ function BackfillSetup({
           window={window}
           counting={previewPending && !previewData}
           starting={startPending}
+          blocked={startBlocked}
           onStart={onStart}
         />
         {startErrorMessage && (
@@ -338,6 +401,7 @@ export function EstimateCard({
   window,
   counting,
   starting,
+  blocked = false,
   onStart,
 }: {
   preview: components["schemas"]["BackfillPreview"] | undefined;
@@ -347,6 +411,8 @@ export function EstimateCard({
    *  is neither: its sentence is already above the card. */
   counting: boolean;
   starting: boolean;
+  /** Start waits: something the import reads is still loading. */
+  blocked?: boolean;
   onStart: () => void;
 }) {
   const t = useT();
@@ -366,6 +432,7 @@ export function EstimateCard({
       <Button
         variant="primary"
         pending={starting}
+        disabled={blocked}
         busyLabel={t("backfill.starting")}
         onClick={onStart}
       >

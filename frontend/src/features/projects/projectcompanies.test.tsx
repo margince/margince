@@ -71,18 +71,13 @@ describe("the companies on a project", () => {
     }
   });
 
-  // Every card's menu looks the same, so its name says which company it is
-  // for. It takes the link off with Remove, as the other link rows do.
-  it("names the company on each card's menu, which holds Remove", async () => {
+  // Every card's Remove looks the same, so its name says which company it is
+  // for. It asks before it takes the link off, as the other link rows do.
+  it("names the company on each card's Remove, which asks first", async () => {
     const user = userEvent.setup();
     renderSection([netcare, relay], false);
 
-    await user.click(
-      screen.getByRole("button", { name: "More actions for netcare" }),
-    );
-
-    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(screen.getByRole("button", { name: "Remove, netcare" }));
     expect(
       screen.getByRole("button", {
         name: englishCopy["projectCompanies.detachConfirm"],
@@ -96,7 +91,7 @@ describe("the companies on a project", () => {
     renderSection([netcare], false);
 
     expect(
-      screen.queryByRole("button", { name: /^More actions/ }),
+      screen.queryByRole("button", { name: /^Remove/ }),
     ).not.toBeInTheDocument();
   });
 

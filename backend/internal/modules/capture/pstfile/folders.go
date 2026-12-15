@@ -26,12 +26,16 @@ type Folder struct {
 	ID       uint64
 	Path     string
 	Messages int
+	// Special is the folder's role from the file's own record: SpecialSent,
+	// SpecialDeleted, SpecialJunk or "".
+	Special string
 }
 
 type folderInfo struct {
 	id       uint32
 	path     string
 	messages int
+	special  string
 }
 
 // tableNID derives a folder's table nid. The format reuses the folder's index
@@ -61,6 +65,7 @@ func (r *Reader) checkStore() error {
 	if v, ok := p.u32(propPassword); ok && v != 0 {
 		return fmt.Errorf("%w: the file has a password, remove it in Outlook first", ErrEncrypted)
 	}
+	r.noteSpecials(p)
 	if b, ok := p.bytes(propIPMSubtree, 64); ok && len(b) >= 24 {
 		r.subtree = le32(b[20:])
 	}
@@ -84,6 +89,9 @@ func (r *Reader) loadFolders() error {
 	}
 	seen := map[uint32]bool{root: true}
 	total := 0
+	if err := r.noteTopSpecials(root); err != nil {
+		return err
+	}
 	var walk func(parent uint32, prefix string, depth int) error
 	walk = func(parent uint32, prefix string, depth int) error {
 		kids, err := r.childFolders(parent)
@@ -95,10 +103,11 @@ func (r *Reader) loadFolders() error {
 				return damaged("folders", fmt.Sprintf("folder %#x appears twice in the tree", id))
 			}
 			seen[id] = true
-			name, class, err := r.folderIdentity(id)
+			name, class, p, err := r.folderIdentity(id)
 			if err != nil {
 				return err
 			}
+			r.noteSpecials(p)
 			if !mailClass(class) {
 				continue
 			}
@@ -124,7 +133,33 @@ func (r *Reader) loadFolders() error {
 		r.folders = nil
 		return err
 	}
+	for i := range r.folders {
+		r.folders[i].special = r.special(r.folders[i].id)
+	}
 	r.loaded = true
+	return nil
+}
+
+// noteTopSpecials reads the roles recorded on the mailbox's top folders, which
+// the walk below does not open.
+func (r *Reader) noteTopSpecials(subtree uint32) error {
+	for _, id := range []uint32{subtree, nidRootFolder} {
+		n, err := r.nodeByNID(id)
+		if err != nil || n == nil {
+			if err != nil {
+				return err
+			}
+			continue
+		}
+		p, err := r.openPC(n)
+		if err != nil {
+			return err
+		}
+		r.noteSpecials(p)
+		if p.err != nil {
+			return p.err
+		}
+	}
 	return nil
 }
 
@@ -146,31 +181,41 @@ func (r *Reader) childFolders(parent uint32) ([]uint32, error) {
 
 // folderIdentity reads a folder's own property context rather than the
 // parent's hierarchy row, because the row's columns are optional.
-func (r *Reader) folderIdentity(id uint32) (name, class string, err error) {
+func (r *Reader) folderIdentity(id uint32) (name, class string, p *pc, err error) {
 	n, err := r.nodeByNID(id)
 	if err != nil {
-		return "", "", err
+		return "", "", nil, err
 	}
 	if n == nil {
-		return "", "", damaged("folders", fmt.Sprintf("folder %#x is listed but missing", id))
+		return "", "", nil, damaged("folders", fmt.Sprintf("folder %#x is listed but missing", id))
 	}
-	p, err := r.openPC(n)
+	p, err = r.openPC(n)
 	if err != nil {
-		return "", "", err
+		return "", "", nil, err
 	}
 	name = strings.ReplaceAll(strings.TrimSpace(p.str(propDisplayName, 0)), "/", "_")
 	if name == "" {
 		name = "(unnamed)"
 	}
-	return name, p.str(propContainerClass, 0), p.err
+	return name, p.str(propContainerClass, 0), p, p.err
 }
 
+// contentsTable keeps the last table it opened, so the pages of one folder
+// reuse its sorted row index instead of rebuilding it. Only one table is held,
+// which bounds the memory, and a reader is never used by two callers at once.
 func (r *Reader) contentsTable(id uint32) (*tc, error) {
+	if r.active != nil && r.activeID == id {
+		return r.active, nil
+	}
 	n, err := r.nodeByNID(tableNID(id, kindContents))
 	if err != nil || n == nil {
 		return nil, err
 	}
-	return r.openTC(n)
+	t, err := r.openTC(n)
+	if err == nil {
+		r.active, r.activeID = t, id
+	}
+	return t, err
 }
 
 func (r *Reader) messageCount(id uint32) (int, error) {
@@ -189,7 +234,7 @@ func (r *Reader) Folders() ([]Folder, error) {
 	}
 	out := make([]Folder, len(r.folders))
 	for i, f := range r.folders {
-		out[i] = Folder{ID: uint64(f.id), Path: f.path, Messages: f.messages}
+		out[i] = Folder{ID: uint64(f.id), Path: f.path, Messages: f.messages, Special: f.special}
 	}
 	return out, nil
 }

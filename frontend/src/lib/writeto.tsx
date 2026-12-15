@@ -43,6 +43,7 @@ export type WriteToRecord = Readonly<{
 export type WriteToTarget = WriteToRecord &
   Readonly<{
     address?: string;
+    initialMessage?: Readonly<{ subject: string; body: string }>;
     // Set by an AI verb: the composer drafts on arrival, steered by these
     // words. An empty string still drafts; only an absent one opens empty.
     draftIntent?: string;

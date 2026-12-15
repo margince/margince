@@ -180,7 +180,7 @@ export function MeetingLinkDrawer({
       intent="drawer"
       returnFocusTo={returnFocusTo}
     >
-      <DrawerHead className="meeting-drawer-heading">
+      <DrawerHead>
         <Heading size="large" as="h2" className="t-h2" id={titleId}>
           {t("scheduling.drawerTitle")}
         </Heading>

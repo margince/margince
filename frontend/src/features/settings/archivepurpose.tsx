@@ -135,7 +135,6 @@ function ArchivePurposeEditor({
       {(control) => (
         <Textarea
           {...control}
-          rows={2}
           maxLength={PURPOSE_MAX_LENGTH}
           disabled={!canEdit || save.isPending}
           value={text}

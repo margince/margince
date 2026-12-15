@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createQueryClient } from "../app/queryclient";
 import { useCompany360 } from "../features/companies/company360";
 import { useContact360 } from "../features/contacts/contact360";
-import { useDealStatusCard } from "../features/deals/dealstatus";
+import { useDealStatusCard } from "../features/deals/dealstatus.queries";
 import { useOutcomeReviews } from "../features/deals/outcomereview.queries";
 import {
   useProject360,

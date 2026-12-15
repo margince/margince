@@ -252,6 +252,7 @@ export type PressedComposer = Readonly<{
   activityId?: string;
   // The address a press named. Absent, the composer writes to the primary one.
   address?: string;
+  initialMessage?: Readonly<{ subject: string; body: string }>;
 }>;
 
 /**
@@ -280,6 +281,7 @@ export function useComposer(
   threadId: string | undefined;
   draftOnOpen: boolean;
   address: string | undefined;
+  initialMessage?: Readonly<{ subject: string; body: string }>;
   close: () => void;
 }> {
   const [params, setParams] = useUrlParams();
@@ -312,6 +314,7 @@ export function useComposer(
     // Write here starts empty.
     draftOnOpen: key !== undefined || pressed.drafts,
     address: key === undefined ? pressed.address : undefined,
+    initialMessage: key === undefined ? pressed.initialMessage : undefined,
     close,
   };
 }
@@ -363,6 +366,7 @@ export function ContactMailDrawer({
   intent,
   threadId,
   draftOnOpen,
+  initialMessage,
   onClose,
 }: Readonly<{
   contactId: string;
@@ -378,6 +382,7 @@ export function ContactMailDrawer({
   threadId?: string;
   /** An AI verb opened it, so it drafts on open. */
   draftOnOpen?: boolean;
+  initialMessage?: Readonly<{ subject: string; body: string }>;
   onClose: () => void;
 }>) {
   // Read unconditionally, above the early return: the number of hooks a render
@@ -410,9 +415,10 @@ export function ContactMailDrawer({
       entityId={contactId}
       contactId={contactId}
       recordAddress={recordAddress}
+      initialMessage={initialMessage}
       transports={transports}
       activityId={source.activityId}
-      initialTransportId={anchored.chosen?.id}
+      initialTransportId={initialMessage ? "email" : anchored.chosen?.id}
       staleThread={source.stale}
       sourceBlocked={source.blocked}
       intent={intent}

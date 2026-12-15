@@ -3,44 +3,33 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { type GrantSpec, meFixture } from "../testing/mefixture";
-import {
-  installFetchStub,
-  meRoute,
-  StoryProviders,
-  storyQueryClient,
-} from "../testing/story-utils";
-import { CompanyVCardImport } from "./vcardimportlink";
+import { en } from "../i18n/en";
+import { StoryProviders } from "../testing/story-utils";
+import { VCardImportAction } from "./vcardimportlink";
 
 afterEach(cleanup);
 
-function onSeat(allow: GrantSpec) {
-  installFetchStub({ "GET /me": meRoute(allow) });
-  const client = storyQueryClient();
-  client.setQueryData(["me"], meFixture({ allow }));
-  render(
-    <StoryProviders client={client}>
-      <CompanyVCardImport companyId="c-acme" />
-    </StoryProviders>,
-  );
-}
-
-describe("the vCard import verb on a company", () => {
-  it("names the company in the address it opens", async () => {
-    onSeat({ contact: ["create", "update"] });
-
-    const verb = await screen.findByTestId("vcard-import");
-
-    expect(verb.getAttribute("href")).toContain("company=c-acme");
+describe("the vCard import verb on the Contacts list", () => {
+  // A link, so it opens in a new tab and folds into the narrow header menu as one.
+  it("opens the list's import drawer by its address", () => {
+    render(
+      <StoryProviders>
+        <VCardImportAction />
+      </StoryProviders>,
+    );
+    expect(
+      screen.getByRole("link", { name: en["vcardImport.action"] }),
+    ).toHaveAttribute("href", "/#/contacts/import");
   });
 
-  it("is a refused button for a seat that may not write contacts", async () => {
-    onSeat({ contact: ["read"] });
-
-    await waitFor(() =>
-      expect(screen.getByTestId("vcard-import").tagName).toBe("BUTTON"),
+  it("is a refused button when the list names why", () => {
+    render(
+      <StoryProviders>
+        <VCardImportAction refusalId="why" />
+      </StoryProviders>,
     );
+    expect(screen.getByTestId("vcard-import").tagName).toBe("BUTTON");
   });
 });

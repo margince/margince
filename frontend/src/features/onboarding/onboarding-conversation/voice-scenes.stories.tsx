@@ -10,11 +10,11 @@ import type { ConversationQuestion } from "./conversation-types";
 import type { VoiceIngestFailure } from "./use-voice-corpus";
 import type { CorpusManifestEntry } from "./voice-manifest";
 import {
-  VoiceBuildScene,
   VoiceCollectScene,
   VoiceResultScene,
   VoiceSpeakerScene,
 } from "./voice-scenes";
+import { VoiceBuildScene } from "./voice-scenes.build";
 
 // The voice act's four work surfaces, one scene at a time: collect the writing,
 // say who is speaking, watch the model learn it, read what it learned.

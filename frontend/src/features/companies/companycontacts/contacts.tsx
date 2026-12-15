@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Fragment, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { api } from "../../../api/client";
 import type { components, paths } from "../../../api/schema";
 import {
@@ -11,8 +11,10 @@ import {
   useListQuery,
 } from "../../../components/listquery";
 import { NewContactAction } from "../../../components/newcontact";
-import { QuickCaptureAction } from "../../../components/quickcapture";
-import { CompanyVCardImport } from "../../../components/vcardimportlink";
+import {
+  CompanyVCardImportAction,
+  VCardImportDrawer,
+} from "../../../components/vcardimport";
 import { Badge } from "../../../design-system/atoms";
 import {
   type HiddenRecords,
@@ -100,13 +102,13 @@ export function CompanyContactsList({
   companyId,
   bandSlot,
   hidden,
-  mayCreate = false,
+  newContact,
 }: Readonly<{
   companyId: string;
   /** The current employees the reader's scope withheld, from the company 360. */
   hidden?: HiddenRecords;
-  /** Whether the reader may write the company, and so file a new contact under it. */
-  mayCreate?: boolean;
+  /** Present when the reader may write the company, and so file a new contact under it. */
+  newContact?: Readonly<{ companyName: string }>;
   /**
    * Drawn above the table, inside this component, so the band's doors can
    * narrow the list without the two sharing state through the screen. It
@@ -171,7 +173,9 @@ export function CompanyContactsList({
     fetchPage,
   });
 
-  const home = { id: companyId, listKey: companyContactsListKey(companyId) };
+  // Which company's import is open: the tab is reused across companies, and a
+  // drawer opened for one must not file contacts under the next.
+  const [importingFor, setImportingFor] = useState<string>();
 
   const narrow = (status: string) => {
     state.setQuery((prev) => ({ ...prev, q: "", filters: { status } }));
@@ -190,14 +194,24 @@ export function CompanyContactsList({
         searchable
         showArchivedToggle={false}
         action={
-          mayCreate ? (
+          newContact ? (
             // Keyed by the company: the page is reused across companies, and
             // an open form must not file its contact under the last one.
-            <Fragment key={companyId}>
-              <QuickCaptureAction company={home} />
-              <NewContactAction company={home} />
-              <CompanyVCardImport companyId={companyId} />
-            </Fragment>
+            <NewContactAction
+              key={companyId}
+              company={{
+                id: companyId,
+                name: newContact.companyName,
+                listKey: companyContactsListKey(companyId),
+              }}
+            />
+          ) : undefined
+        }
+        more={
+          newContact ? (
+            <CompanyVCardImportAction
+              onOpen={() => setImportingFor(companyId)}
+            />
           ) : undefined
         }
         // The colleague-by-contact comparison, kept as the diagnostic it is
@@ -268,6 +282,14 @@ export function CompanyContactsList({
       {/* The count is of the whole roster, so it is true only under the
           whole roster: a search or a status narrows the rows above it. */}
       {isWholeRoster(state.query) && <HiddenRecordsFoot hidden={hidden} />}
+      {/* Not in the head's action slot: a narrow viewport moves that slot into
+          a menu, which would remount the drawer and lose its report. */}
+      <VCardImportDrawer
+        key={companyId}
+        open={importingFor === companyId}
+        onClose={() => setImportingFor(undefined)}
+        companyId={companyId}
+      />
     </>
   );
 }

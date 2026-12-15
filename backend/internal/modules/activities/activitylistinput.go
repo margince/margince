@@ -20,6 +20,9 @@ import (
 // ListActivitiesInput narrows a timeline read: the page, the kind, the
 // transport, and the record the activities hang off.
 type ListActivitiesInput struct {
+	// KeepPlan says the caller's transaction reuses generic plans, so the
+	// connection keeps the list's statement. listPlanArgs reads it.
+	KeepPlan         bool
 	InteractionsAsOf *time.Time
 	// ClockDirection with DirectionClockAsOf keeps the rows that move the
 	// "they last wrote" or "we last wrote" clock in that direction.
@@ -78,7 +81,9 @@ type ListActivitiesInput struct {
 	ThreadKey        *string
 	// SentBy narrows to messages this contact is the From participant of, so a
 	// reply can read the addressee's mail a long thread's page cut off.
-	SentBy *ids.UUID
+	SentBy           *ids.UUID
+	OnlySentByReader bool
+	sentReader       ids.UUID
 	// ConversationOf keeps only the rows of this message's correspondence
 	// (SameCorrespondenceSQL), before the limit.
 	ConversationOf *ids.UUID
@@ -161,6 +166,9 @@ type ListActivitiesInput struct {
 	// affordances, commitment admissions, offered email and custom values are
 	// not read.
 	FactsOnly bool
+	// FactsAndCreatorsOnly is FactsOnly with each row's creator, for a reader
+	// that decides from who wrote a row. Only ListActivitiesByDealTx reads it.
+	FactsAndCreatorsOnly bool
 	// LinkedFactsOnly is FactsOnly with each row's links, for a reader that
 	// draws a row from its own columns and the records it is filed under.
 	LinkedFactsOnly bool

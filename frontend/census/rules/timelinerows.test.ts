@@ -41,6 +41,12 @@ describe("a timeline row rule", () => {
     expect(parsedReach([missed])).toBe(0);
   });
 
+  it("counts a row selector with an :is() after its li once, as the text does", () => {
+    const states = ".timeline > li:is(:hover, :has(:focus-visible))";
+    expect(writtenReach(`${states} { color: red; }`)).toBe(1);
+    expect(parsedReach([states])).toBe(1);
+  });
+
   it("reports a planted leak through its own corpus and across", () => {
     expect(
       plantedFindings(rule, [

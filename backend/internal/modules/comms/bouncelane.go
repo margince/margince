@@ -36,11 +36,12 @@ type HardBounce struct {
 }
 
 // bounceLane is the lane's three words: the receiving side's own refusal, the
-// moment the report landed, and hard reports only.
+// moment the report landed, and hard reports of mail only. The card asks for a
+// corrected address, which a chat message that did not arrive has no use for.
 var bounceLane = sendLane{
 	reasonColumn:    "bounce_reason",
 	atColumn:        "bounced_at",
-	only:            "o.bounce_kind = 'hard'",
+	only:            "o.bounce_kind = 'hard' AND o.channel_user_id IS NULL",
 	recipientColumn: "bounce_recipient",
 }
 

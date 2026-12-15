@@ -127,12 +127,11 @@ test.describe("the record tab strip", () => {
     }
   }
 
-  // And the first tab opens where the cards under it do.
+  // And the first tab's words open where the cards under it do.
   //
-  // The tabs belong to the document on the sheet. The strip insets itself by
-  // the same padding the feed does, so the first tab lands over the left edge
-  // of every card below it. A strip that drew its own inset would open the tabs
-  // off that line, or outside the sheet that clips them.
+  // The tabs belong to the document on the sheet, so the first tab's words land
+  // over the left edge of every card below it. Its box reaches one tab pad past
+  // that edge, into the room the strip's margin gives, so the words are measured.
   for (const record of RECORDS) {
     test(`opens its first tab at the record column's own edge on a ${record.name}`, async ({
       page,
@@ -140,10 +139,14 @@ test.describe("the record tab strip", () => {
       await page.setViewportSize({ width: 2200, height: 900 });
       await openRecord(page, record.route);
 
-      const firstTab = await page
+      const firstWords = await page
         .locator(".recordtabs-tab")
         .first()
-        .boundingBox();
+        .evaluate(
+          (tab) =>
+            tab.getBoundingClientRect().x +
+            Number.parseFloat(getComputedStyle(tab).paddingLeft),
+        );
       const column = page.locator(".record-split-feed");
       const columnStart = await column.evaluate((column) => {
         const box = column.getBoundingClientRect();
@@ -154,14 +157,11 @@ test.describe("the record tab strip", () => {
           Number.parseFloat(style.paddingLeft)
         );
       });
-      if (!firstTab) {
-        throw new Error("the first tab is visible but has no box");
-      }
       // One pixel, the same tolerance the width assertions take: the boxes are
       // laid out in fractional CSS pixels.
       expect(
-        Math.abs(firstTab.x - columnStart),
-        "the first tab does not start where the record's column starts",
+        Math.abs(firstWords - columnStart),
+        "the first tab's words do not start where the record's column starts",
       ).toBeLessThanOrEqual(1);
     });
   }

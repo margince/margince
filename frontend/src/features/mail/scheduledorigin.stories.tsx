@@ -39,7 +39,7 @@ function render(rows: unknown[]) {
   installFetchStub({ "GET /scheduled-sends": () => jsonResponse(rows) });
   return (
     <StoryProviders>
-      <ScheduledOrigin activityId={ACTIVITY} zone={browserZone()} />
+      <ScheduledOrigin activityId={ACTIVITY} />
     </StoryProviders>
   );
 }

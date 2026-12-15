@@ -470,7 +470,9 @@ describe("the confirm pages name the controller and sit in the public frame", ()
     render(<ConfirmDetailsScreen token="tok-record-named" />);
 
     expect(
-      await screen.findByText(/^Example Trading GmbH holds the details below/),
+      await screen.findByText(
+        /^You can correct the information Example Trading GmbH holds about you/,
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/an AI system/)).toBeNull();
     expect(screen.getByText(en["prefs.sentVia"])).toBeInTheDocument();

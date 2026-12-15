@@ -6,6 +6,9 @@ const config: StorybookConfig = {
   stories: ["../src/**/*.mdx", "../src/**/*.stories.@(ts|tsx)"],
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
   framework: { name: "@storybook/react-vite", options: {} },
+  // A stored picture loads from the attachment route, and a story has no API.
+  // This one fixture answers that route, so a picture story loads clean.
+  staticDirs: [{ from: "./attachments", to: "/v1/attachments" }],
   // Test mode keeps the MDX page, its blocks, the docs addon and autodocs.
   // So it registers and checks what a full build does; only source maps, docgen and tree-shaking go.
   build: {

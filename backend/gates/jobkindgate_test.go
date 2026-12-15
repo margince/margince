@@ -13,17 +13,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
 
 // jobKindProbeSource is one extra file for internal/compose that registers a
-// single kind through the sanctioned door. The args type is the parameter: a
-// DECLARED one must compile, and the undeclared one beside it must not.
-//
-// The unused type in the declared case is deliberate — one source, one
-// difference, so the two builds differ in the type argument and in nothing
-// else that could explain a refusal.
+// single kind through the sanctioned door. A DECLARED args type must compile,
+// and the undeclared one beside it must not. The suffix keeps apart the names
+// of probes built together. The undeclared type is in every probe, so the
+// probes differ only in the type argument.
 const jobKindProbeSource = `package compose
 
 import (
@@ -32,50 +31,49 @@ import (
 	"github.com/riverqueue/river"
 )
 
-type undeclaredProbeArgs struct{}
+type undeclaredProbeArgs%[3]s struct{}
 
-func (undeclaredProbeArgs) Kind() string { return "undeclared_probe" }
+func (undeclaredProbeArgs%[3]s) Kind() string { return "undeclared_probe%[3]s" }
 
-type jobKindProbeWorker struct{}
+type jobKindProbeWorker%[3]s struct{}
 
-func (jobKindProbeWorker) Work(context.Context, *river.Job[%[2]s]) error { return nil }
+func (jobKindProbeWorker%[3]s) Work(context.Context, *river.Job[%[2]s]) error { return nil }
 
-func registerJobKindProbe(reg *jobRegistry) {
-	addDeclaredWorker[%[1]s](reg, jobKindProbeWorker{})
+func registerJobKindProbe%[3]s(reg *jobRegistry) {
+	addDeclaredWorker[%[1]s](reg, jobKindProbeWorker%[3]s{})
 }
 `
 
-// buildComposeWith compiles the real internal/compose package with one extra
-// source file layered over it, and reports the compiler's own output. The
-// overlay is go build's own mechanism: the file exists for the duration of the
-// build and never lands in the tree, so this gate cannot leave a probe kind
-// behind for another lane to register.
-//
-// An empty body builds the package as it stands, which is the control: a
-// refusal below means nothing unless the same package compiles without the
-// probe.
-func buildComposeWith(t *testing.T, body string) (string, bool) {
+// buildComposeWith compiles internal/compose with probe files, keyed by name,
+// laid over it through go build's overlay. The files never land in the tree.
+// -e reports every type error, so each probe in one build answers for itself.
+// With no probes it builds the package as it stands: the control.
+func buildComposeWith(t *testing.T, probes map[string]string) (string, bool) {
 	t.Helper()
 	args := []string{"build", "./internal/compose"}
-	if body != "" {
+	if len(probes) > 0 {
 		dir := t.TempDir()
-		probe := filepath.Join(dir, "probe.go")
-		if err := os.WriteFile(probe, []byte(body), 0o600); err != nil {
-			t.Fatalf("writing the probe source: %v", err)
-		}
-		target, err := filepath.Abs(filepath.Join("internal", "compose", "zz_jobkindprobe.go"))
-		if err != nil {
-			t.Fatalf("resolving the overlay target: %v", err)
+		replace := map[string]string{}
+		for name, body := range probes {
+			probe := filepath.Join(dir, name)
+			if err := os.WriteFile(probe, []byte(body), 0o600); err != nil {
+				t.Fatalf("writing the probe source: %v", err)
+			}
+			target, err := filepath.Abs(filepath.Join("internal", "compose", name))
+			if err != nil {
+				t.Fatalf("resolving the overlay target: %v", err)
+			}
+			replace[target] = probe
 		}
 		overlay := filepath.Join(dir, "overlay.json")
-		spec, err := json.Marshal(map[string]map[string]string{"Replace": {target: probe}})
+		spec, err := json.Marshal(map[string]map[string]string{"Replace": replace})
 		if err != nil {
 			t.Fatalf("encoding the overlay: %v", err)
 		}
 		if err := os.WriteFile(overlay, spec, 0o600); err != nil {
 			t.Fatalf("writing the overlay: %v", err)
 		}
-		args = []string{"build", "-overlay=" + overlay, "./internal/compose"}
+		args = []string{"build", "-gcflags=-e", "-overlay=" + overlay, "./internal/compose"}
 	}
 	cmd := exec.Command("go", args...)
 	// The environment is inherited, unlike the scratch module above: this build
@@ -85,38 +83,52 @@ func buildComposeWith(t *testing.T, body string) (string, bool) {
 	return string(out), err == nil
 }
 
+// The probes share one build: each sits in its own file, and the compiler's
+// errors name the file they are in.
 func TestGeneratedRegistrationChecksTheArgsAndWorkerTypes(t *testing.T) {
 	t.Parallel()
-	// The control runs alone first: it fills the build cache, so the probes
-	// below recompile only internal/compose instead of each compiling its
-	// dependencies at once.
-	if out, ok := buildComposeWith(t, ""); !ok {
+	if out, ok := buildComposeWith(t, nil); !ok {
 		t.Fatalf("compose control does not build:\n%s", out)
 	}
-	for _, probe := range []struct {
+	probes := []struct {
 		args, worker string
 		accepted     bool
 	}{
 		{"VoiceBuildArgs", "VoiceBuildArgs", true},
 		{"undeclaredProbeArgs", "undeclaredProbeArgs", false},
 		{"VoiceBuildArgs", "SendEmailArgs", false},
-	} {
-		t.Run(probe.args+"_into_"+probe.worker, func(t *testing.T) {
-			t.Parallel()
-			source := fmt.Sprintf(jobKindProbeSource, probe.args, probe.worker)
-			out, ok := buildComposeWith(t, source)
-			if ok != probe.accepted {
-				t.Errorf("args=%s worker=%s: accepted=%v:\n%s", probe.args, probe.worker, ok, out)
+	}
+	sources := map[string]string{}
+	for i, probe := range probes {
+		suffix := strconv.Itoa(i)
+		sources[jobKindProbeFile(i)] = fmt.Sprintf(jobKindProbeSource,
+			strings.Replace(probe.args, "undeclaredProbeArgs", "undeclaredProbeArgs"+suffix, 1),
+			strings.Replace(probe.worker, "undeclaredProbeArgs", "undeclaredProbeArgs"+suffix, 1), suffix)
+	}
+	out, built := buildComposeWith(t, sources)
+	if built {
+		t.Fatalf("compose built with every probe, so no probe was refused:\n%s", out)
+	}
+	for i, probe := range probes {
+		var refusals []string
+		for line := range strings.Lines(out) {
+			if strings.Contains(line, jobKindProbeFile(i)+":") {
+				refusals = append(refusals, line)
 			}
-			if !ok {
-				expected := "jobKindProbeWorker"
-				if probe.args == "undeclaredProbeArgs" {
-					expected = "does not satisfy declaredJobArgs[undeclaredProbeArgs]"
-				}
-				if !strings.Contains(out, expected) {
-					t.Errorf("refused outside registration (%s): %s", expected, out)
-				}
-			}
-		})
+		}
+		said := strings.Join(refusals, "")
+		if accepted := len(refusals) == 0; accepted != probe.accepted {
+			t.Errorf("args=%s worker=%s: accepted=%v:\n%s", probe.args, probe.worker, accepted, out)
+			continue
+		}
+		expected := "jobKindProbeWorker"
+		if probe.args == "undeclaredProbeArgs" {
+			expected = "does not satisfy declaredJobArgs[undeclaredProbeArgs" + strconv.Itoa(i) + "]"
+		}
+		if !probe.accepted && !strings.Contains(said, expected) {
+			t.Errorf("refused outside registration (%s): %s", expected, said)
+		}
 	}
 }
+
+func jobKindProbeFile(i int) string { return fmt.Sprintf("zz_jobkindprobe%d.go", i) }

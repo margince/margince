@@ -49,6 +49,7 @@ export function ProjectFilingAction({
           every row, and a screen reader's list of buttons is otherwise a column
           of identical labels. */}
       <Button
+        action="undoFiling"
         aria-label={
           subject ? t("projectFiling.actionFor", { subject }) : undefined
         }

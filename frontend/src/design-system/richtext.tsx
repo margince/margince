@@ -100,8 +100,7 @@ export function RichText({
   placeholder,
   hint,
   actions,
-  rows = 12,
-  grow = false,
+  fillRows,
   format = "html",
   id,
   disabled = false,
@@ -152,12 +151,9 @@ export function RichText({
    * would have to be edited every time it did.
    */
   actions?: React.ReactNode;
-  rows?: number;
-  /**
-   * `rows` is the floor rather than the height. The surface grows with its text
-   * and with the room its host gives it, as in the Log activity drawer.
-   */
-  grow?: boolean;
+  /** Fills the host's room, never under this many lines, as the mail draft does.
+   * Without it the surface grows with its text from three lines to fifteen. */
+  fillRows?: number;
   format?: "html" | "markdown";
   id?: string;
   /**
@@ -411,7 +407,7 @@ export function RichText({
   );
   return (
     <div
-      className={`richtext${grow ? " is-growing" : ""}${disabled ? " is-disabled" : ""}${thinking ? " is-thinking" : ""}`}
+      className={`richtext${fillRows === undefined ? "" : " is-filling"}${disabled ? " is-disabled" : ""}${thinking ? " is-thinking" : ""}`}
     >
       {/* biome-ignore lint/a11y/useSemanticElements: a textarea cannot carry formatting; this is the editable surface the toolbar acts on */}
       <div
@@ -434,9 +430,9 @@ export function RichText({
         data-placeholder={placeholder}
         className="richtext-input"
         style={
-          grow
-            ? { minHeight: `${rows * 1.5}em` }
-            : { height: `${rows * 1.5}em` }
+          fillRows === undefined
+            ? undefined
+            : { minHeight: `${fillRows * 1.5}em` }
         }
         onInput={report}
         onBlur={report}

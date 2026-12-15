@@ -17,6 +17,7 @@ import { TranslationsLine } from "../../components/labeltranslations";
 import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import {
   type SectionState,
   SurfaceState,
@@ -330,15 +331,22 @@ function FieldMenu({
   }
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: field.label })}>
-        <Button aria-haspopup="dialog" onClick={onRename}>
-          {t("cf.edit")}
-        </Button>
-        <CustomFieldChoices field={field} />
-        <CustomFieldTranslate field={field} />
-        <Button aria-haspopup="dialog" onClick={onArchive}>
-          {t("cf.archive")}
-        </Button>
+      <OverflowMenu
+        label={t("table.rowActions", { name: field.label })}
+        glyphs="action"
+      >
+        <MenuGroup>
+          <Button action="rename" aria-haspopup="dialog" onClick={onRename}>
+            {t("cf.edit")}
+          </Button>
+          <CustomFieldChoices field={field} />
+          <CustomFieldTranslate field={field} />
+        </MenuGroup>
+        <MenuGroup>
+          <Button action="archive" aria-haspopup="dialog" onClick={onArchive}>
+            {t("cf.archive")}
+          </Button>
+        </MenuGroup>
       </OverflowMenu>
     </span>
   );

@@ -5,7 +5,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { mockApi } from "./seed";
 
 // The Details editor of the Log activity drawer, measured in a real engine.
-// Bold weight and a sticky toolbar are cascade and layout, which the unit
+// Bold weight and where the toolbar sits are cascade and layout, which the unit
 // engine does not compute.
 
 test.beforeEach(async ({ page }) => {
@@ -87,7 +87,7 @@ test("the toolbar stays in view over a long text and stays with its field", asyn
     const footBox = frame
       .querySelector(".richtext-foot")
       ?.getBoundingClientRect();
-    const next = frame.closest(".logactivity-body-field")?.nextElementSibling;
+    const next = frame.closest(".field")?.nextElementSibling;
     return {
       footBottom: footBox?.bottom ?? Number.NaN,
       frameBottom:

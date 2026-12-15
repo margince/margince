@@ -58,9 +58,7 @@ describe("ListTable alternate body paging ownership", () => {
       </LocaleProvider>,
     );
 
-    expect(document.querySelector(".lt-count")).toHaveTextContent(
-      /^1-1 of 1 loaded$/,
-    );
+    expect(document.querySelector(".lt-count")).toHaveTextContent(/^1 loaded$/);
     expect(screen.getByRole("navigation", { name: "Pages" })).toBeTruthy();
   });
 
@@ -86,15 +84,15 @@ describe("ListTable alternate body paging ownership", () => {
     );
 
     expect(screen.getByText("Empty board")).toBeTruthy();
-    expect(screen.getByText(/No rows match these filters\./)).toBeTruthy();
+    expect(screen.getByText(/No rows match “zzz”\./)).toBeTruthy();
     expect(
       screen
-        .getByText(/No rows match these filters\./)
+        .getByText(/No rows match “zzz”\./)
         .compareDocumentPosition(screen.getByText("Empty board")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     fireEvent.click(
-      screen.getByRole("button", { name: englishCopy["table.clearFilters"] }),
+      screen.getByRole("button", { name: englishCopy["table.clearSearch"] }),
     );
     expect(cleared).toEqual([""]);
   });

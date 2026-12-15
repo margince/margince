@@ -47,7 +47,7 @@ func (w quietReminderReopen) Spec() workflow.Spec {
 	}
 }
 
-// Match admits only a change that set the status to canceled or no_show.
+// Match admits a change that records a meeting that did not happen.
 //
 // Every other activity update fires this trigger, so the payload is what keeps
 // a note's edit from asking the reopen question. A payload naming no meeting
@@ -65,7 +65,7 @@ func (w quietReminderReopen) Match(_ context.Context, ev workflow.Event) (bool, 
 		return false, nil
 	}
 	return *status == crmcontracts.MeetingWasCanceled ||
-		*status == crmcontracts.MeetingWasNoShow, nil
+		*status == crmcontracts.MeetingWasNoShow || *status == crmcontracts.MeetingWasRescheduled, nil
 }
 
 // Plan states the invariant rather than the rows. The envelope carries no

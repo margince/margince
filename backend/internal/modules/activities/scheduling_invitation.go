@@ -212,7 +212,7 @@ func (s *Store) reserveAndQueueInvitation(ctx context.Context, host ids.UserID, 
 	row.Appointment.PassportID = actor.PassportID
 	err = s.insertInvitation(ctx, &row, in, intent, profile.BufferMinutes, hash)
 	if err != nil {
-		err = errors.Join(err, s.deleteMeetingLink(ctx, ref))
+		s.discardMeetingLink(ctx, err, ref)
 	}
 	if _, conflict := storekit.ExclusionViolation(err); conflict {
 		err = &SlotTakenError{Start: in.Start}

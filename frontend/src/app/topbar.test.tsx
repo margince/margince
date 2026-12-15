@@ -128,7 +128,7 @@ describe("Top bar's lead", () => {
     // The name starts with what the chip prints (WCAG 2.5.3): the initials until
     // the square mark paints, then nothing.
     const home = screen.getByRole("link", {
-      name: "DG Demo GmbH home, powered by Margince",
+      name: "D Demo GmbH home, powered by Margince",
     });
     expect(home.getAttribute("href")).toBe("/#/home");
     const mark = home.querySelector(".ws-chip-company img");

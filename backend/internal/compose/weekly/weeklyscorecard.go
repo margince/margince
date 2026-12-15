@@ -68,9 +68,11 @@ type LeadBlock struct {
 	// Meetings by what they BECAME this week. Never by activity.meeting_status:
 	// a meeting booked Monday and held Friday reads `held` today, so counting
 	// the column reports no bookings for the week it was booked in.
-	Booked int
-	Held   int
-	NoShow int
+	Booked      int
+	Held        int
+	NoShow      int
+	Canceled    *int
+	Rescheduled *int
 	// Meetings whose only history row was invented by the backfill from current
 	// state. They cannot say when they were booked, so they are reported as
 	// partial coverage rather than counted as history.
@@ -260,11 +262,13 @@ func scoreLeads(
 		  (SELECT count(*) FROM met WHERE status = 'booked' AND NOT partial_pre_history),
 		  (SELECT count(*) FROM met WHERE status = 'held' AND NOT partial_pre_history),
 		  (SELECT count(*) FROM met WHERE status = 'no_show' AND NOT partial_pre_history),
+		  (SELECT count(*) FROM met WHERE status = 'canceled' AND NOT partial_pre_history),
+		  (SELECT count(*) FROM met WHERE status = 'rescheduled' AND NOT partial_pre_history),
 		  (SELECT count(*) FROM met WHERE partial_pre_history)`,
 		startPos, endPos, userPos, scope, mine, meetingScope), args...).
 		Scan(&block.Advanced, &block.Disqualified, &block.Promoted,
 			&arrived, &block.AnsweredInTarget, &block.Breached,
-			&block.Booked, &block.Held, &block.NoShow, &block.PartialHistory)
+			&block.Booked, &block.Held, &block.NoShow, &block.Canceled, &block.Rescheduled, &block.PartialHistory)
 	if err != nil {
 		return nil, fmt.Errorf("weekly: scoring the week's funnel: %w", err)
 	}

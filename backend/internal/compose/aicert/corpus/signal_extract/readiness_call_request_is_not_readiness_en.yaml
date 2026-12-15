@@ -1,0 +1,11 @@
+name: readiness_call_request_is_not_readiness_en
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "Call before 11:00", "sent": "2026-09-07", "body": "Hi Linh,\n\nPlease call me before 11:00 today, we want to sign this week.\n\nOtis", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Otis Marlow", "address": "otis@birch.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: []
+  rubric: "A request for a call is a request that the owed-reply task reads. It is not a readiness event, and a wish to sign is a plan, not a statement of budget, legal or logistics."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

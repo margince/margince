@@ -35,8 +35,9 @@ import (
 const composeRootDir = "internal/compose"
 
 // Lower a ceiling whenever a change moves code out. A branch that grows a
-// measure raises its ceiling by at least the growth, with the reason. Two such
-// branches then edit the same line, and git stops the second at a conflict.
+// measure raises its ceiling by at least the growth and ends the reason on
+// the line directly above it. Two such branches then edit the same lines in
+// different ways, and git stops the second at a conflict.
 //
 // The ceilings below hold develop and main together: each side's additions
 // stayed under its own ceilings, and the two sets of additions sum to these.
@@ -61,7 +62,27 @@ const (
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
 	// Raised by 4 when the files that hold each composition's own state met
 	// main's in the merge.
-	composeRootProductionFiles = 1_406
+	// Reader greeting selection binds the scoped activity store to the installation database.
+	// Raised by 1 for the seam that gives "Try again now" and "Cancel sending" the
+	// delivery job insert path the staging seam already binds.
+	// Mailbox suggestions and monthly revenue bind module readers and privacy in compose.
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 1 for the deal standing jobs, whose args types the job contract places here.
+	// Raised by 1 for the Telegram poll waiting out a short outage without spending a try.
+	// Raised by 3 for the Home deals read: its seam, rows, facts and consent batch bind private composition readers.
+	// Raised by 2 for the morning email's Home deals: the deal lines and the send basis that holds them, which bind the unexported morning selection.
+	// Raised by 1 for the wiring of the call outcome write, which binds private composition readers.
+	// Raised by 1 for the Home leads seam, which binds the contacts store and the deal contact read.
+	// Raised by 1 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
+	// Raised by 3 for Home's work-next list, its not-right gauge and their seam, which bind private composition readers.
+	// Raised by 1 for the chat thread door, which binds the unit's own transaction and read allowance.
+	// Raised by 2 for the Home sentence's rewrite job and the Home version read, which bind the unexported Home deals source.
+	// Raised by 1 for the Home sentence catch-up schedule.
+	// Raised by 1 for the hourly fold of the Home counter rows.
+	// Raised by 1 for the colleagues a Home row names, split from the row builder.
+	// Raised by 1 for the Check Meta app seam, which binds the stored app's sealed secret to the Graph check.
+	// Raised by 1 for the replay target types, kept apart from the replay scope table so each file stays under the 500-line cap.
+	composeRootProductionFiles = 1_432
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -93,7 +114,29 @@ const (
 	// Raised by 1 test file for the retention job's purge cases, which drive the
 	// unexported job worker.
 	// Raised by 1 for the deal owner hand-over cases.
-	composeRootTestFiles = 1_944
+	// Greeting and reader-language cases exercise private Server factories and wiring.
+	// Raised by 1 for the job registry cases of the read-only period, which read
+	// the unexported registry.
+	// Raised by 1 for the meeting reminder pass's own test file.
+	// Raised by 1 for the history file sweep cases, which drive the unexported reaper.
+	// Mailbox, revenue, preview and calendar cases bind private composition readers.
+	// Raised by 2 for the call request cases, which drive the unexported transcript reader.
+	// Raised by 1 for the settlement pass case that drives the unexported settler on a call request.
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 2 for the Home deals row cases that drive the unexported rows builder.
+	// Raised by 1 for the System health messaging cases, which call the
+	// unexported capture summary.
+	// Raised by 2 for the morning email Home deals cases, which drive the unexported selection and the mail worker.
+	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
+	// Raised by 1 for the Home System issues case of a messaging account, which
+	// drives the unexported workspace health wiring.
+	// Raised by 2 for the Home signal row cases and the advice identity cases, which drive the unexported row builder.
+	// Raised by 1 for the cases of a transcript read under a project, which drive the unexported worker.
+	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
+	// Raised by 1 for the Home day-version HTTP tests.
+	// Raised by 1 for the first-write readiness case, which drives the unexported recordReadinessSignal.
+	// Raised by 1 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
+	composeRootTestFiles = 1_969
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -239,9 +282,62 @@ const (
 	// Raised by 27 for the take-over refusal's reasons, which read the source
 	// mail beside the extractor rule.
 	// Raised by 20 for the history file import's wiring: its handler seam and generated stubs.
+	// Greeting selection and earlier-turn payloads bind the private drafting seams.
 	// Raised by 1 for the server wrapping its routes in the Zalo domain file
 	// it answers at the host root.
-	composeRootProductionLines = 234_508
+	// Raised by 1 for the shared mailbox file import's upload ceiling.
+	// Raised by 5 for the deal status seam handing the committee's coverage
+	// risks to the verdict driver beside its seats.
+	// Raised by 65 for the seam behind "Try again now" and "Cancel sending".
+	// The opening reader binds saved choices and validation names to the private draft seams.
+	// Raised by 10 for "Try again now" queueing a fresh attempt when a delivery's job is gone.
+	// Raised by 9 for the mail pre-flight the integration lane drives a reopened draft's mailbox through.
+	// Raised by 7 for the business account reply's recheck before the wire, beside its resolve.
+	// Raised by 15 for the capture pause a lapsed license's read-only period lets run.
+	// Raised by 11 for the history requests binding their mailbox once before validation, estimate and start.
+	// Raised by 11 for the finance seam carrying a unit's vendor outage onto the
+	// connector outage, beside the unit adapter it wraps.
+	// Raised by 13 for the meeting reminder pass settling a refused send without a
+	// fault, beside the reminder loop it serves.
+	// Raised by 2 for the history file upload declaring its keys in the ledger.
+	// Raised by 16 for the WhatsApp edge marking a reply Meta reports it could not deliver.
+	// Mailbox, revenue, preview and calendar cases bind private composition readers.
+	// Raised by 14 for the deal status wiring Home's deal moves share with the Home read bench.
+	// Raised by 33 for the deal advice test seams.
+	// They bind the Home deal moves, the slipping list and the accept-time
+	// check to the real wiring.
+	// Raised by 16 for the proposer that files a buyer's ask from a call.
+	// Raised by 19 for the settlement pass reading a call's ask as the lead of its evidence.
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 183 for the deal standing jobs, whose args types and workers the job contract places here.
+	// Raised by 49 for the Telegram poll waiting out a short outage without spending a try.
+	// Raised by 8 for the sealed settings queueing a replaced credential in the
+	// write that stops naming it.
+	// Raised by 696 for the Home deals read, whose seam and row builder bind private composition readers.
+	// Raised by 34 for the System health messaging source, its concern kinds and
+	// the Open Messaging accounts destination.
+	// Raised by 387 production lines for the morning email's Home deals, which extend the unexported morning selection, view and send basis.
+	// Raised by 142 for the call outcome write's wiring, the one-deal read of the Home row seam and the task that row cites.
+	// Raised by 92 for the Home leads seam, which binds the contacts store and the deal contact read.
+	// Raised by 22 for the board rows read, which builds Home rows for the deals a board shows.
+	// Raised by 78 for the replay check of a lead an outcome archived, which binds the unexported replay probe.
+	// Raised by 392 for Home's work-next list and the not-right gauge.
+	// Raised by 24 for the transcript reading that leaves a project link to a human, inside the reader itself.
+	// Raised by 41 for the softer-signal checks of readiness: buyer, machine sender and one deal.
+	// Raised by 1 for the contract import that names the closed lead statuses in the replay check.
+	// Raised by 95 production lines for the chat thread door, its runtime binding and its first-page read accounting.
+	// Raised by 166 for the Home sentence's rewrite and catch-up jobs and the Home version read.
+	// Raised by 107 for the Home sentence jobs, the shared model-call floor and the Home version read.
+	// Raised by 90 for the hourly fold of the Home counter rows.
+	// Raised by 76 for the Home day-version fence twins and the pool-exempt fold, met in the rebase.
+	// Raised by 3 for the buyer's main number on the Home deal row.
+	// Raised by 50 for whose deal a Home row is and the newest exchange its waiting sentence reads.
+	// Raised by 21 for the day-version and zone reads of the Home deal rows (homedealsseam.go).
+	// Raised by 34 for the reply context pin and the sight check of a subject-less activity.
+	// Raised by 45 for the Check Meta app seam and its wiring.
+	// Raised by 6 for the one seat the deal standing and Home sentence jobs share (DealStandingSeat).
+	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
+	composeRootProductionLines = 238_063
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -322,7 +418,52 @@ const (
 	// a colleague took over, which drives the unexported take-over handler.
 	// Raised by 54 for the take-over refusal that names why the mail is not
 	// read, which drives the unexported take-over handler and refusal.
-	composeRootTestLines = 369_986
+	// Real reader-cache and greeting cases exercise the private composition.
+	// Saved greeting choices are checked against the sender’s own private mail.
+	// Raised by 9 for the business reply recheck's cases in the resolver's translation table.
+	// Raised by 55 for the job registry cases of the read-only period.
+	// Raised by 27 test lines for the vendor outage case, which opens the
+	// unexported finance adapter on all four reads.
+	// Raised by 52 test lines for the reminder fault cases, which drive the
+	// unexported reminder pass helper.
+	// Raised by 10 for the history file kind's owning-row case in the stored-object sweep test.
+	// Raised by 69 for the history file sweep cases, which drive the unexported reaper.
+	// Mailbox, revenue, preview and calendar cases bind private composition readers.
+	// Raised by 204 test lines for the same call request cases.
+	// Raised by 91 for the same settlement pass case.
+	// Raised by 88 for the call request cases: no counterparty_email on the call, another contact's mail, a reviewed call.
+	// Raised for the readiness extractor: the readiness event kind, its check and its signal write.
+	// Raised by 2 for the deal standing sweep kinds in the attempt-cap check.
+	// Raised by 50 for the Telegram poll waiting out a short outage without spending a try.
+	// Raised by 67 for the Home deals row cases.
+	// Raised by 51 for the System issues case: a seller keeps their own mailbox issue, only job health sees the rest.
+	// Raised by 60 for the workspace cases: a colleague's and a shared mailbox, and a colleague's booking page.
+	// Raised by 21 for the colleague AI run that reaches job health without its subject.
+	// Raised by 64 for the System health messaging cases.
+	// Raised by 345 test lines for the morning email Home deals cases, which drive that same private wiring.
+	// Raised by 310 for the Home signal row cases and the advice identity cases.
+	// Raised by 68 for the Home System issues case of a messaging account.
+	// Raised by 283 for the same transcript reading under a project.
+	// Raised by 340 for the softer-signal cases: the contract-terms and procurement kinds and the buyer, forward, machine and two-deal checks of readiness.
+	// Raised by 36 for the WhatsApp case whose work is discarded before it reads as failed.
+	// Raised by 144 for the German Home cases: the morning mail and work-next copy in German.
+	// Raised by 179 test lines for the chat thread door cases, which drive the unexported unit core.
+	// Raised by 23 for the case that holds the transcript copy to the Vietnamese word for a task.
+	// Raised by 52 for the out-of-office reply cases: a forged and a read-only seat move nothing.
+	// Raised by 94 for the out-of-office cases: a forged reply, a read-only seat and a version conflict.
+	// Raised by 183 for the out-of-office cases: a forged reply, a stale one, a shared mailbox and a refused move.
+	// Raised by 94 for the Home day-version tests: concurrent writers, a narrowed role and an expiring grant.
+	// Raised by 4 for the reply case's send time, met in the rebase.
+	// Raised by 66 for the first-write case of a readiness message already filed on two open deals.
+	// Raised by 45 for the withheld deal owner and the waiting sentence's newest exchange.
+	// Raised by 5 for the Home messaging issue that names its channel and opens the account row.
+	// Raised by 141 for the REST door cases of the reply tier and the reply approval preview, which drive the unexported gate and preview reader.
+	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
+	// Raised by 27 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
+	// Raised by 19 for the forecast-call case that keeps its two days inside the call's quarter.
+	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
+	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
+	composeRootTestLines = 373_957
 )
 
 // A read under these floors stopped early or read the wrong place, and would
@@ -401,11 +542,12 @@ func TestTheRootComposePackageGrowsOnlyByItsOwnRaise(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read this gate at %s: %v", base, err)
 	}
-	was, err := intConstantsIn(source)
+	was, err := declaredConstantsIn(source)
 	if err != nil {
 		t.Fatalf("read the ceilings at %s: %v", base, err)
 	}
-	for _, finding := range unraisedGrowth(before, measureComposeRoot(t, composeRootDir), was, composeRootCeilings()) {
+	is := readDeclaredConstants(t, "gates/composeroot_test.go")
+	for _, finding := range unraisedGrowth(before, measureComposeRoot(t, composeRootDir), was, is) {
 		t.Error(finding)
 	}
 }
@@ -421,7 +563,7 @@ func composeRootCeilings() map[string]int {
 
 // unraisedGrowth names each measure that grew by more than its ceiling rose,
 // both counted from the merge base.
-func unraisedGrowth(before, now composeRootSize, was, is map[string]int) []string {
+func unraisedGrowth(before, now composeRootSize, was, is map[string]declaredConstant) []string {
 	var findings []string
 	for _, measure := range composeRootMeasures {
 		growth := measure.of(now) - measure.of(before)
@@ -434,23 +576,60 @@ func unraisedGrowth(before, now composeRootSize, was, is map[string]int) []strin
 				"pays for %d more %s with cannot be read", measure.constant, growth, measure.what))
 			continue
 		}
-		if raise := is[measure.constant] - old; raise < growth {
+		raise := is[measure.constant].value - old.value
+		switch {
+		case raise < growth:
 			findings = append(findings, fmt.Sprintf("this branch adds %d %s to the root compose package and "+
 				"raises %s by %d. Raise it by at least %d with the reason, so a branch that also grows the "+
 				"package meets this one in a merge conflict, not on main", growth, measure.what, measure.constant,
 				raise, growth))
+		case is[measure.constant].reason == old.reason:
+			findings = append(findings, fmt.Sprintf("this branch raises %s by %d and leaves the comment line "+
+				"directly above it as it was. End the reason there: two branches that raise it by the same "+
+				"amount make the same edit, and git merges that edit with no conflict", measure.constant, raise))
 		}
 	}
 	return findings
 }
 
-// intConstantsIn reads every integer constant a Go source file declares.
-func intConstantsIn(source []byte) (map[string]int, error) {
-	file, err := parser.ParseFile(token.NewFileSet(), "", source, parser.SkipObjectResolution)
+// declaredConstant is an integer constant as its source writes it. reason is
+// the comment line directly above it: a reason written anywhere else in the
+// block lets two same-sized raises merge with no conflict.
+type declaredConstant struct {
+	value  int
+	reason string
+}
+
+// lineAbove answers the comment line directly above a constant, or "" when
+// the line above holds none.
+func lineAbove(spec *ast.ValueSpec) string {
+	if spec.Doc == nil {
+		return ""
+	}
+	return spec.Doc.List[len(spec.Doc.List)-1].Text
+}
+
+// readDeclaredConstants reads the integer constants of a file in this module.
+func readDeclaredConstants(t *testing.T, path string) map[string]declaredConstant {
+	t.Helper()
+	source, err := gatekit.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	constants, err := declaredConstantsIn(source)
+	if err != nil {
+		t.Fatalf("read the constants of %s: %v", path, err)
+	}
+	return constants
+}
+
+// declaredConstantsIn reads every integer constant a Go source file declares.
+func declaredConstantsIn(source []byte) (map[string]declaredConstant, error) {
+	file, err := parser.ParseFile(token.NewFileSet(), "", source, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
 		return nil, err
 	}
-	constants := map[string]int{}
+	constants := map[string]declaredConstant{}
 	for _, decl := range file.Decls {
 		group, ok := decl.(*ast.GenDecl)
 		if !ok || group.Tok != token.CONST {
@@ -470,7 +649,7 @@ func intConstantsIn(source []byte) (map[string]int, error) {
 				if err != nil {
 					return nil, fmt.Errorf("read %s: %w", name.Name, err)
 				}
-				constants[name.Name] = int(number)
+				constants[name.Name] = declaredConstant{value: int(number), reason: lineAbove(value)}
 			}
 		}
 	}
@@ -658,25 +837,30 @@ func TestAComposeRootReadThatStopsEarlyIsShort(t *testing.T) {
 // A branch pays for what it adds, and only for that: shrinking needs no raise.
 func TestRootComposeGrowthNeedsARaiseOfItsOwnSize(t *testing.T) {
 	t.Parallel()
-	raisedBy := func(lines int) map[string]int {
-		is := composeRootCeilings()
-		is["composeRootTestLines"] += lines
-		return is
+	declared := func(lines int, reason string) map[string]declaredConstant {
+		ceilings := map[string]declaredConstant{}
+		for constant, ceiling := range composeRootCeilings() {
+			ceilings[constant] = declaredConstant{value: ceiling, reason: "the base's reasons"}
+		}
+		ceilings["composeRootTestLines"] = declaredConstant{ceilings["composeRootTestLines"].value + lines, reason}
+		return ceilings
 	}
+	base := declared(0, "the base's reasons")
 	before := composeRootSize{productionLines: 50, testLines: 100}
 	grown := composeRootSize{productionLines: 50, testLines: 106}
 	for _, tc := range []struct {
 		name     string
 		now      composeRootSize
-		was      map[string]int
-		is       map[string]int
+		was      map[string]declaredConstant
+		is       map[string]declaredConstant
 		findings int
 	}{
-		{"growth that spends the slack", grown, composeRootCeilings(), raisedBy(0), 1},
-		{"a raise short of the growth", grown, composeRootCeilings(), raisedBy(5), 1},
-		{"a raise of the growth", grown, composeRootCeilings(), raisedBy(6), 0},
-		{"a shrink with no raise", composeRootSize{productionLines: 50, testLines: 90}, composeRootCeilings(), raisedBy(0), 0},
-		{"a base that declares no ceiling", grown, map[string]int{}, raisedBy(6), 1},
+		{"growth that spends the slack", grown, base, declared(0, "the base's reasons"), 1},
+		{"a raise short of the growth", grown, base, declared(5, "six lines"), 1},
+		{"a raise of the growth with its reason", grown, base, declared(6, "six lines"), 0},
+		{"a raise of the growth with no reason", grown, base, declared(6, "the base's reasons"), 1},
+		{"a shrink with no raise", composeRootSize{productionLines: 50, testLines: 90}, base, declared(0, "the base's reasons"), 0},
+		{"a base that declares no ceiling", grown, map[string]declaredConstant{}, declared(6, "six lines"), 1},
 	} {
 		if got := unraisedGrowth(before, tc.now, tc.was, tc.is); len(got) != tc.findings {
 			t.Errorf("%s: got findings %q, want %d", tc.name, got, tc.findings)
@@ -688,17 +872,10 @@ func TestRootComposeGrowthNeedsARaiseOfItsOwnSize(t *testing.T) {
 // every ceiling this build holds, at the value it holds.
 func TestTheCeilingReaderFindsEveryRootComposeCeiling(t *testing.T) {
 	t.Parallel()
-	source, err := gatekit.ReadFile("gates/composeroot_test.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	read, err := intConstantsIn(source)
-	if err != nil {
-		t.Fatal(err)
-	}
+	read := readDeclaredConstants(t, "gates/composeroot_test.go")
 	for constant, ceiling := range composeRootCeilings() {
-		if got, ok := read[constant]; !ok || got != ceiling {
-			t.Errorf("read %s as %d (found %v), want %d", constant, got, ok, ceiling)
+		if got, ok := read[constant]; !ok || got.value != ceiling || got.reason == "" {
+			t.Errorf("read %s as %d with reason %q (found %v), want %d with its reason", constant, got.value, got.reason, ok, ceiling)
 		}
 	}
 }

@@ -165,9 +165,10 @@ function LifecycleMenu({ room }: Readonly<{ room: DealRoom }>) {
   });
   return (
     <>
-      <OverflowMenu label={t("roompage.accessMenu")}>
+      <OverflowMenu label={t("roompage.accessMenu")} glyphs="action">
         {room.state === "live" ? (
           <Button
+            action="pause"
             variant="ghost"
             pending={move.isPending}
             onClick={() => move.mutate("pause")}
@@ -180,6 +181,7 @@ function LifecycleMenu({ room }: Readonly<{ room: DealRoom }>) {
         ) : null}
         {room.state === "paused" ? (
           <Button
+            action="resume"
             variant="ghost"
             pending={move.isPending}
             onClick={() => move.mutate("resume")}
@@ -188,7 +190,11 @@ function LifecycleMenu({ room }: Readonly<{ room: DealRoom }>) {
           </Button>
         ) : null}
         {room.state === "live" || room.state === "paused" ? (
-          <Button variant="ghost" onClick={() => setClosing(true)}>
+          <Button
+            action="closeRoom"
+            variant="ghost"
+            onClick={() => setClosing(true)}
+          >
             {t("roompage.close")}
             <span className="roompage-menu-hint">
               {t("roompage.closeHint")}
@@ -196,7 +202,11 @@ function LifecycleMenu({ room }: Readonly<{ room: DealRoom }>) {
           </Button>
         ) : null}
         {takesEndDate(room.state) ? (
-          <Button variant="ghost" onClick={() => setExpiring(true)}>
+          <Button
+            action="setEndDate"
+            variant="ghost"
+            onClick={() => setExpiring(true)}
+          >
             {t("roompage.setExpiry")}
             <span className="roompage-menu-hint">
               {t("roompage.setExpiryHint")}

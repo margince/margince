@@ -92,6 +92,9 @@ type threadMessage struct {
 	OffThread string
 	// Incomplete is a body the mail parser did not decode in full.
 	Incomplete bool
+	// Machine is a message a sending system wrote: an auto-reply, a newsletter
+	// or bulk mail. No readiness is read from it.
+	Machine bool
 }
 
 // settledThread is one conversation due for a read, with the account it

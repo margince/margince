@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   jsonResponse,
@@ -103,8 +104,8 @@ function Header({
   writeRefusalId?: string;
 }>) {
   return (
-    // The head's own bar class, so the verbs share the width as tiles the way
-    // they do on the record page.
+    // The head's own bar class, so the verbs draw as the icon row they are on
+    // the record page.
     <div style={{ maxWidth: "18.75rem" }}>
       <div className="record-split-verbs">
         <ContactActions
@@ -133,8 +134,8 @@ export const Closed: Story = {
   },
 };
 
-// Every secondary verb, in order, worded and with no glyph among them —
-// Archive last because it is the destructive one.
+// Every secondary verb, in its group, each led by its glyph. Archive is last
+// because it is the destructive one.
 export const MenuOpen: Story = {
   render: () => {
     installFetchStub(ROUTES);
@@ -158,10 +159,9 @@ export const MenuOpen: Story = {
   },
 };
 
-// A contact this reader may not change: the rows stay and each points at the
-// page's one sentence about why, which is the half a dimmed control cannot
-// say. The activity verbs are unaffected — logging and mail carry gates of
-// their own.
+// A contact this reader may not change. The verbs that write the record are
+// left out of the menu, and the page's one sentence says why. Logging and mail
+// carry gates of their own, so the activity verbs stay.
 export const RefusedWrites: Story = {
   render: () => {
     installFetchStub(ROUTES);
@@ -183,9 +183,7 @@ export const RefusedWrites: Story = {
     await userEvent.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    await waitFor(() =>
-      expect(screen.getByTestId("archive-record")).toBeVisible(),
-    );
+    await screen.findByRole("button", { name: en["log.addTask"] });
   },
 };
 
@@ -271,6 +269,8 @@ export const Archived: Story = {
   },
 };
 
+// A reader who may only read: Act, Admin and Remove empty out, and only the
+// one separator between Organise and Inspect is left standing.
 export const ReadShare: Story = {
   render: () => {
     installFetchStub(ROUTES);
@@ -284,6 +284,15 @@ export const ReadShare: Story = {
         />
       </StoryProviders>
     );
+  },
+  play: async () => {
+    // browser: css-visibility, an emptied group draws neither itself nor its separator
+    const lines = await openedMenuLines(
+      screen.getByRole("button", { name: en["record.moreActions"] }),
+    );
+    await expect(lines.filter((line) => line === "|")).toHaveLength(1);
+    await expect(lines.at(0)).toBe(en["record.copyLink"]);
+    await expect(lines.at(-1)).toBe(en["contact.action.research"]);
   },
 };
 

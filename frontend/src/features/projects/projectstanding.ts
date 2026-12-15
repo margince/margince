@@ -14,7 +14,7 @@ import { valueFor } from "../../lib/labelfor";
 import { dueOnDay } from "../../lib/standingpeeks";
 import type { ProjectHealthState } from "./projecthealth.queries";
 
-// What "How it stands" reads off one Project360, as data rather than words:
+// What the Focus card reads off one Project360, as data rather than words:
 // the page words it, the tests pin it. Every count is measured to `as_of`,
 // never to the reader's clock, so the card says what the payload says.
 

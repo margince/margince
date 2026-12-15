@@ -209,15 +209,14 @@ func lastTouchStatement(ctx context.Context, contactIDs []ids.ContactID, opts As
 	if !opts.AsOf.IsZero() {
 		asOf = fmt.Sprintf("$%d::timestamptz", arg(opts.AsOf))
 	}
-	humanClock := relstrength.ExternalActivityCountsSQL("a", asOf) + " AND " + relstrength.WrittenByHumanSQL("a")
-	inbound := relstrength.TheyWroteSQL("reach.contact_id", "a") + " AND " + humanClock
+	inbound := relstrength.HeardFromSQL("a", asOf, relstrength.TheyWroteSQL("reach.contact_id", "a"))
 	// Each direction is judged once per row; the walks below read the flags.
 	judged := fmt.Sprintf(`SELECT DISTINCT reach.contact_id, a.id, a.occurred_at,
 		coalesce(%[1]s, false) AS theirs, coalesce(%[2]s, false) AS ours,
 		coalesce(%[1]s AND NOT %[3]s, false) AS live, coalesce(%[4]s, false) AS exchanged
 		FROM reach JOIN activity a ON a.id = reach.activity_id
 		WHERE a.archived_at IS NULL%[5]s%[6]s`,
-		inbound, relstrength.WeWroteSQL("a")+" AND "+humanClock, activities.ImportedHistorySQL,
+		inbound, relstrength.WeWroteSQL("a")+" AND "+relstrength.DirectionClockSQL("a", asOf), activities.ImportedHistorySQL,
 		relstrength.ContactExchangeSQL("a", "reach.contact_id", asOf), projectScope(opts, arg), auth.ReaderlessAudience(ctx, "a"))
 	limit := "NULL::int"
 	if window > 0 {

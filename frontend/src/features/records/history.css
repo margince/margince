@@ -1,9 +1,9 @@
 /* RecordHistory (B-EP09.x): the standalone per-record plain-language change
- * list. Reuses the .timeline/.tl-* rhythm from design-system/composed.css;
+ * list. Reuses the .timeline/.tl-* rhythm from design-system/timeline.css;
  * this file only adds the bits specific to this panel. */
 
 /* FieldHistoryTimeline: per-field old→new diff groups. Reuses .tl-meta from
- * composed.css for the change timestamp; only the field-group shape and the
+ * timeline.css for the change timestamp; only the field-group shape and the
  * attribution row are specific to this panel. Colours read from tokens only
  * (the conformance gate enforces it). */
 

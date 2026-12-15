@@ -78,11 +78,11 @@ func assertTeamsRemoval(t *testing.T, deleted bool) {
 			}
 			response = map[string]string{"id": team, "displayName": "Pilot"}
 		case "/teams/" + team + "/installedApps":
-			apps := []map[string]map[string]string{}
+			apps := []map[string]any{}
 			if installed {
-				apps = append(apps, map[string]map[string]string{"teamsAppDefinition": {"azureADAppId": app}})
+				apps = append(apps, map[string]any{"teamsAppDefinition": map[string]any{"bot": map[string]string{"id": app}}})
 			}
-			response = map[string][]map[string]map[string]string{"value": apps}
+			response = map[string][]map[string]any{"value": apps}
 
 		case "/" + tenant + "/oauth2/v2.0/token":
 			if err := r.ParseForm(); err != nil {

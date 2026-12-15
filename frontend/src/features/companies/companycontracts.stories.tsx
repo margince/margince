@@ -2,7 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import type { GrantSpec } from "../../testing/mefixture";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   jsonResponse,
@@ -75,10 +78,10 @@ function paper(id: string, filename: string) {
   };
 }
 
-function routes(data: Contract[]) {
+function routes(data: Contract[], grants: GrantSpec = FULL_GRANTS) {
   installFetchStub({
     "GET /companies/o-1/contracts": () => jsonResponse({ data, page }),
-    "GET /me": meRoute({ ...FULL_GRANTS }),
+    "GET /me": meRoute({ ...grants }),
   });
 }
 
@@ -193,5 +196,47 @@ export const FormOpen: Story = {
         <ContractForm companyId="o-1" open onClose={() => {}} />
       </StoryProviders>
     );
+  },
+};
+
+function contractCard(grants?: GrantSpec) {
+  return () => {
+    routes(contracts, grants);
+    return (
+      <StoryProviders>
+        <div style={{ maxWidth: 720 }}>
+          <CompanyContractsCard companyId="o-1" />
+        </div>
+      </StoryProviders>
+    );
+  };
+}
+
+const contractMenu = async (canvasElement: HTMLElement) =>
+  openedMenuLines(
+    await within(canvasElement).findByRole("button", {
+      name: /^Actions for /,
+    }),
+  );
+
+// What can be done to the agreement, then Archive alone below a separator.
+export const RowMenu: Story = {
+  render: contractCard(),
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, Archive stands in a group of its own
+    const lines = await contractMenu(canvasElement);
+    await expect(lines.slice(-2)).toEqual(["|", "Archive"]);
+    await expect(lines.filter((line) => line === "|")).toHaveLength(1);
+  },
+};
+
+// A seat that may change agreements but not archive one: no separator is left.
+export const RowMenuWithoutArchive: Story = {
+  render: contractCard({ contract: ["read", "create", "update"] }),
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, an emptied group draws neither itself nor its separator
+    const lines = await contractMenu(canvasElement);
+    await expect(lines).not.toContain("|");
+    await expect(lines).not.toContain("Archive");
   },
 };

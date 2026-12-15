@@ -72,6 +72,9 @@ func writeSpec(b *strings.Builder, name string, def kindDef) {
 	if def.fleetWide() {
 		b.WriteString("\t\tFleet: true,\n")
 	}
+	if def.InboundCapture {
+		b.WriteString("\t\tInboundCapture: true,\n")
+	}
 	fmt.Fprintf(b, "\t\tQueue: %q,\n", def.Queue)
 	fmt.Fprintf(b, "\t\tTimeout: %s,\n", timeoutLiteral(*def.Timeout))
 	if def.MaxAttempts != nil {

@@ -4,9 +4,12 @@
 import { useLayoutEffect, useState } from "react";
 import { onFontsLoaded } from "./fontsloaded";
 
-/** Whether a box's text runs past its height, with a pixel of rounding slack. */
+/** Whether a box's text runs past its height or width, with a pixel of rounding slack. */
 export function hidesLines(box: Element): boolean {
-  return box.scrollHeight > box.clientHeight + 1;
+  return (
+    box.scrollHeight > box.clientHeight + 1 ||
+    box.scrollWidth > box.clientWidth + 1
+  );
 }
 
 /**

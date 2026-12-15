@@ -104,8 +104,8 @@ export const TopBarPhotoPhone: Story = {
  * The panel, open: who you are, with the chip before the name and address. The
  * menu is named "Account", like the trigger, and focus lands on that head row.
  * Then settings, theme, the booking link, help and feedback, and sign out under
- * its own rule. Only Sign out has a leading glyph, because nobody wants to press
- * it by accident. A chevron says a layer is behind its row.
+ * its own rule, each led by its verb's glyph. A chevron says a layer is behind
+ * its row.
  */
 export const TopBarMenu: Story = {
   name: "Top bar menu",

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { components } from "../api/schema";
 import { UTC_ZONE } from "../format/timezone";
 import { en } from "../i18n/en";
-import { activityMarks } from "./standingmarks";
+import { activityMarks, nextBookedMeeting } from "./standingmarks";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -187,5 +187,37 @@ describe("an activity kind this build does not know", () => {
     );
     expect(mark?.what).toBe(en["common.unknownValue"]);
     expect(mark?.title).toBe(en["common.unknownValue"]);
+  });
+});
+
+describe("nextBookedMeeting", () => {
+  it("takes the soonest booked meeting ahead, never one held or called off", () => {
+    const rows = [
+      row({
+        id: "late",
+        kind: "meeting",
+        meeting_status: "booked",
+        occurred_at: "2026-08-20T09:00:00Z",
+      }),
+      row({
+        id: "soon",
+        kind: "meeting",
+        meeting_status: "booked",
+        occurred_at: "2026-08-15T09:00:00Z",
+      }),
+      row({
+        id: "gone",
+        kind: "meeting",
+        meeting_status: "canceled",
+        occurred_at: "2026-08-14T09:00:00Z",
+      }),
+      row({
+        id: "past",
+        kind: "meeting",
+        meeting_status: "booked",
+        occurred_at: "2026-08-10T09:00:00Z",
+      }),
+    ];
+    expect(nextBookedMeeting(rows, words.asOf, words.record)?.id).toBe("soon");
   });
 });

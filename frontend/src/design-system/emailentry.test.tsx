@@ -778,3 +778,44 @@ describe("EmailDetail", () => {
     expect(screen.queryByText(/Können wir/)).not.toBeInTheDocument();
   });
 });
+
+it("expands clipped mail words without opening the reader", async () => {
+  const onOpen = vi.fn();
+  const heights = vi
+    .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+    .mockReturnValue(100);
+  const visible = vi
+    .spyOn(HTMLElement.prototype, "clientHeight", "get")
+    .mockReturnValue(40);
+  const user = userEvent.setup();
+  try {
+    const view = render(
+      <LocaleProvider initial="en">
+        <EmailEntry summary={READABLE} onOpen={onOpen} />
+      </LocaleProvider>,
+    );
+    const toggle = await screen.findByText(englishCopy["timeline.textMore"]);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(screen.getByText(englishCopy["timeline.textLess"])).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByText(READABLE.preview ?? "")).toHaveClass(
+      "emailentry__full",
+    );
+    expect(onOpen).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: /Angebot Q4/ }));
+    expect(onOpen).toHaveBeenCalledOnce();
+    view.rerender(
+      <LocaleProvider initial="en">
+        <EmailEntry summary={WITHHELD} onOpen={onOpen} />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByText(englishCopy["timeline.textLess"])).toBeNull();
+    expect(screen.queryByText(READABLE.preview ?? "")).toBeNull();
+  } finally {
+    heights.mockRestore();
+    visible.mockRestore();
+  }
+});

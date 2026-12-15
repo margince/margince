@@ -96,7 +96,9 @@ describe("ForecastDeals", () => {
   it("names the amount and the weighted figure for a folded row", async () => {
     serve({ self_correcting: true, contributions: [contribution()] });
     await openDeals();
-    expect(await screen.findByText("Amount €10,000")).toBeTruthy();
+    expect(
+      await screen.findByText("Total we bill over the whole contract €10,000"),
+    ).toBeTruthy();
     expect(screen.getByText("€6,000 weighted")).toBeTruthy();
   });
 
@@ -133,7 +135,7 @@ describe("ForecastDeals", () => {
     expect(row("Unpriced")).not.toContain("€0");
     expect(row("Foreign")).toContain(englishCopy["forecast.fxMissing"]);
     expect(row("Foreign")).not.toContain("€0");
-    expect(row("Masked")).toContain("Amount —");
+    expect(row("Masked")).toContain("Total we bill over the whole contract —");
     expect(row("Masked")).toContain("€6,000 weighted");
     expect(row("Masked")).not.toMatch(/No amount|Exchange rate missing/);
   });
@@ -153,7 +155,7 @@ describe("ForecastDeals", () => {
     await openDeals();
     await screen.findByText("Newer reason");
     const row = screen.getByText("Newer reason").closest("tr")?.textContent;
-    expect(row).toContain("Amount —");
+    expect(row).toContain("Total we bill over the whole contract —");
     expect(row).toContain("— weighted");
     expect(row).not.toMatch(/€0|No amount|Exchange rate missing/);
   });

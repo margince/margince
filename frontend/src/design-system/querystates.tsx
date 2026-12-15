@@ -117,6 +117,7 @@ export function QueryStates({
  */
 export function WriteRefused({
   titleKey,
+  titleValues,
   message,
   error,
   fieldLabels,
@@ -124,6 +125,8 @@ export function WriteRefused({
   actions,
 }: Readonly<{
   titleKey: MessageKey;
+  /** The words a parameterised heading names, such as the record's name. */
+  titleValues?: Readonly<Record<string, string>>;
   message?: string | null;
   error?: unknown;
   /** The form's own words for the fields a refusal may name. */
@@ -144,7 +147,7 @@ export function WriteRefused({
   }
   return (
     <RefusedCallout
-      title={t(titleKey)}
+      title={t(titleKey, titleValues)}
       cause={cause}
       id={id}
       actions={actions}
@@ -179,8 +182,9 @@ export function RefusedCallout({
 
 // The one "Load more" spelling for every keyset-paginated infinite query
 // (record history, field history, the settings audit log). A small button
-// fetches the next page and disables itself mid-fetch. It renders only
-// while the query still reports another page.
+// fetches the next page and stays pending while it reads: focus stays on it
+// and it shows the turning mark. It renders only while the query still
+// reports another page.
 export function LoadMoreButton({
   query,
 }: Readonly<{
@@ -197,7 +201,7 @@ export function LoadMoreButton({
   return (
     <Button
       className="load-more"
-      disabled={query.isFetchingNextPage}
+      pending={query.isFetchingNextPage}
       onClick={() => query.fetchNextPage()}
     >
       {t("list.loadMore")}

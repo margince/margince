@@ -76,7 +76,6 @@ function WithdrawForm({
           {(control) => (
             <Textarea
               {...control}
-              rows={3}
               maxLength={500}
               value={reason}
               onChange={(event) => {

@@ -112,6 +112,9 @@ var recognisedOwners = []string{
 	"signal_extract/thread_events",
 	"signal_extract/thread_events",
 	"signal_extract/thread_events",
+	// The buyer's readiness to buy: budget, legal, signing, invoice, start.
+	// Each kind is a verdict the Home read acts on, so each wants a scenario.
+	"signal_extract/thread_events",
 	"signal_extract/thread_events, transcript_propose/next_steps",
 	"signal_extract/thread_events, transcript_propose/next_steps",
 	"site_triage/triage",

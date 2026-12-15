@@ -28,11 +28,11 @@ export {
   signalKindLabel,
   signalTone,
 } from "../../../lib/recordlabels";
+export { useSetAside } from "../../../lib/setaside";
 export { EvidenceSources, fromCitations } from "./evidencesources";
 export { incompleteGraph } from "./graphcompleteness";
 export { basisAddsARecord } from "./moment";
 export { MomentEvidence } from "./momentevidence";
 export { RecordReadingPair } from "./reading";
-export { useSetAside } from "./setaside";
 export { FoundMove, TodoRow, WithheldNotice } from "./today";
 export { type Signal, SignalStrip, type SignalTone } from "./verdict";

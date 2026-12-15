@@ -8,8 +8,8 @@ export {
   isOpenStatus,
   LEAD_OPEN_STATUSES,
   LeadBoard,
+  LeadScore,
   SlaBadge,
-  scoreTone,
 } from "./leadpresentation.board";
 
 export type Lead = components["schemas"]["Lead"];

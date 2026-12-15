@@ -146,10 +146,12 @@ function ActivityDetail({
       intent="drawer-reading"
     >
       <DrawerHead>
-        {activity?.archived_at && <Badge>{t("record.archived")}</Badge>}
-        <AiAssistedFlag entry={{ aiAssisted: activity?.ai_assisted }} />
         {activity && (
-          <Eyebrow>{t(labelFor(TIMELINE_KIND_LABEL, activity.kind))}</Eyebrow>
+          <Row>
+            {activity.archived_at && <Badge>{t("record.archived")}</Badge>}
+            <AiAssistedFlag entry={{ aiAssisted: activity.ai_assisted }} />
+            <Eyebrow>{t(labelFor(TIMELINE_KIND_LABEL, activity.kind))}</Eyebrow>
+          </Row>
         )}
         <Heading size="large" id={titleId} className="t-h2 modal-title">
           {activity ? (

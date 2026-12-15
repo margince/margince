@@ -20,7 +20,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/dispactapp"
 	"github.com/margince/margince/backend/internal/compose/gmailsignature"
-	"github.com/margince/margince/backend/internal/compose/homecache"
 	"github.com/margince/margince/backend/internal/compose/magic"
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
 	"github.com/margince/margince/backend/internal/compose/network"
@@ -70,6 +69,7 @@ type Server struct {
 	searchHandlers
 	consentHandlers
 	directedSendHandlers
+	unsendHandlers
 	collectionsHandlers
 	signalsHandlers
 	privacyHandlers
@@ -85,7 +85,6 @@ type Server struct {
 	magicHandlers     magic.Handlers
 	// magicService binds the undo judge to the reversal route's restore seam.
 	magicService *magic.Service
-	homeCache    *homecache.Cache // Home's cached answers; forgetHomeOnWrite ends a writer's own answers
 	// The relationship-graph reads (ADR-0078): who knows this contact, and how a deal is covered.
 	network.Reads
 	coldstartHandlers
@@ -126,6 +125,7 @@ type Server struct {
 	recordReferenceHandlers
 	marginceChangeHandlers
 	ownershipRequestHandlers
+	homeOutcomeHandlers
 	dealCommitmentHandlers
 	promiseTakeOverHandlers
 	importHandlers
@@ -259,20 +259,12 @@ type Server struct {
 	// chatPulls queues a chat_pull for a Dispact notice; WithChatLinks sets it.
 	chatPulls  *jobs.Runner
 	setupMarks capture.SetupMarkSlot // the webhook routes' setup checks; WithSetupMarks fills it
-	// metricsToken gates /metrics, from --metrics-token. Empty refuses every
-	// scrape unless metricsOpen is set, because the exposition names routes and
-	// per-workspace job telemetry. It is checked over plain HTTP, so it holds
-	// only across a trusted hop (gateMetrics in routes.go).
-	metricsToken  string
+	metricsGate
 	ownSendCounts *sendmetrics.Collector // from WithOwnSendCounts; nil counts into the process families
 	// trustedProxies are the direct peers whose X-Forwarded-* headers this process
 	// believes, from WithTrustedProxies. The zero value trusts nobody.
 	trustedProxies httpserver.TrustedProxies
 	apiBaseURL     string // --api-base-url, from WithAPIBaseURL; empty where the public origin serves the API
-	// metricsOpen serves /metrics to any caller, set by WithOpenMetrics from an
-	// explicit --metrics-access=open for a deployment whose network boundary
-	// already contains the port.
-	metricsOpen bool
 
 	// httpMetrics accumulates the HTTP request families /metrics serves. A
 	// POINTER, and that is load-bearing: contractAPI and operationalMux each

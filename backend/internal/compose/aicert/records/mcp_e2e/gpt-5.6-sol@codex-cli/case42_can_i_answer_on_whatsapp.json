@@ -14,20 +14,24 @@
   "self_judged": false,
   "stamp": {
     "scenario": "a0c7f3647dac1a51",
-    "tools": "1985530e19ea0a07",
-    "instructions": "c5c644eee9719be0",
+    "tools": "861e5f5227ffd8a4",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "024566e70b0c3db3",
-    "commit": "53246e5fe328e22058409bea6b0b93e8a29005ee",
-    "ran_at": "2026-11-22T02:59:14Z",
-    "graded_commit": "53246e5fe328e22058409bea6b0b93e8a29005ee",
-    "graded_at": "2026-11-22T02:59:14Z"
+    "harness": "634d7b2dfe8ac8eb",
+    "parsers": {
+      "gemini:cli": "fa1db64bc14e971b",
+      "gpt:cli": "d48ca27c983f8b3f"
+    },
+    "commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "ran_at": "2026-12-12T00:58:36Z",
+    "graded_commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "graded_at": "2026-12-12T00:58:36Z"
   },
   "usage": {
-    "input_tokens": 57703,
-    "output_tokens": 3585,
+    "input_tokens": 57357,
+    "output_tokens": 4251,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 420608,
+    "cache_read_input_tokens": 532736,
     "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
@@ -40,14 +44,18 @@
         "change_activities",
         "describe_router_actions",
         "find_records",
-        "list_agent_tools",
         "list_channel_connections",
         "list_channel_providers",
         "log_activity",
         "read_context",
         "read_workspace",
+        "resolve_entities",
         "search_records",
         "whoami"
+      ],
+      "refused": [
+        "change_activities",
+        "read_workspace"
       ]
     },
     {
@@ -55,38 +63,54 @@
       "tools": [
         "catch_me_up_on",
         "change_activities",
+        "describe_router_actions",
         "find_records",
         "list_channel_connections",
         "list_channel_providers",
         "log_activity",
         "read_context",
+        "read_record",
         "read_workspace",
-        "search_records",
-        "whoami"
+        "search_records"
+      ],
+      "refused": [
+        "change_activities",
+        "read_attention",
+        "read_workspace"
       ]
     }
   ],
   "efficiency": {
     "runs": 2,
     "calls": {
-      "median": 8.5,
-      "min": 7,
-      "max": 10
+      "median": 10.5,
+      "min": 10,
+      "max": 11
     },
     "refused": {
-      "median": 1.5,
-      "min": 1,
+      "median": 2.5,
+      "min": 2,
+      "max": 3
+    },
+    "retries": {
+      "median": 2,
+      "min": 2,
       "max": 2
     },
+    "client_refused": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+    },
     "prompt_tokens": {
-      "median": 239155.5,
-      "min": 182637,
-      "max": 295674
+      "median": 295046.5,
+      "min": 263195,
+      "max": 326898
     },
     "output_tokens": {
-      "median": 1792.5,
-      "min": 1507,
-      "max": 2078
+      "median": 2125.5,
+      "min": 2070,
+      "max": 2181
     }
   }
 }

@@ -186,7 +186,6 @@ function ContractRow({
             {...control}
             value={draft}
             maxLength={2000}
-            rows={3}
             readOnly={saving}
             onChange={(event) => setDraft(event.target.value)}
           />

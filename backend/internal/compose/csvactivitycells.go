@@ -29,6 +29,7 @@ var importableKinds = []string{
 var meetingStatuses = []string{
 	string(crmcontracts.ActivityMeetingStatusBooked), string(crmcontracts.ActivityMeetingStatusHeld),
 	string(crmcontracts.ActivityMeetingStatusNoShow), string(crmcontracts.ActivityMeetingStatusCanceled),
+	string(crmcontracts.ActivityMeetingStatusRescheduled),
 }
 
 var directions = []string{string(crmcontracts.ActivityDirectionInbound), string(crmcontracts.ActivityDirectionOutbound)}

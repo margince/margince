@@ -2,31 +2,27 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Fragment, type ReactNode, useState } from "react";
-import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
+import { type ReactNode, useState } from "react";
+import { isTeam } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
-import { Button } from "../../design-system/atoms";
-import { OverflowMenu } from "../../design-system/overflowmenu";
 import {
   Panel,
   PanelBody,
   PanelIntro,
   usePanelFocusAfterWrite,
 } from "../../design-system/panel";
-import { ProviderList, ProviderRow } from "../../design-system/providerrow";
+import { ProviderMark } from "../../design-system/provider-mark";
+import { ProviderList } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import { formatRelativeTime } from "../../format/relativetime";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { labelFor } from "../../lib/labelfor";
-import { useViewerZone } from "../../lib/viewerzone";
 import {
   AddChannelDialog,
   useFlowHeldBy,
   useSetUpFocus,
 } from "./connectors.addchannel";
+import { ACCOUNT_STEP } from "./connectors.addchannel.model";
 import {
   type BusinessAccount,
   type BusinessProvider,
@@ -41,41 +37,30 @@ import {
   BusinessReadersDialog,
   DisconnectAccountDialog,
 } from "./connectors.businessdialogs";
+import { retainsFailedWork } from "./connectors.businesshealth";
 import {
-  businessAccountProgressLines,
-  businessAccountState,
-  colleagueBatchReasons,
-  deliveriesRefused,
-  mediaFailureReason,
-  refusalReason,
-  renewalRefusalReason,
-  tokenRenewalTimes,
-} from "./connectors.businesshealth";
-import { FailedMediaNote } from "./connectors.businessmedia";
-import {
-  type CheckDialog,
   PROVIDER_CARD,
   PROVIDER_CHANNEL,
   PROVIDER_CHECK,
+  PROVIDER_REAUTH,
 } from "./connectors.businessproviders";
+import { BusinessAccountRow, needsCredentials } from "./connectors.businessrow";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import {
-  CaptureButton,
-  type CaptureToggle,
   ChannelSetUpRow,
   ChannelUnavailableRow,
   ChannelWithheldPanel,
   dropCachedConnection,
-  useCaptureFocus,
   useCaptureToggle,
-  useConnectionWriting,
 } from "./connectors.channelrows";
 import {
   ConversationHandlingDialog,
   type PlanAccount,
   planOpener,
 } from "./connectors.conversationhandling";
+import { metaAccess } from "./connectors.metaaccess";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
+import { useWhatsAppSignupReady } from "./connectors.whatsappsignup";
 
 /** One provider's customer channel as a card: its accounts as rows, or the row
  *  that sets the first one up. `children` are rows after them, for the company app
@@ -122,6 +107,9 @@ function BusinessAccountsBody({
   const canConnect = useCanWrite("channel_connection", "create");
   const canChange = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
+  // Connect with Meta again renews a number through the signup a connect runs.
+  const reconnects =
+    useWhatsAppSignupReady() && provider === "whatsapp" && canConnect;
   const now = useNow(60_000);
   const queryKey = businessAccountsKey(provider);
   const query = useBusinessAccounts(provider, { refetchInterval: 15000 });
@@ -153,7 +141,20 @@ function BusinessAccountsBody({
     void qc.invalidateQueries({ queryKey });
   };
   const card = PROVIDER_CARD[provider];
-  const Mark = card.mark;
+  // The guided steps ask the network again. A reader who may not connect, or
+  // an account whose credentials were refused, gets the static guide to copy.
+  const openSetup = (account: BusinessAccount) => {
+    if (!canConnect || !canChange || account.status === "reauth_required") {
+      setSettingUp(account);
+      return;
+    }
+    setUpFocus.opened();
+    const channel = PROVIDER_CHANNEL[provider];
+    flow.open(channel, { step: ACCOUNT_STEP[channel], account: account.id });
+  };
+  const manages = (account: BusinessAccount) =>
+    canChange && ["connected", "reauth_required"].includes(account.status);
+  const mark = <ProviderMark providerKey={card.mark} />;
   return (
     <>
       <PanelBody>
@@ -163,13 +164,13 @@ function BusinessAccountsBody({
         <ProviderList headingLevel="h4">
           <QueryStates query={query} pendingLabel={title} keep>
             {query.data?.notConfigured && (
-              <ChannelUnavailableRow mark={<Mark />} name={t(card.empty)} />
+              <ChannelUnavailableRow mark={mark} name={t(card.empty)} />
             )}
             {query.data &&
               !query.data.notConfigured &&
               query.data.data.length === 0 && (
                 <ChannelSetUpRow
-                  mark={<Mark />}
+                  mark={mark}
                   name={t(card.empty)}
                   facts={t(card.emptyFact)}
                   onSetUp={
@@ -182,10 +183,8 @@ function BusinessAccountsBody({
                   }
                 />
               )}
-            {(query.data?.data ?? []).map((account) => {
-              const canManage =
-                canChange &&
-                ["connected", "reauth_required"].includes(account.status);
+            {(query.data?.data ?? []).map((account, _, accounts) => {
+              const canManage = manages(account);
               const teamName =
                 teams.find((team) => team.id === account.readerTeamId)?.name ??
                 t("sharedMailboxes.unknownTeam");
@@ -193,17 +192,25 @@ function BusinessAccountsBody({
                 <BusinessAccountRow
                   key={account.id}
                   account={account}
-                  mark={<Mark />}
+                  fixPrimary={
+                    account ===
+                    accounts.find(
+                      (a) =>
+                        manages(a) &&
+                        (needsCredentials(a) || metaAccess(a, now) === "ended"),
+                    )
+                  }
+                  reconnect={canManage && reconnects}
+                  mark={mark}
                   now={now}
                   capture={canManage ? capture : undefined}
-                  onSetup={() => setSettingUp(account)}
+                  onSetup={() => openSetup(account)}
                   Check={check(account)}
                   refusalCopy={businessRefusalCopy[provider]}
+                  reauthCopy={PROVIDER_REAUTH[provider]}
                   canManage={canManage}
-                  // No field says whether work is retained: an error class
-                  // may be a sync failure. The row reports what was queued.
                   onRetry={
-                    canManage && account.captureEnabled !== false
+                    canManage && retainsFailedWork(account)
                       ? () => retry.mutate(account.id)
                       : undefined
                   }
@@ -292,181 +299,4 @@ function BusinessAccountsBody({
       />
     </>
   );
-}
-
-function BusinessAccountRow({
-  account,
-  mark,
-  now,
-  capture,
-  teamName,
-  onReaders,
-  onPlan,
-  onDisconnect,
-  onSetup,
-  Check,
-  refusalCopy,
-  canManage,
-  onRetry,
-  retryOutcome,
-  onCredentials,
-}: Readonly<{
-  account: BusinessAccount;
-  mark: ReactNode;
-  /** The panel's clock, so one timer serves every row. */
-  now: number;
-  /** Present when this reader may pause and resume the account's capture. */
-  capture?: CaptureToggle;
-  teamName: string;
-  onReaders?: () => void;
-  /** Opens the account's conversation handling. */
-  onPlan?: () => void;
-  onDisconnect?: () => void;
-  onSetup: () => void;
-  /** Check setup, which asks the provider about the account again, when the
-   *  provider offers it for this account. */
-  Check?: CheckDialog;
-  refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
-  canManage: boolean;
-  onRetry?: () => void;
-  retryOutcome: ReactNode;
-  onCredentials?: () => void;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const plural = usePlural();
-  const date = (instant: string) => formatDateTime(instant, locale, zone);
-  const count = (value: number) => formatNumber(value, locale);
-  const health = {
-    now,
-    refusal: refusalReason(account, refusalCopy, plural, count, date),
-    renewal: renewalRefusalReason(account, t),
-    after: colleagueBatchReasons(account, plural, count),
-    times: tokenRenewalTimes(
-      account,
-      t,
-      date,
-      (instant) => formatRelativeTime(instant, locale, new Date(now)),
-      now,
-    ),
-  };
-  const mediaFailure = mediaFailureReason(account, plural, count, date);
-  const status = businessAccountState(account, health);
-  const writing = useConnectionWriting(account.id);
-  const credentialsFirst =
-    onCredentials &&
-    (deliveriesRefused(account) || account.status === "reauth_required");
-  const capturing = account.captureEnabled !== false;
-  const menuLabel = t("table.rowActions", { name: account.name });
-  const { row: captureRow, focus: captureFocus } = useCaptureFocus(
-    capturing,
-    menuLabel,
-  );
-  const [checking, setChecking] = useState(false);
-  let action: ReactNode;
-  if (credentialsFirst) {
-    action = (
-      <Button aria-haspopup="dialog" onClick={onCredentials}>
-        {t("connectors.business.replaceCredentials")}
-      </Button>
-    );
-  } else if (capture && !capturing) {
-    action = (
-      <CaptureButton
-        toggle={capture}
-        id={account.id}
-        enabled
-        focus={captureFocus}
-      />
-    );
-  }
-  return (
-    <div ref={captureRow}>
-      <ProviderRow
-        mark={mark}
-        name={account.name}
-        status={{ tone: status.tone, label: t(status.label) }}
-        facts={t("sharedMailboxes.readBy", {
-          team: teamName,
-          visibility: t(
-            labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
-          ),
-        })}
-        reason={progressReason(
-          businessAccountProgressLines(account, t, date, health),
-        )}
-        action={action}
-        menu={
-          <OverflowMenu label={menuLabel} pending={writing}>
-            {onReaders && (
-              <Button aria-haspopup="dialog" onClick={onReaders}>
-                {t("connectors.tgbiz.changeReaders")}
-              </Button>
-            )}
-            {onPlan && (
-              <Button aria-haspopup="dialog" onClick={onPlan}>
-                {t("chatplan.menu")}
-              </Button>
-            )}
-            {onCredentials && !credentialsFirst && (
-              <Button aria-haspopup="dialog" onClick={onCredentials}>
-                {t("connectors.business.replaceCredentials")}
-              </Button>
-            )}
-            {/* Resume is the row's action unless credentials hold that place. */}
-            {capture && (capturing || credentialsFirst) && (
-              <CaptureButton
-                toggle={capture}
-                id={account.id}
-                enabled={!capturing}
-                focus={captureFocus}
-              />
-            )}
-            {Check && canManage && (
-              <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
-                {t("connectors.whatsapp.checkSetup")}
-              </Button>
-            )}
-            <Button aria-haspopup="dialog" onClick={onSetup}>
-              {t("connectors.business.setup")}
-            </Button>
-            {onRetry && (
-              <Button onClick={onRetry}>
-                {t("connectors.business.retryEvents")}
-              </Button>
-            )}
-            {onDisconnect && (
-              <Button
-                variant="danger"
-                aria-haspopup="dialog"
-                onClick={onDisconnect}
-              >
-                {t("connectors.disconnect")}
-              </Button>
-            )}
-          </OverflowMenu>
-        }
-      >
-        {checking && Check && (
-          <Check account={account} onClose={() => setChecking(false)} />
-        )}
-        <FailedMediaNote
-          sentence={mediaFailure}
-          latest={account.lastFailedMediaActivityId}
-        />
-        {retryOutcome}
-      </ProviderRow>
-    </div>
-  );
-}
-
-/** The row's reason, with its times on a line of their own under it. */
-function progressReason(lines: readonly string[]): ReactNode {
-  return lines.map((line, index) => (
-    <Fragment key={line}>
-      {index > 0 && <br />}
-      {line}
-    </Fragment>
-  ));
 }

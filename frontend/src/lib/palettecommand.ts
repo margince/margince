@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { LucideIcon } from "lucide-react";
+import type { AvatarKind } from "../design-system/avatarfallback";
 import type { StatusKind } from "../design-system/statusbadge";
 import type { ShortcutId } from "./keymap";
 import type { RecentEntry } from "./paletterecents.storage";
@@ -33,7 +34,12 @@ export type Command = {
   cite?: Readonly<{ subject: string | null | undefined; occurredAt: string }>;
   // A contact's or a company's mark, drawn in place of the row's glyph: the
   // same chip the record wears everywhere else, keyed on its id.
-  mark?: Readonly<{ identity: string; name: string; logo?: string | null }>;
+  mark?: Readonly<{
+    identity: string;
+    name: string;
+    logo?: string | null;
+    kind?: AvatarKind;
+  }>;
   // Where the row goes. Absent on a row that opens something over the page
   // instead of leaving it, as asking does. A route it never follows would
   // claim a place the reader never ends up.

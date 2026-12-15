@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/compose/dealstatus/presentation.go backend/internal/shared/kernel/systemtext backend/internal/modules/identity/readerlanguage.go backend/internal/compose/readerrendering backend/internal/compose/companybrief/service.go backend/internal/shared/kernel/langcopy/langcopy.go backend/internal/shared/ports/baselanguage/baselanguage.go backend/internal/modules/identity/baselanguage.go backend/internal/shared/kernel/dealrole/words.go backend/internal/shared/kernel/owedwork/duecopy.go -->
+<!-- describes: backend/internal/compose/dealstatus/presentation.go backend/internal/shared/kernel/systemtext backend/internal/modules/identity/readerlanguage.go backend/internal/compose/readerrendering backend/internal/compose/companybrief/service.go backend/internal/compose/contactbrief/service.go backend/internal/shared/kernel/langcopy/langcopy.go backend/internal/shared/ports/baselanguage/baselanguage.go backend/internal/modules/identity/baselanguage.go backend/internal/shared/kernel/dealrole/words.go backend/internal/shared/kernel/owedwork/duecopy.go -->
 # Language in shared explanations
 
 A shared record needs a stable explanation. A reader changing their interface language must not
@@ -72,7 +72,7 @@ not public API input and their arguments are not returned in display responses.
 For a signed-in human, the validated `X-Margince-Display-Locale` header carries the effective UI
 choice. A missing or invalid choice falls back through the saved reader language and installation
 base language. An agent does not acquire a human display choice from this header. The browser
-invalidates presentation reads when its locale changes; the Home cache separates locales.
+invalidates presentation reads when its locale changes.
 
 Notices render again for their email or digest recipient, preserving the same notice and dedupe
 identity. Public booking and record pages choose an explicit supported locale before browser
@@ -85,13 +85,14 @@ render in the reader's language from the same decision facts. The cache and deci
 
 Two kinds of AI text get two languages:
 
-- Shared or stored text uses the base language. A signal or a task subject is written once and
+- Text stored once for the team uses the base language. A signal or a task subject is written once and
   read by everyone who can see the record. Writing it once per reader's language would multiply
   the model cost by the number of languages in use, and two colleagues would read two texts on one
-  record. The account summary and the relationship summary use the base language too, but each
-  reader's copy is made from the records that reader can see.
-- Text for one reader uses that reader's language. The company overview and the growth fit are
-  cached per reader. The answer to a prepared question under **Ask about this company**, a
+  record. The account summary also uses the base language, assembled from the records that reader
+  can see.
+- Text for one reader uses that reader's language. The contact brief, company overview and growth fit are
+  cached per reader, with language in the cache fingerprint. A display language change rewrites
+  that reader's copy on the next read. The answer to a prepared question under **Ask about this company**, a
   document corpus answer and a plain-words filter's reasons go to the member who asked and are
   kept nowhere.
 
@@ -101,7 +102,7 @@ language, else English when the setting cannot be read. `ReaderLanguageForRecord
 question inside a transaction. A system caller and an agent have no display language, so they get
 the base language.
 
-**Show in my language** on a task, note, mail, meeting or call is the same rule
+**Translate** on a task, note, mail, meeting or call is the same rule
 ([readerrendering](../../backend/internal/compose/readerrendering)). The press renders one text for
 the reader who pressed it, and stores no copy, no audit row, no event and no AI payload. The button
 also shows when the text's language is not known. When the text is already in the reader's

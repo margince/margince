@@ -18,9 +18,15 @@ import { vi as viCatalog } from "./vi";
 // name" from "missed translation" at a glance — an addition to any group
 // must be defensible on the same grounds as its neighbours.
 const KEPT_IN_ENGLISH = new Set<string>([
+  // Only the two placeholders and a colon: nothing in it to translate.
+  "home.row.verbFor",
   // A Vietnamese keyboard prints the Ctrl cap in English.
   "shell.shortcuts.ctrl",
   // A link's kind is the product's own name, or "Web".
+  // Vietnamese sellers say "lead", and the API is named by its acronym.
+  "home.lead.source.api",
+  "home.lead.source.other",
+  "home.queue.lead",
   "docs.kind.docs",
   "docs.kind.sheets",
   "docs.kind.slides",
@@ -58,11 +64,13 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "signatureTemplate.placeholder",
   "agent.fact.sourceOnProvider",
   "standing.mark.label",
+  "table.count_other",
   "worklist.happened.deal",
   "contact.chapter.wayInAnswer",
   "contact.chapter.withDetail",
   "merge.recordDetail",
   "explain.col.inCurrency",
+  "table.rowVerb",
   // The promiser and stored summary are values separated by punctuation.
   "magic.action.approval_commitment_task_named",
   "magic.action.approval_commitment_task_summary",
@@ -200,13 +208,11 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "tagSuggestion.kind.email",
   "room.create.defaultTitle",
   // These slots receive category counts and action names already translated by their owners.
-  "brief.agenda.summary",
   "magic.action.approval_pending",
   "magic.action.decided_summary",
   // Pure punctuation layouts: every word in them is a placeholder, so there is
   // nothing to translate and a "translation" could only reorder the slots.
   "dealSuggestion.name",
-  "lead.sla.answeredAt",
   "projectFiling.decision",
   // A filter clause's slots, a group's brackets, a value not given yet.
   "filters.sentence.clause",
@@ -235,6 +241,9 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "connectors.channel.zaloName",
   "addChannel.account.name",
   "connectors.business.whatsapp",
+  "home.system.provider.whatsapp",
+  "home.system.provider.zalo_oa",
+  "home.system.provider.telegram_business",
   "connectors.vendorGoogle",
   "connectors.vendorMicrosoft",
   // Meta's own field names match the dashboard when the operator pastes values.
@@ -283,7 +292,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "acqSources.deals_one",
   "lossReasons.deals_one",
   "users.handover.leads_one",
-  "brief.agenda.leads_one",
   "users.handover.deals_one",
   "contracts.renew.deal",
   "contracts.deal",
@@ -355,6 +363,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "forecast.deals.colDeal",
   "auto.stages.pipeline",
   "linkSuggestions.kind.deal",
+  "lead.qualify.dealChoice",
   "changes.team.ownerless.deal",
   // The same loanword, naming the record an approval's evidence came from.
   "decision.evidenceSource.deal",

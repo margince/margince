@@ -86,7 +86,8 @@ export function useCan(object: RbacObject, action: RbacAction): boolean {
 }
 
 /**
- * Whether the licensing seat permits mutating at all (A62/ADR-0047).
+ * Whether the seat may change data at all: a read seat may only read, and an
+ * installation in its read-only period refuses every change.
  *
  * The server clamps this on the HTTP METHOD, before RBAC, so a read seat may
  * read everything its roles grant and write none of it. Only an explicit
@@ -94,7 +95,35 @@ export function useCan(object: RbacObject, action: RbacAction): boolean {
  * snapshot that lost the field cannot buy the ability to mutate.
  */
 export function useCanMutate(): boolean {
+  const readOnly = useInstallationReadOnly();
+  return useSeatMayMutate() && !readOnly;
+}
+
+/** Whether the seat alone permits mutating, whatever the installation's lock. */
+function useSeatMayMutate(): boolean {
   return useMe().data?.authorization?.seat_type === "full";
+}
+
+/**
+ * Whether a lapsed licence holds the installation in its read-only period:
+ * every seat reads, and the server refuses each change with `license_lapsed`.
+ */
+export function useInstallationReadOnly(): boolean {
+  return useMe().data?.license_read_only_until !== undefined;
+}
+
+/**
+ * `useCanWrite` for the few changes a locked installation still admits: the
+ * licence itself and data-subject requests. The read-only period does not
+ * refuse them; the seat and the grant still do.
+ */
+export function useCanWriteWhileLocked(
+  object: RbacObject,
+  action: RbacAction,
+): boolean {
+  const granted = useCan(object, action);
+  const seatMayMutate = useSeatMayMutate();
+  return granted && seatMayMutate;
 }
 
 /** The grant a shared record action needs; its caller states it, never the action. */
@@ -168,19 +197,27 @@ export type WritableRecord = {
   readonly archived_at?: string | null;
 };
 
-/** Which axis refuses every change to `object`: the seat, then the role. */
-export type WriteBlock = "seat" | "role";
+/**
+ * Which axis refuses every change to `object`: the lapsed licence, then the
+ * seat, then the role.
+ */
+export type WriteBlock = "license" | "seat" | "role";
 
 /**
- * Whether the seat or the role refuses every change to `object`, or undefined
- * when neither does. Undefined until /me answers, so neither is blamed early.
+ * Whether the licence, the seat or the role refuses every change to `object`,
+ * or undefined when none does. Undefined until /me answers, so none is blamed
+ * early. The licence comes first: it refuses every seat, and a renewal lifts it.
  */
 export function useWriteBlock(object: RbacObject): WriteBlock | undefined {
   const answered = useMe().data?.authorization !== undefined;
+  const readOnly = useInstallationReadOnly();
   const mutable = useCanMutate();
   const granted = useCan(object, "update");
   if (!answered) {
     return undefined;
+  }
+  if (readOnly) {
+    return "license";
   }
   if (!mutable) {
     return "seat";
@@ -198,6 +235,7 @@ export function useRecordWriteRefusal(
   record: WritableRecord | undefined,
   reasons: Readonly<{
     archived: string;
+    license: string;
     seat: string;
     readOnlyRole: string;
     notYours: string;
@@ -214,7 +252,11 @@ export function useRecordWriteRefusal(
     return undefined;
   }
   if (block) {
-    return block === "seat" ? reasons.seat : reasons.readOnlyRole;
+    return {
+      license: reasons.license,
+      seat: reasons.seat,
+      role: reasons.readOnlyRole,
+    }[block];
   }
   return reasons.notYours;
 }
@@ -225,16 +267,18 @@ export function useRecordWriteRefusal(
  * `useCanWrite` folds two refusals with different remedies: a read seat needs
  * a full seat, a missing grant needs a role change. A sentence blaming the
  * role for a seat sends the reader to the wrong fix, so each gets its own.
- * The seat comes first: no grant lets a read seat write.
+ * The seat comes first: no grant lets a read seat write. A lapsed licence
+ * comes before it, because it refuses every seat.
  */
 export function useWriteRefusal(
   object: RbacObject,
   action: RbacAction,
-  reasons: Readonly<{ seat: string; grant: string }>,
+  reasons: Readonly<{ license: string; seat: string; grant: string }>,
 ): string | undefined {
   const granted = useCan(object, action);
+  const readOnly = useInstallationReadOnly();
   if (!useCanMutate()) {
-    return reasons.seat;
+    return readOnly ? reasons.license : reasons.seat;
   }
   return granted ? undefined : reasons.grant;
 }

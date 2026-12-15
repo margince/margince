@@ -35,6 +35,7 @@ var switchReachDirs = []string{
 	"internal/modules/forecasting",
 	"internal/modules/agents",
 	"internal/modules/assurance",
+	"internal/modules/deals",
 	"internal/modules/commissions",
 	"internal/modules/initiatives",
 	"internal/compose",
@@ -59,7 +60,13 @@ const (
 // walkConfig is what the walk takes as given about code it reads: the
 // switch's readers and the outside functions whose behaviour no body here
 // shows.
+type switchTransform struct {
+	pkg, name string
+	input     int
+}
+
 type walkConfig struct {
+	transforms                 []switchTransform
 	readers, bare, dispatchers []switchReader
 	// floors answer, per group of a figure, whether the floor withholds it:
 	// true refuses, so only the branch where it is false is checked.
@@ -79,6 +86,8 @@ type walkConfig struct {
 // The reader's own seat counts too. MayMeasureSeat answers yes for it, whatever
 // the switch says, so a path that builds it has nothing left to ask.
 var switchWalkConfig = walkConfig{
+	// CSV serializes the supplied report; it cannot make an unchecked report safe.
+	transforms: []switchTransform{{modulePath + "/internal/modules/forecasting", "revenueCSV", 0}},
 	readers: []switchReader{
 		{authPath, "IndividualPerformanceOf", 0},
 		{authPath, "MayMeasureSeat", 0},
@@ -141,29 +150,30 @@ type paramSlot struct {
 // stand-in import leaves invalid.
 // reassigned holds each variable an assignment gives a new value.
 type switchGraph struct {
-	fset        *token.FileSet
-	decls       map[*types.Func]*ast.FuncDecl
-	pkgOf       map[*types.Func]string
-	infos       map[*types.Func]*types.Info
-	converted   map[types.Type]bool
-	byName      []types.Type
-	stored      map[*types.Var][]valueSite
-	calls       map[*types.Func][]invocation
-	paramOf     map[*types.Var]paramSlot
-	writers     map[*types.Var]bool
-	spelled     map[*types.Var]string
-	inits       map[*types.Var]valueSite
-	reassigned  map[*types.Var]bool
-	outside     map[string]bool
-	readerSet   map[*types.Func]int
-	floorSet    map[*types.Func]int
-	bareSet     map[*types.Func]bool
-	dispatchSet map[*types.Func]bool
-	config      walkConfig
-	synchronous map[string]bool
-	sentinels   map[*types.Var]bool
-	refusing    map[*types.Func]bool
-	caches      fieldCaches
+	fset         *token.FileSet
+	decls        map[*types.Func]*ast.FuncDecl
+	pkgOf        map[*types.Func]string
+	infos        map[*types.Func]*types.Info
+	converted    map[types.Type]bool
+	byName       []types.Type
+	stored       map[*types.Var][]valueSite
+	calls        map[*types.Func][]invocation
+	paramOf      map[*types.Var]paramSlot
+	writers      map[*types.Var]bool
+	spelled      map[*types.Var]string
+	inits        map[*types.Var]valueSite
+	reassigned   map[*types.Var]bool
+	outside      map[string]bool
+	readerSet    map[*types.Func]int
+	transformSet map[*types.Func]int
+	floorSet     map[*types.Func]int
+	bareSet      map[*types.Func]bool
+	dispatchSet  map[*types.Func]bool
+	config       walkConfig
+	synchronous  map[string]bool
+	sentinels    map[*types.Var]bool
+	refusing     map[*types.Func]bool
+	caches       fieldCaches
 }
 
 // loadSwitchGraph type-checks the packages under dirs, each after the ones it
@@ -253,6 +263,14 @@ func (g *switchGraph) resolveConfig() error {
 		return err
 	}
 	g.readerSet = readers
+	g.transformSet = map[*types.Func]int{}
+	for _, transform := range g.config.transforms {
+		resolved, err := g.resolveNamed([]switchReader{{transform.pkg, transform.name, transform.input}})
+		if err != nil {
+			return err
+		}
+		maps.Copy(g.transformSet, resolved)
+	}
 	if g.floorSet, err = g.resolveNamed(g.config.floors); err != nil {
 		return err
 	}

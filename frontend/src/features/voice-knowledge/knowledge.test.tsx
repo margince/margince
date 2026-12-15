@@ -318,14 +318,10 @@ describe("KnowledgeCard", () => {
     ]);
 
     expect(
-      await screen.findByText(
-        "big.txt: The file exceeds 5 MB, the limit on this installation. Choose a smaller file.",
-      ),
+      await screen.findByText("big.txt: File too large. Maximum size is 5 MB."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "empty.txt: The file is empty, so there is nothing to add. Choose a file that has content.",
-      ),
+      screen.getByText("empty.txt: File empty. Choose another file."),
     ).toBeInTheDocument();
     // Only the file that can be added is held, and nothing was sent.
     expect(
@@ -343,7 +339,7 @@ describe("KnowledgeCard", () => {
       }),
     );
     await waitFor(() => expect(backend.posts).toHaveLength(1));
-    expect(screen.getByText(/^big\.txt: The file exceeds/)).toBeInTheDocument();
+    expect(screen.getByText(/^big\.txt: File too large/)).toBeInTheDocument();
   });
 
   it("clears a refused file from the drop zone once the server has said why", async () => {
@@ -495,9 +491,8 @@ describe("KnowledgeCard documents", () => {
       await screen.findByRole("button", { name: "Documents in How-to" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Actions for operating.md" }),
+      await screen.findByRole("button", { name: "Delete, operating.md" }),
     );
-    await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText("Delete operating.md?")).toBeTruthy();
     expect(backend.deletes).toHaveLength(0);
@@ -556,7 +551,7 @@ describe("KnowledgeCard documents", () => {
     // An upload has no title: its file is its name, once.
     expect(within(uploaded).getAllByText("pricing.md")).toHaveLength(1);
     expect(
-      within(uploaded).getByRole("button", { name: "Actions for pricing.md" }),
+      within(uploaded).getByRole("button", { name: "Delete, pricing.md" }),
     ).toBeInTheDocument();
   });
 
@@ -719,9 +714,8 @@ describe("KnowledgeCard documents", () => {
       await screen.findByRole("button", { name: "Documents in How-to" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Actions for operating.md" }),
+      await screen.findByRole("button", { name: "Delete, operating.md" }),
     );
-    await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = within(screen.getByRole("dialog"));
     await user.click(dialog.getByRole("button", { name: "Delete" }));
     expect(

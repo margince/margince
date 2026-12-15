@@ -32,7 +32,11 @@ export function CustomFieldChoices({
   }
   return (
     <>
-      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        action="editChoices"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         {t("cf.choices.edit")}
       </Button>
       {open && <ChoicesDialog field={field} onClose={() => setOpen(false)} />}

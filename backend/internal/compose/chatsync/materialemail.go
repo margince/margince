@@ -70,7 +70,7 @@ func (w *Flusher) summaryLine(ctx context.Context, link chatlinks.Link, record c
 	if source.kind == messageKind {
 		label = "WhatsApp update: "
 	}
-	return outboundLine{text: label + outcome + w.historyLink(record, *item.ActivityID), source: source, state: lineReady}, nil
+	return outboundLine{text: label + outcome, target: w.historyLink(record, *item.ActivityID), source: source, state: lineReady}, nil
 }
 
 // sourceOutcome reads what the sender newly wrote and answers the outcome to

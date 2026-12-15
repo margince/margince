@@ -169,7 +169,7 @@ function entrySource(entry: Entry, view: Contact360): SourceRef | null {
 }
 
 function folded(view: Contact360, t: Translator, recordZone: string): Said[] {
-  // A meeting still to come belongs on the Next bar, not among what was said.
+  // A meeting still to come belongs on the Focus card, not among what was said.
   const now = Date.now();
   const rows = (view.activities?.data ?? []).filter(
     (row) => row.kind !== "task" && activityHasHappened(row, now, recordZone),

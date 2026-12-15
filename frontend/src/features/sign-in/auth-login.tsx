@@ -141,14 +141,8 @@ export function LoginForm({
 
   return (
     <form className="auth-card" onSubmit={submit} noValidate>
-      {/* The page says its name once. The greeting beside this form is the
-          page's h1, so the form's own title and sub-line would repeat it in a
-          larger voice than the sentence they follow. Both stay in the
-          accessibility tree, where a form still wants its name, and leave the
-          composition. The other views keep theirs visible: nothing above a
-          password reset form says what it is. */}
-      <AuthCardTitle className="sr-only">{t("auth.loginTitle")}</AuthCardTitle>
-      <p className="sr-only">{t("auth.loginSub")}</p>
+      <AuthCardTitle>{t("auth.loginTitle")}</AuthCardTitle>
+      <p>{t("auth.loginSub")}</p>
       <ProviderButtons
         providers={providers}
         disabled={login.isPending}

@@ -11,8 +11,8 @@ import {
   type ObjectTab,
   tabOfViewResource,
 } from "../../lib/filtersaddress";
-import { openableTree, type SavedView } from "../../lib/savedviews.queries";
 import { type Node, rootGroup } from "../../lib/segmentpredicate";
+import { openableTree, type SavedView } from "./savedviews.queries";
 
 /**
  * The key a view keeps its list state under. Not `filter`: the server reads

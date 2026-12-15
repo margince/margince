@@ -335,7 +335,6 @@ function EditorControl({
       return (
         <Textarea
           {...control}
-          rows={12}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />

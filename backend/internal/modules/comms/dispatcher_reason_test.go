@@ -118,6 +118,9 @@ func TestDispatchRecordsAVettedSentenceRatherThanTheFaultsOwnText(t *testing.T) 
 	if err == nil || !errors.Is(err, leak) {
 		t.Errorf("returned error = %v; the full cause must still reach the job log", err)
 	}
+	if !strings.Contains(err.Error(), store.delivery.ID.String()) {
+		t.Errorf("returned error = %v; the job log line must name the delivery it is about", err)
+	}
 }
 
 // A cause that IS part of the shared connector vocabulary is named on the row,

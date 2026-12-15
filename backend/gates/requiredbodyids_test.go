@@ -55,6 +55,7 @@ var probedRequiredIDBodies = map[string]bool{
 	"MeetingProposalRequest":            true,
 	"LinkLeadCompanyRequest":            true,
 	"CreateOutcomeReviewRequest":        true,
+	"UndoCallOutcomeRequest":            true,
 	"CreateDealRequest":                 true,
 	"AddDealRoomDocumentRequest":        true,
 	"AddAttachmentLinkRequest":          true,
@@ -138,7 +139,6 @@ var unguardedRequiredIDBodies = gatekit.Waive(map[string]string{
 	"ProgressDealRequest": "registry-served; never decoded into this type, and Invoke refuses an absent to_stage_id by name",
 	// Served by the registry for both readiness verbs, as ProgressDealRequest is.
 	"CreateWhatsAppConnectionRequest": "the store refuses a zero readerTeamId with a ReaderTeamError, a 422 naming the field, before it seals anything",
-	"CompleteWhatsAppSignupRequest":   "the store refuses a zero readerTeamId with a ReaderTeamError, a 422 naming the field, before it writes or subscribes anything",
 	"CreateZaloOAConnectionRequest":   "the store refuses a zero readerTeamId with a ReaderTeamError, a 422 naming the field, before it seals anything",
 	"MeetingReadyRequest":             "registry-served; never decoded into this type, and Invoke refuses an absent activity_id by name",
 	"FileAttachmentOnContractRequest": "FileAttachmentOnContract refuses a zero contract_id as a 422 naming the field, before any lookup",

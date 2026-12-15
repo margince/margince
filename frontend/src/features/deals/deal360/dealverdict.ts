@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { StandingVerdict } from "../../../design-system/howitstands";
 import { activityDayNearYear } from "../../../format/activitywhen";
 import { formatNumber } from "../../../format/format";
 import { formatDayMonthNearYear } from "../../../format/format.dates";
 import { type Locale, type Translator, translatePlural } from "../../../i18n";
+import type { StandingVerdict } from "../../../lib/standingverdict";
 import { closeWords } from "./dealheaderfacts";
 import { closeTone, type DealStandingInputs, waitHolds } from "./dealstanding";
 import { daysWaiting, waitingSince } from "./dealwaiting";
@@ -24,10 +24,34 @@ export function openDealVerdict(
   inputs: DealStandingInputs,
   words: Words,
 ): StandingVerdict {
-  if (standing === "blocked") {
-    return written;
+  const recorded =
+    standing === "blocked" ? undefined : recordedVerdict(inputs, words);
+  const verdict =
+    recorded ?? unfiledStep(written, standing, inputs, words) ?? written;
+  if (!inputs.deal.last_activity_at) return verdict;
+  return {
+    ...verdict,
+    note: [verdict.note, words.t("deal.verdict.clockScope")]
+      .filter(Boolean)
+      .join(" "),
+  };
+}
+
+// A missing next step on file is a gap in the record. It does not show the
+// deal slipping, so the word says what is missing and rates nothing.
+function unfiledStep(
+  written: StandingVerdict,
+  standing: string | undefined,
+  { card }: DealStandingInputs,
+  { t }: Words,
+): StandingVerdict | undefined {
+  if (
+    standing !== "drifting" ||
+    card?.verdict?.driver?.kind !== "no_next_step"
+  ) {
+    return undefined;
   }
-  return recordedVerdict(inputs, words) ?? written;
+  return { ...written, word: t("deal.verdict.noNextStep"), tone: "neutral" };
 }
 
 function recordedVerdict(
@@ -93,13 +117,6 @@ function recordedVerdict(
         date: day(deal.expected_close_date),
       }),
       tone: "warning",
-    };
-  }
-  if (!deal.last_activity_at) {
-    return {
-      word: t("deal.verdict.notStarted"),
-      sentence: t("deal.verdict.nothingFiled"),
-      tone: "neutral",
     };
   }
   return undefined;

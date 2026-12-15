@@ -62,7 +62,7 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 func answeringMailSQL(sent string) string {
 	return sent + `.kind='email' AND ` + sent + `.direction='outbound' AND ` + sent + `.archived_at IS NULL
  AND ` + sent + `.counterparty_outbound_attested AND NOT ` + sent + `.bulk_mail_attested
- AND NOT EXISTS (SELECT 1 FROM comms_outbound delivery WHERE delivery.activity_id=` + sent + `.id AND delivery.status<>'sent')`
+ AND ` + replyWentSQL(sent)
 }
 
 // answeringSenderSQL names the seat that sent the mail. A guessed mailbox

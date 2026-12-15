@@ -110,12 +110,11 @@ function stubFetch(
 // flake family the frontend rulebook names rather than a wait at all.
 const SEARCH_DEBOUNCE_MS = 250;
 
-const SEAT_MENU = "More actions for Mai Trần";
+const SEAT_REMOVE = "Remove, Mai Trần";
 
-// The row's menu, then its Remove item, which asks before it writes.
+// The row's Remove, named for the contact, which asks before it writes.
 async function openRemove(user: ReturnType<typeof setup>) {
-  await user.click(screen.getByRole("button", { name: SEAT_MENU }));
-  await user.click(screen.getByRole("button", { name: "Remove" }));
+  await user.click(screen.getByRole("button", { name: SEAT_REMOVE }));
 }
 
 function setup() {
@@ -224,7 +223,7 @@ describe("the stakeholders on a project", () => {
     renderCard({ view: withheldView() });
 
     expect(screen.queryByTestId("add-project-stakeholder")).toBeNull();
-    expect(screen.queryByRole("button", { name: SEAT_MENU })).toBeNull();
+    expect(screen.queryByRole("button", { name: SEAT_REMOVE })).toBeNull();
   });
 
   it("offers no verb on an archived project", () => {
@@ -234,7 +233,7 @@ describe("the stakeholders on a project", () => {
     renderCard({ readOnly: true });
 
     expect(screen.queryByTestId("add-project-stakeholder")).toBeNull();
-    expect(screen.queryByRole("button", { name: SEAT_MENU })).toBeNull();
+    expect(screen.queryByRole("button", { name: SEAT_REMOVE })).toBeNull();
   });
 
   // A refused write stays on screen in the server's own words. A dialog that
@@ -319,6 +318,6 @@ describe("the stakeholders on a project", () => {
     renderCard({ view: view([]) });
 
     expect(screen.getByTestId("add-project-stakeholder")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: SEAT_MENU })).toBeNull();
+    expect(screen.queryByRole("button", { name: SEAT_REMOVE })).toBeNull();
   });
 });

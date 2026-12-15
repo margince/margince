@@ -20,11 +20,24 @@ export type SignatureDraft = Pick<
   "body" | "html" | "title" | "phone"
 > & { format: SignatureFormat };
 
+function PreviewSource({ address }: Readonly<{ address?: string }>) {
+  const t = useT();
+  if (!address) {
+    return null;
+  }
+  return (
+    <p className="t-caption">
+      {t("settings.signaturePreviewFrom", { address })}
+    </p>
+  );
+}
+
 export function SignatureFields({
   shown,
   mode,
   previewHtml,
   htmlHint,
+  importedFrom,
   change,
   disabled,
 }: Readonly<{
@@ -35,6 +48,8 @@ export function SignatureFields({
     | "settings.signatureHtmlHintTemplate"
     | "settings.signatureHtmlHintPlain";
   disabled: boolean;
+  /** The mailbox a draft was imported from, named on the preview. */
+  importedFrom?: string;
   change: (
     field: Exclude<keyof SignatureDraft, "format">,
     value: string,
@@ -64,7 +79,6 @@ export function SignatureFields({
               <Textarea
                 {...control}
                 disabled={disabled}
-                rows={5}
                 value={shown.body}
                 placeholder={t("settings.signaturePlaceholder")}
                 onChange={(event) => change("body", event.target.value)}
@@ -83,7 +97,6 @@ export function SignatureFields({
               <Textarea
                 {...control}
                 disabled={disabled}
-                rows={8}
                 value={shown.html}
                 onChange={(event) => change("html", event.target.value)}
               />
@@ -125,6 +138,7 @@ export function SignatureFields({
           </Field>
         </>
       )}
+      <PreviewSource address={importedFrom} />
       {previewHtml && (
         <SignatureHtml
           html={previewHtml}

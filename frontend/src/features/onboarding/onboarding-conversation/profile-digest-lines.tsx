@@ -144,11 +144,7 @@ function DigestValueEditor({
     onKeyDown,
   };
   return row.multiline ? (
-    <Textarea
-      {...control}
-      rows={3}
-      onChange={(event) => setText(event.target.value)}
-    />
+    <Textarea {...control} onChange={(event) => setText(event.target.value)} />
   ) : (
     <TextInput {...control} onChange={(event) => setText(event.target.value)} />
   );

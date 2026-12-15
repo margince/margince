@@ -45,8 +45,10 @@ only once the webhook URL is saved. So the webhook comes before the connect:
    file `zalo_verifier<code>.html`. Paste that name, or the meta tag Zalo shows, into **Enter Zalo’s file** on the
    setup's domain step and choose **Save file**. Then choose **Verify** in Zalo. The DNS TXT record also works, and
    Margince takes no part in it.
-2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
-   message events.
+2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa`. Search the event list for
+   `user_send` and then for `oa_send`, and turn on every event each search finds. Zalo sends one event per kind of
+   message, so with `oa_send_image` or `oa_send_file` off, a photo or file sent from OA Admin never reaches
+   Margince.
 3. Copy the OA secret key that the page now shows.
 
 The api answers `GET /zalo_verifier<code>.html` at the root of its host for the one code saved in
@@ -127,11 +129,14 @@ processed receipt shows as filed even when the account has an error class.
 
 Once the test message is filed, the step asks for a reply in OA Admin chat and waits for the account's
 `lastEchoAt` to be later than the test message's `lastReceivedAt`. `lastEchoAt` is the send time of the newest
-`oa_send_*` message that Margince filed through the OA, in any of its conversations. Margince refuses a reply into
-a customer's OA chat, and consumes the echo of its own question to a colleague before filing, so nothing Margince
-sent counts. While a newer receipt waits unfiled, the line says a message arrived, with the filing error if the
+`oa_send_*` message that Margince filed through the OA, in any of its conversations. Nothing Margince sent counts.
+The copy of a reply sent from Margince is filed onto that reply, which is already filed, and Margince consumes the
+echo of its own question to a colleague before filing. While a newer receipt waits unfiled, the line says a message arrived, with the filing error if the
 account has one. If nothing newer arrives 3 minutes after the reply line appears, the line names the webhook events
 for messages the OA sends and keeps waiting. **Done** does not wait for the reply.
+
+A text from the customer and a text reply pass both checks. Neither check sees an event that is off, such as
+`user_send_image` or `oa_send_file`. So send a photo and a file each way, and check that they reach the thread.
 
 ## Who reads the messages
 
@@ -143,7 +148,8 @@ the change keep their audience.
 ## What Zalo expects of the webhook
 
 Zalo expects a `200` within two seconds and retries a failed delivery after 30 seconds, 5 minutes,
-15 minutes, 30 minutes and one hour.
+15 minutes, 30 minutes and one hour. Zalo does not send a `403` again. An event for an OA with no live connection
+answers `403`, as no key signs it, so a message sent while the OA is disconnected is never filed.
 
 ## What the webhook does with an event
 
@@ -175,12 +181,20 @@ Zalo expects a `200` within two seconds and retries a failed delivery after 30 s
 ## How a message is filed
 
 The `zalo_oa_ingest` job files the message through the same entry as every chat network, while the connection is
-still live. A customer's message and an OA Admin reply are one thread per customer on one contact. The thread is
-capture-only: a reply from Margince into it is refused, so staff answer in Zalo. The worker keeps the files of a
-message. It downloads them over https, from allowed hosts only, and it checks each redirect. The limits are 25 MiB for
-a file, 20 files and 50 MiB for a message. A file that is too large, is refused, fails its checksum, or stays
-unavailable after retries is not kept. The message is still filed with a note that the file was not kept, as for
-mail. A caption stays the message text. A connection disconnected between storing and filing, or a customer erased
+still live. A customer's message and an OA Admin reply are one thread per customer on one contact. A reader of
+the seat can reply from Margince within 48 hours after the customer's last message, the free consultation window.
+Zalo reports the sent reply back as an OA message, and capture files that copy onto the reply. The worker keeps the files of a
+message. It downloads them over https, from the hosts in `DefaultMediaHosts`
+([`zalo/download.go`](../../backend/internal/modules/capture/zalo/download.go)) only, and it checks each redirect.
+A file from any other host is not kept. The worker logs the link's own host, which may have redirected to the refused one. The limits on
+a file, on the files of a message and on their total are `MaxInboundFileBytes`, `MaxInboundFiles` and
+`MaxInboundMessageBytes` in [`pkg/extension/files.go`](../../backend/pkg/extension/files.go). A file that is too
+large, is refused, fails its checksum, or stays unavailable after retries is not kept. A download that answers with
+no bytes is retried, because a file can be served before its upload has finished. The message is still filed with a
+note that the file was not kept, as for mail. A caption stays the message text.
+
+Zalo sends events only for messages from the moment the webhook is set. Margince asks Zalo for no earlier
+conversation, so a chat from before the connection is not filed. A connection disconnected between storing and filing, or a customer erased
 in that time, leaves nothing behind.
 
 - The thread key names the OA id, so two OAs never share a thread, even when the customer and the message id repeat.
@@ -260,10 +274,11 @@ filed as the member's own message.
 
 ## The question to a member
 
-The OA sends one kind of message: the question to a member who forwarded messages that name no author. It uses Zalo's
-customer-service message endpoint (`/v3.0/oa/message/cs`), so the OA needs its message quota for customer-service
-messages, and Zalo allows the message only within 48 hours after the member last wrote to the OA. Outside that
-window, or with no quota left, the batch stays held until it expires. The OA sends nothing to a customer.
+Besides a reader's reply to a customer, the OA sends the question to a member who forwarded messages that name no
+author. The question also uses Zalo's customer-service message endpoint (`/v3.0/oa/message/cs`), so it spends the
+OA's customer-service quota, and Margince sends it only within 48 hours after the newest forward in its batch. A
+forward in a later batch does not reopen an earlier batch's window. Outside that window, or with no quota left, the
+batch stays held until it expires.
 
 Zalo's webhook does not mark forwards. Unquoted submissions from a verified colleague are therefore held for an
 author through the shared forwarding path. This chat is a submission channel for that colleague. A quoted answer

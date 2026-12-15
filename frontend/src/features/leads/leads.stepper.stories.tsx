@@ -122,7 +122,7 @@ export const Phone: Story = {
   render: ladder({ lead: { status: "engaged" } }),
 };
 
-/** The bars shape How it stands draws: the day the lead entered each rung,
+/** The bars shape the stage chip's popover draws: the day the lead entered each rung,
  *  the current one marked as now, and the two ways out as chips. */
 export const BarsWithDates: Story = {
   render: ladder({

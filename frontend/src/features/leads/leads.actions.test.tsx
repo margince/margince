@@ -41,7 +41,7 @@ function Verbs() {
   );
 }
 
-it("states one reason on the refused verbs, in their description and title", async () => {
+it("leaves the verbs that log out for a role that may not log, with no reason to read", async () => {
   installFetchStub({
     "GET /me": meRoute({ lead: ["read", "update"] }, { seat: "full" }),
     "GET /leads/l-1": () => jsonResponse(LEAD),
@@ -51,12 +51,11 @@ it("states one reason on the refused verbs, in their description and title", asy
       <Verbs />
     </StoryProviders>,
   );
-  const why = en["record.actionRefused"];
-  const log = await screen.findByRole("button", { name: en["log.title"] });
-  await waitFor(() => expect(log).toHaveAccessibleDescription(why));
-  expect(log).toHaveAttribute("title", `${en["log.title"]}. ${why}`);
-  const email = screen.getByRole("button", {
-    name: en["contact.action.email"],
-  });
-  expect(email).toHaveAccessibleDescription(why);
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: en["log.title"] })).toBeNull(),
+  );
+  expect(
+    screen.queryByRole("button", { name: en["contact.action.email"] }),
+  ).toBeNull();
+  expect(screen.queryByText(en["record.actionRefused"])).toBeNull();
 });

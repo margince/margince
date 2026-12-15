@@ -295,15 +295,13 @@ describe.each(SHAPES)(
     const LATER = { name: "Show later stages" };
     const EARLIER = { name: "Show earlier stages" };
     const scrollBy = vi.fn();
-    const browserScrollBy = HTMLElement.prototype.scrollBy;
 
     beforeEach(() => {
       scrollBy.mockReset();
-      HTMLElement.prototype.scrollBy = scrollBy;
+      vi.spyOn(HTMLElement.prototype, "scrollBy").mockImplementation(scrollBy);
     });
 
     afterEach(() => {
-      HTMLElement.prototype.scrollBy = browserScrollBy;
       vi.unstubAllGlobals();
     });
 

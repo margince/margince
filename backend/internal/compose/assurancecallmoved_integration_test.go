@@ -71,6 +71,22 @@ func (e *callEnv) updateDeal(t *testing.T, in deals.UpdateDealInput) {
 	}
 }
 
+// lastInstantOf is the end of a call's last day in the installation's zone.
+// A check past it no longer counts the call as standing.
+func (e *callEnv) lastInstantOf(t *testing.T, last openapi_types.Date) time.Time {
+	t.Helper()
+	var zone *time.Location
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		var err error
+		zone, err = installationZoneTx(e.Admin(), tx)
+		return err
+	}); err != nil {
+		t.Fatalf("reading the installation zone: %v", err)
+	}
+	y, m, d := last.Date()
+	return time.Date(y, m, d+1, 0, 0, 0, 0, zone).Add(-time.Nanosecond)
+}
+
 // recordCall calls the quarter through the forecast handler.
 func (e *callEnv) recordCall(t *testing.T, amount int64) crmcontracts.ForecastCall {
 	t.Helper()
@@ -127,8 +143,8 @@ func (e *callEnv) check(t *testing.T) {
 }
 
 // The call keeps its baseline. An edit the forecast does not count raises
-// nothing, and nor do two days. A real change raises one finding naming the
-// deal, however often it is seen. A new call clears it.
+// nothing, and nor do two days inside the quarter. A real change raises one
+// finding naming the deal, however often it is seen. A new call clears it.
 func TestAMaterialChangeSinceACallRaisesOneFinding(t *testing.T) {
 	t.Parallel()
 	e := setupCall(t)
@@ -144,6 +160,9 @@ func TestAMaterialChangeSinceACallRaisesOneFinding(t *testing.T) {
 	e.check(t)
 	e.updateDeal(t, deals.UpdateDealInput{Name: new("Assurance Fixture renamed")})
 	later := e.at.Add(48 * time.Hour)
+	if last := e.lastInstantOf(t, call.PeriodEnd); later.After(last) {
+		later = last
+	}
 	e.worker.now = func() time.Time { return later }
 	e.check(t)
 	if found := e.callFindings(t); len(found) != 0 {

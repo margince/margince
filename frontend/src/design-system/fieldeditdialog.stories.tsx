@@ -85,7 +85,6 @@ function Example({
             return (
               <Textarea
                 {...control}
-                rows={4}
                 value={draft}
                 readOnly={saving}
                 onChange={(event) => setDraft(event.target.value)}

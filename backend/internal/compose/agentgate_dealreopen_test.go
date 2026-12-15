@@ -174,12 +174,33 @@ var wellFormedDynamicCalls = map[string]func(t *testing.T, stage ids.UUID) (*htt
 		return httptest.NewRequest(http.MethodPost, "/v1/activities/relink-thread", http.NoBody),
 			[]byte(`{"thread_key":"thread-1","entity_type":"contact","entity_id":"` + ids.NewV7().String() + `"}`)
 	},
+	// A reply's tier turns on whether its conversation is filed under a
+	// project, which the gate reads off the routed anchor.
+	"sendEmail": func(t *testing.T, _ ids.UUID) (*http.Request, []byte) {
+		t.Helper()
+		return requestForActivityRoute(t, "send-email"), []byte(`{"to":["buyer@example.test"],"subject":"s","body":"b"}`)
+	},
+	"sendMessage": func(t *testing.T, _ ids.UUID) (*http.Request, []byte) {
+		t.Helper()
+		return requestForActivityRoute(t, "send-message"), []byte(`{"body":"b"}`)
+	},
 	"relinkActivities": func(t *testing.T, _ ids.UUID) (*http.Request, []byte) {
 		t.Helper()
 		return httptest.NewRequest(http.MethodPost, "/v1/activities/relink-bulk", http.NoBody),
 			[]byte(`{"activity_ids":["` + ids.NewV7().String() + `"],"entity_type":"contact","entity_id":"` +
 				ids.NewV7().String() + `"}`)
 	},
+}
+
+// requestForActivityRoute builds a request whose chi route context carries the
+// activity id the real router would have parsed out of /v1/activities/{id}/<verb>.
+func requestForActivityRoute(t *testing.T, verb string) *http.Request {
+	t.Helper()
+	id := ids.NewV7().String()
+	r := httptest.NewRequest(http.MethodPost, "/v1/activities/"+id+"/"+verb, http.NoBody)
+	routeCtx := chi.NewRouteContext()
+	routeCtx.URLParams.Add("id", id)
+	return r.WithContext(context.WithValue(r.Context(), chi.RouteCtxKey, routeCtx))
 }
 
 // requestForRelink builds a request whose chi route context carries the id the
@@ -278,6 +299,7 @@ func TestEveryDynamicTierRouteHasACommandThatAnswersItsTier(t *testing.T) {
 	// this set would report the route as unresolvable rather than skip it.
 	// Nil dependencies are enough: resolving a tier invokes no handler.
 	agents.RegisterLifecycleTools(reg, deps.records, nil, nil, nil, nil, nil)
+	agents.RegisterCommsTools(reg, stubComms{}, deps.records)
 
 	checked := 0
 	for route, pol := range agentPolicies {
@@ -337,4 +359,53 @@ type reopenRecords struct {
 
 func (p reopenRecords) Read(context.Context, datasource.EntityRef) (datasource.Record, error) {
 	return datasource.Record{Fields: json.RawMessage(`{"stage_id":"` + p.stageID.String() + `"}`)}, nil
+}
+
+// anchorRecords serves every read as one activity carrying the given fields.
+type anchorRecords struct {
+	datasource.SystemOfRecordProvider
+	fields string
+}
+
+func (p anchorRecords) Read(context.Context, datasource.EntityRef) (datasource.Record, error) {
+	return datasource.Record{Fields: json.RawMessage(p.fields), Version: 4}, nil
+}
+
+// An assistant's reply reaches a member on the REST door when its conversation
+// is filed under a project, as on the tool door.
+func TestAReplyOnAProjectConversationResolvesConfirmFirstOnTheRESTDoor(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		fields string
+		want   mcp.RiskTier
+	}{
+		{"filed under a project", `{"links":[{"entity_type":"contact"},{"entity_type":"project"}]}`, mcp.TierConfirmationRequired},
+		{"filed under no project", `{"links":[{"entity_type":"contact"}]}`, mcp.TierAutoExecute},
+		{"filed under nothing", `{}`, mcp.TierAutoExecute},
+	} {
+		for _, route := range []struct{ pattern, verb, body string }{
+			{"POST /v1/activities/{id}/send-email", "send-email", `{"to":["a@example.test"],"subject":"s","body":"b"}`},
+			{"POST /v1/activities/{id}/send-message", "send-message", `{"body":"b"}`},
+		} {
+			deps := restCommandDeps{records: anchorRecords{fields: tc.fields}}
+			reg := agents.NewRegistry(nil, auth.NewGate(fullSeat{}))
+			agents.RegisterCommsTools(reg, stubComms{}, deps.records)
+			pol := agentPolicies[route.pattern]
+			spec, _, ok := operationSpec(pol, reg)
+			if !ok {
+				t.Fatalf("%s: the gate resolves no spec", route.pattern)
+			}
+			r := requestForActivityRoute(t, route.verb)
+			in, err := tierInput(r.Context(), spec, pol, deps, r, []byte(route.body))()
+			if err != nil {
+				t.Fatalf("%s, %s: %v", route.pattern, tc.name, err)
+			}
+			if got := spec.TierResolver(in); got != tc.want {
+				t.Errorf("%s, %s: tier = %v, want %v", route.pattern, tc.name, got, tc.want)
+			}
+			if in.ObservedVersion == nil || *in.ObservedVersion != 4 {
+				t.Errorf("%s, %s: observed version = %v, want 4", route.pattern, tc.name, in.ObservedVersion)
+			}
+		}
+	}
 }

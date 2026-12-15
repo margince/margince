@@ -484,10 +484,12 @@ describe("the contact's files tab", () => {
     await user.click(screen.getByRole("button", { name: "Load more" }));
 
     const loadMore = () => screen.getByRole("button", { name: "Load more" });
-    await waitFor(() => expect(loadMore().hasAttribute("disabled")).toBe(true));
+    await waitFor(() =>
+      expect(loadMore().getAttribute("aria-busy")).toBe("true"),
+    );
     secondPage.deliver();
     await waitFor(() =>
-      expect(loadMore().hasAttribute("disabled")).toBe(false),
+      expect(loadMore().hasAttribute("aria-busy")).toBe(false),
     );
 
     // The failure belongs to one page, not to the library: the rows stay, and

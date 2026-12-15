@@ -266,9 +266,11 @@ function PassportTable({
           <span className="cell-actions">
             <OverflowMenu
               label={t("table.rowActions", { name: nameOf(passport) })}
+              glyphs="action"
             >
               {areas && isLive(passport, now) && (
                 <Button
+                  action="changeAreas"
                   aria-label={t("passportAreas.openNamed", {
                     name: nameOf(passport),
                   })}
@@ -279,6 +281,7 @@ function PassportTable({
                 </Button>
               )}
               <Button
+                action="revoke"
                 variant="danger"
                 aria-label={t("settings.revokeNamed", {
                   name: nameOf(passport),

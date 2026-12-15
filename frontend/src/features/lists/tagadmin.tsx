@@ -233,20 +233,24 @@ function TagMenu({
   }
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: tag.name })}>
+      <OverflowMenu
+        label={t("table.rowActions", { name: tag.name })}
+        glyphs="action"
+      >
         {edits && (
-          <Button aria-haspopup="dialog" onClick={onEdit}>
+          <Button action="edit" aria-haspopup="dialog" onClick={onEdit}>
             {t("tagAdmin.edit")}
           </Button>
         )}
         {edits && (
-          <Button aria-haspopup="dialog" onClick={onMerge}>
+          <Button action="merge" aria-haspopup="dialog" onClick={onMerge}>
             {t("tagAdmin.merge")}
           </Button>
         )}
         {verbs.canArchive &&
           (archived ? (
             <Button
+              action="restore"
               disabled={restore.isPending}
               onClick={() => restore.mutate(tag.id)}
             >
@@ -254,6 +258,7 @@ function TagMenu({
             </Button>
           ) : (
             <Button
+              action="archive"
               disabled={archive.isPending}
               onClick={() => archive.mutate(tag.id)}
             >

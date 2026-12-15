@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { CoverageNote, PartialMark } from "../../components/partialmark";
 import { StatCard } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
-import { Popover } from "../../design-system/popover";
 import { StatStrip } from "../../design-system/statstrip";
 import {
   formatAnalyticsMoney,
@@ -206,13 +205,6 @@ export function ForecastStrip({
     <>
       {/* How to read every slot's second figure, as an aside: a notice box
           here was a pane inside a pane that outweighed the readings. */}
-      <Popover
-        onHover
-        className="evmark-trigger t-caption analytics-strip-aside"
-        label={t("analytics.weighted")}
-      >
-        <p>{t("analytics.forecastBanner")}</p>
-      </Popover>
       {/* One strip, because there is one denomination. A strip per currency
           had a manager comparing bands inside each currency and never across
           the business. Slots rather than a bar list, because each band

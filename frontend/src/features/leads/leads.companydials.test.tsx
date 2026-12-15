@@ -167,7 +167,9 @@ describe("the lead list's company dials", () => {
           : onePage(),
     });
     render(<LeadsScreen />);
-    expect(await screen.findByText(englishCopy["common.error"])).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["table.dialsRefused"]),
+    ).toBeTruthy();
     expect(
       screen.queryByText("Your role cannot narrow leads by", { exact: false }),
     ).toBeNull();
@@ -200,7 +202,9 @@ describe("the lead list's company dials", () => {
     await waitFor(() =>
       expect(urls.filter((url) => url.endsWith("/v1/me")).length).toBe(2),
     );
-    expect(await screen.findByText(englishCopy["common.error"])).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["table.dialsRefused"]),
+    ).toBeTruthy();
     expect(
       screen.queryByText("Your role cannot narrow leads by", { exact: false }),
     ).toBeNull();

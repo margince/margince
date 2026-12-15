@@ -36,7 +36,7 @@ func (s *Store) assessPreviewFooter(ctx context.Context, in PreviewSendInput, se
 		return set, err
 	}
 	surface := surfaceFor(in.Context, in.MarketingPurpose, in.LegacyPurposeKey)
-	if set.AdvertisesToASubject() {
+	if set.OwesAdvertisingDuties(in.Context) {
 		surface.category = commsauthz.CategoryMarketing
 	}
 	lang := s.footerLanguage(ctx, in.Body, in.Subject)

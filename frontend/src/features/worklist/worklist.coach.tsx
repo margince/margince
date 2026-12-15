@@ -193,7 +193,6 @@ export function CoachControl({
                 {...control}
                 value={note}
                 maxLength={500}
-                rows={3}
                 onChange={(event) => setNote(event.target.value)}
               />
             )}

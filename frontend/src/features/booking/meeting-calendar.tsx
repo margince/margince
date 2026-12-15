@@ -4,8 +4,9 @@
 import { CalendarClock, Send } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 import type { components } from "../../api/schema";
-import { Button, OverflowMenu, PendingBody } from "../../design-system/atoms";
+import { Button, PendingBody } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { IconAction } from "../../design-system/iconaction";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
@@ -318,11 +319,11 @@ function CalendarConnectionRow({
       }
       menu={
         ready || refusal ? undefined : (
-          <OverflowMenu label={calendarName(t, provider)}>
-            <Button onClick={openConnections}>
-              {t("scheduling.openConnections")}
-            </Button>
-          </OverflowMenu>
+          <IconAction
+            action="open"
+            label={t("scheduling.openConnections")}
+            onClick={openConnections}
+          />
         )
       }
     >

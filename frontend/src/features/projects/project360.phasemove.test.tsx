@@ -63,6 +63,7 @@ describe("a phase move from the project page", () => {
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
 
+    await user.click(screen.getByRole("button", { name: /^Phase: / }));
     await user.click(screen.getByTestId("project-step-closed"));
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -107,6 +108,7 @@ describe("a phase move from the project page", () => {
     });
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
+    await user.click(screen.getByRole("button", { name: /^Phase: / }));
     await user.click(screen.getByTestId("project-step-pursuing"));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
@@ -134,16 +136,16 @@ describe("a phase move from the project page", () => {
     });
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
+    await user.click(screen.getByRole("button", { name: /^Phase: / }));
     await user.click(screen.getByTestId("project-step-pursuing"));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
-    await waitFor(() => {
-      const here = [...document.querySelectorAll("[aria-current='step']")];
-      expect(
-        here.some((node) => node.textContent?.startsWith("Pursuing")),
-      ).toBe(true);
-    });
+    // The head's phase chip reads the move's answer before the page is read
+    // again.
+    expect(
+      await screen.findByRole("button", { name: "Phase: Pursuing" }),
+    ).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeTruthy();
 
     releaseReread(

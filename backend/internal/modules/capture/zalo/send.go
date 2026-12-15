@@ -7,14 +7,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // ReplyWindow is how long after a customer last wrote the Official Account may
 // send them a customer-service message.
-const ReplyWindow = 48 * time.Hour
+var ReplyWindow = connector.BusinessReplyWindow(Provider)
 
 // Sender is the connector.MessageSender of a connected Official Account. The
 // auth names the OA's access token.

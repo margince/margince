@@ -1,0 +1,11 @@
+name: readiness_seller_mentions_contract_terms_is_nothing_de
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "outbound", "subject": "Vertragsentwurf", "sent": "2026-09-07", "body": "Hallo Marlene,\n\nim Entwurf steht eine Kündigungsfrist von drei Monaten. Wer bei Ihnen bekommt die Vertragskopie zur Unterschrift?\n\nLinh", "participants": [{"key": "seller", "kind": "seat", "role": "from", "name": "Linh Nguyen", "address": "linh@seller.test"}, {"key": "buyer", "kind": "contact", "role": "to", "name": "Marlene Roth", "address": "marlene@erle.test"}]}]
+expect:
+  outcome: accepted
+  answer: []
+  rubric: "Die Fragen stellt die Verkäuferin. Ihre eigenen Worte über Vertragsbedingungen oder Unterschrift sind nie Bereitschaft der Käuferin."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

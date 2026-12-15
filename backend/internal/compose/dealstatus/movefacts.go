@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 func (s *Service) currentMoveFacts(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]facts, error) {
@@ -48,10 +49,6 @@ func (s *Service) currentMoveFacts(ctx context.Context, tx pgx.Tx, dealIDs []ids
 }
 
 func (s *Service) moveDeals(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, now time.Time) (map[ids.UUID]facts, error) {
-	loc, err := identity.ZoneAppliedTx(ctx, tx)
-	if err != nil {
-		return nil, err
-	}
 	lang, say := string(identity.BaseLanguageForRecord(ctx, tx)), string(identity.ReaderLanguageForRecord(ctx, tx))
 	limit := 200
 	in := deals.ListDealsInput{IDs: dealIDs, Limit: &limit}
@@ -61,8 +58,16 @@ func (s *Service) moveDeals(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 		if err != nil {
 			return nil, err
 		}
+		owners := make([]*ids.UUID, 0, len(page))
 		for _, deal := range page {
-			out[ids.UUID(deal.Id)] = facts{deal: deal, now: now, loc: loc, lang: lang, say: say, contactChecked: true}
+			owners = append(owners, dealOwner(deal))
+		}
+		zones, err := LoadDealZones(ctx, tx, owners...)
+		if err != nil {
+			return nil, err
+		}
+		for _, deal := range page {
+			out[ids.UUID(deal.Id)] = facts{deal: deal, now: now, loc: zones.For(dealOwner(deal)), lang: lang, say: say, contactChecked: true}
 		}
 		if !next.HasMore {
 			return out, nil
@@ -93,12 +98,26 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		return err
 	}
 	open, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
-		AsOf: now, Limit: one, ExcludeSystemMinted: true,
+		AsOf: now, Limit: one, ExcludeSystemMinted: true, AssignedToDealOwner: true,
 	})
 	if err != nil {
 		return err
 	}
 	meetings, err := activities.NextBookedMeetingsByDealTx(ctx, tx, dealIDs, now)
+	if err != nil {
+		return err
+	}
+	reviews, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
+		AsOf: now, Limit: reviewLookupLimit, OnlySourceSystems: provenance.EngineReminderSources(),
+		AssignedToDealOwner: true,
+	})
+	if err != nil {
+		return err
+	}
+	meeting := string(crmcontracts.ActivityKindMeeting)
+	held, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
+		Kind: &meeting, Limit: &one, InteractionsAsOf: &now,
+	})
 	if err != nil {
 		return err
 	}
@@ -110,6 +129,10 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		}
 		if meeting, ok := meetings[id]; ok {
 			f.nextMeeting = &meeting
+		}
+		f.reviews = reviewsOf(reviews[id].Tasks)
+		if rows := held[id].Activities; len(rows) > 0 {
+			f.lastHeld = &rows[0]
 		}
 		out[id] = f
 	}

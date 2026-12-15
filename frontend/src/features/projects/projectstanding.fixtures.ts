@@ -1,7 +1,7 @@
 import type { components } from "../../api/schema";
 import { project, project360 } from "../../testing/projects.fixtures";
 
-// A project well into delivery, for the How it stands stories. It has two phases
+// A project well into delivery, for the Focus card stories. It has two phases
 // behind it, a won and an open deal, an active contract, a late task and a
 // week with nothing filed. Built on the shared 360 fixture so it cannot drift
 // from the one the page tests use.

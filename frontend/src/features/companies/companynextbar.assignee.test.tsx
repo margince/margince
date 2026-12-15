@@ -10,9 +10,9 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { meFixture } from "../../testing/mefixture";
-import { CompanyNextBar } from "./companynextbar";
+import { CompanyFocusCard } from "./companyfocus";
 
-// The bar's task belongs to the account, so its line names who holds it: the
+// The step's task belongs to the account, so its line names who holds it: the
 // reader, a colleague, or nobody yet.
 
 type Company360 = components["schemas"]["Company360"];
@@ -49,7 +49,11 @@ function show(step: NextStep) {
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <CompanyNextBar view={view} onOpenTasks={() => {}} />
+        <CompanyFocusCard
+          view={view}
+          onOpenTab={() => {}}
+          onOpenTasks={() => {}}
+        />
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -70,7 +74,7 @@ const task = (over: Partial<NextStep>): NextStep => ({
   ...over,
 });
 
-describe("the company's Next bar", () => {
+describe("the company's Focus step", () => {
   it("names a colleague who holds the task", async () => {
     await sessionRead(
       show(task({ assignee_id: "u-sam", assignee_name: "Sam Holder" })),

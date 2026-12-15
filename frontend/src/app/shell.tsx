@@ -224,9 +224,8 @@ export function Shell({
   };
 
   return (
-    // The provider spans the whole chrome, because the details pane's memory
-    // — open or folded — outlives the screen that draws it: the switch and
-    // the pane are the record's, the preference is the reader's.
+    // The provider spans the whole chrome, so a details field named for focus
+    // is found by the screen that draws it.
     <PageAsideProvider>
       {/* The composer docks here rather than on the page that opened it, so a
           message being written survives the reader moving to another page. */}
@@ -245,12 +244,7 @@ export function Shell({
             )}
           </NavWalkProvider>
           <main className={mainClasses(gridded, record)}>
-            <TopBar
-              route={route}
-              address={address}
-              onOpenSearch={onOpenSearch}
-              held={held}
-            />
+            <TopBar route={route} onOpenSearch={onOpenSearch} held={held} />
             <PageWait
               waiting={waiting}
               label={<ArrivingLabel key={routeHash(live)} route={live} />}

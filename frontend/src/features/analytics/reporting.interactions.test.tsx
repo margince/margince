@@ -552,7 +552,9 @@ it("labels a frozen pipeline drill-down with its historical state date", async (
     </StoryProviders>,
   );
   // The drawer is lazy, so it may still be loading when no earlier case drew it.
-  expect(await screen.findByText("10/01/2025, 13:00")).toBeVisible();
+  await waitFor(() =>
+    expect(screen.getByText("10/01/2025, 13:00")).toBeVisible(),
+  );
   expect(
     screen.queryByText(englishCopy["reporting.currentPipeline"]),
   ).not.toBeInTheDocument();

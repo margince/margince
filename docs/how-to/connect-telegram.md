@@ -1,19 +1,13 @@
 <!-- prose:plain -->
 # Connect a Telegram bot
 
-The handbook page [connecting-mail-and-calendars.md](../handbook/connecting-mail-and-calendars.md) covers what an
-admin does on the screen: connect the bot, replace its token, and disconnect it. This page is for those who run Margince. It covers what
-the installation needs, what each step does on the server, how to check it, and what each failure means. The REST
-surface is the contract (`backend/api/crm.yaml`, `/channel-connections*`).
+The handbook page [connecting-mail-and-calendars.md](../handbook/connecting-mail-and-calendars.md) covers what an admin
+does on the screen. This page is for those who run Margince. It says what the installation needs, what each step does on
+the server, how to check it, and what each failure means. The REST surface is the contract (`backend/api/crm.yaml`).
+How messages come in: [capture-connectors.md](../explanation/capture-connectors.md). How replies go out: [outbound-messaging.md](../explanation/outbound-messaging.md).
 
-For the side that takes messages in (the connector seam, the one Sink, how the credential is kept), read
-[explanation/capture-connectors.md](../explanation/capture-connectors.md). For the side that sends (the
-staging row, the gates, the dispatcher), read
-[explanation/outbound-messaging.md](../explanation/outbound-messaging.md).
-
-> **One company per installation.** One installation serves one company, and the server works out which
-> one on its own, so nothing you do here picks a tenant. `channel_connection` has no tenant column at all,
-> and core tables have no row-level security. "The bot" below means the one bot of the installation.
+> **One company per installation**, so nothing here picks a tenant: `channel_connection` has no tenant column, and
+> core tables have no row-level security. "The bot" below means the one bot of the installation.
 
 ## What kind of connection this is
 
@@ -99,8 +93,9 @@ entry itself when another write takes the unique index first.
 | Badge | Status | Meaning |
 |---|---|---|
 | **Capturing** | `connected` | Live. Polled on every turn of the dispatcher. |
-| **Needs reconnect** | `reauth_required` | Telegram refused the sealed token. No retry can repair it. |
-| **Sync error** | `error` | Another reader holds the updates of this bot. Find it and stop it: a second installation, a staging stack, or some other integration. |
+| **Needs attention** | `connected` | Polling has stopped. The row says when Margince last read the bot; check that the worker runs. |
+| **Needs attention** | `reauth_required` | Telegram refused the sealed token. No retry can repair it. |
+| **Needs attention** | `error` | Another reader holds the updates of this bot. Find it and stop it: a second installation, a staging stack, or some other integration. |
 | **Disconnected** | `disconnected` | Archived, and not in the list. |
 
 Margince does not poll either stopped status again. The scan for due rows picks only `connected` rows,
@@ -236,14 +231,21 @@ the handbook page. This section is for those who run Margince.
 - `PATCH /v1/channel-connections/telegram-business/{id}/visibility` with `mail_visibility: shared` and
   `confirm: true` makes the next message follow the sharing of its contact. It needs the workspace setting
   `capture.shared_posture_allowed`. Messages filed before the change keep their audience.
-- A thread is capture-only. A reply from Margince into it answers `422` with `conversation_capture_only`, so the
-  team answers in Telegram. The staging check of an agent refuses it in the same way.
-- The account sends one kind of message into a thread: a question to a confirmed
-  member about what they forwarded. It asks who wrote the messages, through the bot and the link's `business_connection_id`. The link must let the bot reply. A refused credential is shown as needing a new connection.
-  `connector.AllowChannelSend` allows that and nothing else.
+- A reader-team member can reply from Margince through the account's link, within 24 hours of the last message from
+  the customer; `connector.AllowChannelSend` decides. A refusal answers `422` with `business_reply_not_reader`,
+  `business_reply_needs_human`, `business_reply_no_reply_right` (the owner did not let the bot reply),
+  `business_reply_window_closed` or `business_reply_account_offline`. A forward kept under its source key answers
+  `conversation_capture_only`. An agent's staging check refuses it the same way.
+- The account also asks a confirmed member who wrote what they forwarded. It asks in the thread,
+  through the bot and the link's `business_connection_id`.
+  `connector.AllowChannelSend` decides who may be asked; `ChatSenders.For` then needs a connected link that lets the bot reply. A refused credential is shown as needing a new connection.
+- A reply from Margince shows to the customer as a message from the owner's account, with no bot name.
 - An edit changes the text of the filed message. A delete in Telegram removes nothing on a company account, because
-  every member of that team may delete there. A delete that comes in before the message is noted, so a copy that
-  comes in after it is not filed.
+  every member of that team may delete there (`deleteChatMessage` in `capture/sinkchatchange.go`). That holds for a
+  delete on both sides and for a message Telegram removes after a set time. On a member's own account, a delete that
+  comes in before its message is noted. A copy that comes in after it is not filed.
+- The owner can stop the bot in one chat, and Telegram stops sending it. A reported change puts the account back in
+  approval; a link turned off shows as Disconnected (`businessStatusFor` in `capture/channelbusiness.go`).
 - `DELETE /v1/channel-connections/telegram-business/{id}` archives the link. It holds no credential, so nothing is
   destroyed, and what it filed stays.
 - A message from an erased customer is accepted and stores nothing.
@@ -283,7 +285,7 @@ questions must work. Margince does not grant itself that permission. An admin ch
 approves the company account and chooses its reader team. Messages before approval are not kept or queued.
 No Bot API history endpoint can recover them.
 
-Every provider-reported business connection change returns the account to approval. The account's row warns when Telegram reports that the bot cannot reply to colleagues. **Disconnect** on the bot ends all its business links. Switching to another bot removes the old bot's
+A business connection change Telegram reports returns the account to approval; a link turned off shows as Disconnected. The account's row warns when Telegram reports that the bot cannot reply to colleagues. **Disconnect** on the bot ends all its business links. Switching to another bot removes the old bot's
 business links. Rotating the token of the same bot keeps its links. Check replies from the Telegram app, allowed-chat changes,
 file notes and colleague questions using [the live procedure](qualify-business-messaging.md).
 
@@ -292,21 +294,21 @@ file notes and colleague questions using [the live procedure](qualify-business-m
 - **No backfill, ever.** The Bot API has no history endpoint. Telegram keeps updates that no one has read
   for only about 24 hours, so there is nothing to page back through. The Telegram connector is not a
   `Backfiller`; capture starts when you connect.
-- **Messages wait up to one dispatcher turn.** `telegram_poll_sweep` runs every `30s`, and
-  queues one `telegram_poll` job for each live binding. Each job holds a long poll open for 25 seconds.
-  A first poll asks once with no wait before that. The time limit of a `telegram_poll` job is `2m`, which
-  must be more than both asks plus some time for the client.
-- A poll that comes back *with* updates ends its job. So when many messages wait, they clear at one Bot API
-  answer per turn. Telegram allows one reader per bot. The rule that keeps one job per bot is declared on
-  the type of the job values (`TelegramPollArgs.InsertOpts`). So no code that adds a job can leave it out.
-- **A block is a problem with the user.** Telegram answers `403` for
-  "bot was blocked by the user", and for an account that is turned off. A staged delivery **stops at
-  once**, and does not spend the retry ladder. The reason says that to try again or to reconnect the
-  channel both change nothing.
-- On its own path, Telegram reports the block as a `my_chat_member` update. That sets `blocked_at` on the
-  channel identity of the contact, and from then on Margince does not offer the **Reply** button at all.
-  When the user ends the block, that clears it. The `update_id` of the update sets the order, so two
-  changes cannot apply in the wrong order.
+- **Messages wait up to one dispatcher turn.** `telegram_poll_sweep` runs every `30s`, and queues one `telegram_poll`
+  job for each live binding. Each job holds a long poll open for 25 seconds. A first poll asks once with no wait before
+  that. The time limit of a `telegram_poll` job is `2m`, which must be more than both asks plus some time for the client.
+- A poll that comes back *with* updates ends its job. So when many messages wait, they clear at one Bot API answer per
+  turn. Telegram allows one reader per bot. The rule that keeps one job per bot is declared on the type of the job values
+  (`TelegramPollArgs.InsertOpts`). So no code that adds a job can leave it out.
+- **A short outage waits.** A poll that cannot reach Telegram waits `30s` and asks again, and a wait spends none of its
+  three tries. The brief daily outage of Telegram passes this way. From `15m` after the job was queued, an outage spends
+  the tries. So a long outage still ends the job, and the alert fires.
+- **A block is a problem with the user.** Telegram answers `403` for "bot was blocked by the user", and for an account
+  that is turned off. A staged delivery **stops at once**, and does not spend the retry ladder. The reason says that to
+  try again or to reconnect the channel both change nothing.
+- On its own path, Telegram reports the block as a `my_chat_member` update. That sets `blocked_at` on the channel
+  identity of the contact, and from then on Margince does not offer the **Reply** button at all. When the user ends the
+  block, that clears it. The `update_id` of the update sets the order, so two changes cannot apply in the wrong order.
 - **Private chats only.** Margince refuses messages from group and `supergroup` chats before it stores any data.
   A bot in a group runs in the default privacy mode of Telegram, and would see only parts of the chat. A
   reply finds who gets it through the *private* chat of the sender. So a message filed from a group could

@@ -37,7 +37,7 @@ export function currencyField(
  * refused with the form the reader wants, before anything is sent.
  */
 export function amountField(
-  field: Pick<CreateField, "key" | "label" | "wireField" | "required">,
+  field: Pick<CreateField, "key" | "label" | "wireField" | "required" | "hint">,
   opts: Readonly<{
     // The currency the amount is in, from the form's current values.
     currency: (values: Record<string, string>) => string;

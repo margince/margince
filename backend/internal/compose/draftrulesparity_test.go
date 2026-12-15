@@ -353,7 +353,7 @@ func TestTheSharedRulesStillSayTheThingsTheyExistToSay(t *testing.T) {
 		"never greet the sender as the recipient":   "The sender is NOT the recipient",
 		"do not invent who introduced whom":         "Never state who introduced whom",
 		"no follow-up on a first touch":             `At state "none" there is no prior contact`,
-		"do not assume memory after a long gap":     "name what it was about in your own",
+		"do not assume memory after a long gap":     "Name what it was about in your own",
 		"no wellbeing filler after a long gap":      "Do not open with a wellbeing line",
 		"do not declare their side resolved":        "Do not declare their side's state",
 		"no invented figures":                       "do not invent one and do not approximate",
@@ -437,7 +437,7 @@ func TestTheSharedRulesNameFieldsEverySurfaceActuallySends(t *testing.T) {
 	named := map[string]struct{ block, instruction string }{
 		"the language to write in": {"LANGUAGE", "in the language named by the\noutput_language field"},
 		"who the draft is from":    {"WHO IS WRITING", "named by the sender_name and sender_email fields"},
-		"how long the gap is":      {"TIME", "Size every time reference from silence_days"},
+		"how long the gap is":      {"TIME", "Use silence_days only to understand the context"},
 	}
 	for what, rule := range named {
 		if !strings.Contains(blockOf(draftrules.Shared, rule.block), rule.instruction) {

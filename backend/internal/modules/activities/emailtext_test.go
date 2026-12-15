@@ -199,6 +199,13 @@ func TestASignOffIsTrimmedAndNamedAsOne(t *testing.T) {
 			tail:    TailSignature,
 		},
 		{
+			name:    "a confidentiality notice folds away from the dated fact above it",
+			body:    "Wir unterschreiben am 15. Dezember.\n\nThis email and any attachments are confidential and may be privileged.",
+			main:    "Wir unterschreiben am 15. Dezember.",
+			trimmed: "This email and any attachments are confidential and may be privileged.",
+			tail:    TailSignature,
+		},
+		{
 			name:    "and folds when it is the whole line",
 			body:    "Passt.\n\nSent from my iPhone",
 			main:    "Passt.",
@@ -323,6 +330,20 @@ func TestAForwardKeepsTheMailItForwards(t *testing.T) {
 			subject: "Fwd: Angebot",
 			body:    "Siehe unten.\n\n---------- Forwarded message ---------\nFrom: Max Muster <max@kunde.de>\nDate: Tue, 12 Aug 2026 09:14\nSubject: Angebot\nTo: Lars\n\nPasst Dienstag?",
 			main:    "Siehe unten.\n\n---------- Forwarded message ---------\nFrom: Max Muster <max@kunde.de>\nDate: Tue, 12 Aug 2026 09:14\nSubject: Angebot\nTo: Lars\n\nPasst Dienstag?",
+		},
+		{
+			name:    "a Vietnamese Gmail forward keeps its sender block",
+			subject: "Fwd: Báo giá",
+			body:    "Gửi anh xem.\n\n---------- Thư được chuyển tiếp ---------\nTừ: Nguyễn Văn An <an@kunde.vn>\nNgày: Th 3, 12 thg 8, 2026\nTiêu đề: Báo giá\nĐến: Lars\n\nThứ Ba được không?",
+			main:    "Gửi anh xem.\n\n---------- Thư được chuyển tiếp ---------\nTừ: Nguyễn Văn An <an@kunde.vn>\nNgày: Th 3, 12 thg 8, 2026\nTiêu đề: Báo giá\nĐến: Lars\n\nThứ Ba được không?",
+		},
+		{
+			name:    "a Vietnamese Outlook block under a reply subject folds",
+			subject: "Re: Báo giá",
+			body:    "Đồng ý.\n\nTừ: Nguyễn Văn An <an@kunde.vn>\nĐã gửi: Thứ Ba, 12 tháng 8, 2026 09:14\nĐến: Lars\nChủ đề: Báo giá\n\nThứ Ba được không?",
+			main:    "Đồng ý.",
+			trimmed: "Từ: Nguyễn Văn An <an@kunde.vn>\nĐã gửi: Thứ Ba, 12 tháng 8, 2026 09:14\nĐến: Lars\nChủ đề: Báo giá\n\nThứ Ba được không?",
+			tail:    TailQuote,
 		},
 		{
 			name:    "an Apple Mail forward keeps the block under its blank line",

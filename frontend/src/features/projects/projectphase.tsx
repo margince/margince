@@ -31,7 +31,7 @@ import {
  * PhaseStepper draws the four phases in order on the design system's
  * `StageLadder`. The current one is a fact and stays a marker; every other one
  * is the move to it. Closed is a way out rather than one more rung. `bars` is
- * the shape inside How it stands, where each phase carries its time.
+ * the shape in the phase chip's panel, where each phase carries its time.
  */
 export function PhaseStepper({
   phase,
@@ -46,7 +46,8 @@ export function PhaseStepper({
   // archived project. Every step points at that one element.
   refusedReasonId?: string;
   pending: boolean;
-  onMove: (to: ProjectPhase) => void;
+  // Absent for a reader who may not move the project: each phase is its name.
+  onMove?: (to: ProjectPhase) => void;
   variant?: "chevrons" | "bars";
   subs?: Readonly<Partial<Record<ProjectPhase, ReactNode>>>;
 }>) {
@@ -66,7 +67,7 @@ export function PhaseStepper({
         reasonId: refusedReasonId,
         testId: `project-step-${step}`,
         sub: subs?.[step],
-        onPick: () => onMove(step),
+        onPick: onMove && (() => onMove(step)),
       }))}
     />
   );
@@ -202,7 +203,6 @@ export function AdvanceProjectModal({
           <Textarea
             {...control}
             data-testid="project-advance-reason"
-            rows={3}
             value={reason}
             onChange={(event) => {
               setReason(event.target.value);

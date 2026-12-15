@@ -1,11 +1,17 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render as rtlRender, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { meshOf, meshStyle } from "../../design-system/avatarmesh";
+import { toneOf } from "../../design-system/avatarfallback";
 import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import {
   company,
   company360,
@@ -17,10 +23,10 @@ import { RecordShell } from "../../testing/recordshell.testkit";
 import { CompaniesScreen, CompanyScreen } from "../companies/companies";
 import { WriteToHost } from "../settings/writetohost";
 
-// One record, one mark: the list a reader found it in, the card another record
-// lists it on, its own page and a message it sent all key the chip on the
-// record's id. Each surface is held against the mesh of that id, and one side
-// carries a different name, so a chip keyed on its name fails here.
+// One record, one mark. Its list row, a card on another record, its own page
+// and a message it sent all key the chip on its id.
+// Each surface is held against that id's tone, and one side carries a different
+// name, so a chip keyed on its name fails here.
 
 afterEach(() => {
   cleanup();
@@ -43,37 +49,28 @@ function render(ui: ReactNode) {
   );
 }
 
-// The inline numbers the chip beside `name` draws its mesh from.
-function meshBeside(name: string, holder: string): string {
-  return meshNear(screen.getAllByText(name), holder, name);
+// The tone the chip beside `name` wears.
+function toneBeside(name: string, holder: string): string {
+  return toneNear(screen.getAllByText(name), holder, name);
 }
 
-function meshNear(
+function toneNear(
   nodes: readonly HTMLElement[],
   holder: string,
   what: string,
 ): string {
-  const chip = nodes
-    .map((node) => node.closest(holder)?.querySelector(".avatar-mesh"))
-    .find((node) => node != null);
-  const mesh = chip?.getAttribute("style");
-  if (!mesh?.includes("--avatar-hue-a")) {
-    throw new Error(`no mesh beside ${what} in ${holder}`);
+  const tone = nodes
+    .map((node) => node.closest(holder)?.querySelector(".avatar-fallback"))
+    .find((node) => node != null)
+    ?.getAttribute("data-tone");
+  if (!tone) {
+    throw new Error(`no tone beside ${what} in ${holder}`);
   }
-  return mesh;
+  return tone;
 }
 
-// The inline numbers a chip keyed on `key` carries, set as React sets them.
-function meshKeyedOn(key: string): string {
-  const probe = document.createElement("span");
-  for (const [name, value] of Object.entries(meshStyle(meshOf(key)))) {
-    probe.style.setProperty(name, String(value));
-  }
-  return probe.getAttribute("style") ?? "";
-}
-
-const headMesh = () =>
-  meshNear(
+const headTone = () =>
+  toneNear(
     [screen.getByRole("heading", { level: 1 })],
     ".record-split-head",
     "the record's name",
@@ -106,7 +103,7 @@ describe("a record's mark", () => {
     );
     render(<CompaniesScreen />);
     await screen.findByText(listedAs);
-    expect(meshBeside(listedAs, ".avatar-row")).toBe(meshKeyedOn(company.id));
+    expect(toneBeside(listedAs, ".avatar-row")).toBe(toneOf(company.id));
     cleanup();
 
     render(<CompanyScreen id={company.id} />);
@@ -114,7 +111,7 @@ describe("a record's mark", () => {
       level: 1,
       name: company.display_name,
     });
-    expect(headMesh()).toBe(meshKeyedOn(company.id));
+    expect(headTone()).toBe(toneOf(company.id));
   });
 
   it("is the same on the card another record lists it on and on its own page", async () => {
@@ -133,8 +130,8 @@ describe("a record's mark", () => {
     await screen.findAllByRole("link", {
       name: /^(DB\s*)?Dana Buyer-Lang$/,
     });
-    expect(meshBeside(danaCarded.full_name, ".record-card")).toBe(
-      meshKeyedOn(dana.contact_id),
+    expect(toneBeside(danaCarded.full_name, ".record-card")).toBe(
+      toneOf(dana.contact_id),
     );
     cleanup();
     vi.unstubAllGlobals();
@@ -144,16 +141,13 @@ describe("a record's mark", () => {
       level: 1,
       name: view.contact.full_name,
     });
-    expect(headMesh()).toBe(meshKeyedOn(dana.contact_id));
+    expect(headTone()).toBe(toneOf(dana.contact_id));
   });
 
   it("is the same on a contact's page and on the message that contact sent", async () => {
     const faces = await facesOnThread(view.contact.full_name, view.contact.id);
-    expect(faces).toEqual([
-      meshKeyedOn(view.contact.id),
-      meshKeyedOn(view.contact.id),
-    ]);
-    expect(headMesh()).toBe(meshKeyedOn(view.contact.id));
+    expect(faces).toEqual([toneOf(view.contact.id), toneOf(view.contact.id)]);
+    expect(headTone()).toBe(toneOf(view.contact.id));
   });
 
   // A CONTACT RENAMED SINCE CAPTURE keeps one face. The phrase is frozen at the
@@ -162,20 +156,14 @@ describe("a record's mark", () => {
   // server resolved does not go stale.
   it("keys on the contact when the phrase holds the name they had then", async () => {
     const faces = await facesOnThread("Dana Lang", view.contact.id);
-    expect(faces).toEqual([
-      meshKeyedOn(view.contact.id),
-      meshKeyedOn(view.contact.id),
-    ]);
+    expect(faces).toEqual([toneOf(view.contact.id), toneOf(view.contact.id)]);
   });
 
   // Filed against this contact, sent by somebody else: the phrase names the
   // sender, so the face is theirs and never drawn in this contact's colour.
   it("is the sender's own on a message filed here that somebody else sent", async () => {
     const faces = await facesOnThread("Bob Stranger");
-    expect(faces).toEqual([
-      meshKeyedOn("Bob Stranger"),
-      meshKeyedOn("Bob Stranger"),
-    ]);
+    expect(faces).toEqual([toneOf("Bob Stranger"), toneOf("Bob Stranger")]);
   });
 });
 
@@ -233,7 +221,13 @@ async function facesOnThread(
     name: view.contact.full_name,
   });
   await screen.findAllByText("Can you hold the price?");
-  return [...document.querySelectorAll(".tl-msg .avatar-mesh")].map(
-    (face) => face.getAttribute("style") ?? "",
+  // A thread draws its newest message; the earlier one opens from its row.
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: en["timeline.group.earlier_one"].replace("{count}", "1"),
+    }),
+  );
+  return [...document.querySelectorAll(".tl-msg .avatar-fallback")].map(
+    (face) => face.getAttribute("data-tone") ?? "",
   );
 }

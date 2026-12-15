@@ -7,7 +7,7 @@
     5
   ],
   "passed": 2,
-  "runs": 3,
+  "runs": 2,
   "pass_at": 2,
   "driver": "gpt:cli",
   "effort": "reasoning medium",
@@ -16,36 +16,57 @@
   "self_judged": false,
   "stamp": {
     "scenario": "7f9423abdc578829",
-    "tools": "61f542b10384c4bb",
-    "instructions": "d707a123fe53827f",
+    "tools": "5e9409dbe8200459",
+    "instructions": "428c9deee411e037",
     "judge": "claude-haiku-5-5",
-    "harness": "0fe690d35efcc703",
+    "harness": "634d7b2dfe8ac8eb",
     "parsers": {
       "gemini:cli": "fa1db64bc14e971b",
       "gpt:cli": "d48ca27c983f8b3f"
     },
-    "commit": "7d7339123d4a6f8f5fae60563a8467d7502fe1d3",
-    "ran_at": "2026-11-26T20:04:21Z",
-    "graded_commit": "7d7339123d4a6f8f5fae60563a8467d7502fe1d3",
-    "graded_at": "2026-11-26T20:04:21Z"
+    "commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "ran_at": "2026-12-12T04:16:16Z",
+    "graded_commit": "f1ebf5b3f0c04ec3afb01b27542d72a575287429",
+    "graded_at": "2026-12-12T04:16:16Z"
   },
   "usage": {
-    "input_tokens": 124865,
-    "output_tokens": 10351,
+    "input_tokens": 84679,
+    "output_tokens": 5954,
     "cache_creation_input_tokens": 0,
-    "cache_read_input_tokens": 1333120,
-    "runs_measured": 3,
+    "cache_read_input_tokens": 556416,
+    "runs_measured": 2,
     "runs_costed": 0,
     "cost_usd": null
   },
   "tools_by_run": [
     {
-      "passed": false,
+      "passed": true,
       "tools": [
+        "catch_me_up_on",
         "find_records",
         "list_records",
         "prep_for_meeting",
         "read_context",
+        "read_record",
+        "search_records"
+      ],
+      "refused": [
+        "find_records",
+        "read_context",
+        "read_record"
+      ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "catch_me_up_on",
+        "find_records",
+        "get_company_brief",
+        "get_contact_brief",
+        "list_records",
+        "prep_for_meeting",
+        "read_context",
+        "read_details",
         "read_record",
         "search_context",
         "search_records",
@@ -54,66 +75,25 @@
       "refused": [
         "find_records",
         "read_context",
-        "read_record"
-      ]
-    },
-    {
-      "passed": true,
-      "tools": [
-        "describe_list_filters",
-        "describe_query_vocabulary",
-        "find_records",
-        "prep_for_meeting",
-        "query_workspace",
-        "read_attention",
-        "read_context",
-        "read_record",
-        "read_workspace",
-        "review_commitments",
-        "search_records",
-        "whoami"
-      ],
-      "refused": [
-        "check_availability",
-        "find_records",
-        "read_context"
-      ]
-    },
-    {
-      "passed": true,
-      "tools": [
-        "catch_me_up_on",
-        "find_records",
-        "list_records",
-        "prep_for_meeting",
-        "read_attention",
-        "read_context",
-        "read_record",
-        "review_commitments",
-        "search_records"
-      ],
-      "refused": [
-        "find_records",
-        "read_context",
-        "read_record"
+        "read_details"
       ]
     }
   ],
   "efficiency": {
-    "runs": 3,
+    "runs": 2,
     "calls": {
-      "median": 22,
-      "min": 19,
-      "max": 26
+      "median": 21,
+      "min": 14,
+      "max": 28
     },
     "refused": {
-      "median": 7,
-      "min": 6,
-      "max": 10
+      "median": 7.5,
+      "min": 4,
+      "max": 11
     },
     "retries": {
-      "median": 6,
-      "min": 6,
+      "median": 7,
+      "min": 4,
       "max": 10
     },
     "client_refused": {
@@ -122,14 +102,14 @@
       "max": 0
     },
     "prompt_tokens": {
-      "median": 423433,
-      "min": 335033,
-      "max": 699519
+      "median": 320547.5,
+      "min": 276282,
+      "max": 364813
     },
     "output_tokens": {
-      "median": 3400,
-      "min": 2552,
-      "max": 4399
+      "median": 2977,
+      "min": 2517,
+      "max": 3437
     }
   }
 }

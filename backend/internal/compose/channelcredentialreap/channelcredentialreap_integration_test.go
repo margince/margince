@@ -93,3 +93,36 @@ func TestThePassDestroysWhatAFailedDisconnectLeft(t *testing.T) {
 		t.Errorf("the bot token outlived the pass: %v", err)
 	}
 }
+
+// A credential queued by the write that stopped naming it is destroyed by the
+// same pass, and its queue entry goes with it.
+func TestThePassDestroysAQueuedCredential(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	vault := keyvault.NewMemory()
+	ws := ids.From[ids.WorkspaceKind](e.WS)
+	ref, err := vault.Put(context.Background(), ws, []byte("replaced-token"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := database.WithTx(admin(e.Rep1), e.Pool, func(tx pgx.Tx) error {
+		return keyvault.Retire(context.Background(), tx, ref, "test replacement")
+	}); err != nil {
+		t.Fatalf("queueing the credential: %v", err)
+	}
+
+	pass := channelcredentialreap.Pass{Pool: e.Pool, Vault: vault, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	if err := pass.Workspace(context.Background(), e.WS); err != nil {
+		t.Fatalf("the pass: %v", err)
+	}
+	if _, err := vault.Get(context.Background(), ws, ref); !errors.Is(err, keyvault.ErrNotFound) {
+		t.Errorf("the queued credential outlived the pass: %v", err)
+	}
+	var queued bool
+	if err := e.Pool.QueryRow(context.Background(), `SELECT EXISTS(SELECT 1 FROM vault_secret_retired WHERE ref = $1)`, string(ref)).Scan(&queued); err != nil {
+		t.Fatal(err)
+	}
+	if queued {
+		t.Error("the destroyed credential is still queued")
+	}
+}

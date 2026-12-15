@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { components } from "../src/api/schema";
 import { meFixture } from "../src/testing/mefixture";
 import { E2E_ADMIN_GRANTS } from "./mockapi/fixtures";
-import { magicReceipt } from "./mockapi/work";
+import { homeDoneFloor } from "./mockapi/home";
 import { mockApi, servePrincipal } from "./seed";
 
 const changes: components["schemas"]["MagicLine"][] = [
@@ -18,7 +18,7 @@ const changes: components["schemas"]["MagicLine"][] = [
   actor: { type: "system", id: "capture" },
 }));
 
-test("three small changes on Home remain in Change history after navigation", async ({
+test("the small-change count on Home leads to the separate Change history page", async ({
   page,
 }) => {
   await mockApi(page);
@@ -28,15 +28,14 @@ test("three small changes on Home remain in Change history after navigation", as
     user: { ...principal.user, locale: "en" },
   });
   await page.route(
-    (url) => url.pathname === "/v1/magic",
+    (url) => url.pathname === "/v1/home/done",
     (route) =>
       route.fulfill({
         json: {
-          ...magicReceipt,
-          as_of: "2026-11-15T09:00:00Z",
-          since: "2026-11-14T09:00:00Z",
-          done: changes,
-          totals: { done: 3, needs_you: 0, could_not_complete: 0, watching: 0 },
+          ...homeDoneFloor,
+          deals: [],
+          deals_total: 0,
+          maintenance: { count: 200, is_floor: true },
         },
       }),
   );
@@ -60,14 +59,9 @@ test("three small changes on Home remain in Change history after navigation", as
   );
   await page.goto("/#/home");
   const done = page.getByRole("region", { name: "Done for you" });
-  await done.getByText(/^\d+ small changes$/).click();
-  for (const sentence of [
-    "Created contact",
-    "Created company",
-    "Created project",
-  ]) {
-    await expect(done).toContainText(sentence);
-  }
+  // Home counts the other changes as a floor and lists none of them.
+  await expect(done.getByText("200+ small changes")).toBeVisible();
+  await expect(done).not.toContainText("Created contact");
   await page.getByRole("link", { name: "Change history", exact: true }).click();
   const history = page.locator("#worklist-change-history");
   await expect(history).toBeVisible();

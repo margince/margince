@@ -327,7 +327,7 @@ describe("the hidden-backlog panel", () => {
     // nothing at all, which is how the first version of this test survived a
     // mutation that dropped the error state entirely.
     await waitFor(() =>
-      expect(screen.getByText(/Some data did not load/)).toBeTruthy(),
+      expect(screen.getByText(englishCopy["state.unavailable"])).toBeTruthy(),
     );
     expect(screen.queryByText(/Nothing is hidden/)).toBeNull();
   });
@@ -352,7 +352,7 @@ describe("the hidden-backlog panel", () => {
     });
 
     await waitFor(() =>
-      expect(screen.getByText(/Some data did not load/)).toBeTruthy(),
+      expect(screen.getByText(englishCopy["state.unavailable"])).toBeTruthy(),
     );
     expect(screen.queryByText(/The Worklist shows/)).toBeNull();
   });

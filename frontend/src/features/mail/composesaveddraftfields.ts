@@ -31,6 +31,7 @@ export function savedFieldsOf(
     cc: fields.cc,
     bcc: fields.bcc,
     recipientCountries: fields.countries.stated,
+    fromConnectionId: fields.from.connectionId,
     subject: fields.subject,
     body: fields.body,
     html: fields.html,
@@ -69,6 +70,7 @@ export function fieldsOfDraft(draft: MailDraft): SavedDraftFields {
     context: draft.communication_context ?? "",
     overrideExplanation: draft.override_explanation ?? "",
     recipientCountries: draft.recipient_countries ?? [],
+    fromConnectionId: draft.from_connection_id ?? "",
     sendAt:
       draft.scheduled_intent?.wall_clock ??
       (draft.scheduled_at && draft.scheduled_tz
@@ -139,6 +141,7 @@ export function sameFields(a: SavedDraftFields, b: SavedDraftFields): boolean {
     sameList(idsOf(a.files), idsOf(b.files)) &&
     a.context === b.context &&
     (a.overrideExplanation ?? "") === (b.overrideExplanation ?? "") &&
+    (a.fromConnectionId ?? "") === (b.fromConnectionId ?? "") &&
     sameCountries(onDraft(a), onDraft(b)) &&
     a.sendAt === b.sendAt &&
     sameScheduleSource(a.sendSchedule, b.sendSchedule) &&

@@ -106,8 +106,8 @@ function serve(world: World = {}) {
   );
 }
 
-// A reader who already answered the three personal steps, so the cases about
-// mail, calendar, voice and booking keep their own shape.
+// A reader who already chose a language and a time zone, so the cases about
+// mail and calendar keep their own shape.
 function mountTopBar(hash = "#/deals", personal: "done" | "open" = "done") {
   const client = newClient();
   const me = meFixture({
@@ -115,12 +115,6 @@ function mountTopBar(hash = "#/deals", personal: "done" | "open" = "done") {
     personalChoicesMade: personal === "done",
   });
   client.setQueryData(["me"], me);
-  if (personal === "done") {
-    writeStored(
-      { family: STORAGE_KEYS.setupPermissionsSeen, member: me.user.id },
-      "1",
-    );
-  }
   const view = renderWith(
     client,
     <TopBar route={parseHash(hash)} onOpenSearch={ignoreSearch} />,
@@ -165,7 +159,7 @@ describe("SetupReminder", () => {
     mountTopBar();
 
     const chip = await trigger();
-    expect(chip.textContent).toContain("Finish setup4 of 7");
+    expect(chip.textContent).toContain("Finish setup1 of 2");
     await userEvent.setup().click(chip);
 
     const panel = screen.getByRole("region", { name: /Finish setup/ });
@@ -177,39 +171,33 @@ describe("SetupReminder", () => {
       steps.map((step) => step.querySelector(".t-name")?.textContent),
     ).toMatchInlineSnapshot(`
       [
-        "Connect your mail Done",
-        "Connect your calendar Still to do",
-        "Choose where you work Done",
-        "Choose your language Done",
-        "See what Margince may do Done",
-        "Train your writing voice Still to do",
-        "Turn on your booking link ",
+        "Connect mail and calendar Still to do",
+        "Choose language and time zone Done",
       ]
     `);
-    expect(steps[0].textContent).toContain("ada@example.test, Google");
-    expect(steps[1].getAttribute("aria-current")).toBe("step");
-    expect(steps[1].textContent).toContain(
+    // Mail is in, so the step speaks for the calendar a sign-in skipped.
+    expect(steps[0].getAttribute("aria-current")).toBe("step");
+    expect(steps[0].textContent).toContain(
       englishCopy["setup.caption.calendarSkipped"],
     );
-    // The booking link waits on the calendar: it explains, wears the grey
-    // Waiting badge and offers no verb.
-    expect(steps[6].textContent).toContain(
-      englishCopy["setup.caption.bookingNeedsCalendar"],
-    );
-    expect(within(steps[6]).queryByRole("button")).toBeNull();
-    expect(steps[6].querySelector(".badge")?.textContent).toBe("Waiting");
-    // The current step's verb is primary; the other open ones are not.
     expect(
-      within(panel)
-        .getAllByRole("button", { name: /^Connect|^Add/ })
-        .map((verb) => verb.className.includes("btn-primary")),
-    ).toEqual([true, false]);
-    within(panel).getByText("4 of 7 done");
+      within(steps[0]).getByRole("button", {
+        name: englishCopy["setup.action.calendar"],
+      }).className,
+    ).toContain("btn-primary");
+    // Writing voice and the booking link wait in Settings, outside the count.
+    expect(panel.textContent).not.toContain(
+      englishCopy["setup.step.writingVoice"],
+    );
+    within(panel).getByText("1 of 2 done");
     expect(
       within(panel)
         .getByRole("meter", { name: englishCopy["setup.reminder.progress"] })
         .getAttribute("aria-valuenow"),
-    ).toBe("4");
+    ).toBe("1");
+    within(panel).getByRole("button", {
+      name: englishCopy["setup.permissions.title"],
+    });
   });
 
   it("sends a step's action to its settings page", async () => {
@@ -244,10 +232,10 @@ describe("SetupReminder", () => {
     const steps = within(
       screen.getByRole("region", { name: /Finish setup/ }),
     ).getAllByRole("listitem");
-    expect(steps[1].textContent).toContain(
+    expect(steps[0].textContent).toContain(
       englishCopy["setup.caption.calendarReconnect"],
     );
-    const reconnect = within(steps[1]).getByRole("button");
+    const reconnect = within(steps[0]).getByRole("button");
     expect(reconnect.textContent).toBe("Reconnect");
     expect(reconnect.className).toContain("btn-primary");
   });
@@ -299,7 +287,7 @@ describe("SetupReminder", () => {
 
     forgetSeat();
     mountTopBar();
-    expect((await trigger()).textContent).toContain("4 of 7");
+    expect((await trigger()).textContent).toContain("1 of 2");
   });
 
   it("stands down once every step is done", async () => {
@@ -354,7 +342,7 @@ describe("SetupReminder at phone width", () => {
     const rows = screen
       .getAllByRole("menuitem")
       .map((row) => row.textContent ?? "");
-    expect(rows.indexOf("Finish setup4 of 7")).toBe(
+    expect(rows.indexOf("Finish setup1 of 2")).toBe(
       rows.indexOf(englishCopy["shell.helpMenu"]) + 1,
     );
     // The row leads where the panel's current step would.

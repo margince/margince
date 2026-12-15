@@ -12,7 +12,7 @@ import {
   jsonResponse,
   meRoute,
 } from "../../testing/story-utils";
-import { ContactToday } from "./contacttoday";
+import { ContactFocusCard } from "./contactfocus";
 
 // A promise card asking whether our last email kept it. Done is the reader's
 // word for it and completes the promise; Not yet puts the question away.
@@ -86,7 +86,11 @@ function show(moment: ContactMoment) {
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <ToastProvider>
-          <ContactToday view={VIEW} moment={moment} onAction={() => {}} />
+          <ContactFocusCard
+            view={{ ...VIEW, moment }}
+            onOpenTab={() => {}}
+            onAction={() => {}}
+          />
           <ToastRegion />
         </ToastProvider>
       </LocaleProvider>

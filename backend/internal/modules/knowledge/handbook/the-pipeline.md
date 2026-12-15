@@ -2,15 +2,14 @@
 <!-- describes: frontend/src/features/deals backend/internal/modules/deals/deal_advance.go backend/internal/modules/deals/lossreason.go backend/internal/modules/deals/pipeline.go backend/internal/modules/deals/stages.go backend/internal/modules/deals/stagemoveverdict.go backend/internal/modules/deals/closedatesweep.go backend/internal/modules/deals/health.go -->
 # The pipeline: how a deal moves
 
-The pipeline in Margince is the ladder of stages every deal moves through. Deals live under **Deals** in the sidebar.
-That screen lists them as a **Table**, or shows them as a **Board** with one column per stage. The **Pipeline** picker on that screen names which ladder you are looking at.
+The pipeline in Margince is the ladder of stages every deal moves through. Deals live under **Deals** in the sidebar. That screen lists them as a **Table**, or shows them as a **Board** with one column per stage. The **Pipeline** picker on that screen names which ladder you are looking at. See [Deal billing](deal-billing.md) for start dates and payment months.
 
 ## Deal tasks
 
 ### How do I move a deal to the next stage?
-To move a deal to another stage in Margince, open the deal from **Deals** and click the stage you want on its **Stage** ladder. Or use the **…** menu on its card on the **Board** view, or drag the card to another column.
+To move a deal to another stage in Margince, open the deal from **Deals** and press its stage under its name. That opens its **Stage** ladder; click the stage you want. Or use the **…** menu on its card on the **Board** view, or drag the card to another column.
 1. Open **Deals** in the sidebar and open the deal, or switch the list to **Board**.
-2. Click the stage you want on the ladder.
+2. Press the stage under the deal's name, and click the stage you want on the ladder that opens.
 3. On the board, open the card's **…** menu. Choose **Move to** the next stage, or **Move to stage** and pick one. Or drag the card onto that stage's column, where a marked place shows where it lands. The card stays there while Margince saves the move. If it is refused, the card goes back. A move to Won or Lost may ask for a reason first, and cancelling sends the card back.
 4. A move to a won or lost stage asks **Move to {stage}?**. Press **Confirm**, or **Cancel**.
 
@@ -25,7 +24,7 @@ This offers open stages only, and skips deals already on that stage. A note then
 
 ### How do I mark a deal as won?
 To mark a deal as won in Margince, move it to a stage whose **Stage type** is **Won**. In the pipeline you start with, that is the stage called Won. On the board, **Mark won** in the card's **…** menu does the same.
-1. Open the deal and click the Won stage on its **Stage** ladder. Or choose **Mark won** in the card's menu on **Board**, or drag the card to the Won column.
+1. Open the deal, press its stage under its name, and click the Won stage on the **Stage** ladder. Or choose **Mark won** in the card's menu on **Board**, or drag the card to the Won column.
 2. The dialog says "This closes the deal as won. Nothing changes until you confirm." If its project is still in Initiative or Pursuing, it adds "This also moves {project} to Delivering." Winning moves that project to Delivering, and its phase history names the won deal.
 3. Without a signed contract, the dialog asks **How was it won?** on opening. **Confirm** waits for your answer. **Other** also needs **Details**.
 4. Press **Confirm**. The deal closes.
@@ -34,7 +33,7 @@ Also called: close won, close a deal as won, win an opportunity.
 
 ### How do I mark a deal as lost?
 When a customer or client says no, mark the deal as lost. Move it to a stage whose **Stage type** is **Lost** and say why. On the board, **Mark lost** in the card's **…** menu does the same.
-1. Open the deal and click the Lost stage on its **Stage** ladder. Or choose **Mark lost** in the card's menu on **Board**, or drag the card to the Lost column.
+1. Open the deal, press its stage under its name, and click the Lost stage on the **Stage** ladder. Or choose **Mark lost** in the card's menu on **Board**, or drag the card to the Lost column.
 2. Pick a reason under **Why was it lost?**, and add a **Note** if it needs explaining. The note box has room for several lines, and Enter starts a new line. **Confirm** stays off until you pick a reason.
 3. Press **Confirm**, or press Ctrl+Enter (⌘+Enter on a Mac) in the note.
 
@@ -44,7 +43,7 @@ Also called: the client declined, we lost the deal, the prospect said no.
 
 ### How do I reopen a closed deal?
 To reopen a won or lost deal in Margince, open it and choose **More actions** → **Reopen**, then pick the open stage it goes back to.
-1. Open the closed deal. Its ladder is grey: "This deal is closed. Reopen it to move it to another stage."
+1. Open the closed deal and press its stage under its name. The ladder is grey: "This deal is closed. Reopen it to move it to another stage."
 2. Choose **More actions** → **Reopen**.
 3. Under **Move this deal back to an open stage**, pick a stage and press **Reopen**.
 
@@ -52,7 +51,7 @@ On **Board**, dragging a won or lost card onto an open column opens the same dia
 
 ### How do I bring back a deal that went cold?
 A deal that went cold is still open unless someone closed it. Margince marks an open deal **stalled** after more than 60 days with no activity, and real activity brings it back. A meeting booked for later keeps the deal off stalled until it starts or is called off.
-1. On **Deals**, turn on the **Stalled only** filter to find them.
+1. On **Deals**, press the **Stalled** quick filter to find them.
 2. Open the deal and send a mail, or use **Log activity** for a call, meeting or note.
 3. If the buyer asked you to wait, edit the deal and set **Wait until** to a later date. The mark stays hidden until then.
 
@@ -166,7 +165,7 @@ If the deal has open tasks, the dialog lists them under the question, each with 
 ### Losing
 
 **A lost deal needs a reason** from **Why was it lost?**, which an administrator keeps under **Settings → Deals → Loss reasons**. The **Note** is optional.
-**How it stands** shows the reason beside the day the deal closed, with the note under it. A long note shows its first two lines, and **Show more** opens the rest.
+The card at the top of the deal's **Overview** shows the reason beside the day the deal closed, with the note under it. A long note shows its first two lines, and **Show more** opens the rest.
 Reopening clears the reason, and the deal's history keeps every time it was lost.
 
 ### Winning
@@ -197,8 +196,8 @@ The **How was it won?** list offers these answers:
 
 This lets you answer "how many of our wins have no paper, and why". A win with a
 contract carries no reason at all, so your reports can tell the two apart.
-**How it stands** shows the reason beside the day the deal closed, with the
-details you typed for Other under it.
+The top card on the deal's **Overview** shows the reason beside the day the
+deal closed, with what you typed for Other under it.
 
 One thing missing today: the contract form has no deal field. So attaching a contract to
 the deal you are winning takes a step the form does not offer. Many wins go
@@ -253,6 +252,8 @@ explains.
 ## Stalled deals
 
 A deal in Margince is stalled when it is open and nothing has touched it for more than 60 days. The deal card then carries a **stalled** badge. "Touched" means real activity (a mail, a meeting, a note). Opening the record does not count. Nor does mail on a thread Margince holds as personal, or a row marked **Not about this deal**. At 60 days a deal is not yet stalled; past 60 it is.
+
+Business mail limited to its participants still moves the deal's last activity date, even when you cannot open it. A conversation marked personal does not. **How it stands** explains this rule. Its date can differ from the newest message you can read in **History**.
 
 The board and list count activity ages by calendar days in the installation time zone, as the deal page does. Within today, they show hours or minutes. A day-only email shows its stated date.
 
@@ -309,17 +310,19 @@ Each night, Margince gives a new close date to an open deal whose expected close
 
 The new date is today plus the usual days per stage on won deals, times the stages still open. It is rounded up to whole weeks and is at least 7 days away. It is never further away than the setting `deals.silent_close_days`, which is 120 days unless an admin changed it. Stage moves that an import brought in or another CRM synced in are left out. With fewer than 20 won deals, Margince leaves the date as it is.
 
-A date Margince set is a guess, marked "provisional close date, not confirmed by a human", and reports count it as not confirmed. It asks you to confirm or change the forecast; it is not a customer promise. Each change shows under **Done for you** on **Home** with its **Undo**; see [Your day](your-day.md#done-for-you). To stop these changes on your deals, see [Approvals](approvals.md).
+A date Margince set is a guess, marked "Close date unconfirmed" ("Unconfirmed" at the top of the deal), and reports count it as not confirmed. It asks you to confirm or change the forecast; it is not a customer promise. Each change shows under **Done for you** on **Home** with its **Undo**; see [Your day](your-day.md#done-for-you). To stop these changes on your deals, see [Approvals](approvals.md).
 
 ## Reading the numbers
 
 The deals board is one panel, with a line between stages. Each stage column loads 25 deals at a time. Click **Load more** under a column's cards to see more in that column only. Each column header carries the stage name, how many deals are in it and the stage's usual win probability, such as **40% chance**. That is the stage's **Win probability**; each deal can have its own. A Won or Lost stage shows none.
 
-Under the header, a band shows **Open value**: the stage total in full. Under it is the **expected** amount: each deal's value times its win probability, added up (see weighted value above). The bar's dark part is the expected share of the open value. On the **Needs attention** tab the band reads **Needs attention** and counts only the stalled deals. A Won stage's band reads **Won**, with a full bar and how many deals it holds. A Lost stage's reads **Lost**, with an empty bar.
+Under the header, a band shows **Open value**: the stage total in whole units. Under it is the **expected** amount: each deal's value times its win probability, added up (see weighted value above). While the **Stalled** quick filter is on, the band reads **Needs attention** and counts only the stalled deals. A Won or Lost stage's band reads **Won** or **Lost**, with how many deals it holds.
 
-The bar is empty when the stage has no total or the expected amount is unknown. When a deal in the stage is in another currency, a last line gives the date of the exchange rates used. It also says how many deals have no price, when some have none. Point at the stage total, or move to it with Tab, to see what expected means and the rate date. An expected amount that is unknown shows as a line, not an amount.
+When some deals in a stage have no price or no exchange rate, a last line in the band says how many. Every band then has that line, so all the bands line up. When a deal is in another currency, a line under the board gives the rate date, unless a filter holds the totals back. Point at a stage total, or move to it with Tab, to see the rate date. On an open stage it also shows the exact amounts and what expected means. An expected amount that is unknown shows as a line, not an amount.
 
 The totals at the top of each column count every matching deal, the ones not loaded yet too. While the totals are still loading, or if they fail to load, a column shows the count of its loaded cards instead. A column that is still loading shows no count. If a column fails to load, it shows its own error and **Retry**, and the other columns stay as they are. If a later page fails, the cards already loaded stay, an error shows, and **Load more** tries that page again. The **Table** view loads one list.
+
+If every column fails to load, the board says so once, with the reference and **Retry**, and hides the deal count. A link to a stage the pipeline no longer has shows no deals, and the board says that filter cannot be used.
 
 The totals count every deal you may see, which are the deals the board shows as cards. They are held back when the board includes archived deals. They are also held back when you narrow the board by stage, tag, search, team or unassigned deals. A range such as close date or value holds them back too. A tag filter, for example, shows "Loaded deals only. No total while a tag filter is on."
 
@@ -348,31 +351,31 @@ Both show on **Home** and on the deal page with **Undo**. Undo of a reopen close
 
 ## Badges on a deal card
 
-A deal card on the board can carry four badges:
+A deal card on the board can carry five badges:
 
 - **stalled**: nothing for 60 days
+- **overdue**: past its close date and not stalled
 - **archived**
 - **single-threaded**: you know one contact at this company
 - **staged**: the AI suggested something on this deal that nobody has accepted
 
-Today the board shows only **stalled** and **archived**.
+Today the board shows only **stalled**, **overdue** and **archived**.
 
-A deal is single-threaded when you have exchanged messages with only one
-contact at the company. Contacts listed on the deal do not count: a deal can list many of them
-and still be single-threaded.
+A deal is single-threaded when you have exchanged messages with only one contact at the company. Contacts listed on the deal do not count: a deal can list many of them and still be single-threaded.
 
 ## What a deal card shows
 
-A deal card leads with the company's mark and name, with the deal's name under it, then the owner's picture and the **…** menu. Next come the deal's value, its win probability and the close date. A line of flags follows only when something needs you: **stalled** with how long, or **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email.
+A deal card leads with the deal's name, with the company's name under it, then the owner's picture and the **…** menu. The picture is left out when every deal on the board has one owner, as on **Mine**. Next comes the deal's value with its win probability. A value you may not see shows as dots.
 
-The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
+At the end of that line is one warning, or the close date. A stalled deal shows the days since its last activity, such as "Stalled · 64d idle". Else a deal past its close date shows the days since that date, such as "Overdue 5d". Else the card shows the day the deal is expected to close. An open deal with no close date shows nothing there.
+
+A line of flags follows only when something needs you: **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email. The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
 
 The mail on a card says when mail last moved on the deal, and which way. An envelope means a message they sent, and an arrow one you sent. Rest the mouse on it to see the last few subjects without opening the deal. **View all activity** opens the deal's own timeline. It counts the mail everybody in the company can read, the same way the stalled badge does. A message shared only with the humans on it does not move it, so two colleagues always read the same date off the same card.
 
 ## Archiving a deal
 
-Archiving a deal is different from closing it. A closed deal is a finished
-part of your business; an archived deal has left your lists.
+Archiving a deal is different from closing it. A closed deal is a finished part of your business; an archived deal has left your lists.
 
 To archive a deal, open it and choose **More actions** → **Archive deal**, or
 tick several on the list and use **Archive**. A Team lead, Management, Ops or

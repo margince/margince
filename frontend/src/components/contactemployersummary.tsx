@@ -21,13 +21,14 @@ type Company = components["schemas"]["Company"];
 // degrade `entityref.tsx`'s `unnamedOrThrow` gives a reference nobody may
 // follow. Every other failure still throws, so react-query holds it as an
 // error instead of a silently blank row.
-export function useEmployerSummary(companyId: string) {
+export function useEmployerSummary(companyId: string | null | undefined) {
   return useQuery({
-    queryKey: ["company", companyId],
+    queryKey: ["company", companyId ?? ""],
+    enabled: Boolean(companyId),
     queryFn: async ({ signal }): Promise<Company | null> => {
       const { data, error, response } = await api.GET("/companies/{id}", {
         signal,
-        params: { path: { id: companyId } },
+        params: { path: { id: companyId ?? "" } },
       });
       if (error) {
         // absent-404: a company out of reach or gone draws a plain row.
@@ -130,7 +131,9 @@ export function CompanyMark({
     <CompanyLogo
       name={name}
       src={logoUrl}
-      fallback={<Avatar identity={companyId} name={name} size="sm" />}
+      fallback={
+        <Avatar identity={companyId} name={name} size="sm" kind="company" />
+      }
     />
   );
 }

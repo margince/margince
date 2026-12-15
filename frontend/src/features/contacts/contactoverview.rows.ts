@@ -329,16 +329,26 @@ export function understandingRows(
   }
   const claims = view.claims ?? [];
   return MATTERS.map((row) => {
-    const match = claims.find(
-      (claim) =>
-        claim.kind === row.kind &&
-        claim.status !== "dismissed" &&
-        !claim.needs_review,
-    );
+    const match = liveMatter(claims, row.kind);
     return {
       key: row.kind,
       title: t(row.labelKey),
       sub: match ? match.body : t("contact.matters.absent"),
     };
   });
+}
+
+/** Whether any of the three has a live claim, so the card has a row to show. */
+export function understandingCaptured(view: Contact360): boolean {
+  const claims = omitted(view, "claims") ? [] : (view.claims ?? []);
+  return MATTERS.some((row) => liveMatter(claims, row.kind) !== undefined);
+}
+
+function liveMatter(claims: NonNullable<Contact360["claims"]>, kind: string) {
+  return claims.find(
+    (claim) =>
+      claim.kind === kind &&
+      claim.status !== "dismissed" &&
+      !claim.needs_review,
+  );
 }

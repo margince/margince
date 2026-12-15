@@ -132,12 +132,13 @@ func TestAPublicBookingRecordsTheInquiryThatAuthorisesAnsweringIt(t *testing.T) 
 	// so the assertion here is that it names the meeting they booked.
 	var kind, source, sourceType, sourceID string
 	var occurredAt time.Time
+	var forAddresses []string
 	if err := e.Owner.QueryRow(context.Background(), `
-		SELECT q.kind, q.source, q.source_entity_type, q.source_entity_id::text, q.occurred_at
+		SELECT q.kind, q.source, q.source_entity_type, q.source_entity_id::text, q.occurred_at, q.recorded_for_addresses
 		  FROM consent_qualifying_event q
 		  JOIN contact_email m ON m.contact_id = q.contact_id
 		 WHERE m.email = 'ines@visitor.example'`).Scan(
-		&kind, &source, &sourceType, &sourceID, &occurredAt); err != nil {
+		&kind, &source, &sourceType, &sourceID, &occurredAt, &forAddresses); err != nil {
 		t.Fatalf("no qualifying event was recorded for a contact who booked a meeting: %v", err)
 	}
 	// WHEN THEY ASKED, not when the meeting is. The verdict reads the most
@@ -159,6 +160,9 @@ func TestAPublicBookingRecordsTheInquiryThatAuthorisesAnsweringIt(t *testing.T) 
 	if source != "captured" {
 		t.Errorf("the event says source=%q; nobody derived this and no human typed it — the door "+
 			"that took the booking wrote it", source)
+	}
+	if len(forAddresses) != 1 || forAddresses[0] != "ines@visitor.example" {
+		t.Errorf("the inquiry covers %v, want only the address the booker gave", forAddresses)
 	}
 	if sourceType != "activity" {
 		t.Errorf("the event cites a %q, want the meeting activity it is evidence of", sourceType)

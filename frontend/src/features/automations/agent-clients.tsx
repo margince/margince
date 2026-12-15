@@ -11,7 +11,7 @@ import {
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { KeyedName } from "../../design-system/keyedname";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { useLastSubject } from "../../design-system/presence";
 import { LoadMoreButton, QueryStates } from "../../design-system/querystates";
@@ -84,21 +84,36 @@ function RowVerbs({
   }
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: client.client_name })}>
+      <OverflowMenu
+        label={t("table.rowActions", { name: client.client_name })}
+        glyphs="action"
+      >
         {rights.update && rotates(client) && (
-          <Button aria-haspopup="dialog" onClick={onRotate}>
+          <Button
+            action="rotateSecret"
+            aria-haspopup="dialog"
+            onClick={onRotate}
+          >
             {t("agentClients.rotate.open")}
           </Button>
         )}
         {rights.update && (
-          <Button onClick={onToggle}>
+          <Button
+            action={client.disabled ? "enable" : "disable"}
+            onClick={onToggle}
+          >
             {t(
               client.disabled ? "agentClients.enable" : "agentClients.disable",
             )}
           </Button>
         )}
         {rights.delete && (
-          <Button variant="danger" aria-haspopup="dialog" onClick={onDelete}>
+          <Button
+            action="delete"
+            variant="danger"
+            aria-haspopup="dialog"
+            onClick={onDelete}
+          >
             {t("agentClients.delete.open")}
           </Button>
         )}
@@ -232,14 +247,13 @@ export function AgentClientsCard() {
         ) : undefined
       }
     >
-      <PanelBody>
-        <PanelIntro>{t("agentClients.sub")}</PanelIntro>
-        {!(list.isSuccess && clients.length > 0) && (
+      {!(list.isSuccess && clients.length > 0) && (
+        <PanelBody>
           <QueryStates query={list} pendingLabel={t("agentClients.title")}>
             <EmptyState>{t("agentClients.empty")}</EmptyState>
           </QueryStates>
-        )}
-      </PanelBody>
+        </PanelBody>
+      )}
       {clients.length > 0 && (
         <DataTable
           bleed

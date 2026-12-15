@@ -22,7 +22,7 @@ The tab reads in up to three parts, each with a one-line answer: **Way in**, **W
 When you write with the contact yourself, the tab names you **You**: in the top card, on the map and in the card under it. Your own place on the map offers **Write email**, not **Use this route**, because you need no introduction to a contact you already write with. The top card's badge gives the best route's own strength, such as "Barely in contact", in the same words as the map.
 
 ### What does Reach on the Overview count?
-**Reach** on a contact's **How it stands** card counts the colleagues in touch with them. In touch means both sides wrote in the last 90 days, and the line under it names them.
+**Reach**, under **Details** on the card at the top of a contact's **Overview**, counts the colleagues in touch with them. In touch means both sides wrote in the last 90 days, and the line under it names them.
 
 A colleague who sent the contact a message with no reply follows, after "also wrote". With no colleague in touch, **Reach** reads "No two-way contact" and names who wrote. A colleague who was only copied on a mail is not named. **Your commitments** on the same card counts open tasks filed for the contact, and promises from conversations that no task holds yet. A promise counts once while its task is open and not at all once it is done, and a reminder Margince set itself never counts. When colleagues filed more tasks than the page shows, the count reads as at least that many, as in "25+ open".
 
@@ -83,8 +83,8 @@ What this means for you:
 
 - A reply on a private thread you are part of counts for you. A colleague who cannot open that
   thread does not see the reply, and their dates, card and rows stay as they were.
-- When no message you can open has a reply, the Overview shows **None you can open**. A reply you
-  cannot open may still exist.
+- When no message you can open has a reply, **Last from them** on the Overview shows **None visible
+  to you**. A reply you cannot open may still exist.
 - Relationship strength and the colleague network are shared numbers. They count only messages the
   whole workspace can see, so every colleague reads the same number.
 - In History, a message is shown as theirs or yours by who wrote it. A colleague's mail that reached
@@ -214,8 +214,7 @@ A route you have already asked about is marked **Already asked**, and one that w
 
 The introduction request has three parts, and the form says who reads which:
 
-- **Reason for request** (required): "Your colleague reads this, not the
-  contact. State why the introduction is worth making."
+- **Reason for request** (required): "Your colleague sees this. The contact does not."
 - **Value for the contact**: "Why the contact would want this introduction."
 - **Forwardable note**: "The only part the contact reads. Write it so it can be
   pasted as is."
@@ -357,7 +356,7 @@ The dossier, the scan and the growth fit are yours alone, because each is made f
 If your Margince has no website reader, the panel says "Website research is not configured on this server." The button stays in view, so if you press it and get that sentence, the cause is your Margince, not the company's website.
 
 ### What does the Technology card on a company show?
-The **Technology** card shows "What this company publicly runs, read from its DNS records, certificates and homepage."
+The **Technology** card shows what this company publicly runs, read from its DNS records, certificates and home page.
 1. Open the company and choose the **Profile** tab.
 2. Find **Technology** under the website research card.
 3. Read its parts: **Mail**, **Website technology**, **Services** and **Hosting**.
@@ -367,7 +366,7 @@ Also called: tech stack, technographics, what software a company uses, mail prov
 
 ## What a company publicly runs
 
-The **Technology** card fills in on its own after the company's website is read. Until then it says "No technical data yet. Filled in and refreshed automatically when the company's website is read."
+The **Technology** card fills in on its own after the company's website is read. Until then the card does not appear.
 
 | Part | What it says | Read from |
 |---|---|---|

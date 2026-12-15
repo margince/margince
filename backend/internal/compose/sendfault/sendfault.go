@@ -22,6 +22,8 @@ func Translate(err error) error {
 		return fmt.Errorf("%w: %w", comms.ErrNoMailbox, err)
 	case errors.Is(err, capture.ErrConnectorCannotSend), errors.As(err, new(*capture.SharedReplyUnsupportedError)):
 		return fmt.Errorf("%w: %w", comms.ErrCannotSend, err)
+	case errors.Is(err, capture.ErrBusinessReplyWindowClosed):
+		return fmt.Errorf("%w: %w", comms.ErrReplyWindowClosed, err)
 	case errors.Is(err, capture.ErrConnectorNotConfigured):
 		return fmt.Errorf("%w: %w", comms.ErrProviderNotConfigured, err)
 	case errors.Is(err, capture.ErrSharedReplyRefused):

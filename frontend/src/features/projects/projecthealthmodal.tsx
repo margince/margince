@@ -162,7 +162,6 @@ export function ProjectHealthModal({
             <Textarea
               maxLength={TEXT_LIMITS.note}
               {...control}
-              rows={3}
               value={note}
               disabled={write.isPending}
               onChange={(event) => {

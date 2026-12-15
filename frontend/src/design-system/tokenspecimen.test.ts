@@ -11,8 +11,8 @@ let sheet: HTMLStyleElement;
 beforeEach(() => {
   sheet = document.createElement("style");
   sheet.textContent = `
-    .avatar-mesh, .specimen-host { --specimen-ink: #111111; --specimen-gap: 8px; }
-    [data-theme="dark"] .avatar-mesh,
+    :root, .specimen-host { --specimen-ink: #111111; --specimen-gap: 8px; }
+    [data-theme="dark"],
     [data-theme="dark"] .specimen-host { --specimen-ink: #eeeeee; }
   `;
   document.head.append(sheet);

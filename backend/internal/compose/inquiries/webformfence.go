@@ -7,10 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"sync"
 	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -23,7 +20,7 @@ import (
 // session slot from the one budget of the form's pool.
 type WebFormFence struct {
 	db       *database.DB
-	budgets  *webFormBudgets
+	budgets  *database.PoolSlots
 	capacity func() int
 	bound    func(context.Context, chan struct{}) context.Context
 }
@@ -57,30 +54,11 @@ func NewWebFormFence(db *database.DB, bound func(context.Context, chan struct{})
 	}}
 }
 
-// webFormBudgets holds one slot channel per pool. A channel is sized on first
-// use, because a composition built over an unconnected pool has no
-// configuration to read until a request arrives.
-type webFormBudgets struct {
-	mu     sync.Mutex
-	byPool map[*pgxpool.Pool]chan struct{}
-}
-
-var sharedWebFormBudgets webFormBudgets
+// sharedWebFormBudgets sizes each pool's web form budget on first use.
+var sharedWebFormBudgets database.PoolSlots
 
 func (f *WebFormFence) sessionSlots() chan struct{} {
-	b := f.budgets
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	pool := f.db.Pool()
-	if slots, ok := b.byPool[pool]; ok {
-		return slots
-	}
-	if b.byPool == nil {
-		b.byPool = map[*pgxpool.Pool]chan struct{}{}
-	}
-	slots := make(chan struct{}, f.capacity())
-	b.byPool[pool] = slots
-	return slots
+	return f.budgets.For(f.db.Pool(), f.capacity)
 }
 
 // Within runs work while this caller holds the form's lease. A lease or session
@@ -99,7 +77,9 @@ func (f *WebFormFence) Within(ctx context.Context, id ids.UUID, work func(contex
 		return backoff.Sleep(ctx, backoff.Jittered(prior, busyFirstWait, busyMaxWait))
 	}
 	err := awaitLease(ctx, busyAttempts(), pause, func(ran *bool) error {
-		held, err := f.db.WithWorkLease(f.bound(ctx, f.sessionSlots()), provenance.WebFormSource, id, slog.Default(),
+		// A taken lease slot answers busy at once, so the wait stays within busyPatience.
+		bounded := database.WithoutLeaseSlotWait(f.bound(ctx, f.sessionSlots()))
+		held, err := f.db.WithWorkLease(bounded, provenance.WebFormSource, id, slog.Default(),
 			func(leased context.Context) error {
 				*ran = true
 				return work(leased)

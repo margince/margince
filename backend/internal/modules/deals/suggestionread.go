@@ -49,7 +49,7 @@ func suggestionVisibleClause(ctx context.Context, alias string, arg func(any) in
 	if err != nil {
 		return "", err
 	}
-	signal, err := auth.SignalScopeClause(ctx, "es", arg)
+	signal, err := auth.SignalScopeClauseCitesGated(ctx, "es", arg)
 	if err != nil {
 		return "", err
 	}

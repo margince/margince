@@ -61,16 +61,21 @@ var greetingOpeners = map[textlang.Lang][]string{
 // one. They are titles, honorifics, group words and conjunctions, so "Sehr
 // geehrte Damen und Herren" names nobody. Keys are folded as a greeted word is.
 var addressForms = foldedSet(
-	"mr", "mrs", "ms", "mx", "miss", "dr", "prof", "professor", "sir", "sirs", "madam",
+	"mr", "mrs", "ms", "mx", "miss", "sir", "sirs", "madam",
 	"all", "team", "everyone", "everybody", "there", "folks", "colleagues", "customer",
 	"and", "or", "herr", "frau", "hr", "fr", "damen", "herren", "und", "zusammen", "alle",
 	"allerseits", "liebes", "kollegen", "kolleginnen",
 	"anh", "chị", "em", "ông", "bà", "cô", "chú", "bạn", "quý", "vị", "và", "mọi", "người",
 )
 
+var academicForms = foldedSet("dr", "prof", "professor")
+
 // IsAddressForm reports a word that speaks to someone without naming them:
 // "Team", "Mr", "Alle".
-func IsAddressForm(word string) bool { return addressForms[FoldName(word)] }
+func IsAddressForm(word string) bool {
+	folded := FoldName(word)
+	return addressForms[folded] || academicForms[folded]
+}
 
 // messageWords start the message, never a greeting: a pronoun addresses
 // nobody. "Hallo Herr Müller Ihr Angebot" greets Müller, and "Ihr" is the
@@ -83,6 +88,8 @@ type Greeting struct {
 	Langs []textlang.Lang
 	// names are the greeted words that are not an address form, folded.
 	Names []string
+	// Titles are the academic forms before the recipient’s name.
+	Titles []string
 	// end is the byte offset in the trimmed body where the greeting stops.
 	End int
 	// closed: punctuation or the line's end bounds the greeting, so end is
@@ -113,8 +120,8 @@ func Opening(trimmed string) (Greeting, bool) {
 	if len(found.Langs) == 0 {
 		return Greeting{}, false
 	}
-	if names, end, closed := addressee(firstLine, found.End); closed {
-		found.Names, found.End, found.Closed = names, end, true
+	if names, titles, end, closed := addressee(firstLine, found.End); closed {
+		found.Names, found.Titles, found.End, found.Closed = names, titles, end, true
 	}
 	return found, true
 }
@@ -140,8 +147,8 @@ func foldedPrefix(line, opener string) (int, bool) {
 //
 // A dotted word is an abbreviation ("Hr.", "J.", "Dipl.-Ing.") unless it ends
 // the line, so its full stop does not close the greeting.
-func addressee(line string, from int) ([]string, int, bool) {
-	var names []string
+func addressee(line string, from int) ([]string, []string, int, bool) {
+	var names, titles []string
 	end, separated := openingSeparator(line, from)
 	for end < len(line) {
 		rest := line[end:]
@@ -150,7 +157,7 @@ func addressee(line string, from int) ([]string, int, bool) {
 			break
 		}
 		if strings.ContainsRune(",!.:;", rune(rest[start])) {
-			return names, end + start + 1, true
+			return names, titles, end + start + 1, true
 		}
 		width := strings.IndexAny(rest[start:], " \t")
 		last := width < 0
@@ -166,20 +173,23 @@ func addressee(line string, from int) ([]string, int, bool) {
 		named := nameWords(word)
 		if stopsGreeting(word, named) {
 			if separated >= 0 {
-				return nil, separated, true
+				return nil, nil, separated, true
 			}
-			return names, end, false
+			return names, titles, end, false
 		}
 		end += start + width
+		if len(names) == 0 && isAcademicTitle(word) {
+			titles = append(titles, strings.TrimRight(field, ",!:;"))
+		}
 		if keepsGreetingOpen(word, field, last) {
 			continue
 		}
 		names = append(names, named...)
 		if word != field {
-			return names, end, true
+			return names, titles, end, true
 		}
 	}
-	return names, end, true
+	return names, titles, end, true
 }
 
 // openingSeparator steps past the separator "Hello, Bob," and "Kính gửi: Anh
@@ -210,7 +220,7 @@ func keepsGreetingOpen(word, field string, last bool) bool {
 // abbreviated reports a dotted word that does not end the greeting: an initial
 // ("J.") or a title ("Dr.", "Hr."). "Hi Bob. How are you" closes after Bob.
 func abbreviated(word string) bool {
-	return utf8.RuneCountInString(word) == 1 || addressForms[FoldName(word)]
+	return utf8.RuneCountInString(word) == 1 || IsAddressForm(word)
 }
 
 // nameWords are the parts of a greeted word that are not an address form,
@@ -218,7 +228,7 @@ func abbreviated(word string) bool {
 func nameWords(word string) []string {
 	var names []string
 	for part := range strings.SplitSeq(FoldName(word), "/") {
-		if part != "" && !addressForms[part] {
+		if part != "" && !IsAddressForm(part) {
 			names = append(names, part)
 		}
 	}
@@ -248,4 +258,16 @@ func foldedSet(words ...string) map[string]bool {
 		set[FoldName(word)] = true
 	}
 	return set
+}
+
+func isAcademicTitle(word string) bool {
+	if word == "" {
+		return false
+	}
+	for part := range strings.SplitSeq(FoldName(word), ".") {
+		if !academicForms[part] {
+			return false
+		}
+	}
+	return true
 }

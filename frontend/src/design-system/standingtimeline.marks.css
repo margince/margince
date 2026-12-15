@@ -1,0 +1,176 @@
+/* The line's controls (standingtimeline.marks.tsx): the chips on their lanes
+   and the dated markers on the axis. Their places come from the stage's
+   geometry in standingtimeline.css. */
+
+/* The chips: what came in filled in the accent above the axis, what went out
+   hollow under it, each on a short stem to the axis; a meeting or note hollow
+   on the axis itself, since it went neither way. */
+.standing-timeline-mark {
+  --standing-timeline-stem: var(--borderStrong);
+  position: absolute;
+  inset-block-start: calc(
+    var(--standing-timeline-axis) +
+    var(--standing-timeline-stem-px)
+  );
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding: 0 3px;
+  border: 1px solid var(--borderStrong);
+  border-radius: var(--r-full);
+  background: var(--ground);
+  color: var(--textSecondary);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.standing-timeline-mark[data-side="theirs"] {
+  --standing-timeline-stem: var(--accent);
+  inset-block-start: calc(
+    var(--standing-timeline-axis) -
+    var(--standing-timeline-stem-px) -
+    20px
+  );
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--textOnAccentControl);
+}
+.standing-timeline-mark[data-side="axis"] {
+  inset-block-start: calc(var(--standing-timeline-axis) - 10px);
+  border-color: var(--borderSubtle);
+  background: var(--standing-timeline-axis-chip);
+  box-shadow: 0 0 0 2px var(--ground);
+}
+.standing-timeline-mark::after {
+  content: "";
+  position: absolute;
+  inset-block: calc(-1 * var(--standing-timeline-stem-px)) 100%;
+  inset-inline-start: calc(50% - 0.5px);
+  border-inline-start: 1px solid var(--standing-timeline-stem);
+}
+.standing-timeline-mark[data-side="theirs"]::after {
+  inset-block: 100% calc(-1 * var(--standing-timeline-stem-px));
+}
+.standing-timeline-mark[data-side="axis"]::after {
+  content: none;
+}
+.standing-timeline-mark:hover:where(:not(:disabled, [aria-disabled="true"])),
+.standing-timeline-mark[aria-expanded="true"] {
+  border-color: var(--textPrimary);
+  color: var(--textPrimary);
+}
+.standing-timeline-mark[data-side="theirs"]:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+),
+.standing-timeline-mark[data-side="theirs"][aria-expanded="true"] {
+  border-color: var(--textPrimary);
+  color: var(--textOnAccentControl);
+}
+.standing-timeline-mark:focus-visible,
+.standing-timeline-marker:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.standing-timeline-mark > svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+/* A shared chip counts its marks inside its own pill, so the count never
+   reaches over a neighbour. */
+.standing-timeline-mark-count {
+  padding-inline-end: 2px;
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A dated event on the axis: a 24px press target round a smaller face. Done
+   is solid on the spine, ahead is hollow in the accent, late hollow in the
+   danger tone, the end hollow in ink. */
+.standing-timeline-marker {
+  --standing-timeline-face: var(--accent);
+  position: absolute;
+  inset-block-start: calc(var(--standing-timeline-axis) - 12px);
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: none;
+  transform: translateX(-50%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.standing-timeline-marker::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: var(--r-full);
+  background: var(--standing-timeline-face);
+  box-shadow: 0 0 0 2px var(--ground);
+  transition: transform var(--dur-state) var(--ease-out);
+}
+.standing-timeline-marker:is(
+  [data-kind="last"],
+  [data-kind="ahead"],
+  [data-kind="late"],
+  [data-kind="end"]
+)::before {
+  inset: 6px;
+  background: var(--ground);
+  box-shadow: inset 0 0 0 2px var(--standing-timeline-face);
+}
+.standing-timeline-marker[data-kind="last"]::before {
+  box-shadow: inset 0 0 0 3px var(--standing-timeline-face);
+}
+.standing-timeline-marker[data-kind="late"] {
+  --standing-timeline-face: var(--danger);
+}
+.standing-timeline-marker[data-kind="end"] {
+  --standing-timeline-face: var(--textPrimary);
+}
+.standing-timeline-marker:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+)::before,
+.standing-timeline-marker[aria-expanded="true"]::before {
+  transform: scale(1.3);
+}
+/* A deal's result: a pole up from the axis with a pennant, in the accent for
+   won and grey for lost. */
+.standing-timeline-marker[data-outcome="lost"] {
+  --standing-timeline-face: var(--textSecondary);
+}
+.standing-timeline-marker[data-outcome]::before {
+  inset: auto;
+  inset-block-end: 11px;
+  inset-inline-start: 11px;
+  inline-size: 2px;
+  block-size: 26px;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--standing-timeline-face);
+}
+.standing-timeline-marker[data-outcome]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 27px;
+  inset-inline-start: 13px;
+  inline-size: 14px;
+  block-size: 10px;
+  background: var(--standing-timeline-face);
+  clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
+}
+.standing-timeline-marker[data-outcome]:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+)::before {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .standing-timeline-marker::before {
+    transition: none;
+  }
+}

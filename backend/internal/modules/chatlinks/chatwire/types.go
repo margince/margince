@@ -31,7 +31,10 @@ type Channel struct {
 // Message carries the provider message and root identifiers. Seq preserves
 // the ordered cursor used by existing Dispact links.
 type Message struct {
-	WriteRef   string
+	WriteRef string
+	// Subject is the root message's subject, empty when the poster typed none.
+	// It stays out of JSON so the content digest of a thread does not move.
+	Subject    string `json:"-"`
 	NativeID   string
 	RootID     string
 	ChannelID  string

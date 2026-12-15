@@ -4,7 +4,6 @@
 import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
 import { OwnerPick } from "../../components/ownerpick";
-import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import type { Project } from "./projects.form";
 
@@ -17,7 +16,6 @@ export function AssignProjectOwnerAction({
   project: Project;
   disabledReasonId?: string;
 }>) {
-  const t = useT();
   return (
     <OwnerPick
       record={project}
@@ -34,7 +32,6 @@ export function AssignProjectOwnerAction({
       }
       invalidate="projects"
       recordKey="project"
-      label={t("project.assignOwner")}
       reasonId={disabledReasonId}
     />
   );

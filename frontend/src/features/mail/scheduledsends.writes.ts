@@ -7,8 +7,7 @@ import { ifMatch } from "../../api/version";
 import { undoAction, useToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { isVersionSkewOf, problemMessageOf, unwrap } from "../../lib/problem";
-import { momentLabel } from "./composeschedule";
-import { messageZone } from "./scheduledmoment";
+import { readerMoment } from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
 import type { Move } from "./scheduledsends.reschedule";
 
@@ -68,11 +67,7 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
       onSuccess: (moved) => {
         toast.show(
           t("sched.moved", {
-            when: momentLabel(
-              new Date(moved.scheduled_at),
-              locale,
-              messageZone(moved, readerZone),
-            ),
+            when: readerMoment(moved, readerZone, locale, t),
           }),
           {
             action: undoAction(t("sched.undo"), () => {

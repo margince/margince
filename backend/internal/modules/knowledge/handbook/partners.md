@@ -4,7 +4,7 @@
 
 A **partner** in Margince is a company that brings you business or helps you win it. It may be a hosting company, a consulting company or a large business partner. A partner is a company that is already in Margince, with partner terms added. So the same company page shows both its own business and its partner work. The terms are one or more partner kinds, a certification status, a margin tier and a relationship stage.
 
-Under the company's name, a **Customer** mark and a **Partner** mark say what the company is to you. A company can carry both. The **Partner** mark names the kinds and the stage, for example "Partner · Hosting, Referral · Contract signed".
+Under the company's name, a **Customer** mark and a **Partner** mark say what the company is to you. A company can carry both. The company's details list its **Partner kinds**, **Relationship stage**, **Certification status** and **Margin tier** under **Partner**. On the **Companies** list, the **Partner** mark names the kinds and the stage, for example "Partner · Hosting, Referral · Contract signed".
 
 A deal names the partner behind it. When a partner brought in a deal and the deal is won, the partner earns commission at their margin tier. How a deal itself moves and closes is on [The pipeline: how a deal moves](the-pipeline.md).
 

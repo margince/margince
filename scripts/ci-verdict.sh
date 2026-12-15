@@ -13,16 +13,21 @@
 # unproven ground.
 #
 # WHAT THIS ADMITS, deliberately: a skip on a pull request. There the classifier
-# is doing its job — diff-scoping is honest for author feedback — and the
-# merge_group run is what covers the ground a PR lane skipped. Refusing skips on
-# both events would mean every docs PR booting twelve Postgres shards, which is
-# the cost that produced the classifier in the first place.
+# is doing its job, since diff-scoping is honest for author feedback. Refusing
+# skips on both events would mean every docs PR booting twelve Postgres shards,
+# which is the cost that produced the classifier in the first place.
+#
+# A draft skips every gate, and that skip is admitted only while the pull request
+# is still a draft. The event payload is a snapshot: a push and "ready for
+# review" seconds apart can leave a draft-snapshot run as the only run for the
+# head commit, so CI_VERDICT_DRAFT_NOW carries the state read when the verdict runs.
 #
 # One skip passes on `merge_group`: a job named in CI_VERDICT_PROVEN, which an
 # earlier run passed on this same tree (scripts/ci-integration-proven.sh).
 #
 # Reads CI_VERDICT_NEEDS (a `toJSON(needs)` object), CI_VERDICT_EVENT
-# (github.event_name) and CI_VERDICT_PROVEN (job names, space-separated). Env
+# (github.event_name), CI_VERDICT_PROVEN (job names, space-separated),
+# CI_VERDICT_DRAFT (the payload's draft flag) and CI_VERDICT_DRAFT_NOW. Env
 # rather than argv: the JSON is multi-line, and quoting it through a shell
 # argument is how a gate ends up judging an empty string.
 set -euo pipefail
@@ -30,6 +35,8 @@ set -euo pipefail
 needs_json="${CI_VERDICT_NEEDS:-}"
 event="${CI_VERDICT_EVENT:-}"
 proven="${CI_VERDICT_PROVEN:-}"
+draft="${CI_VERDICT_DRAFT:-}"
+draft_now="${CI_VERDICT_DRAFT_NOW:-}"
 
 if [[ -z "$event" ]]; then
 	echo "FAIL: CI_VERDICT_EVENT is empty, so the verdict cannot tell whether a skip is admissible. Pass \${{ github.event_name }}." >&2
@@ -48,6 +55,15 @@ count="$(printf '%s\n' "$results" | grep -c . || true)"
 
 if [[ "$count" -eq 0 ]]; then
 	echo "FAIL: parsed zero job results out of CI_VERDICT_NEEDS — the aggregate's needs: list is empty or the payload changed shape, so this gate was about to pass without judging anything." >&2
+	exit 1
+fi
+
+if [[ "$event" == "pull_request" && "$draft" == "true" && "$draft_now" != "true" ]]; then
+	if [[ -z "$draft_now" ]]; then
+		echo "FAIL: this run saw a draft, and the pull request's draft state now is unknown, so its skipped gates cannot be told apart from a ready pull request's. Pass CI_VERDICT_DRAFT_NOW." >&2
+	else
+		echo "FAIL: this run saw a draft and skipped every gate, but the pull request is ready now, so this green would stand for nothing. A re-run reads the same draft snapshot: mark the pull request draft and ready again (gh pr ready --undo, then gh pr ready), or push a commit." >&2
+	fi
 	exit 1
 fi
 

@@ -2,23 +2,19 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
-  InfiniteQueryObserver,
   type QueryClient,
   type QueryKey,
+  QueryObserver,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { morningBriefOptions } from "../features/brief/brief.queries";
 import { addressFrom } from "../features/brief/brief.view";
 import { type AccessSnapshot, grants } from "../lib/accessgrants";
-import { handledForYouOptions } from "../lib/handled";
-import { magicOptions } from "../lib/magic.queries";
+import { homeDealsOptions } from "../lib/homedeals";
 import { currentParams, type UrlParams } from "../lib/urlstate";
-import { homeDayOptions } from "../lib/worklistday";
 import { notePrefetched } from "./queryclient";
 
-// Fails closed while the session probe is out: the brief and the receipt need
-// `deal.read`, so they start only once the grant is known.
+// Fails closed while the session probe is out: the read needs `deal.read`.
 export function mayReadHomeDeals(me: AccessSnapshot): boolean {
   return me !== undefined && grants(me, "deal", "read");
 }
@@ -43,70 +39,50 @@ function prefetched(
 const opensMorning = (params: UrlParams) =>
   addressFrom(params).view === "morning";
 
-// Home's morning reads, started with the session probe (App.tsx). The screen
-// commits only after React's Suspense reveal, and its queries start then.
-// Each read uses its hook's own options, so the screen joins a request in
-// flight. An answer already back is noted, so the screen's mount does not fetch
-// it again (liveOnMount in queryclient.ts).
+// Home's one read, started with the session probe (App.tsx) once the grant is
+// known. The server refuses it to a reader without `deal.read`, and a failed
+// prefetch would leave an error in the cache for the screen to show. The read
+// uses the hook's own options, so the screen joins a request in flight. An
+// answer already back is noted (liveOnMount in queryclient.ts), so the
+// screen's mount does not fetch it again.
+//
+// The returned cleanup belongs to the route. A prefetch has no observer, so a
+// reader who leaves first would leave the read assembling. One is held while
+// the read is in flight, so React Query can abort it; after, it would count as
+// a screen showing Home.
+//
+// The read is keyed by the seat it was made for. A session change in another
+// tab leaves this answer under a key the next seat never reads.
 export function prefetchHome(
   client: QueryClient,
   params: UrlParams,
+  seat: string,
 ): () => void {
   if (!opensMorning(params)) {
     return () => undefined;
   }
-  const day = homeDayOptions();
-  // The returned cleanup belongs to the route. A prefetch has no observer, so a
-  // reader who leaves first would leave the day assembling. One is held while the
-  // read is in flight, so React Query can abort it; after, it would count as a
-  // screen showing the day.
-  const release = new InfiniteQueryObserver(client, {
-    ...day,
+  const deals = homeDealsOptions(seat);
+  const release = new QueryObserver(client, {
+    ...deals,
     refetchInterval: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   }).subscribe(() => undefined);
-  prefetched(client, day.queryKey, () =>
-    client.prefetchInfiniteQuery(day).then(release),
-  );
-  prefetched(client, handledForYouOptions.queryKey, () =>
-    client.prefetchInfiniteQuery(handledForYouOptions),
+  prefetched(client, deals.queryKey, () =>
+    client.prefetchQuery(deals).then(release),
   );
   return release;
 }
 
-// The server refuses both to a reader without `deal.read`, and a failed
-// prefetch would leave an error in the cache for the screen to show. They start
-// apart from the day, which is in flight when the grant arrives and would be
-// aborted and sent again by a shared cleanup.
-export function prefetchHomeDeals(
-  client: QueryClient,
-  params: UrlParams,
-): void {
-  if (!opensMorning(params)) {
-    return;
-  }
-  prefetched(client, morningBriefOptions.queryKey, () =>
-    client.prefetchQuery(morningBriefOptions),
-  );
-  prefetched(client, magicOptions.queryKey, () =>
-    client.prefetchQuery(magicOptions),
-  );
-}
-
-/** Starts Home's reads for the shell: the day at once, the deal reads on the grant. */
+/** Starts Home's read for the shell, on the grant. */
 export function useHomePrefetch(opensHome: boolean, me: AccessSnapshot): void {
   const client = useQueryClient();
   const readsDeals = mayReadHomeDeals(me);
+  const seat = me?.user?.id;
   useEffect(() => {
-    if (!opensHome) {
+    if (!opensHome || !readsDeals || seat === undefined) {
       return;
     }
-    return prefetchHome(client, currentParams());
-  }, [opensHome, client]);
-  useEffect(() => {
-    if (opensHome && readsDeals) {
-      prefetchHomeDeals(client, currentParams());
-    }
-  }, [opensHome, client, readsDeals]);
+    return prefetchHome(client, currentParams(), seat);
+  }, [opensHome, client, readsDeals, seat]);
 }

@@ -6,7 +6,6 @@ import { expect, screen, userEvent } from "storybook/test";
 import type { components } from "../api/schema";
 import { Badge, Button } from "../design-system/atoms";
 import { IdentityLine } from "../design-system/identityline";
-import { RecordDetails } from "../design-system/recorddetails";
 import { VisibilityBadge } from "../design-system/visibility";
 import { type GrantSpec, meFixture } from "../testing/mefixture";
 import {
@@ -15,7 +14,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../testing/story-utils";
-import { useViewOnlyAccess, ViewOnly } from "./viewonly";
+import { ViewOnly } from "./viewonly";
 
 type Contact = components["schemas"]["Contact"];
 
@@ -88,24 +87,6 @@ function Head({ contact }: Readonly<{ contact: Contact }>) {
   );
 }
 
-function Ownership({ contact }: Readonly<{ contact: Contact }>) {
-  const access = useViewOnlyAccess("contact", contact);
-  return (
-    <div style={{ maxInlineSize: "340px" }}>
-      <RecordDetails
-        sections={[
-          {
-            key: "ownership",
-            label: "Ownership",
-            rows: [{ key: "owner", term: "Owner", value: "Lena Fischer" }],
-          },
-        ]}
-        access={access}
-      />
-    </div>
-  );
-}
-
 async function openPill() {
   await userEvent.click(
     await screen.findByRole("button", { name: /Your access/ }),
@@ -162,18 +143,6 @@ export const OpenAlreadyAsked: Story = {
   },
 };
 
-/** The Ownership group's Access row with the ask as a ghost under a hairline. */
-export const OwnershipRow: Story = {
-  render: () => {
-    serve();
-    return (
-      <StoryProviders>
-        <Ownership contact={colleagues} />
-      </StoryProviders>
-    );
-  },
-};
-
 /** A read seat on its own contact: View only, with no owner to ask. */
 export const ReadSeat: Story = {
   render: () => {
@@ -181,10 +150,7 @@ export const ReadSeat: Story = {
     const own = { ...colleagues, owner_id: VIEWER, writable: true };
     return (
       <StoryProviders>
-        <div style={{ display: "grid", gap: "var(--space-4)" }}>
-          <Head contact={own} />
-          <Ownership contact={own} />
-        </div>
+        <Head contact={own} />
       </StoryProviders>
     );
   },

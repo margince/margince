@@ -85,6 +85,13 @@
   transition: border-color var(--dur-state) var(--ease-out);
 }
 
+/* A mark that opens is a control first, so it takes the chip's face in every
+   state: a filled pill with a caret reads as a refused menu. The icon says sealed. */
+.visibility-opens.visibility-limited {
+  background: var(--bgField);
+  border-color: var(--borderSubtle);
+}
+
 .visibility-opens > svg:last-child {
   color: var(--textSecondary);
 }

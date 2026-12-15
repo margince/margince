@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/extcapability"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/extsecrets"
@@ -75,6 +76,9 @@ type extensionRuntimeBinding struct {
 	blob   blobstore.Store
 	// now is the clock a time-bound read asks; nil means the wall clock.
 	now func() time.Time
+	// chats opens the installation's chat bot for ChatThreads; nil, the door
+	// refuses by name.
+	chats func(context.Context, string) (chatlinks.Session, error)
 }
 
 // callRuntime is ONE invocation's extension.Runtime.

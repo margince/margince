@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -148,7 +149,10 @@ func TestDealProgressPreviewNamesBothStagesAndTheSeparateNote(t *testing.T) {
 	e := integration.Setup(t)
 	pipeline, open, won := integration.DealFixture(t, e)
 	deal := e.SeedDeal(t, "Harbor renewal", pipeline, open, &e.Rep1)
-	raw, hash, err := diffhash.Canonical([]byte(fmt.Sprintf(`{"deal_id":%q,"to_stage_id":%q,"note":"Record the buyer confirmation","won_without_contract_reason":"verbal"}`, deal, won)))
+	if _, err := e.Deals.UpdateDeal(e.Admin(), ids.From[ids.DealKind](deal), deals.UpdateDealInput{AmountMinor: new(int64(0)), Currency: new("EUR"), WorkStartsOn: new(time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC))}); err != nil {
+		t.Fatal(err)
+	}
+	raw, hash, err := diffhash.Canonical([]byte(fmt.Sprintf(`{"deal_id":%q,"to_stage_id":%q,"note":"Record the buyer confirmation","won_without_contract_reason":"verbal","billing_months":1,"billing_model":"one_time"}`, deal, won)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,12 +172,12 @@ func TestDealProgressPreviewNamesBothStagesAndTheSeparateNote(t *testing.T) {
 	if result.TargetLabel == nil || *result.TargetLabel != "Harbor renewal" {
 		t.Fatalf("target=%+v", result.TargetLabel)
 	}
-	if result.Preview == nil || result.Preview.State != "ready" || len(result.Preview.Changes) != 5 {
+	if result.Preview == nil || result.Preview.State != "ready" || len(result.Preview.Changes) != 8 {
 		t.Fatalf("preview=%+v", result.Preview)
 	}
 	for _, change := range result.Preview.Changes {
 		switch change.Field {
-		case "closed_at":
+		case "closed_at", "amount_minor_base", "fx_rate_date", "fx_rate_to_base":
 			if change.Before.Kind != "empty" || change.After.Kind != "execution" {
 				t.Fatalf("close time=%+v", change)
 			}

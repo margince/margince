@@ -88,7 +88,8 @@
 }
 
 /* The verbs sit under the work, so the title and its chips keep the card's
-   width; from 70rem, as in worklist.row.css, they stand beside it. */
+   width. Once the drawer has room they stand beside it, centred on the row:
+   one line of work and its answer, as Home's design draws the list. */
 .worklist-embedded .worklist-list > li > .worklist-row {
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--space-3);
@@ -97,13 +98,92 @@
 .worklist-embedded .worklist-list > li > .worklist-row > :nth-child(n + 4) {
   grid-column: 2 / -1;
 }
-@container (min-width: 70rem) {
+@container (min-width: 36rem) {
   .worklist-embedded .worklist-list > li > .worklist-row {
-    grid-template-columns:
-      auto minmax(min(24rem, 100%), 1fr)
-      fit-content(var(--worklist-acts-w, 32rem));
+    grid-template-columns: minmax(0, 1fr) fit-content(
+        var(--worklist-acts-w, 32rem)
+      );
+    align-items: center;
+  }
+  /* The order is the list's own; the number adds nothing beside it. */
+  .worklist-embedded
+    .worklist-list
+    > li
+    > .worklist-row
+    > :is(.worklist-rank, .worklist-rank-select) {
+    display: none;
+  }
+  .worklist-embedded .worklist-list > li > .worklist-row > .worklist-row-text,
+  .worklist-embedded .worklist-list > li > .worklist-row > :nth-child(n + 4) {
+    grid-column: 1;
   }
   .worklist-embedded .worklist-list > li > .worklist-row > .worklist-row-acts {
-    grid-column: 3;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
   }
+}
+
+/* The whole card opens the row's details: the title's own button reaches over
+   it, and the card's other controls stand above that reach. The row keeps
+   those layers to itself, so they never rise over the drawer's sticky head. */
+.worklist-embedded .worklist-list > li > .worklist-row {
+  isolation: isolate;
+}
+.worklist-embedded
+  .worklist-list
+  > li
+  > .worklist-row
+  .worklist-row-title
+  > .btn[aria-haspopup="dialog"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* A pressed button moves, and a moved box would hold its reach to its own
+   size: the release would land on the card and the press would open nothing. */
+.worklist-embedded
+  .worklist-list
+  > li
+  > .worklist-row
+  .worklist-row-title
+  > .btn[aria-haspopup="dialog"]:active:not(:disabled, [aria-disabled="true"]) {
+  transform: none;
+}
+.worklist-embedded
+  .worklist-list
+  > li
+  > .worklist-row
+  :is(a, .worklist-row-acts, .worklist-may-be-done) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A card reads as Home's design draws it: the title, then one quiet line of
+   what it is and whom it concerns. Its chips give up their pills for text. */
+.worklist-embedded .worklist-list > li > .worklist-row {
+  padding-inline: var(--space-4);
+  box-shadow: none;
+}
+.worklist-embedded .worklist-list .task-meta {
+  column-gap: var(--space-1);
+  row-gap: 0;
+}
+.worklist-embedded .worklist-list .task-meta > .chip {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--textSecondary);
+}
+.worklist-embedded .worklist-list .task-meta > .chip > svg {
+  display: none;
+}
+.worklist-embedded .worklist-list .task-meta > .chip + .chip::before {
+  content: "·";
+  color: var(--textSecondary);
+}
+.worklist-embedded .worklist-list .task-meta > .chip-link:hover {
+  color: var(--textPrimary);
+  text-decoration: underline;
 }

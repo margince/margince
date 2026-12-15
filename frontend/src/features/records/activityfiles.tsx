@@ -173,7 +173,9 @@ export function ActivityFilesAction({
   }
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t("files.title")}</Button>
+      <Button action="files" onClick={() => setOpen(true)}>
+        {t("files.title")}
+      </Button>
       <Modal
         open={open}
         onClose={() => setOpen(false)}
@@ -232,6 +234,7 @@ export function ThreadAudienceAction({
   return (
     <>
       <Button
+        action="visibility"
         onClick={() => {
           setChoice(activity.audience === "workspace" ? "shared" : "private");
           setHeld(null);

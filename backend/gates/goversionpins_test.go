@@ -159,7 +159,7 @@ func goVersionOf(t *testing.T, path string) string {
 	return match[1]
 }
 
-func readFile(t *testing.T, path string) string {
+func readFile(t testing.TB, path string) string {
 	t.Helper()
 	body, err := gatekit.ReadText(path)
 	if err != nil {

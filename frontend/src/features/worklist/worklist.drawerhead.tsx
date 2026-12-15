@@ -150,7 +150,6 @@ export function DrawerTypeBar({
     <div className="worklist-typebar">
       {options.length > 0 && (
         <Select
-          appearance="compact"
           className="worklist-typemenu"
           aria-label={t("worklist.filter.label")}
           options={options}

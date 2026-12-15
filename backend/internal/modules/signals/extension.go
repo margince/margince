@@ -69,6 +69,21 @@ func refuseReservedEvidence(evidence []crmcontracts.SignalEvidence) error {
 	return nil
 }
 
+// ensureEvidenceBuyers passes each buyer a request's evidence names through
+// the row-scope gate a subject passes. A contact the caller cannot read, or an
+// archived one, answers as one that does not exist.
+func ensureEvidenceBuyers(ctx context.Context, tx pgx.Tx, evidence []crmcontracts.SignalEvidence) error {
+	for _, claim := range evidence {
+		if claim.BuyerContactId == nil {
+			continue
+		}
+		if err := auth.EnsureReferenceTarget(ctx, tx, signalEvidenceArg, "contact", ids.UUID(*claim.BuyerContactId)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // extensionFingerprint scopes a unit's key to its kind and to the record the
 // signal is about. The unique index is shared, so without the scope two kinds,
 // two subjects, or a unit and a core producer could swallow each other's signals.

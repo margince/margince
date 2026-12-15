@@ -33,6 +33,24 @@ export async function expectDialPlacement(canvasElement: HTMLElement) {
   await expect(at.bottom).toBeLessThanOrEqual(head.bottom + 0.5);
 }
 
+/** On Today the dial heads the page's top row, ending where the day's card ends. */
+export async function expectTodayHeadRow(canvasElement: HTMLElement) {
+  const dial = await within(canvasElement).findByRole("group", {
+    name: en["brief.view.label"],
+  });
+  const row = drawn(dial.closest(".hz-head")?.getBoundingClientRect(), "row");
+  const card = await waitFor(() =>
+    drawn(
+      canvasElement.querySelector(".hz-card")?.getBoundingClientRect(),
+      "card",
+    ),
+  );
+  await expect(Math.abs(row.right - card.right)).toBeLessThan(1);
+  await expect(dial.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    card.top,
+  );
+}
+
 /** The weekly report runs the whole inner width of its work pane. */
 export async function expectReportFillsPane(canvasElement: HTMLElement) {
   const { report, pane } = await waitFor(() => {

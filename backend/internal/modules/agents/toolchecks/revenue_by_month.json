@@ -1,0 +1,7 @@
+{
+  "verb": "revenue_by_month",
+  "checks": [
+    "deal.read",
+    "forecast.read"
+  ]
+}

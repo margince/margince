@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { en as englishCopy } from "../../i18n/en";
 import { settingsHref } from "../../lib/settingsrouting";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import {
@@ -48,6 +49,8 @@ function resetDataBackend(opts: {
   onReset?: (body: unknown) => void;
   resetStatus?: number;
   resetBody?: unknown;
+  hold?: Promise<void>;
+  workspaceName?: string;
 }) {
   return vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
@@ -62,7 +65,7 @@ function resetDataBackend(opts: {
       return jsonResponse({
         ...me,
         user: { ...me.user, email: "ada@acme.test" },
-        workspace_name: "Acme Inc",
+        workspace_name: opts.workspaceName ?? "Acme Inc",
         data_reset_available: opts.dataResetAvailable,
       });
     }
@@ -77,6 +80,7 @@ function resetDataBackend(opts: {
       const raw = input instanceof Request ? await input.clone().text() : "";
       const body = raw ? JSON.parse(raw) : {};
       opts.onReset?.(body);
+      await opts.hold;
       if (opts.resetStatus && opts.resetStatus !== 200) {
         return jsonResponse(
           opts.resetBody ?? { detail: "confirmation mismatch" },
@@ -199,7 +203,7 @@ describe("ResetDataCard (danger zone)", () => {
     const dialog = await screen.findByRole("dialog");
     // The label names the phrase, so the admin can read or copy it.
     const input = within(dialog).getByLabelText(
-      "Type this company name: Acme Inc",
+      "Type the company name to confirm Acme Inc",
     );
     await waitFor(() => expect(input).toHaveFocus());
     const confirmButton = within(dialog).getByRole("button", {
@@ -223,6 +227,44 @@ describe("ResetDataCard (danger zone)", () => {
 
     await waitFor(() => expect(posted).toEqual([{ confirmation: "Acme Inc" }]));
     // The dialog closes and the input clears on success.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("locks the name field while a reset with a long company name runs", async () => {
+    const user = userEvent.setup();
+    const longName = `Acme ${"Holding ".repeat(30)}Inc`;
+    const posted: unknown[] = [];
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.stubGlobal(
+      "fetch",
+      resetDataBackend({
+        roles: ["admin"],
+        dataResetAvailable: true,
+        workspaceName: longName,
+        onReset: (body) => posted.push(body),
+        hold,
+      }),
+    );
+    render(<SettingsScreen route={settingsHref("reset")} />);
+    await user.click(
+      await screen.findByRole("button", { name: /reset data/i }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const input = within(dialog).getByRole("textbox");
+    await user.click(input);
+    await user.paste(longName);
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["settings.resetDataConfirmButton"],
+      }),
+    );
+
+    await waitFor(() => expect(input).toBeDisabled());
+    expect(posted).toEqual([{ confirmation: longName }]);
+    release();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
@@ -257,6 +299,9 @@ describe("ResetDataCard (danger zone)", () => {
         "The typed confirmation does not match the company name.",
       ),
     ).toBeTruthy();
+    expect(
+      screen.queryByText(englishCopy["settings.resetDataDone"]),
+    ).toBeNull();
   });
 
   // The full response (Task 8's five extra counters) — an admin who triggers a
@@ -306,10 +351,47 @@ describe("ResetDataCard (danger zone)", () => {
     await confirmReset(user, "Acme Inc");
 
     expect(
-      await screen.findByText(
+      await screen.findByText(englishCopy["settings.resetDataDone"]),
+    ).toBeInTheDocument();
+    // The counters sit behind a collapsed disclosure.
+    const details = screen
+      .getByText(englishCopy["settings.resetDataDetails"])
+      .closest("summary");
+    if (details === null) {
+      throw new Error("the counters are not behind a disclosure");
+    }
+    expect(details).toHaveAttribute("aria-expanded", "false");
+    await user.click(details);
+    expect(details).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText(
         // The whole line, not a prefix: dropping the trailing counters is
         // exactly the regression this guards, and a prefix match would pass.
         "Cleared: tables 84, job rows 12, event streams 12, cache keys 341, stored files 7.",
+      ),
+    ).toBeVisible();
+  });
+
+  it("reports zero counters as zeros under the same title", async () => {
+    const user = userEvent.setup();
+    renderSettingsAsAdmin({
+      resetResponse: {
+        ...fullResetBody,
+        tables_cleared: 0,
+        jobs_deleted: 0,
+        streams_purged: 0,
+        cache_keys_deleted: 0,
+        objects_deleted: 0,
+      },
+    });
+    await confirmReset(user, "Acme Inc");
+
+    expect(
+      await screen.findByText(englishCopy["settings.resetDataDone"]),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Cleared: tables 0, job rows 0, event streams 0, cache keys 0, stored files 0.",
       ),
     ).toBeInTheDocument();
   });
@@ -402,5 +484,8 @@ describe("ResetDataCard (danger zone)", () => {
     ).toBeInTheDocument();
     // Read the card, not the page: the open dialog has a status line of its own.
     expect(within(card).queryByRole("status")).not.toBeInTheDocument();
+    expect(
+      within(card).queryByText(englishCopy["settings.resetDataDone"]),
+    ).not.toBeInTheDocument();
   });
 });

@@ -278,8 +278,8 @@ it("gives the old and new company contacts addresses one identity", () => {
   );
 });
 
-// A record's entry sits under `/r/<type>/<id>` and the list's under `/`. A
-// browser fires only `popstate` for a move between them. happy-dom also queues
+// An entry can still sit under a record's card path `/r/<type>/<id>` while the
+// list's sits under `/`. A browser fires only `popstate` for a move between them. happy-dom also queues
 // a `hashchange` after replaceState, which a browser never does. It is held
 // while `holding` is set.
 describe("Back and Forward across a path change", () => {
@@ -323,13 +323,17 @@ describe("Back and Forward across a path change", () => {
     expect(globalThis.location.pathname).toBe("/");
   });
 
-  it("reopens the record when Forward enters the record's path", () => {
+  it("reopens the record at the root when Forward enters its card path", () => {
     globalThis.history.replaceState(null, "", "/#/companies?q=Acme");
     const view = renderHook(useRoute);
     expect(view.result.current.screen).toBe("companies");
 
     act(() => {
-      globalThis.history.replaceState(null, "", `/#/companies/${COMPANY}`);
+      globalThis.history.replaceState(
+        null,
+        "",
+        `/r/companies/${COMPANY}#/companies/${COMPANY}`,
+      );
       globalThis.dispatchEvent(new PopStateEvent("popstate"));
     });
 
@@ -337,7 +341,8 @@ describe("Back and Forward across a path change", () => {
       screen: "companies",
       id: COMPANY,
     });
-    expect(globalThis.location.pathname).toBe(`/r/companies/${COMPANY}`);
+    expect(globalThis.location.pathname).toBe("/");
+    expect(globalThis.location.hash).toBe(`#/companies/${COMPANY}`);
   });
 
   it("counts Back between two entries that share one address", () => {

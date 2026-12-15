@@ -387,11 +387,11 @@ describe("AskMarginceModal", () => {
   it("brings the cited document into view for each citation, and on reopening", async () => {
     const user = userEvent.setup();
     const scrolled = vi
-      .spyOn(Element.prototype, "scrollIntoView")
+      .spyOn(window.HTMLElement.prototype, "scrollIntoView")
       .mockImplementation(() => {});
     const paneScrolls = () =>
       scrolled.mock.contexts.filter(
-        (el) => el instanceof Element && el.classList.contains("ask-modal-doc"),
+        (el) => (el as Element).classList?.contains("ask-modal-doc") === true,
       ).length;
     vi.stubGlobal(
       "fetch",

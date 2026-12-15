@@ -20,11 +20,10 @@ import { type OpenSource, OpenSourceProvider } from "../../lib/opensource";
 import { meFixture } from "../../testing/mefixture";
 import { CompanyRail } from "./companyrail";
 
-// The company's register facts in its details. One is the VAT number, which
-// Registration's Edit opens on its own write. The other is the postal address,
-// six parts in its own section's form. The registered address
-// is a Profile tab field (companyprofiledetails.test.tsx), never a row of this
-// column.
+// The company's register facts under More details. One is the VAT number,
+// which More details' Edit opens on its own write. The other is the postal
+// address, six parts in that same section's form. The registered address is a
+// Profile tab field (companyprofiledetails.test.tsx), never a row of this column.
 
 type Company = components["schemas"]["Company"];
 type ProfileField = components["schemas"]["CompanyProfileField"];
@@ -166,8 +165,7 @@ function renderGrid(company: Company, openSource: OpenSource = vi.fn()) {
   return client;
 }
 
-// Settles the grid on the grant read and the sidecar read. Until both land,
-// Registration offers no Edit: a different rendering of the record.
+// Settles the grid on the grant read, which offers More details' Edit.
 async function renderSettledGrid(
   company: Company,
   profileFields: readonly ProfileField[] = [],
@@ -175,8 +173,30 @@ async function renderSettledGrid(
 ) {
   const calls = stub(profileFields, answers);
   renderGrid(company);
-  await screen.findByRole("button", { name: "Edit Registration" });
+  await screen.findByRole("button", { name: "Edit More details" });
   return calls;
+}
+
+type User = ReturnType<typeof userEvent.setup>;
+
+// More details' Edit lists the VAT number as a change of its own. It is offered
+// only once the sidecar read has answered, so finding it settles that read too.
+async function openVatEditor(user: User) {
+  await user.click(screen.getByRole("button", { name: "Edit More details" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Change VAT ID" }),
+  );
+}
+
+// More details is a fold, closed until the reader opens it. It remembers being
+// opened, so an earlier test may have left it open.
+async function openMoreDetails(user: User) {
+  const label = screen.getByText(englishCopy["record.details.more"], {
+    selector: ".disclosure-label",
+  });
+  if (!label.closest("details")?.open) {
+    await user.click(label);
+  }
 }
 
 const vatBox = () => screen.getByRole("textbox", { name: "VAT ID" });
@@ -186,28 +206,31 @@ const vatBox = () => screen.getByRole("textbox", { name: "VAT ID" });
 // state one it had missed — and most sites print no imprint at all, so the
 // field a contact most often knows was the field they could never record.
 describe("the legal identity a contact can state", () => {
-  it("folds an unstated VAT number and draws no registry address row, folded or not", async () => {
+  it("draws no row for an unstated VAT number and none for the registry address, yet offers the VAT number in Edit", async () => {
     const user = userEvent.setup();
     await renderSettledGrid(COMPANY);
+    await openMoreDetails(user);
 
     expect(screen.queryByText("VAT ID")).toBeNull();
-    await user.click(screen.getByRole("button", { name: /Show \d+ empty/ }));
-    expect(screen.getByText("VAT ID")).toBeVisible();
     expect(
       screen.queryByText(englishCopy["co.vat.registeredAddress"]),
     ).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Edit More details" }));
+    expect(
+      await screen.findByRole("button", { name: "Change VAT ID" }),
+    ).toBeVisible();
   });
 
-  it("opens the VAT number's own editor from Registration's Edit", async () => {
+  it("opens the VAT number's own editor from More details' Edit", async () => {
     const user = userEvent.setup();
     await renderSettledGrid(COMPANY);
-    await user.click(screen.getByRole("button", { name: "Edit Registration" }));
+    await openVatEditor(user);
     expect(await screen.findByRole("dialog", { name: "VAT ID" })).toBeVisible();
     expect(vatBox()).toHaveFocus();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(
-      screen.getByRole("button", { name: "Edit Registration" }),
+      screen.getByRole("button", { name: "Edit More details" }),
     ).toHaveFocus();
   });
 
@@ -260,6 +283,7 @@ describe("the legal identity a contact can state", () => {
         }),
     });
     renderGrid({ ...COMPANY, writable: false });
+    await openMoreDetails(user);
 
     await user.click(
       await screen.findByRole("button", { name: "VAT ID: Valid" }),
@@ -297,28 +321,34 @@ describe("the legal identity a contact can state", () => {
         return json({});
       }),
     );
+    const user = userEvent.setup();
     renderGrid(COMPANY);
-    await screen.findByRole("button", { name: "Edit About" });
+    await user.click(
+      await screen.findByRole("button", { name: "Edit More details" }),
+    );
 
-    // About edits (it reads the company, which HAS answered); the VAT number
-    // does not, because its own read has not.
-    expect(
-      screen.queryByRole("button", { name: "Edit Registration" }),
-    ).toBeNull();
+    // The address edits (it reads the company, which HAS answered); the VAT
+    // number does not, because its own read has not.
+    await screen.findByRole("dialog", {
+      name: englishCopy["record.details.more"],
+    });
+    expect(screen.queryByRole("button", { name: "Change VAT ID" })).toBeNull();
 
     releaseFields?.(
       json({ data: [profileField("register_vat", "DE811907980")] }),
     );
     expect(
-      await screen.findByRole("button", { name: "Edit Registration" }),
+      await screen.findByRole("button", { name: "Change VAT ID" }),
     ).toBeTruthy();
   });
 
   it("reads back the VAT number the crawl already found", async () => {
+    const user = userEvent.setup();
     await renderSettledGrid(COMPANY, [
       profileField("register_vat", "DE811907980"),
       profileField("registered_address", "Kaiserdamm 1, 14057 Berlin"),
     ]);
+    await openMoreDetails(user);
 
     expect(await screen.findByText("DE811907980")).toBeVisible();
     // The registered address is on the Profile tab, so the column stays the
@@ -352,7 +382,7 @@ describe("the legal identity a contact can state", () => {
     const user = userEvent.setup();
     const calls = await renderSettledGrid(COMPANY);
 
-    await user.click(screen.getByRole("button", { name: "Edit Registration" }));
+    await openVatEditor(user);
     await user.type(vatBox(), "DE811907980");
     await user.keyboard("{Enter}");
 
@@ -381,7 +411,7 @@ describe("the legal identity a contact can state", () => {
     ]);
     await screen.findByText("DE111111111");
 
-    await user.click(screen.getByRole("button", { name: "Edit Registration" }));
+    await openVatEditor(user);
     await user.clear(vatBox());
     await user.type(vatBox(), "DE811907980");
     await user.keyboard("{Enter}");
@@ -401,9 +431,8 @@ describe("the legal identity a contact can state", () => {
     const served = [profileField("register_vat", "DE111111111")];
     const calls = stub(served);
     const client = renderGrid(COMPANY);
-    await user.click(
-      await screen.findByRole("button", { name: "Edit Registration" }),
-    );
+    await screen.findByRole("button", { name: "Edit More details" });
+    await openVatEditor(user);
 
     served[0] = { ...served[0], version: 5 };
     await act(() => client.refetchQueries());
@@ -446,7 +475,7 @@ describe("the legal identity a contact can state", () => {
     );
     await screen.findByText("DE811907980");
 
-    await user.click(screen.getByRole("button", { name: "Edit Registration" }));
+    await openVatEditor(user);
     await user.clear(vatBox());
     await user.keyboard("{Enter}");
 
@@ -469,9 +498,7 @@ describe("the legal identity a contact can state", () => {
       const reads = () => calls.filter((one) => one.pathname === "/v1/me");
       const before = reads().length;
 
-      await user.click(
-        screen.getByRole("button", { name: "Edit Registration" }),
-      );
+      await openVatEditor(user);
       await user.type(vatBox(), "DE1");
       await user.keyboard("{Enter}");
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -482,20 +509,23 @@ describe("the legal identity a contact can state", () => {
 });
 
 describe("the grouped postal address", () => {
-  it("keeps the six parts behind one editor even when the address is empty", async () => {
+  it("keeps the six parts in More details' one editor even when the address is empty", async () => {
     const user = userEvent.setup();
     await renderSettledGrid(COMPANY);
-    await user.click(screen.getByRole("button", { name: /Show \d+ empty/ }));
-    await user.click(screen.getByRole("button", { name: "Edit Address" }));
-    const address = await screen.findByRole("dialog", { name: "Address" });
+    await user.click(screen.getByRole("button", { name: "Edit More details" }));
+    const address = await screen.findByRole("dialog", {
+      name: englishCopy["record.details.more"],
+    });
     for (const label of PART_LABELS)
       expect(within(address).getByLabelText(new RegExp(label))).toBeVisible();
   });
   it("opens with all existing address parts", async () => {
     const user = userEvent.setup();
     await renderSettledGrid(COMPANY_WITH_CITY);
-    await user.click(screen.getByRole("button", { name: "Edit Address" }));
-    const address = await screen.findByRole("dialog", { name: "Address" });
+    await user.click(screen.getByRole("button", { name: "Edit More details" }));
+    const address = await screen.findByRole("dialog", {
+      name: englishCopy["record.details.more"],
+    });
     expect(within(address).getByDisplayValue("Berlin")).toBeVisible();
     for (const label of PART_LABELS)
       expect(within(address).getByLabelText(new RegExp(label))).toBeVisible();

@@ -5,16 +5,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import {
-  Badge,
-  Button,
-  EmptyState,
-  OverflowMenu,
-} from "../../design-system/atoms";
+import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { FileDropzone } from "../../design-system/filedropzone";
+import { IconAction } from "../../design-system/iconaction";
 import { useLastSubject } from "../../design-system/presence";
 import { QueryStates } from "../../design-system/querystates";
 import { forReader } from "../../format/collate";
@@ -286,13 +282,15 @@ function documentColumns({
       render: (doc) =>
         doc.shipped ? null : (
           <span className="cell-actions">
-            <OverflowMenu
-              label={t("table.rowActions", { name: documentName(doc) })}
-            >
-              <Button aria-haspopup="dialog" onClick={() => onDelete(doc)}>
-                {t("knowledge.deleteDocument")}
-              </Button>
-            </OverflowMenu>
+            <IconAction
+              action="delete"
+              label={t("table.rowVerb", {
+                verb: t("knowledge.deleteDocument"),
+                name: documentName(doc),
+              })}
+              opensDialog
+              onClick={() => onDelete(doc)}
+            />
           </span>
         ),
     },

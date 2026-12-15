@@ -2,10 +2,11 @@ import type { components } from "../../api/schema";
 import type { TimelineEventKind } from "../../design-system/standingtimeline";
 import type { OccurredPrecision } from "../../format/activitywhen";
 import { stable } from "../../format/collate";
+import { readerOpens } from "../../lib/standingmarks";
 import { dueOnDay } from "../../lib/standingpeeks";
 import { lastUpdate } from "./projectstanding";
 
-// The project's dated moments for the How it stands axis, as data the page
+// The project's dated moments for the history's dated line, as data the page
 // words. Only what the payload dates: the start, signed contracts, won deals,
 // the next open task, the newest update and the target end. Phase moves stay
 // on the ladder and in Phase history.
@@ -14,7 +15,13 @@ type Project360 = components["schemas"]["Project360"];
 type PhaseMover = components["schemas"]["PrincipalAttribution"];
 
 type Moment<What extends string, Extra> = Readonly<
-  { key: string; at: string; kind: TimelineEventKind; what: What } & Extra
+  {
+    key: string;
+    at: string;
+    precision: OccurredPrecision;
+    kind: TimelineEventKind;
+    what: What;
+  } & Extra
 >;
 
 export type ProjectMoment =
@@ -24,7 +31,11 @@ export type ProjectMoment =
   | Moment<"due", { subject: string; zone: string }>
   | Moment<
       "update",
-      { subject?: string; occurredAt: string; precision: OccurredPrecision }
+      {
+        subject?: string;
+        occurredAt: string;
+        occurredPrecision: OccurredPrecision;
+      }
     >
   | Moment<"end", Record<never, never>>;
 
@@ -40,6 +51,7 @@ function openedMoment(view: Project360): ProjectMoment[] {
     {
       key: "opened",
       at,
+      precision: view.project.started_at ? "day" : "instant",
       kind: Date.parse(at) > Date.parse(view.as_of) ? "ahead" : "done",
       what: "opened",
       phase: first?.to_phase ?? "initiative",
@@ -50,9 +62,9 @@ function openedMoment(view: Project360): ProjectMoment[] {
 
 // The newest filed activity names the update; the rollup only dates it.
 function newestSubject(view: Project360): string | undefined {
-  const newest = [...(view.activities?.data ?? [])].sort((a, b) =>
-    stable(b.occurred_at, a.occurred_at),
-  )[0];
+  const newest = (view.activities?.data ?? [])
+    .filter(readerOpens)
+    .sort((a, b) => stable(b.occurred_at, a.occurred_at))[0];
   return newest?.subject || undefined;
 }
 
@@ -64,6 +76,7 @@ function paperMoments(view: Project360): ProjectMoment[] {
             {
               key: `contract-${contract.id}`,
               at: contract.signed_on,
+              precision: "day",
               kind: "done",
               what: "signed",
               title: contract.title,
@@ -77,6 +90,7 @@ function paperMoments(view: Project360): ProjectMoment[] {
           {
             key: `deal-${deal.id}`,
             at: deal.closed_at,
+            precision: "instant",
             kind: "done",
             what: "won",
             name: deal.name,
@@ -109,6 +123,7 @@ function taskMoments(
       {
         key: `task-${row.activity_id}`,
         at: due.at,
+        precision: "instant",
         kind: row.overdue ? "late" : "ahead",
         what: "due",
         subject: row.subject,
@@ -133,8 +148,9 @@ export function projectMoments(
     moments.push({
       key: "update",
       at: last.at,
+      precision: "instant",
       occurredAt: last.occurredAt,
-      precision: last.precision,
+      occurredPrecision: last.precision,
       kind: "last",
       what: "update",
       subject: newestSubject(view),
@@ -142,7 +158,13 @@ export function projectMoments(
   }
   const end = view.project.target_end_date;
   if (end && view.project.phase !== "closed") {
-    moments.push({ key: "end", at: end, kind: "end", what: "end" });
+    moments.push({
+      key: "end",
+      at: end,
+      precision: "day",
+      kind: "end",
+      what: "end",
+    });
   }
   return moments;
 }

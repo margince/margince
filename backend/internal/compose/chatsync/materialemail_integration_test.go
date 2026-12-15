@@ -28,7 +28,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/slack"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -114,6 +113,7 @@ type materialRig struct {
 	lane       *materialModel
 	mu         sync.Mutex
 	posts      []string
+	blocks     []json.RawMessage
 	postedTS   []string
 	rewrites   []slackRewrite
 	widened    bool
@@ -193,13 +193,15 @@ func (r *materialRig) serve(t *testing.T) func(http.ResponseWriter, *http.Reques
 			response = map[string]any{"ok": true, "user": map[string]any{"id": id, "team_id": "T_NATIVE", "is_bot": id == "U_BOT", "real_name": "Rita Rep", "profile": map[string]string{"email": email}}}
 		case "/chat.postMessage":
 			var sent struct {
-				Text string `json:"text"`
+				Blocks json.RawMessage `json:"blocks"`
+				Text   string          `json:"text"`
 			}
 			if err := json.NewDecoder(req.Body).Decode(&sent); err != nil {
 				t.Error(err)
 			}
 			r.mu.Lock()
 			r.posts = append(r.posts, sent.Text)
+			r.blocks = append(r.blocks, sent.Blocks)
 			ts := "1795000000.00000" + string(rune('0'+len(r.posts)))
 			r.postedTS = append(r.postedTS, ts)
 			r.mu.Unlock()
@@ -248,6 +250,39 @@ func (r *materialRig) updatesAndCard() []string {
 }
 
 func (r *materialRig) updatesPosted() []string { return r.updatesAndCard()[1:] }
+
+func (r *materialRig) checkLastFooter(t *testing.T, post, target string) {
+	t.Helper()
+	if r.dispact != nil {
+		if strings.Count(post, target) != 1 || !strings.HasSuffix(post, "[Written by Margince]("+target+")") {
+			t.Errorf("unexpected Dispact footer: %q", post)
+		}
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var blocks []struct {
+		Elements []struct {
+			Elements []struct{ Type, URL, Text string }
+		}
+	}
+	if err := json.Unmarshal(r.blocks[len(r.blocks)-1], &blocks); err != nil {
+		t.Fatal(err)
+	}
+	var links []string
+	for _, block := range blocks {
+		for _, section := range block.Elements {
+			for _, part := range section.Elements {
+				if part.Type == "link" {
+					links = append(links, part.Text+" "+part.URL)
+				}
+			}
+		}
+	}
+	if len(links) != 1 || links[0] != "Written by Margince "+target || strings.Contains(post, target) || !strings.HasSuffix(post, "Written by Margince") {
+		t.Errorf("unexpected native footer: %q, %v", post, links)
+	}
+}
 
 func (r *materialRig) email(t *testing.T, subject, body string) ids.UUID {
 	t.Helper()
@@ -310,7 +345,8 @@ func TestImportantChangesPostsOnlyAMaterialEmailOutcome(t *testing.T) {
 			t.Fatalf("a deadline change must post once: %q", got)
 		}
 		post := got[0]
-		for _, want := range []string{"14 March", "1 March", "https://crm.test/#/deals/" + r.e.deal.String()} {
+		r.checkLastFooter(t, post, "https://crm.test/#/deals/"+r.e.deal.String()+"?entry="+deadline.String())
+		for _, want := range []string{"14 March", "1 March"} {
 			if !strings.Contains(post, want) {
 				t.Errorf("post lacks %q: %q", want, post)
 			}
@@ -436,12 +472,18 @@ func TestImportantChangesBlocksANarrowedSourceAndAChangedChannelAudience(t *test
 	r.mu.Lock()
 	r.widened = true
 	r.mu.Unlock()
+	// Only a member's review clears a changed audience, so the flush ends
+	// without an error for a retry and records why it waits.
 	err := r.flush(t)
-	if err == nil || len(r.updatesPosted()) != 0 {
-		t.Fatalf("a changed channel audience still posted: err=%v posts=%q", err, r.updatesPosted())
+	if len(r.updatesPosted()) != 0 || err != nil {
+		t.Fatalf("a changed channel audience: err=%v posts=%q; want no error and no post", err, r.updatesPosted())
 	}
-	if !errors.Is(err, chatlinks.ErrAudienceNeedsReview) && !errors.Is(err, apperrors.ErrConflict) {
-		t.Fatalf("a changed audience failed for the wrong reason: %v", err)
+	var reason *string
+	if err := r.e.owner.QueryRow(context.Background(), `SELECT last_post_error FROM chat_link WHERE id=$1`, r.e.link).Scan(&reason); err != nil {
+		t.Fatal(err)
+	}
+	if reason == nil || *reason != "audience_changed" {
+		t.Fatalf("a changed audience ended the flush without waiting for review: reason=%v", reason)
 	}
 }
 
@@ -496,9 +538,7 @@ func TestSavedPostingModesKeepTheirMeaning(t *testing.T) {
 		if len(got) != 1 || !strings.Contains(got[0], "Email update: The customer asked about the check-in time.") || strings.Contains(got[0], "Hi Alex") || strings.Contains(got[0], "Check-in") {
 			t.Fatalf("All updates posted the email text instead of its summary: %q", got)
 		}
-		if want := "Open in History: https://crm.test/#/deals/" + r.e.deal.String() + "?entry=" + routine.String(); !strings.Contains(got[0], want) {
-			t.Fatalf("the post does not link the History entry %q: %q", want, got)
-		}
+		r.checkLastFooter(t, got[0], "https://crm.test/#/deals/"+r.e.deal.String()+"?entry="+routine.String())
 	})
 	t.Run("all updates holds an email it cannot summarize", func(t *testing.T) {
 		r := newMaterialRig(t, "slack", chatlinks.VerbosityEverything)

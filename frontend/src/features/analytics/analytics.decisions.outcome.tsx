@@ -65,7 +65,6 @@ export function OutcomeDialog({
             <Textarea
               {...field}
               value={result}
-              rows={4}
               onChange={(event) => {
                 setResult(event.target.value);
                 faults.edited("result");

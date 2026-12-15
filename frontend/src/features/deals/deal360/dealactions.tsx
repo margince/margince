@@ -2,34 +2,31 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { RecordMessenger } from "../../../components/messenger/recordmessenger";
-// This deal's VERBS — split out of deals.tsx, which is at its own line
-// ceiling and may not grow, for the same readability reason DealOverviewPane
-// and the deal's committee card were split out before it: the record-view render
-// callback stays under the complexity ceiling.
-//
-// An archived deal's verbs stay, refused, and point at the page's sentence
-// about the archive (STATE-4a). A deal this reader may not write is refused by
-// permission, not state, so the verbs that change it are left out.
+// The deal's verbs. An archived deal's verbs stay, refused, and point at the
+// page's sentence about the archive. A verb this reader may not use is
+// refused by permission, not state, so it is left out.
 
-import { CalendarPlus, FileText, Phone } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { ifMatch, requireVersion } from "../../../api/version";
 import {
-  type ActivityGate,
   useActivityGate,
   writableTarget,
 } from "../../../components/activitygate";
 import { ArchiveAction } from "../../../components/archive";
+import { CopyRecordLink } from "../../../components/copyrecordlink";
 import { ExtensionEntries } from "../../../components/extensionentries";
 import { LogActivityAction } from "../../../components/logactivity.action";
 import { searchCompanyContacts } from "../../../components/meetingattendees";
 import { MergeAction } from "../../../components/merge";
-import { Button, OverflowMenu } from "../../../design-system/atoms";
-import { tipText, VerbWord } from "../../../design-system/iconaction";
+import { ActionGlyph } from "../../../design-system/actionicons";
+import { Button } from "../../../design-system/atoms";
+import { IconAction, VerbWord } from "../../../design-system/iconaction";
 import { ListPopover } from "../../../design-system/listpopover";
+import { MenuGroup, OverflowMenu } from "../../../design-system/overflowmenu";
 import type { RecordPickerCandidate } from "../../../design-system/recordpicker";
+import { useTooltip } from "../../../design-system/tooltip";
 import { useT } from "../../../i18n";
 import { useCanWriteRecord } from "../../../lib/capability";
 import { unwrap } from "../../../lib/problem";
@@ -90,18 +87,6 @@ function DealEmailVerb({
       onOpenChange={onOpenChange}
     />
   );
-}
-
-// The sentence the header states when the seat may not log. An archive is
-// the page's sentence, so only its id reaches here.
-function activityRefusal(
-  t: ReturnType<typeof useT>,
-  refusedByArchive: string | undefined,
-  activity: ActivityGate,
-): string | undefined {
-  return !refusedByArchive && activity.refusalKey
-    ? t(activity.refusalKey)
-    : undefined;
 }
 
 function DealArchiveAction({
@@ -212,11 +197,10 @@ export function DealActions({
   // shape companyheaderactions.tsx and leads.tsx keep for the identical pair.
   const [drawer, setDrawer] = useState<"log" | "task" | "call" | null>(null);
   const activity = useActivityGate("deal", writableTarget(deal));
-  const logRefused = refusedByArchive ?? activity.refusedId;
-  const logRefusal = activityRefusal(t, refusedByArchive, activity);
+  const logOffered = Boolean(refusedByArchive) || !activity.refusalKey;
   const logPending = !refusedByArchive && activity.pending;
   const [writing, setWriting] = useState(false);
-  const logOpen = !logPending && !logRefused;
+  const logOpen = logOffered && !logPending && !refusedByArchive;
   const logKeys = useShortcut(
     "record.logActivity",
     () => setDrawer("log"),
@@ -234,20 +218,20 @@ export function DealActions({
   );
   return (
     <>
-      {logRefusal && <p id={activity.sentenceId}>{logRefusal}</p>}
-      {/* Mail first, then the hairline, then what the reader records about
-          this deal: the same two groups, in the same order, that the contact,
-          company and lead headers draw. A rep moving between records must not
-          have to re-find the verb they just used on the last one. */}
-      <DealEmailVerb
-        deal={deal}
-        disabledReasonId={logRefused}
-        reasonTip={logRefusal}
-        disabled={logPending}
-        open={writing}
-        onOpenChange={setWriting}
-        keyShortcuts={writeKeys}
-      />
+      {/* Mail first, then what the reader records about this deal: the same
+          two groups, in the same order, that the contact, company and lead
+          headers draw. A rep moving between records must not have to re-find
+          the verb they just used on the last one. */}
+      {logOffered && (
+        <DealEmailVerb
+          deal={deal}
+          disabledReasonId={refusedByArchive}
+          disabled={logPending}
+          open={writing}
+          onOpenChange={setWriting}
+          keyShortcuts={writeKeys}
+        />
+      )}
       <RecordMessenger
         recordType="deal"
         recordId={deal.id}
@@ -255,34 +239,37 @@ export function DealActions({
         disabled={Boolean(deal.archived_at)}
         reasonId={refusedByArchive}
       />
-      <Button
-        disabled={logPending}
-        reasonId={logRefused}
-        title={tipText(t("log.kindCall"), logRefusal)}
-        onClick={() => setDrawer("call")}
-      >
-        <Phone aria-hidden="true" />
-        <VerbWord word={t("record.verb.call")} label={t("log.kindCall")} />
-      </Button>
-      <DealBookMeeting
-        dealId={deal.id}
-        companyId={deal.company_id ?? undefined}
-        companyWithheld={deal.masked_fields?.includes("company_id") ?? false}
-        allowed={!logPending && !logRefused}
-        pending={logPending}
-        reasonId={logRefused}
-        reasonTip={logRefusal}
-      />
-      <Button
-        disabled={logPending}
-        reasonId={logRefused}
-        title={tipText(t("log.title"), logRefusal)}
-        onClick={() => setDrawer("log")}
-        aria-keyshortcuts={logKeys}
-      >
-        <FileText aria-hidden="true" />
-        <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-      </Button>
+      {logOffered && (
+        <>
+          <IconAction
+            label={t("log.kindCall")}
+            word={t("record.verb.call")}
+            action="call"
+            disabled={logPending}
+            reasonId={refusedByArchive}
+            onClick={() => setDrawer("call")}
+          />
+          <DealBookMeeting
+            dealId={deal.id}
+            companyId={deal.company_id ?? undefined}
+            companyWithheld={Boolean(
+              deal.masked_fields?.includes("company_id"),
+            )}
+            allowed={logOpen}
+            pending={logPending}
+            reasonId={refusedByArchive}
+          />
+          <IconAction
+            label={t("log.title")}
+            word={t("record.verb.log")}
+            action="logActivity"
+            disabled={logPending}
+            reasonId={refusedByArchive}
+            keyShortcuts={logKeys}
+            onClick={() => setDrawer("log")}
+          />
+        </>
+      )}
       <ExtensionEntries
         slot="record_header.deal"
         record={{ type: "deal", id: deal.id }}
@@ -306,56 +293,100 @@ export function DealActions({
       <OverflowMenu
         label={t("record.moreActions")}
         word={t("record.verb.more")}
+        glyphs="action"
       >
-        {/* First: the most frequent verb in the menu. */}
-        <Button
-          disabled={logPending}
-          reasonId={logRefused}
-          onClick={() => setDrawer("task")}
-          aria-keyshortcuts={taskKeys}
-        >
-          {t("log.addTask")}
-        </Button>
-        {/* Worded rather than a bare pencil: among named verbs the square
-            would be the one row naming nothing. */}
-        {canWrite && (
-          <Button onClick={onEditDetails}>{t("deal.editDetails")}</Button>
-        )}
-        {canWrite && (
-          <ShareAction
-            recordType="deal"
-            recordId={deal.id}
-            disabledReasonId={refusedReasonId}
-          />
-        )}
-        <MovePipelineAction deal={deal} />
-        <AddToShortlistAction entityType="deal" entityId={deal.id} />
-        <RequestLegalReviewAction deal={deal} />
-        {/* Reopen answers a CLOSED deal, so an open one has no reason to be
-            told about it — absent, not refused. An archived closed deal keeps
-            it, refused: the reader came asking whether this can come back. */}
-        {canWrite && (deal.status === "won" || deal.status === "lost") && (
-          <>
-            <CorrectCloseDayAction
+        <MenuGroup>
+          {logOffered && (
+            <Button
+              action="addTask"
+              disabled={logPending}
+              reasonId={refusedByArchive}
+              onClick={() => setDrawer("task")}
+              aria-keyshortcuts={taskKeys}
+            >
+              {t("log.addTask")}
+            </Button>
+          )}
+          {canWrite && (
+            <Button action="edit" onClick={onEditDetails}>
+              {t("deal.editDetails")}
+            </Button>
+          )}
+          <RequestLegalReviewAction deal={deal} />
+        </MenuGroup>
+        <MenuGroup>
+          <MovePipelineAction deal={deal} />
+          {canWrite && (
+            <ClosedDealActions
               deal={deal}
-              disabledReasonId={refusedReasonId}
-            />
-            <ReopenAction
-              dealId={deal.id}
-              dealVersion={deal.version}
               openStages={openStages}
               pipelineRetired={pipelineRetired}
+              refusedReasonId={refusedReasonId}
+            />
+          )}
+        </MenuGroup>
+        <MenuGroup>
+          {canWrite && (
+            <ShareAction
+              recordType="deal"
+              recordId={deal.id}
               disabledReasonId={refusedReasonId}
             />
-          </>
-        )}
+          )}
+          <CopyRecordLink route={{ screen: "deals", id: deal.id }} />
+          <AddToShortlistAction entityType="deal" entityId={deal.id} />
+        </MenuGroup>
         {canWrite && !deal.archived_at && (
-          <>
-            <DealMergeAction deal={deal} disabledReasonId={refusedReasonId} />
-            <DealArchiveAction deal={deal} refusedReasonId={refusedReasonId} />
-          </>
+          <LiveDealAdminActions deal={deal} refusedReasonId={refusedReasonId} />
         )}
       </OverflowMenu>
+    </>
+  );
+}
+
+// Reopen answers a closed deal, so an open one has no reason to be told about
+// it. An archived closed deal keeps it, refused: the reader came asking
+// whether this can come back.
+function ClosedDealActions({
+  deal,
+  openStages,
+  pipelineRetired,
+  refusedReasonId,
+}: Readonly<{
+  deal: Deal;
+  openStages: Stage[];
+  pipelineRetired?: boolean;
+  refusedReasonId?: string;
+}>) {
+  if (deal.status !== "won" && deal.status !== "lost") return null;
+  return (
+    <>
+      <CorrectCloseDayAction deal={deal} disabledReasonId={refusedReasonId} />
+      <ReopenAction
+        dealId={deal.id}
+        dealVersion={deal.version}
+        openStages={openStages}
+        pipelineRetired={pipelineRetired}
+        disabledReasonId={refusedReasonId}
+      />
+    </>
+  );
+}
+
+function LiveDealAdminActions({
+  deal,
+  refusedReasonId,
+}: Readonly<{ deal: Deal; refusedReasonId?: string }>) {
+  return (
+    <>
+      <MenuGroup>
+        <DealMergeAction deal={deal} disabledReasonId={refusedReasonId} />
+      </MenuGroup>
+      <MenuGroup>
+        {deal.archivable && (
+          <DealArchiveAction deal={deal} refusedReasonId={refusedReasonId} />
+        )}
+      </MenuGroup>
     </>
   );
 }
@@ -387,15 +418,8 @@ function DealBookMeeting({
     (term: string) => searchCompanyContacts(companyId ?? "", term),
     [companyId],
   );
-  const face = (
-    <>
-      <CalendarPlus aria-hidden="true" />
-      <VerbWord
-        word={t("record.verb.meet")}
-        label={t("scheduling.bookContact")}
-      />
-    </>
-  );
+  const name = t("scheduling.bookContact");
+  const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(name);
   if (!allowed || !companyId) {
     // A refusal the page already states wins; otherwise the missing company
     // is the one thing standing between the reader and a booking.
@@ -408,30 +432,40 @@ function DealBookMeeting({
         )
       : undefined;
     return (
-      <Button
+      <IconAction
+        label={name}
+        word={t("record.verb.meet")}
+        action="bookMeeting"
         disabled={pending || !companyId}
         reasonId={reasonId}
         reason={why}
-        title={tipText(t("scheduling.bookContact"), reasonId ? reasonTip : why)}
-      >
-        {face}
-      </Button>
+        reasonTip={reasonTip}
+      />
     );
   }
+  // The picker's face is a bare glyph, so its anchor shows the verb's name.
   return (
-    <ListPopover
-      label={face}
-      title={t("scheduling.bookContact")}
-      searchLabel={t("scheduling.bookPickContact")}
-      search={search}
-      listOnOpen
-      onPick={(contact, done) => {
-        done();
-        navigate(
-          { screen: "book", id: `contact-${contact.id}` },
-          new Map([["deal", dealId]]),
-        );
-      }}
-    />
+    <span ref={ref} {...trigger}>
+      <ListPopover
+        label={
+          <>
+            <ActionGlyph action="bookMeeting" />
+            <VerbWord word={t("record.verb.meet")} label={name} />
+          </>
+        }
+        title={name}
+        searchLabel={t("scheduling.bookPickContact")}
+        search={search}
+        listOnOpen
+        onPick={(contact, done) => {
+          done();
+          navigate(
+            { screen: "book", id: `contact-${contact.id}` },
+            new Map([["deal", dealId]]),
+          );
+        }}
+      />
+      {tip}
+    </span>
   );
 }

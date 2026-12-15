@@ -13,11 +13,10 @@ import { seedWriter } from "../../testing/mefixture";
 import { CompanyLeads } from "./companyleads";
 import { COMPANY_LEADS_VIEW } from "./companyleads.fixtures";
 
+type Company360 = components["schemas"]["Company360"];
+
 afterEach(cleanup);
-function show(
-  view: components["schemas"]["Company360"] | undefined,
-  loading = false,
-) {
+function show(view: Company360 | undefined, loading = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -43,7 +42,7 @@ it("opens linked leads and carries the company filter to the full list", () => {
   expect(href).toContain("#/leads");
 });
 
-it("names a partial page and links to more leads", () => {
+it("links to more leads past a partial page", () => {
   show({
     ...COMPANY_LEADS_VIEW,
     leads: {
@@ -51,33 +50,28 @@ it("names a partial page and links to more leads", () => {
       page: { has_more: true, next_cursor: "next-page" },
     },
   });
-  expect(screen.getByText(en["state.partial"])).toBeInTheDocument();
   expect(
     screen.getByRole("link", { name: en["co.leads.more"] }),
   ).toBeInTheDocument();
 });
 
-it("distinguishes no linked leads from a withheld section", () => {
-  const shown = show({
-    ...COMPANY_LEADS_VIEW,
-    leads: { data: [], page: { has_more: false, next_cursor: null } },
-  });
-  expect(screen.getByText(en["co.leads.empty"])).toBeInTheDocument();
-  shown.unmount();
-  show({
-    ...COMPANY_LEADS_VIEW,
-    leads: undefined,
-    sections_omitted: ["leads"],
-  });
-  expect(screen.queryByText(en["co.leads.empty"])).not.toBeInTheDocument();
-  expect(screen.getByText(en["state.withheld"])).toBeInTheDocument();
-  expect(screen.queryByRole("link")).not.toBeInTheDocument();
-});
-
-it("keeps a pending or missing section from claiming there are no leads", () => {
-  const shown = show(undefined, true);
-  expect(screen.queryByText(en["co.leads.empty"])).not.toBeInTheDocument();
-  shown.unmount();
-  show({ ...COMPANY_LEADS_VIEW, leads: undefined });
-  expect(screen.getByText(en["state.unavailable"])).toBeInTheDocument();
+it.each<[string, Company360 | undefined, boolean]>([
+  [
+    "no linked leads",
+    {
+      ...COMPANY_LEADS_VIEW,
+      leads: { data: [], page: { has_more: false, next_cursor: null } },
+    },
+    false,
+  ],
+  [
+    "a withheld section",
+    { ...COMPANY_LEADS_VIEW, leads: undefined, sections_omitted: ["leads"] },
+    false,
+  ],
+  ["a missing section", { ...COMPANY_LEADS_VIEW, leads: undefined }, false],
+  ["a pending read", undefined, true],
+])("draws nothing for %s", (_case, view, loading) => {
+  const { container } = show(view, loading);
+  expect(container).toBeEmptyDOMElement();
 });

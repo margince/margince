@@ -208,7 +208,6 @@ function ParticularsEditor({
         {(control) => (
           <Textarea
             {...control}
-            rows={2}
             maxLength={500}
             disabled={!canEdit || save.isPending}
             value={text[key]}

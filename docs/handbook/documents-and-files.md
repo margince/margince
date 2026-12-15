@@ -41,7 +41,7 @@ Also called: upload a file to a contact, add an attachment to a contact, store a
 ### Which email did a file come from?
 To see which email a file came from in Margince, open the contact's or the company's **Documents** tab. A file that arrived with a captured email shows that email under its name: "From {who} · {subject}". Click the line to open the email.
 - The line shows only when you may read the email. A file from an email kept to a smaller audience is not listed for anyone outside that audience.
-- A calendar invitation's file, such as `invite.ics`, is not listed on any **Documents** tab or in a deal room. Small images in a signature are not listed either. Both stay on the email in **History**.
+- A calendar invitation's file, such as `invite.ics`, is not listed on any **Documents** tab or in a deal room. Small images in a signature are not listed either. Both stay on the email in **History**. An image you upload and send with an email is listed, under that email's line. A photo kept from a chat message is listed too, even a small one; its line reads "From {who}", as a chat has no subject. A file your team sent from a company chat account reads "From your team".
 - An uploaded file has no such line.
 Also called: email attachment sender, where a document came from.
 
@@ -67,7 +67,7 @@ Also called: attach a document to a meeting, add a file to a call, meeting attac
 
 ### What is the maximum file size for an upload?
 The largest document you can upload in Margince is **25 MB by default**. Whoever runs your installation can change it to anything between 1 MB and 100 MB.
-The upload form always shows the limit that applies ("Up to {size}."). A larger file is refused: "The file exceeds {size}, the limit on this installation. Choose a smaller file."
+The upload form always shows the limit that applies ("Up to {size}."). A larger file is refused: "File too large. Maximum size is {size}."
 
 A document in a knowledge document set has a lower limit, **5 MB by default**, which can also be set between 1 MB and 100 MB.
 Also called: file size limit, upload limit, how big can a file be.
@@ -204,12 +204,12 @@ contact's data on request removes both.
 
 The **Files** panel on a deal's **Documents** tab holds more than a company's
 documents. It lists what you uploaded on the deal, and what arrived with its
-emails and messages: "No files on this deal yet. Upload a file, or link an email
-with an attachment."
+emails and messages.
 
-So an attachment on a captured email shows up here on its own. Its label says
-where it came from: "Attachment of a message from {who}, {when}". When the
-sender is unknown, it says "an unknown sender".
+So an attachment on a captured email shows up here on its own. Its line says
+where it came from: "From {who} · {subject}". When the sender is unknown, it
+says "an unknown sender". A file your team sent from a company chat account
+says "your team", as the thread in **History** does.
 
 ### How do I remove a file from a deal?
 To remove a file from a deal in Margince, open the deal's **Documents** tab. Open the file's **⋯** menu on its tile or row in the **Files** panel, and choose **Hide from this deal** or **Delete**. The panel's **Grid** and **List** switch shows files as tiles or as rows, and your device keeps the choice.
@@ -283,8 +283,7 @@ you always know whether an AI model was used.
 - **Documents cannot be searched yet**: "No embedding model is chosen for search, so nothing was
   searched." With the right to change AI settings you get **Choose an embedding model**, which opens
   **AI models**, **Model tiers**. Without that right, it says an administrator can choose one there.
-- **No document sets**: "This company has no documents yet, so there is
-  nothing to search."
+- **No document sets**: "No documents to search".
 - **You cannot open this company’s documents**: "You do not have access to this
   document set. An administrator can grant access."
 
@@ -325,7 +324,7 @@ To bring an archived set back, turn on **Show archived sets** in the **Document 
 a role that may archive sets sees it. The archived set shows the **Archived** badge. Choose
 **Restore set** in its **…** menu. Its documents are searchable again. A set that was the one **Ask your documents** opens on stays an ordinary set.
 
-**Delete**, in a document's **…** (**Actions**) menu: "Delete {name}? The file, its extracted
+**Delete**, the button on a document's row: "Delete {name}? The file, its extracted
 text and its search index are permanently deleted."
 
 ### Who can see which sets exist

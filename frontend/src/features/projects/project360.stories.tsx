@@ -140,7 +140,7 @@ export const Page: Story = {
   ),
 };
 
-// Snooze on the Next bar confirms with the new deadline and an Undo.
+// Snooze on the Focus card confirms with the new deadline and an Undo.
 export const SnoozedWithUndo: Story = {
   render: () => {
     installPage(

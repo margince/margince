@@ -9,7 +9,7 @@ import { Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { NameDialog, nameRefusal } from "../../design-system/namedialog";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
 import { QueryStates } from "../../design-system/querystates";
 import { Switch } from "../../design-system/switch";
@@ -218,9 +218,6 @@ export function LeadDisqualifyReasonsCard() {
         )
       }
     >
-      <PanelBody>
-        <PanelIntro>{t("leadReasons.sub")}</PanelIntro>
-      </PanelBody>
       {query.isSuccess && reasons.length > 0 ? (
         <DataTable
           bleed

@@ -67,7 +67,7 @@ export type PeekTask = Readonly<{
 }>;
 
 /**
- * The tasks behind the Next bar's "+N tasks" link, nearest first as the page
+ * The tasks behind a Focus card's "+N tasks" link, nearest first as the page
  * ordered them. A row opens the task where the page can, else the card is a
  * list to read.
  */

@@ -23,7 +23,6 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { CompanyTagsSection } from "../companies/companyrailtags";
 
 // What the panel SAYS in each state. Three of them answer 200 with a list, so
 // the wire cannot tell them apart — only the words on screen can, which is
@@ -361,77 +360,5 @@ describe("taking a tag off a record", () => {
     expect(
       screen.getByRole("status").querySelector(".toast-dot-danger"),
     ).not.toBeNull();
-  });
-});
-
-// The add-tag verb and the panel answer to ONE read. The panel draws nothing
-// until it lands and says "hidden" when the vocabulary is withheld, so a button
-// gated on permission alone floated above no panel and opened a picker whose
-// apply the server refuses.
-describe("the company mount's add-tag verb", () => {
-  const COMPANY_ROW = {
-    id: COMPANY,
-    name: "Aurora GmbH",
-    writable: true,
-  };
-
-  function mountCompany(
-    withheld: boolean,
-    grants: Record<string, string[]> = { company: ["update"] },
-    row: { writable: boolean } = { writable: true },
-    seat: "full" | "read" = "full",
-  ) {
-    installFetchStub({
-      "GET /me": meRoute(grants as never, { seat }),
-      [`GET /records/company/${COMPANY}/tags`]: () =>
-        jsonResponse({ data: [], withheld }),
-    });
-    render(
-      <StoryProviders>
-        <CompanyTagsSection
-          company={{ ...COMPANY_ROW, ...row } as never}
-          companyId={COMPANY}
-        />
-      </StoryProviders>,
-    );
-  }
-
-  // The control: without it, a verb that never renders would pass the test
-  // below for the wrong reason.
-  it("offers the verb once the read lands and the words are visible", async () => {
-    mountCompany(false);
-    expect(
-      await screen.findByRole("button", { name: en["tags.add"] }),
-    ).toBeInTheDocument();
-  });
-
-  it("offers no verb when the vocabulary is withheld", async () => {
-    mountCompany(true);
-    expect(await screen.findByText(en["tags.withheld"])).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: en["tags.add"] })).toBeNull();
-  });
-
-  // Applying writes to the RECORD, so the server asks for `company.update`
-  // as well. A seat without it would be offered a picker whose apply is refused.
-  // The row axis. A rep holding `company.update` on the OBJECT still may
-  // not write a colleague's company, and the server stamps that as `writable`.
-  it("offers no verb on a company this reader may not write", async () => {
-    mountCompany(false, { company: ["update"] }, { writable: false });
-    expect(await screen.findByText(en["tags.emptyTitle"])).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: en["tags.add"] })).toBeNull();
-  });
-
-  // The seat axis. A read seat is refused by the licensing middleware before
-  // RBAC is consulted, so a verb offered to one cannot lead to a saved tag.
-  it("offers no verb on a company to a read seat", async () => {
-    mountCompany(false, { company: ["update"] }, { writable: true }, "read");
-    expect(await screen.findByText(en["tags.emptyTitle"])).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: en["tags.add"] })).toBeNull();
-  });
-
-  it("offers no verb to a seat holding no update grant", async () => {
-    mountCompany(false, {});
-    expect(await screen.findByText(en["tags.emptyTitle"])).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: en["tags.add"] })).toBeNull();
   });
 });

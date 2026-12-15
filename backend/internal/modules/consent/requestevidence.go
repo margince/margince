@@ -29,6 +29,8 @@ import (
 //   - a request recorded by hand that names the deal (about_deal_id), which is
 //     also where a rep's confirmation from the review form lands, so it is
 //     asked once and reused;
+//   - a public booking (bookingInquirySQL) whose meeting is filed on the deal,
+//     held or not. It predates the deal, so it names none;
 //   - the acquisition request the contact came in with, when it cites the deal.
 //
 // The two request arms count a request a merge carried over only for its own
@@ -81,8 +83,11 @@ func requestedNegotiation(ctx context.Context, tx pgx.Tx, deals []ids.UUID, subj
 			  OR EXISTS (
 			       SELECT 1 FROM consent_qualifying_event q
 			        WHERE q.contact_id = $2::uuid
-			          AND q.about_deal_id = d.id
-			          AND q.kind = ANY($7::text[])
+			          AND ((q.about_deal_id = d.id AND q.kind = ANY($7::text[]))
+			               OR (`+bookingInquirySQL("q")+` AND EXISTS (
+			                     SELECT 1 FROM activity_link bl
+			                      WHERE bl.activity_id = q.source_entity_id
+			                        AND bl.entity_type = 'deal' AND bl.deal_id = d.id)))
 			          AND q.occurred_at <= $9
 			          AND q.retracted_at IS NULL
 			          AND `+requestCoversSQL("q.recorded_for_addresses", "$3")+`

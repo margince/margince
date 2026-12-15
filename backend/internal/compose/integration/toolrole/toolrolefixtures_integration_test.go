@@ -144,6 +144,9 @@ var toolRoleFixtures = map[string]func(p *recordPool) map[string]any{
 //
 //craft:ignore naked-any an argument takes whichever JSON type its verb's schema names
 var routeVerbFixtures = map[string]func(p *recordPool) map[string]any{
+	"preview_win_billing": func(p *recordPool) map[string]any {
+		return map[string]any{"id": p.take("deal"), "months": 1, "billing_model": "one_time"}
+	},
 	"get_ownership_offer":          onRecord("offered_company"),
 	"withdraw_ownership_offer":     onRecord("offered_company"),
 	"get_ownership_request":        onRecord("requested_company"),

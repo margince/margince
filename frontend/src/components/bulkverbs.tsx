@@ -3,7 +3,7 @@
 
 import { type ReactNode, useId, useState } from "react";
 import type { components } from "../api/schema";
-import { Button } from "../design-system/atoms";
+import { Button, OverflowMenu } from "../design-system/atoms";
 import { useRowSelection } from "../design-system/listselection";
 import type { ListSelection } from "../design-system/listtable";
 import { Select } from "../design-system/select";
@@ -141,42 +141,52 @@ export function BulkVerbs({
         {t("bulk.assign")}
       </Button>
       {children?.(refusedId("children"))}
-      <TagVerbs
-        disabled={!idle}
-        reasonId={refusedId("update")}
-        onPick={(verb, tag) => open(verb, { tag })}
-      />
-      <TaskVerb
-        disabled={!idle}
-        reasonId={refusedId("task")}
-        onReady={(task) => open("create_task", { task })}
-      />
-      <ShortlistVerb
-        recordType={recordType}
-        disabled={!idle}
-        reasonId={refusedId("seat")}
-        exclude={shortlist?.id}
-        onPick={(list) => open("add_to_list", { list })}
-      />
-      {shortlist && (
-        <Button
+      {/* The rest of the verbs wait behind More, so the bar keeps the one row
+          the toolbar it stands in had. */}
+      <OverflowMenu
+        label={t("bulk.moreVerbs")}
+        text={t("bulk.moreVerbs")}
+        face="button"
+        glyphs="action"
+        pending={busy}
+      >
+        <TagVerbs
+          reasonId={refusedId("update")}
+          onPick={(verb, tag) => open(verb, { tag })}
+        />
+        <TaskVerb
           disabled={!idle}
+          reasonId={refusedId("task")}
+          onReady={(task) => open("create_task", { task })}
+        />
+        <ShortlistVerb
+          recordType={recordType}
           reasonId={refusedId("seat")}
-          onClick={() => open("remove_from_list", { list: shortlist })}
-        >
-          {t("bulk.removeFromThisShortlist")}
-        </Button>
-      )}
-      {/* A lead has no archive: it leaves the queue by being disqualified. */}
-      {recordType !== "lead" && (
-        <Button
-          disabled={!idle}
-          reasonId={refusedId("archive")}
-          onClick={() => open("archive")}
-        >
-          {t("bulk.archive")}
-        </Button>
-      )}
+          exclude={shortlist?.id}
+          onPick={(list) => open("add_to_list", { list })}
+        />
+        {shortlist && (
+          <Button
+            action="removeFromShortlist"
+            disabled={!idle}
+            reasonId={refusedId("seat")}
+            onClick={() => open("remove_from_list", { list: shortlist })}
+          >
+            {t("bulk.removeFromThisShortlist")}
+          </Button>
+        )}
+        {/* A lead has no archive: it leaves the queue by being disqualified. */}
+        {recordType !== "lead" && (
+          <Button
+            action="archive"
+            disabled={!idle}
+            reasonId={refusedId("archive")}
+            onClick={() => open("archive")}
+          >
+            {t("bulk.archive")}
+          </Button>
+        )}
+      </OverflowMenu>
       {/* Last, after every verb: the bar is one wrapping flex row, and a
           sentence between the picker and its button is where the row would
           break, splitting the control from its verb. */}

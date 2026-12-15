@@ -20,11 +20,11 @@ import {
   ContactCommitmentsCard,
   ContactRelatedDealsCard,
 } from "./contactcards";
+import { contactFocusSignals } from "./contactfocusmap";
 import { commitmentAnchor, showCommitment } from "./contactpromises";
 import { contactDims } from "./contactstanding";
-import { contactFigures } from "./contactstandingfigures";
 
-// The overview's Commitments card lists what How it stands counts: the tasks
+// The overview's Commitments card lists what the Focus card counts: the tasks
 // a user filed and the promises read from conversations, each once. Related
 // deals lists the open deals a seat, a meeting or a task ties to the contact.
 // It names a role only where a seat records one.
@@ -179,15 +179,18 @@ describe("an upcoming offer task filed to the contact and a deal they met on", (
     expect(window.location.hash).toBe("#/deals/d-1");
   });
 
-  it("names the same deal in the open-deal figure", () => {
+  it("names the same deal in the Focus card's deal signal", () => {
     const t: Translator = (key, params) => translate("en", key, params);
-    const figure = contactFigures(view(), {
-      t,
-      locale: "en",
-      zone: FIXTURE_TIMEZONE,
-    }).find((cell) => cell.key === "openDeal");
-    expect(figure?.detail).toBe("Fleet offer");
-    expect(figure?.opens).toEqual({ deal: "d-1" });
+    const signal = contactFocusSignals(
+      view(),
+      {
+        t,
+        locale: "en",
+        zone: FIXTURE_TIMEZONE,
+      },
+      0,
+    ).find((each) => each.key === "deal");
+    expect(signal?.detail).toBe("Fleet offer");
   });
 
   it("leads from the count to the row it counts", () => {

@@ -2,10 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
 import { Panel } from "../../design-system/panel";
 import { en as englishCopy } from "../../i18n/en";
-import type { SavedView } from "../../lib/savedviews.queries";
 import {
   listsMe,
   liveList,
@@ -21,12 +19,11 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { type LibraryItem, libraryItems } from "./library";
-import { LibraryTable, NewShortlistAction } from "./listlibrary";
+import { LibraryTable } from "./listlibrary";
+import type { SavedView } from "./savedviews.queries";
 
-// The one table every library group draws: a saved view and a list read alike,
-// the name a link stretched over its row, and only a list counted. A kind is
-// neutral except a Live List's, which wears info's tint and the live dot. Both
-// list groups say who can find each list; a phone folds the facts under the name.
+// The table every library group draws: a quiet kind badge, a count only on a
+// list, and who can find each row. A narrow table folds these under the name.
 const meta: Meta = { title: "Patterns/Filters and views/Library table" };
 export default meta;
 
@@ -113,26 +110,23 @@ const savedOnLists = libraryItems(
   [],
 );
 
-function table(
-  items: readonly LibraryItem[],
-  group: "mine" | "shared",
-  folded = false,
-) {
+function table(items: readonly LibraryItem[], group: "mine" | "shared") {
   installFetchStub({
     "GET /me": listsMe(true, [TEAM_ID]),
     "GET /teams": () => jsonResponse(teamsPage),
   });
   return (
     <StoryProviders>
-      <Panel title="Library">
-        <LibraryTable
-          label="Library"
-          items={items}
-          group={group}
-          captionOf={captionOf}
-          folded={folded}
-        />
-      </Panel>
+      <div className="page-pane">
+        <Panel title="Library">
+          <LibraryTable
+            label="Library"
+            items={items}
+            group={group}
+            captionOf={captionOf}
+          />
+        </Panel>
+      </div>
     </StoryProviders>
   );
 }
@@ -156,25 +150,25 @@ export const SharedRowsWithWho: Story = {
   render: () => table(shared, "shared"),
 };
 
-// The Live List badge's tint and dot are colour-mixed from the theme's tokens,
-// so they are checked in the dark theme too.
+// The Live List badge's tint is colour-mixed from the theme's tokens,
+// so it is checked in the dark theme too.
 export const SharedRowsDark: Story = {
   globals: { theme: "dark" },
   render: () => table(shared, "shared"),
 };
 
-// Folded, the kind, the count and who can find it move under the name, and
-// ⋯ stays at the row's end.
+// Folded by the table's own width, the kind, the count and who can find it
+// move under the name. A list's pencil, where it has one, stays at the end.
 export const FoldedAtPhoneWidth: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  render: () => table(shared, "shared", true),
+  render: () => table(shared, "shared"),
 };
 
 export const MineFoldedAtPhoneWidth: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
-  render: () => table(mine, "mine", true),
+  render: () => table(mine, "mine"),
 };
 
 export const ArchivedRow: Story = {
@@ -206,28 +200,4 @@ export const UncountedLiveList: Story = {
       ),
       "shared",
     ),
-};
-
-/** New Shortlist pressed: its name, what it is for, its record type and audience. */
-export const StartingAShortlist: Story = {
-  render: () => {
-    installFetchStub({
-      "GET /me": listsMe(true, [TEAM_ID]),
-      "GET /teams": () => jsonResponse(teamsPage),
-    });
-    return (
-      <StoryProviders>
-        <NewShortlistAction />
-      </StoryProviders>
-    );
-  },
-  play: async ({ canvasElement }) => {
-    // state: the dialog opens only on a press of New Shortlist.
-    await userEvent.click(
-      await within(canvasElement).findByRole("button", {
-        name: englishCopy["lists.newShortlist"],
-      }),
-    );
-    await within(document.body).findByRole("dialog");
-  },
 };

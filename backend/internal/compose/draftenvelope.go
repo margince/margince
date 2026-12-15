@@ -26,10 +26,6 @@ import (
 // all resolve the sender the same way, so a draft cannot be written as the
 // right contact on one screen and as nobody on another.
 //
-// The sender and the installation's base language are identity's, and they are
-// the only things here that reach the database. Everything else the resolver
-// does is pure.
-//
 // Under the correspondence and the rep's typed purpose come the rep's own app
 // language and then the installation's: a contact who has never written gets
 // the language the sender reads, before the one the team configured.
@@ -37,6 +33,7 @@ func draftEnvelope(pool *pgxpool.Pool, log *slog.Logger) *draftfloor.Resolver {
 	seats := IdentityService(pool)
 	return draftfloor.NewResolver().
 		WithSender(seats).
+		WithOpeningReader(ownGreetingReader(pool)).
 		WithUserLanguage(func(ctx context.Context) string {
 			return actorLocale(ctx, seats, log)
 		}).

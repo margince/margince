@@ -103,7 +103,7 @@ func SameStoredStart(start, stored time.Time) bool {
 
 func isMeetingOutcome(status *string) bool {
 	return status != nil && (*status == string(crmcontracts.ActivityMeetingStatusHeld) ||
-		*status == string(crmcontracts.ActivityMeetingStatusNoShow))
+		*status == string(crmcontracts.ActivityMeetingStatusNoShow) || *status == "rescheduled")
 }
 
 // ProbeLoggedOutcome asks, without writing, whether logging in would be

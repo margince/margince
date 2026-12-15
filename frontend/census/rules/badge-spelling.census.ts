@@ -573,10 +573,6 @@ const countPillsKept = new Map([
     "docked on the trial orb's corner in the folded rail at 16px; Badge has no docked size",
   ],
   [
-    "standing-timeline-mark-count",
-    "docked on a timeline mark's corner at 14px; Badge has no docked size",
-  ],
-  [
     "brief-first-count",
     "lettered in its band's ink, ai in the done band; a Badge's ink is its tone's",
   ],

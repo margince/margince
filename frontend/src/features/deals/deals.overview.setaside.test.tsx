@@ -14,8 +14,10 @@ afterEach(() => {
 });
 
 const REASON = "Nobody has been contacted yet. Open with the champion.";
+// The step's title is the reason's last sentence: what to do.
+const MOVE = "Open with the champion.";
 
-it("offers its writer Not now on the deal's Next bar while the session is still loading", async () => {
+it("offers its writer Not now on the deal's Focus card while the session is still loading", async () => {
   const current = deal({ id: "d1" });
   const backend = stubBackend([current], { single: current });
   vi.stubGlobal(
@@ -44,7 +46,7 @@ it("offers its writer Not now on the deal's Next bar while the session is still 
   );
   render(<DealScreen id="d1" />);
 
-  await screen.findByText(REASON);
+  await screen.findByText(MOVE);
   expect(
     screen.getByRole("button", { name: en["record.setAside.verb"] }),
   ).toBeTruthy();

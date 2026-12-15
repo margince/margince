@@ -4,10 +4,10 @@
 import { ArrowLeft, Lock } from "lucide-react";
 import type { MouseEvent } from "react";
 import type { components } from "../../api/schema";
-import { SetupSteps } from "../../components/setup-steps";
+import { PermissionsLink, SetupSteps } from "../../components/setup-steps";
 import { AppLink } from "../../design-system/applink";
 import { Badge, EmptyState } from "../../design-system/atoms";
-import { Panel, PanelBody } from "../../design-system/panel";
+import { Panel, PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { RoleBadge } from "../../design-system/rbac";
 import { useTooltip } from "../../design-system/tooltip";
@@ -224,20 +224,32 @@ function ReachFacts({
 function YourSetup({ reach }: Readonly<{ reach: SettingsReach }>) {
   const t = useT();
   const setup = useSetupChecklist(reach);
-  if (!setup.settled || setup.total === 0 || setup.complete) {
+  const laterOpen = setup.later.filter((step) => step.state !== "done");
+  if (!setup.settled || (setup.complete && laterOpen.length === 0)) {
     return null;
   }
   return (
     <Panel
       title={t("settings.home.setup.title")}
       titleAction={<Badge>{t("settings.scope.self")}</Badge>}
+      footer={<PermissionsLink />}
     >
-      <PanelBody>
-        <SetupSteps
-          steps={setup.steps}
-          count={{ done: setup.done, total: setup.total }}
-        />
-      </PanelBody>
+      {!setup.complete && (
+        <PanelBody>
+          <SetupSteps
+            steps={setup.steps}
+            count={{ done: setup.done, total: setup.total }}
+          />
+        </PanelBody>
+      )}
+      {laterOpen.length > 0 && (
+        <>
+          <PanelGroupHead title={t("setup.later")} level="h3" />
+          <PanelBody>
+            <SetupSteps steps={laterOpen} />
+          </PanelBody>
+        </>
+      )}
     </Panel>
   );
 }

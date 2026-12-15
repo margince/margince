@@ -96,6 +96,9 @@ func (s *ChannelStore) requireZaloWiring() error {
 // transaction.
 const zaloSaveTimeout = 30 * time.Second
 
+// zaloRefreshWait bounds Zalo's answer to the refresh a setup check asks for.
+const zaloRefreshWait = 30 * time.Second
+
 // saveRenewedZaloPair runs save after Zalo spent the pasted refresh token. The
 // save outlives the request, and a failure is ZaloTokenSpent: the pasted pair
 // no longer works, so the admin must create a new one.
@@ -201,16 +204,20 @@ func (s *ChannelStore) CheckZaloSetup(ctx context.Context, id ids.UUID) (ZaloSet
 }
 
 // renewZaloNow renews the pair through the pass's locked step. Once Zalo
-// answers, its new pair must be stored, so the step outlives the request
-// (zaloSaveTimeout) the way saveRenewedZaloPair does.
+// answers, its new pair must be stored, so the step outlives the request the
+// way saveRenewedZaloPair does. Zalo must answer zaloSaveTimeout before the
+// step's deadline, so the save keeps that time.
 func (s *ChannelStore) renewZaloNow(ctx context.Context, id ids.UUID) (zaloRenewal, error) {
 	company, err := s.db.Workspace(ctx)
 	if err != nil {
 		return zaloRenewal{}, err
 	}
-	renewCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), zaloSaveTimeout)
+	renewCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), zaloRefreshWait+zaloSaveTimeout)
 	defer cancel()
-	renewer := &ZaloRenewer{Pool: s.db.Pool(), Vault: s.vault, Client: s.zalo, Log: s.log, Now: s.now, Tx: s.db.Tx}
+	renewer := &ZaloRenewer{
+		Pool: s.db.Pool(), Vault: s.vault, Client: s.zalo, Log: s.log, Now: s.now, Tx: s.db.Tx,
+		SaveWithin: zaloSaveTimeout,
+	}
 	done, err := renewer.renewOne(renewCtx, company.UUID, id, renewNow)
 	switch {
 	case done.refused:

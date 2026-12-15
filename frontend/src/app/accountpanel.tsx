@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
 } from "react";
+import { ActionGlyph, type ActionKey } from "../design-system/actionicons";
 import { AppLink } from "../design-system/applink";
 import { Avatar } from "../design-system/atoms";
 import { StatusBadge } from "../design-system/statusbadge";
@@ -75,6 +76,7 @@ function LinkRow({
   onActivate,
   className,
   label,
+  action,
   children,
 }: Readonly<{
   href: string;
@@ -82,6 +84,8 @@ function LinkRow({
   onActivate: () => void;
   className?: string;
   label?: string;
+  /** The row's glyph; the head row leads with the seat's chip instead. */
+  action?: ActionKey;
   children: ReactNode;
 }>) {
   return (
@@ -93,6 +97,7 @@ function LinkRow({
       {...seat}
       onClick={onActivate}
     >
+      {action && <ActionGlyph action={action} />}
       {children}
     </AppLink>
   );
@@ -221,11 +226,13 @@ export function AccountPanel({
         href={SETTINGS_HREF}
         seat={seat(SETTINGS_SEAT)}
         onActivate={onDismiss}
+        action="settings"
       >
         {t("nav.settings")}
       </LinkRow>
       <FlyoutRow
         label={t("shell.theme")}
+        action="theme"
         seat={seat(THEME_SEAT)}
         flyout={theme}
       >
@@ -239,6 +246,7 @@ export function AccountPanel({
           href={routeHash({ screen: "settings", id: "meetings" })}
           seat={seat(BOOKING_SEAT)}
           onActivate={onDismiss}
+          action="bookingLink"
         >
           {booking && !booking.slug
             ? t("scheduling.setUpMyLink")
@@ -253,6 +261,7 @@ export function AccountPanel({
       )}
       <FlyoutRow
         label={t("shell.helpMenu")}
+        action="help"
         seat={seat(HELP_SEAT)}
         flyout={help}
         popup="menu"
@@ -271,6 +280,7 @@ export function AccountPanel({
           href={nextStepHref(setup)}
           seat={seat(SETUP_SEAT)}
           onActivate={onDismiss}
+          action="finishSetup"
         >
           <SetupReminderLabel setup={setup} />
         </LinkRow>

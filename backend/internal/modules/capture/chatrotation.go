@@ -6,17 +6,22 @@ package capture
 import (
 	"context"
 	"errors"
+	"maps"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// credentialsReplaced names a rotation in the credential queue and its log lines.
+func credentialsReplaced(provider string) string { return provider + "-credentials-replaced" }
+
 func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider string, id ids.UUID,
-	build func(connectionRefs, []byte) (string, string, error), read func(pgx.Tx) error,
+	build func(connectionRefs, []byte) (string, string, error), read func(pgx.Tx) (rotationDetail, error),
 ) error {
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return err
@@ -59,16 +64,16 @@ func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider strin
 	}
 	err = s.commitChatCredentials(ctx, provider, id, prior, next, read)
 	if err != nil {
-		if errors.Is(err, apperrors.ErrVersionSkew) {
-			s.destroyDetached(ctx, ws, provider+"-rotation-refused", next.token, next.events)
-		}
+		s.discardUnnamed(ctx, err, ws, provider+"-rotation-refused", next.token, next.events)
 		return err
 	}
-	s.destroyDetached(ctx, ws, provider+"-credentials-replaced", prior.token, prior.events)
+	for _, ref := range []keyvault.Ref{prior.token, prior.events} {
+		keyvault.DeleteDetached(ctx, s.vault, s.log, ws, ref, credentialsReplaced(provider))
+	}
 	return nil
 }
 
-func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider string, id ids.UUID, prior, next connectionRefs, read func(pgx.Tx) error) error {
+func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider string, id ids.UUID, prior, next connectionRefs, read func(pgx.Tx) (rotationDetail, error)) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var status string
 		var actual connectionRefs
@@ -86,13 +91,30 @@ func (s *ChannelStore) commitChatCredentials(ctx context.Context, provider strin
 			pgx.NamedArgs{"id": id, "token": string(next.token), sqlArgEvents: string(next.events)}); err != nil {
 			return err
 		}
-		if err := auditLifecycle(ctx, tx, "update", channelConnectionObject, id,
-			map[string]any{detailProvider: provider, columnStatus: status}, map[string]any{detailProvider: provider, columnStatus: channelStatusConnected, "credentials_replaced": true}); err != nil {
-			return err
+		for _, ref := range []keyvault.Ref{prior.token, prior.events} {
+			if err := keyvault.Retire(ctx, tx, ref, credentialsReplaced(provider)); err != nil {
+				return err
+			}
 		}
 		if _, err := rearmClarificationQuestionsTx(ctx, tx, id); err != nil {
 			return err
 		}
-		return read(tx)
+		if err := forgetCredentialFailureTx(ctx, tx, id, classAuth, classForbidden); err != nil {
+			return err
+		}
+		// Read after the failures are cleared, so the rotation answers the row as it now is.
+		detail, err := read(tx)
+		if err != nil {
+			return err
+		}
+		before := map[string]any{detailProvider: provider, columnStatus: status}
+		after := map[string]any{detailProvider: provider, columnStatus: channelStatusConnected, "credentials_replaced": true}
+		maps.Copy(before, detail.before)
+		maps.Copy(after, detail.after)
+		return auditLifecycle(ctx, tx, "update", channelConnectionObject, id, before, after)
 	})
 }
+
+// rotationDetail is what a provider's rotation changes besides the
+// credentials, as fields of the rotation's audit row.
+type rotationDetail struct{ before, after map[string]any }

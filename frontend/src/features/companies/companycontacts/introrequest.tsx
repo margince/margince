@@ -209,9 +209,6 @@ export function IntroRequestModal({
                     : { kind: "agent", agent: t("co.intro.agent") }
                 }
               />
-              {written.generated_by === "deterministic" && !rewritten && (
-                <span className="t-caption"> {t("co.intro.fromTemplate")}</span>
-              )}
             </p>
             <Field label={t("co.intro.subject")}>
               {(control) => (
@@ -228,7 +225,6 @@ export function IntroRequestModal({
               {(control) => (
                 <Textarea
                   {...control}
-                  rows={10}
                   value={body}
                   onChange={(event) =>
                     setEdited({ subject, body: event.target.value })

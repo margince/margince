@@ -52,27 +52,45 @@
   white-space: nowrap;
 }
 
-/* One line of what the sender wrote, composed by the server with the same
- * splitter the drawer folds with. Clamped rather than wrapped: a row that
- * grows with its body is a row whose height depends on the mail, which is what
- * made a timeline of them unreadable. */
-/* An invitation's start takes the preview's line, and is kept where a host
-   drops the preview: it is the event, not a hint of the words. */
-.emailentry__preview,
 .emailentry__starts {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* The words of a message inside a host that already drew its lead. Two lines
-   rather than the single ellipsised line of .emailentry__preview above: this is
-   read as the message's content, not as a hint of it. */
+.emailentry__preview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .emailentry__words {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.emailentry__full {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.emailentry__text {
+  display: block;
+  min-inline-size: 0;
+}
+
+.emailentry-shell {
+  min-inline-size: 0;
+}
+
+.emailentry-shell > .btn {
+  margin-inline: var(--space-3);
+  margin-block-end: var(--space-2);
 }
 
 .emailentry__marks {

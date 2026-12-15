@@ -3,8 +3,8 @@
 
 // The record's write-email verb and the composer it opens.
 
-import { Mail } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
+import type { ActionKey } from "../../design-system/actionicons";
 import { IconAction } from "../../design-system/iconaction";
 import { useT } from "../../i18n";
 import { ComposeModal, type RelinkKind } from "../mail/compose";
@@ -13,7 +13,7 @@ import { ComposeModal, type RelinkKind } from "../mail/compose";
  * EmailVerb is the ONE way a record header offers writing. Every record page
  * draws it, so a reader moving from a company to the contact on it finds the
  * same control in the same place. A page whose composer can open on another
- * transport hands in the label and glyph it resolved; the default is mail.
+ * transport hands in the label and verb it resolved; the default is mail.
  *
  * It is SQUARE, because an envelope is one of the handful of verbs a reader
  * already knows from the glyph — the same reason Call and Meetings are squares
@@ -29,20 +29,21 @@ import { ComposeModal, type RelinkKind } from "../mail/compose";
  */
 export function EmailVerb({
   label,
-  icon,
   onClick,
   disabled,
   reason,
   reasonId,
   reasonTip,
   word,
+  action = "writeEmail",
   keyShortcuts,
 }: Readonly<{
   /** The verb, translated — spoken as the name and shown as the tip. */
   label?: string;
-  /** The tile word in the verb bar; "Email" while `label` is the default. */
+  /** A short word the name starts with; "Email" while `label` is the default. */
   word?: string;
-  icon?: ReactNode;
+  /** The verb whose glyph it draws: a message on a chat transport, a send where the composer asks which. */
+  action?: ActionKey;
   onClick: () => void;
   disabled?: boolean;
   reason?: string;
@@ -55,7 +56,7 @@ export function EmailVerb({
     <IconAction
       label={label ?? t("contact.action.email")}
       word={word ?? (label === undefined ? t("record.verb.email") : undefined)}
-      icon={icon ?? <Mail aria-hidden="true" />}
+      action={action}
       disabled={disabled}
       reason={reason}
       reasonId={reasonId}

@@ -91,6 +91,7 @@ export function ArchiveListAction({ list }: Readonly<{ list: List }>) {
   return (
     <>
       <Button
+        action="archive"
         variant="danger"
         pending={archive.isPending && !open}
         onClick={() => (rules.length > 0 ? setOpen(true) : run())}

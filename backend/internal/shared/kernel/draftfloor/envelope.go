@@ -23,9 +23,7 @@ import (
 // also the reason SilenceDays is a string — the field is rendered into a
 // prompt, never arithmetic.
 //
-// Every field is server-derived. None of it comes from the counterparty's own
-// text, which is what keeps an instruction in an inbound message from changing
-// who a draft says it is from.
+// The learned greeting comes only from the sender's own readable mail.
 type Envelope struct {
 	// Language the draft must be written in (DRAFT-AC-E-1).
 	Language string `json:"output_language"`
@@ -41,6 +39,7 @@ type Envelope struct {
 	// addressee, empty otherwise. Unlike Register it holds in every language.
 	GreetingRegister string `json:"greeting_register,omitempty"`
 	Salutation       string `json:"salutation,omitempty"`
+	LearnedGreeting  string `json:"greeting,omitempty"`
 	// SilenceDays is whole days since the last message either way, empty at
 	// band none where there is no last message to count from.
 	SilenceDays string `json:"silence_days,omitempty"`
@@ -165,6 +164,9 @@ func (e Envelope) Formal() bool {
 // An unset or neutral choice keeps the full name. Names are folded to one
 // line so they cannot open a paragraph of their own.
 func (e Envelope) Greeting(firstName, lastName string) string {
+	if e.LearnedGreeting != "" {
+		return e.LearnedGreeting
+	}
 	lastName = NameLine(lastName)
 	if e.Formal() && lastName != "" {
 		if e.Lang() == textlang.German {

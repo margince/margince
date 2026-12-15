@@ -32,8 +32,10 @@ var (
 )
 
 // productSources are the hand-written, non-test Go files of the backend tree,
-// keyed by path.
-func productSources(t *testing.T) map[string]string {
+// keyed by path. Three gates read them, and none may modify the map.
+var productSources = onceForTheRun(readProductSources)
+
+func readProductSources(t testing.TB) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	root := gatekit.ModuleRoot(t)

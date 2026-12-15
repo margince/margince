@@ -146,14 +146,16 @@ const (
 	nameReadTimeout = 30 * time.Second
 )
 
-// withDisplayNames reads each channel the bot is in, because Dispact's list
-// gives a slug where a read gives the display name. The slug stays the identity.
+// withDisplayNames reads each channel a link would accept, because Dispact's
+// list gives a slug where a read gives the display name. The slug stays the
+// identity. Public channels the bot is in are left unread, so they never use up
+// the cap a private channel's name needs.
 // named is false when the list is over the cap, so no name is guessed.
 // A failed read fails the fallback: a dropped channel could be the twin.
 func withDisplayNames(ctx context.Context, chat Chat, channels []chatwire.Channel) (out []chatwire.Channel, named bool, err error) {
 	var eligible []int
 	for i, ch := range channels {
-		if !ch.IsArchived && ch.BotIsMember {
+		if !ch.IsArchived && acceptsLink(ch) {
 			eligible = append(eligible, i)
 		}
 	}
@@ -192,6 +194,10 @@ func withDisplayNames(ctx context.Context, chat Chat, channels []chatwire.Channe
 	return out, true, nil
 }
 
+func acceptsLink(ch chatwire.Channel) bool {
+	return (ch.IsPrivate || ch.PostingAllowed != nil && !*ch.PostingAllowed) && ch.BotIsMember
+}
+
 // linkable keeps the channels a link would accept. A public channel that shares
 // a name with a private one then does not make the name ambiguous.
 // When none qualifies the first stays, so the link is refused for its cause
@@ -199,7 +205,7 @@ func withDisplayNames(ctx context.Context, chat Chat, channels []chatwire.Channe
 func linkable(channels []chatwire.Channel) []chatwire.Channel {
 	var out []chatwire.Channel
 	for _, ch := range channels {
-		if (ch.IsPrivate || ch.PostingAllowed != nil && !*ch.PostingAllowed) && ch.BotIsMember {
+		if acceptsLink(ch) {
 			out = append(out, ch)
 		}
 	}

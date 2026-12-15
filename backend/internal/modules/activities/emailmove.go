@@ -49,7 +49,9 @@ func EmailStatesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf
 	readable, err := auth.ContentReadableActivitiesSQL(ctx, answerNeedSQL(emailStateCandidates)+`
 	 UNION SELECT reminder_row.id FROM `+emailStateCandidates+` c
 	   JOIN activity reminder_row ON reminder_row.source_system = '`+EmailRequestTaskSource+`'
-	    AND reminder_row.source_activity_id = c.id`, arg)
+	    AND reminder_row.source_activity_id = c.id
+ UNION SELECT stopped.sent_by_hand_activity_id FROM `+emailStateCandidates+` c
+ JOIN comms_outbound stopped ON stopped.activity_id=c.id WHERE stopped.sent_by_hand_activity_id IS NOT NULL`, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -61,6 +63,8 @@ func EmailStatesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf
 	if err != nil {
 		return nil, err
 	}
+	handReadable := InGatedSetSQL(emailStateReadable, "hand_sent")
+	retry := mailresend.HandSent(ctx, "delivery", "a", arg).EligibleSQL()
 	rows, err := tx.Query(ctx, `WITH `+emailStateCandidates+` AS MATERIALIZED (
   SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
    WHERE a.id = ANY(`+fmt.Sprintf("$%d", wanted)+`) AND a.restricted_at IS NULL),
@@ -69,8 +73,11 @@ SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
  delivery.sent_at, delivery.bounced_at, delivery.bounce_reason, coalesce(delivery.attachments, '[]'::jsonb),
  `+ControllerSendSQL+`, `+sendAgain+`,
  `+moveSQL(in, mailKinds)+`, `+openRequestReminderSQL+`,
+ hand_sent.id, CASE WHEN hand_sent.id IS NOT NULL THEN delivery.provider END, hand_sent.occurred_at, coalesce((`+retry+`),false),
  our_reply.replied_at, our_reply.replied_precision, our_reply.still_asked, our_reply.reminder_id, our_reply.reminder_version, our_reply.by_reader
  FROM activity a LEFT JOIN LATERAL (`+spokenDeliverySQL("a")+`) delivery ON true
+ LEFT JOIN activity hand_sent ON hand_sent.id=delivery.sent_by_hand_activity_id
+  AND hand_sent.archived_at IS NULL AND hand_sent.restricted_at IS NULL AND `+handReadable+`
  LEFT JOIN LATERAL (`+ourReplySQL(in.asOf, InGatedSetSQL(emailStateReadable, "reminder_row"), in.replyByReader)+`) our_reply ON true
  WHERE a.id IN (SELECT id FROM `+emailStateCandidates+`)`, args...)
 	if err != nil {
@@ -87,6 +94,7 @@ SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
 			&state.Delivery.BouncedAt, &state.Delivery.BounceReason, &state.Delivery.Files,
 			&state.Delivery.Controller, &state.Delivery.FromAddress, &state.Delivery.CanSendAgain, &state.Move,
 			&state.RequestHasReminder,
+			&state.Delivery.HandSentActivity, &state.Delivery.HandSentProvider, &state.Delivery.HandSentAt, &state.Delivery.CanRetryDelivery,
 		}, reply.targets()...)...); err != nil {
 			return nil, err
 		}
@@ -97,6 +105,9 @@ SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
 		return nil, err
 	}
 	rows.Close()
+	if err := keepWritableHandSent(ctx, tx, out); err != nil {
+		return nil, err
+	}
 	if err := keepWritableReminders(ctx, tx, out); err != nil {
 		return nil, err
 	}

@@ -317,7 +317,6 @@ export function WebFormDrawer({
               {(field) => (
                 <Textarea
                   {...field}
-                  rows={3}
                   value={draft.origins}
                   placeholder={t("webForms.field.originsPlaceholder")}
                   onChange={(event) => set({ origins: event.target.value })}
@@ -396,7 +395,6 @@ export function WebFormDrawer({
                 {(field) => (
                   <Textarea
                     {...field}
-                    rows={3}
                     value={draft.consentWording}
                     onChange={(event) =>
                       set({ consentWording: event.target.value })

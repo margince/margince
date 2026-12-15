@@ -189,7 +189,7 @@ function SubscriptionRow({
                 buttons on one line at equal weight, two of them red, and the
                 row did not even wrap. */}
               {(canEdit || canArchive) && (
-                <OverflowMenu label={t("record.moreActions")}>
+                <OverflowMenu label={t("record.moreActions")} glyphs="action">
                   {canEdit && (
                     <RotateSecretAction
                       subscription={subscription}
@@ -340,8 +340,6 @@ export function WebhooksCard() {
       }
     >
       <PanelBody>
-        {/* Off, the not-enabled line says what webhooks wait for. */}
-        {!deliveryOff && <PanelIntro>{t("webhooks.sub")}</PanelIntro>}
         {/* Outside QueryGate for the same reason the create button is: its
             `empty` branch replaces `children` wholesale, and the posture is most
             needed precisely when the list is empty — a seat that can neither add

@@ -2,14 +2,15 @@
 jurisdiction: se
 version: 1
 created: 2026-11-19
-source-checked: 2026-12-09
+source-checked: 2026-12-15
 instruments:
   - name: "Marknadsföringslagen (2008:486)"
     provision: "19–20 §§"
     source-url: https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/marknadsforingslag-2008486_sfs-2008-486/
+    text-url: https://data.riksdagen.se/dokument/sfs-2008-486.text
     text-version: current
-    text-digest: 88070068c1e854f91189030ba7bca4682b6959182959a1dc537b38acd30634eb
-    text-fetched: 2026-12-09
+    text-digest: a87afad492eb5420184cf32ee1439c49cdd93ad1d598fb4ef3235cc6d6dc61f7
+    text-fetched: 2026-12-15
 fixtures:
   - finding: objection_route
     triggers: se/fixtures/advertising-without-objection-route.md

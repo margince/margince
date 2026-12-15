@@ -201,7 +201,6 @@ export function CustomReportDrawer({
                 {...field}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                rows={3}
               />
             )}
           </Field>
@@ -257,7 +256,6 @@ export function CustomReportDrawer({
           <Heading as="h3" size="small">
             {t("reporting.customQuestion")}
           </Heading>
-          <p className="t-caption">{t("reporting.customQuestionHint")}</p>
           <Field label={t("reporting.measure")}>
             {(field) => (
               <Select

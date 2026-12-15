@@ -115,7 +115,6 @@ function CredentialFields({
         {(control) => (
           <Textarea
             {...control}
-            rows={6}
             value={values[key] ?? ""}
             onChange={(event) => set(key, event.target.value)}
           />

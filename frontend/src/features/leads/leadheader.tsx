@@ -1,42 +1,47 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The lead page's head, in the registers the contact page reads in: one fact
-// per line under the name, then a pills row. Who holds the lead, and how it
-// reached its status, are the details' Ownership rows.
+// The lead page's head, in the registers the contact page reads in: its facts
+// joined on one line under the name, then a pills row. Who holds the lead, and
+// how it reached its status, are rows of its details.
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
+import { CompanyPeekLink } from "../../components/companypeek";
 import { EntityRef } from "../../components/entityref";
 import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import { OwnerPick } from "../../components/ownerpick";
 import type { SectionFlow } from "../../components/sectionedit";
 import { fetchGrants } from "../../components/share.parts";
 import { Badge } from "../../design-system/atoms";
-import { ReadOnlyValue } from "../../design-system/readonlyvalue";
+import { VisibilityBadge } from "../../design-system/visibility";
 import { leadStatusLabel } from "../../format/leadstatus";
 import { useT } from "../../i18n";
-import { useCanWrite, useWriteBlock } from "../../lib/capability";
+import { useCan, useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
-import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
-import { LeadCompany } from "./leadcompany";
+import { LeadCompanyName } from "./leadcompany";
 import type { LeadWriter } from "./leads";
 
 type Lead = components["schemas"]["Lead"];
 
-// Under the name, one fact per line: what this lead does, and where. The
-// company is a link once a human linked it, and the typed name before.
+// The parts of the line under the name: what this lead does, and where. The
+// company is a link once a human linked it, and the typed name before; the
+// offer to link a match is the head's meta (`LeadCompanyOffer`).
 export function LeadSubtitle({ lead }: Readonly<{ lead: Lead }>): ReactNode {
+  const mayReadCompany = useCan("company", "read");
   return (
     <>
       {lead.title && <span>{lead.title}</span>}
       {(lead.company_id || lead.company_name?.trim()) && (
         <span>
-          <LeadCompany lead={lead} />
+          {lead.company_id && mayReadCompany ? (
+            <CompanyPeekLink companyId={lead.company_id} />
+          ) : (
+            <LeadCompanyName lead={lead} />
+          )}
         </span>
       )}
     </>
@@ -45,7 +50,8 @@ export function LeadSubtitle({ lead }: Readonly<{ lead: Lead }>): ReactNode {
 
 // Who else may open the lead, read off its grants: "Shared" once one exists,
 // "Not shared" before. A reader the grants are not shown to gets no pill,
-// rather than a guess. Pressing it opens the share screen.
+// rather than a guess. Pressing it opens the share screen, from the access
+// chip a contact's and a company's head draw.
 function LeadSharePill({ lead }: Readonly<{ lead: Lead }>): ReactNode {
   const t = useT();
   const grants = useQuery({
@@ -55,14 +61,14 @@ function LeadSharePill({ lead }: Readonly<{ lead: Lead }>): ReactNode {
   if (!grants.isSuccess) {
     return null;
   }
-  const label =
-    (grants.data?.length ?? 0) > 0
-      ? t("visibility.workspace")
-      : t("record.details.notShared");
+  const shared = (grants.data?.length ?? 0) > 0;
+  const label = shared
+    ? t("visibility.workspace")
+    : t("record.details.notShared");
   // A lead nobody may change cannot be shared further, the same refusal the
   // menu's Share verb states. So its pill is a fact and not a door.
   if (lead.archived_at || lead.writable === false) {
-    return <Badge>{label}</Badge>;
+    return <Badge job="category">{label}</Badge>;
   }
   return (
     <button
@@ -70,26 +76,35 @@ function LeadSharePill({ lead }: Readonly<{ lead: Lead }>): ReactNode {
       className="lead-share-pill"
       onClick={() => navigate({ screen: "share", id: "lead", id2: lead.id })}
     >
-      <Badge>{label}</Badge>
-      <ChevronDown aria-hidden="true" />
+      <VisibilityBadge
+        state={shared ? "selected" : "private"}
+        label={label}
+        opens
+      />
     </button>
   );
 }
 
 // The pills under the name: that this is a lead, where it stands on the
-// ladder, and who else may open it.
-export function LeadPulse({ lead }: Readonly<{ lead: Lead }>): ReactNode {
+// ladder, and who else may open it. `stage` is the status as a chip that
+// opens the ladder, where the page offers it.
+export function LeadPulse({
+  lead,
+  stage,
+}: Readonly<{ lead: Lead; stage?: ReactNode }>): ReactNode {
   const t = useT();
   // Bare pills, as the contact's marks are: the head's pill row spaces them.
   return (
     <>
-      {/* Plain, not a state colour: that this is a lead is a kind, not a
-          reading. */}
-      <Badge>{t("lead.marker")}</Badge>
-      <LeadStatusBadge
-        status={lead.status}
-        archived={Boolean(lead.archived_at)}
-      />
+      {/* A kind, not a reading: a tag with no state colour, unlike the
+          pills beside it that open. */}
+      <Badge job="category">{t("lead.marker")}</Badge>
+      {stage ?? (
+        <LeadStatusBadge
+          status={lead.status}
+          archived={Boolean(lead.archived_at)}
+        />
+      )}
       <LeadSharePill lead={lead} />
     </>
   );
@@ -109,39 +124,15 @@ export function LeadOwnerName({ lead }: Readonly<{ lead: Lead }>) {
   );
 }
 
-// Not the row's `writable`: an unowned lead is not writable, and its claim is the
-// way out of the unassigned queue. Grant and seat still bind; a closed lead does not move.
-function useOwnerRefusal(lead: Lead, writer: LeadWriter) {
-  const t = useT();
+// An unowned lead is not writable; its claim is the way out of the queue. An
+// owned one moves only for a reader who may change it, and a closed one never.
+function useOwnerRefused(lead: Lead): boolean {
   const mayAssign = useCanWrite("lead", "update");
-  const block = useWriteBlock("lead");
-  if (lead.archived_at) {
-    return { refused: true, reason: writer.readOnlyReason };
-  }
-  return {
-    refused: !mayAssign,
-    reason: block ? t(WRITE_BLOCK_REFUSAL[block]) : undefined,
-  };
+  const held = Boolean(lead.owner_id) && lead.writable === false;
+  return Boolean(lead.archived_at) || !mayAssign || held;
 }
 
-/** The Ownership row's reading, saying why it is fixed for a reader who may not hand it on. */
-export function LeadOwnerReading({
-  lead,
-  writer,
-  terminalReasonId,
-}: Readonly<{ lead: Lead; writer: LeadWriter; terminalReasonId: string }>) {
-  const { reason } = useOwnerRefusal(lead, writer);
-  return (
-    <ReadOnlyValue
-      reason={reason || undefined}
-      describedBy={lead.archived_at ? terminalReasonId : undefined}
-    >
-      <LeadOwnerName lead={lead} />
-    </ReadOnlyValue>
-  );
-}
-
-/** The owner handover as a flow of the Ownership section, with the claim of an unowned lead. */
+/** The owner handover as a flow of the team section, with the claim of an unowned lead. */
 export function useLeadOwnerFlow(
   lead: Lead,
   writer: LeadWriter,
@@ -149,8 +140,7 @@ export function useLeadOwnerFlow(
   const t = useT();
   const meId = useMe().data?.user?.id;
   const [open, setOpen] = useState(false);
-  const { refused } = useOwnerRefusal(lead, writer);
-  if (refused) {
+  if (useOwnerRefused(lead)) {
     return { element: null };
   }
   return {

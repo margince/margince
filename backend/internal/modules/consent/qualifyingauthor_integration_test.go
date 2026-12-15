@@ -367,7 +367,7 @@ func TestAMeetingStampedBeforeItHappensCountsOnlyOnceItIsPast(t *testing.T) {
 		return stampQualifyingEvent(e.ctx, tx, e.contact.String(), QualifyingEvent{
 			Kind: KindMeeting, OccurredAt: meetsAt,
 			SourceEntityType: "activity", SourceEntityID: meeting.String(),
-		}, sourceKindDerived, "user:"+e.user.String())
+		}, sourceKindDerived, "user:"+e.user.String(), nil)
 	}); err != nil {
 		t.Fatalf("stamping the meeting: %v", err)
 	}

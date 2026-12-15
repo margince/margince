@@ -20,6 +20,8 @@ import {
 import { ProjectDetails } from "./projectdetails";
 import type { Project } from "./projects.form";
 
+const TEAM_SECTION = en["record.details.team"];
+
 // Each details section offers one Edit, whose dialog holds that section's
 // fields and saves through the project's one record write.
 
@@ -66,7 +68,7 @@ function mount(
 
 it("offers one Edit per section, and rests every value as a reading", async () => {
   mount(["read", "update"]);
-  for (const name of ["Edit About", "Edit Ownership"]) {
+  for (const name of ["Edit About", `Edit ${TEAM_SECTION}`]) {
     expect(await screen.findByRole("button", { name })).toHaveTextContent(
       en["record.edit"],
     );
@@ -101,14 +103,14 @@ it("holds only About's fields and saves the changed description alone, under the
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
-it("holds only the owner in the Ownership dialog", async () => {
+it("holds only the owner in the team dialog", async () => {
   const user = userEvent.setup();
   mount(["read", "update"]);
   await user.click(
-    await screen.findByRole("button", { name: "Edit Ownership" }),
+    await screen.findByRole("button", { name: `Edit ${TEAM_SECTION}` }),
   );
   const dialog = within(
-    await screen.findByRole("dialog", { name: "Ownership" }),
+    await screen.findByRole("dialog", { name: TEAM_SECTION }),
   );
   expect(dialog.getByLabelText(/^Owner/)).toBeTruthy();
   expect(dialog.queryByRole("textbox", { name: "Description" })).toBeNull();

@@ -19,11 +19,15 @@
 // It is NOT a fourth email row. `EmailEntry` is the row, and this returns it —
 // what lives here is only the question of when a queue line is one.
 
+import { shortWhen } from "../../components/taskmeta";
 import { EmailEntry } from "../../design-system/emailentry";
 import { formatActivityWhen } from "../../format/activitywhen";
-import { useLocale } from "../../i18n";
+import { useNow } from "../../format/now";
+import { type Locale, useLocale } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { WorklistItem } from "./worklist.queries";
+
+type EmailSummary = NonNullable<WorklistItem["email_summary"]>;
 
 /**
  * The canonical email row for a waiting message, or null where the line is not
@@ -38,6 +42,8 @@ import type { WorklistItem } from "./worklist.queries";
 export function WaitingEmailLine({
   item,
   onOpen,
+  short = false,
+  chipDated = false,
 }: Readonly<{
   item: WorklistItem;
   /**
@@ -48,9 +54,15 @@ export function WaitingEmailLine({
    * this line at all.
    */
   onOpen: (activityId: string) => void;
+  /** Dated as the card's chips are, so one card's dates agree. */
+  short?: boolean;
+  /** The card's chips already date this message, so the line does not. */
+  chipDated?: boolean;
 }>) {
   const readerZone = useViewerZone();
   const { locale } = useLocale();
+  // Only the short date reads the clock, so only it ticks.
+  const now = useNow(short && !chipDated ? 60_000 : 0);
   const summary = item.email_summary;
   if (!summary) {
     return null;
@@ -58,15 +70,32 @@ export function WaitingEmailLine({
   return (
     <EmailEntry
       summary={summary}
-      timestamp={formatActivityWhen(
-        summary.occurred_at,
-        summary.occurred_precision,
-        locale,
-        readerZone,
-      )}
+      timestamp={
+        chipDated
+          ? undefined
+          : lineWhen(summary, short, locale, readerZone, now)
+      }
       onOpen={() => onOpen(summary.activity_id)}
     />
   );
+}
+
+/** When the message came, short where the card's chips are short too. */
+function lineWhen(
+  summary: EmailSummary,
+  short: boolean,
+  locale: Locale,
+  zone: string,
+  now: number,
+): string {
+  return short
+    ? shortWhen(summary, locale, zone, new Date(now))
+    : formatActivityWhen(
+        summary.occurred_at,
+        summary.occurred_precision,
+        locale,
+        zone,
+      );
 }
 
 /**
@@ -76,12 +105,14 @@ export function WaitingEmailLine({
 export function PromiseEmailLine({
   item,
   onOpen,
+  short,
 }: Readonly<{
   item: WorklistItem;
   onOpen: ((activityId: string) => void) | undefined;
+  short?: boolean;
 }>) {
   if (item.source !== "task" || !onOpen) {
     return null;
   }
-  return <WaitingEmailLine item={item} onOpen={onOpen} />;
+  return <WaitingEmailLine item={item} onOpen={onOpen} short={short} />;
 }

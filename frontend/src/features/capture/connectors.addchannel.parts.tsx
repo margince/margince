@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
+import { ErrorLine } from "../../design-system/errorline";
 import { formatDateTime } from "../../format/format";
+import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useViewerZone } from "../../lib/viewerzone";
-import type {
-  Arrival,
-  ConnectedVia,
-  ReplyEcho,
-  StepId,
+import {
+  type Arrival,
+  type ConnectedVia,
+  ECHO_WAIT_MS,
+  type ReplyEcho,
+  type StepId,
 } from "./connectors.addchannel.model";
 
 /** How a step moves the flow: one back, one on, and the way out at the end. */
@@ -111,6 +115,8 @@ export function useBaseline<T>(ready: boolean, read: () => T): T | undefined {
   return baseline?.value;
 }
 
+const LATE_TICK_MS = 10_000;
+
 /**
  * The last step: what to send, then whether it arrived and was filed. The
  * list is a polite live region, so a screen reader hears the answer arrive.
@@ -118,12 +124,15 @@ export function useBaseline<T>(ready: boolean, read: () => T): T | undefined {
 export function ArrivalSteps({
   arrival,
   send,
+  late,
   failure,
   filedNote,
   before,
   after,
 }: Readonly<{
   arrival: Arrival;
+  /** What to check once the step has listened `ECHO_WAIT_MS` with nothing new. */
+  late: string;
   /** A step already done on the way here, listed first. */
   before?: ReactNode;
   /** A step that follows the arrival, listed last. */
@@ -139,6 +148,12 @@ export function ArrivalSteps({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const at = "at" in arrival ? formatDateTime(arrival.at, locale, zone) : "";
+  // The wait counts from when the step began to listen. The baseline reads the
+  // clock itself because the ticking now may be up to a tick old.
+  const now = useNow(LATE_TICK_MS);
+  const since = useBaseline(arrival.state === "listening", Date.now);
+  const waited = since === undefined ? 0 : now - since;
+  const listeningCaption = waited >= ECHO_WAIT_MS ? `${send} ${late}` : send;
   return (
     <div aria-live="polite">
       <Checklist label={t("addChannel.step.firstMessage")}>
@@ -157,7 +172,7 @@ export function ArrivalSteps({
             state="waiting"
             waitingLabel={t("addChannel.listening")}
             title={t("addChannel.testTitle")}
-            caption={send}
+            caption={listeningCaption}
           />
         )}
         {arrival.state === "received" && (
@@ -192,16 +207,18 @@ export function ArrivalSteps({
 
 /** The line after a filed test message: a reply typed in the provider's own
  *  app, which the provider sends back to be filed in the same conversation.
- *  `ask` says where to reply, `missing` why no reply may have come, and
- *  `failure` why the account's newest delivery was not filed. */
+ *  `ask` says where to reply, `app` links to that place, `missing` why no
+ *  reply may have come, and `failure` why the newest delivery was not filed. */
 export function ReplyEchoStep({
   echo,
   ask,
+  app,
   missing,
   failure,
 }: Readonly<{
   echo: ReplyEcho;
   ask: string;
+  app?: ReactNode;
   missing: string;
   failure?: string;
 }>) {
@@ -240,7 +257,9 @@ export function ReplyEchoStep({
         state="current"
         title={t("addChannel.echo.notFiled")}
         caption={`${ask} ${missing}`}
-      />
+      >
+        {app}
+      </ChecklistStep>
     );
   }
   return (
@@ -249,7 +268,9 @@ export function ReplyEchoStep({
       waitingLabel={t("addChannel.listening")}
       title={t("addChannel.echo.title")}
       caption={ask}
-    />
+    >
+      {app}
+    </ChecklistStep>
   );
 }
 
@@ -285,5 +306,62 @@ export function WebhookCheckStep({
       title={t(copy.waiting)}
       caption={t(copy.waitingHelp)}
     />
+  );
+}
+
+/** The connect step of an account already connected, with what the connect
+ *  in this flow proved. A check can write at the provider, so it runs on a
+ *  press, or at once when the admin opened the account's Setup guide. */
+export function AccountRecheck<Result>({
+  queryKey,
+  run,
+  proved,
+  auto = false,
+  facts,
+  nav,
+}: Readonly<{
+  queryKey: readonly unknown[];
+  run: () => Promise<Result>;
+  proved?: Result;
+  auto?: boolean;
+  facts: (result: Result) => ReactNode;
+  nav: StepNav;
+}>) {
+  const t = useT();
+  const check = useQuery({
+    queryKey,
+    queryFn: run,
+    initialData: proved,
+    enabled: auto && proved === undefined,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const result =
+    check.data !== undefined && !check.isError ? check.data : undefined;
+  return (
+    <>
+      {result !== undefined && facts(result)}
+      <ErrorLine error={!check.isFetching && check.isError && check.error} />
+      <div>
+        <Button
+          pending={check.isFetching}
+          onClick={() => {
+            void check.refetch();
+          }}
+        >
+          {t("connectors.check.again")}
+        </Button>
+      </div>
+      <StepActions
+        nav={nav}
+        waitFor={
+          check.isFetching || check.isError
+            ? t("addChannel.fixFirst")
+            : undefined
+        }
+      />
+    </>
   );
 }

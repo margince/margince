@@ -9,7 +9,7 @@ the same file in its own repository, with core at one commit in place of local f
 ```text
 module example.com/acme-margince
 
-go 1.27.4
+go 1.27.5
 
 tool github.com/margince/margince/backend/tools/gen-composition
 

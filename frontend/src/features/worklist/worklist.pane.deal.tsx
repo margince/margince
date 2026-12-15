@@ -9,6 +9,7 @@ import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonthNearYear } from "../../format/format.dates";
 import { UTC_ZONE } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
+import { dealAmountWithheld } from "../../lib/dealamount";
 import { useDeal } from "../../lib/dealread";
 import { usePipeline } from "../../lib/deals.queries";
 
@@ -73,7 +74,7 @@ function dealFacts(
 ): Fact[] {
   const facts: Fact[] = [];
   // A withheld amount says so, so it never reads as a deal with no price.
-  if (deal.masked_fields?.includes("amount_minor")) {
+  if (dealAmountWithheld(deal)) {
     facts.push({
       key: "value",
       term: t("create.amount"),

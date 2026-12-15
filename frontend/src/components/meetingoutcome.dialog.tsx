@@ -212,7 +212,6 @@ function MeetingNotesField({
       label={t("worklist.verb.meetingNotes")}
       hint={t("worklist.verb.meetingBodyHint")}
       transcript={transcript}
-      rows={4}
       disabled={saving}
       value={draft.body}
       onChange={(body) => onChange({ ...draft, body })}

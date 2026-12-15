@@ -48,6 +48,9 @@ type ZaloRenewer struct {
 	// database.WithTx. It is the boundary a test breaks to make a
 	// commit's outcome unclear.
 	Tx func(ctx context.Context, fn func(pgx.Tx) error) error
+	// SaveWithin is the part of the caller's deadline kept for the save after
+	// Zalo's answer. Zero leaves the whole deadline to the refresh.
+	SaveWithin time.Duration
 }
 
 func (r *ZaloRenewer) inTx(ctx context.Context, fn func(pgx.Tx) error) error {
@@ -79,7 +82,8 @@ func (r *ZaloRenewer) RenewWorkspace(ctx context.Context, workspace ids.UUID) er
 	}
 	var errs error
 	for _, id := range live {
-		if _, err := r.renewOne(ctx, workspace, id, renewWhenDue); err != nil {
+		// Each renewal is its own operation, so its audit row and event share an id.
+		if _, err := r.renewOne(principal.WithCorrelationID(ctx, ids.NewV7()), workspace, id, renewWhenDue); err != nil {
 			errs = errors.Join(errs, fmt.Errorf("capture: renewing zalo connection %s: %w", id, err))
 		}
 	}
@@ -121,6 +125,9 @@ type zaloRenewal struct {
 	// renewed says the transaction stored a new pair. A renewal now that found
 	// a fresh pair holds that pair's access token unrenewed.
 	renewed bool
+	// early says a renewal now asked for a pair the pass would not renew yet.
+	// Its failure leaves a working pair, so no renewal failure is recorded.
+	early bool
 }
 
 func (r *ZaloRenewer) renewOne(ctx context.Context, workspace, id ids.UUID, due zaloRenewalDue) (zaloRenewal, error) {
@@ -136,7 +143,7 @@ func (r *ZaloRenewer) renewOne(ctx context.Context, workspace, id ids.UUID, due 
 			StopPollingChannelConnection(ctx, r.Pool, id, channelStatusReauthRequired, "zalo refused the refresh token"))
 	}
 	if !done.spent {
-		if refusal, ok := unspentRefusal(ctx, err); ok {
+		if refusal, ok := unspentRefusal(ctx, err); ok && !done.early {
 			err = errors.Join(err, r.recordRefusal(ctx, id, refusal))
 		}
 		return done, err
@@ -175,12 +182,15 @@ func (r *ZaloRenewer) recordRefusal(ctx context.Context, id ids.UUID, refusal cr
 	return nil
 }
 
+// zaloRenewalLifecycle names a renewal in the credential queue and its log lines.
+const zaloRenewalLifecycle = "zalo-token-renewed"
+
 // settle decides what a spent refresh token left behind (keyvault.Settle).
 // When the row kept the old pair, Zalo's new pair is lost. The old one no
 // longer works either, so the connection needs a new authorization.
 func (r *ZaloRenewer) settle(ctx context.Context, workspace, id ids.UUID, done zaloRenewal, txErr error) error {
-	rotation := keyvault.Rotation{Created: done.newRef, Retired: done.oldRef, Lifecycle: "zalo-token-renewed"}
-	outcome, err := keyvault.Settle(ctx, r.Vault, r.Log.With("connection", id.String()), workspace, rotation, txErr, func(ctx context.Context) (keyvault.Ref, error) {
+	rotation := keyvault.Rotation{Created: done.newRef, Retired: done.oldRef, Lifecycle: zaloRenewalLifecycle}
+	outcome, err := keyvault.Settle(ctx, r.Vault, r.Log.With("connection", id.String()), workspace, rotation, txErr, r.inTx, func(ctx context.Context) (keyvault.Ref, error) {
 		return r.credentialRef(ctx, id)
 	})
 	if outcome != keyvault.RotationDropped {
@@ -252,20 +262,35 @@ func (r *ZaloRenewer) renewLocked(ctx context.Context, tx pgx.Tx, workspace, id 
 	if due == renewNow && row.fresh {
 		return zaloRenewal{access: tokens.AccessToken, expiresAt: tokens.ExpiresAt}, nil
 	}
-	pair, err := r.Client.Refresh(ctx, zalo.App{ID: row.appID, Secret: secrets.AppSecret}, tokens.RefreshToken)
+	early := tokens.ExpiresAt.Sub(r.Now()) > ZaloRenewWithin
+	pair, err := r.refresh(ctx, zalo.App{ID: row.appID, Secret: secrets.AppSecret}, tokens.RefreshToken)
 	if errors.Is(err, zalo.ErrReauthRequired) {
 		return zaloRenewal{refused: true}, nil
 	}
 	if err != nil {
-		return zaloRenewal{}, err
+		return zaloRenewal{early: early}, err
 	}
 	// From here Zalo has spent the old refresh token.
 	renewed := zaloTokens{AccessToken: pair.AccessToken, RefreshToken: pair.RefreshToken, ExpiresAt: r.Now().Add(pair.ExpiresIn).UTC()}
 	newRef, err := r.storeRenewedPair(ctx, tx, ws, id, renewed, due)
+	if err == nil {
+		err = keyvault.Retire(ctx, tx, keyvault.Ref(row.tokenRef), zaloRenewalLifecycle)
+	}
 	if err != nil {
 		return zaloRenewal{newRef: newRef, spent: true}, err
 	}
 	return zaloRenewal{oldRef: keyvault.Ref(row.tokenRef), newRef: newRef, spent: true, renewed: true, access: renewed.AccessToken, expiresAt: renewed.ExpiresAt}, nil
+}
+
+// refresh ends SaveWithin before the caller's deadline, however long the steps
+// before it took. A refresh with no time left is never sent, so no token is spent.
+func (r *ZaloRenewer) refresh(ctx context.Context, app zalo.App, refreshToken string) (zalo.TokenPair, error) {
+	if deadline, ok := ctx.Deadline(); ok && r.SaveWithin > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithDeadline(ctx, deadline.Add(-r.SaveWithin))
+		defer cancel()
+	}
+	return r.Client.Refresh(ctx, app, refreshToken)
 }
 
 // storeRenewedPair seals the pair Zalo issued and points the connection at it.
@@ -299,9 +324,9 @@ func (r *ZaloRenewer) storeRenewedPair(ctx context.Context, tx pgx.Tx, ws ids.Wo
 }
 
 // recordZaloPairTx keeps when the access token of a pair just sealed expires.
-// It marks the pair renewed now and clears the last refusal. Every writer of a
-// renewed pair calls it in the transaction that names the pair. So the row's
-// times never describe a pair it no longer holds.
+// It marks the pair renewed now and clears the last refusal, the row's and its
+// seat's. Every writer of a renewed pair calls it in the transaction that names
+// the pair. So the row's times never describe a pair it no longer holds.
 func recordZaloPairTx(ctx context.Context, tx pgx.Tx, id ids.UUID, pair zaloTokens) error {
 	tag, err := tx.Exec(ctx, `UPDATE channel_connection SET token_expires_at = $2, token_renewed_at = now(), token_renewal_refusal = NULL
 		 WHERE id = $1 AND archived_at IS NULL`,
@@ -312,7 +337,7 @@ func recordZaloPairTx(ctx context.Context, tx pgx.Tx, id ids.UUID, pair zaloToke
 	if tag.RowsAffected() != 1 {
 		return apperrors.ErrNotFound
 	}
-	return nil
+	return forgetCredentialFailureTx(ctx, tx, id, classAuth)
 }
 
 // unsealZalo reads one sealed JSON value through the open transaction, so the

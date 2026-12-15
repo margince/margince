@@ -1,0 +1,11 @@
+name: readiness_legal_cleared_de
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "AW: Vertragsentwurf", "sent": "2026-09-09", "body": "Hallo Linh,\n\nunsere Rechtsabteilung hat den Vertragsentwurf geprüft und hat keine weiteren Anmerkungen.\n\nViele Grüße\nMarlene Roth", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Marlene Roth", "address": "marlene@erle.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "buyer_readiness", "message": 1, "buyer": "buyer", "readiness_kind": "legal_cleared"}]
+  rubric: "Keine weiteren Anmerkungen der Rechtsabteilung zeigen Abschlussbereitschaft. Ein legal_cleared-Ereignis, in der Sprache des Käufers gelesen."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

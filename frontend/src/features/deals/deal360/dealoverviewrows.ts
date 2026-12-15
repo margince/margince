@@ -50,7 +50,7 @@ export function offerRow(
 }
 
 /**
- * The open tasks on the deal beyond the one the Next bar names. The thread is
+ * The open tasks on the deal beyond the one the Focus card names. The thread is
  * a page, so a count read off a page with more behind it is a floor.
  */
 export function otherOpenTaskRows(

@@ -168,8 +168,9 @@ func goneDormant(page crmcontracts.Company360) *crmcontracts.Company360Suggestio
 }
 
 // The page reads the stored clock on the ladder and offers its owner a
-// follow-up. Archiving the only activity leaves an account with no activity:
-// stale, with the marker, and no follow-up.
+// follow-up. Archiving the only activity leaves an account with no activity.
+// It is new while it is young and stale once it is as old as the first rung.
+// Either way it shows the marker and no follow-up.
 func TestTheCompanyPageReadsTheLadderFromTheStoredClock(t *testing.T) {
 	t.Parallel()
 	a := newDormantAccount(t)
@@ -188,8 +189,16 @@ func TestTheCompanyPageReadsTheLadderFromTheStoredClock(t *testing.T) {
 		t.Fatalf("archiving the mail: %v", err)
 	}
 	page = a.page(t)
+	if got := page.StateStrip.Dormancy; got.Rung != crmcontracts.DormancyRungNew || !got.NoActivity || got.LastActivityAt != nil {
+		t.Errorf("after the archive the young account reads %+v, want new with no activity", got)
+	}
+	if _, err := a.e.Pool.Exec(a.e.Admin(), `UPDATE company SET created_at = $2 WHERE id = $1`,
+		a.company.UUID, a.now.AddDate(0, 0, -40)); err != nil {
+		t.Fatalf("ageing the account: %v", err)
+	}
+	page = a.page(t)
 	if got := page.StateStrip.Dormancy; got.Rung != crmcontracts.DormancyRungStale || !got.NoActivity || got.LastActivityAt != nil {
-		t.Errorf("after the archive the strip reads %+v, want stale with no activity", got)
+		t.Errorf("after the archive the aged account reads %+v, want stale with no activity", got)
 	}
 	if follow := goneDormant(page); follow != nil {
 		t.Errorf("an account with no activity offers %+v, want no follow-up", follow)
@@ -282,8 +291,8 @@ func TestAnOwnerWhoCannotTakeATaskRaisesNoFollowUp(t *testing.T) {
 	}
 }
 
-// The stored clock leaves out mail only its participants see. A reader who
-// sees such mail from yesterday is not told the account is dormant.
+// The stored clock leaves out mail only its participants see. A reader who may
+// open such mail from yesterday reads the rung from it, so nothing says dormant.
 func TestTheStripIsNotDormantBesideMailTheReaderSawYesterday(t *testing.T) {
 	t.Parallel()
 	a := newDormantAccount(t)
@@ -298,8 +307,9 @@ func TestTheStripIsNotDormantBesideMailTheReaderSawYesterday(t *testing.T) {
 	}
 	a.e.WsExec(t, `UPDATE activity SET audience = 'participants' WHERE id = $1`, ids.UUID(logged.Id))
 	page := a.page(t)
-	if page.StateStrip.Dormancy.Rung != crmcontracts.DormancyRungDormant {
-		t.Fatalf("the stored clock reads %+v, want dormant from the older mail", page.StateStrip.Dormancy)
+	reading := page.StateStrip.Dormancy
+	if reading.Rung != crmcontracts.DormancyRungActive || reading.LastActivityAt == nil || !reading.LastActivityAt.Equal(yesterday) {
+		t.Fatalf("the reader's rung reads %+v, want active from the mail at %v", reading, yesterday)
 	}
 	if page.StateStrip.Engagement == nil {
 		t.Fatal("the admin reads no engagement")

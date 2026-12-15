@@ -35,3 +35,21 @@ func captureConcernCondition(kind string) crmcontracts.HealthSourceCondition {
 		return healthTechnical
 	}
 }
+
+// messagingConcernCondition is a waiting admin for a concern only an admin's
+// choice ends, and a technical fault for work that failed.
+func messagingConcernCondition(kind string) crmcontracts.HealthSourceCondition {
+	switch kind {
+	case capture.MessagingFilingFailed, capture.MessagingPollingStopped:
+		return healthTechnical
+	default:
+		return healthWaitingHuman
+	}
+}
+
+// sendToMessagingAccounts points a messaging finding at the accounts' rows,
+// where each row names its cause and fix.
+func sendToMessagingAccounts(f *crmcontracts.HealthFinding) {
+	f.Action.Destination = crmcontracts.HealthActionDestinationMessagingAccounts
+	f.Recovery = "messaging"
+}

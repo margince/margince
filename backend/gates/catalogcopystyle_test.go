@@ -192,6 +192,7 @@ type catalogCopyWalk struct {
 	contract map[string]map[string]string
 	tool     string
 	copies   []catalogCopy
+	wire     []catalogCopy
 	unread   []string
 }
 
@@ -347,6 +348,8 @@ func (w *catalogCopyWalk) document(where string, body any) {
 		w.copies = append(w.copies, catalogCopy{where, text})
 		return
 	}
+	w.recordFieldsWire(where, decoded)
+
 	for _, said := range sortedCatalogKeys(catalogValues(decoded)) {
 		w.copies = append(w.copies, catalogCopy{where, said})
 	}
@@ -431,7 +434,7 @@ func catalogShortParts(catalog map[string]any, walk catalogCopyWalk) []string {
 	var short []string
 	for _, part := range catalogCopyParts {
 		held := part.census(catalog)
-		if read := len(slices.DeleteFunc(slices.Clone(walk.copies), func(said catalogCopy) bool {
+		if read := len(slices.DeleteFunc(append(slices.Clone(walk.copies), walk.wire...), func(said catalogCopy) bool {
 			return !part.holds(said.where)
 		})); read < max(1, held) {
 			short = append(short, fmt.Sprintf("read %d of the %d sentence(s) in the catalog's %s, which it must read whole; "+

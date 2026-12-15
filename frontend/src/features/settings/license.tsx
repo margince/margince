@@ -13,7 +13,7 @@ import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { type Locale, useLocale, useT } from "../../i18n";
-import { useCan, useCanWrite } from "../../lib/capability";
+import { useCan, useCanWriteWhileLocked } from "../../lib/capability";
 import {
   LICENSE_ENTITLEMENT_KEY,
   trialStandingOf,
@@ -105,7 +105,7 @@ export function LicenseCard() {
   const seats = useSeatUsage(answered && !canReadLicense);
   // The server gates the re-check on installation settings, which admin and ops
   // may change.
-  const canCheck = useCanWrite("installation_settings", "update");
+  const canCheck = useCanWriteWhileLocked("installation_settings", "update");
 
   // Nothing is known about this reader, so neither branch may claim to be
   // their answer. The gate below renders the /me failure and its retry.

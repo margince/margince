@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/freemail"
 	"github.com/margince/margince/backend/internal/platform/mailidentity"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -101,35 +100,6 @@ func ClassifyAddressTx(ctx context.Context, tx pgx.Tx, address string) (DomainCl
 // value, sits above it or below it. A company the caller cannot read classifies
 // as none, so the answer never confirms that the company exists.
 func companyOfDomainTx(ctx context.Context, tx pgx.Tx, domain string) (DomainClass, error) {
-	if !auth.ReadGranted(ctx, "company") {
-		return DomainClass{}, nil
-	}
-	held := append(owndomain.Spellings(domain), freemail.Ancestors(domain)...)
-	rows, err := tx.Query(ctx, `
-		SELECT c.id, c.display_name
-		  FROM company_domain d JOIN company c ON c.id = d.company_id
-		 WHERE (d.domain = ANY($1) OR right(d.domain, length($2) + 1) = '.' || $2)
-		   AND d.archived_at IS NULL AND c.archived_at IS NULL
-		 ORDER BY (d.domain = ANY($1)) DESC, d.domain, c.id
-		 LIMIT 20`, held, owndomain.Fold(domain))
-	if err != nil {
-		return DomainClass{}, fmt.Errorf("capture: looking up a company domain: %w", err)
-	}
-	type match struct {
-		id   ids.UUID
-		name string
-	}
-	matches, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (match, error) {
-		var m match
-		return m, row.Scan(&m.id, &m.name)
-	})
-	if err != nil {
-		return DomainClass{}, fmt.Errorf("capture: looking up a company domain: %w", err)
-	}
-	for _, m := range matches {
-		if visible, err := auth.VisibleTo(ctx, tx, "company", m.id); err != nil || visible {
-			return DomainClass{Role: DomainRoleCompany, Company: m.name}, err
-		}
-	}
-	return DomainClass{}, nil
+	classes, err := companyDomainsTx(ctx, tx, []string{domain})
+	return classes[owndomain.Fold(domain)], err
 }

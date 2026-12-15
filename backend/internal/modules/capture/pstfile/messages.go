@@ -15,8 +15,13 @@ import (
 type Message struct {
 	FolderID   uint64
 	FolderPath string
-	ReceivedAt time.Time
-	MIME       []byte
+	// FolderSpecial is the role of the message's folder, as in Folder.Special.
+	FolderSpecial string
+	ReceivedAt    time.Time
+	MIME          []byte
+	// Damaged is set, with no MIME, when the file cannot yield this message.
+	// The walk goes on, so one bad message does not stop the rest.
+	Damaged error
 }
 
 // Property ids of a message and its sub-tables.
@@ -58,8 +63,8 @@ const (
 
 // Walk calls fn for every message of the chosen folders (nil means all mail
 // folders), in folder id order and then message node id order. It stops at
-// the first context or callback error. A message the file cannot yield is an
-// ErrDamaged error naming the folder and node.
+// the first context or callback error. A message the file cannot yield is passed
+// with Damaged set, naming the node, so the caller can count it and go on.
 func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) error) error {
 	if err := r.loadFolders(); err != nil {
 		return err
@@ -70,7 +75,7 @@ func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) 
 	}
 	emitted := 0
 	for _, f := range targets {
-		if err := r.walkFolder(ctx, f, 0, &emitted, fn); err != nil {
+		if err := r.walkFolder(ctx, f, 0, 0, &emitted, fn); err != nil {
 			return err
 		}
 	}
@@ -80,7 +85,9 @@ func (r *Reader) Walk(ctx context.Context, folderIDs []uint64, fn func(Message) 
 // WalkFrom walks one mail folder from row skip of its contents table, in the
 // same order and under the same limits as Walk. Skipped rows are counted
 // against MaxMessages but never decoded. A skip past the end yields nothing.
-func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(Message) error) error {
+// A positive limit stops the walk after that many messages. The next row is
+// never decoded, so a caller that wants no more cannot be refused by it.
+func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip, limit int, fn func(Message) error) error {
 	if err := r.loadFolders(); err != nil {
 		return err
 	}
@@ -89,15 +96,15 @@ func (r *Reader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn fun
 		return err
 	}
 	emitted := max(skip, 0)
-	return r.walkFolder(ctx, targets[0], skip, &emitted, fn)
+	return r.walkFolder(ctx, targets[0], skip, limit, &emitted, fn)
 }
 
-func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip int, emitted *int, fn func(Message) error) error {
+func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip, limit int, emitted *int, fn func(Message) error) error {
 	t, err := r.contentsTable(f.id)
 	if err != nil || t == nil {
 		return err
 	}
-	return t.eachFrom(skip, func(id uint32, _ []byte) error {
+	return t.eachFrom(skip, limit, func(id uint32, _ []byte) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -105,6 +112,9 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip int, emitted
 			return fmt.Errorf("%w: more than %d messages", ErrTooLarge, r.lim.MaxMessages)
 		}
 		m, err := r.message(f, id)
+		if errors.Is(err, ErrDamaged) && !errors.Is(err, errShared) {
+			return fn(Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, Damaged: fmt.Errorf("message %#x: %w", id, err)})
+		}
 		if err != nil {
 			return fmt.Errorf("folder %q message %#x: %w", f.path, id, err)
 		}
@@ -117,10 +127,11 @@ func (r *Reader) walkFolder(ctx context.Context, f folderInfo, skip int, emitted
 func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	n, err := r.nodeByNID(nid)
 	if err != nil {
-		return Message{}, err
+		return Message{}, shared(err)
 	}
 	if n == nil {
-		return Message{}, damaged("message", "node listed in the folder is missing")
+		// A key damaged in a shared page looks the same, so a miss refuses the file.
+		return Message{}, shared(damaged("message", "node listed in the folder is missing"))
 	}
 	p, err := r.openPC(n)
 	if err != nil {
@@ -139,6 +150,9 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	m.headers = bud.text(p, propTransportHdrs, cpid)
 	m.plain = bud.text(p, propBody, cpid)
 	m.html = bud.text(p, propHTML, cpid)
+	if m.plain == "" && m.html == "" {
+		m.plain, m.html = rtfBody(p, bud, cpid)
+	}
 	m.sender = pickAddress(p, bud, cpid, propSenderName, propSenderEmail, propSenderSMTP)
 	m.from = pickAddress(p, bud, cpid, propRepName, propRepEmail, propRepSMTP)
 	// Only delivery or submission shows when mail arrived or was sent. Creation
@@ -159,7 +173,7 @@ func (r *Reader) message(f folderInfo, nid uint32) (Message, error) {
 	if err != nil {
 		return Message{}, err
 	}
-	return Message{FolderID: uint64(f.id), FolderPath: f.path, ReceivedAt: m.received, MIME: raw}, nil
+	return Message{FolderID: uint64(f.id), FolderPath: f.path, FolderSpecial: f.special, ReceivedAt: m.received, MIME: raw}, nil
 }
 
 // budget is the one running byte allowance of a message. Every decoded string
@@ -182,6 +196,32 @@ func (b *budget) text(p *pc, id uint16, cpid int) string {
 		p.err = b.take(int64(len(s)))
 	}
 	return s
+}
+
+// rtfBody reads a body kept only as compressed RTF. It returns the text, or
+// the HTML when the RTF wraps an HTML body. A body that cannot be decoded is
+// treated as absent so the rest of the message still imports.
+func rtfBody(p *pc, bud *budget, cpid int) (plain, html string) {
+	b, ok := p.bytes(propRTFCompressed, bud.left)
+	if !ok {
+		return "", ""
+	}
+	raw, err := rtfDecompress(b, bud.left)
+	if errors.Is(err, ErrTooLarge) {
+		p.err = err
+		return "", ""
+	}
+	if err != nil {
+		return "", ""
+	}
+	s, isHTML := rtfText(raw, cpid)
+	if p.err = bud.take(int64(len(s))); p.err != nil {
+		return "", ""
+	}
+	if isHTML {
+		return "", s
+	}
+	return s, ""
 }
 
 // Row caps stop a table of tiny rows from costing more than the byte budget

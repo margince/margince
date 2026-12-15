@@ -114,7 +114,7 @@ describe("importing activities from a contact's page", () => {
       });
       return render(
         <ContactActions
-          view={{ contact: { id: CONTACT } } as never}
+          view={{ contact: { id: CONTACT, attachable: true } } as never}
           contactId={CONTACT}
           onWrite={() => undefined}
           onResearch={() => undefined}
@@ -130,14 +130,19 @@ describe("importing activities from a contact's page", () => {
       await screen.findByText(en["record.fullHistory"]);
     };
 
-    mount({ import_run: ["read"], contact: ["read"] });
+    // Importing writes activities, so it stands with the verbs that log one.
+    mount({ import_run: ["read"], contact: ["read"], activity: ["create"] });
     await openMenu();
     expect(
       screen.queryByText(en["contact.action.importActivities"]),
     ).toBeNull();
     cleanup();
 
-    mount({ import_run: ["create", "update", "read"], contact: ["read"] });
+    mount({
+      import_run: ["create", "update", "read"],
+      contact: ["read"],
+      activity: ["create"],
+    });
     await openMenu();
     expect(
       await screen.findByText(en["contact.action.importActivities"]),

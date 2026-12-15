@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import { company, company360 } from "../../testing/company.fixtures";
 import {
   installFetchStub,
@@ -10,11 +12,19 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { CompanyHowItStands } from "./companyhowitstands";
+import { CompanyFocusCard } from "./companyfocus";
 
+// The account's Focus card with its Breakdown open: the three ratings as rows
+// over the account's time, which the card always shows.
 const meta = {
-  title: "Records/Company 360/How it stands",
+  title: "Records/Company 360/Focus details",
   parameters: { layout: "padded" },
+  play: async ({ canvasElement }) => {
+    // state: the measures open only on a press of their toggle
+    await userEvent.click(
+      await within(canvasElement).findByText(en["focus.measures"]),
+    );
+  },
 } satisfies Meta;
 export default meta;
 
@@ -78,12 +88,10 @@ function render(read: Company360, finance: Record<string, unknown> = paying) {
     });
     return (
       <StoryProviders>
-        <CompanyHowItStands
-          companyId={company.id}
+        <CompanyFocusCard
           view={read}
-          loading={false}
-          failed={false}
           onOpenTab={() => undefined}
+          onOpenTasks={() => undefined}
         />
       </StoryProviders>
     );
@@ -123,8 +131,8 @@ export const DayOnlyVisit: Story = {
   ),
 };
 
-// A new company with one open deal: one rating is that dimension's word, so
-// the headline stays unassessed and the row still shows the rating.
+// A new company with one open deal. One rating is that dimension's word, so
+// the status reads the account's activity and the row still shows the rating.
 export const OneRated: Story = {
   render: render(
     {

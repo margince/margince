@@ -6,7 +6,7 @@ import { Button, Modal, SegmentedControl } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useT } from "../../i18n";
-import { useCan, useCanWrite } from "../../lib/capability";
+import { useCan, useCanWriteWhileLocked } from "../../lib/capability";
 import { NOTICE_CASE_PARAM } from "../../lib/privacycaselink";
 import { useUrlParams } from "../../lib/urlstate";
 import { NoticeCasesCard } from "../privacy/noticecases";
@@ -115,7 +115,7 @@ function NewRequestAction() {
   const titleId = useId();
   const [creating, setCreating] = useState(false);
   // Filing a request is working the queue (consent/dsr.go CreateDSR).
-  const canOpenRequest = useCanWrite("privacy_request", "update");
+  const canOpenRequest = useCanWriteWhileLocked("privacy_request", "update");
   if (!canOpenRequest) {
     return null;
   }

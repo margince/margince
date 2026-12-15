@@ -98,8 +98,14 @@ describe("A custom interval with no days yet", () => {
       await screen.findByText(englishCopy["reporting.interval.endBeforeStart"]),
     ).toBeVisible();
     expect(screen.getByText(PROMPT)).toBeVisible();
+    // The page's other cards ask for their own quarter; the claim is that
+    // the refused interval itself is never sent.
     expect(
-      asked.some(({ url }) => url.pathname.endsWith("/analytics/evaluate")),
+      asked.some(
+        ({ url }) =>
+          url.pathname.endsWith("/analytics/evaluate") &&
+          url.searchParams.get("period") === "custom",
+      ),
     ).toBe(false);
   });
 
@@ -112,8 +118,14 @@ describe("A custom interval with no days yet", () => {
     expect(
       await screen.findByText(englishCopy["reporting.interval.tooLong"]),
     ).toBeVisible();
+    // The page's other cards ask for their own quarter; the claim is that
+    // the refused interval itself is never sent.
     expect(
-      asked.some(({ url }) => url.pathname.endsWith("/analytics/evaluate")),
+      asked.some(
+        ({ url }) =>
+          url.pathname.endsWith("/analytics/evaluate") &&
+          url.searchParams.get("period") === "custom",
+      ),
     ).toBe(false);
   });
 

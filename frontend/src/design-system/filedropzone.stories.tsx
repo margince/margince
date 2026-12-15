@@ -55,6 +55,25 @@ export const WithIcon: Story = {
   ),
 };
 
+/** A panel that names its picker in link ink and says what it takes inside the zone. */
+export const WithIconChooseAndHint: Story = {
+  render: () => (
+    <Field label="Writing samples" labelHidden>
+      {(control) => (
+        <FileDropzoneControl
+          control={control}
+          emptyLabel="Drop writing samples here"
+          choose="or choose files"
+          hint="PDF, Word or plain text"
+          icon={FileUp}
+          multiple
+          onPick={() => {}}
+        />
+      )}
+    </Field>
+  ),
+};
+
 /** A file chosen: the label becomes the answer, so it takes the content colour
  * rather than staying placeholder grey. */
 export const Chosen: Story = {

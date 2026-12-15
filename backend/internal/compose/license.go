@@ -33,7 +33,7 @@ import (
 //
 // One posture refuses the boot: a module that could not run at all, which is a
 // fault in this build. A license the module refuses, or one past its expiry,
-// starts the role locked (installtrial.Lapsed), so every seat sees why. A
+// starts the role locked (installtrial.Trial.Lock), so every seat sees why. A
 // production installation without a license runs on its trial
 // (installtrial.Trial), and a development or test one runs unlicensed.
 func EnsureLicense(ctx context.Context, log *slog.Logger, pool *pgxpool.Pool, vault keyvault.Vault, cfg *config.Config, env runtimeenv.Environment) (*licensecheck.Watcher, error) {

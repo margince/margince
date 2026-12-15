@@ -158,12 +158,12 @@ export const ChatThreadAudienceOpen: Story = {
       }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Visibility" }),
+      await screen.findByRole("button", { name: en["compose.threadAudience"] }),
     );
     const dialog = await screen.findByRole("dialog", {
       name: en["compose.threadAudienceTitle"],
     });
-    await within(dialog).findByText(/whole conversation, not one message/);
+    await within(dialog).findByText(en["compose.threadAudienceNote"]);
   },
 };
 

@@ -51,6 +51,50 @@ it("puts an AI draft back with its disclosure", async () => {
   ).toBeTruthy();
 });
 
+it("opens a restored draft on the mailbox it was written from, and sends from it", async () => {
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const chosen = "018f3a1b-0000-7000-8000-0000000000c2";
+  const sent = stubRoutes({
+    "GET /mail-drafts": () =>
+      jsonResponse({
+        ...SAVED,
+        communication_context: "requested_followup",
+        from_connection_id: chosen,
+      }),
+    "POST /emails": () => jsonResponse({ id: "act-9" }, 202),
+    "GET /connectors": () =>
+      jsonResponse({
+        data: [
+          {
+            id: "018f3a1b-0000-7000-8000-0000000000c1",
+            provider: "gmail",
+            status: "connected",
+            scopes: ["https://www.googleapis.com/auth/gmail.send"],
+            account_label: "rep@first.test",
+          },
+          {
+            id: chosen,
+            provider: "gmail",
+            status: "connected",
+            scopes: ["https://www.googleapis.com/auth/gmail.send"],
+            account_label: "rep@second.test",
+          },
+        ],
+      }),
+  });
+  render(composer(vi.fn()));
+  await screen.findByText(englishCopy["compose.savedDraftRestored"]);
+  const from = await screen.findByRole("combobox", {
+    name: englishCopy["compose.from.label"],
+  });
+  expect(from.textContent).toContain("rep@second.test");
+  await pressSend(user);
+  await vi.waitFor(() => {
+    const send = sent.find((call) => call.key === "POST /emails");
+    expect(send?.body).toMatchObject({ from_connection_id: chosen });
+  });
+});
+
 it("puts back the deal a draft was about, and leaves the engine to answer at Send", async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   const sent = stubRoutes({
@@ -112,7 +156,23 @@ it("puts back the deal a draft was about, and leaves the engine to answer at Sen
   await pressSend(user);
   expect(
     await screen.findByText(
-      /No reason to contact buyer@acme.test is on record/,
+      /Nothing shows buyer@acme.test asked about this deal\./,
     ),
   ).toBeTruthy();
+});
+
+it("restores a chosen time as an unscheduled draft", async () => {
+  const sent = stubRoutes({
+    "GET /mail-drafts": () =>
+      jsonResponse({
+        ...SAVED,
+        scheduled_at: "2026-11-20T09:00:00Z",
+        scheduled_tz: "Europe/Berlin",
+      }),
+  });
+  render(composer(vi.fn()));
+  await screen.findByText(englishCopy["compose.savedDraftRestored"]);
+  expect(await screen.findByText(/^Not scheduled\. Chosen time:/)).toBeTruthy();
+  expect(screen.queryByText(/^Sends /)).toBeNull();
+  expect(sent.filter((call) => call.key === "POST /emails")).toHaveLength(0);
 });

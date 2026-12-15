@@ -101,7 +101,7 @@ describe("ComposeWindow send refusals", () => {
     await pressSend(user);
 
     expect(
-      await screen.findByText(/No mailbox is connected/i),
+      await screen.findByText(englishCopy["compose.mailboxNotConnected"]),
     ).toBeInTheDocument();
     expect(
       screen
@@ -119,7 +119,7 @@ describe("ComposeWindow send refusals", () => {
     renderComposer();
 
     expect(
-      await screen.findByText(/No mailbox is connected/i),
+      await screen.findByText(englishCopy["compose.mailboxNotConnected"]),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", {

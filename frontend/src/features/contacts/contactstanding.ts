@@ -22,7 +22,7 @@ type Contact360 = components["schemas"]["Contact360"];
 type ContactMomentRule = components["schemas"]["ContactMomentRule"];
 type RelationshipChange = components["schemas"]["ContactRelationshipChange"];
 
-/** The call How it stands draws. */
+/** The contact's call, as its Focus card's status and Details draw it. */
 export type ContactVerdict = Readonly<{
   word: string;
   sentence?: string;
@@ -64,7 +64,7 @@ export function contactVerdict(
 ): ContactVerdict | null {
   const moment = view.moment;
   if (moment && moment.rule !== "nothing_needed") {
-    // The Next bar above already says why now, so the sentence here is the
+    // The Focus card's step already says why now, so the sentence here is the
     // relationship's own reading and the two never print one line twice.
     const tone = valueFor(MOMENT_TONE, moment.rule, "neutral");
     const change = changeUnder(view, tone);

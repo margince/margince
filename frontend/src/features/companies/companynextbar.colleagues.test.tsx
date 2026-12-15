@@ -7,10 +7,12 @@ import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { meFixture } from "../../testing/mefixture";
-import { CompanyNextBar, nextBarTask } from "./companynextbar";
+import { CompanyFocusCard } from "./companyfocus";
+import { nextBarTask } from "./companynextbar";
 
-// When the reader owes nothing on the account and colleagues do, the bar says
-// so in the server's one line. A colleague's late task is never its headline.
+// When the reader owes nothing on the account and colleagues do, the Focus
+// step says so in the server's one line. A colleague's late task is never its
+// headline.
 
 type Company360 = components["schemas"]["Company360"];
 type Moment = NonNullable<Company360["moment"]>;
@@ -67,7 +69,7 @@ const VIEW: Company360 = {
   moment: COLLEAGUES,
 };
 
-describe("the bar when the open work is all colleagues'", () => {
+describe("the step when the open work is all colleagues'", () => {
   it("draws no colleague's task, so nothing on it is dated late", () => {
     expect(nextBarTask(VIEW)).toBeUndefined();
   });
@@ -86,7 +88,11 @@ describe("the bar when the open work is all colleagues'", () => {
         }
       >
         <LocaleProvider initial="en">
-          <CompanyNextBar view={VIEW} onOpenTasks={onOpenTasks} />
+          <CompanyFocusCard
+            view={VIEW}
+            onOpenTab={() => {}}
+            onOpenTasks={onOpenTasks}
+          />
         </LocaleProvider>
       </QueryClientProvider>,
     );
@@ -131,8 +137,9 @@ describe("the bar when the open work is all colleagues'", () => {
         }
       >
         <LocaleProvider initial="en">
-          <CompanyNextBar
+          <CompanyFocusCard
             view={commitments}
+            onOpenTab={() => {}}
             onOpenTasks={onOpenTasks}
             onOpenRecord={onOpenRecord}
           />

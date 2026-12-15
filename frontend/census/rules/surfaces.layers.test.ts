@@ -33,6 +33,12 @@ describe("the layer detectors", () => {
     ).toEqual([".f", ".h", ".k", ".m", ".n", ":has(> .g)"]);
   });
 
+  it("reads a host the formatter wrapped as the one-line selector", () => {
+    expect(
+      underlayHosts([probe(".item[data-side]\n  .chip::after", "z-index: -1")]),
+    ).toEqual([".item[data-side] .chip"]);
+  });
+
   it("reads an opaque fill for a layer that hides the border-box one under it", () => {
     const planted = probe(
       ".probe",
@@ -43,7 +49,7 @@ describe("the layer detectors", () => {
     expect(knockoutFills([planted])).toEqual([
       `.probe: var(${darkWash}) in dark`,
     ]);
-    expect(knockoutFills([])).toEqual(["no knockout background was read"]);
+    expect(knockoutFills([])).toEqual([]);
   });
 
   it("names a host on one side of UNDERLAY_HOSTS only", () => {
@@ -55,6 +61,10 @@ describe("the layer detectors", () => {
     expect(hostFindings(declared.slice(1))).toEqual([
       `${UNDERLAY_HOSTS[0]} is in UNDERLAY_HOSTS and stacks no layer`,
     ]);
+  });
+
+  it("fails a read that found no layer at all", () => {
+    expect(hostFindings([])).toEqual(["no layer under a pane was read"]);
   });
 });
 
@@ -70,6 +80,5 @@ describe("the surfaces.layers rule", () => {
     expect(findings).toContain(
       ".stray stacks a layer and is not in UNDERLAY_HOSTS",
     );
-    expect(findings).toContain("no knockout background was read");
   });
 });

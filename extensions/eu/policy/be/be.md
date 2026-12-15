@@ -2,14 +2,17 @@
 jurisdiction: be
 version: 1
 created: 2026-11-19
+source-checked: 2026-12-14
 instruments:
   - name: "Code de droit économique / Wetboek van economisch recht"
     provision: "art. XII.13"
     source-url: https://www.ejustice.just.fgov.be/eli/loi/2013/02/28/2013A11134/justel
-    text-version: current
+    checked-by-hand: 2026-12-14
+    checked-by: dungbanguyen
   - name: "Arrêté royal du 4 avril 2003 visant à réglementer l'envoi de publicités par courrier électronique"
     source-url: https://www.ejustice.just.fgov.be/eli/arrete/2003/04/04/2003011238/justel
-    text-version: current
+    checked-by-hand: 2026-12-14
+    checked-by: dungbanguyen
 fixtures:
   - finding: objection_route
     triggers: be/fixtures/advertising-without-objection-route.md
@@ -52,8 +55,9 @@ law, and the core already applies it.
 
 ## The existing-customer exception
 
-Art. 1 of the royal decree keeps the four conditions of the EU layer. This layer inherits the
-exception and adds no key for it.
+Art. 1 of the royal decree sets three of the EU layer's conditions: a sale, similar products and a
+free objection offered at collection. Art. 2 adds the fourth: an objection, made at any time, holds.
+This layer inherits the exception and adds no key for it.
 
 ## Disclosures
 

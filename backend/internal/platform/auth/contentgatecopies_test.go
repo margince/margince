@@ -20,10 +20,12 @@ func TestEveryContentGateRendersItsMarkOnce(t *testing.T) {
 		render activityGate
 		marks  int
 	}{
-		"content":  {ActivityContentClause, 1},
-		"audience": {ActivityAudienceArm, 1},
-		"discover": {ActivityDiscoverClause, 0},
-		"message":  {ActivityMessageContentClause, 0},
+		"content":             {ActivityContentClause, 1},
+		"audience":            {ActivityAudienceArm, 1},
+		"discover":            {ActivityDiscoverClause, 0},
+		"message":             {ActivityMessageContentClause, 0},
+		"signal":              {SignalScopeClause, 1},
+		"signal, cites gated": {SignalScopeClauseCitesGated, 0},
 		"readable set": {func(ctx context.Context, _ string, arg func(any) int) (string, error) {
 			return ContentReadableActivitiesSQL(ctx, "SELECT id FROM activity", arg)
 		}, 1},

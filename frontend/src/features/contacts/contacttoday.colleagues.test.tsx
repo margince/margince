@@ -6,10 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
-import { ContactToday, nextBarChoice } from "./contacttoday";
+import { ContactFocusCard } from "./contactfocus";
+import { nextBarChoice } from "./contacttoday";
 
-// When the reader owes nothing on the contact and colleagues do, the bar says
-// so in the server's one line. A colleague's late task is never its headline.
+// When the reader owes nothing on the contact and colleagues do, the Focus
+// step says so in the server's one line. A colleague's late task is never its
+// headline.
 
 beforeEach(() =>
   installFetchStub({ "GET /me": meRoute({ activity: ["read", "create"] }) }),
@@ -77,7 +79,7 @@ const VIEW: Contact360 = {
   },
 };
 
-describe("the bar when the open work is all colleagues'", () => {
+describe("the step when the open work is all colleagues'", () => {
   it("leads with the line and keeps every task behind it", () => {
     const choice = nextBarChoice(COLLEAGUES, VIEW);
     expect(choice.task).toBeUndefined();
@@ -99,10 +101,10 @@ describe("the bar when the open work is all colleagues'", () => {
         }
       >
         <LocaleProvider initial="en">
-          <ContactToday
-            view={VIEW}
-            moment={COLLEAGUES}
+          <ContactFocusCard
+            view={{ ...VIEW, moment: COLLEAGUES }}
             onAction={() => {}}
+            onOpenTab={() => {}}
             onOpenTasks={onOpenTasks}
           />
         </LocaleProvider>

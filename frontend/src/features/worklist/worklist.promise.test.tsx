@@ -7,13 +7,14 @@
 // existed and every reader filters on `open`. Nothing wrote the other two, so
 // the row named a debt every morning and there was no way to say it was paid.
 
-/** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
+/** @vitest-environment happy-dom */
+import { en } from "../../i18n/en";
 import { day, row, stub } from "../../testing/worklist.testkit";
 import { WorklistScreen } from "./worklist";
 
@@ -106,7 +107,7 @@ describe("a promise the reader made", () => {
 
     await user.click(await screen.findByRole("button", { name: /^done$/i }));
     expect(
-      await screen.findByText(/Commitment was not marked as kept/i),
+      await screen.findByText(en["worklist.verb.promiseSettleFailed"]),
     ).not.toBeNull();
   });
 });

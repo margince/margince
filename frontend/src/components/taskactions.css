@@ -3,8 +3,6 @@
 .task-detail-head {
   display: grid;
   gap: var(--space-3);
-  padding-block-end: var(--space-4);
-  border-block-end: 1px solid var(--borderSubtle);
 }
 .task-detail-head h2 {
   margin: 0;

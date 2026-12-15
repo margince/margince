@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ListTodo } from "lucide-react";
 import type { components } from "../../api/schema";
 import { OpenTaskRow, openTaskOf } from "../../components/opentaskrow";
 import { useTaskUpdate } from "../../components/taskactions";
@@ -51,6 +52,7 @@ export function ContactOpenTasks({
           {t("record.allTasks")}
         </Button>
       }
+      glyph={ListTodo}
       empty={withheld ? t("state.withheld") : undefined}
     >
       {rows.length > 0 && (

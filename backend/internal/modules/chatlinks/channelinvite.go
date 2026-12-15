@@ -77,14 +77,22 @@ func (s *Store) invitees(ctx context.Context, kind string, id ids.UUID, facts re
 // The member linking must get in: a channel they cannot read is refused with
 // the chat's reason. An owner the chat leaves out is counted, and is not made
 // an owner of the channel.
-func invite(ctx context.Context, chat Chat, slug string, guests invitation) (*Invites, error) {
+func invite(ctx context.Context, chat Chat, provider, slug string, guests invitation) (*Invites, error) {
 	emails := []string{guests.linker}
 	if guests.owner != "" && guests.owner != guests.linker {
 		emails = []string{guests.owner, guests.linker}
+		// Slack invites one member at a time. Seat the linker before an optional owner lookup can fail.
+		if provider == ProviderSlack {
+			emails[0], emails[1] = emails[1], emails[0]
+		}
 	}
 	result, err := chat.AddMembers(ctx, slug, emails)
 	if err != nil {
-		return nil, ChatFailure(err)
+		if provider != ProviderSlack || !errors.Is(err, messaging.ErrUnavailable) || result.Of(guests.linker) != chatwire.Admitted || guests.owner == "" || guests.owner == guests.linker {
+			return nil, ChatFailure(err)
+		}
+		slog.WarnContext(ctx, "chat links: the record owner could not be resolved for the invitation", "error", err)
+		result.NotAdded = append(result.NotAdded, guests.owner)
 	}
 	if err := linkerRefusal(result.Of(guests.linker)); err != nil {
 		return nil, err

@@ -463,19 +463,30 @@ function DutyMenu({
     return null;
   }
   return (
-    <OverflowMenu label={t("table.rowActions", { name: dutyName(row, t) })}>
+    <OverflowMenu
+      label={t("table.rowActions", { name: dutyName(row, t) })}
+      glyphs="action"
+    >
       {reviewable && (
-        <Button onClick={() => onReview(row)}>
+        <Button action="review" onClick={() => onReview(row)}>
           {t("notice.source.review")}
         </Button>
       )}
       {sendable && (
-        <Button aria-haspopup="dialog" onClick={() => onSend(row)}>
+        <Button
+          action="send"
+          aria-haspopup="dialog"
+          onClick={() => onSend(row)}
+        >
           {t("noticeDuty.sendNotice")}
         </Button>
       )}
       {excusable && (
-        <Button aria-haspopup="dialog" onClick={() => onExcuse(row)}>
+        <Button
+          action="closeWithoutSending"
+          aria-haspopup="dialog"
+          onClick={() => onExcuse(row)}
+        >
           {t("notice.excuse")}
         </Button>
       )}

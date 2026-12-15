@@ -369,11 +369,8 @@ func (s *Store) commitReceipt(ctx context.Context, id ids.UUID, receipt connecto
 
 	sent := sentReceipt{providerSentID: receipt.ProviderMessageID, sentAt: s.now().UTC()}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		// inflight_at is cleared with the receipt: the outcome is now KNOWN, and
-		// a sent row still carrying the marker would read as a transmission
-		// nobody could account for. It is already NULL on every mail row, so this
-		// is the one write that closes the marker rather than a shape-specific
-		// branch.
+		// inflight_at is cleared with the receipt, because the outcome is now
+		// known. This one write closes the marker for every shape.
 		var args []any
 		arg := func(v any) string { args = append(args, v); return "$" + strconv.Itoa(len(args)) }
 		query := `

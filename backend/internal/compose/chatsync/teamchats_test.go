@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
@@ -29,7 +30,7 @@ func (h teamRoutingHTTP) Do(r *http.Request) (*http.Response, error) {
 	if len(parts) > 2 {
 		switch parts[2] {
 		case "installedApps":
-			body = `{"value":[{"teamsAppDefinition":{"azureADAppId":"APP"}}]}`
+			body = `{"value":[{"teamsAppDefinition":{"bot":{"id":"APP"}}}]}`
 		case "channels":
 			if len(parts) == 3 {
 				body = `{"value":[{"id":"CHANNEL","displayName":"General","membershipType":"standard"}]}`
@@ -149,5 +150,12 @@ func TestADeliveryPreviewMatchesALinkStoredInAnotherCaseOfItsTeam(t *testing.T) 
 	personal := teams.New(teamRoutingHTTP{t}, "token", "TENANT", "ME")
 	if err := previewAudienceMatches(ctx, personal, outboundAudience{conversation: room, bot: "BOT"}); err != nil {
 		t.Fatalf("a link stored as a/CHANNEL under bot team A = %v; want its preview to match", err)
+	}
+}
+
+func TestATeamTheInstallationDidNotApproveHasNoRoots(t *testing.T) {
+	router := &teamChats{bots: map[string]*teams.Bot{}}
+	if _, err := router.Roots(context.Background(), "UNAPPROVED/CHANNEL", time.Time{}, ""); !errors.Is(err, chatwire.ErrNotMember) {
+		t.Fatalf("Roots of an unapproved team = %v, want ErrNotMember", err)
 	}
 }

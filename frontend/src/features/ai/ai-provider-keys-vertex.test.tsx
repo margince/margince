@@ -167,7 +167,7 @@ describe("a service-account provider key", () => {
     await user.paste("AIzaSy-this-is-an-api-key");
     await user.click(within(row).getByRole("button", { name: /save key/i }));
 
-    expect(await within(row).findByText(/this is not json/i)).toBeVisible();
+    expect(await within(row).findByText(/invalid json/i)).toBeVisible();
     expect(backend.puts).toHaveLength(0);
   });
 });

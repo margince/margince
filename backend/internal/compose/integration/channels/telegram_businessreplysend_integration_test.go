@@ -109,7 +109,8 @@ func TestAReplyTheProviderRefusesLeavesTheReplyTaskOpen(t *testing.T) {
 }
 
 // A worker that died after the provider took the reply recorded no message
-// number. The account's copy with the reply's words lands on the reply.
+// number. The account's copy with the reply's words lands on the reply. The
+// delivery then reads as sent, so no one is asked to send it again.
 func TestACopyOfAReplyWhoseOutcomeWasLostLandsOnTheReply(t *testing.T) {
 	t.Parallel()
 	c := setupTelegramConnected(t)
@@ -132,6 +133,9 @@ func TestACopyOfAReplyWhoseOutcomeWasLostLandsOnTheReply(t *testing.T) {
 		t.Fatalf("the account's copy is filed as %+v (%v), want the reply %s", filed, ok, reply)
 	}
 	c.assertOneLiveReply(t, asked.thread)
+	if status := c.scalar(t, `SELECT status FROM comms_outbound WHERE activity_id = $1 AND parked_at IS NULL AND reason IS NULL`, reply); status != "sent" {
+		t.Errorf("the delivery the copy proved is %q, want sent with no park", status)
+	}
 }
 
 // Words the account types days after a lost send are a new message, even
@@ -184,6 +188,33 @@ func TestTwoLostRepliesWithTheSameWordsTakeOneCopyEach(t *testing.T) {
 		if got := c.sentProviderMessageID(t, want); got != copied.messageID {
 			t.Fatalf("reply %d is numbered %d, want its copy's %d", i+1, got, copied.messageID)
 		}
+	}
+}
+
+// A reply that has not gone yet answers nothing. A customer message filed
+// between its staging and its send moves the open reply task onto itself.
+func TestACustomerMessageFiledBeforeTheReplyWentStillAwaitsAnAnswer(t *testing.T) {
+	t.Parallel()
+	c := setupTelegramConnected(t)
+	_, _ = c.replyStagedUnsent(t, 880078, "bc-between")
+	c.holdJobs(t, compose.SendEmailArgs{}.Kind(), true)
+
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{SendRegistry: c.sendRegistry()})
+	startTelegramWorker(t, runner)
+	followUp := businessMessage{
+		updateID: 7741, messageID: 22, chatID: 880078 + 110000, fromID: 880078 + 110000, connection: "bc-between",
+		text: "And on Sunday?", at: clocktest.Now(t).Add(-30 * time.Second).Unix(),
+	}
+	c.deliverMessage(t, sub, followUp)
+	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
+	filed, ok := c.filed(t, followUp.sourceID(880078))
+	if !ok {
+		t.Fatal("the customer's follow-up was not filed")
+	}
+
+	c.assertNativeReplyWork(t, false)
+	if source := c.scalar(t, `SELECT source_activity_id::text FROM activity WHERE source_system = 'business_chat_reply'`); source != filed.id {
+		t.Errorf("the open reply task answers %s, want the follow-up %s the unsent reply did not answer", source, filed.id)
 	}
 }
 

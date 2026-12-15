@@ -5,6 +5,7 @@ import {
   awaitingFirstPoll,
   businessAccountProgress,
   businessAccountState,
+  credentialRefusal,
   deliveriesRefused,
   filingDelayed,
   mediaFailureReason,
@@ -13,6 +14,7 @@ import {
   pollStopped,
   reapprovalReason,
   refusalReason,
+  retainsFailedWork,
 } from "./connectors.businesshealth";
 
 describe("business connection evidence", () => {
@@ -32,10 +34,23 @@ describe("business connection evidence", () => {
     ).toEqual({ tone: "success", label: "connectors.business.receiving" });
   });
 
+  it("names refused credentials as a Telegram bot does, whatever came in", () => {
+    expect(
+      businessAccountState({
+        status: "reauth_required",
+        lastReceivedAt: "2026-11-01T10:00:00Z",
+        lastErrorClass: "auth",
+      }),
+    ).toEqual({ tone: "warning", label: "connectors.business.attention" });
+  });
+
   it.each([
-    { status: "reauth_required" },
     { status: "connected", lastErrorClass: "auth" },
-    { status: "connected", lastErrorClass: "retained_events" },
+    {
+      status: "connected",
+      lastErrorClass: "retained_events",
+      failedEvents: true,
+    },
     { status: "connected", lastErrorClass: "forbidden" },
     { status: "connected", canAskColleagues: false },
     { status: "unknown_future_status" },
@@ -74,6 +89,26 @@ it("explains missing messaging permission without asking for new credentials", (
       () => "unused",
     ),
   ).toBe(en["connectors.business.permissionHelp"]);
+});
+
+it("says why the provider refused the credentials, in the provider's words", () => {
+  const say: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  const meta = "connectors.whatsapp.tokenRefused" as const;
+  expect(credentialRefusal({ status: "reauth_required" }, say, meta)).toBe(
+    en[meta],
+  );
+  expect(credentialRefusal({ status: "connected" }, say, meta)).toBeNull();
+  expect(
+    credentialRefusal({ status: "reauth_required" }, say, undefined),
+  ).toBeNull();
+  expect(
+    credentialRefusal(
+      { status: "reauth_required", tokenRenewalRefusal: "grant_refused" },
+      say,
+      meta,
+    ),
+  ).toBe(en["connectors.zalo.renewal.grantRefused"]);
 });
 
 it("keeps credential guidance visible while capture is off", () => {
@@ -121,6 +156,27 @@ describe("a worker that stopped filing", () => {
       ),
     ).toBe(delayed);
   });
+
+  it.each([
+    ["internal", "connectors.business.delayedHelp"],
+    ["rate_limited", "connectors.errRateLimited"],
+  ] as const)(
+    "explains a delayed row whose %s work is still retried with %s",
+    (cls, key) => {
+      const delayed = {
+        status: "connected",
+        lastReceivedAt: ago(11),
+        lastErrorClass: cls,
+        failedEvents: false,
+      };
+      const say: ReturnType<typeof useT> = (key, params) =>
+        translate("en", key, params);
+      const progress = businessAccountProgress(delayed, say, () => "at", {
+        now,
+      });
+      expect(progress).toContain(en[key]);
+    },
+  );
 
   it("is not judged without a clock", () => {
     expect(
@@ -186,6 +242,173 @@ describe("a business account whose bot stopped", () => {
     });
     expect(progress).toContain(en["connectors.business.permissionHelp"]);
     expect(progress).not.toContain(en["connectors.tgbiz.botStopped"]);
+  });
+
+  it.each([
+    ["auth", false, "connectors.business.authErrorReplace"],
+    ["rate_limited", false, "connectors.errRateLimited"],
+    ["unreachable", false, "connectors.errUnreachable"],
+    ["internal", false, "connectors.business.retrying"],
+    ["history_gone", false, "connectors.business.retrying"],
+    ["retained_events", true, "connectors.business.processingError"],
+  ] as const)(
+    "names a %s failure by its own cause",
+    (cls, failedEvents, key) => {
+      const progress = businessAccountProgress(
+        {
+          status: "connected",
+          lastReceivedAt: ago(5),
+          lastErrorClass: cls,
+          failedEvents,
+        },
+        say,
+        () => "at",
+      );
+      expect(progress).toContain(en[key]);
+    },
+  );
+
+  it("sends a Telegram Business row's refused token to its bot", () => {
+    const progress = businessAccountProgress(
+      { status: "connected", lastReceivedAt: ago(5), lastErrorClass: "auth" },
+      say,
+      () => "at",
+      { credentialsOnBot: true },
+    );
+    expect(progress).toContain(en["connectors.tgbiz.botTokenRefused"]);
+    expect(progress).not.toContain(en["connectors.business.authError"]);
+  });
+
+  it("sends a Telegram Business row's refused permission to Telegram, not to a Retry it hides", () => {
+    const account = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "forbidden",
+    };
+    const progress = businessAccountProgress(account, say, () => "at", {
+      credentialsOnBot: true,
+    });
+    expect(retainsFailedWork(account)).toBe(false);
+    expect(progress).toContain(en["connectors.tgbiz.permissionRefused"]);
+    expect(progress).not.toContain(en["connectors.tgbiz.processingError"]);
+  });
+
+  it("keeps Retry for a Telegram Business row whose refused permission left failed work", () => {
+    const account = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "forbidden",
+      failedEvents: true,
+    };
+    const progress = businessAccountProgress(account, say, () => "at", {
+      credentialsOnBot: true,
+    });
+    expect(retainsFailedWork(account)).toBe(true);
+    expect(progress).toContain(en["connectors.tgbiz.processingError"]);
+  });
+
+  it("sends a paused row to Retry only after Resume capture", () => {
+    const account = {
+      status: "connected",
+      captureEnabled: false,
+      lastReceivedAt: ago(5),
+      lastErrorClass: "retained_events",
+      failedEvents: true,
+    };
+    const progress = businessAccountProgress(account, say, () => "at");
+    expect(progress).toContain(en["connectors.business.processingErrorPaused"]);
+    expect(progress.indexOf(en["connectors.capture.resume"])).toBeLessThan(
+      progress.indexOf(en["connectors.business.retryEvents"]),
+    );
+    expect(progress).not.toContain(en["connectors.business.processingError"]);
+  });
+
+  it("asks a paused row with refused credentials for new ones and warns that its failed work stays unfiled", () => {
+    const progress = businessAccountProgress(
+      {
+        status: "connected",
+        captureEnabled: false,
+        lastErrorClass: "auth",
+        failedEvents: true,
+      },
+      say,
+      () => "at",
+    );
+    expect(progress).toContain(en["connectors.business.authErrorPaused"]);
+    expect(progress).not.toContain(en["connectors.business.authError"]);
+  });
+
+  it("sends a row with refused credentials to Retry only when work failed", () => {
+    const refused = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "auth",
+    };
+    expect(businessAccountProgress(refused, say, () => "at")).toContain(
+      en["connectors.business.authErrorReplace"],
+    );
+    expect(retainsFailedWork(refused)).toBe(false);
+    const failed = { ...refused, failedEvents: true };
+    expect(businessAccountProgress(failed, say, () => "at")).toContain(
+      en["connectors.business.authError"],
+    );
+    expect(retainsFailedWork(failed)).toBe(true);
+  });
+
+  it.each(["rate_limited", "unreachable"])(
+    "keeps a %s row with no failed work receiving, with no Retry",
+    (cls) => {
+      const limited = {
+        status: "connected",
+        lastReceivedAt: ago(5),
+        lastProcessedAt: ago(5),
+        lastErrorClass: cls,
+        failedEvents: false,
+      };
+      expect(businessAccountState(limited)).toEqual({
+        tone: "success",
+        label: "connectors.business.receiving",
+      });
+      expect(retainsFailedWork(limited)).toBe(false);
+      expect(businessAccountProgress(limited, say, () => "at")).not.toContain(
+        en["connectors.business.processingError"],
+      );
+    },
+  );
+
+  it("keeps a row whose message is still retried receiving, with no Retry", () => {
+    const retrying = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastProcessedAt: ago(10),
+      lastErrorClass: "internal",
+      failedEvents: false,
+    };
+    expect(businessAccountState(retrying)).toEqual({
+      tone: "success",
+      label: "connectors.business.receiving",
+    });
+    expect(retainsFailedWork(retrying)).toBe(false);
+    const progress = businessAccountProgress(retrying, say, () => "at");
+    expect(progress).toContain(en["connectors.business.retrying"]);
+    expect(progress).not.toContain(en["connectors.business.processingError"]);
+  });
+
+  it("offers Retry once a message's own retries ran out, as System health counts it", () => {
+    const failed = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "retained_events",
+      failedEvents: true,
+    };
+    expect(businessAccountState(failed).label).toBe(
+      "connectors.business.attention",
+    );
+    expect(retainsFailedWork(failed)).toBe(true);
+    expect(businessAccountProgress(failed, say, () => "at")).toContain(
+      en["connectors.business.processingError"],
+    );
+    expect(retainsFailedWork({ ...failed, captureEnabled: false })).toBe(false);
   });
 
   it("still waits for approval first", () => {

@@ -9,10 +9,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
-// surfaceForRecipients is the send's surface, widened to advertising when the
-// engine resolves any recipient's copy to marketing. One body goes to every
-// recipient. So a reply to one contact, with an advertised contact on Cc,
-// carries the objection route and the unsubscribe link.
+// surfaceForRecipients is the send's surface, widened to advertising when a
+// recipient owes the advertising duties (commsauthz.OwesAdvertisingDuties). One
+// body goes to every recipient. So a reply to one contact, with an advertised
+// contact on Cc, carries the objection route and the unsubscribe link. A
+// refused message sent anyway goes out as the kind the sender claimed.
 //
 // The engine is asked through the send's own gate, so the answer comes from
 // the authority staging asks again. Staging refuses a body composed without
@@ -35,7 +36,7 @@ func surfaceForRecipients(ctx context.Context, in SendEmailInput, origin SendOri
 	if err != nil {
 		return unsubscribeSurface{}, err
 	}
-	if set.AdvertisesToASubject() {
+	if set.OwesAdvertisingDuties(in.Context) {
 		surface.category = commsauthz.CategoryMarketing
 	}
 	return surface, nil

@@ -24,6 +24,7 @@ import {
   ZaloFlow,
   ZaloValuesChecked,
 } from "./connectors.addchannel.business";
+import { AccountFirstMessage } from "./connectors.addchannel.firstmessage";
 import type {
   Arrival,
   CustomerChannel,
@@ -37,6 +38,7 @@ import {
 } from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
 import { WHATSAPP_CHECK } from "./connectors.addchannel.whatsapp";
+import { PROVIDER_LINKS, StepLinks } from "./connectors.businesssetup";
 
 const meta: Meta<typeof AddChannelDialog> = {
   title: "Settings/Data/Integrations/Add customer channel",
@@ -312,22 +314,26 @@ const RECEIVED_AT = "2026-03-04T09:30:00Z";
 function FirstMessageStates() {
   const t = useT();
   const send = t("addChannel.bot.send", { username: bot.channelLabel });
+  const late = t("addChannel.bot.late");
   return (
     <>
-      <ArrivalSteps arrival={{ state: "starting" }} send={send} />
-      <ArrivalSteps arrival={{ state: "listening" }} send={send} />
+      <ArrivalSteps arrival={{ state: "starting" }} send={send} late={late} />
+      <ArrivalSteps arrival={{ state: "listening" }} send={send} late={late} />
       <ArrivalSteps
         arrival={{ state: "received", at: RECEIVED_AT }}
         send={send}
+        late={late}
       />
       <ArrivalSteps
         arrival={{ state: "filed", at: RECEIVED_AT }}
         send={send}
+        late={late}
         filedNote={t("captureActivity.outcome.captured")}
       />
       <ArrivalSteps
         arrival={{ state: "failed", at: RECEIVED_AT }}
         send={send}
+        late={late}
         failure={t("captureActivity.outcome.fault")}
       />
     </>
@@ -363,12 +369,23 @@ function AppReplyStates() {
           key={echo.state === "arrived" ? `arrived-${echo.failed}` : echo.state}
           arrival={filed}
           send={send}
+          late={t("addChannel.whatsapp.late")}
           after={
             <ReplyEchoStep
               echo={echo}
               ask={ask}
               missing={missing}
               failure={t("captureActivity.outcome.fault")}
+              app={
+                <StepLinks
+                  links={[
+                    {
+                      href: PROVIDER_LINKS.whatsappWeb,
+                      label: "addChannel.whatsapp.echoAppLink",
+                    },
+                  ]}
+                />
+              }
             />
           }
         />
@@ -418,6 +435,28 @@ export const WhatsAppSignupTestMessage: Story = {
 export const WhatsAppSignupTestMessageDark: Story = {
   ...WhatsAppSignupTestMessage,
   globals: { theme: "dark" },
+};
+
+function NumberTestMessage() {
+  const t = useT();
+  return (
+    <AccountFirstMessage
+      provider="whatsapp"
+      id={NUMBER_ID}
+      nav={nav}
+      send={(name) => t("addChannel.whatsapp.send", { number: name })}
+    />
+  );
+}
+
+/** The test message step on its own, waiting for a message newer than the
+ *  number's last one. */
+export const TestMessageWaiting: Story = {
+  render: stepStory(
+    { numbers: [number(RECEIVED_AT)] },
+    "addChannel.step.firstMessage",
+    () => <NumberTestMessage />,
+  ),
 };
 
 function SetupCheckLines() {

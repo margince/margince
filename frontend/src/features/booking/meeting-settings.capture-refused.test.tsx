@@ -49,6 +49,9 @@ function mount(
     "GET /scheduling/profile": () =>
       jsonResponse({ ...bookingProfile, enabled: false, ...profile }),
     "GET /scheduling/calendars": () => jsonResponse([]),
+    "GET /scheduling/team-candidates": () => jsonResponse([]),
+    "GET /scheduling/team-links": () => jsonResponse([]),
+    "GET /scheduling/team-requests": () => jsonResponse([]),
   });
   render(
     <StoryProviders>

@@ -10,6 +10,7 @@ import { meetingInvitationLabel } from "../lib/meetinginvitation";
 import { correspondenceSide } from "../lib/messagevoice";
 import { displayedBody, displayedSubject } from "../lib/systemdisplay";
 import { markdownLines } from "./markdown-text";
+import { isFilePlaceholder } from "./messagefiles";
 import {
   type ContactOn,
   contactsOn,
@@ -99,7 +100,11 @@ function headline(
   t: ReturnType<typeof useT> | undefined,
   locale: Locale | undefined,
 ): Pick<TimelineEntry, "title" | "qualifier"> {
-  const written = timelineTitle(activity);
+  // A message whose words only name the file it carried is titled by its kind.
+  const written =
+    activity.message_files?.length && isFilePlaceholder(activity.body ?? "")
+      ? ""
+      : timelineTitle(activity);
   const outcome = callOutcomeLabel(activity, t);
   return {
     title: written || outcome || kindWord(activity.kind, t),
@@ -211,6 +216,9 @@ export function activityTimeline(
       // other kind keeps the reading it had.
       emailSummary: activity.email_summary ?? undefined,
       messageMove: activity.message_move ?? undefined,
+      messageDelivery: activity.message_delivery,
+      messageFiles: activity.message_files,
+      channelProvider: activity.channel_provider,
       audience: activity.audience,
       withheld: activity.content_state === "withheld",
       threadKey: activity.thread_key,

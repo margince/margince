@@ -6,7 +6,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## activity
 
-97 columns · primary key `(id)` · referenced by 54 foreign keys
+98 columns · primary key `(id)` · referenced by 55 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -58,6 +58,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `kind` | `text` | yes | Points at `activity_kind.kind`. |
 | `language` | `text` |  | What language this message is written in, read from its own text when it was captured, or when a note, meeting or call was logged or its text edited. |
 | `legal_entity_id` | `uuid` |  | Points at `legal_entity.id`. |
+| `meeting_canceled_by` | `text` |  | Who called the meeting off. |
 | `meeting_notes` | `text` |  | Internal meeting notes, separate from the calendar description and from any transcript. |
 | `meeting_status` | `text` |  | Set only when kind=meeting. |
 | `meeting_wall` | `timestamp without time zone` |  |  |
@@ -144,12 +145,14 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `activity_exact_booking_duration`: `CHECK (((NOT booking_interval_exact) OR ((duration_seconds IS NOT NULL) AND (duration_seconds > 0))))`
 - `activity_guests_left_out_check`: `CHECK ((guests_left_out >= 0))`
 - `activity_internal_mail_remains_restricted`: `CHECK (((internal_mail_authorization IS NULL) OR ((kind = 'email') AND (audience = ANY (ARRAY['participants', 'selected'])) AND (jsonb_typeof(internal_mail_authorization) = 'object') AND (internal_mail_authorization ?& ARRAY['connection_id', 'owner_user_id', 'provider', 'generation', 'enrolled_at', 'enrolled_by', 'policy_since']))))`
+- `activity_meeting_canceled_by_check`: `CHECK (((meeting_canceled_by IS NULL) OR (meeting_canceled_by = ANY (ARRAY['them', 'us', 'other']))))`
+- `activity_meeting_canceled_by_status_check`: `CHECK (((meeting_canceled_by IS NULL) OR (NOT (meeting_status IS DISTINCT FROM 'canceled'))))`
 - `activity_meeting_host`: `CHECK (((host_user_id IS NULL) OR (kind = 'meeting')))`
 - `activity_meeting_intent_kind`: `CHECK (((meeting_wall IS NULL) OR ((kind = 'meeting') AND (occurred_precision = 'instant'))))`
 - `activity_meeting_intent_pair`: `CHECK (valid_intent_time(meeting_wall, meeting_zone))`
 - `activity_meeting_no_overlap`: `EXCLUDE USING gist (host_user_id WITH =, tsrange(timezone('UTC', occurred_at), (timezone('UTC', occurred_at) + (( CASE WHEN booking_interval_exact THEN duration_seconds ELSE 3600 END)::double precision * '00:00:01'::interval)), '[)') WITH &&) WHERE (((kind = 'meeting') AND (host_user_id IS NOT NULL) AND (archived_at IS NULL) AND claims_host_slot AND (meeting_status IS DISTINCT FROM 'canceled')))`
 - `activity_meeting_notes_kind`: `CHECK (((meeting_notes IS NULL) OR (kind = 'meeting')))`
-- `activity_meeting_status_check`: `CHECK (((meeting_status IS NULL) OR (meeting_status = ANY (ARRAY['booked', 'held', 'no_show', 'canceled']))))`
+- `activity_meeting_status_check`: `CHECK (((meeting_status IS NULL) OR (meeting_status = ANY (ARRAY['booked', 'held', 'no_show', 'canceled', 'rescheduled']))))`
 - `activity_message_has_provider`: `CHECK (((kind = 'message') = (channel_provider IS NOT NULL)))`
 - `activity_not_derived_from_itself`: `CHECK (((source_activity_id IS NULL) OR (source_activity_id <> id)))`
 - `activity_occurred_precision_check`: `CHECK ((occurred_precision = ANY (ARRAY['instant', 'day'])))`
@@ -178,7 +181,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 **Indexes**
 
 - `activity_business_chat_connection`: `btree (business_chat_link_id) WHERE (business_chat_link_id IS NOT NULL)`
-- `activity_business_chat_customer_keys`: `gin (business_chat_customer_keys) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message') AND (archived_at IS NULL))`
+- `activity_business_chat_customer_keys`: `gin (business_chat_customer_keys) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message'))`
 - `activity_business_chat_messages`: `btree (business_chat_link_id, thread_key, direction, occurred_at DESC) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'message') AND (archived_at IS NULL))`
 - `activity_business_chat_tasks`: `btree (business_chat_link_id, source_activity_id) WHERE ((business_chat_link_id IS NOT NULL) AND (kind = 'task') AND (archived_at IS NULL))`
 - `activity_meeting_no_overlap`: `gist (host_user_id, tsrange(timezone('UTC', occurred_at), (timezone('UTC', occurred_at) + (( CASE WHEN booking_interval_exact THEN duration_seconds ELSE 3600 END)::double precision * '00:00:01'::interval)), '[)')) WHERE ((kind = 'meeting') AND (host_user_id IS NOT NULL) AND (archived_at IS NULL) AND claims_host_slot AND (meeting_status IS DISTINCT FROM 'canceled'))`
@@ -234,6 +237,8 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `advance_activity_domain_evidence_version`: `BEFORE UPDATE OF occurred_at, occurred_precision, archived_at, restricted_at FOR EACH ROW EXECUTE FUNCTION advance_activity_domain_evidence_version()`
 - `copy_activity_domain_evidence`: `AFTER UPDATE FOR EACH ROW WHEN ((new.domain_evidence_version IS DISTINCT FROM old.domain_evidence_version)) EXECUTE FUNCTION copy_activity_domain_evidence()`
 - `deleted_mail_clears_reply_settled`: `AFTER DELETE REFERENCING OLD TABLE AS written_mail FOR EACH STATEMENT EXECUTE FUNCTION written_mail_clears_reply_settled()`
+- `home_day_version_activity`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_activity()`
+- `home_day_version_fence_activity_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_activity_reach`: `AFTER UPDATE FOR EACH ROW WHEN (((old.audience IS DISTINCT FROM new.audience) OR ((old.restricted_at IS NULL) AND (new.restricted_at IS NOT NULL)) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)) OR (old.assignee_id IS DISTINCT FROM new.assignee_id) OR ((old.sent_by_colleague IS NOT NULL) AND (old.sent_by_colleague IS DISTINCT FROM new.sent_by_colleague)) OR (old.captured_by IS DISTINCT FROM new.captured_by) OR (old.source_system IS DISTINCT FROM new.source_system) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id))) EXECUTE FUNCTION advance_home_read_fence()`
 - `inserted_mail_clears_reply_settled`: `AFTER INSERT REFERENCING NEW TABLE AS written_mail FOR EACH STATEMENT EXECUTE FUNCTION written_mail_clears_reply_settled()`
 - `meeting_intent_insert`: `BEFORE INSERT FOR EACH ROW WHEN ((new.meeting_wall IS NOT NULL)) EXECUTE FUNCTION maintain_intent_times('meeting_wall', 'meeting_zone', 'occurred_at')`
@@ -274,6 +279,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 **Triggers**
 
+- `home_day_version_fence_audience_member`: `AFTER DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_audience_member`: `AFTER DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"created_by": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"created_by": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"created_by":20000,"subject_type":20000}')`
@@ -347,6 +353,8 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 **Triggers**
 
+- `home_day_version_fence_commitment_admission`: `AFTER INSERT FOR EACH ROW WHEN (((new.outcome = 'source_unavailable') OR (new.renewed_by IS NOT NULL))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_commitment_admission_change`: `AFTER UPDATE FOR EACH ROW WHEN ((((new.outcome = 'source_unavailable') AND (old.outcome IS DISTINCT FROM new.outcome)) OR ((new.renewed_by IS NOT NULL) AND (old.renewed_by IS DISTINCT FROM new.renewed_by)) OR ((old.summary <> '') AND (new.summary = '')) OR ((old.source_quote <> '') AND (new.source_quote = '')) OR ((old.meaning IS NOT NULL) AND (new.meaning IS NULL)) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id) OR (old.locator IS DISTINCT FROM new.locator))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_commitment_admission`: `AFTER INSERT FOR EACH ROW WHEN (((new.outcome = 'source_unavailable') OR (new.renewed_by IS NOT NULL))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_commitment_admission_change`: `AFTER UPDATE FOR EACH ROW WHEN ((((new.outcome = 'source_unavailable') AND (old.outcome IS DISTINCT FROM new.outcome)) OR ((new.renewed_by IS NOT NULL) AND (old.renewed_by IS DISTINCT FROM new.renewed_by)) OR ((old.summary <> '') AND (new.summary = '')) OR ((old.source_quote <> '') AND (new.source_quote = '')) OR ((old.meaning IS NOT NULL) AND (new.meaning IS NULL)) OR (old.source_activity_id IS DISTINCT FROM new.source_activity_id) OR (old.locator IS DISTINCT FROM new.locator))) EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"locator": 20000, "outcome": 20000, "summary": 500, "captured_by": 20000, "rule_version": 20000, "source_quote": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"locator":20000,"outcome":20000,"rule_version":20000,"source_quote":20000,"summary":500}')`
@@ -451,6 +459,10 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `activity_link_strength_dates_added`: `AFTER INSERT REFERENCING NEW TABLE AS added FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_strength_dates_added()`
 - `activity_link_strength_dates_moved`: `AFTER UPDATE REFERENCING OLD TABLE AS moved_from NEW TABLE AS moved_to FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_strength_dates_moved()`
 - `activity_link_strength_dates_removed`: `AFTER DELETE REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_link_strength_dates_removed()`
+- `home_day_version_fence_first_link`: `AFTER INSERT REFERENCING NEW TABLE AS added_links FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_on_first_link()`
+- `home_day_version_fence_link_change`: `AFTER UPDATE FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_link_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_link`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_link()`
 - `home_read_fence_first_link`: `AFTER INSERT REFERENCING NEW TABLE AS added_links FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence_on_first_link()`
 - `home_read_fence_link_change`: `AFTER UPDATE FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_link_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
@@ -555,7 +567,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `scheduled_precision` | `text` |  |  |
 | `scheduled_start` | `timestamp with time zone` |  |  |
 | `source_id` | `text` |  |  |
-| `status` | `text` | yes | One of `booked`, `held`, `no_show`, `canceled`. |
+| `status` | `text` | yes | One of `booked`, `held`, `no_show`, `canceled`, `rescheduled`. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
 | `source_system` | `text` |  | The outside system the record came from, when it came from one. |
 
@@ -569,7 +581,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 - `activity_meeting_history_source_pairing`: `CHECK (((source_id IS NULL) = (source_system IS NULL)))`
 - `activity_meeting_history_start_precision`: `CHECK ( CASE WHEN (scheduled_start IS NULL) THEN (scheduled_precision IS NULL) ELSE ((scheduled_precision IS NOT NULL) AND (scheduled_precision = ANY (ARRAY['instant', 'day']))) END) NOT VALID`
-- `activity_meeting_history_status_check`: `CHECK ((status = ANY (ARRAY['booked', 'held', 'no_show', 'canceled'])))`
+- `activity_meeting_history_status_check`: `CHECK ((status = ANY (ARRAY['booked', 'held', 'no_show', 'canceled', 'rescheduled'])))`
 
 **Indexes**
 
@@ -649,6 +661,8 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `activity_participant_strength_dates_removed`: `AFTER DELETE REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION trg_activity_participant_strength_dates_removed()`
 - `address_is_stored_lowercase`: `BEFORE UPDATE FOR EACH ROW WHEN (((new.address <> lower(btrim(new.address))) OR (NOT is_identifier_text(new.address)))) EXECUTE FUNCTION store_participant_address_lowercase()`
 - `deleted_participant_clears_reply_settled`: `AFTER DELETE REFERENCING OLD TABLE AS written_participant FOR EACH STATEMENT EXECUTE FUNCTION written_participant_clears_reply_settled()`
+- `home_day_version_fence_participant`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_participant_removed`: `AFTER DELETE FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_participant`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_participant_removed`: `AFTER DELETE FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION advance_home_read_fence()`
 - `inserted_participant_clears_reply_settled`: `AFTER INSERT REFERENCING NEW TABLE AS written_participant FOR EACH STATEMENT EXECUTE FUNCTION written_participant_clears_reply_settled()`
@@ -1202,7 +1216,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## mail_draft
 
-23 columns · primary key `(id)` · referenced by 0 foreign keys
+24 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1217,6 +1231,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `cc_addresses` | `text[]`, default `'{}'::text[]` | yes |  |
 | `communication_context` | `text` |  | The reason for contact the author chose. |
 | `editor_state` | `jsonb`, default `'{}'::jsonb` | yes |  |
+| `from_connection_id` | `uuid` |  | The mailbox the author chose to send from. |
 | `grounding` | `jsonb`, default `'[]'::jsonb` | yes | The records this draft was written from, which an agent draft records and a human draft leaves empty. |
 | `html_body` | `text` |  | The editor's markup beside the plain body, so reopening restores the formatting. |
 | `override_explanation` | `text` |  | The reason the author typed for sending past a refusal. |
@@ -1301,7 +1316,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `booking_page_id` | `uuid` |  | Points at `booking_page.id`. |
 | `calendar_id` | `text` | yes |  |
 | `cleanup_complete` | `boolean`, default `false` | yes |  |
-| `command` | `text`, default `'create'::text` | yes | One of `create`, `update`, `cancel`. |
+| `command` | `text`, default `'create'::text` | yes | One of `create`, `update`, `cancel`, `none`. |
 | `host_user_id` | `uuid` | yes | Points at `app_user.id`. |
 | `lease_until` | `timestamp with time zone` |  |  |
 | `management_hash` | `text` | yes |  |
@@ -1328,7 +1343,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 **Rules**
 
 - `meeting_invitation_attention_reason_check`: `CHECK ((attention_reason = ANY (ARRAY['delivery_failed', 'calendar_disconnected'])))`
-- `meeting_invitation_command_check`: `CHECK ((command = ANY (ARRAY['create', 'update', 'cancel'])))`
+- `meeting_invitation_command_check`: `CHECK ((command = ANY (ARRAY['create', 'update', 'cancel', 'none'])))`
 - `meeting_invitation_management_hash_key`: `UNIQUE (management_hash)`
 - `meeting_invitation_provider_check`: `CHECK ((provider = ANY (ARRAY['gcal', 'graphcal'])))`
 - `meeting_invitation_reminder_status_check`: `CHECK ((reminder_status = ANY (ARRAY['off', 'pending', 'queued', 'unavailable'])))`
@@ -1429,7 +1444,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 ## scheduled_send
 
-23 columns · primary key `(id)` · referenced by 1 foreign key
+24 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1440,6 +1455,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 | `agent_passport_id` | `uuid` |  |  |
 | `also_links` | `jsonb` |  |  |
 | `anchor_activity_id` | `uuid` |  | The conversation this reply will join; null for an account-started message. |
+| `born_held` | `boolean`, default `false` | yes |  |
 | `delivery_id` | `uuid` |  | Points at `comms_outbound.id`. |
 | `held_reason` | `text` |  | Why a human has to look at it. |
 | `origin_kind` | `text` | yes | One of `reply`, `account`. |

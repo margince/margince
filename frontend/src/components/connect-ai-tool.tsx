@@ -8,7 +8,7 @@ import { Callout } from "../design-system/callout";
 import { CopyableRow, useClipboardCopy } from "../design-system/clipboardcopy";
 import { Field } from "../design-system/field";
 import { OffsiteLink } from "../design-system/offsitelink";
-import { Panel, PanelBody, PanelIntro } from "../design-system/panel";
+import { Panel, PanelBody } from "../design-system/panel";
 import { ProviderMark } from "../design-system/provider-mark";
 import { QueryGate } from "../design-system/querystates";
 import { Select } from "../design-system/select";
@@ -46,7 +46,6 @@ export function ConnectAiToolCard() {
   return (
     <Panel title={t("aiAccess.connect.title")}>
       <PanelBody>
-        <PanelIntro>{t("aiAccess.connect.sub")}</PanelIntro>
         <ConnectAiTool passportsBelow />
         <p className="t-caption aiconnect-devhint">
           {t("aiAccess.connect.devHint")}

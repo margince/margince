@@ -14,6 +14,7 @@ import type { components } from "../../api/schema";
 import { LocaleProvider, translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { showLayout } from "../../testing/listquery.testkit";
+import { openViewStep } from "../../testing/listview.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { RecordShell } from "../../testing/recordshell.testkit";
 import type { CompanyNaming } from "./dealcompanymarks";
@@ -321,7 +322,7 @@ describe("a board card's company", () => {
     expect(columns[0].deals[0].company).toBe("");
   });
 
-  it("names a company it has a mark for, and carries the mark", () => {
+  it("names a company it has a mark for", () => {
     const columns = buildColumns(
       stages,
       [deal({ company_id: "o1" })],
@@ -329,8 +330,21 @@ describe("a board card's company", () => {
       named,
     );
     expect(columns[0].deals[0].company).toBe("Acme Corp");
-    expect(columns[0].deals[0].companyLogoUrl).toBe("/acme.png");
     expect(columns[0].deals[0].companyWithheld).toBeFalsy();
+  });
+
+  it("carries a withheld amount as withheld, so the card masks it", () => {
+    const columns = buildColumns(
+      stages,
+      [deal({ amount_minor: null, masked_fields: ["amount_minor"] })],
+      new Map(),
+      named,
+    );
+    expect(columns[0].deals[0].valueWithheld).toBe(true);
+    expect(
+      buildColumns(stages, [deal({})], new Map(), named)[0].deals[0]
+        .valueWithheld,
+    ).toBe(false);
   });
 
   // The one reading a blank company row is allowed to have.
@@ -606,7 +620,7 @@ describe("the deals table's company columns", () => {
     );
   });
 
-  it("leaves the cell empty only when the deal names no company", async () => {
+  it("draws a dash only when the deal names no company", async () => {
     vi.stubGlobal("fetch", stubBackend({ deals: [deal({})] }));
     await toTable();
 
@@ -614,7 +628,7 @@ describe("the deals table's company columns", () => {
       expect(screen.getByText("Fleet retrofit")).toBeTruthy(),
     );
     const cell = cellUnder("Company", "Fleet retrofit");
-    expect(cell.textContent).toBe("");
+    expect(cell.textContent).toBe("—");
     expect(within(cell).queryByRole("img", { name: MASK })).toBeNull();
   });
 
@@ -632,7 +646,12 @@ describe("the deals table's company columns", () => {
         ],
       }),
     );
-    await toTable();
+    const user = await toTable();
+    // The partner column is offered, not drawn: the reader ticks it.
+    const step = within(await openViewStep(user, "Columns"));
+    await user.click(
+      step.getByRole("checkbox", { name: englishCopy["deal.partnerCompany"] }),
+    );
 
     await waitFor(() =>
       expect(screen.getByText("Fleet retrofit")).toBeTruthy(),
@@ -664,7 +683,11 @@ describe("a deal's edit form over a withheld reference", () => {
     render(<DealScreen id={single.id} />);
     await screen.findByRole("heading", { name: single.name, level: 1 });
     // The fields are written in the drawer the page's More menu opens.
-    await user.click(await screen.findByRole("button", { name: /more/i }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["list.headActions"],
+      }),
+    );
     await user.click(
       await screen.findByRole("button", {
         name: translate("en", "deal.editDetails"),

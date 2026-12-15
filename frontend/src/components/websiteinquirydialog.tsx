@@ -24,7 +24,11 @@ import {
 import { EntityRef } from "./entityref";
 import { useUnsavedGuard } from "./unsaved";
 import { WebsiteInquiryExistingDialog } from "./websiteinquiryexisting";
-import { inquiryModeLabel, WebsiteInquiryFields } from "./websiteinquiryfields";
+import {
+  HandlingSaveButtons,
+  inquiryModeLabel,
+  WebsiteInquiryFields,
+} from "./websiteinquiryfields";
 
 type WebForm = components["schemas"]["WebForm"];
 type Automation = components["schemas"]["Automation"];
@@ -321,22 +325,12 @@ function InquiryPolicyEditor({
             {t(reviewing ? "inquiry.back" : "deals.cancel")}
           </Button>
           {reviewing ? (
-            <>
-              <Button
-                disabled={save.isPending || preview.isFetching || !preview.data}
-                onClick={() => saveReview(false)}
-              >
-                {t("inquiry.savePaused")}
-              </Button>
-              <Button
-                variant="primary"
-                pending={save.isPending}
-                disabled={preview.isFetching || !preview.data}
-                onClick={() => saveReview(true)}
-              >
-                {t("inquiry.enable")}
-              </Button>
-            </>
+            <HandlingSaveButtons
+              on={opening.automation?.status === "enabled"}
+              pending={save.isPending}
+              disabled={preview.isFetching || !preview.data}
+              onSave={saveReview}
+            />
           ) : (
             <Button type="submit" form={id} variant="primary">
               {t("inquiry.review")}

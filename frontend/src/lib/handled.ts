@@ -22,8 +22,8 @@ export type Receipt = components["schemas"]["Receipt"];
  * Every page read so far is one list. A receipt past the first page joins the
  * same population, so a grouped record found there keeps its review verbs.
  */
-export function useHandledForYou() {
-  return useInfiniteQuery(handledForYouOptions);
+export function useHandledForYou(enabled = true) {
+  return useInfiniteQuery({ ...handledForYouOptions, enabled });
 }
 
 /** The read useHandledForYou makes, which Home's prefetch also starts. */

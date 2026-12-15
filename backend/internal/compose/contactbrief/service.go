@@ -135,7 +135,7 @@ func (s *Service) Get(ctx context.Context, contactID ids.ContactID, force bool) 
 	if err != nil {
 		return crmcontracts.ContactBrief{}, err
 	}
-	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
+	lang := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	fingerprint, err := Fingerprint(in, s.routingVersion(), lang)
 	if err != nil {
 		return crmcontracts.ContactBrief{}, err

@@ -390,28 +390,6 @@ func TestAHeldNumberKeepsMessagesFromColleaguesAndSharingOpensTheNextOne(t *test
 	}
 }
 
-func TestABusinessThreadOnWhatsAppCannotBeRepliedTo(t *testing.T) {
-	t.Parallel()
-	c := setupWhatsApp(t)
-	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
-	startTelegramWorker(t, runner)
-	n := c.connectNumber(t, "7006")
-	c.deliverWA(t, n, waInbound(n.phoneID, "wamid.R1", "question"))
-	awaitWA(t, sub)
-	filed, _ := c.waFiled(t, "wamid.R1")
-	c.grantConsent(t, filed.contact, "transactional")
-
-	status := c.Call(t, http.MethodPost, "/v1/activities/"+filed.id+"/send-message", integration.AnyMap{
-		"body": "reply from the CRM", "consent_purpose": "transactional",
-	}, nil, nil)
-	if status != http.StatusUnprocessableEntity {
-		t.Fatalf("a reply into a WhatsApp business thread → %d, want 422", status)
-	}
-	if got := c.count(t, `SELECT count(*) FROM activity WHERE direction = 'outbound' AND thread_key = $1`, filed.thread); got != 0 {
-		t.Errorf("%d outbound activities staged on the thread, want none", got)
-	}
-}
-
 func waReaction(phoneID, wamid, onto string) string {
 	return waChange("messages", phoneID, waAda, "messages",
 		fmt.Sprintf(`{"from":"491701234567","id":%q,"timestamp":"1764000350","type":"reaction","reaction":{"message_id":%q,"emoji":"+"}}`, wamid, onto))

@@ -226,7 +226,7 @@ it("says the team list failed instead of offering an empty choice", async () => 
   expect(within(row).queryByRole("combobox")).toBeNull();
 });
 
-it("gives every summaries control one width and a description of its own", async () => {
+it("gives every summaries control one width and, where its label is not enough, a description", async () => {
   stubApi({
     "GET /me": () =>
       jsonResponse({ ...meFixture(), team_week: "every_team", teams: [] }),
@@ -239,7 +239,7 @@ it("gives every summaries control one width and a description of its own", async
   const team = await screen.findByTestId("delivery-team");
   await within(team).findByRole("combobox");
   const controls = screen.getAllByRole("combobox");
-  expect(controls).toHaveLength(SUMMARY_HELP.length);
+  expect(controls).toHaveLength(SUMMARY_HELP.length + SELF_EXPLAINING.length);
   for (const control of controls) {
     expect(control.className).toContain("settingrow-measure");
   }
@@ -248,16 +248,50 @@ it("gives every summaries control one width and a description of its own", async
       screen.getByRole("combobox", { name: en[label] }),
     ).toHaveAccessibleDescription(en[help]);
   }
+  for (const label of SELF_EXPLAINING) {
+    expect(
+      screen.getByRole("combobox", { name: en[label] }),
+    ).not.toHaveAccessibleDescription();
+  }
 });
 
-// Each summaries control, by its label, and the help that describes it.
+// Controls whose label and options say everything, so no help sits under them.
+const SELF_EXPLAINING: readonly MessageKey[] = [
+  "delivery.morningLabel",
+  "delivery.quietLabel",
+  "delivery.scopeLabel",
+];
+
+// Each other summaries control, by its label, and the help that describes it.
 const SUMMARY_HELP: ReadonlyArray<readonly [MessageKey, MessageKey]> = [
-  ["delivery.morningLabel", "delivery.morningHelp"],
   ["delivery.weeklyLabel", "delivery.weeklyHelp"],
   ["delivery.hourLabel", "delivery.scheduleHelp"],
   ["delivery.weekdayLabel", "delivery.weekdayHelp"],
-  ["delivery.quietLabel", "delivery.quietHelp"],
   ["delivery.combineLabel", "delivery.combineHelp"],
-  ["delivery.scopeLabel", "delivery.scopeHelp"],
   ["teamweekly.pickTeam", "delivery.teamHelp"],
 ];
+
+it.each([
+  { stored: false, option: "delivery.quietAlso", saved: true },
+  { stored: true, option: "delivery.onlyUseful", saved: false },
+] as const)(
+  "saves quiet_day_notice $saved when the quiet-day row picks $option",
+  async ({ stored, option, saved }) => {
+    const calls = stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ quiet_day_notice: stored }),
+      "PUT /me/brief-delivery": () => jsonResponse({ quiet_day_notice: saved }),
+    });
+    render(<Page />);
+    const user = userEvent.setup();
+    const row = await screen.findByTestId("delivery-quiet");
+    await user.click(within(row).getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: en[option] }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        calls.filter((call) => call.method === "PUT").map((call) => call.body),
+      ).toEqual([{ quiet_day_notice: saved }]),
+    );
+  },
+);

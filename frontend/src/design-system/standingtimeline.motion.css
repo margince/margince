@@ -1,0 +1,19 @@
+/* StandingTimeline in motion: Today's ring for the one pulse it gives when the
+   line builds (standingtimeline.build.ts). In a Focus card the wave draws as
+   part of that build, so it has no draw-in of its own there. */
+
+.standing-timeline-now::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 35px;
+  inset-inline-start: -5.5px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--r-full);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--textPrimary) 45%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.focus-card-timeline .standing-timeline-wave {
+  animation: none;
+}

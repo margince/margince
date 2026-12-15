@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, Suspense, useId, useState } from "react";
 import { Button, Modal } from "../design-system/atoms";
 import {
   DrawerBody,
@@ -10,8 +10,14 @@ import {
 } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
 import { useT } from "../i18n";
+import { lazy } from "../i18n/lazy";
 import type { EntityKind } from "../lib/entity";
-import { LogActivityForm, type OpeningKind } from "./logactivity";
+import type { OpeningKind } from "./logactivity";
+
+// The form loads when the dialog first opens, not with the button.
+const LogActivityForm = lazy(async () => ({
+  default: (await import("./logactivity")).LogActivityForm,
+}));
 
 // The same composer as a header button, for a screen whose header is a row of
 // actions rather than a column of cards.
@@ -27,8 +33,9 @@ export function LogActivityAction({
   onLogged,
   about,
 }: Readonly<{
-  entityType: EntityKind;
-  entityId: string;
+  // Absent for a task that names no record yet, as Home's Add task files it.
+  entityType?: EntityKind;
+  entityId?: string;
   // A suggestion opens the kind it already asked for.
   askedKind?: OpeningKind;
   // Rendered already open, with no trigger button, for a caller that is itself
@@ -58,6 +65,9 @@ export function LogActivityAction({
   const addTask = askedKind === "task";
   const verb = addTask ? "log.addTask" : "log.title";
   const [open, setOpen] = useState(Boolean(openOnMount));
+  // Kept from the first open on, so closing plays the dialog's exit.
+  const [asked, setAsked] = useState(open);
+  if (open && !asked) setAsked(true);
   const close = () => {
     setOpen(false);
     onClose?.();
@@ -81,7 +91,7 @@ export function LogActivityAction({
         describedBy={about ? aboutId : undefined}
         intent="drawer"
       >
-        <DrawerHead className="logactivity-head">
+        <DrawerHead>
           <Heading size="large" id={titleId} className="t-h2">
             {/* The heading answers the verb that opened it: a reader who
                 pressed "Add task" reads "Log activity" as the wrong dialog. */}
@@ -93,24 +103,26 @@ export function LogActivityAction({
             </p>
           )}
         </DrawerHead>
-        <LogActivityForm
-          entityType={entityType}
-          entityId={entityId}
-          askedKind={askedKind}
-          frame={(body, submit) => (
-            <>
-              <DrawerBody className="logactivity-drawer-body">
-                {body}
-              </DrawerBody>
-              <DrawerFoot className="actions">{submit}</DrawerFoot>
-            </>
-          )}
-          onlyTasks={addTask}
-          onLogged={() => {
-            onLogged?.();
-            close();
-          }}
-        />
+        {asked && (
+          <Suspense fallback={null}>
+            <LogActivityForm
+              entityType={entityType}
+              entityId={entityId}
+              askedKind={askedKind}
+              frame={(body, submit) => (
+                <>
+                  <DrawerBody>{body}</DrawerBody>
+                  <DrawerFoot className="actions">{submit}</DrawerFoot>
+                </>
+              )}
+              onlyTasks={addTask}
+              onLogged={() => {
+                onLogged?.();
+                close();
+              }}
+            />
+          </Suspense>
+        )}
       </Modal>
     </>
   );

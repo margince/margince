@@ -219,7 +219,14 @@ var layerConstant = regexp.MustCompile(`(?m)^const (\w+)Layer = (.+)$`)
 var surfaceConstants = map[string]string{"extension.MigrationsDir": extension.MigrationsDir}
 
 // composedLayers is the unit subdirectories the composer reads.
-func composedLayers(t *testing.T) []string {
+// composedLayers and liveUnits are read once: every unit's layers are judged
+// against the composed ones, and four gates read the units.
+var (
+	composedLayers = onceForTheRun(readComposedLayers)
+	liveUnits      = onceForTheRun(readLiveUnits)
+)
+
+func readComposedLayers(t testing.TB) []string {
 	t.Helper()
 	entries, err := gatekit.ReadDir(composerDir)
 	if err != nil {
@@ -235,13 +242,13 @@ func composedLayers(t *testing.T) []string {
 		}
 	}
 	sort.Strings(layers)
-	return slices.Compact(layers)
+	return slices.Clip(slices.Compact(layers))
 }
 
 // resolveLayer reads a layer constant's value. It fails on a spelling it cannot
 // resolve rather than skipping it: a layer dropped from this list is a lane
 // nobody is counting, which is what the arm above exists to refuse.
-func resolveLayer(t *testing.T, expr string) string {
+func resolveLayer(t testing.TB, expr string) string {
 	t.Helper()
 	if literal, err := strconv.Unquote(strings.TrimSpace(expr)); err == nil {
 		return literal
@@ -258,12 +265,13 @@ func resolveLayer(t *testing.T, expr string) string {
 // a Go module; the generated manifest beside it is what says the composer
 // reached it, and a module without one is a unit this census would otherwise
 // drop without a word.
-func liveUnits(t *testing.T) []unit {
+func readLiveUnits(t testing.TB) []unit {
 	t.Helper()
 	entries, err := gatekit.ReadDir(tierDir)
 	if err != nil {
 		t.Fatalf("reading %s: %v", tierDir, err)
 	}
+	composed := readComposedLayers(t)
 	var units []unit
 	for _, e := range entries {
 		dir := filepath.Join(tierDir, e.Name())
@@ -273,30 +281,31 @@ func liveUnits(t *testing.T) []unit {
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil {
 			continue // not a Go unit
 		}
-		if u, ok := readUnit(t, dir, e.Name()); ok {
+		if u, ok := readUnit(t, dir, e.Name(), composed); ok {
 			units = append(units, u)
 		}
 	}
-	return units
+	return slices.Clip(units)
 }
 
 // readUnit reads one unit directory. The generated manifest beside it is what
 // says the composer reached it, and a unit without one is reported rather than
 // dropped.
-func readUnit(t *testing.T, dir, name string) (unit, bool) {
+func readUnit(t testing.TB, dir, name string, composed []string) (unit, bool) {
 	t.Helper()
 	if _, err := os.Stat(filepath.Join(dir, "manifest.generated.json")); err != nil {
 		t.Errorf("%s is a Go unit with no manifest.generated.json — the composer has not reached "+
 			"it, so nothing here can say what it declares (run `make gen`)", dir)
 		return unit{}, false
 	}
-	return unit{name: name, capabilities: declaredCapabilities(t, dir), layers: shippedLayers(t, dir)}, true
+	return unit{name: name, capabilities: declaredCapabilities(t, dir), layers: shippedLayers(t, dir, composed)}, true
 }
 
 // stagedFixtures reads every fixture unit the CI workflow requires.
 // A staged name with no unit behind it fails: the step would require nothing.
 func stagedFixtures(t *testing.T) []unit {
 	t.Helper()
+	composed := composedLayers(t)
 	var units []unit
 	for _, step := range stagingStep.FindAllStringSubmatch(readFile(t, ciWorkflow), -1) {
 		dir := filepath.Join("..", "fixtures", "extensions", step[1])
@@ -304,7 +313,7 @@ func stagedFixtures(t *testing.T) []unit {
 			t.Errorf("%s stages fixtures/extensions/%s, which is not a Go unit", ciWorkflow, step[1])
 			continue
 		}
-		if u, ok := readUnit(t, dir, step[1]); ok {
+		if u, ok := readUnit(t, dir, step[1], composed); ok {
 			units = append(units, u)
 		}
 	}
@@ -314,7 +323,7 @@ func stagedFixtures(t *testing.T) []unit {
 // declaredCapabilities is the fields a unit's declaration sets, less the
 // identity pair: a unit that sets only Name and Version has granted itself
 // nothing, and the census that follows depends on that unit reading as empty.
-func declaredCapabilities(t *testing.T, dir string) []string {
+func declaredCapabilities(t testing.TB, dir string) []string {
 	t.Helper()
 	entries, err := gatekit.ReadDir(dir)
 	if err != nil {
@@ -364,9 +373,8 @@ func isExtensionDeclaration(expr ast.Expr) bool {
 //
 // node_modules is skipped because a dependency's own directories are not this
 // unit's layers, and it is where the walk would otherwise spend its time.
-func shippedLayers(t *testing.T, dir string) []string {
+func shippedLayers(t testing.TB, dir string, layers []string) []string {
 	t.Helper()
-	layers := composedLayers(t)
 	var shipped []string
 	err := gatekit.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -403,7 +411,7 @@ func unitsWhere(units []unit, match func(unit) bool) []unit {
 
 // parseGo parses one file. Bodies included: a unit's declaration is built
 // inside New(), which is where the composer's own reader finds it too.
-func parseGo(t *testing.T, path string) *ast.File {
+func parseGo(t testing.TB, path string) *ast.File {
 	t.Helper()
 	file, err := gatekit.ParseFile(path, parser.SkipObjectResolution)
 	if err != nil {

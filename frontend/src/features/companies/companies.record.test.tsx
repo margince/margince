@@ -596,8 +596,8 @@ describe("CompanyScreen — History requests", () => {
 // as the whole history: the rep takes the oldest row on screen for the day the
 // relationship started.
 describe("CompanyScreen — the timeline says where it stops", () => {
-  it("says the activity list is cut when the 360 reports more", async () => {
-    // How it stands pages one older row in to fill its quarter; the server
+  it("keeps asking for older rows, and claims no start, while the server holds more", async () => {
+    // The timeline pages one older row in to fill its quarter; the server
     // still holds more after it.
     const olderPage = {
       data: [
@@ -639,9 +639,8 @@ describe("CompanyScreen — the timeline says where it stops", () => {
     await waitFor(() =>
       expect(screen.getAllByText("Re: Lead Gen").length).toBeGreaterThan(0),
     );
-    expect(
-      screen.getByText(englishCopy["chronology.truncatedActivities"]),
-    ).toBeTruthy();
+    expect(document.querySelector(".tl-pager .scroll-sentinel")).toBeTruthy();
+    expect(screen.queryByText(/^Start of history/)).toBeNull();
   });
 
   it("stays silent when the account's whole activity list is on screen", async () => {

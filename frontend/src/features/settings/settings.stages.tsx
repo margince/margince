@@ -29,6 +29,7 @@ import { type PluralTranslator, useLocale, usePlural, useT } from "../../i18n";
 import type { Locale } from "../../i18n/locale";
 import { useCanWrite, useWriteRefusal } from "../../lib/capability";
 import { useMe } from "../../lib/session";
+import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
 import {
   CriterionCreateDialog,
   StageExitCriteria,
@@ -259,6 +260,7 @@ export function StageLadderEditor({
   const writable = canEdit && !pipeline.archived_at;
   const canRemove = useCanWrite("pipeline", "delete") && !pipeline.archived_at;
   const refusal = useWriteRefusal("pipeline", "update", {
+    license: t(WRITE_BLOCK_REFUSAL.license),
     seat: t("settings.seatRefused"),
     grant: t("stage.createRefused"),
   });

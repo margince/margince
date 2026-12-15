@@ -395,7 +395,6 @@ function AreaField({ label, hint, error, value, onChange }: TextProps) {
       {(control) => (
         <Textarea
           {...control}
-          rows={3}
           maxLength={TEXT_LIMITS.document}
           value={value}
           onChange={(event) => onChange(event.target.value)}

@@ -9,7 +9,7 @@
 // The split holds only transitively, so this walks the import graph and fails
 // on what is reachable, naming the path.
 
-import { basename, join } from "node:path";
+import { basename, join, relative } from "node:path";
 import { SCREEN_ROOTS } from "../../src/testing/screenfiles";
 import { importTrail, productionModules, trailsFrom } from "../imports";
 import { type CensusFile, type CensusRule, srcDir } from "../tree";
@@ -23,10 +23,6 @@ const ELSEWHERE = new Set([
   "src/features/ai/aicalls-filters.tsx",
   "src/features/analytics/reporting.filters.tsx",
 ]);
-
-const LIGHT_MODULES = ["filtersaddress.ts", "savedviews.queries.ts"].map(
-  (name) => join(srcDir, "lib", name),
-);
 
 const pagesOf = (files: readonly CensusFile[]) =>
   productionModules(files, SCREEN_ROOTS).filter((file) =>
@@ -43,6 +39,11 @@ const targetsOf = (pages: readonly CensusFile[]) =>
 
 const listsDir = join(srcDir, "features", "lists");
 
+const LIGHT_MODULES = [
+  join(srcDir, "lib", "filtersaddress.ts"),
+  join(listsDir, "savedviews.queries.ts"),
+];
+
 export const rule: CensusRule = {
   name: "filters-imports",
   corpus: (tree) =>
@@ -56,7 +57,12 @@ export const rule: CensusRule = {
       [join(listsDir, "filters.tsx")],
       new Set([join(listsDir, "filterbuilder.tsx")]),
     );
+    const present = new Set(tree.files.map((file) => file.path));
     return [
+      ...LIGHT_MODULES.filter((path) => !present.has(path)).map(
+        (path) =>
+          `light module ${relative(join(srcDir, ".."), path)} is not in the tree`,
+      ),
       ...["filters.tsx", "filterbuilder.tsx"]
         .filter((name) => !targets.includes(join(listsDir, name)))
         .map((name) => `src/features/lists/${name} is not a guarded page`),
@@ -89,7 +95,8 @@ export const rule: CensusRule = {
     return [...reach, ...unguarded, ...stale];
   },
   advice:
-    "The shell (src/app, src/lib) and the light modules filtersaddress.ts and " +
-    "savedviews.queries.ts must not reach a filter page, or the pages load " +
-    "with the shell. Cut the edge the path names.",
+    "The shell (src/app, src/lib) and the light modules src/lib/filtersaddress.ts " +
+    "and src/features/lists/savedviews.queries.ts must not reach a filter page, " +
+    "or the pages load with the shell. Cut the edge the path names. A light " +
+    "module that moved is renamed in LIGHT_MODULES.",
 };

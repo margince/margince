@@ -3,15 +3,15 @@
 
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
-import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { jsonResponse } from "../../testing/company.fixtures";
+import { render } from "../../testing/compose.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { TimelineActions } from "./timelineactions";
 
@@ -113,18 +113,15 @@ function show(
   });
   client.setQueryData(["activities", "deal", "deal-1"], {});
   render(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
-        <ToastProvider>
-          <TimelineActions
-            activity={activity}
-            entityType={entityType}
-            entityId={entityType === "deal" ? "deal-1" : "company-1"}
-          />
-          <ToastRegion />
-        </ToastProvider>
-      </LocaleProvider>
-    </QueryClientProvider>,
+    <ToastProvider>
+      <TimelineActions
+        activity={activity}
+        entityType={entityType}
+        entityId={entityType === "deal" ? "deal-1" : "company-1"}
+      />
+      <ToastRegion />
+    </ToastProvider>,
+    client,
   );
   return { marks, client };
 }
@@ -203,14 +200,14 @@ describe("whether a row is about the deal", () => {
     const user = userEvent.setup();
     show(MAIL, "company");
     await openMenu(user);
-    await screen.findByRole("button", { name: en["compose.relink"] });
+    await screen.findByRole("button", { name: en["email.fileUnder"] });
     expect(
       screen.queryByRole("button", { name: en["dealDecline.action"] }),
     ).toBeNull();
     cleanup();
     show({ ...ON_DEAL, kind: "task" }, "deal");
     await openMenu(user);
-    await screen.findByRole("button", { name: en["compose.relink"] });
+    await screen.findByRole("button", { name: en["email.fileUnder"] });
     expect(
       screen.queryByRole("button", { name: en["dealDecline.action"] }),
     ).toBeNull();

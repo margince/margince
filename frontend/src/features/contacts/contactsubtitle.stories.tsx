@@ -71,6 +71,29 @@ type Story = StoryObj<typeof ContactSubtitle>;
 
 export const Typed: Story = { args: { view } };
 
+// A title with no current employer: one line.
+export const TitleOnly: Story = {
+  args: {
+    view: { ...view, employments: { data: [], page: { has_more: false } } },
+  },
+};
+
+// An employer with no title: the company link alone.
+export const CompanyOnly: Story = {
+  args: { view: { ...view, contact: { ...view.contact, title: null } } },
+};
+
+// Neither: the head draws no lines under the name.
+export const Neither: Story = {
+  args: {
+    view: {
+      ...view,
+      contact: { ...view.contact, title: null },
+      employments: { data: [], page: { has_more: false } },
+    },
+  },
+};
+
 // A title and an employer a purchase filled: the title underlined, the
 // employer's mark beside the button that opens the company.
 export const Bought: Story = { args: { view: boughtView } };

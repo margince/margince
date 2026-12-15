@@ -23,6 +23,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 )
 
+// Graph query keys more than one call sends.
+const (
+	graphClientID = "client_id"
+	graphFields   = "fields"
+)
+
 // GraphBase and GraphVersion are Meta's production origin and the API version
 // this layer was written against. NewClient takes both so tests drive a local
 // server and an upgrade is one value.
@@ -165,6 +171,10 @@ func (c *Client) DownloadURL(ctx context.Context, token, mediaURL string, maxByt
 	if err != nil {
 		return Download{}, err
 	}
+	// An empty answer is a file not yet ready, not one that differs from its sum.
+	if len(data) == 0 {
+		return Download{}, fmt.Errorf("whatsapp: the media url answered with no bytes: %w", ErrUnreachable)
+	}
 	for _, want := range sums {
 		if want != "" && !checksumMatches(data, want) {
 			return Download{}, ErrMediaChecksum
@@ -178,23 +188,28 @@ func (c *Client) DownloadURL(ctx context.Context, token, mediaURL string, maxByt
 func checksumMatches(data []byte, want string) bool { return safedownload.SHA256Matches(data, want) }
 
 // SendText sends one free-form text message from phoneNumberID to the
-// customer's wa_id and returns Meta's message id. Outside the 24-hour window
-// this fails with ErrOutsideWindow.
+// customer and returns Meta's message id. A wa_id is all digits and goes in
+// `to`. A BSUID ("VN.1473…") names a customer who shows only a username, and
+// goes in `recipient` without `to`, which would take precedence. Outside the 24-hour window this fails with
+// ErrOutsideWindow.
 func (c *Client) SendText(ctx context.Context, token, phoneNumberID, to, text string) (string, error) {
-	body, err := json.Marshal(struct {
+	request := struct {
 		MessagingProduct string `json:"messaging_product"`
 		RecipientType    string `json:"recipient_type"`
-		To               string `json:"to"`
+		To               string `json:"to,omitempty"`
+		Recipient        string `json:"recipient,omitempty"`
 		Type             string `json:"type"`
 		Text             struct {
 			Body string `json:"body"`
 		} `json:"text"`
-	}{
-		MessagingProduct: "whatsapp", RecipientType: "individual", To: to, Type: typeText,
-		Text: struct {
-			Body string `json:"body"`
-		}{Body: text},
-	})
+	}{MessagingProduct: "whatsapp", RecipientType: "individual", Type: typeText}
+	request.Text.Body = text
+	if strings.Contains(to, ".") {
+		request.Recipient = to
+	} else {
+		request.To = to
+	}
+	body, err := json.Marshal(request)
 	if err != nil {
 		return "", fmt.Errorf("whatsapp: encoding the send request: %w", err)
 	}
@@ -324,7 +339,7 @@ func (c *Client) graphURL(path ...string) string {
 // page through Meta's cursor.
 func (c *Client) PhoneNumbers(ctx context.Context, caller Caller, wabaID string) ([]PhoneNumber, error) {
 	var out []PhoneNumber
-	query := url.Values{"fields": {phoneNumberFields}, "limit": {phoneNumberPage}}
+	query := url.Values{graphFields: {phoneNumberFields}, "limit": {phoneNumberPage}}
 	for range maxNumberPages {
 		raw, err := c.do(ctx, http.MethodGet, c.graphURL(wabaID, "phone_numbers")+caller.query(query), caller.Token, nil, maxResponseBytes)
 		if err != nil {
@@ -354,7 +369,7 @@ func (c *Client) PhoneNumbers(ctx context.Context, caller Caller, wabaID string)
 // TokenApp returns the id of the Meta app the token was issued for. The
 // account's subscription is checked for this app.
 func (c *Client) TokenApp(ctx context.Context, caller Caller) (string, error) {
-	raw, err := c.do(ctx, http.MethodGet, c.graphURL("app")+caller.query(url.Values{"fields": {"id"}}), caller.Token, nil, maxResponseBytes)
+	raw, err := c.do(ctx, http.MethodGet, c.graphURL("app")+caller.query(url.Values{graphFields: {"id"}}), caller.Token, nil, maxResponseBytes)
 	if err != nil {
 		return "", err
 	}
@@ -394,34 +409,6 @@ func (c *Client) AccountCallback(ctx context.Context, caller Caller, wabaID, app
 		}
 	}
 	return "", false, nil
-}
-
-// accountObject is the webhook object of WhatsApp Business Accounts in an
-// app's own subscriptions.
-const accountObject = "whatsapp_business_account"
-
-// AppCallback returns the app's own callback address for account events, or ""
-// when the app sets none. It reads with the app's token, its id and secret.
-func (c *Client) AppCallback(ctx context.Context, app SignupApp) (string, error) {
-	raw, err := c.get(ctx, c.graphURL(app.ID, "subscriptions"), app.ID+"|"+app.Secret)
-	if err != nil {
-		return "", err
-	}
-	var list struct {
-		Data []struct {
-			Object      string `json:"object"`
-			CallbackURL string `json:"callback_url"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(raw, &list); err != nil {
-		return "", fmt.Errorf("whatsapp: the app's subscriptions are unreadable: %w", ErrUnreachable)
-	}
-	for _, entry := range list.Data {
-		if entry.Object == accountObject {
-			return entry.CallbackURL, nil
-		}
-	}
-	return "", nil
 }
 
 type subscription struct {

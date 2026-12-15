@@ -146,6 +146,8 @@ const ADDRESSED_VIEWS = [
   // still meets AA on its own ground. A glyph with no name fails silently, and
   // it fails for the readers who cannot see the glyph.
   "contacts/p-anna",
+  // The list with its import drawer open: two ways in, each with its badge.
+  "contacts/import",
   "deals/d-fleet",
   // The results screen with hits on it: groups, a type filter and links per
   // row. A reader lands on it by searching, not through the nav, so no other
@@ -267,7 +269,7 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await expectNoAaViolations(page, "brief — the command palette open");
   });
 
-  // The View panel is a popover on a desktop and a full-screen sheet at 390px.
+  // The View panel is a popover on a desktop and a bottom sheet at 390px.
   // The closed toolbar sweeps only its button, never what it opens.
   const VIEW_SIZES = [
     { name: "desktop", width: 1280, height: 800 },
@@ -428,8 +430,8 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await expectNoAaViolations(page, "analytics/forecast — close link asked");
   });
 
-  // A list header folds its verbs into one overflow menu below 1100px
-  // (design-system/listsurface.tsx). The buttons are then inside a disclosure,
+  // A list header puts every verb but its filled one behind one overflow menu
+  // (design-system/listhead.tsx). The buttons are then inside a disclosure,
   // so the trigger owes a name and the panel owes a relationship to it. The
   // wide sweep above cannot see any of that.
   test("no AA violations on a list header folded into its menu", async ({
@@ -446,11 +448,33 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     //
     // German, like every other name this suite reaches for: the app under test
     // runs in it.
+    // Above the fold width the create verb stays in the head; Import waits
+    // behind ⋯.
+    await expect(
+      page.getByRole("button", { name: de["create.contact"] }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await expect(
-      page.getByRole("button", { name: "Neuer Kontakt" }),
+      page.getByRole("button", { name: de["vcardImport.action"] }),
     ).toBeVisible();
     await expectNoAaViolations(page, "contacts (folded header)");
+  });
+
+  test("no AA violations on the New contact drawer with More details and a channel error", async ({
+    page,
+  }) => {
+    await page.goto("/#/contacts");
+    await page.waitForLoadState("networkidle");
+    await expectShellRendered(page);
+    await page.getByRole("button", { name: de["create.contact"] }).click();
+    await page.getByLabel(de["create.fullName"]).fill("Peter Neu");
+    await page.getByText(de["create.moreDetails"], { exact: true }).click();
+    await page.getByRole("button", { name: de["create.saveContact"] }).click();
+    await expect(
+      page.getByText(de["create.contactChannelRequired"]),
+    ).toBeVisible();
+    await settleAnimations(page);
+    await expectNoAaViolations(page, "contacts (new contact drawer)");
   });
 
   // An address whose whole meaning is "the create form is open", at the width
@@ -588,4 +612,62 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await expectShellRendered(page);
     await expectNoAaViolations(page, "leads/l-1");
   });
+});
+
+// Home and its drawer (#14869). The Home walk's fixture holds every state of
+// deal, the day's other work and the meetings card, in English. The drawer is a
+// dialog that no sweep above opens, and at 390 px it is two steps, queue and
+// item, so each step is swept.
+test.describe("WCAG 2.2 AA (axe), Home and the drawer", () => {
+  const SIZES = [
+    { name: "desktop", width: 1280, height: 800 },
+    { name: "390px", width: 390, height: 844 },
+  ] as const;
+  const SCHEMES = ["light", "dark"] as const;
+
+  async function openHome(page: Page, scheme: "light" | "dark") {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await mockApi(page, { homeWalk: true });
+    await page.route(/\/v1\/onboarding\/state/, (route) =>
+      route.fulfill({ json: { step: "complete" } }),
+    );
+    await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
+    await page.goto("/");
+    await page.locator(".home-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+  }
+
+  for (const size of SIZES) {
+    for (const scheme of SCHEMES) {
+      test(`no AA violations on Home at ${size.name} in ${scheme}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(size);
+        await openHome(page, scheme);
+        await expectNoAaViolations(page, `home (${size.name}, ${scheme})`);
+      });
+
+      test(`no AA violations with the drawer open at ${size.name} in ${scheme}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(size);
+        await openHome(page, scheme);
+        await page.getByRole("button", { name: /^Work through/ }).click();
+        const drawer = page.getByRole("dialog");
+        await expect(drawer.locator(".home-q").first()).toBeVisible();
+        await expectNoAaViolations(
+          page,
+          `home drawer — queue (${size.name}, ${scheme})`,
+        );
+        await drawer.locator(".home-q").first().click();
+        await expect(
+          drawer.getByRole("heading", { level: 2 }).first(),
+        ).toBeVisible();
+        await expectNoAaViolations(
+          page,
+          `home drawer — item (${size.name}, ${scheme})`,
+        );
+      });
+    }
+  }
 });

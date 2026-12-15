@@ -4,7 +4,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { plantedFindings, srcDir } from "../tree";
-import { findingsIn, rule } from "./controlheight.census";
+import { findingsIn, heightsIn, rule } from "./controlheight.census";
 
 // Each case is a shape the tree writes, and the one it must not report.
 describe("what a second height looks like", () => {
@@ -26,6 +26,33 @@ describe("what a second height looks like", () => {
       [],
     );
     expect(found(".thing { height: var(--controlHeight); }")).toEqual([]);
+  });
+
+  it("passes a token declared as the height, and no other token", () => {
+    const heights = heightsIn(
+      ":root { --controlHeight: 32px; --inputHeight: var(--controlHeight); --headH: 56px; }",
+    );
+    const says = (css: string) =>
+      findingsIn("probe.css", css, corpus, heights).map((one) => one.says);
+    expect(says(".thing { min-block-size: var(--inputHeight); }")).toEqual([]);
+    expect(says(".thing { min-block-size: var(--headH); }")).toEqual([
+      "min-block-size:var(--headH)",
+    ]);
+  });
+
+  it("trusts a token only where every declaration of it is the height", () => {
+    const heights = heightsIn(
+      ":root { --controlHeight: 32px; --inputHeight: var(--controlHeight); }\n" +
+        "@media (pointer: coarse) { :root { --inputHeight: 40px; } }",
+    );
+    expect(
+      findingsIn(
+        "probe.css",
+        ".thing { min-block-size: var(--inputHeight); }",
+        corpus,
+        heights,
+      ).map((one) => one.says),
+    ).toEqual(["min-block-size:var(--inputHeight)"]);
   });
 
   it("reads a rule the element itself selects", () => {
@@ -86,5 +113,20 @@ describe("the controlheight rule", () => {
       },
     ]);
     expect(findings[0]).toBe("src/features/p.css:1 .chip-go — height:26px");
+  });
+
+  it("answers a field's height by its selector, so a new one is reported", () => {
+    const findings = plantedFindings(rule, [
+      {
+        path: join(srcDir, "features", "p.css"),
+        area: "src",
+        text:
+          ".input { cursor: pointer; }\n" +
+          ".settingrow-control .input { min-block-size: 40px; }\n",
+      },
+    ]);
+    expect(findings).toContain(
+      "src/features/p.css:2 .settingrow-control .input — min-block-size:40px",
+    );
   });
 });

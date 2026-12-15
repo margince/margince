@@ -53,7 +53,12 @@ export function TaskVerb({
   };
   return (
     <>
-      <Button disabled={disabled} reasonId={reasonId} onClick={start}>
+      <Button
+        action="addTask"
+        disabled={disabled}
+        reasonId={reasonId}
+        onClick={start}
+      >
         {t("bulk.createTask")}
       </Button>
       <ConfirmModal

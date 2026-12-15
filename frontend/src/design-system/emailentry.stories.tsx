@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import type { components } from "../api/schema";
 import {
@@ -336,4 +336,36 @@ export const ReplyTarget: StoryObj = {
       selected
     />
   ),
+};
+
+export const LongMessage: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: "280px", maxWidth: "100%" }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    summary: {
+      ...BASE,
+      preview:
+        "Could we review the implementation scope together? The team needs to confirm the rollout sequence, the acceptance criteria and the support window before we agree on the next step. Please send the revised scope so we can discuss it.",
+    },
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout
+    const canvas = within(canvasElement);
+    const toggle = await canvas.findByRole("button", { name: "Show more" });
+    await userEvent.click(toggle);
+    await expect(
+      canvas.getByRole("button", { name: "Show less" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    const words = canvasElement.querySelector(".emailentry__full");
+    if (
+      !(words instanceof HTMLElement) ||
+      words.scrollHeight > words.clientHeight + 1
+    )
+      throw new Error("Expanded words are clipped");
+  },
 };

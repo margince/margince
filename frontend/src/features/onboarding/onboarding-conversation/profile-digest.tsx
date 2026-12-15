@@ -144,6 +144,7 @@ function ProfileMark({
       size="md"
       name={name}
       identity={identity?.companyId ?? name}
+      kind="company"
       src={identity?.logoUrl}
     />
   );

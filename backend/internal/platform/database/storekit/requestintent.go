@@ -5,6 +5,7 @@ package storekit
 
 import (
 	"github.com/margince/margince/backend/internal/shared/kernel/capturekind"
+	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
@@ -28,6 +29,14 @@ func OwedVerdictStandsClause(alias string) string {
 // (backend/internal/modules/activities/requestvalidation_test.go)
 func AsksUsClause(alias string) string {
 	return `(` + alias + `.owed_verdict = 'asks_us' AND ` + OwedVerdictStandsClause(alias) + `)`
+}
+
+// SpokenRequestSQL is a call or meeting transcript that holds a request the
+// buyer made aloud. It is live and its asks_us verdict stands. Mail is the other
+// kind of source, so every reader of "a request is open" takes the two together.
+func SpokenRequestSQL(alias string) string {
+	return `(` + alias + `.kind IN ('call', 'meeting') AND ` + alias + `.source_system = '` + meetingoutcome.TranscriptSourceSystem + `'
+ AND ` + alias + `.archived_at IS NULL AND ` + AsksUsClause(alias) + `)`
 }
 
 // AutomaticRequestIntentClause excludes pending or withdrawn judgments from personal work.

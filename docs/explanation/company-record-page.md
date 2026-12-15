@@ -245,7 +245,7 @@ long list sees dismissed advice come back.
 
 ## What needs you, and the one answer it gives
 
-The moment fires on **owed promises only**, and leads the page in the Next bar above the needs list,
+The moment fires on **owed promises only**. It leads the page as the Focus card's step above the needs list,
 so the list never repeats it. The list has two sources: the suggestions (or the scan's findings) first,
 then the moves made by hand. One rule stops the page disagreeing with itself:
 

@@ -15,6 +15,7 @@ import { ClosesWithPage } from "../lib/pageleave";
 import { useShortcutHandler } from "../lib/shortcuts";
 import { UnsavedContext, useUnsavedRegistry } from "../lib/unsavedclaims";
 import { useBackdropDismiss } from "./backdrop";
+import { OutsideMenu } from "./button";
 import { ConfirmModal } from "./confirmmodal";
 import { useDialogFocus } from "./dialogfocus";
 import { submitDialogForm } from "./dialogsubmit";
@@ -117,7 +118,7 @@ export function Modal({
    * dialog claims one with `useUnsavedGuard` instead.
    */
   unsaved?: boolean;
-  /** What closing loses, when it is not what the reader typed. */
+  /** What closing loses, when it is not what the reader typed: its question offers Cancel. */
   unsavedBody?: string;
   /** ⌘/Ctrl+Enter presses the submit of the form it holds. */
   commitSubmits?: boolean;
@@ -212,7 +213,7 @@ export function Modal({
         tabIndex={-1}
       >
         <UnsavedContext.Provider value={drafts}>
-          {children}
+          <OutsideMenu>{children}</OutsideMenu>
         </UnsavedContext.Provider>
         {/* A draft the page's guard holds is the guard's question to ask. */}
         <ClosesWithPage
@@ -258,6 +259,7 @@ export function Modal({
       <DiscardDraftQuestion
         open={open && asking}
         body={unsavedBody ?? t("unsaved.dialogBody")}
+        keepLabel={unsavedBody === undefined ? undefined : t("create.cancel")}
         onKeep={() => setAsking(false)}
         onDiscard={() => {
           setAsking(false);
@@ -290,12 +292,15 @@ function modalClass(intent: ModalIntent, span: DrawerSpan) {
 export function DiscardDraftQuestion({
   open,
   body,
+  keepLabel,
   onKeep,
   onDiscard,
 }: Readonly<{
   open: boolean;
   // What closing loses, in the caller's words; the title alone asks it.
   body?: string;
+  // The way back where the reader typed nothing, such as a secret not yet copied.
+  keepLabel?: string;
   onKeep: () => void;
   onDiscard: () => void;
 }>) {
@@ -305,6 +310,7 @@ export function DiscardDraftQuestion({
       open={open}
       title={t("unsaved.title")}
       confirmLabel={t("unsaved.discard")}
+      cancelLabel={keepLabel ?? t("unsaved.keepEditing")}
       confirmVariant="danger"
       // Closing the question keeps the draft, as `UnsavedGuard`'s does.
       onClose={onKeep}

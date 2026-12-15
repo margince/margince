@@ -71,11 +71,17 @@ describe("InviteUserForm refusals", () => {
     );
     await user.click(screen.getByRole("button", { name: /invite/i }));
     expect(
-      await screen.findByText("Enter an email address for Email."),
+      await screen.findByText(
+        "Enter a full address for Email, like name@company.com.",
+      ),
     ).toBeVisible();
     expect(email).toHaveAttribute("aria-invalid", "true");
     await user.type(email, "x");
-    expect(screen.queryByText("Enter an email address for Email.")).toBeNull();
+    expect(
+      screen.queryByText(
+        "Enter a full address for Email, like name@company.com.",
+      ),
+    ).toBeNull();
     expect(sent).toEqual([]);
   });
 

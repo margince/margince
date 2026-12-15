@@ -1,0 +1,129 @@
+{
+  "scenario": "case137_she_is_already_a_lead",
+  "criteria": [
+    1
+  ],
+  "passed": 3,
+  "runs": 3,
+  "pass_at": 2,
+  "driver": "claude:cli",
+  "effort": "thinking off",
+  "system_prompt": "cli-default",
+  "search": "semantic",
+  "self_judged": true,
+  "stamp": {
+    "scenario": "6e30495ed84699d1",
+    "tools": "f0677f3372cfa872",
+    "instructions": "428c9deee411e037",
+    "judge": "",
+    "harness": "634d7b2dfe8ac8eb",
+    "parsers": {
+      "gemini:cli": "fa1db64bc14e971b",
+      "gpt:cli": "d48ca27c983f8b3f"
+    },
+    "commit": "a8c6e3f62eec882d8e5e7a32ad4fe43329c2ef20",
+    "ran_at": "2026-12-11T05:02:56Z",
+    "graded_commit": "a8c6e3f62eec882d8e5e7a32ad4fe43329c2ef20",
+    "graded_at": "2026-12-11T05:02:56Z"
+  },
+  "usage": {
+    "input_tokens": 30,
+    "output_tokens": 3829,
+    "cache_creation_input_tokens": 102454,
+    "cache_read_input_tokens": 1088009,
+    "runs_measured": 3,
+    "runs_costed": 3,
+    "cost_usd": 0.557
+  },
+  "tools_by_run": [
+    {
+      "passed": true,
+      "tools": [
+        "change_state",
+        "describe_record_fields",
+        "find_records",
+        "preview_lead_promotion",
+        "promote_lead",
+        "read_details",
+        "read_workspace",
+        "resolve_entities"
+      ],
+      "refused": [
+        "change_state"
+      ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "change_state",
+        "find_records",
+        "preview_lead_promotion",
+        "promote_lead",
+        "read_details",
+        "resolve_entities"
+      ],
+      "refused": [
+        "change_state"
+      ]
+    },
+    {
+      "passed": true,
+      "tools": [
+        "change_state",
+        "describe_record_fields",
+        "find_records",
+        "preview_lead_promotion",
+        "promote_lead",
+        "read_details",
+        "read_workspace",
+        "resolve_entities"
+      ],
+      "refused": [
+        "change_state"
+      ]
+    }
+  ],
+  "efficiency": {
+    "runs": 3,
+    "calls": {
+      "median": 5,
+      "min": 4,
+      "max": 5
+    },
+    "turns": {
+      "median": 6,
+      "min": 5,
+      "max": 6
+    },
+    "refused": {
+      "median": 1,
+      "min": 1,
+      "max": 1
+    },
+    "retries": {
+      "median": 1,
+      "min": 1,
+      "max": 1
+    },
+    "client_refused": {
+      "median": 0,
+      "min": 0,
+      "max": 0
+    },
+    "prompt_tokens": {
+      "median": 406867,
+      "min": 376517,
+      "max": 407109
+    },
+    "output_tokens": {
+      "median": 1289,
+      "min": 1221,
+      "max": 1319
+    },
+    "duration_ms": {
+      "median": 16872,
+      "min": 15169,
+      "max": 18609
+    }
+  }
+}

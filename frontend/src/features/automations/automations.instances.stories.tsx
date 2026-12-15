@@ -2,10 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
 import { en as englishCopy } from "../../i18n/en";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   jsonResponse,
@@ -185,5 +186,41 @@ export const PausedReason: Story = {
         <RulePausedReason automation={automation} />
       </StoryProviders>
     );
+  },
+};
+
+async function firstRowMenu(canvasElement: HTMLElement) {
+  const [trigger] = await within(canvasElement).findAllByRole("button", {
+    name: /^Actions for /,
+  });
+  if (!trigger) throw new Error("the table drew no row menu");
+  return openedMenuLines(trigger);
+}
+
+// Edit, then what can be looked into, then Delete, each a group of its own.
+export const RowMenu: Story = {
+  render: () => <Table />,
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, a separator shows only below a group that holds a row
+    await expect(await firstRowMenu(canvasElement)).toEqual([
+      englishCopy["trust.edit"],
+      "|",
+      englishCopy["auto.runs.open"],
+      englishCopy["auto.preview.open"],
+      "|",
+      englishCopy["auto.delete"],
+    ]);
+  },
+};
+
+// A seat that may only read keeps the middle group, with no separator around it.
+export const RowMenuReadOnly: Story = {
+  render: () => <Table canEdit={false} />,
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, an emptied group draws neither itself nor its separator
+    await expect(await firstRowMenu(canvasElement)).toEqual([
+      englishCopy["auto.runs.open"],
+      englishCopy["auto.preview.open"],
+    ]);
   },
 };

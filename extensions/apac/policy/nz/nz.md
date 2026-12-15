@@ -2,12 +2,14 @@
 jurisdiction: nz
 version: 1
 created: 2026-11-19
+source-checked: 2026-12-14
 instruments:
   - name: Unsolicited Electronic Messages Act 2007
     effective: 2007-09-05
     provision: "ss. 9-11"
     source-url: https://www.legislation.govt.nz/act/public/2007/0007/latest/whole.html
-    text-version: current
+    checked-by-hand: 2026-12-14
+    checked-by: dungbanguyen
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions:
@@ -92,8 +94,8 @@ The Act does not ask for a subject label or limit how often one may send.
 
 ## What the engine cannot hold
 
-- s. 11 asks that an unsubscribe request is honoured within five working days. The core stops
-  advertising when the request is recorded, which meets it.
+- s. 9(2) withdraws consent five working days after the unsubscribe facility is used. The core
+  stops advertising when the request is recorded, which meets it.
 - Deemed consent for a conspicuously published address (s. 4) depends on the message's relevance to
   the recipient's role. The engine cannot check that, so this layer offers no route for it.
 

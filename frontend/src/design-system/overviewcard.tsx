@@ -1,21 +1,26 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { EmptyState } from "./atoms";
 import { Panel } from "./panel";
 import "./overviewcard.css";
 
 /**
- * One card under a record's How it stands: a title with one link at its
+ * One card under a record's Focus card: a title with one link at its
  * end, then rows parted by hairlines. No band under the title, no count and
- * no chevron; the link names the tab that holds the whole list. It is a
+ * no chevron. The link names the tab that holds the whole list. It is a
  * `Panel` with a flat head. `empty` stands in for the rows when there are
- * none, with `emptyAction` as its verb. `foot` is one closing line about the
+ * none, with `emptyAction` as its verb. With `glyph`, the card's subject, it
+ * is `EmptyState`'s one line. A card holding only that line folds to the
+ * height of its title and sentence. `foot` is one closing line about the
  * whole card, in warning ink with `footTone="warn"`.
  */
 export function OverviewCard({
   title,
   action,
+  glyph,
   empty,
   emptyAction,
   foot,
@@ -25,6 +30,7 @@ export function OverviewCard({
 }: Readonly<{
   title: ReactNode;
   action?: ReactNode;
+  glyph?: LucideIcon;
   empty?: ReactNode;
   emptyAction?: ReactNode;
   foot?: ReactNode;
@@ -34,30 +40,44 @@ export function OverviewCard({
 }>) {
   const hasBody =
     children !== undefined && children !== null && children !== false;
+  // A card with nothing to say draws no body, so no padding is left under
+  // its head.
+  let body: ReactNode = null;
+  if (hasBody) {
+    body = children;
+  } else if (glyph && empty) {
+    body = (
+      <EmptyState glyph={glyph} action={emptyAction}>
+        {empty}
+      </EmptyState>
+    );
+  } else if (empty || emptyAction) {
+    body = (
+      <div className="overviewcard-empty">
+        {empty && <p className="overviewcard-empty-words">{empty}</p>}
+        {emptyAction}
+      </div>
+    );
+  }
   return (
     <Panel flatHead title={title} titleAction={action} className={className}>
-      <div className="overviewcard-body">
-        {hasBody ? (
-          children
-        ) : (
-          <div className="overviewcard-empty">
-            {empty && <p className="overviewcard-empty-words">{empty}</p>}
-            {emptyAction}
-          </div>
-        )}
-        {/* A div, because a caller's foot may be a paragraph of its own. */}
-        {foot && (
-          <div
-            className={
-              footTone === "warn"
-                ? "overviewcard-foot overviewcard-foot-warn"
-                : "overviewcard-foot"
-            }
-          >
-            {foot}
-          </div>
-        )}
-      </div>
+      {(body || foot) && (
+        <div className="overviewcard-body">
+          {body}
+          {/* A div, because a caller's foot may be a paragraph of its own. */}
+          {foot && (
+            <div
+              className={
+                footTone === "warn"
+                  ? "overviewcard-foot overviewcard-foot-warn"
+                  : "overviewcard-foot"
+              }
+            >
+              {foot}
+            </div>
+          )}
+        </div>
+      )}
     </Panel>
   );
 }

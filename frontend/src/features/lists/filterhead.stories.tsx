@@ -64,9 +64,14 @@ export const WithFactsAndMore: Story = {
         title="Berlin contacts"
         facts="Saved view · Contacts · Only me"
         actions={
-          <OverflowMenu label="More actions for Berlin contacts">
-            <Button>Rename</Button>
-            <Button variant="danger">Delete view</Button>
+          <OverflowMenu
+            label="More actions for Berlin contacts"
+            glyphs="action"
+          >
+            <Button action="rename">Rename</Button>
+            <Button action="delete" variant="danger">
+              Delete view
+            </Button>
           </OverflowMenu>
         }
       />

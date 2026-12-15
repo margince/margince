@@ -53,17 +53,43 @@ func TestNoLastActivityClockCountsACalledOffMeeting(t *testing.T) {
 				"new migration with the rule's current text in every arm.", name, missing, len(arms), rule)
 		}
 	}
+	spellings := ruleSpellings()
+	for name, rendered := range spellings {
+		if !strings.Contains(rendered, rule) {
+			t.Errorf("relstrength.%s no longer renders %q, so a reader calling it can count a canceled meeting", name, rule)
+		}
+	}
 	for file, what := range meetingRuleReaders {
 		src, err := gatekit.ReadText(file)
 		if err != nil {
 			t.Errorf("%s (%s): %v", file, what, err)
 			continue
 		}
-		if !strings.Contains(src, "relstrength.LastActivityCountsSQL(") && !strings.Contains(src, "relstrength.ExternalActivityCountsSQL(") {
+		if !callsARuleSpelling(src, spellings) {
 			t.Errorf("%s no longer calls relstrength.LastActivityCountsSQL, so %s can count a canceled "+
 				"meeting, or one still ahead, as a touch", file, what)
 		}
 	}
+}
+
+// ruleSpellings renders each relstrength call that carries the meeting rule.
+// The loop above checks the rendering, so a name here proves nothing alone.
+func ruleSpellings() map[string]string {
+	return map[string]string{
+		"LastActivityCountsSQL":     relstrength.LastActivityCountsSQL("a", "now()"),
+		"ExternalActivityCountsSQL": relstrength.ExternalActivityCountsSQL("a", "now()"),
+		"DirectionClockSQL":         relstrength.DirectionClockSQL("a", "now()"),
+		"HeardFromSQL":              relstrength.HeardFromSQL("a", "now()", "true"),
+	}
+}
+
+func callsARuleSpelling(src string, spellings map[string]string) bool {
+	for name := range spellings {
+		if strings.Contains(src, "relstrength."+name+"(") {
+			return true
+		}
+	}
+	return false
 }
 
 // armsMissing answers the 1-based activity arms of body that do not carry rule.

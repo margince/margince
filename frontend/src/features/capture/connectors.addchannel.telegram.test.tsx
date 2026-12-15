@@ -12,6 +12,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubClipboard } from "../../design-system/clipboard-testing";
 import { en } from "../../i18n/en";
+import { ECHO_WAIT_MS } from "./connectors.addchannel.model";
 import { ArrivalSteps } from "./connectors.addchannel.parts";
 import {
   bot,
@@ -117,7 +118,7 @@ describe("connecting a Telegram bot", () => {
     expect(nextButton()).toBeDisabled();
     const before = botReads(server);
     server.bots = [{ ...bot, pollingStopped: false }];
-    await user.click(button("connectors.telegramSetup.checkAgain"));
+    await user.click(button("connectors.check.again"));
     await waitFor(() => expect(botReads(server)).toBeGreaterThan(before));
     await waitFor(() => expect(nextButton()).toBeEnabled());
   });
@@ -146,7 +147,7 @@ describe("connecting a Telegram bot", () => {
     await user.click(await screen.findByText(botConnected).then(nextButton));
     await waitFor(() => expect(nextButton()).toBeEnabled());
     server.setup = 502;
-    await user.click(button("connectors.telegramSetup.checkAgain"));
+    await user.click(button("connectors.check.again"));
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();
@@ -230,11 +231,38 @@ describe("the bot's first message", () => {
     const send = copy("addChannel.bot.send", { username: bot.channelLabel });
     mountWith(
       fakeServer(),
-      <ArrivalSteps arrival={{ state: "starting" }} send={send} />,
+      <ArrivalSteps
+        arrival={{ state: "starting" }}
+        send={send}
+        late={en["addChannel.bot.late"]}
+      />,
     );
     expect(screen.getByText(en["addChannel.preparingTitle"])).toBeVisible();
     expect(screen.queryByText(en["addChannel.testTitle"])).toBeNull();
     expect(screen.queryByText(send)).toBeNull();
+  });
+
+  it("says what to check once it has listened three minutes for nothing", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const send = copy("addChannel.bot.send", { username: bot.channelLabel });
+      const late = en["addChannel.bot.late"];
+      mountWith(
+        fakeServer(),
+        <ArrivalSteps
+          arrival={{ state: "listening" }}
+          send={send}
+          late={late}
+        />,
+      );
+      expect(screen.getByText(send)).toBeVisible();
+      await act(() => vi.advanceTimersByTimeAsync(ECHO_WAIT_MS - 20_000));
+      expect(screen.queryByText(late, { exact: false })).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(screen.getByText(late, { exact: false })).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is filed once the bot carries a new message", async () => {
@@ -382,7 +410,7 @@ describe("before a Telegram account links the bot", () => {
     ).toBeVisible();
     expect(nextButton()).toBeDisabled();
     server.setup = healthySetup;
-    await user.click(button("connectors.telegramSetup.checkAgain"));
+    await user.click(button("connectors.check.again"));
     expect(
       await screen.findByText(
         copy("addChannel.account.botOk", { username: bot.channelLabel }),
@@ -404,7 +432,9 @@ describe("before a Telegram account links the bot", () => {
         copy("addChannel.account.botStopped", { username: bot.channelLabel }),
       ),
     ).toBeVisible();
-    expect(screen.getByText(/has not polled this bot since/)).toBeVisible();
+    expect(
+      screen.getByText(/has not read this bot’s messages since/),
+    ).toBeVisible();
     expect(nextButton()).toBeDisabled();
   });
 
@@ -455,7 +485,7 @@ describe("before a Telegram account links the bot", () => {
     const before = botReads(server);
     server.bots = [{ ...bot, pollingStopped: false }];
     const [botCheck] = screen.getAllByRole("button", {
-      name: en["connectors.telegramSetup.checkAgain"],
+      name: en["connectors.check.again"],
     });
     await user.click(botCheck);
     await waitFor(() => expect(botReads(server)).toBeGreaterThan(before));
@@ -497,7 +527,7 @@ describe("before a Telegram account links the bot", () => {
     ).toBeVisible();
     expect(nextButton()).toBeDisabled();
     server.setup = healthySetup;
-    await user.click(button("connectors.telegramSetup.checkAgain"));
+    await user.click(button("connectors.check.again"));
     expect(
       await screen.findByText(en["connectors.telegramSetup.businessOn"]),
     ).toBeVisible();

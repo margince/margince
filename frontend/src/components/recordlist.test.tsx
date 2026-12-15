@@ -3,13 +3,17 @@ import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render as renderNode, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { isValidElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { AbsentCell } from "../design-system/listtable";
 import { ABSENT } from "../format/absent";
-import { type Translator, translate, useT } from "../i18n";
+import { LocaleProvider, type Translator, translate, useT } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { emptyPage, type Row, render } from "../testing/listquery.testkit";
+import { meFixture } from "../testing/mefixture";
 import {
   type ListQuery,
   type ListState,
@@ -18,11 +22,14 @@ import {
 } from "./listquery";
 import {
   createdColumn,
+  EmptyCreateLink,
   lastActivityCell,
   mineEmptyLine,
   ownerColumn,
+  ownerColumnUnlessOneOwner,
   sharedEmptyLine,
   sharedWithMeView,
+  signalColumn,
   standardViews,
 } from "./recordlist";
 
@@ -112,25 +119,27 @@ describe("the Shared with me view", () => {
   });
 });
 
+const listOn = (query: Partial<ListQuery>): ListState<{ id: string }> => ({
+  rows: [],
+  query: {
+    q: "",
+    sort: "",
+    includeArchived: false,
+    perPage: 25,
+    filters: {},
+    ...query,
+  },
+  setQuery: () => {},
+  isPending: false,
+  isError: false,
+  error: null,
+  refetch: () => {},
+  hasMore: false,
+  loadMore: () => {},
+  loadingMore: false,
+});
+
 describe("the Mine empty note", () => {
-  const listOn = (query: Partial<ListQuery>): ListState<{ id: string }> => ({
-    rows: [],
-    query: {
-      q: "",
-      sort: "",
-      includeArchived: false,
-      perPage: 25,
-      filters: {},
-      ...query,
-    },
-    setQuery: () => {},
-    isPending: false,
-    isError: false,
-    error: null,
-    refetch: () => {},
-    hasMore: false,
-    loadMore: () => {},
-  });
   const note = (query: Partial<ListQuery>) =>
     mineEmptyLine({
       t,
@@ -148,6 +157,64 @@ describe("the Mine empty note", () => {
     expect(
       note({ filters: { owner_id: "u-1", stage_id: "s-1" } }),
     ).toBeUndefined();
+  });
+});
+
+describe("the Owner column", () => {
+  const keys = (query: Partial<ListQuery>, viewer: string | undefined) =>
+    ownerColumnUnlessOneOwner(t, listOn(query), viewer).map(
+      (column) => column.key,
+    );
+
+  it("is left out while the list holds only the reader's own rows", () => {
+    expect(keys({ filters: { owner_id: "u-1" } }, "u-1")).toEqual([]);
+  });
+
+  it("is left out on the unassigned queue, where no row has an owner", () => {
+    expect(keys({ filters: { unassigned: "true" } }, "u-1")).toEqual([]);
+  });
+
+  it("stays on every other list, and before the reader is known", () => {
+    expect(keys({}, "u-1")).toEqual(["owner"]);
+    expect(keys({ filters: { owner_id: "u-2" } }, "u-1")).toEqual(["owner"]);
+    expect(keys({ filters: { owner_id: "u-1" } }, undefined)).toEqual([
+      "owner",
+    ]);
+  });
+});
+
+describe("the Signal column", () => {
+  type Facts = { id: string; quiet: boolean };
+  const column = signalColumn<Facts>(
+    t,
+    "Europe/Berlin",
+    (row) => (row.quiet ? { kind: "neverTouched" } : null),
+    { key: "lastActivity", sort: "last_activity_at" },
+  );
+
+  it("keeps the key and sort of the column it replaced, under its own header", () => {
+    expect(column).toMatchObject({
+      key: "lastActivity",
+      sort: "last_activity_at",
+      header: "Signal",
+      holds: "signal",
+    });
+  });
+
+  it("draws what the row's decider says", () => {
+    renderNode(
+      <LocaleProvider initial="en">
+        {column.cell({ id: "r-1", quiet: true })}
+      </LocaleProvider>,
+    );
+    expect(
+      screen.getByText(englishCopy["list.signal.neverTouched"]),
+    ).toBeTruthy();
+  });
+
+  it("returns the dash bare when there is nothing to say, so a phone row can drop it", () => {
+    const cell = column.cell({ id: "r-1", quiet: false });
+    expect(isValidElement(cell) && cell.type === AbsentCell).toBe(true);
   });
 });
 
@@ -232,5 +299,44 @@ describe("an empty list narrowed by its view alone", () => {
       await user.tab();
     }
     expect(showAll).toHaveFocus();
+  });
+});
+
+describe("the empty list's create link", () => {
+  function renderLink(grants: readonly ("read" | "create")[]) {
+    const client = new QueryClient();
+    client.setQueryData(
+      ["me"],
+      meFixture({ rowScope: "all", allow: { deal: grants } }),
+    );
+    renderNode(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <EmptyCreateLink
+            screen="deals"
+            requires={{ object: "deal", action: "create" }}
+            label="New deal"
+          />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+  }
+
+  afterEach(() => {
+    window.location.hash = "";
+  });
+
+  it("opens the form over the list's own dials, the pipeline on screen included", () => {
+    window.location.hash = "#/deals?pipeline_id=pl-2&view=board&ask=1";
+    renderLink(["read", "create"]);
+    expect(
+      screen.getByRole("link", { name: "New deal" }).getAttribute("href"),
+    ).toBe("/#/deals/new?pipeline_id=pl-2&view=board");
+  });
+
+  it("draws nothing for a role that may not create one", () => {
+    window.location.hash = "#/deals?pipeline_id=pl-2";
+    renderLink(["read"]);
+    expect(screen.queryByRole("link", { name: "New deal" })).toBeNull();
   });
 });

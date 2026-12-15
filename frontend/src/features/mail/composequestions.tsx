@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMemo } from "react";
-import type { Activity } from "./compose";
+import type { ComposeThread } from "./composeanchor";
 import { ComposeDeal, type DealChoiceState } from "./composedeal";
 import type { ComposeFields } from "./composefields";
 import type { Meeting, MeetingPick, MeetingSubject } from "./composemeeting";
@@ -16,13 +16,14 @@ export function ComposeQuestions({
   meeting,
   fields,
   send,
-  anchorActivity,
+  anchor,
   dealChoice,
 }: Readonly<{
   meeting: Meeting;
   fields: ComposeFields;
   send: ComposeSend;
-  anchorActivity: Activity | undefined;
+  /** The answered message, and whether it is named but not read yet. */
+  anchor: Pick<ComposeThread, "anchorActivity" | "anchorUnresolved">;
   dealChoice: DealChoiceState;
 }>) {
   const { setContext, setMeetingEvidence, setReasonFromDraft } = fields;
@@ -38,7 +39,8 @@ export function ComposeQuestions({
   return (
     <>
       <ComposeWhy
-        anchorActivity={anchorActivity}
+        anchorActivity={anchor.anchorActivity}
+        anchorPending={anchor.anchorUnresolved}
         needsReason={fields.context !== ""}
         flagged={send.flagged}
         context={fields.context}

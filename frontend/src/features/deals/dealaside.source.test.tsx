@@ -2,7 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
@@ -49,7 +55,7 @@ function mount(current: Deal) {
   );
 }
 
-describe("the left column's Recorded by row on a deal an agent created", () => {
+describe("the left column's Added by row on a deal an agent created", () => {
   it("names the colleague the agent worked for and the tool", async () => {
     mount({
       ...deal,
@@ -61,26 +67,28 @@ describe("the left column's Recorded by row on a deal an agent created", () => {
       },
     });
 
-    expect(
-      await screen.findByText("Made by Claude for Anna Weber"),
-    ).toBeTruthy();
+    expect(await screen.findByText("Claude, for Anna Weber")).toBeTruthy();
   });
 
   it("says only that an agent made it when the create row is not known", async () => {
     mount(deal);
 
-    expect(await screen.findByText(en["trust.agentUnnamed"])).toBeTruthy();
+    expect(await screen.findByText(en["trust.addedByAgent"])).toBeTruthy();
   });
 });
 
 describe("the left column's Lists group", () => {
+  let listsRead = false;
   function serve(onLists: unknown[] = []) {
+    listsRead = false;
     installFetchStub({
       "GET /me": listsMe(true, [], {
         allow: { deal: ["read"], list: ["read", "update"] },
       }),
-      [`GET /records/deal/${deal.id}/lists`]: () =>
-        jsonResponse({ data: onLists }),
+      [`GET /records/deal/${deal.id}/lists`]: () => {
+        listsRead = true;
+        return jsonResponse({ data: onLists });
+      },
     });
     render(
       <StoryProviders>
@@ -94,27 +102,25 @@ describe("the left column's Lists group", () => {
       await screen.findByRole("region", { name: en["lists.record.title"] }),
     );
 
-  it("offers Add to Shortlist and every list while the deal is on none", async () => {
+  // Adding to a list is a verb of the record's More menu, so a deal on no
+  // list draws no group at all.
+  it("draws no Lists group while the deal is on none", async () => {
     serve();
-    const lists = await group();
+    await waitFor(() => expect(listsRead).toBe(true));
+    await screen.findByText(en["trust.addedByAgent"]);
     expect(
-      await lists.findByRole("button", { name: en["lists.addToShortlist"] }),
-    ).toBeTruthy();
-    expect(
-      lists
-        .getByRole("link", { name: en["lists.record.allLists"] })
-        .getAttribute("href"),
-    ).toBe("/#/filters/lists");
+      screen.queryByRole("region", { name: en["lists.record.title"] }),
+    ).toBeNull();
   });
 
-  it("keeps the lists it is on beside the verbs", async () => {
+  it("names each list it is on as a link, with no verb beside them", async () => {
     serve([{ id: "s-1", name: "Launch references", entity_type: "deal" }]);
     const lists = await group();
     expect(
-      await lists.findByRole("link", { name: "Launch references" }),
-    ).toBeTruthy();
-    expect(
-      lists.getByRole("button", { name: en["lists.addToShortlist"] }),
-    ).toBeTruthy();
+      (
+        await lists.findByRole("link", { name: "Launch references" })
+      ).getAttribute("href"),
+    ).toBe("/#/lists/s-1");
+    expect(lists.queryByRole("button")).toBeNull();
   });
 });

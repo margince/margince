@@ -69,8 +69,8 @@ describe("DealsScreen filters", () => {
     await screen.findByText("Fleet retrofit");
     expect(await screen.findByText("1 deal in Sales")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Pipeline:/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Table" })).toBeInTheDocument();
     const panel = within(await openView(user));
-    expect(panel.getByRole("button", { name: "Table" })).toBeInTheDocument();
     expect(panel.queryByRole("button", { name: /^Pipeline,/ })).toBeNull();
   });
 
@@ -131,9 +131,9 @@ describe("DealsScreen filters", () => {
     const user = userEvent.setup();
     await showLayout(user, "Table");
 
-    // The attribute and its one value share the label "Stalled only", so the
-    // value is picked from inside the step that lists it.
-    const values = await openFilterValues(user, "Stalled only");
+    // The attribute and its one value share the label "Stalled", so the value
+    // is picked from inside the step that lists it.
+    const values = await openFilterValues(user, "Stalled");
     await user.click(
       within(values).getByRole("radio", {
         name: englishCopy["deals.filterStalled"],
@@ -442,7 +442,9 @@ describe("DealsScreen range dials the reader cannot use", () => {
         <DealsScreen />
       </SignedIn>,
     );
-    expect(await screen.findByText(englishCopy["common.error"])).toBeTruthy();
+    expect(
+      await screen.findByText(englishCopy["table.dialsRefused"]),
+    ).toBeTruthy();
     expect(
       screen.queryByText("Your role cannot narrow deals by", { exact: false }),
     ).toBeNull();
@@ -467,7 +469,11 @@ describe("DealsScreen range dials the reader cannot use", () => {
       </SignedIn>,
     );
     const menu = await openFilterMenu(user);
-    expect(within(menu).queryByRole("button", { name: "Value" })).toBeNull();
+    expect(
+      within(menu).queryByRole("button", {
+        name: englishCopy["deals.filterValue"],
+      }),
+    ).toBeNull();
     expect(within(menu).queryByRole("button", { name: "Currency" })).toBeNull();
     expect(within(menu).getByRole("button", { name: "Country" })).toBeTruthy();
   });
@@ -532,9 +538,12 @@ describe("DealsScreen range dials the reader cannot use", () => {
       </SignedIn>,
     );
     expect(
-      await screen.findByText("Your role cannot narrow deals by Value.", {
-        exact: false,
-      }),
+      await screen.findByText(
+        "Your role cannot narrow deals by Total we bill over the whole contract.",
+        {
+          exact: false,
+        },
+      ),
     ).toBeTruthy();
     expect(screen.queryByText("Something went wrong.")).toBeNull();
     await waitFor(() =>

@@ -370,7 +370,7 @@ backend|./internal/compose/integration/capture|TestTwoSeatsFirstSyncsRacingFileO
 backend|./internal/compose/integration/capture|TestUndoingTheWithdrawalOfALearnedAliasLiftsItsRefusal|1.02
 backend|./internal/compose/integration/capture|TestWorkerCacheReportsHistoryPreparationCost|39.47
 backend|./internal/compose/integration/channels|*|0.607
-backend|./internal/compose/integration/channels|TestAC_TG_1_ConnectValidatesSealsAndRecordsAuditOnly|2.88
+backend|./internal/compose/integration/channels|TestAC_TG_1_ConnectValidatesSealsAndAnnouncesTheConnection|2.88
 backend|./internal/compose/integration/channels|TestAC_TG_3_UnknownSenderBecomesOwnerlessWorkspaceVisibleContact|4.95
 backend|./internal/compose/integration/channels|TestAC_TG_4_RedeliveryYieldsExactlyOneActivity|5.95
 backend|./internal/compose/integration/channels|TestAC_TG_5_MailGatesAreNoOpsForAChannelRecord|5.05
@@ -2235,6 +2235,7 @@ backend|./internal/compose/integration|TestEverySentenceTheDossierWritesCanBeOpe
 backend|./internal/compose/integration|TestEverySettingsResponseReportsItsLocks|4.58
 backend|./internal/compose/integration|TestEverySurfaceNamesTheSameAuthor|4.58
 backend|./internal/compose/integration|TestEveryUncasedAcquisitionGetsItsDuty|2.85
+backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchived|86.44
 backend|./internal/compose/integration|TestEvidenceOutlivesADeletedActivity|2.78
 backend|./internal/compose/integration|TestEvidenceShowsASourceTheReaderCannotOpenAsMissing|5.05
 backend|./internal/compose/integration|TestExactlyAHundredChangesStillFire|8.18

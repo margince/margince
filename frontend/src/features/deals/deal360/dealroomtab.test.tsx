@@ -94,9 +94,7 @@ describe("DealRoomTab", () => {
         name: "Acme Expansion — Deal Room",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(translate("en", "roomtab.welcomeEmpty")),
-    ).toBeInTheDocument();
+    expect(document.querySelector(".roomtab-band-welcome")).toBeNull();
   });
 
   it("offers to open a room when the deal has none", async () => {
@@ -185,12 +183,12 @@ describe("DealRoomTab", () => {
 describe("DealRoomTab on a deal the reader may not change", () => {
   // Opening a room writes the deal, so the server refuses it to a reader the
   // deal's write gate refuses, whatever their room grant.
-  it("offers no way to open a room", async () => {
+  it("says who can open a room instead of offering to", async () => {
     stubWithSession(
       { "GET /deal-rooms": () => jsonResponse({ data: [], page: {} }) },
       { deal_room: ["read", "create"] },
     );
-    const { container } = withProviders(
+    withProviders(
       <DealRoomTab
         dealWritable={false}
         dealId="deal-1"
@@ -198,7 +196,9 @@ describe("DealRoomTab on a deal the reader may not change", () => {
       />,
     );
 
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(
+      await screen.findByText(englishCopy["roomtab.noneReadOnly"]),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: englishCopy["room.create.open"] }),
     ).toBeNull();

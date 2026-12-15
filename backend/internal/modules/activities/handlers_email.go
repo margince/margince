@@ -218,7 +218,7 @@ func DeterministicEmailDraft(answering DraftContext) (subject, body string) {
 	if topic != "" {
 		thread = draftfloor.Fill(draftfloor.SubstanceFor(lang).Thread, topic)
 	}
-	envelope := draftfloor.Envelope{Language: string(lang), ConversationState: string(band), Salutation: answering.Salutation}
+	envelope := draftfloor.Envelope{Language: string(lang), ConversationState: string(band), Salutation: answering.Salutation, LearnedGreeting: answering.Greeting}
 	if answering.Formal {
 		envelope.GreetingRegister = "formal"
 	} else {
@@ -259,6 +259,7 @@ type DraftContext struct {
 	Language textlang.Lang
 	// LastName and Formal choose the opening: a formal draft names the
 	// surname beside the first name, in every language.
+	Greeting   string
 	LastName   string
 	Salutation string
 	Formal     bool

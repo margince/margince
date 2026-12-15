@@ -74,11 +74,16 @@ function DestructiveActions({
 }: Readonly<{ onDisconnect: () => void; onDeleteData: () => void }>) {
   const t = useT();
   return (
-    <OverflowMenu label={t("record.moreActions")}>
-      <Button type="button" onClick={onDisconnect}>
+    <OverflowMenu label={t("record.moreActions")} glyphs="action">
+      <Button action="disconnect" type="button" onClick={onDisconnect}>
         {t("provider.disconnect")}
       </Button>
-      <Button variant="danger" type="button" onClick={onDeleteData}>
+      <Button
+        action="delete"
+        variant="danger"
+        type="button"
+        onClick={onDeleteData}
+      >
         {t("provider.deleteData")}
       </Button>
     </OverflowMenu>

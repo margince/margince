@@ -100,16 +100,15 @@ func TestAMeetingOwedAnAnswerOffersAWayToGiveIt(t *testing.T) {
 	}
 }
 
-// A meeting a live calendar invitation holds is canceled through the
-// invitation, and the server refuses the write here, so the row offers none.
-func TestOnlyAMeetingNoInvitationHoldsOffersCancel(t *testing.T) {
+// A past meeting records its outcome without changing the calendar.
+func TestAPastMeetingOffersCancelWithOrWithoutAnInvitation(t *testing.T) {
 	t.Parallel()
 	for _, managed := range []bool{false, true} {
 		item := meetingAwaitingOutcomeItem(MeetingAwaitingOutcome{
 			ID: ids.NewV7(), Subject: "Discovery call", CalendarManaged: managed,
 		})
-		if got := slices.Contains(item.Actions, crmcontracts.AttentionItemActionsCancel); got == managed {
-			t.Errorf("calendar managed %v: offers cancel = %v, want %v", managed, got, !managed)
+		if got := slices.Contains(item.Actions, crmcontracts.AttentionItemActionsCancel); !got {
+			t.Errorf("calendar managed %v: offers cancel = %v, want %v", managed, got, true)
 		}
 		if !slices.Contains(item.Actions, crmcontracts.AttentionItemActionsDecide) {
 			t.Errorf("calendar managed %v: offers %v, want decide either way", managed, item.Actions)

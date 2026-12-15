@@ -1,11 +1,11 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/mail frontend/src/design-system/emailthread.tsx frontend/src/components/sendpermission.tsx backend/internal/modules/activities/sendcore.go backend/internal/modules/activities/scheduledsend.go backend/internal/modules/activities/scheduledstop.go backend/internal/modules/activities/signature.go backend/internal/modules/comms/gates.go backend/internal/modules/consent/gate.go backend/internal/modules/consent/mailpreview.go backend/internal/modules/consent/instructioncorrection.go backend/internal/modules/consent/instructionconsume.go backend/internal/modules/activities/wordingcorrection.go backend/internal/compose/draftcore backend/internal/compose/replydraft.go backend/internal/compose/replyconversation.go frontend/src/lib/activityfiling.ts frontend/src/lib/messagevoice.ts backend/internal/modules/activities/signaturetemplate.go backend/internal/compose/bounceresend backend/internal/platform/mailresend backend/internal/modules/comms/resend.go frontend/src/features/worklist/worklist.acknowledge.tsx -->
+<!-- describes: frontend/src/features/mail frontend/src/design-system/emailthread.tsx frontend/src/components/sendpermission.tsx backend/internal/modules/activities/sendcore.go backend/internal/modules/activities/scheduledsend.go backend/internal/modules/activities/scheduledstop.go backend/internal/modules/activities/signature.go backend/internal/modules/comms/gates.go backend/internal/modules/consent/gate.go backend/internal/modules/consent/mailpreview.go backend/internal/modules/consent/instructioncorrection.go backend/internal/modules/consent/instructionconsume.go backend/internal/modules/activities/wordingcorrection.go backend/internal/compose/draftcore backend/internal/compose/replydraft.go backend/internal/compose/replyconversation.go backend/internal/compose/draftopening.go backend/internal/shared/kernel/draftfloor frontend/src/lib/activityfiling.ts frontend/src/lib/messagevoice.ts backend/internal/modules/activities/signaturetemplate.go backend/internal/compose/bounceresend backend/internal/platform/mailresend backend/internal/modules/comms/resend.go frontend/src/features/worklist/worklist.acknowledge.tsx -->
 # Writing and sending mail
 
 ### How does a draft address a contact?
-A draft in **Formal** uses the contact's saved **Salutation**. In English, **Mr** gives “Dear Mr Smith,” and **Ms** gives “Dear Ms Smith,”. In German, the same choices give “Sehr geehrter Herr Smith,” and “Sehr geehrte Frau Smith,”.
+When you have written to this contact before, a draft uses the greeting from your own most recent email, including a title. The opening must name this contact and match the draft's language. Saved **Salutation** and **Formal** or **Familiar** choices win, while a greeting in **Formal** keeps the titles. A colleague's greeting and the recipient's signature do not set yours. A group message keeps a group greeting.
 
-**No gendered salutation** and **Not set** keep a greeting with the full name. A draft in **Familiar** uses the first name. Margince never chooses this field from a name or an email signature.
+With no such opening, a draft in **Formal** uses the contact's saved **Salutation**. In English, **Mr** gives “Dear Mr Smith,” and **Ms** gives “Dear Ms Smith,”. In German, the same choices give “Sehr geehrter Herr Smith,” and “Sehr geehrte Frau Smith,”. **No gendered salutation** and **Not set** keep a greeting with the full name. A draft in **Familiar** uses the first name. Margince never chooses this field from a name or an email signature.
 
 ### How do I send an email to a contact?
 To send an email to a contact in Margince, open the contact's page and choose **Email** in its header. Fill in the composer and press **Send**.
@@ -32,7 +32,6 @@ To send a follow-up email in Margince, open the contact's **History** tab and pr
 1. On the record, press **Reply** on the email. After your own email, the composer reads "Following up on “{subject}”"; after theirs, "Replying to “{subject}”".
 2. From **Home** → **Show Worklist**, press **Read and reply**, **Draft reply** or **Write email** on the row.
 3. Pick a **Reason for contact** and press **Send**, or set a time. A reply to their own message needs no reason.
-Also called: chase a customer, nudge, follow up, reply to a thread.
 
 ### How do I reply to one particular message in a thread?
 To reply to one message in Margince, open the email reader and press **Reply** below that message. Select an older message first to show its text and **Reply**. The newest message appears first and opens with the one you came from. Close the composer to return to the thread.
@@ -95,13 +94,14 @@ To attach a file to an email in Margince, press **Attach** beside the text forma
 3. The file shows under the text; take it out with its **Remove** button.
 
 **Attach from this record** shows the 25 newest files filed on the record. **Upload file** first
-files the upload on the record, then attaches it, so the history keeps every file you sent. A file
-the record already holds is not filed a second time: the upload attaches the one that is there.
+files the upload on the record, then attaches it. Once you send, it is the message's own attachment:
+**History** shows it there, and **Documents** (a lead has none) lists you as the sender. Your own
+earlier upload moves the same way, unless it was sorted, pinned, titled or given a newer version.
+Any other file stays on the record, such as a calendar file or a colleague's upload.
 
 One message carries at most 10 files. With 10 attached, **Upload file** is off, and the composer
 asks you to send the rest in a second message. A reply does not offer back the files that came in
 with the message you answer.
-Also called: add an attachment, send a document, attach a PDF.
 
 ### How do I use AI to draft an email?
 To have AI draft an email in Margince, open the composer. Say what the email is for in **Purpose of the email** above the message, and press **Draft email**.
@@ -112,7 +112,6 @@ To have AI draft an email in Margince, open the composer. Say what the email is 
 5. Read and edit the draft, then send it as you always do.
 
 **Email** starts a new message and waits for you to press **Draft email**. Its subject does not come from an earlier thread. A suggested **Draft a follow-up** continues the message named by the suggestion. If that message can no longer be read, the action says so. With no AI model set up, AI drafting is not available, and you write the email yourself.
-Also called: AI writer, generate an email, write it for me.
 
 ### Drafting with AI
 
@@ -150,7 +149,6 @@ To change the language of an AI draft, pick another language in the list on the 
 If you edited the words, only an AI model writes your edited words again. With no model set up, or with a link or format you added, your words and the language stay as they are. The composer then says "Your edits were kept. Draft again when ready."
 
 Once you pick a language, **Draft email**, **Redraft**, the rewrites and a saved draft keep it. Until then, the language of a subject you wrote yourself decides it, when Margince can tell that language. If it cannot, Margince takes it from the mail on the thread, then from your settings. If the new draft fails, your words and the language stay. When Margince cannot tell the language of a draft, it shows no list.
-Also called: draft in another language, write the email in German, change the email language.
 
 ### Why are you writing?
 The **Reason for contact** field says why you are writing. The line beside it says what your answer does to the email. The answers are:
@@ -216,14 +214,14 @@ connected only to read mail, without permission to send. Reconnect it and allow
 sending. A mailbox you connected before Margince could send cannot be changed in
 place. The **Reconnect your mailbox** link opens Settings → Connections.
 
-**No mailbox connected.** The composer says "No mailbox is connected" above the fields. **Connect a mailbox** opens Settings → Connections. Until you connect one, Send is refused with the same line.
+**No mailbox connected.** The composer says "Connect a mailbox to send email." above the fields. **Connect a mailbox** opens Settings → Connections. Until you connect one, Send is refused with the same line.
 
 **Company footer.** Business mail carries the company name, address and privacy contact. When one is missing, the bar says so. An admin fills them in once under **Settings → Company**, and every later email carries the footer.
 
 Mail to several contacts keeps To, Cc and Bcc as written and leaves out private links. Read and confirm this with your reason. A contact's private link is never shared.
 
-**Chat channel limits.** A channel such as Telegram may carry no files at all.
-Or it may limit how many files, how large each one is, and how large they are in total. It may also limit how long the text under them is. When a message goes past one of these, the
+**Chat channel limits.** WhatsApp and Zalo carry no files, so a reply there has no way to attach one.
+A channel such as Telegram may limit how many files, how large each one is, and how large they are in total. It may also limit how long the text under them is. When a message goes past one of these, the
 composer names the limit and the number before you send.
 
 ### How do I set my email signature?
@@ -235,10 +233,9 @@ for the preview, clearing HTML and what a formatted signature keeps.
 A sent message reads, in this order: your message, your signature, any notice
 the law needs, then the unsubscribe footer. The copy on your timeline leaves out
 the recipient's own unsubscribe link, because that link acts for the recipient.
-Also called: sign-off, email footer, sender signature.
 
 ### How do I schedule an email to send later?
-To schedule an email in Margince, open the arrow beside **Send** (**Other ways to send**), choose **Schedule send**, pick a time, and confirm.
+To schedule an email in Margince, open the arrow beside **Send** (**Other ways to send**), choose **Schedule send**, and pick a time. Choosing a suggested time or confirming a time schedules the email in that step.
 1. Write the email as you always do.
 2. Press the arrow beside **Send** and choose **Schedule send**.
 3. Pick **Tomorrow morning** (08:00), **Tomorrow afternoon** (13:00) or **Monday morning** (08:00). Or pick **Select date and time**, then a **Date** and one of 08:00, 09:00, 13:00 or 17:00.
@@ -253,7 +250,6 @@ You see "Email scheduled. It has not been sent yet." with a link to **Scheduled 
 
 Margince runs the send check when you schedule. If a recipient has no consent, the email stays in the composer and names the recipient and the reason. Correct it or keep a draft. Nothing is scheduled, and no exception can be recorded for a schedule that was never accepted. The check runs again at the send time.
 
-Also called: send later, delayed send, timed email.
 
 ### How do I delete or reschedule a scheduled email?
 To delete or move a scheduled email in Margince, press the clock beside the bell in the top bar. Use **Reschedule**, **Edit** or **Delete** on the message.
@@ -261,14 +257,13 @@ To delete or move a scheduled email in Margince, press the clock beside the bell
 2. To move it, press **Reschedule**, then **Tomorrow morning**, **Tomorrow afternoon** or **Monday morning**. Or pick a day and type a time. The exact date, time and time zone show before you press **Reschedule** to confirm. A toast offers **Undo**. Reschedule changes only the time. An overdue message starts with no time chosen.
 3. To change the words or the recipients, press **Edit**. The composer opens with your message. Press **Send now** to send the edited copy at once, or **Reschedule** to send it at the chosen time. The original is deleted in the same step, so the two never both go out. If the original already went out, nothing is sent and the composer stays open. A message sent for a marketing purpose has no **Edit**; delete it and write it again.
 4. To remove it, press **Delete**, then **Delete email** in "Delete scheduled email?". The dialog says "This email won’t be sent."
-Also called: unschedule, cancel a scheduled email, withdraw a scheduled email, change send time.
 
 The **Scheduled messages** page lists the messages you set for later. Only you can see them.
 It has no sidebar row. With none and a mailbox connected, **Write a message** opens Contacts.
 The toast after you set a send time links there, and so does the command palette (⌘K or Ctrl+K).
 
-Three tabs split the page. The number on each tab is the number of rows under it.
-- **Upcoming** holds waiting messages, one block for each day, and messages already handed to delivery.
+Three tabs split the page. The number on each tab is the number of rows under it. Times show in the time zone of your profile. A message set in another zone also shows its time there, in brackets, when the page can name that zone. Some zones are only a fixed number of hours from UTC. The page cannot name those, so their rows show no time in brackets.
+- **Upcoming** holds waiting messages, one block for each day, and messages already handed to delivery. A message that reads **Not sent yet** has not reached your mail provider. Press **Try again now** to try at once, or **Cancel sending** to put it back in your drafts. Once the provider may have it, only **Try again now** is offered. Trying again never sends it twice. A message you sent with **Send anyway** is not listed; if its delivery fails, it shows under **Needs attention**.
 - **Needs attention** holds held messages and failed deliveries. A failed delivery says what stopped it and who can fix it. Once that is fixed, press **Send again** to send the same message now, through the same checks. **Send again** works once. To give up on the message, press **Discard**. It moves to **History** as **Not sent**.
 - **History** holds sent and deleted messages, and those marked **Not sent**, the newest first. A row shows **Scheduled for**, the time you chose. A sent row also shows **Sent**, the real time, and **Open sent copy**. A deleted row shows neither. The sent email names the scheduled entry it came from.
 
@@ -398,3 +393,8 @@ unsubscribe link in that message stops all marketing to that recipient, as
 
 To let a recipient leave one list and keep the rest, send it in a way that names
 its purpose.
+
+### What if I send a waiting message from my mailbox myself?
+When capture finds one matching hand-sent copy from the same mailbox, Margince stops its waiting copy. Its timeline entry says **Sent by hand from** the provider and when. **Show the sent copy** opens the captured mail when you may read it. The stopped copy waits on no reply and adds no failed-send item to the Worklist.
+
+**Send it anyway** starts the stopped copy again through the usual send checks. Choose it only when you want that copy to go too. A message already handed to the provider is never stopped by the hand-sent match.

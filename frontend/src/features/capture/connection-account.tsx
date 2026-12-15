@@ -8,6 +8,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderRow } from "../../design-system/providerrow";
 import { Chip } from "../../design-system/readings";
@@ -19,7 +20,6 @@ import {
 } from "../../format/connectorprovider";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { isLiveRun } from "../../lib/backfill-run";
 import {
   type ImportWindow,
   isOAuthConnectProvider,
@@ -39,6 +39,7 @@ import { problemMessageOf, throwProblem } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ImportPastEmailDialog } from "./backfill";
 import { type BringsInChange, BringsInDialog } from "./connection-bringsin";
+import { ImportMenuItems, useImportDialog } from "./connection-import";
 import { AccountServices } from "./connection-service";
 import { AccountSettings } from "./connection-settings";
 import {
@@ -50,6 +51,7 @@ import {
 } from "./connection-stop";
 import { HistoryBaselineRow } from "./connectors.historybaseline";
 import "./connectors.css";
+import { invalidateHealthAffecting } from "../../lib/healthwrites";
 
 // One account on Connections: Google, Microsoft 365, an IMAP mailbox or the
 // test mailbox. Its row says how the account is doing as a whole. When a service
@@ -103,7 +105,7 @@ function useAccountActions(
 ) {
   const connect = useConnectAccount();
   const [bringsInOpen, setBringsInOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const importing = useImportDialog();
   const [stop, setStop] = useState<PendingStop | null>(null);
   const [notesStop, setNotesStop] = useState(false);
   const vendor = vendorOfAccount(account);
@@ -157,7 +159,7 @@ function useAccountActions(
     reconnectAccount,
     changeServices,
     bringsIn: { open: bringsInOpen, set: setBringsInOpen },
-    importing: { open: importOpen, set: setImportOpen },
+    importing,
     stop: { pending: stop, set: setStop },
     notesStop: { open: notesStop, set: setNotesStop },
     stopAll: () =>
@@ -240,6 +242,7 @@ export function ConnectionAccountRow({
           reconnectInMenu={!offerReconnect}
           onBringsIn={() => actions.bringsIn.set(true)}
           onImport={() => actions.importing.set(true)}
+          onImportFile={actions.importing.openFile}
           onReconnect={actions.reconnectAccount}
           onUseForNewMail={useForNewMail}
           onDisconnect={actions.stopAll}
@@ -303,6 +306,7 @@ function AccountDialogs({
               <HistoryBaselineRow conn={mail} />
             </SettingList>
           }
+          fileFirst={importing.file}
           open={importing.open}
           onClose={() => importing.set(false)}
         />
@@ -341,7 +345,7 @@ function AccountDialogs({
   );
 }
 
-/** The verbs about the account as a whole, in words. */
+/** The verbs about the account as a whole. */
 function AccountMenu({
   account,
   name,
@@ -349,6 +353,7 @@ function AccountMenu({
   reconnectInMenu,
   onBringsIn,
   onImport,
+  onImportFile,
   onReconnect,
   onUseForNewMail,
   onDisconnect,
@@ -360,6 +365,7 @@ function AccountMenu({
   reconnectInMenu: boolean;
   onBringsIn: () => void;
   onImport: () => void;
+  onImportFile: () => void;
   onReconnect: () => void;
   /** Absent unless this mailbox can become the one new mail goes out from. */
   onUseForNewMail?: () => void;
@@ -369,24 +375,39 @@ function AccountMenu({
   const vendor = vendorOfAccount(account);
   const mail = account.mail;
   return (
-    <OverflowMenu label={t("connectors.account.menu", { account: name })}>
-      {canConnect && vendor && (
-        <Button onClick={onBringsIn}>{t("connectors.menu.bringsIn")}</Button>
-      )}
-      {canConnect && vendor && mail && !isLiveRun(mail.backfill?.state) && (
-        <Button onClick={onImport}>{t("connectors.menu.importOlder")}</Button>
-      )}
-      {canConnect && account.key !== "test_mailbox" && reconnectInMenu && (
-        <Button onClick={onReconnect}>{t("connectors.reconnect")}</Button>
-      )}
-      {onUseForNewMail && (
-        <Button onClick={onUseForNewMail}>
-          {t("connectors.menu.useForNewMail")}
+    <OverflowMenu
+      label={t("connectors.account.menu", { account: name })}
+      glyphs="action"
+    >
+      <MenuGroup>
+        {canConnect && vendor && (
+          <Button action="changeAreas" onClick={onBringsIn}>
+            {t("connectors.menu.bringsIn")}
+          </Button>
+        )}
+        {canConnect && vendor && (
+          <ImportMenuItems
+            mail={mail}
+            onImport={onImport}
+            onImportFile={onImportFile}
+          />
+        )}
+        {canConnect && account.key !== "test_mailbox" && reconnectInMenu && (
+          <Button action="reconnect" onClick={onReconnect}>
+            {t("connectors.reconnect")}
+          </Button>
+        )}
+        {onUseForNewMail && (
+          <Button action="send" onClick={onUseForNewMail}>
+            {t("connectors.menu.useForNewMail")}
+          </Button>
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        <Button action="disconnect" variant="danger" onClick={onDisconnect}>
+          {t("connectors.disconnect")}
         </Button>
-      )}
-      <Button variant="danger" onClick={onDisconnect}>
-        {t("connectors.disconnect")}
-      </Button>
+      </MenuGroup>
     </OverflowMenu>
   );
 }
@@ -469,6 +490,6 @@ function useSetDefaultSender() {
         throwProblem(error);
       }
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["connectors"] }),
+    onSettled: () => invalidateHealthAffecting(qc, ["connectors"]),
   });
 }

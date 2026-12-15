@@ -6,11 +6,14 @@ package deals
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -59,14 +62,35 @@ func (s *Store) PreviewAdvanceDeal(ctx context.Context, id ids.DealID, in Advanc
 		if err != nil {
 			return err
 		}
+		if stagePreviewWithheld(visible.MaskedFields, nil, DealStatus(current.Status), StageSemantic(semantic).Status()) {
+			return apperrors.ErrPermissionDenied
+		}
+		if err := ensureWorkStartReadable(ctx, tx, id, in.WorkStartsOn != nil); err != nil {
+			return err
+		}
+		original := current
+		addedLine := false
+		if in.closedAt == nil {
+			addedLine, err = previewWinCommercial(ctx, tx, id, &current, in)
+			if err != nil {
+				return err
+			}
+		}
 		patch, status, err := s.stageTransitionPatch(ctx, tx, current, in, semantic)
 		if err != nil {
 			return err
+		}
+		setDealWorkStart(patch, original, in.WorkStartsOn)
+		if addedLine {
+			patch.Set(amountField, original.AmountMinor, current.AmountMinor)
 		}
 		if stagePreviewWithheld(visible.MaskedFields, patch.After(), DealStatus(current.Status), DealStatus(status)) {
 			return apperrors.ErrPermissionDenied
 		}
 		out.Effects = wonEffects(status, patch)
+		if addedLine {
+			out.Effects = append(out.Effects, "create_contract_billing_line")
+		}
 		out.Before, err = json.Marshal(patch.Before())
 		if err != nil {
 			return err
@@ -111,4 +135,19 @@ func stagePreviewWithheld(masked *[]string, changes map[string]any, before, afte
 		}
 	}
 	return false
+}
+
+// readerStageName is the stage's name in the reader's language, for the
+// confirmation the mover reads. The event keeps the stored name, because its
+// subscribers read no UI language.
+func readerStageName(ctx context.Context, tx pgx.Tx, stage ids.StageID, stored string) (string, error) {
+	args := []any{stage}
+	stagePosition := len(args)
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	name, translated := stored, labeltranslation.SQL(ctx, "s.name", "s.name_translations", arg)
+	err := tx.QueryRow(ctx, fmt.Sprintf(`SELECT %s FROM stage s WHERE s.id=$%d`, translated, stagePosition), args...).Scan(&name)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", fmt.Errorf("read the stage's name for the reader: %w", err)
+	}
+	return name, nil
 }

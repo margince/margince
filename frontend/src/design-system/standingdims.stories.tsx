@@ -160,16 +160,70 @@ export const LongGermanReadings: Story = {
       {
         key: "relationship",
         label: "Beziehungsqualität",
-        value: "Gefährdet",
+        value: "Seit mehreren Wochen ohne persönliche Rückmeldung",
         sub: "Seit über drei Wochen keine Antwort auf unser letztes Angebot",
         tone: "danger",
       },
       {
         key: "commercial",
         label: "Geschäftsentwicklung",
-        value: "Nicht bewertet",
+        value: "Noch keine geschäftliche Entwicklung bewertet",
         tone: "neutral",
       },
     ],
   },
+};
+
+export const LongVietnameseReadings: Story = {
+  decorators: [
+    (Story) => (
+      <div lang="vi" style={{ width: "280px", maxWidth: "100%" }}>
+        <Story />
+      </div>
+    ),
+  ],
+  args: {
+    label: "Tình trạng",
+    dims: [
+      {
+        key: "relationship",
+        label: "Quan hệ",
+        value: "Chưa được đánh giá",
+        tone: "neutral",
+      },
+      {
+        key: "commitments",
+        label: "Cam kết",
+        value: "Không có cam kết mở",
+        tone: "neutral",
+      },
+      {
+        key: "reach",
+        label: "Phạm vi",
+        value: "Không đồng nghiệp nào đang liên hệ",
+        tone: "neutral",
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout
+    for (const row of canvasElement.querySelectorAll(".standing-dim")) {
+      const label = row.querySelector(".standing-dim-label");
+      const value = row.querySelector(".standing-dim-value");
+      if (!(label instanceof HTMLElement) || !(value instanceof HTMLElement))
+        throw new Error("Missing reading");
+      const left = label.getBoundingClientRect();
+      const right = value.getBoundingClientRect();
+      if (
+        left.right > right.left + 1 ||
+        value.scrollWidth > value.clientWidth + 1
+      )
+        throw new Error("Standing reading overlaps or overflows");
+    }
+  },
+};
+
+export const LongVietnameseReadingsPhone: Story = {
+  ...LongVietnameseReadings,
+  tags: ["uat-phone"],
 };

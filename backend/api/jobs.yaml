@@ -41,6 +41,14 @@
 #                                     a negative River timeout takes the row out
 #                                     of the rescuer on purpose
 #
+# inbound_capture: true marks a kind that brings mail and calendar events in:
+# the sync, its dispatcher, the push watches and the history backfill. The sweep
+# that deletes capture traces past their 24 hours runs with them. Such a kind
+# keeps running in a lapsed license's 10-day read-only period, so records keep
+# what arrives in it. Every other kind waits, so nothing sends mail or
+# changes data outside Margince. Omitted is the strict posture: the kind waits.
+# A dispatcher and the kind it fans out to declare the same value.
+#
 # fault: and args: are both declared by EXCEPTION, and both are read that way
 # on purpose — an omission is the strict posture, never a licence.
 #
@@ -367,6 +375,7 @@ kinds:
 
   capture_backfill_reconcile:
     role: worker
+    inbound_capture: true
     fleet: true
     go_type: CaptureBackfillReconcileArgs
     queue: mail_admission
@@ -381,6 +390,7 @@ kinds:
 
   capture_backfill:
     role: worker
+    inbound_capture: true
     go_type: CaptureBackfillArgs
     queue: mail_history
     timeout: 8m
@@ -493,6 +503,7 @@ kinds:
     timeout: 5m
     opts_owner: caller
     cadence: 1h
+    inbound_capture: true
     reason: >-
       Hourly, because the window is 24h and an hour of overshoot costs nothing a
       tighter cadence would buy back — while a slower one would leave message
@@ -521,18 +532,20 @@ kinds:
     fleet: true
     go_type: ChannelCredentialReapArgs
     queue: default
-    timeout: 10m
+    timeout: 15m
     opts_owner: caller
     cadence: 1h
     registration: {when: [ChannelVault], absent: registers_nothing}
     reason: >-
       Hourly. A disconnect destroys the sealed credentials of a chat connection
-      after its archive commits, and a vault delete that fails leaves them
-      decryptable with only a log line to show it. This pass retries those
-      deletes, so the hour bounds how long a revoked credential outlives its
-      connection. Ten minutes covers one batch even when every delete in it
-      waits out its own cleanup deadline. An empty pass is one read of the
-      archived rows.
+      after its archive commits, and every other lifecycle change destroys a
+      credential it stopped naming after its own commit. A vault delete that
+      fails leaves the credential decryptable with only a log line to show it.
+      This pass retries the deletes the archived rows and the vault's
+      retirement queue still name, so the hour bounds how long a revoked
+      credential outlives its use. Fifteen minutes covers one batch of each even
+      when every delete in it waits out its own cleanup deadline. An empty pass
+      is one read of the archived rows and one of the queue.
 
   captured_deal_refile:
     role: worker
@@ -619,6 +632,7 @@ kinds:
 
   capture_sync:
     role: worker
+    inbound_capture: true
     go_type: CaptureSyncArgs
     queue: default
     timeout: 8m
@@ -1078,6 +1092,7 @@ kinds:
 
   gmail_sync:
     role: dispatcher
+    inbound_capture: true
     go_type: GmailSyncArgs
     queue: default
     timeout: 2m
@@ -1093,6 +1108,7 @@ kinds:
 
   gmail_watch_renew:
     role: dispatcher
+    inbound_capture: true
     go_type: GmailWatchArgs
     queue: default
     timeout: 2m
@@ -1104,6 +1120,7 @@ kinds:
 
   gmail_watch_renew_connection:
     role: worker
+    inbound_capture: true
     go_type: GmailWatchRenewArgs
     queue: default
     timeout: 2m
@@ -1118,6 +1135,7 @@ kinds:
 
   graph_watch_renew:
     role: dispatcher
+    inbound_capture: true
     go_type: GraphWatchArgs
     queue: default
     timeout: 2m
@@ -1135,6 +1153,7 @@ kinds:
 
   graph_watch_renew_connection:
     role: worker
+    inbound_capture: true
     go_type: GraphWatchRenewArgs
     queue: default
     timeout: 2m
@@ -2125,6 +2144,111 @@ kinds:
       an activity landing queues it and nobody waits on the row, so How it
       stands keeps the reading the page derives. Unique on the activity while
       one waits or runs, so a redelivered event is one check.
+
+  home_day_version_compact:
+    role: worker
+    go_type: HomeDayVersionCompactArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    cadence: 1h
+    reason: >-
+      Folds the Home counter rows of database backends that no longer run into
+      one base row per seller, so the tables do not grow with every new
+      connection and the Home read adds up few rows. Each sum stays the same,
+      so no held Home tag changes. A backend still running keeps its row.
+
+  home_advice_rewrite:
+    role: worker
+    go_type: HomeAdviceRewriteArgs
+    queue: ai_capture
+    timeout: 4m
+    opts_owner: caller
+    registration: {when: [StandingLineBrain], absent: registers_nothing}
+    args:
+      DealID: id
+    reason: >-
+      One model call for one deal's Home sentence, with the structured lane's
+      retry headroom, after one recompute of the deal's standing. The model is
+      asked only when the evidence the sentence was written from changed, and
+      at most once in five minutes per deal; a change inside the window snoozes
+      the job to the window's end. Unique on the deal while one waits or runs, so
+      ten mails in a thread within a minute are one job, and a change during the
+      run is seen by the run's own check afterwards and runs it again. Skipped
+      without a model lane: Home keeps the rule sentence.
+
+  home_advice_catchup:
+    role: worker
+    go_type: HomeAdviceCatchupArgs
+    queue: default
+    timeout: 5m
+    max_attempts: 3
+    opts_owner: args
+    cadence: 24h
+    registration: {when: [StandingLineBrain], absent: registers_nothing}
+    reason: >-
+      The overnight run only catches up. It lists the open deals whose sentence
+      was never written, was written from other evidence or lost its model call,
+      and queues the rewrite job for each, at most five hundred a night. It calls
+      no model itself, so a night after a day with no changes makes no call. The
+      rewrite job keeps the five-minute floor.
+
+  deal_standing_recompute:
+    role: worker
+    go_type: DealStandingRecomputeArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    args:
+      DealID: id
+    reason: >-
+      One deal's standing is a few batched reads and one row write, and calls
+      no model. Unique on the deal while one waits, so a burst of mail on one
+      deal is one recompute. A run in flight does not block a new one, because
+      an event that lands after its reads would otherwise be lost.
+
+  deal_standing_sweep:
+    role: worker
+    go_type: DealStandingSweepArgs
+    queue: default
+    timeout: 10m
+    max_attempts: 3
+    opts_owner: args
+    cadence: 24h
+    reason: >-
+      Daily, as the safety net behind the five-minute due sweep. A stored standing
+      holds times and the clock moves it with no event: a day rolling over, or
+      a rule the stored boundary does not name.
+      The pass recomputes every open deal in pages of a hundred, each in its own
+      transaction, so a failure keeps the pages already stored.
+
+  deal_standing_due_sweep:
+    role: worker
+    go_type: DealStandingDueSweepArgs
+    queue: default
+    timeout: 5m
+    max_attempts: 3
+    opts_owner: args
+    cadence: 5m
+    reason: >-
+      A stored standing holds times, and some rules move with the clock and no
+      event: a booked meeting starts, a request ages out of the current
+      horizon, a suggested time passes. Each recompute stores the earliest such
+      instant on the deal, and this pass, every five minutes, recomputes the
+      open deals whose instant has come, found by the partial index on it. The
+      daily sweep stays as the safety net for a rule this pass does not name.
+
+  deal_standing_backfill:
+    role: worker
+    go_type: DealStandingBackfillArgs
+    queue: default
+    timeout: 10m
+    opts_owner: caller
+    reason: >-
+      Queued at every worker start. It recomputes only the open deals with no
+      standing at the current rule version, so it fills the rows that exist
+      before the columns did and the rows a new rule version leaves behind, and
+      does nothing once they are filled.
 
   stage_evidence_read:
     role: worker

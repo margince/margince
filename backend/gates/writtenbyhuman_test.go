@@ -26,7 +26,9 @@ import (
 var bareKindRenderers = []string{"InteractionKindSQLGroup", "InteractionKindSQLList", "IsInteractionKind"}
 
 // humanRuleRenderers carry the written-by-human rule.
-var humanRuleRenderers = []string{"InteractionCountsSQL", "InteractionCounts", "DirectionClockSQL", "WrittenByHumanSQL"}
+var humanRuleRenderers = []string{
+	"InteractionCountsSQL", "InteractionCounts", "DirectionClockSQL", "WrittenByHumanSQL", "HeardFromSQL", "ExchangeSQL",
+}
 
 // literalKindList matches a SQL list naming the scoring kinds by hand.
 var literalKindList = regexp.MustCompile(`'email'\s*,\s*'call'\s*,\s*'meeting'`)

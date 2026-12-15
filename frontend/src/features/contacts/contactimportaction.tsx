@@ -21,7 +21,11 @@ export function ImportActivitiesAction({
   const mayImport = mayCreate && mayAdvance;
   if (!mayImport) return null;
   return (
-    <Button reasonId={reasonId} onClick={() => openActivityImport(contactId)}>
+    <Button
+      action="importActivities"
+      reasonId={reasonId}
+      onClick={() => openActivityImport(contactId)}
+    >
       {t("contact.action.importActivities")}
     </Button>
   );

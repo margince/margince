@@ -10,7 +10,6 @@ package deals
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"time"
@@ -21,13 +20,17 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
 type AdvanceDealInput struct {
+	WorkStartsOn               *time.Time
+	BillingMonths              *int
+	BillingModel               *string
+	ConfirmedBillingTotalMinor *int64
+
 	ToStageID ids.StageID
 	// ReferencesFromRequest says the caller typed ToStageID, so a stage that
 	// is gone is refused naming `to_stage_id`. A move that came from a decided
@@ -185,10 +188,14 @@ func (s *Store) advanceOnTx(
 		// Checked inside the transaction that writes the transition, and
 		// checked BEFORE the patch is built, so a refusal costs nothing and a
 		// concurrent archive cannot remove the evidence between the two.
+		if err := s.prepareStageCommercial(ctx, tx, id, &current, &in); err != nil {
+			return err
+		}
 		p, status, err := s.buildStageAdvance(ctx, tx, id, current, in, semantic)
 		if err != nil {
 			return err
 		}
+		setDealWorkStart(p, current, in.WorkStartsOn)
 		if err := applyDealPatchGuarded(ctx, tx, id, p, in.IfVersion); err != nil {
 			return fmt.Errorf("apply stage advance: %w", err)
 		}
@@ -473,18 +480,4 @@ func (s *Store) stageTransitionPatch(ctx context.Context, tx pgx.Tx,
 		}
 	}
 	return p, status, nil
-}
-
-// readerStageName is the stage's name in the reader's language, for the
-// confirmation the mover reads. The event keeps the stored name, because its
-// subscribers read no UI language.
-func readerStageName(ctx context.Context, tx pgx.Tx, stage ids.StageID, stored string) (string, error) {
-	args := []any{stage}
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	name, translated := stored, labeltranslation.SQL(ctx, "s.name", "s.name_translations", arg)
-	err := tx.QueryRow(ctx, `SELECT `+translated+` FROM stage s WHERE s.id = $1`, args...).Scan(&name)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("read the stage's name for the reader: %w", err)
-	}
-	return name, nil
 }

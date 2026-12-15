@@ -3,6 +3,7 @@ import { NO_URL_PARAMS, type UrlParams } from "../../lib/urlstate";
 import {
   closedAt,
   FLOW_DIALS,
+  guidedAt,
   movedTo,
   openedAt,
   readPlace,
@@ -282,6 +283,50 @@ describe("closing the flow", () => {
 
   it("leaves only the page's own dials once it finishes", () => {
     expect(dialsOf(closedAt(open, true))).toEqual({ tab: "channels" });
+  });
+
+  it("leaves nothing of an account's Setup guide, so Add customer channel starts on the choice", () => {
+    const guide = guidedAt(
+      openedAt(address({ tab: "channels" }), "whatsapp", "whatsapp"),
+      { step: "webhook", account: "wa-1" },
+    );
+    expect(readPlace(guide)).toMatchObject({
+      step: "webhook",
+      account: "wa-1",
+    });
+    expect(movedTo(guide, { step: "message" }).has(FLOW_DIALS.guide)).toBe(
+      true,
+    );
+    const closed = closedAt(movedTo(guide, { step: "message" }), false);
+    expect(dialsOf(closed)).toEqual({ tab: "channels" });
+    expect(readPlace(openedAt(closed, "button"))).toEqual({ from: "button" });
+  });
+
+  it("ends the guide once the admin goes back to the choice, so a new connect resumes after a close", () => {
+    const guide = guidedAt(
+      openedAt(address({ tab: "channels" }), "whatsapp", "whatsapp"),
+      { step: "connect", account: "wa-1" },
+    );
+    const back = movedTo(guide, { choose: null });
+    expect(back.has(FLOW_DIALS.guide)).toBe(false);
+    const zalo = movedTo(movedTo(back, { choose: "zalo" }), {
+      step: "webhook",
+      account: "oa-1",
+    });
+    expect(readPlace(zalo)).not.toHaveProperty("guide");
+    expect(dialsOf(closedAt(zalo, false))).toMatchObject({
+      add_channel: "zalo",
+      add_account: "oa-1",
+    });
+  });
+
+  it("is a plain open again once a later open names no account", () => {
+    const guide = guidedAt(openedAt(NO_URL_PARAMS, "zalo-oa", "zalo"), {
+      step: "webhook",
+      account: "oa-1",
+    });
+    const plain = guidedAt(openedAt(guide, "button", "zalo"));
+    expect(plain.has(FLOW_DIALS.guide)).toBe(false);
   });
 
   it("keeps Meta's number pick through a close, so opening WhatsApp offers the numbers again", () => {

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { LucideIcon } from "lucide-react";
-import { MessageCircle, MessagesSquare } from "lucide-react";
 import type { ComponentType } from "react";
 import type { MessageKey } from "../../i18n/en";
 import type { CustomerChannel } from "./connectors.addchannel.model";
@@ -39,11 +37,20 @@ export const PROVIDER_CHECK: Readonly<
     account.status === "connected" ? ZaloCheckDialog : undefined,
 };
 
+// Meta's refusal of a WhatsApp token is the one cause the row knows; a Zalo OA
+// says why in its renewal refusal.
+export const PROVIDER_REAUTH: Readonly<
+  Record<BusinessProvider, MessageKey | undefined>
+> = {
+  whatsapp: "connectors.whatsapp.tokenRefused",
+  "zalo-oa": undefined,
+};
+
 export const PROVIDER_CARD: Readonly<
   Record<
     BusinessProvider,
     Readonly<{
-      mark: LucideIcon;
+      mark: string;
       intro: MessageKey;
       empty: MessageKey;
       emptyFact: MessageKey;
@@ -51,13 +58,13 @@ export const PROVIDER_CARD: Readonly<
   >
 > = {
   whatsapp: {
-    mark: MessageCircle,
+    mark: "whatsapp",
     intro: "connectors.channel.whatsappIntro",
     empty: "connectors.channel.whatsappNumber",
     emptyFact: "connectors.channel.whatsappFact",
   },
   "zalo-oa": {
-    mark: MessagesSquare,
+    mark: "zalo",
     intro: "connectors.channel.zaloIntro",
     empty: "connectors.channel.zaloName",
     emptyFact: "connectors.channel.zaloFact",

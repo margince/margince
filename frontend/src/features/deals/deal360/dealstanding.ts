@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The readings How it stands draws for a deal, worked out from rows the deal
+// The readings the Focus card draws for a deal, worked out from rows the deal
 // page already holds. Nothing here formats a word: each reading says what it
 // found, and dealhowitstands.tsx says it in the reader's language.
 
 import type { components } from "../../../api/schema";
 import type { ReadingTone } from "../../../design-system/readingtone";
 import type { TimelineHistory } from "../../../design-system/standingtimeline.zoombar";
-import {
-  activityIsAhead,
-  type OccurredPrecision,
-} from "../../../format/activitywhen";
+import type { OccurredPrecision } from "../../../format/activitywhen";
 import { calendarDaysBetween } from "../../../format/format";
 import { committeeContacts, ghostCount } from "./dealcommittee";
 
@@ -283,103 +280,4 @@ export function stageTimes({
     });
   });
   return times;
-}
-
-/**
- * The offer that stands is the accepted one, because accepting it set the
- * deal's value. Without one, it is the latest draft or sent offer.
- * A rejected or expired offer says nothing about what the deal will be.
- */
-export function standingOffer(
-  offers: readonly Offer[] | undefined,
-): Offer | undefined {
-  const live = (offers ?? []).filter((offer) => !offer.archived_at);
-  const latest = (candidates: Offer[], at: (offer: Offer) => string) =>
-    candidates.reduce<Offer | undefined>(
-      (best, offer) =>
-        !best || Date.parse(at(offer)) > Date.parse(at(best)) ? offer : best,
-      undefined,
-    );
-  const accepted = live.filter((offer) => offer.status === "accepted");
-  if (accepted.length > 0) {
-    return latest(accepted, (offer) => offer.accepted_at ?? offer.created_at);
-  }
-  return latest(
-    live.filter((offer) => offer.status === "draft" || offer.status === "sent"),
-    (offer) => offer.created_at,
-  );
-}
-
-export type NextStep = Readonly<{
-  kind: "meeting" | "task";
-  at: string;
-  // A task's due time is a deadline; a meeting's is as exact as the meeting.
-  precision: OccurredPrecision;
-  subject?: string;
-}>;
-
-/**
- * The next dated thing on the deal: a booked meeting ahead of `asOf`, else
- * the open task due soonest. Read off the loaded page of the timeline, so a
- * step on an older page is not found. The figure then says none is on hand
- * rather than inventing one.
- */
-export function nextStepOf(
-  activities: readonly Activity[],
-  asOf: string,
-  record: string,
-): NextStep | undefined {
-  const now = Date.parse(asOf);
-  const meeting = soonest(
-    activities.filter(
-      (row) =>
-        row.kind === "meeting" &&
-        row.meeting_status === "booked" &&
-        activityIsAhead(row.occurred_at, row.occurred_precision, now, record),
-    ),
-    (row) => row.occurred_at,
-  );
-  if (meeting) {
-    return stepOf(
-      "meeting",
-      meeting.occurred_at,
-      meeting.occurred_precision,
-      meeting,
-    );
-  }
-  const task = soonest(
-    activities.filter((row) => row.kind === "task" && !row.is_done),
-    (row) => row.due_at ?? undefined,
-  );
-  return task?.due_at
-    ? stepOf("task", task.due_at, "instant", task)
-    : undefined;
-}
-
-function stepOf(
-  kind: NextStep["kind"],
-  at: string,
-  precision: OccurredPrecision,
-  row: Activity,
-): NextStep {
-  const step: NextStep = { kind, at, precision };
-  return row.subject ? { ...step, subject: row.subject } : step;
-}
-
-function soonest(
-  rows: readonly Activity[],
-  dateOf: (row: Activity) => string | undefined,
-): Activity | undefined {
-  let best: Activity | undefined;
-  for (const row of rows) {
-    const at = dateOf(row);
-    if (!at) {
-      continue;
-    }
-    const bestAt = best ? dateOf(best) : undefined;
-    if (!bestAt || Date.parse(at) < Date.parse(bestAt)) {
-      best = row;
-    }
-  }
-  return best;
 }

@@ -43,7 +43,8 @@ it("previews only a named report, with the assessment and the question it was gi
   const preview = await screen.findByRole("button", {
     name: englishCopy["reporting.previewReport"],
   });
-  expect(preview).toBeDisabled();
+  // Whether it starts disabled follows the seat and metric reads settling, so
+  // only the settled state after the draft is composed is claimed.
 
   await user.click(screen.getByRole("button", { name: "Use example" }));
   expect(

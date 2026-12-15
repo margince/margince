@@ -107,12 +107,11 @@ export type SelectProps = Readonly<{
   onLeave?: () => void;
   // The closed face. `field` (the default) is the form-column box. `button` is
   // a filled `--controlHeight` button, for the one value set beside a record's
-  // name, where a field box reads as a form in the header. `compact` is the
-  // field face at `--controlHeight`, for a view filter in a card head. The
-  // listbox, the keys and the ARIA are the same whatever the face.
-  appearance?: "field" | "button" | "compact";
+  // name, where a field box reads as a form in the header. The listbox, the
+  // keys and the ARIA are the same whatever the face.
+  appearance?: "field" | "button";
   // Busy, as opposed to refused: a write the pick started has not answered.
-  // A live field or compact face swaps its chevron for `BusyMark` and still
+  // A live field face swaps its chevron for `BusyMark` and still
   // opens. A disabled one leaves the mark to the control that started the
   // write. The button face hands it to Button as `pending`, which refuses the
   // press while keeping focus where the reader put it.
@@ -335,7 +334,7 @@ function TriggerButton({
   field: Readonly<{
     id?: string;
     className?: string;
-    appearance?: "field" | "button" | "compact";
+    appearance?: "field" | "button";
     testId?: string;
     disabled?: boolean;
     required?: boolean;
@@ -436,12 +435,7 @@ function TriggerButton({
     <button
       type="button"
       {...trigger}
-      className={[
-        "input",
-        "select-control",
-        field.appearance === "compact" ? "select-compact" : "",
-        field.className ?? "",
-      ]
+      className={["input", "select-control", field.className ?? ""]
         .filter(Boolean)
         .join(" ")}
       aria-busy={field["aria-busy"]}

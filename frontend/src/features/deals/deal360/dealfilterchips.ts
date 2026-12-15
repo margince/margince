@@ -57,12 +57,14 @@ export function dealSurfaceChips({
       label: "deals.filterStalled",
       allLabel: "deals.filterStalledAll",
       options: [{ value: "true", label: "deals.filterStalled" }],
+      flag: true,
     },
     {
       key: "partner_sourced",
       label: "deals.filterPartnerSourced",
       allLabel: "deals.filterPartnerAll",
       options: [{ value: "true", label: "deals.filterPartnerSourced" }],
+      flag: true,
     },
     // The probability bands the forecast tiles read, each one a range. A range
     // typed into the address by hand still narrows; it has no option here.

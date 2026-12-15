@@ -8,8 +8,7 @@ import { en as englishCopy } from "../../i18n/en";
 import { CompanyZoneProvider } from "../../lib/companyzone";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
-import { CompanyHowItStands } from "./companyhowitstands";
-import { CompanyNextBar } from "./companynextbar";
+import { CompanyFocusCard } from "./companyfocus";
 
 afterEach(cleanup);
 
@@ -55,53 +54,57 @@ const VIEW: Company360 = {
   },
 };
 
-describe("the Next bar's late promise", () => {
+describe("the Focus card's late promise", () => {
   it("says the same number of days in its badge and its sentence", () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <LocaleProvider initial="en">
-          <ViewerZoneProvider zone="Europe/Berlin">
-            <CompanyNextBar view={VIEW} onOpenTasks={() => {}} />
-          </ViewerZoneProvider>
-        </LocaleProvider>
-      </QueryClientProvider>,
-    );
-    expect(screen.getByText("2 days late")).toBeTruthy();
-    // The bar's line opens with who holds the task.
-    expect(screen.getByText(/Due 2 days ago and still open\./)).toBeTruthy();
-    expect(
-      screen.queryByText(englishCopy["promise.late.sentence_one"]),
-    ).toBeNull();
-  });
-
-  it("gives How it stands the bar's sentence, not the server's", async () => {
     installFetchStub({ "GET /me": meRoute({}) });
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleProvider initial="en">
           <ViewerZoneProvider zone="Europe/Berlin">
-            <CompanyHowItStands
-              companyId="o-1"
-              // Health withheld, so the card's sentence is what is owed.
-              view={{ ...VIEW, sections_omitted: ["health"] }}
-              loading={false}
-              failed={false}
+            <CompanyFocusCard
+              view={VIEW}
+              onOpenTab={() => {}}
+              onOpenTasks={() => {}}
             />
           </ViewerZoneProvider>
         </LocaleProvider>
       </QueryClientProvider>,
     );
-    expect(
-      await screen.findByText("Due 2 days ago and still open."),
-    ).toBeTruthy();
+    expect(screen.getByText("2 days late")).toBeTruthy();
+    // The step's line opens with who holds the task.
+    expect(screen.getByText(/Due 2 days ago and still open\./)).toBeTruthy();
     expect(
       screen.queryByText(englishCopy["promise.late.sentence_one"]),
     ).toBeNull();
     vi.unstubAllGlobals();
   });
+
+  it("leaves what is owed to the step, never the status line", async () => {
+    installFetchStub({ "GET /me": meRoute({}) });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="en">
+          <ViewerZoneProvider zone="Europe/Berlin">
+            <CompanyFocusCard
+              // Health withheld, so no rating gives the status a reason.
+              view={{ ...VIEW, sections_omitted: ["health"] }}
+              onOpenTab={() => {}}
+              onOpenTasks={() => {}}
+            />
+          </ViewerZoneProvider>
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    const status = await screen.findByRole("heading", { level: 2 });
+    expect(status.textContent).toBe(englishCopy["record.notShown"]);
+    expect(screen.getAllByText(/Due 2 days ago and still open\./)).toHaveLength(
+      1,
+    );
+    vi.unstubAllGlobals();
+  });
 });
 
-describe("the Next bar's task with only a date", () => {
+describe("the Focus card's task with only a date", () => {
   // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
   const dueThirdInBerlin: Company360 = {
     ...VIEW,
@@ -122,12 +125,17 @@ describe("the Next bar's task with only a date", () => {
   };
 
   it("names the company's day it is due beside the days it is late", () => {
+    installFetchStub({ "GET /me": meRoute({}) });
     render(
       <QueryClientProvider client={new QueryClient()}>
         <LocaleProvider initial="en">
           <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
             <CompanyZoneProvider zone="Europe/Berlin">
-              <CompanyNextBar view={dueThirdInBerlin} onOpenTasks={() => {}} />
+              <CompanyFocusCard
+                view={dueThirdInBerlin}
+                onOpenTab={() => {}}
+                onOpenTasks={() => {}}
+              />
             </CompanyZoneProvider>
           </ViewerZoneProvider>
         </LocaleProvider>
@@ -135,5 +143,6 @@ describe("the Next bar's task with only a date", () => {
     );
     expect(screen.getByText(/Due 3 Dec/)).toBeTruthy();
     expect(screen.getByText("1 day late")).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 });

@@ -53,12 +53,13 @@ const (
 	KindOffer       Kind = "offer"
 	KindImport      Kind = "import"
 	KindAvatar      Kind = "avatar"
+	KindHistoryFile Kind = "history_file"
 )
 
 // AllKinds is the vocabulary itself, so a reader of the ledger can be held to
 // covering all of it rather than to a list somebody keeps in step by hand.
 func AllKinds() []Kind {
-	return []Kind{KindRawOriginal, KindAttachment, KindKnowledge, KindLogo, KindOffer, KindImport, KindAvatar}
+	return []Kind{KindRawOriginal, KindAttachment, KindKnowledge, KindLogo, KindOffer, KindImport, KindAvatar, KindHistoryFile}
 }
 
 // declared reports whether a writer may record this kind.

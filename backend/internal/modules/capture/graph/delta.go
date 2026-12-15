@@ -68,9 +68,9 @@ const (
 	folderSent  = "sentitems"
 )
 
-// syncedFolders are the only folders the standing sync reads, Sent Items first.
-// A history import starts from them too (HistoryFolders), so Junk Email, Deleted
-// Items and Drafts are never fetched.
+// syncedFolders are the folders the standing sync always reads, Sent Items first.
+// An opted-in Archive follows them (HistoryFolders); Junk Email, Deleted Items
+// and Drafts are never fetched.
 var syncedFolders = [...]string{folderSent, folderInbox}
 
 // errFolderAbsent is a well-known folder the mailbox does not have, such as an
@@ -82,6 +82,10 @@ var errFolderAbsent = errors.New("graph: the mailbox has no such folder")
 // history import may read. Mail moved there carries no sent-folder marker, so
 // it is never attested as sent by the owner, whatever its From header says.
 const FolderArchive = "archive"
+
+// FolderPickable is the allow-list value that lets a mailbox owner pick any
+// folder but Junk Email, Deleted Items and Drafts for a history import.
+const FolderPickable = "pickable"
 
 // HistoryFolders is the folder list a history import counts and walks: the
 // synced folders, then any extra the installation opted into. The preview and

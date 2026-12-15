@@ -21,6 +21,24 @@ async function open(page: Page, route: string, options: MockApiOptions) {
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
 }
 
+// The page can swap its heading out while its data lands, so both boxes are
+// measured again until they are taken from one drawn frame.
+async function expectHeadingBelowBanner(page: Page) {
+  await expect(async () => {
+    const banner = await page.locator(BANNER).boundingBox();
+    const heading = await page
+      .getByRole("heading", { level: 1 })
+      .first()
+      .boundingBox();
+    expect(banner).not.toBeNull();
+    expect(heading).not.toBeNull();
+    expect(
+      heading?.y,
+      "the page's own heading starts inside the advisory standing over it",
+    ).toBeGreaterThanOrEqual((banner?.y ?? 0) + (banner?.height ?? 0));
+  }).toPass({ timeout: 5_000 });
+}
+
 // The link is the whole of what an advisory offers. It is read in the built
 // bundle: visible, and pointing at the screen that resolves it.
 async function expectWayOnward(page: Page, href: RegExp) {
@@ -47,20 +65,7 @@ test.describe("the reindex advisory", () => {
       // top bar (`.main:not(:has(> .appbanner)) > .scroll`, app/shell.css) and a
       // banner has to turn that off; if it did not, the heading would start
       // inside the banner standing over it.
-      const banner = await page.locator(BANNER).boundingBox();
-      const heading = await page
-        .getByRole("heading", { level: 1 })
-        .first()
-        .boundingBox();
-      expect(banner).not.toBeNull();
-      expect(heading).not.toBeNull();
-      if (!banner || !heading) {
-        return;
-      }
-      expect(
-        heading.y,
-        "the page's own heading starts inside the advisory standing over it",
-      ).toBeGreaterThanOrEqual(banner.y + banner.height);
+      await expectHeadingBelowBanner(page);
     });
   }
 
@@ -101,22 +106,26 @@ test.describe("the licence advisory", () => {
 
       await expect(page.locator(BANNER)).toHaveCount(1);
       await expectWayOnward(page, /#\/settings\/seats$/);
-      const banner = await page.locator(BANNER).boundingBox();
-      const heading = await page
-        .getByRole("heading", { level: 1 })
-        .first()
-        .boundingBox();
-      expect(banner).not.toBeNull();
-      expect(heading).not.toBeNull();
-      if (!banner || !heading) {
-        return;
-      }
-      expect(
-        heading.y,
-        "the page's own heading starts inside the advisory standing over it",
-      ).toBeGreaterThanOrEqual(banner.y + banner.height);
+      await expectHeadingBelowBanner(page);
     });
   }
+
+  // Chrome over the content card, and as wide as it: neither edge steps in
+  // from the card's, whatever the scrollbars reserve.
+  test("spans the content card under it at desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, ROUTE, { license: "rejected" });
+
+    const notice = await page.locator(`${BANNER} > *`).first().boundingBox();
+    const card = await page.locator(".main > .scroll").boundingBox();
+    expect(notice).not.toBeNull();
+    expect(card).not.toBeNull();
+    if (!notice || !card) {
+      return;
+    }
+    expect(notice.x).toBeCloseTo(card.x, 0);
+    expect(notice.x + notice.width).toBeCloseTo(card.x + card.width, 0);
+  });
 
   for (const width of WIDTHS) {
     test(`meets the same accessibility bar as the page it stands over at ${width.name}`, async ({

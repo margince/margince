@@ -10,6 +10,7 @@ import {
   chain,
   classesOf,
   compounds,
+  selectorList,
 } from "../../scripts/lib/css-rules";
 import {
   type CensusFile,
@@ -47,17 +48,20 @@ export function judge(selector: string): Verdict {
   return verdict;
 }
 
-// One count per selector alternative that reaches a `.timeline` `li`, as a row
-// or as a leak; the plain-text count below matches once per alternative.
+const reachesRow = (alternative: string) => {
+  const parts = compounds(alternative);
+  return parts.some(
+    (part, index) => isLi(part) && parts.slice(0, index).some(isTimeline),
+  );
+};
+
+// One count per comma-separated selector that reaches a `.timeline` `li`, as a
+// row or as a leak, to match the plain-text count below. An `:is()` after the
+// `li` is one selector to that count, however many it expands to.
 export function parsedReach(selectors: readonly string[]): number {
   return selectors
-    .flatMap((selector) => alternativesOf(selector))
-    .filter((alternative) => {
-      const parts = compounds(alternative);
-      return parts.some(
-        (part, index) => isLi(part) && parts.slice(0, index).some(isTimeline),
-      );
-    }).length;
+    .flatMap(selectorList)
+    .filter((selector) => alternativesOf(selector).some(reachesRow)).length;
 }
 
 export function writtenReach(css: string): number {

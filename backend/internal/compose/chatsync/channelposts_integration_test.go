@@ -40,9 +40,7 @@ func TestImportantChangesJudgesAWhatsAppMessageLikeAnEmail(t *testing.T) {
 	if len(got) != 1 || !strings.HasPrefix(strings.TrimPrefix(got[0], "• "), "WhatsApp update: ") || !strings.Contains(got[0], "14 March") || strings.Contains(got[0], "Carla Customer") {
 		t.Fatalf("the WhatsApp decision did not post once as a summary: %q", got)
 	}
-	if want := "?entry=" + material.String(); !strings.Contains(got[0], want) {
-		t.Fatalf("the post does not link its History entry: %q", got)
-	}
+	r.checkLastFooter(t, got[0], "https://crm.test/#/deals/"+r.e.deal.String()+"?entry="+material.String())
 }
 
 // An email filed only on a contact, not on the deal, posts nothing in the
@@ -84,9 +82,7 @@ func TestADealRenameReadsAsASentence(t *testing.T) {
 			if err := r.e.owner.QueryRow(context.Background(), `SELECT id FROM audit_log WHERE entity_type = 'deal' AND entity_id = $1 AND action = 'update' ORDER BY occurred_at DESC LIMIT 1`, r.e.deal).Scan(&audit); err != nil {
 				t.Fatal(err)
 			}
-			if want := "/#/deals/" + r.e.deal.String() + "?change=" + audit.String(); !strings.Contains(got[0], want) {
-				t.Fatalf("the rename does not link its change %s: %q", want, got)
-			}
+			r.checkLastFooter(t, got[0], "https://crm.test/#/deals/"+r.e.deal.String()+"?change="+audit.String())
 		})
 	}
 }

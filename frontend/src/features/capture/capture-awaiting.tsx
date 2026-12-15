@@ -8,6 +8,7 @@ import { Button, OverflowMenu } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable } from "../../design-system/datatable";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import { RowOpen } from "../../design-system/rowopen";
 import { useToast } from "../../design-system/toast";
 import { formatDate, formatNumber } from "../../format/format";
@@ -263,39 +264,45 @@ function WaitingVerbs({
         label={t("table.rowActions", {
           name: name ?? t("senders.waiting.openUnnamed"),
         })}
+        glyphs="action"
       >
         {row.addresses
           .filter((a) => a.state !== "decided")
-          .flatMap((a) => [
-            <Button
-              key={`business-${a.email}`}
-              aria-haspopup="dialog"
-              onClick={() =>
-                onAsk({ kind: "business", contact: row, address: a.email })
-              }
-            >
-              {several
-                ? t("senders.waiting.businessFor", { address: a.email })
-                : t("senders.markBusiness")}
-            </Button>,
-            <Button
-              key={`keep-${a.email}`}
-              aria-haspopup="dialog"
-              onClick={() =>
-                onAsk({ kind: "keep_out", contact: row, address: a.email })
-              }
-            >
-              {several
-                ? t("senders.waiting.keepOutFor", { address: a.email })
-                : t("senders.keepOut")}
-            </Button>,
-          ])}
-        <Button
-          aria-haspopup="dialog"
-          onClick={() => onAsk({ kind: "remove", contact: row })}
-        >
-          {t("senders.waiting.remove")}
-        </Button>
+          .map((a) => (
+            <MenuGroup key={a.email}>
+              <Button
+                action="markBusiness"
+                aria-haspopup="dialog"
+                onClick={() =>
+                  onAsk({ kind: "business", contact: row, address: a.email })
+                }
+              >
+                {several
+                  ? t("senders.waiting.businessFor", { address: a.email })
+                  : t("senders.markBusiness")}
+              </Button>
+              <Button
+                action="exclude"
+                aria-haspopup="dialog"
+                onClick={() =>
+                  onAsk({ kind: "keep_out", contact: row, address: a.email })
+                }
+              >
+                {several
+                  ? t("senders.waiting.keepOutFor", { address: a.email })
+                  : t("senders.keepOut")}
+              </Button>
+            </MenuGroup>
+          ))}
+        <MenuGroup>
+          <Button
+            action="removeFromContacts"
+            aria-haspopup="dialog"
+            onClick={() => onAsk({ kind: "remove", contact: row })}
+          >
+            {t("senders.waiting.remove")}
+          </Button>
+        </MenuGroup>
       </OverflowMenu>
       <RowOpen
         label={

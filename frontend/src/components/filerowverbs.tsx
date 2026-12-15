@@ -69,15 +69,21 @@ export function FileVerbs({
     <span className="cell-actions" ref={side}>
       <OverflowMenu
         label={t("table.rowActions", { name: attachmentTitle(file) })}
+        glyphs="action"
       >
         {extra}
         {upload ? (
-          <Button variant="ghost" onClick={() => setEditing(true)}>
+          <Button
+            action="edit"
+            variant="ghost"
+            onClick={() => setEditing(true)}
+          >
             {t("files.edit")}
           </Button>
         ) : null}
         {upload ? (
           <Button
+            action="delete"
             variant="ghost"
             onClick={() => {
               deleted.current = false;

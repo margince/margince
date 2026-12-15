@@ -44,7 +44,8 @@ export const me: Handler = ({ json }, { options }) => {
       email: "lars@brandt.example",
       // "de", not "de-DE": the contract declares en | de | vi, and the
       // catalogs are keyed by those three.
-      locale: "de",
+      locale:
+        options.homeWalk === true ? (options.homeWalkLocale ?? "en") : "de",
     },
   });
 };

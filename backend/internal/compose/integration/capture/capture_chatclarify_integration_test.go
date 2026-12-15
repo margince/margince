@@ -964,4 +964,15 @@ func TestARateLimitedQuestionWaitsAsLongAsTheProviderSaid(t *testing.T) {
 	if got := wsScalar(t, e, `SELECT (ask_next_at > now() + interval '290 seconds')::text || '/' || ask_attempts FROM raw_capture WHERE ask_batch_id IS NOT NULL`); got != "true/1" {
 		t.Fatalf("next try later than the provider said and attempts = %s, want true/1", got)
 	}
+	if failing := filingFailedAccounts(t, e); failing != 0 {
+		t.Fatalf("filing_failed = %d while the question is still retried by itself, want none", failing)
+	}
+	wsExec(t, e, `UPDATE raw_capture SET ask_attempts = 8 WHERE ask_batch_id IS NOT NULL`)
+	if failing := filingFailedAccounts(t, e); failing != 1 {
+		t.Fatalf("filing_failed = %d once the question's retries ran out, want the account", failing)
+	}
+	wsExec(t, e, `UPDATE raw_capture SET ask_claimed_at = now() WHERE ask_batch_id IS NOT NULL`)
+	if failing := filingFailedAccounts(t, e); failing != 0 {
+		t.Fatalf("filing_failed = %d for a question sent in doubt, want none: Retry never sends it again", failing)
+	}
 }

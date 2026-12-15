@@ -105,9 +105,7 @@ A meeting from your calendar names every guest on the invitation under **Attende
 
 If you say no to an invitation, the meeting stays on for colleagues who are still going. It is called off for everyone only when the colleague who set it up calls it off.
 
-Each guest's answer shows next to their name: **Declined**, **Maybe** or **No answer**. A guest who accepted shows no label. The next calendar sync updates an answer that changed.
-
-A colleague's own calendar decides their answer while it is connected. Once they disconnect their calendar, the next sync of a colleague's calendar that lists them updates their answer instead. When they connect again, their own calendar decides it again.
+Each guest's answer shows next to their name: **Declined**, **Maybe** or **No answer**. A guest who accepted shows no label. The next calendar sync updates an answer that changed. A colleague's own calendar decides their answer while it is connected. Once they disconnect their calendar, the next sync of a colleague's calendar that lists them updates their answer instead. When they connect again, their own calendar decides it again.
 
 A colleague on the invitation can read the meeting. A colleague who declined is shown under **Attendees** and cannot read it.
 
@@ -228,7 +226,7 @@ Use the company bot when customers write to the bot. Link a Telegram Business ac
 | The customer writes to | the company bot | a colleague's own Telegram account |
 | You set up | a BotFather token, through **Set up** on the **Telegram bot** row | the company bot first, then the owner links it in Telegram, then an administrator approves |
 | Who reads the messages | everyone who can see the contact | the team you choose (**Held**), or as the contact is shared (**Shared**) |
-| Replying | from Margince, once the contact wrote first | in the Telegram app only |
+| Replying | from Margince, once the contact wrote first | from Margince by the reader team, within 24 hours of the customer's last message, if the owner lets the bot reply |
 
 **Add customer channel** takes you through either setup step by step and ends with a test message: see [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step).
 Also called: Telegram bot or Telegram Business, which Telegram, two Telegram setups.
@@ -257,7 +255,7 @@ Also called: Telegram token rejected, bot not connected.
 To replace the bot token, open **Settings → Integrations → Messaging accounts** and choose **Replace token** in the bot's **…** (**Actions**) menu. When Telegram refused the token, **Replace token** is the row's own button instead. Paste the new token into **Bot token** in **Replace bot token**, and press **Replace token**.
 The connection keeps its chats and contacts. Switching to a different bot removes its business links. Each owner must then link again and wait for approval.
 
-Reading starts again once Margince checks the new token. For **Sync error**, first stop the other program reading the bot, then replace the token.
+Reading starts again once Margince checks the new token. When another program reads the bot, first stop it, then replace the token.
 Also called: change the bot token, new BotFather token, change the bot.
 
 ### How do I disconnect the Telegram bot?
@@ -265,9 +263,9 @@ To disconnect the Telegram bot, open **Settings → Integrations → Messaging a
 Margince deletes the stored token and stops reading the bot at once. Every message and contact it captured stays in the CRM.
 Also called: remove the Telegram bot, stop Telegram capture, unlink Telegram.
 
-### Why does my Telegram bot show Sync error or Needs reconnect?
-**Needs reconnect** means Telegram refused the stored token, so get a new one from BotFather.
-**Sync error** on the bot means another program reads the same bot's messages. Telegram allows only one reader per bot.
+### Why does my Telegram bot show Needs attention?
+The line under **Needs attention** says why. When Telegram refused the stored token, get it again in BotFather with `/token`, or make a new one with `/revoke`.
+When another program reads the same bot's messages, the line says so. Telegram allows only one reader per bot. When messages the bot received could not be filed, the row shows **Needs attention**. Choose **Retry failed events** in its **…** menu. [System health](business-messaging-recovery.md#what-does-system-health-say-about-messaging-accounts) counts the bot until you choose Retry and they are queued again.
 
 Find that program and stop it. It may be a second Margince, a test installation, or another tool using the same token.
 Margince does not try again on its own. Once the other reader is gone, choose **Replace token** and enter the valid token again. To see what Telegram says about the bot, [check its setup](business-messaging-recovery.md#how-do-i-check-the-telegram-bots-setup).
@@ -277,13 +275,15 @@ Also called: Telegram not syncing, bot stopped capturing.
 To capture a company's Telegram Business account, connect the company's bot in Margince first. Then the account owner links the bot inside the Telegram app, and an administrator approves the account in Margince. Until the bot is connected, the **Telegram** card shows a **Telegram Business** row marked **Not set up**. Its **Set up** shows, locked with "Set up the Telegram bot first.", only if your role may both connect and change messaging accounts. Once it is connected, the card has a **Telegram Business accounts** group. Only a role that may change messaging accounts sees its accounts; anyone else sees "Only a role that may change messaging accounts sees them."
 1. In Telegram, write to @BotFather and turn on Business Mode for the bot. Then connect the bot in Margince as shown above.
 2. While no account is linked, **Telegram Business accounts** holds a **Telegram Business** row. Press its **Set up**: the steps show the owner what to do in Telegram. Without the right to connect accounts, the row has no **Set up**. Ask someone who has it. For a later account, choose **Add customer channel** and then **Telegram Business**.
-3. The account owner opens Telegram, then **Settings**, then **Edit**, then **Chat Automation**. Older Telegram apps show **Settings**, then **Telegram Business**, then **Chatbots**.
-4. The owner enters the bot's name from those steps and chooses which chats the bot may see. **Copy** beside the name copies it.
+3. The account owner opens Telegram, then **Settings**, then **Edit**, then **Chat Automation**. Chat Automation needs a paid Telegram plan on the owner's account. Older Telegram apps show **Settings**, then **Telegram Business**, then **Chatbots**.
+4. The owner enters the bot's name from those steps and chooses which chats the bot may see. The owner also allows the bot to reply, so the team can answer from Margince. **Copy** beside the name copies it.
 5. In Margince, the account appears as a row under **Telegram Business accounts**, marked **Waiting for approval**. Press **Approve** on the row, choose the team that reads the account's messages, and confirm. An account approved before starts with its earlier team and its **Held** or **Shared** setting.
 6. To test it, write to the account from another Telegram account. The message and its contact appear in **History**.
-Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**. Staff keep replying in Telegram, because Margince has no reply box for these chats.
+Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**.
 
-A waiting account is saved and audited but keeps no messages; a first approval makes it **Held**, read only by the team you chose. Check with the owner which chats they selected before you approve. A new choice under **Chat Automation** returns the account to **Waiting for approval**, and turning the bot off there shows **Disconnected**. The account's row warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** in the row's **…** menu moves the account to another team later.
+If the owner allows it, the reader team can reply from Margince up to 24 hours after the customer writes. The customer sees such a reply as an ordinary message from the owner's account, with no bot name. Only the owner's own Telegram shows the bot's name next to it. A company account is a shared inbox, so a message stays in **History** when the customer deletes it on both sides. It also stays when Telegram removes it on its own after a set time. If the owner stops the bot in one chat, that chat is no longer captured, and the account may go back to **Waiting for approval**.
+
+A waiting account is saved and audited but keeps no messages; a first approval makes it **Held**, read only by the team you chose. Check with the owner which chats they selected before you approve. Any change under **Chat Automation**, even to its chats or reply right, means **Waiting for approval**; turning the bot off means **Disconnected**. The account's row warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** in the row's **…** menu moves the account to another team later.
 Also called: Telegram Business bot, approve a Telegram account, connect a business account.
 
 ### Who reads a Telegram Business account's messages?
@@ -310,11 +310,11 @@ Find what the account's row under **Telegram Business accounts** shows in the ta
 | **Waiting for approval** | Not approved yet, or waiting again after an approval. Telegram then reported a change to the link, such as the chats the bot may see, its rights, or a new link. Messages are not kept until you approve the account. If Telegram changed a link you approved, the row gives the date it started waiting again. It also gives how many new messages were not kept since, when Margince counted one or more. A link to a new bot shows as a new row without a date | Approve the account |
 | **Waiting for first message** | The account is approved, but no message has arrived yet | Send a test message from another Telegram account, as the row says |
 | **Paused** | Someone chose **Pause capture**, so new messages stay in Telegram | Choose **Resume capture** on the row |
-| **Bot stopped** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: its row says why it stopped. When it says **Not polling**, ask whoever runs Margince to check the background worker. For any other cause, choose **Replace token** on the bot's row or in its **…** menu |
+| **Bot stopped** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: the account's row, the bot's row and **Check setup** say why it stopped. When the bot's row shows **Needs attention** and says Margince has not read its messages, ask your administrator to check the background worker. For any other cause, choose **Replace token** on the bot's row or in its **…** menu |
 | **Delayed** | Messages arrive but nothing has been filed for 10 minutes. The background worker may not be running | Check **System health**. Received messages wait until the worker runs |
 | "already reads this account" when you approve | The account was approved before with another team | Approve with that team, then use **Change who reads** |
 | **Withheld** or "Content for participants only" on a message | You are not in the team that reads the account | Join that team, or change who reads |
-| **Reply** is off on a business chat | It says why: you are not in the reader team, the owner did not let the bot reply, or the customer last wrote more than 24 hours ago | Reply in the Telegram app, or see [Can I reply from Margince?](connecting-whatsapp-and-zalo.md#can-i-reply-from-margince) |
+| **Reply** is off on a business chat | It says why: you are not in the reader team, the owner did not let the bot reply, or no customer message is recent enough | Reply in the network's own app, or see [Can I reply from Margince?](connecting-whatsapp-and-zalo.md#can-i-reply-from-margince) |
 
 Also called: Telegram Business not working, messages missing, account not showing.
 
@@ -328,7 +328,7 @@ To import your old emails into Margince, pick a window under **Import past email
 1. When you connect, pick a window from **3 months** to **10 years**, or **None**. 6 months is the default.
 2. Once you are signed in, a small import starts on its own. The **Past email** row shows how far it is.
 3. A larger one waits for you. The row says **Waiting for you**, shows how many emails it covers, and offers **Start import**.
-4. Later, choose **Import older email** in the account's menu and pick **How far back**. Read the email count and the AI cost, and press **Start import**.
+4. Later, choose **Import older email** and pick **How far back**. On Outlook, if your administrator allows it, tick each folder you want, then press **Start import**.
 **Stop** keeps what was imported so far. IMAP mailboxes have no past email import, and the window can only be widened later. For an Outlook data file, see [Importing an Outlook data file](importing-a-pst-file.md).
 Also called: backfill, import past mail, sync old emails, email history.
 

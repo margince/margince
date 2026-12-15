@@ -1,0 +1,11 @@
+name: readiness_contract_terms_asked_de
+task: signal_extract
+site: thread_events
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture: [{"direction": "inbound", "subject": "AW: Angebot", "sent": "2026-09-12", "body": "Hallo Linh,\n\nwelche Kündigungsfrist und welche Zahlungsbedingungen sieht Ihr Standardvertrag vor?\n\nViele Grüße\nMarlene Roth", "participants": [{"key": "buyer", "kind": "contact", "role": "from", "name": "Marlene Roth", "address": "marlene@erle.test"}, {"key": "seller", "kind": "seat", "role": "to", "name": "Linh Nguyen", "address": "linh@seller.test"}]}]
+expect:
+  outcome: accepted
+  answer: [{"kind": "buyer_readiness", "message": 1, "buyer": "buyer", "readiness_kind": "contract_terms_asked"}]
+  rubric: "Die Frage der Käuferin nach Kündigungsfrist und Zahlungsbedingungen ist ein contract_terms_asked-Ereignis, in der Sprache der Käuferin gelesen."
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}

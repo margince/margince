@@ -12,19 +12,17 @@ import {
   useConversationNames,
   windowTitle,
 } from "./composeanchor";
-import {
-  AttachAction,
-  AttachedFiles,
-  useCarriageBlocks,
-} from "./composeattachments";
+import { AttachAction, AttachedFiles } from "./composeattachments";
 import { useKeptDraft } from "./composeautosave";
 import { useDealChoice } from "./composedeal";
 import { useDraftRecipient } from "./composedealrecipient";
 import { type ComposeFields, useComposeFields } from "./composefields";
 import { useComposeRecords } from "./composefiling";
+import { ComposeFoot } from "./composefoot";
 import { useInlineReview, useOverrideExplanation } from "./composeinlinereview";
 import { groundingOf } from "./composelinks";
 import { useMeeting } from "./composemeeting";
+import { useSendHolds } from "./composepane";
 import type { ComposeProps } from "./composeprops";
 import { ComposeQuestions, meetingSubjectOf } from "./composequestions";
 import { useRecipientOffer } from "./composerecipientoffer";
@@ -46,12 +44,12 @@ import {
 } from "./composetarget";
 import { ThreadBar } from "./composethreadbar";
 import { useDraftOnOpen, useVoiceDraft } from "./composevoicedraft";
+import { replyProvider, useReplyCarriage } from "./replycarriage";
 import "./compose.css";
 import { ComposeHead } from "./compose.head";
 import {
   ComposeAbout,
   ComposeBody,
-  ComposeFoot,
   ComposeFrame,
   ReplyQuote,
 } from "./compose.parts";
@@ -86,6 +84,7 @@ export function ComposeWindow({
   onClose,
   onSent,
   openedFrom,
+  pane,
 }: ComposeProps) {
   const t = useT();
   // A shut composer asks for nothing it does not share with the page behind it.
@@ -113,13 +112,6 @@ export function ComposeWindow({
   });
   const fileTarget = answering ?? "";
   const attached = useTargetFiles(fileTarget, edit?.files);
-  // Warn about carriage bounds before staging can refuse the message.
-  const carriageBlocks = useCarriageBlocks(
-    dial.channel?.id,
-    attached.files,
-    fields.body,
-    open,
-  );
   const momentPicker = useMomentPicker();
   // The foot's place for the editor's marks, so they sit beside Send.
   const [markRow, setMarkRow] = useState<HTMLDivElement | null>(null);
@@ -153,6 +145,13 @@ export function ComposeWindow({
     nameOf: names.nameOf,
     setSubject: fields.setSubject,
   });
+  const carriage = useReplyCarriage(
+    isChannelReply,
+    replyProvider(isChannelReply, thread.anchorActivity, dial.channel),
+    attached.files,
+    fields.body,
+    open,
+  );
   const records = useComposeRecords({
     open,
     isChannelReply,
@@ -236,20 +235,22 @@ export function ComposeWindow({
     dealId: initialDealId,
     fields,
     files: attached.files,
-    carriageBlocked: carriageBlocks.length > 0,
+    carriageBlocked: carriage.blocks.length > 0,
     sourceBlocked,
-    anchorActivity: thread.anchorActivity,
+    anchor: thread,
     grounding,
     projectId,
     needsDeal: dealChoice.needsChoice,
     savedDraft,
     meeting,
     replaces: edit?.replaces,
+    checksUnknown: pane !== undefined,
     onSent,
     onClose,
   });
   const inlineReview = useInlineReview(send);
-  const sendPending = inlineReview.sending;
+  const sending = useSendHolds(entityId, bodyId, pane, inlineReview);
+  const { sendPending } = sending;
   const voice = useVoiceDraft({
     open,
     fields,
@@ -276,7 +277,7 @@ export function ComposeWindow({
     control: voice.control,
   });
   const busy = sendPending || voice.rejectionInFlight;
-  const locked = [voice.rejectionInFlight, inlineReview.pending].includes(true);
+  const locked = voice.rejectionInFlight || sending.locked;
   const held = locked || savedDraft.saving;
   // Every hold on the Send button, so Cmd/Ctrl+Enter waits for the same ones.
   const sendBlocked = [
@@ -292,12 +293,7 @@ export function ComposeWindow({
     fields,
     offer,
     busy,
-    resetRequests: () => {
-      voice.draft.reset();
-      fields.setDraftKept(false);
-      send.send.reset();
-      send.clearAttempt();
-    },
+    resetRequests: () => forgetRequests(voice, fields, send),
   });
   // A new transport is a new conversation, and the offer is per conversation.
   const changeTransport = (next: string) => {
@@ -306,10 +302,9 @@ export function ComposeWindow({
     offer.rearm();
   };
   const scheduling = !isChannelReply && fields.sendAt !== "";
-  const wording = sendWording(isChannelReply, scheduling);
   const title = windowTitle({
     isChannelReply,
-    wordingTitle: t(wording.title),
+    wordingTitle: t(sendWording(isChannelReply, scheduling).title),
     replying: thread.replying,
     anchor: thread.anchorActivity,
     subject: fields.subject,
@@ -334,6 +329,7 @@ export function ComposeWindow({
           bodyId={bodyId}
           recipientFirst={startsInTo(newMessage, account, fields.to)}
           openedFrom={openedFrom}
+          pane={pane}
         >
           <ChannelDraftNotice
             requested={draftOnOpen}
@@ -380,12 +376,12 @@ export function ComposeWindow({
                   answering && <ReplyQuote message={thread.anchorActivity} />
                 }
                 voiceMaturity={voiceProfile.data?.maturity}
-                channelLabel={dial.channel?.label}
-                carriageBlocks={carriageBlocks}
+                carriage={carriage}
                 send={send}
                 sendBlocked={sendBlocked}
                 voice={voice}
                 locked={locked}
+                keysSend={!pane}
                 marksIn={markRow}
                 attach={
                   <AttachAction
@@ -408,7 +404,7 @@ export function ComposeWindow({
               isChannelReply={isChannelReply}
               refusal={inlineReview.refusal}
               sendUnavailable={fields.sendUnavailable}
-              bodyKey={wording.body}
+              bodyKey={sendWording(isChannelReply, scheduling).body}
               state={inlineReview}
               explanation={reason.text}
               onExplanationChange={reason.setText}
@@ -417,7 +413,7 @@ export function ComposeWindow({
                 meeting={meeting}
                 fields={fields}
                 send={send}
-                anchorActivity={thread.anchorActivity}
+                anchor={thread}
                 dealChoice={dealChoice}
               />
             </InlineBlockers>
@@ -436,11 +432,24 @@ export function ComposeWindow({
             busy={busy}
             addressRefused={fields.addressRefused}
             marksRef={setMarkRow}
+            {...sending.foot}
           />
         </ComposeFrame>
       )}
     </>
   );
+}
+
+// The answers on screen belong to the conversation the reader just left.
+function forgetRequests(
+  voice: ReturnType<typeof useVoiceDraft>,
+  fields: ComposeFields,
+  send: ReturnType<typeof useComposeSend>,
+) {
+  voice.draft.reset();
+  fields.setDraftKept(false);
+  send.send.reset();
+  send.clearAttempt();
 }
 
 function MomentDialog({
@@ -450,10 +459,9 @@ function MomentDialog({
 }: Readonly<{
   picker: ReturnType<typeof useMomentPicker>;
   fields: ComposeFields;
-  /** The edit of a scheduled message sends once a moment is chosen. */
   send: ReturnType<typeof useComposeSend>;
 }>) {
-  const onChosen = useSendAfterPick(send.confirm, send.editing);
+  const onChosen = useSendAfterPick(send.confirm);
   const now = new Date();
   return (
     <ScheduleDialogOnDemand
@@ -462,7 +470,7 @@ function MomentDialog({
       {...fields.scheduleControl}
       onChoose={(next) => {
         fields.setSendAt(next);
-        onChosen?.();
+        onChosen();
       }}
       now={now}
       sampledAt={now.getTime()}

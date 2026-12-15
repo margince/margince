@@ -83,7 +83,6 @@ export function ServiceAccountKeyField({
             // browser dictionary service.
             spellCheck={false}
             autoComplete="off"
-            rows={6}
             value={value}
             disabled={disabled}
             placeholder={t("serviceAccountKey.placeholder")}

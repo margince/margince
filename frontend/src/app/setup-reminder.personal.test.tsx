@@ -7,7 +7,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
 import { parseHash } from "../lib/router";
-import { readStored, STORAGE_KEYS } from "../lib/storage";
 import { FIXTURE_TIMEZONE, meFixture } from "../testing/mefixture";
 import {
   ignoreSearch,
@@ -17,10 +16,10 @@ import {
 } from "../testing/shellharness";
 import { TopBar } from "./topbar";
 
-// The three personal steps every seat is asked: where it works (its time
-// zone), its language, and what Margince may do. A member invited to an
-// existing workspace holds no connection or voice grant, so these are all the
-// checklist asks of it.
+// The personal step every seat is asked: its language and its time zone, both
+// answered on one Account card. A member invited to an existing workspace
+// holds no connection or voice grant, so this is all the checklist asks of it.
+// What Margince reads and writes stays one link away in the reminder's foot.
 
 type Me = ReturnType<typeof meFixture>;
 
@@ -42,13 +41,14 @@ function mount(me: Me) {
   );
 }
 
-const trigger = () => screen.findByRole("button", { name: /Finish setup/ });
+const FINISH = new RegExp(englishCopy["setup.reminder.trigger"]);
+const trigger = () => screen.findByRole("button", { name: FINISH });
 
 async function openPanel(me: Me) {
   mount(me);
   const user = userEvent.setup();
   await user.click(await trigger());
-  const panel = screen.getByRole("region", { name: /Finish setup/ });
+  const panel = screen.getByRole("region", { name: FINISH });
   return { user, panel };
 }
 
@@ -59,61 +59,43 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-describe("the personal setup steps", () => {
-  it("asks a member with no connection grant for the three personal steps only", async () => {
-    mount(seat());
+describe("the personal setup step", () => {
+  it("asks a member with no connection grant for its language and time zone only", async () => {
+    const { panel } = await openPanel(seat());
 
-    expect((await trigger()).textContent).toContain("Finish setup0 of 3");
-  });
-
-  it("reads each step's state from the seat the server answered", async () => {
-    const { panel } = await openPanel(
-      seat({ timezone: FIXTURE_TIMEZONE, timezone_chosen: true }),
-    );
-
+    expect((await trigger()).textContent).toContain("0 of 1");
     const steps = within(panel).getAllByRole("listitem");
     expect(
       steps.map((step) => step.querySelector(".t-name")?.textContent),
     ).toMatchInlineSnapshot(`
       [
-        "Choose where you work Done",
-        "Choose your language Still to do",
-        "See what Margince may do Still to do",
+        "Choose language and time zone Still to do",
       ]
     `);
-    expect(steps[0].textContent).toContain(`Times follow ${FIXTURE_TIMEZONE}.`);
+    expect(steps[0].getAttribute("aria-current")).toBe("step");
+  });
+
+  it("stays open until both the zone and the language are chosen", async () => {
+    mount(seat({ timezone: FIXTURE_TIMEZONE, timezone_chosen: true }));
+    expect((await trigger()).textContent).toContain("0 of 1");
+    cleanup();
+
+    mount(seat({ locale: "de" }));
+    expect((await trigger()).textContent).toContain("0 of 1");
   });
 
   it("keeps a zone the browser guessed or an agent set as still to choose", async () => {
-    const { panel } = await openPanel(seat({ timezone_chosen: false }));
+    mount(seat({ timezone_chosen: false, locale: "de" }));
 
-    const first = within(panel).getAllByRole("listitem")[0];
-    expect(first.textContent).toContain("Still to do");
-    expect(first.getAttribute("aria-current")).toBe("step");
+    expect((await trigger()).textContent).toContain("0 of 1");
   });
 
-  it("counts a language the seat chose as done", async () => {
-    mount(seat({ locale: "de" }));
-
-    expect((await trigger()).textContent).toContain("Finish setup1 of 3");
-  });
-
-  it("sends the time zone and language steps to the Account card that holds them", async () => {
+  it("sends the step to the Account card that holds both", async () => {
     const { user, panel } = await openPanel(seat());
 
     await user.click(
       within(panel).getByRole("button", {
-        name: englishCopy["setup.action.timezone"],
-      }),
-    );
-    expect(window.location.hash).toBe(
-      "#/settings/account?focus=account-language",
-    );
-
-    window.location.hash = "";
-    await user.click(
-      within(panel).getByRole("button", {
-        name: englishCopy["setup.action.language"],
+        name: englishCopy["setup.action.region"],
       }),
     );
     expect(window.location.hash).toBe(
@@ -121,45 +103,32 @@ describe("the personal setup steps", () => {
     );
   });
 
-  it("explains what Margince reads and writes, and finishes the step only on Got it", async () => {
+  it("explains what Margince reads and writes from the reminder's foot", async () => {
     const { user, panel } = await openPanel(seat());
-    const owner = seat().user.id;
+    const link = within(panel).getByRole("button", {
+      name: englishCopy["setup.permissions.title"],
+    });
 
-    await user.click(within(panel).getByRole("button", { name: "Review" }));
+    await user.click(link);
     const dialog = await screen.findByRole("dialog", {
       name: englishCopy["setup.permissions.title"],
     });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
 
-    await user.click(within(dialog).getByRole("button", { name: "Later" }));
-    expect(
-      readStored({
-        family: STORAGE_KEYS.setupPermissionsSeen,
-        member: owner,
-      }),
-    ).toBeNull();
-
-    await user.click(within(panel).getByRole("button", { name: "Review" }));
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Got it",
-      }),
-    );
-    expect(
-      readStored({
-        family: STORAGE_KEYS.setupPermissionsSeen,
-        member: owner,
-      }),
-    ).toBe("1");
-    expect((await trigger()).textContent).toContain("1 of 3");
-    // The button became a badge; focus must stay inside the checklist.
-    expect(document.activeElement).not.toBe(document.body);
-    expect(panel.contains(document.activeElement)).toBe(true);
+    await user.click(within(dialog).getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Reading it finishes nothing: the count still waits on the real step.
+    expect((await trigger()).textContent).toContain("0 of 1");
+    expect(document.activeElement).toBe(link);
   });
 
   it("states no absolute the product breaks", async () => {
     const { user, panel } = await openPanel(seat());
-    await user.click(within(panel).getByRole("button", { name: "Review" }));
+    await user.click(
+      within(panel).getByRole("button", {
+        name: englishCopy["setup.permissions.title"],
+      }),
+    );
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).not.toMatch(/\bonly\b|nothing is sent/i);
     expect(dialog.textContent).toContain("password resets");
@@ -172,22 +141,13 @@ describe("the personal setup steps", () => {
       .setup()
       .click(screen.getByRole("button", { name: /account$/i }));
     await screen.findByRole("menu", { name: "Account" });
-    expect(screen.queryByRole("menuitem", { name: /Finish setup/ })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: FINISH })).toBeNull();
   });
 
-  it("stands down once the member chose a zone and a language and read the permissions", async () => {
-    const { user, panel } = await openPanel(seat());
-    await user.click(within(panel).getByRole("button", { name: "Review" }));
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Got it",
-      }),
-    );
-    cleanup();
-
+  it("stands down once the member chose a zone and a language", async () => {
     mount(seat({ timezone_chosen: true, locale: "vi" }));
     await vi.waitFor(() =>
-      expect(screen.queryByRole("button", { name: /Finish setup/ })).toBeNull(),
+      expect(screen.queryByRole("button", { name: FINISH })).toBeNull(),
     );
   });
 
@@ -200,7 +160,7 @@ describe("the personal setup steps", () => {
       }),
     );
 
-    expect(screen.queryByRole("button", { name: /Finish setup/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: FINISH })).toBeNull();
   });
 
   it("opens the account menu's setup row on the card of the next personal step", async () => {
@@ -209,7 +169,7 @@ describe("the personal setup steps", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /account$/i }));
 
-    const row = await screen.findByRole("menuitem", { name: /Finish setup/ });
+    const row = await screen.findByRole("menuitem", { name: FINISH });
     expect(row.getAttribute("href")).toBe(
       "/#/settings/account?focus=account-language",
     );

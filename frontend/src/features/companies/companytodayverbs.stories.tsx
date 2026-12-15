@@ -93,15 +93,17 @@ function Verbs({
 // the catalog rather than by a component that could be mounted directly.
 function Column({ data }: Readonly<{ data: Company360 }>) {
   const t = useT();
+  const verbs = momentFallbackVerb({
+    view: data,
+    t,
+    onOpenTask: () => {},
+    onDraftTo: () => {},
+    onLogActivity: () => {},
+  });
   return (
     <span className="today-actions">
-      {momentFallbackVerb({
-        view: data,
-        t,
-        onOpenTask: () => {},
-        onDraftTo: () => {},
-        onLogActivity: () => {},
-      })}
+      {verbs.open}
+      {verbs.action}
     </span>
   );
 }

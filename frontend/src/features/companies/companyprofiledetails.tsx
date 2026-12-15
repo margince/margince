@@ -69,8 +69,6 @@ export function CompanyProfileDetails({
         <LinkedInChip href={company.linkedin_url} name={company.display_name} />
       ),
     }),
-    text("phone", "create.phone"),
-    text("email", "create.email", { type: "email" }),
     {
       key: "registered_address",
       term: t("co.profileField.registered_address"),

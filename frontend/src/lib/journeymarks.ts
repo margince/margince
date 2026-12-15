@@ -18,7 +18,9 @@ export type JourneyMark =
   | "home:useful"
   | "home:failed"
   | "home:degraded"
-  | "home:complete";
+  | "home:complete"
+  | "home:drawer-press"
+  | "home:drawer";
 
 /** The mark that opens a journey; its `detail` is the journey's id. */
 export const JOURNEY_START = "margince:journey";

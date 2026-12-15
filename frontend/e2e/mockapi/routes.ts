@@ -44,6 +44,7 @@ import {
   seats,
   seededLead,
 } from "./fixtures";
+import * as home from "./home";
 import { importRoutes } from "./imports";
 import * as insight from "./insight";
 import * as lists from "./lists";
@@ -194,6 +195,11 @@ export const routes: readonly MockRoute[] = [
   { path: "/company", handle: reply(session.company) },
   { method: "GET", path: "/contacts", handle: reply(page([anna])) },
   { method: "POST", path: "/contacts", handle: records.createContact },
+  {
+    method: "POST",
+    path: "/contacts/quick-capture",
+    handle: records.quickCaptureContact,
+  },
   { path: "/contacts/p-new", handle: reply(records.newContact) },
   { path: "/contacts/p-jonas", handle: reply(records.jonas) },
   { method: "POST", path: "/companies", handle: records.createCompany },
@@ -340,6 +346,16 @@ export const routes: readonly MockRoute[] = [
       tag: "empty",
     } satisfies components["schemas"]["DealProductListResponse"]),
   },
+  {
+    method: "GET",
+    path: /^\/deals\/([^/]+)\/lines$/,
+    handle: records.getDealCommercial,
+  },
+  {
+    method: "GET",
+    path: /^\/deals\/([^/]+)\/win-billing-preview$/,
+    handle: records.getDealWinBillingPreview,
+  },
   { path: (path) => path.startsWith("/deals/"), handle: records.getDeal },
   { method: "GET", path: "/magic", handle: reply(work.magicReceipt) },
   { method: "GET", path: "/brief", handle: work.getBrief },
@@ -367,6 +383,26 @@ export const routes: readonly MockRoute[] = [
     handle: reply(calls.callTasksWorklist),
   },
   { method: "GET", path: "/worklist", handle: reply(work.worklist) },
+  {
+    method: "GET",
+    path: "/home/deals",
+    when: (state) => state.options.homeWalk === true,
+    handle: reply(home.homeWalkDeals),
+  },
+  {
+    method: "GET",
+    path: "/home/deals",
+    when: (state) => state.options.callTasks === true,
+    handle: reply(home.homeCallTasksDeals),
+  },
+  { method: "GET", path: "/home/deals", handle: reply(home.homeDeals) },
+  {
+    method: "GET",
+    path: "/home/deals/rows",
+    handle: ({ json, url }) =>
+      json(home.homeDealRows(url.searchParams.getAll("id"))),
+  },
+  { method: "GET", path: "/home/done", handle: reply(home.homeDone) },
   { method: "GET", path: work.isOneApproval, handle: reply(approval) },
   {
     method: "POST",

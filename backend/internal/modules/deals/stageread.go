@@ -27,7 +27,7 @@ func readStages(ctx context.Context, tx pgx.Tx, where string, args []any) ([]crm
 	rows, err := tx.Query(ctx, `
 		SELECT s.id, s.pipeline_id, s.name, s.name_translations, s.position, s.semantic, s.win_probability,
 		       s.created_at, s.updated_at, s.archived_at, s.version,
-		       crit.required, crit.optional, `+dealCount+`
+		       crit.required, crit.optional, `+dealCount+`, `+billingAskedStageSQL+`
 		  FROM stage s
 		 CROSS JOIN LATERAL (
 		       SELECT count(*) FILTER (WHERE c.required) AS required,
@@ -62,7 +62,7 @@ func scanStage(rows pgx.Rows) (crmcontracts.Stage, error) {
 	var translations map[string]string
 	err := rows.Scan(&stageID, &pipelineID, &out.Name, &translations, &out.Position, &out.Semantic, &out.WinProbability,
 		&out.CreatedAt, &out.UpdatedAt, &out.ArchivedAt, &version,
-		&criteria.Required, &criteria.Optional, &out.DealCount)
+		&criteria.Required, &criteria.Optional, &out.DealCount, &out.AsksForBilling)
 	if err != nil {
 		return out, fmt.Errorf("scan stage: %w", err)
 	}

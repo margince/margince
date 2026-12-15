@@ -1,6 +1,8 @@
 import type { QueryKey } from "@tanstack/react-query";
+import { dealBillingDependants } from "./dealbillingkeys";
 import type { EntityKind } from "./entity";
 import { LISTS_KEY } from "./listkeys";
+import { worklistKey } from "./workkeys";
 
 // Which cached reads render a record's timeline. Writing an activity has to
 // invalidate ALL of them, and they are not the same set for every record kind:
@@ -52,7 +54,11 @@ export function isTimelineRead(key: QueryKey): boolean {
   );
 }
 
-export function entityTimelineKeys(
+/**
+ * The reads that draw a record's timeline rows. That is its own read, and the
+ * composite read that seeds its first page when the record kind has one.
+ */
+export function timelineReadKeys(
   entityType: EntityKind,
   entityId: string,
 ): QueryKey[] {
@@ -61,6 +67,14 @@ export function entityTimelineKeys(
   if (seed) {
     keys.push(seed);
   }
+  return keys;
+}
+
+export function entityTimelineKeys(
+  entityType: EntityKind,
+  entityId: string,
+): QueryKey[] {
+  const keys = timelineReadKeys(entityType, entityId);
   const derived = DERIVED_FROM_TIMELINE[entityType]?.(entityId);
   if (derived) {
     keys.push(derived);
@@ -181,13 +195,23 @@ export const DEAL_COVERAGE_KEY: QueryKey = ["deal-coverage"];
 export const STAGE_CHANCES_KEY: QueryKey = ["forecast", "stage-chances"];
 
 const DERIVED_FROM_RECORD: Record<string, (id: string) => QueryKey[]> = {
-  deal: (id) => [DEAL_STATUS_KEY(id), recordListsKey("deal", id)],
+  deal: (id) => [
+    DEAL_STATUS_KEY(id),
+    recordListsKey("deal", id),
+    ["deal-lines", id],
+    ...dealBillingDependants(id),
+  ],
   contact: (id) => [recordListsKey("contact", id)],
   company: (id) => [recordListsKey("company", id)],
   lead: (id) => [recordListsKey("lead", id)],
-  // Keyed on the relationship's own id nowhere: what goes stale is the deal the
-  // edge names, and the edit form knows only the edge. The prefix covers it.
-  relationship: () => [DEAL_COVERAGE_KEY],
+  // What goes stale is the deal and the contact the edge names. The edit form
+  // knows only the edge, so prefixes cover them, as in `invalidateAfterEdge`.
+  relationship: () => [
+    DEAL_COVERAGE_KEY,
+    ["contact360"],
+    ["deal-status"],
+    worklistKey,
+  ],
   stage: () => [STAGE_CHANCES_KEY],
 };
 

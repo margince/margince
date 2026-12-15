@@ -30,6 +30,8 @@ function entry(
     id: overrides.id ?? `${kind}-1`,
     kind,
     title: overrides.title ?? kind,
+    // A titled message had that subject; the title falls back only without one.
+    subject: overrides.title,
     atIso: overrides.atIso ?? "2026-07-01T10:00:00Z",
     atPrecision: "instant",
     provenance: { kind: "human", self: false },
@@ -196,15 +198,14 @@ describe("reading a conversation", () => {
       ),
     ]);
 
-    // The three newest stand open without a click — the thread is what the
-    // reader came to read — and the two older ones wait behind a count.
+    // The newest stands open without a click, at the row's place on the
+    // chronology, and the four older ones wait behind a count.
     expect(screen.getByText("message 5 of the thread")).toBeTruthy();
-    expect(screen.getByText("message 3 of the thread")).toBeTruthy();
-    expect(screen.queryByText("message 2 of the thread")).toBeNull();
+    expect(screen.queryByText("message 4 of the thread")).toBeNull();
     expect(screen.queryByText("message 1 of the thread")).toBeNull();
 
     await user.click(
-      screen.getByRole("button", { name: "Show 2 earlier messages" }),
+      screen.getByRole("button", { name: "Show 4 earlier messages" }),
     );
     expect(await screen.findByText("message 1 of the thread")).toBeTruthy();
 
@@ -214,10 +215,10 @@ describe("reading a conversation", () => {
       }),
     );
     expect(screen.queryByText("message 1 of the thread")).toBeNull();
-    expect(screen.getByText("message 3 of the thread")).toBeTruthy();
+    expect(screen.getByText("message 5 of the thread")).toBeTruthy();
   });
 
-  it("offers no fold on a thread short enough to stand whole", () => {
+  it("folds even one older message, a press away", async () => {
     draw([
       group("thread-1", [
         entry("email", {
@@ -238,8 +239,11 @@ describe("reading a conversation", () => {
     ]);
 
     expect(screen.getByText("the newest word in the thread")).toBeTruthy();
+    expect(screen.queryByText("the opening message")).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show 1 earlier message" }),
+    );
     expect(screen.getByText("the opening message")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /earlier/ })).toBeNull();
   });
 });
 
@@ -285,7 +289,7 @@ describe("a withheld newest message", () => {
     expect(badges).not.toContain(englishCopy["email.move.waitingForThem"]);
   });
 
-  it("keeps the withheld member's words off the card, open as it is", () => {
+  it("keeps the withheld member's words off the card, open as it is", async () => {
     draw([
       group("thread-1", [
         entry("email", {
@@ -314,10 +318,11 @@ describe("a withheld newest message", () => {
     expect(
       screen.queryByText("only participants may read this line"),
     ).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /earlier/ }));
     expect(screen.getByText("the opening message")).toBeTruthy();
   });
 
-  it("says so where the subject would go when every member is withheld", () => {
+  it("says so where the subject would go when every member is withheld", async () => {
     draw([
       group("thread-1", [
         entry("email", {
@@ -338,6 +343,7 @@ describe("a withheld newest message", () => {
     ]);
 
     // Once as the thread's subject, once per member.
+    await userEvent.click(screen.getByRole("button", { name: /earlier/ }));
     expect(screen.getAllByText(englishCopy["timeline.withheld"])).toHaveLength(
       3,
     );

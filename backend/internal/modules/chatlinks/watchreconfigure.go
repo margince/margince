@@ -16,6 +16,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
+// watchAddressChanged names an address change in the credential queue and its log lines.
+const watchAddressChanged = "channel notification address changed"
+
 // ReconfigureChannelWatch changes the callback only after the old binding is retired.
 func (s *Store) ReconfigureChannelWatch(ctx context.Context, before ChannelWatch, address string) error {
 	if err := auth.RequireSystem(ctx); err != nil {
@@ -55,14 +58,17 @@ func (s *Store) ReconfigureChannelWatch(ctx context.Context, before ChannelWatch
 		if _, err := tx.Exec(ctx, `UPDATE chat_channel_watch SET notification_url=@url,credential_ref=@credential,subscription_id=NULL,expires_at=NULL,reauthorize=false,needs_rescan=true,last_error=NULL,version=@version,updated_at=now() WHERE id=@id`, pgx.StrictNamedArgs{"id": after.ID, urlKey: after.URL, credentialKey: after.credential, versionKey: after.Version}); err != nil {
 			return err
 		}
+		if err := keyvault.Retire(ctx, tx, keyvault.Ref(current.credential), watchAddressChanged); err != nil {
+			return err
+		}
 		_, err = storekit.Audit(ctx, tx, "update", "chat_channel_watch", after.ID, channelWatchImage(current), channelWatchImage(after))
 		return err
 	})
-	if watchWriteRolledBack(err) {
-		keyvault.DeleteDetached(ctx, s.vault(), slog.Default(), workspace.UUID, ref, "channel notification address change refused")
+	if err != nil {
+		keyvault.Discard(ctx, err, s.db.Tx, s.vault(), slog.Default(), workspace.UUID, "channel notification address change refused", ref)
 	}
 	if err == nil {
-		keyvault.DeleteDetached(ctx, s.vault(), slog.Default(), workspace.UUID, keyvault.Ref(before.credential), "channel notification address changed")
+		keyvault.DeleteDetached(ctx, s.vault(), slog.Default(), workspace.UUID, keyvault.Ref(before.credential), watchAddressChanged)
 	}
 	return err
 }

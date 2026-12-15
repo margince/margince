@@ -18,6 +18,8 @@ func NewApprovalsService(db *database.DB) *approvals.Service {
 		WithPreview(preview.read).
 		WithPlanSight(approvals.PlanSight{Footprint: preview.footprint, Clears: preview.viewerClears}).
 		WithContextPin(operationPromoteLead, promotionContextPin(db)).
+		WithContextPin(previewSendEmail, replyContextPin()).
+		WithContextPin(operationSendMessage, replyContextPin()).
 		WithEffectActor(NewApprovalEffectActor(db)).
 		WithStageAdmission(stageCallAdmission).
 		WithStagePrecheck(previewSendEmail, agentMailPrecheck(store, gate)).

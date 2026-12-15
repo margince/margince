@@ -197,7 +197,6 @@ export function PlainWordsFilter({
         {(control) => (
           <Textarea
             {...control}
-            rows={2}
             maxLength={500}
             value={words.text}
             onChange={(event) => words.setText(event.target.value)}

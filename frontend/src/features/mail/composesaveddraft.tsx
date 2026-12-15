@@ -1,30 +1,27 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type QueryClient,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { paragraphsFrom } from "../../design-system/richtext";
-import {
-  type Toast,
-  undoAction,
-  useOwnToast,
-  useToast,
-} from "../../design-system/toast";
+import { undoAction, useOwnToast, useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { problemCodeOf, problemMessageOf } from "../../lib/problem";
 import type { ChosenFile } from "./composeattachments";
 import { type DraftKeeper, saveOutcome, writeKept } from "./composeautosave";
 import {
+  type DeletedFrom,
+  deleteFromToast,
+  restoreDeleted,
+} from "./composedraftundo";
+import {
   deleteDraft,
   draftKey,
   groundedFiling,
+  type MailDraft,
   readDraft,
+  type SaveAsk,
   type SavedDraftAnchor,
   type SavedDraftFields,
   savedDraftAnchor,
@@ -100,78 +97,6 @@ export function useDraftRestore(input: {
   );
 }
 
-// The toast's Delete outlives the composer it came from, so it is a plain call
-// on the client rather than a mutation owned by a component that may be gone.
-function deleteFromToast(input: {
-  queryClient: QueryClient;
-  toast: Toast;
-  anchor: SavedDraftAnchor;
-  id: string;
-  t: ReturnType<typeof useT>;
-  fields: SavedDraftFields;
-  where: DeletedFrom;
-  onDeleted: () => void;
-  onRestored: (fields: SavedDraftFields) => void;
-}) {
-  deleteDraft(input.id).then(
-    () => {
-      input.queryClient.setQueryData(draftKey(input.anchor), null);
-      input.onDeleted();
-      input.toast.show(input.t("compose.savedDraftDeleted"), {
-        action: undoAction(input.t("common.undo"), () => restoreDeleted(input)),
-      });
-    },
-    (error: unknown) => {
-      input.toast.show(problemMessageOf(error, input.t), {
-        tone: "danger",
-        sticky: true,
-      });
-    },
-  );
-}
-
-/** Where the composer stands now, so an Undo can tell whether its words still belong on screen. */
-type DeletedFrom = Readonly<{
-  sends: number;
-  now: () => Readonly<{ sends: number; here: boolean }>;
-}>;
-
-// A new draft with the same words: the server keeps no copy of a deleted one.
-// A draft written meanwhile refuses this as a conflict, which the toast names.
-// After a send nothing is written. A closed composer, or one on another record,
-// gets the draft on the server only.
-function restoreDeleted(input: {
-  queryClient: QueryClient;
-  toast: Toast;
-  t: ReturnType<typeof useT>;
-  anchor: SavedDraftAnchor;
-  fields: SavedDraftFields;
-  where: DeletedFrom;
-  onRestored: (fields: SavedDraftFields) => void;
-}) {
-  const before = input.where.now();
-  if (before.sends !== input.where.sends) {
-    input.toast.show(input.t("compose.savedDraftUndoSent"), { tone: "danger" });
-    return;
-  }
-  writeDraft({
-    anchor: input.anchor,
-    fields: input.fields,
-    version: undefined,
-    sends: input.where.sends,
-  }).then(
-    (saved) => {
-      const after = input.where.now();
-      if (after.sends !== input.where.sends) return;
-      input.queryClient.setQueryData(draftKey(input.anchor), saved);
-      if (after.here) input.onRestored(fieldsOfDraft(saved));
-      input.toast.show(input.t("compose.savedDraftRestored"));
-    },
-    (error: unknown) =>
-      input.toast.show(problemMessageOf(error, input.t), { tone: "danger" }),
-  );
-}
-
 export type SavedDraft = ReturnType<typeof useSavedDraft>;
 
 export function useSavedDraft(input: {
@@ -224,6 +149,9 @@ export function useSavedDraft(input: {
   // so the "Draft saved" toast, if it is still up, has said its piece.
   const savedToast = useOwnToast();
   const sends = useRef(0);
+  // The words a send or a discard used up, so a composer that goes away right
+  // after does not keep them again.
+  const spent = useRef<SavedDraftFields | null>(null);
   const anchorText = (a: SavedDraftAnchor | null) =>
     a ? `${a.type}:${a.id}` : "";
   const standing = useRef({ anchor: anchorText(anchor), open });
@@ -245,6 +173,7 @@ export function useSavedDraft(input: {
   useEffect(() => {
     if (!open) {
       decided.current.clear();
+      spent.current = null;
       setRestoredKey(null);
       setConflict(null);
       return;
@@ -281,8 +210,13 @@ export function useSavedDraft(input: {
       sendAt: "",
     });
   const onClose = input.onClose;
+  const latestWrite = useRef<Promise<MailDraft> | null>(null);
   const save = useMutation({
-    mutationFn: writeDraft,
+    mutationFn: (ask: SaveAsk) => {
+      const written = writeDraft(ask);
+      latestWrite.current = written;
+      return written;
+    },
     onSuccess: (saved, ask) => {
       // A send that left after this save began discarded the draft, so the
       // save's answer must not bring it back.
@@ -375,10 +309,17 @@ export function useSavedDraft(input: {
     conflicted: changedElsewhere,
     unsaved: open && anchor !== null && dirty,
     unkept: open && dirty,
-    save,
+    save: {
+      isPending: save.isPending,
+      isError: save.isError,
+      error: save.error,
+      variables: save.variables,
+      mutate: save.mutate,
+      latest: latestWrite,
+    },
     fields,
     askOf: (quiet) =>
-      anchor
+      anchor && !(spent.current && sameFields(fields, spent.current))
         ? {
             anchor,
             fields,
@@ -467,6 +408,7 @@ export function useSavedDraft(input: {
      *  unless it was never on screen. */
     discard: () => {
       if (save.isPending || remove.isPending) return;
+      spent.current = fields;
       if (anchor && held && !changedElsewhere) {
         remove.mutate(
           {
@@ -492,6 +434,7 @@ export function useSavedDraft(input: {
     // The send discarded it server-side in the same transaction.
     sent: () => {
       sends.current += 1;
+      spent.current = fields;
       if (anchor) queryClient.setQueryData(draftKey(anchor), null);
     },
   };

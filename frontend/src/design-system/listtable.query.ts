@@ -16,12 +16,22 @@ import {
 export type SortableColumn = Readonly<{
   header: string;
   sort?: string;
+  sortLabel?: string;
   numeric?: boolean;
 }>;
 
+/** How the header, the sort menu and the count line name a column's order. */
+export function sortName(column: SortableColumn): string {
+  return column.sortLabel ?? column.header;
+}
+
 /** The dials a list table hands to its surface, as the caller passed them. */
 export type QueryDials = Readonly<{
-  search?: { value: string; onChange: (next: string) => void };
+  search?: {
+    value: string;
+    answered?: string;
+    onChange: (next: string) => void;
+  };
   sort?: SortControl;
   chips: readonly ListChip[];
   chosen: Readonly<Record<string, string>>;
@@ -29,6 +39,7 @@ export type QueryDials = Readonly<{
   views: readonly ListView[];
   onViewChange?: (index: number) => void;
   scopeKey: string;
+  filteredBy?: readonly string[];
 }>;
 
 /** Is this column the one currently sorted, and which way? */
@@ -48,13 +59,28 @@ export function sortOptionsOf(
 ): readonly SortOption[] {
   return columns.flatMap((column) =>
     column.sort
-      ? [{ field: column.sort, label: column.header, numeric: column.numeric }]
+      ? [
+          {
+            field: column.sort,
+            label: sortName(column),
+            numeric: column.numeric,
+          },
+        ]
       : [],
   );
 }
 
-/** The column the server orders by, so the count line can name it. */
-export function sortedColumn<Column extends SortableColumn>(
+/** The order the count line names, by the sorted column's sort name. */
+export function sortedBy(
+  columns: readonly SortableColumn[],
+  sort: SortControl | undefined,
+): Readonly<{ header: string }> | undefined {
+  const column = sortedColumn(columns, sort);
+  return column && { header: sortName(column) };
+}
+
+/** The column the server orders by. */
+function sortedColumn<Column extends SortableColumn>(
   columns: readonly Column[],
   sort: SortControl | undefined,
 ): Column | undefined {
@@ -69,19 +95,41 @@ export function sortedColumn<Column extends SortableColumn>(
  * by itself, since applying it writes its filters into `chosen`. Show archived
  * widens the set, so it is not one either.
  */
-export function filteredBy(dials: QueryDials): boolean {
+function searchOrFilter(dials: QueryDials): boolean {
+  return Boolean(dials.search?.value) || narrowingFilters(dials).length > 0;
+}
+
+/** Whether anything cuts the set down, a screen's own scope included. */
+export function narrowedBy(dials: QueryDials): boolean {
+  return searchOrFilter(dials) || Boolean(dials.scopeKey);
+}
+
+function narrowingFilters(dials: QueryDials): readonly string[] {
   return (
-    Boolean(dials.search?.value) || Object.values(dials.chosen).some(Boolean)
+    dials.filteredBy ??
+    Object.keys(dials.chosen).filter((key) => Boolean(dials.chosen[key]))
   );
 }
 
 /**
- * Whether anything cuts the set down, a screen's own scope included. No
- * button here can clear a scope, so this decides the empty sentence and
- * `filteredBy` decides whether a Clear is offered.
+ * Why a settled list holds no rows, which picks its sentence and its verb. A
+ * scope the count line names is no narrowing ("No deals in Sales yet").
  */
-export function narrowedBy(dials: QueryDials): boolean {
-  return filteredBy(dials) || Boolean(dials.scopeKey);
+export type EmptyCause = "none" | "filtered" | "searched" | "scoped";
+
+export function emptyCauseOf(
+  dials: QueryDials,
+  scopeNamed: boolean,
+): EmptyCause {
+  if (narrowingFilters(dials).length > 0) return "filtered";
+  if (searchedFor(dials)) return "searched";
+  if (dials.scopeKey && !scopeNamed) return "scoped";
+  return "none";
+}
+
+/** The words the rows answer, ahead of the box's while a word settles. */
+export function searchedFor(dials: QueryDials): string {
+  return dials.search?.answered ?? dials.search?.value ?? "";
 }
 
 function filterKeys(dials: QueryDials, extra: readonly string[] = []) {
@@ -98,7 +146,7 @@ function filterKeys(dials: QueryDials, extra: readonly string[] = []) {
  */
 export function clearAll(dials: QueryDials) {
   dials.search?.onChange("");
-  for (const key of filterKeys(dials)) {
+  for (const key of filterKeys(dials, dials.filteredBy)) {
     dials.onChipChange?.(key, "");
   }
   dials.onViewChange?.(0);

@@ -170,7 +170,6 @@ export function GoalEditor({
         {(field) => (
           <Textarea
             {...field}
-            grow
             value={reason}
             maxLength={1000}
             onChange={(event) => setReason(event.target.value)}
@@ -414,7 +413,6 @@ export function WithdrawConfirm({
         {(field) => (
           <Textarea
             {...field}
-            grow
             value={reason}
             maxLength={1000}
             onChange={(event) => setReason(event.target.value)}

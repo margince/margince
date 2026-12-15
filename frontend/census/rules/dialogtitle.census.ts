@@ -30,13 +30,12 @@ import type { CensusFile, CensusRule, CensusTree } from "../tree";
 const MODAL = primitiveKey("modal", "Modal");
 const HEADING = primitiveKey("heading", "Heading");
 
-const EXCEPTIONS = [
-  {
-    file: "design-system/modal.stories.tsx",
-    classes: "t-h2",
-    reason: "a title and its subtitle pair tight inside the band",
-  },
-];
+// Each exception covers one title, with the reason it needs no gap owner.
+const EXCEPTIONS: readonly Readonly<{
+  file: string;
+  classes: string;
+  reason: string;
+}>[] = [];
 export type Title = { where: string; classes: string[]; owner: string | null };
 
 function hostClasses(n: ts.Node) {

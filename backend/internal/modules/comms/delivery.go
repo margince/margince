@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // Delivery is one staged message as the dispatcher sees it, in EITHER shape:
@@ -90,20 +91,21 @@ type Delivery struct {
 	// shape discriminator, so nulling it there would re-declare the row as mail
 	// with every mail column missing. Collapsed into one string, a scrubbed
 	// channel delivery would read as mail addressed to nobody.
-	ChannelUserID  *string
-	ConsentPurpose string
+	ChannelUserID *string
+	// ChannelAccountScope is the business account the recipient's id belongs
+	// to, empty where the network's ids are global. Consent resolves under it.
+	ChannelAccountScope string
+	ConsentPurpose      string
 	// InReplyTo names the message this one replies to, in the vocabulary of its
 	// own transport: an unbracketed RFC822 identity for mail, the provider's own
 	// message id for a channel. Empty starts an unanchored message either way.
 	InReplyTo       string
 	References      []string
 	ListUnsubscribe string
-	// InFlightAt is when a PREVIOUS attempt handed this delivery to the provider
-	// without recording what came back — nil when none did. It is set only on
-	// the shapes whose retries cannot detect a prior send
-	// (comms_outbound_inflight_is_channel, 0150), and reading it non-nil is what
-	// makes the difference between an unsent message and a second copy of one
-	// the customer already has.
+	// InFlightAt is when a previous attempt handed this delivery to the provider
+	// without recording what came back, or nil. Only a connector whose retries
+	// cannot detect a prior send sets it (IMAP, Telegram, the installation's
+	// relay). Non-nil means a retry could deliver a second copy.
 	InFlightAt *time.Time
 	Status     string
 	Attempts   int
@@ -124,6 +126,12 @@ func (d Delivery) ChannelRecipient() string {
 		return ""
 	}
 	return *d.ChannelUserID
+}
+
+// ChannelIdentity is the recipient a channel delivery goes to and consent asks
+// about. The username is absent: a handle can be released and claimed again.
+func (d Delivery) ChannelIdentity() connector.ChannelIdentity {
+	return connector.ChannelIdentity{Provider: d.Provider, AccountScope: d.ChannelAccountScope, ChannelUserID: d.ChannelRecipient()}
 }
 
 // SenderController and SenderUser are the two kinds of outbound sender.

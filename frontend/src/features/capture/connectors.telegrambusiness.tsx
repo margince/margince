@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -10,28 +9,33 @@ import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { OverflowMenu } from "../../design-system/overflowmenu";
 import {
   PanelBody,
   PanelGroupHead,
   usePanelFocusAfterWrite,
 } from "../../design-system/panel";
+import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
+import { botStopped, linkedStopReason } from "./connectors.botstatus";
 import {
-  businessAccountProgress,
+  businessAccountProgressLines,
   businessAccountState,
   pollStopped,
   reapprovalReason,
+  retainsFailedWork,
 } from "./connectors.businesshealth";
+import { progressReason } from "./connectors.businessrow";
+import { TelegramOwnerGuide } from "./connectors.businesssetup";
 import {
   CaptureButton,
   type CaptureToggle,
@@ -45,11 +49,15 @@ import {
 } from "./connectors.channelrows";
 import {
   ConversationHandlingDialog,
+  handlingGap,
   type PlanAccount,
   planOpener,
+  useHandlingLine,
+  withHandling,
 } from "./connectors.conversationhandling";
 import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
-import { botStopped } from "./connectors.telegram";
+import { MessagingRowMenu } from "./connectors.rowmenu";
+import { CheckedBotDialog } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
   BusinessVisibilityDialog,
@@ -129,6 +137,9 @@ function BusinessRow({
   now,
   teamName,
   stopped,
+  stopCause,
+  onCheck,
+  onSetUp,
   capture,
   onApprove,
   onVisibility,
@@ -136,6 +147,7 @@ function BusinessRow({
   onDisconnect,
   onRetry,
   retryOutcome,
+  approvePrimary,
 }: Readonly<{
   connection: BusinessConnection;
   teamName: string;
@@ -143,6 +155,12 @@ function BusinessRow({
   now: number;
   /** The bot that carries this account is not polling. */
   stopped: boolean;
+  /** Why it stopped, when the bot's status says. */
+  stopCause?: MessageKey;
+  /** Checks the bot this account's messages come through. */
+  onCheck: () => void;
+  /** Opens the guided steps, whose first step checks the bot again. */
+  onSetUp?: () => void;
   /** Present when this reader may pause and resume the account's capture. */
   capture?: CaptureToggle;
   onApprove?: () => void;
@@ -152,6 +170,8 @@ function BusinessRow({
   onDisconnect?: () => void;
   onRetry?: () => void;
   retryOutcome: ReactNode;
+  /** The panel's first account waiting for approval draws Approve as the primary. */
+  approvePrimary: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -161,6 +181,8 @@ function BusinessRow({
   const health = {
     now,
     botStopped: stopped,
+    botCause: stopCause,
+    credentialsOnBot: true,
     reapproval: reapprovalReason(
       connection,
       { t, plural },
@@ -175,17 +197,19 @@ function BusinessRow({
   const readBy = readers(connection, teamName, t);
   const changeReaders = connected && connection.readerTeamId && onVisibility;
   const plan = connected && onPlan;
+  const handling = useHandlingLine(connection.id, Boolean(plan));
   const toggle = connected ? capture : undefined;
   const capturing = connection.captureEnabled !== false;
   const menuLabel = t("table.rowActions", { name: connection.ownerLabel });
-  const { row: captureRow, focus: captureFocus } = useCaptureFocus(
-    capturing,
-    menuLabel,
-  );
+  const row = useCaptureFocus(capturing, menuLabel, connection.id);
   let action: ReactNode;
   if (approve) {
     action = (
-      <Button aria-haspopup="dialog" onClick={onApprove}>
+      <Button
+        aria-haspopup="dialog"
+        variant={approvePrimary ? "primary" : undefined}
+        onClick={onApprove}
+      >
         {t("connectors.tgbiz.approve")}
       </Button>
     );
@@ -195,57 +219,44 @@ function BusinessRow({
         toggle={toggle}
         id={connection.id}
         enabled
-        focus={captureFocus}
+        focus={row.focus}
       />
     );
   }
   const pause = toggle && capturing;
   return (
-    <div data-testid="telegram-business-connection" ref={captureRow}>
+    <div data-testid="telegram-business-connection" {...row.rowProps}>
       <ProviderRow
-        mark={<Briefcase />}
+        mark={<ProviderMark providerKey="telegram" />}
         name={connection.ownerLabel}
         status={{ tone: status.tone, label: t(status.label) }}
-        facts={readBy}
-        reason={businessAccountProgress(connection, t, date, health)}
+        facts={withHandling(readBy, handling.fact)}
+        reason={progressReason([
+          ...businessAccountProgressLines(connection, t, date, health),
+          ...handlingGap(connection.status, handling),
+        ])}
         action={action}
         menu={
-          (changeReaders || plan || pause || onRetry || onDisconnect) && (
-            <OverflowMenu label={menuLabel} pending={writing}>
-              {changeReaders && (
-                <Button aria-haspopup="dialog" onClick={onVisibility}>
-                  {t("connectors.tgbiz.changeReaders")}
-                </Button>
-              )}
-              {plan && (
-                <Button aria-haspopup="dialog" onClick={onPlan}>
-                  {t("chatplan.menu")}
-                </Button>
-              )}
-              {pause && (
+          <MessagingRowMenu
+            label={menuLabel}
+            pending={writing}
+            onReaders={changeReaders ? onVisibility : undefined}
+            onPlan={plan ? onPlan : undefined}
+            capture={
+              pause && (
                 <CaptureButton
                   toggle={toggle}
                   id={connection.id}
                   enabled={false}
-                  focus={captureFocus}
+                  focus={row.focus}
                 />
-              )}
-              {onRetry && (
-                <Button onClick={onRetry}>
-                  {t("connectors.business.retryEvents")}
-                </Button>
-              )}
-              {onDisconnect && (
-                <Button
-                  variant="danger"
-                  aria-haspopup="dialog"
-                  onClick={onDisconnect}
-                >
-                  {t("connectors.disconnect")}
-                </Button>
-              )}
-            </OverflowMenu>
-          )
+              )
+            }
+            check={{ label: "connectors.telegramSetup.check", open: onCheck }}
+            onSetup={onSetUp}
+            onRetry={onRetry}
+            onDisconnect={onDisconnect}
+          />
         }
       >
         {retryOutcome}
@@ -284,6 +295,9 @@ export function TelegramBusinessRows({
   const [disconnecting, setDisconnecting] = useState<BusinessConnection | null>(
     null,
   );
+  const [checkingBot, setCheckingBot] = useState(false);
+  const [guiding, setGuiding] = useState(false);
+  const guide = onSetUp ?? (() => setGuiding(true));
   const refresh = () => qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
   const retry = useRetryEvents(BUSINESS_LINKS_KEY);
   const capture = useCaptureToggle(BUSINESS_LINKS_KEY);
@@ -302,6 +316,14 @@ export function TelegramBusinessRows({
     },
   });
   const connections = query.data ?? [];
+  // One primary in the panel: a refused bot token leads, as the bot row's
+  // Replace token, so no account's Approve is filled beside it.
+  const firstPending =
+    bot.status === "reauth_required"
+      ? undefined
+      : connections.find(
+          (connection) => connection.status === "pending_approval",
+        );
   const closeDisconnect = () => {
     setDisconnecting(null);
     disconnect.reset();
@@ -323,7 +345,7 @@ export function TelegramBusinessRows({
           <ProviderList headingLevel="h5">
             {query.data?.length === 0 && (
               <ChannelSetUpRow
-                mark={<Briefcase />}
+                mark={<ProviderMark providerKey="telegram" />}
                 name={t("connectors.tgbiz.title")}
                 facts={t("connectors.channel.businessFact")}
                 onSetUp={onSetUp}
@@ -333,14 +355,16 @@ export function TelegramBusinessRows({
               <BusinessRow
                 key={connection.id}
                 connection={connection}
+                approvePrimary={connection === firstPending}
                 now={now}
                 stopped={botStopped(bot.status) || pollStopped(bot)}
+                stopCause={linkedStopReason(bot.status)}
+                onCheck={() => setCheckingBot(true)}
+                onSetUp={guide}
                 capture={capture}
-                // No field says whether work is retained; the row reports
-                // what was queued.
                 onRetry={
                   connection.status === "connected" &&
-                  connection.captureEnabled !== false
+                  retainsFailedWork(connection)
                     ? () => retry.mutate(connection.id)
                     : undefined
                 }
@@ -401,6 +425,15 @@ export function TelegramBusinessRows({
             });
             void refresh();
           }}
+        />
+      )}
+      {checkingBot && (
+        <CheckedBotDialog bot={bot} onClose={() => setCheckingBot(false)} />
+      )}
+      {guiding && (
+        <TelegramOwnerGuide
+          username={bot.channelLabel}
+          onClose={() => setGuiding(false)}
         />
       )}
       {planning && (

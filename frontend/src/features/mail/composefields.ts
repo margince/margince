@@ -336,8 +336,11 @@ export function useComposeFields({
     setProvenance(null);
   };
 
+  const from = useFromMailbox();
+
   const restoreSaved = (saved: SavedDraftFields) => {
     draftEpoch.current += 1;
+    from.setConnectionId(saved.fromConnectionId ?? "");
     forgetMarks();
     forgetRefusals();
     setTo([...saved.to]);
@@ -439,7 +442,7 @@ export function useComposeFields({
     openCopies,
     subject,
     setSubject,
-    from: useFromMailbox(),
+    from,
     body,
     html,
     intent,

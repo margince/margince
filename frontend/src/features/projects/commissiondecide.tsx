@@ -226,7 +226,6 @@ export function CommissionDecision({
               <Textarea
                 {...control}
                 value={reason}
-                rows={3}
                 onChange={(e) => setReason(e.target.value)}
                 data-testid="commission-void-reason"
               />

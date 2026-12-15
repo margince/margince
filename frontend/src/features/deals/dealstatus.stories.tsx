@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
-import { expectNextBarHoldsItsText } from "../../testing/nextbarchecks";
+import { expectFocusStepHoldsItsText } from "../../testing/focusstepchecks";
 import {
   installFetchStub,
   jsonResponse,
@@ -158,12 +158,12 @@ export const RepliedOffersDoneDark: Story = {
   globals: { theme: "dark" },
 };
 
-// A buyer's subject with no space in it wraps inside the bar, clear of its verbs.
+// A buyer's subject with no space in it wraps inside the step, clear of its verbs.
 const unbroken: Story = {
   render: panel("deterministic", "request", UNBROKEN_SUBJECT),
   play: ({ canvasElement }) => {
-    // browser: layout, the unbroken subject wraps inside the bar
-    return expectNextBarHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
+    // browser: layout, the unbroken subject wraps inside the step
+    return expectFocusStepHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
   },
 };
 export const UnbrokenSubjectPhone: Story = {

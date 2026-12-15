@@ -107,6 +107,7 @@ function useLookupRefusal(contactId: string): string | undefined {
   const record = useContact360(contactId);
   const refusal = useRecordWriteRefusal("contact", record.data?.contact, {
     archived: t("contact.rail.archivedReadOnly"),
+    license: t(WRITE_BLOCK_REFUSAL.license),
     seat: t(WRITE_BLOCK_REFUSAL.seat),
     readOnlyRole: t(WRITE_BLOCK_REFUSAL.role),
     notYours: t("provider.profile.lookupNotYours"),

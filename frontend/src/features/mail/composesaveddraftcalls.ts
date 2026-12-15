@@ -40,6 +40,8 @@ export type SavedDraftFields = Readonly<{
   overrideExplanation?: string;
   /** The countries stated for recipients; `null` is one cleared. */
   recipientCountries?: readonly RecipientCountry[];
+  /** The mailbox chosen to send from; empty is the automatic choice. */
+  fromConnectionId?: string;
   // Where an agent drafted it, so a restore files the send there rather than
   // wherever the composer was opened.
   //
@@ -158,6 +160,7 @@ export async function writeDraft(ask: SaveAsk): Promise<MailDraft> {
     ...scheduleFields(ask.fields.sendAt, ask.fields.sendSchedule),
     editor_state: ask.fields.editorState,
     override_explanation: ask.fields.overrideExplanation || undefined,
+    from_connection_id: ask.fields.fromConnectionId || undefined,
     recipient_countries: countriesOnMessage(
       ask.fields.recipientCountries ?? [],
       [...ask.fields.to, ...ask.fields.cc, ...ask.fields.bcc],

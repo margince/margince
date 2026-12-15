@@ -12,7 +12,7 @@ import { openView, openViewStep } from "../testing/listview.testkit";
 import { phoneRow } from "../testing/phonerow";
 import { stubWindowWidth } from "../testing/phonerow.testkit";
 import type { ListColumn } from "./listtable";
-import { ListTable } from "./listtable";
+import { AbsentCell, ListTable } from "./listtable";
 import { render } from "./listtable.testkit";
 import { ListViewMenu, type ViewRow } from "./listviewmenu";
 
@@ -42,7 +42,13 @@ const deal: Deal = {
 };
 
 const dealColumns: readonly ListColumn<Deal>[] = [
-  { key: "name", header: "Deal", cell: (row) => row.name, fixed: true },
+  {
+    key: "name",
+    header: "Deal",
+    cell: (row) => row.name,
+    fixed: true,
+    sort: "name",
+  },
   { key: "source", header: "Source", cell: (row) => row.source },
   {
     key: "company",
@@ -79,6 +85,7 @@ function deals(rows: readonly Deal[], columns = dealColumns) {
       columns={columns}
       rowKey={(row) => row.id}
       unit="deals"
+      sort={{ value: "name", onChange: () => undefined }}
     />,
   );
 }
@@ -131,6 +138,25 @@ describe("a phone row", () => {
     deals([{ ...deal, company: null }]);
     expect(rowOf(deal.name).caption).toEqual(["€48,000"]);
     expect(screen.queryByText("Unowned")).toBeNull();
+  });
+
+  it("leaves out a known-empty cell, but keeps a value that reads as the dash", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH);
+    const company: ListColumn<Deal> = {
+      key: "company",
+      header: "Company",
+      cell: (row) => row.company ?? <AbsentCell />,
+      phone: "caption",
+    };
+    deals(
+      [
+        { ...deal, company: null },
+        { ...deal, id: "d2", name: "Dash deal", company: "—" },
+      ],
+      [dealColumns[0], company, dealColumns[4]],
+    );
+    expect(rowOf(deal.name).caption).toEqual(["€48,000"]);
+    expect(rowOf("Dash deal").caption).toEqual(["—", "€48,000"]);
   });
 
   it("draws a fact whose component renders nothing as an empty one, which CSS leaves out", () => {
@@ -288,14 +314,15 @@ describe("a phone-only column", () => {
 });
 
 describe("the View panel on a phone", () => {
-  it("offers no Columns step to phone rows, which the wider window keeps", async () => {
+  it("offers no Columns step or Compact to phone rows, which the wider window keeps", async () => {
     const user = userEvent.setup();
     stubWindowWidth(FOLD_MAX_WIDTH);
     deals([deal]);
     const phonePanel = within(await openView(user));
     expect(phonePanel.queryByRole("button", { name: /^Columns/ })).toBeNull();
+    expect(phonePanel.queryByRole("button", { name: "Compact" })).toBeNull();
     expect(
-      phonePanel.getByRole("button", { name: "Compact" }),
+      phonePanel.getByRole("button", { name: /^Sort/ }),
     ).toBeInTheDocument();
 
     cleanup();
@@ -304,6 +331,9 @@ describe("the View panel on a phone", () => {
     const deskPanel = within(await openView(user));
     expect(
       deskPanel.getByRole("button", { name: "Columns, 6 of 6" }),
+    ).toBeInTheDocument();
+    expect(
+      deskPanel.getByRole("button", { name: "Compact" }),
     ).toBeInTheDocument();
   });
 

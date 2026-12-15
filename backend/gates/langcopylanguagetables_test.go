@@ -34,7 +34,7 @@ var unstyledLanguageTables = map[string]map[string]string{
 		"resolvedEvent": draftMatcher, "namingLeads": draftMatcher, "encounterFrame": draftMatcher,
 		"metEncounter": draftMatcher, "spokenExchange": draftMatcher, "attributedClaim": draftMatcher,
 		"scheduledArrangement": draftMatcher, "directedIntroduction": draftMatcher,
-		"introductionEvent": draftMatcher, "firstTouchSubjects": draftMatcher,
+		"introductionEvent": draftMatcher, "firstTouchSubjects": draftMatcher, "silenceCounts": draftMatcher,
 	},
 	"internal/shared/kernel/specifics": {
 		"negationWords": "the negation words a rewrite check counts in a mail, matched and never shown",

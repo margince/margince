@@ -79,6 +79,7 @@ func mailDraftContentFrom(req crmcontracts.MailDraftInput) (MailDraftContent, er
 		// The reason is the author's own words, kept as typed.
 		OverrideExplanation: valueOr(req.OverrideExplanation),
 		RecipientCountries:  countries,
+		FromConnection:      optionalID(req.FromConnectionId),
 	}, nil
 }
 
@@ -115,6 +116,9 @@ func mailDraftResponse(d MailDraft) crmcontracts.MailDraft {
 		AgentDrafted: d.AgentDrafted,
 		CreatedAt:    d.CreatedAt,
 		UpdatedAt:    d.UpdatedAt,
+	}
+	if !d.Content.FromConnection.IsZero() {
+		out.FromConnectionId = new(openapi_types.UUID(d.Content.FromConnection))
 	}
 	if d.Content.HTMLBody != "" {
 		html := d.Content.HTMLBody

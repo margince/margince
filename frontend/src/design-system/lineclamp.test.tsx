@@ -94,3 +94,11 @@ describe("hidesLines", () => {
     expect(hidesLines(box)).toBe(true);
   });
 });
+
+it("offers expansion for a preview clipped horizontally", () => {
+  boxHeights({ value: 20 }, 20);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(300);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+  render(<Note />);
+  expect(screen.getByTestId("note")).toHaveAttribute("data-clipped", "true");
+});

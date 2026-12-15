@@ -14,6 +14,11 @@ var definitions = map[string]Definition{
 		De: "Kundennachricht beantworten",
 		Vi: "Trả lời tin nhắn của khách hàng",
 	}},
+	"task.review_held_mail": {Words: langcopy.Phrase{
+		En: "Share a mail with its deal, or say it is not about the deal",
+		De: "Eine Mail mit dem Deal teilen oder sagen, dass sie nicht zum Deal gehört",
+		Vi: "Chia sẻ một thư với deal, hoặc cho biết thư không thuộc deal",
+	}},
 	"capture.which_deal_subject": {Words: langcopy.Phrase{
 		En: "Which deal is this about?",
 		De: "Um welchen Deal geht es hier?",

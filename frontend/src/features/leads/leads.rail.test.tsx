@@ -123,7 +123,9 @@ async function pickOwner(
   name: string,
 ) {
   await user.click(
-    await screen.findByRole("button", { name: "Edit Ownership" }),
+    await screen.findByRole("button", {
+      name: `Edit ${englishCopy["record.details.team"]}`,
+    }),
   );
   await user.click(await screen.findByRole("option", { name }));
 }

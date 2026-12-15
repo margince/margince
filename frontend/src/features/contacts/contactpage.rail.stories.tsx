@@ -36,7 +36,6 @@ function LeftColumn({
         guard,
         loading: false,
         failed: false,
-        onRetry: () => undefined,
       }}
       writeRefusalId="write-refused"
     />

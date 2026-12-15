@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { declaredValues, rulesOf } from "../../scripts/lib/css-rules";
+import { declaredValues } from "../../scripts/lib/css-rules";
 import { stable } from "../format/collate";
+import { rulesIn } from "../testing/css";
 import { steppedClock } from "../testing/steppedclock";
 import { Field } from "./atoms";
 import type { SelectOption, SelectProps } from "./select";
@@ -231,35 +233,22 @@ describe("the button appearance", () => {
   });
 });
 
-describe("the compact appearance", () => {
-  it("wears the field's box on the button height, and stays a combobox", async () => {
-    const user = userEvent.setup();
-    const { trigger, changes } = renderSelect({
-      appearance: "compact",
-      value: "qualify",
-    });
-    expect(trigger.classList.contains("select-control")).toBe(true);
-    expect(trigger.classList.contains("select-compact")).toBe(true);
-    expect(trigger.classList.contains("btn")).toBe(false);
-    await pickOption(user, trigger, "Won");
-    expect(changes).toEqual(["won"]);
-  });
-
-  // `.select-control` sets the field height with one class, so the compact
-  // rule wins only by coming after it in the same sheet.
-  it("takes --controlHeight in the sheet that holds the field height, after it", () => {
-    const rules = rulesOf([join(__dirname, "atoms.css")]);
-    const field = rules.findIndex(
-      (rule) => rule.selector === ".select-control",
+describe("the field face's height", () => {
+  // A field is the control height under a mouse and floors at 44px under a
+  // thumb, as the controls beside it do.
+  it("takes the touch floor every control takes, under a coarse pointer only", () => {
+    const atoms = readFileSync(join(__dirname, "atoms.css"), "utf8");
+    const floors = rulesIn(atoms).filter((rule) =>
+      declaredValues(rule.body, "min-block-size").includes(
+        "max(var(--inputHeight), 44px)",
+      ),
     );
-    const compact = rules.findIndex(
-      (rule) => rule.selector === ".select-compact",
-    );
-    expect(field).toBeGreaterThanOrEqual(0);
-    expect(compact).toBeGreaterThan(field);
     expect(
-      declaredValues(rules[compact]?.body ?? "", "min-block-size"),
-    ).toEqual(["var(--controlHeight)"]);
+      floors.map((rule) => [
+        rule.selector.replaceAll(/\s+/g, " "),
+        rule.conditions,
+      ]),
+    ).toEqual([[".input, .field-shell", ["@media (pointer: coarse)"]]]);
   });
 });
 
@@ -331,17 +320,14 @@ describe("the popup", () => {
 });
 
 describe("a pick whose write is out", () => {
-  it.each(["field", "compact"] as const)(
-    "turns the busy mark on the %s face and still opens",
-    async (appearance) => {
-      const user = userEvent.setup();
-      const { trigger } = renderSelect({ appearance, "aria-busy": true });
+  it("turns the busy mark on the field face and still opens", async () => {
+    const user = userEvent.setup();
+    const { trigger } = renderSelect({ "aria-busy": true });
 
-      expect(trigger.querySelector(".busy-mark")).not.toBeNull();
-      await user.click(trigger);
-      expect(screen.getByRole("listbox")).toBeTruthy();
-    },
-  );
+    expect(trigger.querySelector(".busy-mark")).not.toBeNull();
+    await user.click(trigger);
+    expect(screen.getByRole("listbox")).toBeTruthy();
+  });
 
   it("leaves the mark to the control that started the write when disabled", () => {
     const { trigger } = renderSelect({ "aria-busy": true, disabled: true });

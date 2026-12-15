@@ -5,13 +5,13 @@ import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
 import { AppLink } from "../../design-system/applink";
 import { RecordDetails } from "../../design-system/recorddetails";
-import { SurfaceState, sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import { leadIdentityName } from "../../lib/leadname";
 import { routeHash } from "../../lib/router";
 
 type Company360 = components["schemas"]["Company360"];
 
+/** The leads linked to the account, drawn only once there is one. */
 export function CompanyLeads({
   companyId,
   view,
@@ -19,39 +19,27 @@ export function CompanyLeads({
 }: Readonly<{ companyId: string; view?: Company360; loading: boolean }>) {
   const t = useT();
   const leads = view?.leads;
-  const state = sectionState(
-    view,
-    "leads",
-    leads !== undefined,
-    leads?.data.length ?? 0,
-    loading,
-  );
+  if (loading || !leads || leads.data.length === 0) {
+    return null;
+  }
   const href = `${routeHash({ screen: "leads" })}?${new URLSearchParams({ company_id: companyId }).toString()}`;
   const children = (
     <>
-      <SurfaceState
-        state={state === "ready" && leads?.page.has_more ? "partial" : state}
-        emptyLabel={t("co.leads.empty")}
-        loadingLabel={t("co.leads.title")}
-      >
-        <ul>
-          {leads?.data.map((lead) => (
-            <li key={lead.id}>
-              <EntityRef
-                kind="lead"
-                id={lead.id}
-                name={leadIdentityName(lead)}
-                archived={Boolean(lead.archived_at)}
-              />
-            </li>
-          ))}
-        </ul>
-      </SurfaceState>
-      {state === "ready" && (
-        <AppLink href={href}>
-          {t(leads?.page.has_more ? "co.leads.more" : "co.leads.list")}
-        </AppLink>
-      )}
+      <ul>
+        {leads.data.map((lead) => (
+          <li key={lead.id}>
+            <EntityRef
+              kind="lead"
+              id={lead.id}
+              name={leadIdentityName(lead)}
+              archived={Boolean(lead.archived_at)}
+            />
+          </li>
+        ))}
+      </ul>
+      <AppLink href={href}>
+        {t(leads.page.has_more ? "co.leads.more" : "co.leads.list")}
+      </AppLink>
     </>
   );
   return (

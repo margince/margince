@@ -119,9 +119,18 @@
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
 }
+/* The .textarea atom's bounds on this card's own inset. */
 .rdeck-card textarea {
-  min-height: 6rem;
+  min-block-size: 100px;
+  max-block-size: calc(15lh + 2 * var(--space-3) + 2px);
   resize: vertical;
+}
+@supports (field-sizing: content) {
+  .rdeck-card textarea {
+    field-sizing: content;
+    min-block-size: calc(3lh + 2 * var(--space-3) + 2px);
+    resize: none;
+  }
 }
 
 /* What this answer will store, in the words it will be stored in. Verbatim, in

@@ -242,8 +242,8 @@ var plainCaps = map[string]int{
 	plainWordsFile:                     plainWordCap,
 	"docs/how-to/plain-words.txt":      1363,
 	"docs/explanation/plain-words.txt": 1635,
-	"docs/handbook/plain-words.txt":    1381,
-	"docs/reference/plain-words.txt":   1710,
+	"docs/handbook/plain-words.txt":    1377,
+	"docs/reference/plain-words.txt":   1709,
 	plainProjectFile:                   1764,
 }
 

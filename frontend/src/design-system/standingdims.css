@@ -1,5 +1,5 @@
-/* StandingDims: three readings, each a dot, a name, and a value over the line
-   it rests on. The dot and the value take their tone from readingtone.ts. */
+/* StandingDims: three readings, each a name and a value over the line it
+   rests on. The value takes its tone from readingtone.ts. */
 
 .standing-dims {
   display: flex;
@@ -21,30 +21,28 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  flex: 1 0 auto;
+  flex: 0 0 auto;
+  max-inline-size: 50%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font: var(--fontBody);
   color: var(--textPrimary);
-  white-space: nowrap;
-}
-.standing-dim-dot {
-  flex: none;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: var(--r-full);
-  background: var(--standing-dim-mark);
+  white-space: normal;
 }
 .standing-dim-reading {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  flex: 0 1 auto;
+  flex: 1 1 0;
   min-inline-size: 0;
   margin: 0;
   text-align: end;
   text-wrap: balance;
 }
 .standing-dim-value {
-  white-space: nowrap;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
   font-variant-numeric: tabular-nums;
@@ -68,6 +66,7 @@
    button. The value takes the dotted underline every "where does this come
    from" figure wears (evidencemark.css), so the row says it can be asked. */
 .standing-dim-peek {
+  max-inline-size: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-end;

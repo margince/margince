@@ -18,6 +18,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type RenderResult, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import type { components } from "../api/schema";
+import { ChannelReplyHost } from "../app/channelreplyhost";
 import { WorklistScreen } from "../features/worklist/worklist";
 import { type Locale, LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
@@ -122,6 +123,13 @@ export function stub(day: Worklist, answer?: unknown) {
       if (isTeamBoardRead(url)) {
         return jsonResponse(QUIET_BOARD);
       }
+      // A conversation pane reads the message; this stub has none to give.
+      if (withoutQuery(url).endsWith("/email-presentation")) {
+        return new Response(JSON.stringify({ code: "service_unavailable" }), {
+          status: 503,
+          headers: { "Content-Type": "application/problem+json" },
+        });
+      }
       // A task write answers the row it produced, version and all. The verbs
       // chain — a completion is undone by a second write — and the second one
       // pins on what the first returned, so a stub answering an empty envelope
@@ -204,7 +212,9 @@ export function renderWorklist(
   return render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial={locale}>
-        <WorklistScreen opensOn={opensOn} />
+        <ChannelReplyHost>
+          <WorklistScreen opensOn={opensOn} />
+        </ChannelReplyHost>
       </LocaleProvider>
     </QueryClientProvider>,
   );

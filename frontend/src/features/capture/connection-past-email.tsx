@@ -204,7 +204,6 @@ function HeldImport({
   const startOver = run !== undefined && canResume(run);
   return (
     <div className="connection-service-held">
-      <p className="t-caption">{t("connectors.svc.heldNote")}</p>
       {preview.isError && (
         <ErrorLine>{problemMessageOf(preview.error, t)}</ErrorLine>
       )}

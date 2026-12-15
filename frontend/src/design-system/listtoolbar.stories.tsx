@@ -7,7 +7,7 @@ import { screen, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { TOOLBAR_CHIPS } from "../testing/listtoolbarchips";
 import { playOpenViewStep } from "../testing/listview.play";
-import { Toolbar } from "./listtoolbar";
+import { ArchivedSwitch, Toolbar } from "./listtoolbar";
 
 // A list's toolbar: the search, one View button, and the applied filters in a
 // row under them.
@@ -41,6 +41,15 @@ function ToolbarHost({
       openMenu={openMenu}
       setOpenMenu={setOpenMenu}
     />
+  );
+}
+
+function ArchivedAlone({ initial }: Readonly<{ initial: boolean }>) {
+  const [checked, setChecked] = useState(initial);
+  return (
+    <div className="lt-tools">
+      <ArchivedSwitch archived={{ checked, onChange: setChecked }} />
+    </div>
   );
 }
 
@@ -92,4 +101,19 @@ export const FiltersPhone: Story = {
   tags: ["uat-phone"],
   globals: { viewport: { value: "phone" } },
   args: { initialFilters: { stage: "qualified", owner: "u1" } },
+};
+
+// Alone on a bare list's toolbar it is as wide as its words. It draws no check
+// in either state, so a press changes only the On or Off word.
+export const ArchivedSwitchAloneOff: Story = {
+  render: () => <ArchivedAlone initial={false} />,
+};
+
+export const ArchivedSwitchAloneOn: Story = {
+  render: () => <ArchivedAlone initial />,
+};
+
+export const ArchivedSwitchAloneDark: Story = {
+  ...ArchivedSwitchAloneOn,
+  globals: { theme: "dark" },
 };

@@ -87,8 +87,9 @@ func (t *Trial) Ended(ctx context.Context) (bool, error) {
 	return trial.Ended(t.now()), nil
 }
 
-// Lock answers why this installation is locked, and nil when it is not.
-// apperrors.ErrLicenseLapsed is a license refused or past its expiry.
+// Lock answers why this installation refuses a change, and nil when it does
+// not. apperrors.ErrLicenseLapsed is a license refused or past its expiry; in
+// the read-only period after the expiry it is a *licensecheck.ReadOnlyPeriod.
 // apperrors.ErrTrialEnded is an unlicensed installation whose trial is over.
 // Any other error is a failed read.
 func (t *Trial) Lock(ctx context.Context) error {
@@ -96,33 +97,62 @@ func (t *Trial) Lock(ctx context.Context) error {
 		return nil
 	}
 	posture := t.posture()
-	if Lapsed(posture) {
-		return apperrors.ErrLicenseLapsed
+	now := t.now()
+	if lapse := lapseOf(posture, now); lapse != nil {
+		return lapse
 	}
 	trial, ok, err := t.currentUnder(ctx, posture)
 	if err != nil {
 		return err
 	}
-	if ok && trial.Ended(t.now()) {
+	if ok && trial.Ended(now) {
 		return apperrors.ErrTrialEnded
 	}
 	return nil
 }
 
-// Lapsed reports a license that no longer admits the installation. There is no
-// grace period: a license the module still accepts past its expiry locks too.
-func Lapsed(posture licensecheck.Posture) bool {
-	return posture.State == licensecheck.StateRejected ||
-		(posture.State == licensecheck.StateValid && posture.License.InGrace)
+// lapseOf answers the lock a license puts on the installation at now, and nil
+// when it puts none. Expiry is judged on now and not on the module's in_grace,
+// which is only as fresh as the last re-check. A refused license leaves no
+// read-only period: it is past the grace period, or it was never valid.
+func lapseOf(posture licensecheck.Posture, now time.Time) error {
+	license := posture.License
+	switch {
+	case posture.State == licensecheck.StateRejected:
+		return apperrors.ErrLicenseLapsed
+	case posture.State != licensecheck.StateValid || !expired(license, now):
+		return nil
+	case now.Before(license.ReadOnlyUntil()):
+		return &licensecheck.ReadOnlyPeriod{Until: license.ReadOnlyUntil()}
+	}
+	return apperrors.ErrLicenseLapsed
 }
 
-// Paused is the question every background lane asks before it works. A failed
-// read does not pause: the lane meets the same database failure and reports it.
+func expired(license licensecheck.License, now time.Time) bool {
+	return license.InGrace || (!license.Expiry.IsZero() && !now.Before(license.Expiry))
+}
+
+// Paused is the question every background lane asks before it works. A lane
+// waits under every lock, the read-only period included. A failed read does
+// not pause: the lane meets the same database failure and reports it.
 func (t *Trial) Paused(log *slog.Logger) func(context.Context) bool {
+	return t.pausedWhen(log, func(error) bool { return true })
+}
+
+// CapturePaused is Paused for inbound mail and calendar capture. Capture goes
+// on through the read-only period, so records keep what arrives in it.
+func (t *Trial) CapturePaused(log *slog.Logger) func(context.Context) bool {
+	return t.pausedWhen(log, func(lock error) bool {
+		_, readOnly := errors.AsType[*licensecheck.ReadOnlyPeriod](lock)
+		return !readOnly
+	})
+}
+
+func (t *Trial) pausedWhen(log *slog.Logger, pauses func(lock error) bool) func(context.Context) bool {
 	return func(ctx context.Context) bool {
 		err := t.Lock(ctx)
 		if errors.Is(err, apperrors.ErrLicenseLapsed) || errors.Is(err, apperrors.ErrTrialEnded) {
-			return true
+			return pauses(err)
 		}
 		if err != nil {
 			log.WarnContext(ctx, "reading whether the installation is locked failed", "err", err)

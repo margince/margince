@@ -54,7 +54,7 @@ describe("an offer as a card row", () => {
   });
 });
 
-describe("the other open tasks the Next bar counts", () => {
+describe("the other open tasks the Focus card counts", () => {
   it("counts open tasks other than the one the bar names", () => {
     const rows = [
       task("shown"),

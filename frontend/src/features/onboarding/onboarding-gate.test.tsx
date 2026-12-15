@@ -258,7 +258,9 @@ describe("OnboardingGate", () => {
 
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText(MODEL)).toBeNull();
-    expect(screen.getByText(/cannot read your website/)).toBeInTheDocument();
+    expect(
+      screen.getByText(englishCopy["ob.gate.noModelSub"]),
+    ).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: englishCopy["ob.gate.altAction"] }),
     );

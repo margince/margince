@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en as englishCopy } from "../../i18n/en";
 import {
@@ -25,6 +25,7 @@ function panelStory(
   provider: Provider,
   initial: BackfillStatus,
   routes: Record<string, (body: unknown) => Response> = {},
+  fileFirst = false,
 ) {
   return () => {
     // The poll a live run starts must answer with the same row it was seeded
@@ -33,6 +34,9 @@ function panelStory(
     // finished run with no counts.
     installFetchStub({
       [`GET /connectors/${provider}/backfill`]: () => jsonResponse(initial),
+      // Start waits for the folder listing, so every story answers it.
+      [`GET /connectors/${provider}/backfill/folders`]: () =>
+        jsonResponse({ folders: [], partial: false }),
       ...routes,
     });
     return (
@@ -40,6 +44,7 @@ function panelStory(
         <BackfillPanel
           provider={provider}
           initial={initial}
+          fileFirst={fileFirst}
           onClose={() => undefined}
         />
       </StoryProviders>
@@ -126,6 +131,44 @@ export const ErrorState: Story = {
     counts: { captured: 40, contacts_created: 9 },
     last_error_class: "auth",
   }),
+};
+
+// An Outlook mailbox opened from the account menu's PST item.
+export const FileFirst: Story = {
+  render: panelStory("graph", { state: "none" }, {}, true),
+};
+
+// A file run that stopped on an error and kept its place: Continue starts it
+// again with the stored file, so nothing is uploaded twice.
+const FILE_RUN: BackfillStatus = {
+  state: "error",
+  file_name: "archive.pst",
+  file_ref: "ref-1",
+  folder_ids: ["11"],
+  resumable: true,
+  counts: { captured: 40, messages_scanned: 55 },
+};
+
+export const ResumableFileRun: Story = {
+  render: panelStory("graph", FILE_RUN),
+};
+
+export const FileContinueRefused: Story = {
+  render: panelStory("graph", FILE_RUN, {
+    "POST /connectors/graph/backfill/file/start": () =>
+      jsonResponse(
+        { title: "Conflict", status: 409, code: "backfill_running" },
+        409,
+      ),
+  }),
+  play: async ({ canvasElement }) => {
+    // state: the refusal exists only after Continue is pressed
+    await userEvent.click(
+      await within(canvasElement).findByRole("button", {
+        name: englishCopy["backfill.resumeCta"],
+      }),
+    );
+  },
 };
 
 export const Cancelled: Story = {
@@ -222,11 +265,12 @@ export const Narrowing: Story = {
   play: async ({ canvasElement }) => {
     // state: the refusal arrives once the start is pressed
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", {
-        name: englishCopy["backfill.startCta"],
-      }),
-    );
+    const start = await canvas.findByRole("button", {
+      name: englishCopy["backfill.startCta"],
+    });
+    // Start waits for the folder listing, so a press before then does nothing.
+    await waitFor(() => expect(start).toBeEnabled());
+    await userEvent.click(start);
     await canvas.findByText(/already went back further/i);
   },
 };
@@ -274,4 +318,64 @@ export const InternalHistoryOffered: Story = {
         }),
     },
   ),
+};
+
+// The mailbox has more folders than the listing reached: the picker names the
+// folders it found and says the list is not complete.
+export const FolderListPartial: Story = {
+  render: panelStory(
+    "graph",
+    { state: "none" },
+    {
+      "GET /connectors/graph/backfill/folders": () =>
+        jsonResponse({
+          folders: [
+            { id: "f-customers", path: "Customers", message_count: 120 },
+            { id: "f-acme", path: "Customers/Acme", message_count: 45 },
+          ],
+          partial: true,
+        }),
+      "POST /connectors/graph/backfill/preview": () =>
+        jsonResponse({
+          window: "6m",
+          estimated_messages: 300,
+          computed_at: "2026-07-23T10:00:00Z",
+        }),
+    },
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the folder listing arrives after mount
+    const canvas = within(canvasElement);
+    await canvas.findByText(englishCopy["backfill.foldersPartial"]);
+    await canvas.findByRole("checkbox", {
+      name: /Customers\/Acme \(45 in all\)/,
+    });
+  },
+};
+
+// The folder listing fails: the picker names the failure and offers a retry,
+// and the retry reads the listing again.
+export const FolderListFailed: Story = {
+  render: panelStory(
+    "graph",
+    { state: "none" },
+    {
+      "GET /connectors/graph/backfill/folders": () =>
+        jsonResponse({ title: "Unavailable", status: 503 }, 503),
+      "POST /connectors/graph/backfill/preview": () =>
+        jsonResponse({
+          window: "6m",
+          estimated_messages: 300,
+          computed_at: "2026-07-23T10:00:00Z",
+        }),
+    },
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the folder listing is refused after mount
+    const canvas = within(canvasElement);
+    await canvas.findByText(englishCopy["backfill.foldersFailed"]);
+    await canvas.findByRole("button", {
+      name: englishCopy["backfill.foldersRetry"],
+    });
+  },
 };

@@ -13,7 +13,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/slack"
-	"github.com/margince/margince/backend/internal/modules/webhooks"
 )
 
 // SlackBotCheck verifies the installed Slack identity before it is stored.
@@ -26,7 +25,9 @@ func (SlackBotCheck) NeedsAddress() bool { return false }
 func (SlackBotCheck) FixedIdentity() bool { return true }
 
 // ValidateEventsSecret checks that the installation can verify signed event requests.
-func (SlackBotCheck) ValidateEventsSecret(secret string) error { return webhooks.CheckSecret(secret) }
+func (SlackBotCheck) ValidateEventsSecret(secret string) error {
+	return capture.ValidateSlackSigningSecret(secret)
+}
 
 // ValidateToken rejects unusable installation credential payloads before confirmation.
 func (SlackBotCheck) ValidateToken(token string) error {

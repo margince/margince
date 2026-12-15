@@ -161,7 +161,7 @@ func (t resolveEntities) Spec() mcp.ToolSpec {
 		InputSchema: schema(`{"type":"object","required":["candidates"],"properties":{
 			"candidates":{"type":"array","minItems":1,"maxItems":20,"items":{
 				"type":"object","required":["kind"],"properties":{
-					"kind":{"type":"string","enum":["contact","company"],"description":"Which record type this payload is asking about. Leads are not resolved."},
+					"kind":{"type":"string","enum":["contact","company"],"description":"Which record type this payload is asking about. A contact also matches the live lead that holds one of its addresses."},
 					"ref":{"type":"string","description":"Your own label for this candidate, echoed back on its answer so a batch can be lined up. Any string; it is never stored."},
 					"name":{"type":"string","description":"Full name for a contact, trading name for a company."},
 					"legal_name":{"type":"string","description":"The registered company name, when it differs from the trading name. Read for a company only."},
@@ -209,7 +209,7 @@ func (t resolveEntities) Handle(ctx context.Context, in json.RawMessage) (json.R
 		// the call.
 		if !resolveKinds[c.Kind] {
 			return nil, &BadArgsError{Cause: fmt.Errorf(
-				"`kind` takes contact or company, not %q; leads are not resolved", c.Kind)}
+				"`kind` takes contact or company, not %q; a contact candidate also matches a lead that holds its address", c.Kind)}
 		}
 		for field, keys := range map[string][]string{"emails": c.Emails, "phones": c.Phones, "domains": c.Domains} {
 			if len(keys) > resolveMaxKeysPerCandidate {

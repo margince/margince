@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen } from "storybook/test";
+import { en } from "../../i18n/en";
 import { project, project360 } from "../../testing/projects.fixtures";
 import {
   emptyPage,
@@ -15,7 +16,7 @@ import { type ProjectDrawerKind, ProjectDrawers } from "./project360.drawers";
 
 // The project page's reading drawers. All tasks opens the history narrowed to
 // tasks under its own title; the companies and contacts drawer holds each
-// link's menu.
+// link's Remove.
 
 const meta: Meta<typeof ProjectDrawers> = {
   title: "Records/Project 360/Drawers",
@@ -76,13 +77,20 @@ export const AllTasks: Story = {
   },
 };
 
+/** The full history opens on the project's dated line, then the list. */
+export const History: Story = {
+  render: drawer("history"),
+  play: async () => {
+    // state: the drawer draws its rows only after its reads answer.
+    await screen.findByRole("dialog", { name: en["record.fullHistory"] });
+  },
+};
+
 export const CompaniesAndContacts: Story = {
   render: drawer("contacts"),
   play: async () => {
     // state: the drawer draws its rows only after its reads answer.
-    await screen.findByRole("button", {
-      name: "More actions for Relay Systems",
-    });
+    await screen.findByRole("button", { name: "Remove, Relay Systems" });
   },
 };
 

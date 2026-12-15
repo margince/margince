@@ -21,6 +21,7 @@ import {
   useCloseDay,
 } from "../../lib/deals.queries";
 import { useHealthScope } from "../../lib/healthscope";
+import { LIST_READ_RETRY } from "../../lib/readretry";
 
 type Deal = components["schemas"]["Deal"];
 
@@ -156,6 +157,7 @@ export function stageColumnOptions(
   stageId: string,
 ) {
   return queryOptions({
+    ...LIST_READ_RETRY,
     queryKey: stageColumnKey(readerScope, f, closeDay, stageId),
     queryFn: ({ client, queryKey, signal }) =>
       readStageColumn(
@@ -212,6 +214,7 @@ export function useStageColumns(
     columns,
     deals: newestOfEach(reads.flatMap((column) => column.deals)),
     isPending: reads.some((column) => column.isPending),
+    reading: queries.some((query) => query.fetchStatus !== "idle"),
     error: queries.find((query) => query.isError)?.error ?? null,
   };
 }

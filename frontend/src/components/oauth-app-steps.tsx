@@ -23,6 +23,11 @@ export const REDIRECTS_HOW_TO = {
   meta: "oauthApp.drawer.meta.redirects",
 } as const satisfies Record<Vendor, MessageKey>;
 
+// Meta's own guide to the Tech Provider onboarding a shared app's business
+// must finish before any other business can sign up through it.
+const META_TECH_PROVIDER_GUIDE =
+  "https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers";
+
 // The vendor's console work in the order the console asks for it. The redirect
 // step sits where each vendor's screens put it, and pasting the pair is last.
 const VENDOR_STEPS: Readonly<
@@ -31,6 +36,8 @@ const VENDOR_STEPS: Readonly<
     Readonly<{
       before: readonly ConsoleStep[];
       redirects: MessageKey;
+      /** The redirect step's title, when the vendor's screen does more there. */
+      redirectsTitle?: MessageKey;
       after: readonly ConsoleStep[];
       paste: Readonly<{ title: MessageKey; body: MessageKey }>;
     }>
@@ -115,6 +122,14 @@ const VENDOR_STEPS: Readonly<
   meta: {
     before: [
       {
+        title: "oauthApp.drawer.meta.beforeTitle",
+        body: "oauthApp.drawer.meta.beforeBody",
+        link: {
+          href: META_TECH_PROVIDER_GUIDE,
+          label: "oauthApp.drawer.meta.beforeLink",
+        },
+      },
+      {
         title: "oauthApp.drawer.meta.step1Title",
         body: "oauthApp.drawer.meta.step1Body",
         link: {
@@ -124,14 +139,19 @@ const VENDOR_STEPS: Readonly<
       },
     ],
     redirects: REDIRECTS_HOW_TO.meta,
+    redirectsTitle: "oauthApp.drawer.meta.loginTitle",
     after: [
       {
         title: "oauthApp.drawer.meta.signupTitle",
         body: "oauthApp.drawer.meta.signupBody",
       },
+      {
+        title: "oauthApp.drawer.meta.webhookTitle",
+        body: "oauthApp.drawer.meta.webhookBody",
+      },
     ],
     paste: {
-      title: "oauthApp.drawer.step3Title",
+      title: "oauthApp.drawer.meta.pasteTitle",
       body: "oauthApp.drawer.meta.pasteBody",
     },
   },
@@ -158,20 +178,23 @@ function ConsoleSteps({ steps }: Readonly<{ steps: readonly ConsoleStep[] }>) {
 
 /**
  * What an admin does in the vendor's console to make the company's app. The
- * last step takes the client ID and secret. Settings
+ * step after the console work takes the client ID and secret. Settings
  * and first run both show it, so the two cannot tell an admin different steps.
- * Every step stays open: the product cannot see the vendor's console.
+ * Every console step stays open: the product cannot see the vendor's console.
  */
 export function OAuthAppSteps({
   provider,
   redirects,
   children,
+  after,
 }: Readonly<{
   provider: Vendor;
   /** The redirect URI table, loaded the way the host loads the app. */
   redirects: ReactNode;
-  /** The fields that take the pair, as rows of the last step's stack. */
+  /** The fields that take the pair, as rows of the paste step's stack. */
   children: ReactNode;
+  /** Steps the host adds once the pair is pasted, such as a check. */
+  after?: ReactNode;
 }>) {
   const t = useT();
   const steps = VENDOR_STEPS[provider];
@@ -180,7 +203,7 @@ export function OAuthAppSteps({
       <ConsoleSteps steps={steps.before} />
       <ChecklistStep
         state="open"
-        title={t("oauthApp.drawer.step2Title")}
+        title={t(steps.redirectsTitle ?? "oauthApp.drawer.step2Title")}
         caption={t(steps.redirects)}
       >
         {redirects}
@@ -194,6 +217,7 @@ export function OAuthAppSteps({
           {children}
         </div>
       </ChecklistStep>
+      {after}
     </Checklist>
   );
 }

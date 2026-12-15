@@ -96,6 +96,11 @@ describe("which reads a write to the record itself invalidates", () => {
       ["deals", "d1", "outcome-reviews"],
       ["deal-status", "d1"],
       ["lists", "record", "deal", "d1"],
+      ["deal-lines", "d1"],
+      ["deal-products", "d1"],
+      ["win-commercial", "d1"],
+      ["monthly-revenue"],
+      ["reporting-evaluation"],
     ]);
   });
 
@@ -116,6 +121,11 @@ describe("which reads a write to the record itself invalidates", () => {
     expect(derivedRecordKeys("deal", "d1")).toEqual([
       ["deal-status", "d1"],
       ["lists", "record", "deal", "d1"],
+      ["deal-lines", "d1"],
+      ["deal-products", "d1"],
+      ["win-commercial", "d1"],
+      ["monthly-revenue"],
+      ["reporting-evaluation"],
     ]);
   });
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { components } from "../../src/api/schema";
 import { approval, auditEntries } from "./fixtures";
 import { type Handler, page } from "./server";
 import type { LoggedActivity } from "./state";
@@ -107,6 +108,7 @@ export const worklist = {
       title: approval.summary,
       because: [{ kind: "routine" }],
       actions: ["decide"],
+      occurred_precision: "instant",
     },
     // A task row, for the disposition verbs and the duration picker. The
     // mobile case measures every control, and these are the widest a row draws.
@@ -121,8 +123,9 @@ export const worklist = {
       because: [{ kind: "due_today" }, { kind: "unassigned" }],
       actions: [],
       dispositions: ["snooze", "not_mine"],
+      occurred_precision: "instant",
     },
-  ],
+  ] satisfies components["schemas"]["WorklistItem"][],
 };
 
 // The decision lane reads the one approval it shows, whole.

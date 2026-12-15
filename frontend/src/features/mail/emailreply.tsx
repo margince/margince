@@ -108,12 +108,16 @@ export function EmailDrawerActions({
       )}
       {(presentation.can_relink || onBook) && (
         <span className="emaildetail__more">
-          <OverflowMenu label={t("record.moreActions")}>
+          <OverflowMenu label={t("record.moreActions")} glyphs="action">
             {onBook && (
-              <Button onClick={onBook}>{t("scheduling.bookContact")}</Button>
+              <Button action="bookMeeting" onClick={onBook}>
+                {t("scheduling.bookContact")}
+              </Button>
             )}
             {presentation.can_relink && (
-              <Button onClick={onRelink}>{t("email.fileUnder")}</Button>
+              <Button action="fileUnder" onClick={onRelink}>
+                {t("email.fileUnder")}
+              </Button>
             )}
           </OverflowMenu>
         </span>

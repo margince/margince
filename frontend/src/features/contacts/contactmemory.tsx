@@ -1,3 +1,4 @@
+import { MessagesSquare } from "lucide-react";
 import { useMemo } from "react";
 import type { components } from "../../api/schema";
 import { useInteractionLabel } from "../../components/interactionchrome";
@@ -74,6 +75,7 @@ export function ContactMemory({
           {t("contact.card.fullHistory")}
         </CardLink>
       }
+      glyph={MessagesSquare}
       empty={withheld ? t("state.withheld") : t("contact.card.saidEmpty")}
     >
       {rows.length > 0 && (

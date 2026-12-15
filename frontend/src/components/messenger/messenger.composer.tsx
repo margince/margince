@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
+import { ActionRow } from "../../design-system/actionrow";
 import { Button, Textarea } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
@@ -14,8 +15,8 @@ import { type Translator, useLocale, useT } from "../../i18n";
 import { useCanMutate } from "../../lib/capability";
 import { isImeCommit } from "../../lib/imecommit";
 import { problemMessageOf } from "../../lib/problem";
-import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
+import { useSeatRefusal } from "../../lib/writerefusal";
 import {
   keepMessengerDraft,
   type MessengerDraft,
@@ -47,7 +48,7 @@ export function MessengerComposer({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const canMutate = useCanMutate();
-  const me = useMe();
+  const refusal = useSeatRefusal();
   const client = useQueryClient();
   const [draft, Draft] = useState(() => readMessengerDraft(draftKey));
   const now = useNow(draft.retryAt ? 1000 : 0);
@@ -134,8 +135,6 @@ export function MessengerComposer({
               : t("messenger.write", { name: context.conversation.name })
           }
           value={draft.text}
-          grow
-          rows={2}
           disabled={busy || locked}
           onChange={(event) =>
             update({ ...draft, text: event.target.value, request: null })
@@ -160,7 +159,7 @@ export function MessengerComposer({
             !canMutate || cooling || busy || locked || !draft.text.trim()
           }
           reason={sendRefusal(t, {
-            canMutate,
+            refusal,
             cooling,
             locked,
             empty: !draft.text.trim(),
@@ -171,15 +170,25 @@ export function MessengerComposer({
           {t("messenger.send")}
         </Button>
       </div>
-      {!me.isPending && !canMutate && <p>{t("settings.seatRefused")}</p>}
-      <small>{t("messenger.sendingAs", { name: context.sender.name })}</small>
+      {refusal && <p>{refusal}</p>}
+      <p className="t-caption">
+        {t("messenger.sendingAs", { name: context.sender.name })}
+      </p>
       {error && (
-        <Callout tone="warning" title={t("messenger.sendProblem")}>
+        <Callout
+          tone="danger"
+          kind="outcome"
+          title={t("messenger.sendProblem")}
+        >
           {problemMessageOf(error, t)}
         </Callout>
       )}
       {result?.state === "failed" && (
-        <p role="status">{t(deliveryFailure(result.failure_code))}</p>
+        <Callout
+          tone="danger"
+          kind="outcome"
+          title={t(deliveryFailure(result.failure_code))}
+        />
       )}
       {cooling && draft.retryAt && (
         <p role="status">
@@ -189,36 +198,40 @@ export function MessengerComposer({
         </p>
       )}
       {review.request && !busy && (
-        <div role="status">
+        <div role="status" className="form-stack">
           <p>{t("messenger.checkDelivery")}</p>
-          <Button
-            onClick={() => {
-              if (!draft.request) {
-                void client.invalidateQueries({
-                  queryKey: [
-                    "messenger-context",
-                    scope,
-                    context.conversation.id,
-                  ],
-                });
-                return;
+          <ActionRow>
+            <Button
+              onClick={() => {
+                if (!draft.request) {
+                  void client.invalidateQueries({
+                    queryKey: [
+                      "messenger-context",
+                      scope,
+                      context.conversation.id,
+                    ],
+                  });
+                  return;
+                }
+                if (draft.request)
+                  receipt.mutate(
+                    { scope, request: draft.request, draftKey },
+                    { onSuccess: accept },
+                  );
+              }}
+            >
+              {t("messenger.checkReceipt")}
+            </Button>
+            <Button
+              disabled={review.pending}
+              reason={
+                review.pending ? t("messenger.deliveryPending") : undefined
               }
-              if (draft.request)
-                receipt.mutate(
-                  { scope, request: draft.request, draftKey },
-                  { onSuccess: accept },
-                );
-            }}
-          >
-            {t("messenger.checkReceipt")}
-          </Button>
-          <Button
-            disabled={review.pending}
-            reason={review.pending ? t("messenger.deliveryPending") : undefined}
-            onClick={() => Editing(true)}
-          >
-            {t("messenger.editDraft")}
-          </Button>
+              onClick={() => Editing(true)}
+            >
+              {t("messenger.editDraft")}
+            </Button>
+          </ActionRow>
         </div>
       )}
       {result?.state === "accepted" && (
@@ -254,13 +267,13 @@ function deliveryFailure(code: string | undefined) {
 function sendRefusal(
   t: Translator,
   state: Readonly<{
-    canMutate: boolean;
+    refusal: string | undefined;
     cooling: boolean;
     locked: boolean;
     empty: boolean;
   }>,
 ) {
-  if (!state.canMutate) return t("settings.seatRefused");
+  if (state.refusal) return state.refusal;
   if (state.cooling) return t("messenger.failureRate");
   if (state.locked) return t("messenger.checkDelivery");
   if (state.empty) return t("messenger.messageRequired");

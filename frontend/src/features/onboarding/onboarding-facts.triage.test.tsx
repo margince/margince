@@ -161,13 +161,11 @@ describe("CompanyConfirmCard as a triage surface", () => {
   // Arriving at the review is not an action the reader took. So on mount no
   // field grabs focus, and nothing scrolls to one. A jump only follows a click.
   it("leaves focus where the document put it on mount, with no field auto-focused or scrolled to", () => {
-    // jsdom carries no real scrollIntoView; stubbing it on the prototype is
-    // the only way to observe whether anything called it. Restored after,
-    // since a global prototype patch would otherwise leak into every other
-    // test in this file.
-    const original = HTMLElement.prototype.scrollIntoView;
-    const scrollIntoView = vi.fn();
-    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    // The test DOM scrolls nothing, so a spy is how a call is seen. Its
+    // restore deletes the key it defined, so the inherited method shows again.
+    const scrollIntoView = vi
+      .spyOn(HTMLElement.prototype, "scrollIntoView")
+      .mockImplementation(() => undefined);
     try {
       renderTriage(["icp"]);
 
@@ -179,7 +177,7 @@ describe("CompanyConfirmCard as a triage surface", () => {
       expect(document.activeElement === document.body).toBe(true);
       expect(scrollIntoView).not.toHaveBeenCalled();
     } finally {
-      HTMLElement.prototype.scrollIntoView = original;
+      scrollIntoView.mockRestore();
     }
   });
 

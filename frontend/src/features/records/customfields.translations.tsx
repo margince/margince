@@ -82,6 +82,7 @@ export function CustomFieldTranslate({
   return (
     <EditAction<CustomField>
       labelled
+      action="translations"
       label={t("cf.translate")}
       savedMessage={t("cf.translated", { label: field.label })}
       invalidate={CUSTOM_FIELDS_KEY}

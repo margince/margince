@@ -341,6 +341,12 @@ def two_cards_for_one_contact(admin):
             {"email": address, "is_primary": True}]}, f"Frauke Thiessen <{address}>")
 
 
+def lead_met_in_person(admin):
+    """Marit Ostendorf as a lead nothing is logged on, so only the user's word shows she engaged."""
+    _create(admin, "/leads", {"full_name": "Marit Ostendorf", "company_name": "Hafenkontor Logistik",
+                              "email": "marit.ostendorf@hafenkontor-logistik.test"}, "Marit Ostendorf")
+
+
 SERVICE_PIPELINE = "Service renewals"
 
 
@@ -413,6 +419,7 @@ STEPS = {
     "dispact_reply_linked": dispact_reply_linked,
     "dispact_vorort_linked": dispact_vorort_linked,
     "katrin_is_the_callers": katrin_is_the_callers,
+    "lead_met_in_person": lead_met_in_person,
     "fair_guests_tagged": fair_guests_tagged,
     "planted_mail": planted_mail,
     "planted_note": planted_note,

@@ -93,7 +93,7 @@ describe("the deal list's commercial filters", () => {
   it("applies a typed value range in the base currency's minor units", async () => {
     let filters: Record<string, string> = {};
     renderBar({ seen: (next) => (filters = next) });
-    const user = await openAttribute("Value");
+    const user = await openAttribute("Total we bill over the whole contract");
     await user.type(
       screen.getByRole("textbox", { name: "At least (EUR)" }),
       "20000",
@@ -101,13 +101,15 @@ describe("the deal list's commercial filters", () => {
     await user.click(screen.getByRole("button", { name: "Apply" }));
     expect(filters).toEqual({ value: "2000000.." });
     expect(
-      screen.getByRole("group", { name: /^Value: From €20,000\.00$/ }),
+      screen.getByRole("group", {
+        name: /^Total we bill over the whole contract: From €20,000\.00$/,
+      }),
     ).toBeInTheDocument();
   });
 
   it("refuses to apply a range with neither end", async () => {
     renderBar({});
-    await openAttribute("Value");
+    await openAttribute("Total we bill over the whole contract");
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
     expect(
       screen.getByText(englishCopy["deals.rangeEmpty"]),
@@ -137,7 +139,9 @@ describe("the deal list's commercial filters", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("group", { name: /^Value: Up to €50,000\.00$/ }),
+      screen.getByRole("group", {
+        name: /^Total we bill over the whole contract: Up to €50,000\.00$/,
+      }),
     ).toBeInTheDocument();
   });
 
@@ -161,7 +165,11 @@ describe("the deal list's commercial filters", () => {
   it("offers no value dial before the base currency is known", async () => {
     renderBar({ baseCurrency: "" });
     const step = await openViewStep(userEvent.setup(), "Filters");
-    expect(within(step).queryByRole("button", { name: "Value" })).toBeNull();
+    expect(
+      within(step).queryByRole("button", {
+        name: englishCopy["deals.filterValue"],
+      }),
+    ).toBeNull();
     expect(
       within(step).getByRole("button", { name: "Currency" }),
     ).toBeInTheDocument();
@@ -170,13 +178,13 @@ describe("the deal list's commercial filters", () => {
   it.each([
     {
       refused: ["value_min", "value_max", "currency"],
-      gone: ["Value", "Currency"],
+      gone: ["Total we bill over the whole contract", "Currency"],
       kept: ["Country", "Close date"],
     },
     {
       refused: ["country"],
       gone: ["Country"],
-      kept: ["Value", "Currency", "Close date"],
+      kept: ["Total we bill over the whole contract", "Currency", "Close date"],
     },
   ])(
     "offers no dial the server refuses this role: $refused",

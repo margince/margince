@@ -8,8 +8,10 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/margince/margince/backend/internal/platform/httpserver"
+	"github.com/margince/margince/backend/internal/platform/licensecheck"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -35,20 +37,31 @@ func (h Handlers) refuseWhenLocked(ctx context.Context, r *http.Request) error {
 	return h.installationLock(ctx)
 }
 
-// lockForMe answers /me's two flags. A failed read reports no lock: /me is how
-// a seat signs in, and the mutation gate still refuses.
-func (h Handlers) lockForMe(ctx context.Context) (trialEnded, licenseLapsed *bool) {
+// meLock is the lock as /me reports it; each field is absent when it does not hold.
+type meLock struct {
+	trialEnded, licenseLapsed *bool
+	readOnlyUntil             *time.Time
+}
+
+// lockForMe answers /me's lock fields. A failed read reports no lock: /me is
+// how a seat signs in, and the mutation gate still refuses.
+func (h Handlers) lockForMe(ctx context.Context) meLock {
 	if h.installationLock == nil {
-		return nil, nil
+		return meLock{}
 	}
 	locked := true
-	switch err := h.installationLock(ctx); {
-	case errors.Is(err, apperrors.ErrTrialEnded):
-		return &locked, nil
-	case errors.Is(err, apperrors.ErrLicenseLapsed):
-		return nil, &locked
+	err := h.installationLock(ctx)
+	if errors.Is(err, apperrors.ErrTrialEnded) {
+		return meLock{trialEnded: &locked}
 	}
-	return nil, nil
+	if !errors.Is(err, apperrors.ErrLicenseLapsed) {
+		return meLock{}
+	}
+	lock := meLock{licenseLapsed: &locked}
+	if period, ok := errors.AsType[*licensecheck.ReadOnlyPeriod](err); ok {
+		lock.readOnlyUntil = &period.Until
+	}
+	return lock
 }
 
 // The mutations a locked installation still admits. A seat's own credentials (the

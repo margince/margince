@@ -242,7 +242,7 @@ describe("the connect-time backfill payoff", () => {
     // period of their own mailbox is what the mailbox owner agrees to, and the count
     // describes that period.
     expect(await screen.findByText(/Goes back 6 months/)).toBeTruthy();
-    expect(screen.getByText(/1,234 emails in that time/)).toBeTruthy();
+    expect(await screen.findByText(/1,234 emails in that time/)).toBeTruthy();
     expect(requestsTo(calls, "/backfill/preview", "POST").length).toBe(1);
     // But nothing has been imported: no start POST fired on its own.
     expect(requestsTo(calls, "/backfill", "POST").length).toBe(0);
@@ -813,5 +813,42 @@ describe("internal history consent", () => {
       window: "6m",
       internal_mail_preview_token: "authorized-source-window",
     });
+  });
+
+  it("lists a newly eligible folder when setup is opened again", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    let offered: components["schemas"]["BackfillFolder"][] = [];
+    installFetchStub({
+      "GET /connectors/gmail/backfill": () => jsonResponse(statusNone),
+      "POST /connectors/gmail/backfill/preview": () =>
+        jsonResponse(previewOf(400)),
+      "GET /connectors/gmail/backfill/folders": () =>
+        jsonResponse({ folders: offered, partial: false }),
+    });
+    const open = () =>
+      rtlRender(
+        <QueryClientProvider client={client}>
+          <LocaleProvider initial="en">
+            <BackfillPanel onClose={noop} provider="gmail" />
+          </LocaleProvider>
+        </QueryClientProvider>,
+      );
+    open();
+    await screen.findByRole("button", {
+      name: englishCopy["backfill.startCta"],
+    });
+    cleanup();
+
+    offered = [
+      { id: "f-new", path: "Customers/Newly Eligible", message_count: 3 },
+    ];
+    open();
+    expect(
+      await screen.findByRole("checkbox", {
+        name: /Customers\/Newly Eligible/,
+      }),
+    ).toBeTruthy();
   });
 });

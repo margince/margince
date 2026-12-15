@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Briefcase } from "lucide-react";
 import {
   Panel,
   PanelBody,
   PanelGroupHead,
   PanelIntro,
 } from "../../design-system/panel";
+import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
@@ -78,7 +78,7 @@ function TelegramChannelBody() {
             />
             {listed && !bot && (
               <ChannelSetUpRow
-                mark={<Briefcase />}
+                mark={<ProviderMark providerKey="telegram" />}
                 name={t("connectors.tgbiz.title")}
                 facts={t("connectors.channel.businessFact")}
                 lockedBy={

@@ -269,7 +269,7 @@ describe("the approval card", () => {
       expires_at: "2020-01-01T00:00:00Z",
     });
     expect(labels(root)).toEqual([]);
-    expect(root.textContent).toContain("ran out of time");
+    expect(root.textContent).toContain("Request expired");
   });
 
   it("asks the assistant in chat when the host will not run tools for a view", async () => {

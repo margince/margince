@@ -9,7 +9,7 @@ import {
   OverflowMenu,
 } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { Panel, PanelBody } from "../../design-system/panel";
 import { ScopeChips, scopeChipLabel } from "../../design-system/passportselect";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDate, formatNumber } from "../../format/format";
@@ -79,9 +79,13 @@ function EndVerb({
   }
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: client })}>
+      <OverflowMenu
+        label={t("table.rowActions", { name: client })}
+        glyphs="action"
+      >
         {onChangeAreas && !state.ended && (
           <Button
+            action="changeAreas"
             aria-label={t("passportAreas.openNamed", { name: client })}
             aria-haspopup="dialog"
             onClick={onChangeAreas}
@@ -90,6 +94,7 @@ function EndVerb({
           </Button>
         )}
         <Button
+          action={state.ended ? "revoke" : "disconnect"}
           variant={state.ended ? undefined : "danger"}
           aria-label={t(
             state.ended ? "agents.revokeGrantNamed" : "agents.disconnectNamed",
@@ -358,9 +363,8 @@ export function ConnectedAgentsCard() {
 
   return (
     <Panel title={t("agents.connected")}>
-      <PanelBody>
-        <PanelIntro>{t("agents.connectedSub")}</PanelIntro>
-        {!(list.isSuccess && shown.length > 0) && (
+      {!(list.isSuccess && shown.length > 0) && (
+        <PanelBody>
           <div ref={emptyRegion} tabIndex={-1} className="agents-empty">
             <QueryStates query={list} pendingLabel={t("agents.connected")}>
               {/* Not the generic empty state: beside a connect guide, "nothing
@@ -368,8 +372,8 @@ export function ConnectedAgentsCard() {
               <EmptyState>{t("agents.noneConnected")}</EmptyState>
             </QueryStates>
           </div>
-        )}
-      </PanelBody>
+        </PanelBody>
+      )}
       {list.isSuccess && shown.length > 0 && (
         <ConnectionTable
           connections={shown}

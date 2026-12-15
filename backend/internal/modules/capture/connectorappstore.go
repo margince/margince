@@ -27,6 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/platform/settings"
@@ -48,6 +49,8 @@ type ConnectorAppStore struct {
 	// unitApp answers the composed unit that declares provider's OAuth app,
 	// false for a provider no unit declares. Nil serves the core vendors alone.
 	unitApp func(provider string) (UnitApp, bool)
+	// metaGraph checks the stored Meta app with Meta. Nil checks nothing.
+	metaGraph *whatsapp.Client
 }
 
 // WithUnitApps returns the store serving the composed units' OAuth apps beside
@@ -250,11 +253,12 @@ func (s *ConnectorAppStore) Store(ctx context.Context, p AppProvider, in AppInpu
 	next := ConnectorApp{
 		ClientID: clientID, ClientSecretRef: string(ref), Tenant: tenant, ConfigID: configID, SigningSecretSet: in.SigningSecret != "",
 	}
-	previous, err := s.swap(ctx, ws, k, next, string(ref))
+	lifecycle := string(p) + " app rotated"
+	previous, err := s.swap(ctx, ws, k, next, string(ref), lifecycle)
 	if err != nil {
 		return err
 	}
-	s.retire(ctx, ws, previous, string(p)+" app rotated")
+	s.retire(ctx, ws, previous, lifecycle)
 	return nil
 }
 
@@ -371,69 +375,55 @@ func (s *ConnectorAppStore) Remove(ctx context.Context, p AppProvider) error {
 	if err != nil {
 		return err
 	}
-	previous, err := s.swap(ctx, ws, k, ConnectorApp{}, "")
+	lifecycle := string(p) + " app removed"
+	previous, err := s.swap(ctx, ws, k, ConnectorApp{}, "", lifecycle)
 	if err != nil {
 		return err
 	}
-	s.retire(ctx, ws, previous, string(p)+" app removed")
+	s.retire(ctx, ws, previous, lifecycle)
 	return nil
 }
 
 // swap writes the app inside a single locked transaction and returns the secret
-// ref it displaced.
+// ref it displaced, which it queues for deletion under lifecycle.
 //
 // The lock is taken before the READ for the same reason ai.ProviderKeyStore
 // takes it there: the displaced ref is computed from the current value, so a
 // read outside the write's transaction is a lost update — two admins rotating at
 // once would each retire a blob the other still references.
 func (s *ConnectorAppStore) swap(
-	ctx context.Context, ws ids.WorkspaceID, k appKind, next ConnectorApp, sealed string,
+	ctx context.Context, ws ids.WorkspaceID, k appKind, next ConnectorApp, sealed, lifecycle string,
 ) (previous string, err error) {
-	// Separated from the transaction's own error so the two can be told apart
-	// below; they mean different things about what committed.
-	var (
-		entered bool
-		bodyErr error
-	)
 	txErr := s.settings.WriteTx(ctx, func(tx pgx.Tx) error {
-		entered = true
-		if bodyErr = settings.LockForWrite(ctx, tx, k.settingKey()); bodyErr != nil {
-			return bodyErr
+		if err := settings.LockForWrite(ctx, tx, k.settingKey()); err != nil {
+			return err
 		}
-		var current ConnectorApp
-		if current, bodyErr = k.readTx(ctx, tx); bodyErr != nil {
-			return bodyErr
+		current, err := k.readTx(ctx, tx)
+		if err != nil {
+			return err
 		}
-		if bodyErr = refuseStrandingConnections(ctx, tx, k, current, next); bodyErr != nil {
-			return bodyErr
+		if err := refuseStrandingConnections(ctx, tx, k, current, next); err != nil {
+			return err
 		}
 		previous = current.ClientSecretRef
-		bodyErr = k.writeTx(ctx, s.settings, tx, next)
-		return bodyErr
+		if err := k.writeTx(ctx, s.settings, tx, next); err != nil {
+			return err
+		}
+		return keyvault.Retire(ctx, tx, keyvault.Ref(previous), lifecycle)
 	})
 	if txErr == nil {
 		return previous, nil
 	}
-	// The closure ran and returned nil, yet the call failed: the only thing left
-	// is COMMIT, and a commit that reports failure may still have committed.
-	// Deleting the newly sealed secret then would leave the stored ref naming a
-	// blob that is gone — an integration that cannot be repaired by re-entering
-	// the secret, because the app would still read as configured. Unreferenced
-	// ciphertext is inert; a dangling ref is not.
-	if entered && bodyErr == nil && sealed != "" {
-		s.log.WarnContext(ctx,
-			"a client secret was sealed but the settings transaction did not report a clean commit; the blob is KEPT because the write may have landed, so it is either live or an orphan to reconcile",
-			"vendor", k.name, "credential_ref", sealed, "err", txErr)
-		return "", txErr
-	}
-	if sealed != "" {
-		s.retire(ctx, ws, sealed, k.name+" app write refused")
+	// Discard keeps the sealed secret when the commit's outcome is unknown: a
+	// stored ref naming a deleted blob reads as configured and cannot be repaired.
+	if sealed != "" && s.vault != nil {
+		keyvault.Discard(ctx, txErr, s.settings.WriteTx, s.vault, s.log, ws.UUID, k.name+" app write refused", keyvault.Ref(sealed))
 	}
 	return "", txErr
 }
 
-// retire deletes a secret nothing references any more, through the shared helper
-// for a detached credential.
+// retire deletes a secret swap queued, through the shared helper for a
+// detached credential.
 func (s *ConnectorAppStore) retire(ctx context.Context, ws ids.WorkspaceID, ref, lifecycle string) {
 	if ref == "" {
 		return

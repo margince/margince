@@ -77,12 +77,11 @@
 }
 
 /* The status line under a sheet's title: the pill and the sentence about it on
- * one centre line, with air between them and the title above. */
+ * one centre line. */
 .ai-sheet-status {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-block-start: var(--space-2);
 }
 
 /* The price table's cells carry their own inline padding, so its text starts

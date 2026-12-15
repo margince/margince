@@ -33,9 +33,10 @@ func unreferencedKeysBy(db *database.DB) map[storedobjects.Kind]storedobjectreap
 		storedobjects.KindKnowledge:   knowledge.NewStore(db).UnreferencedDocumentKeys,
 		storedobjects.KindLogo: storedobjectreap.UnreferencedByAll(contacts.NewStore(db).UnreferencedLogoKeys,
 			deals.NewStore(db, DealsInstallation()).UnreferencedIssuerLogoKeys),
-		storedobjects.KindOffer:  deals.NewStore(db, DealsInstallation()).UnreferencedOfferKeys,
-		storedobjects.KindImport: migration.NewRunStore(db).UnreferencedImportKeys,
-		storedobjects.KindAvatar: identityServiceFor(db).UnreferencedAvatarKeys,
+		storedobjects.KindOffer:       deals.NewStore(db, DealsInstallation()).UnreferencedOfferKeys,
+		storedobjects.KindImport:      migration.NewRunStore(db).UnreferencedImportKeys,
+		storedobjects.KindAvatar:      identityServiceFor(db).UnreferencedAvatarKeys,
+		storedobjects.KindHistoryFile: capture.NewSink(db).UnreferencedHistoryFileKeys,
 	}
 }
 

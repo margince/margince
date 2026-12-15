@@ -147,7 +147,7 @@ describe("The rail's brand block", () => {
       <WorkspaceRail route={{ screen: "home" }} />,
     );
     expect(container.querySelector(".ws-chip img")).toBeNull();
-    expect(container.querySelector(".ws-chip .avatar")?.textContent).toBe("DG");
+    expect(container.querySelector(".ws-chip .avatar")?.textContent).toBe("D");
   });
 
   // One shape at both widths: the head never swaps marks when the panel
@@ -194,7 +194,7 @@ describe("The rail's brand block", () => {
       );
       if (!drawn) {
         expect(container.querySelector(".ws-chip .avatar")?.textContent).toBe(
-          "DG",
+          "D",
         );
       }
     },

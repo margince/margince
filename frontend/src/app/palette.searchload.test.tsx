@@ -76,7 +76,7 @@ describe("a word typed in one burst", () => {
     await pause();
 
     expect(
-      await screen.findByRole("option", { name: /^AG\s*Acme GmbH$/ }),
+      await screen.findByRole("option", { name: /^A\s*Acme GmbH$/ }),
     ).toBeTruthy();
     expect(askedWords(fetchMock)).toEqual(["acme"]);
   });
@@ -216,12 +216,12 @@ describe("words typed before the pause after an earlier answer", () => {
 
     await user.type(box, "ab");
     await pause();
-    await screen.findByRole("option", { name: /^AA\s*Abbott AG$/ });
+    await screen.findByRole("option", { name: /^A\s*Abbott AG$/ });
     await user.clear(box);
     await user.type(box, "nor");
 
     expect(
-      screen.queryByRole("option", { name: /^AA\s*Abbott AG$/ }),
+      screen.queryByRole("option", { name: /^A\s*Abbott AG$/ }),
     ).toBeNull();
   });
 
@@ -233,11 +233,11 @@ describe("words typed before the pause after an earlier answer", () => {
 
     await user.type(box, "acme");
     await pause();
-    await screen.findByRole("option", { name: /^AG\s*Acme GmbH$/ });
+    await screen.findByRole("option", { name: /^A\s*Acme GmbH$/ });
     await user.type(box, " log");
 
     expect(
-      screen.getByRole("option", { name: /^AG\s*Acme GmbH$/ }),
+      screen.getByRole("option", { name: /^A\s*Acme GmbH$/ }),
     ).toBeTruthy();
   });
 
@@ -249,12 +249,12 @@ describe("words typed before the pause after an earlier answer", () => {
 
     await user.type(box, "acme");
     await pause();
-    await screen.findByRole("option", { name: /^AG\s*Acme GmbH$/ });
+    await screen.findByRole("option", { name: /^A\s*Acme GmbH$/ });
     await user.clear(box);
     await user.type(box, "ACME");
 
     expect(
-      screen.getByRole("option", { name: /^AG\s*Acme GmbH$/ }),
+      screen.getByRole("option", { name: /^A\s*Acme GmbH$/ }),
     ).toBeTruthy();
   });
 
@@ -361,7 +361,7 @@ describe("a grouped answer with a type that ran out of time", () => {
     await pause();
 
     expect(
-      await screen.findByRole("option", { name: /^AG\s*Acme GmbH$/ }),
+      await screen.findByRole("option", { name: /^A\s*Acme GmbH$/ }),
     ).toBeTruthy();
     expect(screen.getByText(line)).toBeTruthy();
     expect(screen.queryByText(/Search failed/)).toBeNull();

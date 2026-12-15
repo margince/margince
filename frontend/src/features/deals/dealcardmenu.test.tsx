@@ -70,8 +70,7 @@ function cardLinkIn(stageId: string) {
   });
 }
 
-const COPY_REFUSED =
-  "Could not copy the link. Open the deal and copy the address from the browser’s address bar.";
+const COPY_REFUSED = englishCopy["record.copyLinkFailed"];
 
 async function closeShownToast(user: ReturnType<typeof userEvent.setup>) {
   const close = document.querySelector<HTMLElement>(

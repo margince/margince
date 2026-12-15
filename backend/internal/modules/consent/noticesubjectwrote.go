@@ -23,6 +23,13 @@ func SubjectMailFromSQL(contact string) string {
  WHERE p.role = 'from' AND ` + correspondence.SubjectMailSQL("a")
 }
 
+// bookingInquirySQL matches the consent_qualifying_event row a public booking
+// writes for its booker (RecordInquiry), citing the booked meeting. It is the
+// booker's own request, for the address they booked from.
+func bookingInquirySQL(event string) string {
+	return event + `.kind = '` + KindInquiry + `' AND ` + event + `.source = '` + sourceKindCaptured + `' AND ` + event + `.source_entity_type = '` + entityActivity + `'`
+}
+
 // SubjectReachedOutSQL names evidence of this contact's own approach. An
 // unanswered invitation or mail we sent provides no such evidence. A public
 // booking names only its booker, never the other guests invited to the room.
@@ -31,8 +38,8 @@ func SubjectReachedOutSQL(activity, contact string) string {
 	mail := `EXISTS (SELECT 1 FROM ` + party + ` sp WHERE sp.activity_id = ` + activity + `.id AND sp.role = 'from')`
 	meeting := `EXISTS (SELECT 1 FROM ` + party + ` sp WHERE sp.activity_id = ` + activity + `.id AND sp.user_id IS NULL AND ` + subjectAgreedMeetingSQL(activity, "sp") + `)`
 	// The captured inquiry belongs to the actual booker and follows merges. A
-	// public booking is counted without a mailbox challenge (#13650).
-	booking := `EXISTS (SELECT 1 FROM consent_qualifying_event qi WHERE qi.contact_id = ` + contact + ` AND qi.source_entity_type = 'activity' AND qi.source_entity_id = ` + activity + `.id AND qi.kind = 'inquiry' AND qi.source = 'captured')`
+	// public booking is counted without a mailbox challenge.
+	booking := `EXISTS (SELECT 1 FROM consent_qualifying_event qi WHERE qi.contact_id = ` + contact + ` AND qi.source_entity_id = ` + activity + `.id AND ` + bookingInquirySQL("qi") + `)`
 	return `(` + activity + `.archived_at IS NULL AND ((` + correspondence.SubjectMailSQL(activity) + ` AND ` + mail + `) OR (` + activity + `.kind = 'meeting' AND (` + meeting + ` OR (` + activity + `.source = 'public_booking' AND ` + booking + `)))))`
 }
 
@@ -46,7 +53,7 @@ func SubjectReachedOutAtSQL(activity string) string {
 // us. Every opener, settler and repair reads the same evidence rule.
 func SubjectReachedOutFromSQL(contact string) string {
 	return `(SELECT sp.activity_id FROM ` + relstrength.ParticipantRowsOfContactSQL(contact) + ` sp
- UNION SELECT qi.source_entity_id FROM consent_qualifying_event qi WHERE qi.contact_id = ` + contact + ` AND qi.kind = 'inquiry' AND qi.source = 'captured' AND qi.source_entity_type = 'activity') reached
+ UNION SELECT qi.source_entity_id FROM consent_qualifying_event qi WHERE qi.contact_id = ` + contact + ` AND ` + bookingInquirySQL("qi") + `) reached
  JOIN activity a ON a.id = reached.activity_id WHERE ` + SubjectReachedOutSQL("a", contact)
 }
 

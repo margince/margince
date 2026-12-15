@@ -205,7 +205,9 @@ func (acceptingConsent) CaptureLeadBookingConsent(context.Context, ids.LeadID, B
 	return MarketingNotRequested, nil
 }
 
-func (acceptingConsent) RecordBookingInquiry(context.Context, ids.UUID, ids.UUID) error { return nil }
+func (acceptingConsent) RecordBookingInquiry(context.Context, ids.UUID, ids.UUID, string) error {
+	return nil
+}
 
 func TestTheGuestLengthDoesNotChangeTheHostsSavedDefault(t *testing.T) {
 	t.Parallel()

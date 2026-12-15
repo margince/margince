@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode, RefObject } from "react";
+import type { QuickFilter } from "./filterpills";
 import type { ListColumn, ListSelection } from "./listcolumn";
+import type { ListSearchControl } from "./listsearch";
 import type {
   ListChip,
   ListRefusal,
@@ -39,7 +41,7 @@ export type ListTableProps<Row> = Readonly<{
    * beside the page's name. Ignored unless `bodyOwnsPaging`.
    */
   bodyCount?: ReactNode;
-  /** What the table's count names its rows as part of; see `CountLine`'s `scope`. */
+  /** What the table's count names its rows as part of; see `TallyLine`'s `scope`. */
   countScope?: string;
   onRowClick?: (row: Row) => void;
   /**
@@ -63,15 +65,16 @@ export type ListTableProps<Row> = Readonly<{
   /** Replaces the empty line and its Clear filters; see `EmptyRow`. */
   emptyLine?: ReactNode;
   /**
+   * What to do next, after the empty line while nothing narrows the list: the
+   * create verb ("No deals yet. New deal"), or where records are made instead.
+   */
+  emptyAction?: ReactNode;
+  /**
    * Omit for a list whose GET has no `q` param; the box is then not rendered.
    * `answered` is the search the rows answer, which `value` runs ahead of while
    * the typing settles. A `body` reads it as `AnsweredSearch`.
    */
-  search?: {
-    value: string;
-    answered: string;
-    onChange: (next: string) => void;
-  };
+  search?: ListSearchControl & Readonly<{ answered: string }>;
   /**
    * Omit when the data source refuses to sort: the headers then render inert,
    * so the table never offers a control the server would reject.
@@ -86,6 +89,11 @@ export type ListTableProps<Row> = Readonly<{
    * Defaults to `chosen`, for dials all declared up front.
    */
   narrowKey?: string;
+  /**
+   * The filters narrowing the rows, those no chip shows included (a saved
+   * view's minimum score). Defaults to the keys `chosen` holds a value for.
+   */
+  filteredBy?: readonly string[];
   /** Called with "" to clear. */
   onChipChange?: (key: string, value: string) => void;
   archived?: { checked: boolean; onChange: (next: boolean) => void };
@@ -100,8 +108,12 @@ export type ListTableProps<Row> = Readonly<{
   onViewChange?: (index: number) => void;
   /** The one primary action for this surface, e.g. "New contact". */
   action?: ReactNode;
+  /** The head's other verbs, behind ⋯; see `ListSurface`. */
+  more?: ReactNode;
   /** The head's refusal line: ListSurface's `refusal`. */
   refusal?: ListRefusal;
+  /** A dismissable note under the head; see `ListSurface`. */
+  banner?: ReactNode;
   /**
    * A standing note about what this list is, when the list needs one. The
    * screen's name is not it: the shell already says which screen you are on,
@@ -163,6 +175,11 @@ export type ListTableProps<Row> = Readonly<{
   pending?: boolean;
   /** Why the rows could not be read, with whatever retry the caller offers. */
   problem?: ReactNode;
+  /**
+   * Why this reader may not read the list at all, and who can grant it. It
+   * stands in the body with no dial, tab, count or pager around it.
+   */
+  withheld?: ReactNode;
   /** Names this table for the column widths it remembers between visits. */
   widthsKey?: string;
   /** A verb that is not a dial, at the toolbar's end; see `ListSurface`. */
@@ -179,4 +196,8 @@ export type ListTableProps<Row> = Readonly<{
   saveView?: ReactNode;
   /** A line under the search; see `ListSurface`. */
   notice?: ReactNode;
+  /** One-press shortcuts into the filters; see `ListSurface`. */
+  quick?: readonly QuickFilter[];
+  /** The filters the lit tab and pressed quick filters state; see `Toolbar`. */
+  stated?: Readonly<Record<string, string>>;
 }>;

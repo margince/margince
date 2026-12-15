@@ -24,9 +24,8 @@ import { COMPANY, project } from "../../testing/projects.fixtures";
 import { ProjectsScreen } from "./projects";
 import { projectsBackend } from "./projects.testing";
 
-// The projects list: rows from GET /projects, the phase dial sent to the
-// server, the instructional first-run plate, and the create dialog's own
-// refusal of a key the contract would refuse.
+// The projects list: its rows, the phase dial sent to the server and the empty
+// list's create verb. The create dialog refuses a key the contract would refuse.
 
 const FAR_COMPANY = { ...COMPANY, id: "o-77", display_name: "Wendt Logistik" };
 
@@ -173,7 +172,6 @@ describe("ProjectsScreen", () => {
     await user.click(
       await screen.findByRole("button", { name: "Archived too" }),
     );
-    expect(screen.queryByText(englishCopy["project.emptyTitle"])).toBeNull();
     await waitFor(() =>
       expect(
         urls.some(
@@ -184,34 +182,14 @@ describe("ProjectsScreen", () => {
     );
   });
 
-  it("shows the instructional plate on a first run", async () => {
+  it("says none yet with the head's create verb on a first run", async () => {
     projectsBackend({ projects: [] });
     render(<ProjectsScreen />);
-    expect(
-      await screen.findByText(englishCopy["project.emptyTitle"]),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(/starts in the initiative phase during the deal/),
-    ).toBeTruthy();
-    // The plate has to explain what the key is FOR — that a subject carrying it
-    // files the mail — not merely that a key exists. Matched on the promise
-    // rather than on the bracket glyph, which the copy is free to reword.
-    expect(
-      screen.getByText(/filed under the project automatically/),
-    ).toBeTruthy();
-    expect(screen.getByTestId("new-record")).toBeTruthy();
-    expect(screen.queryByRole("table")).toBeNull();
-  });
-
-  // The table carries the page's name in its own header, so the shell prints
-  // none on this screen — and the first-run plate replaces that table. Without a
-  // heading of its own this arm left the route with no h1 at all, on the one
-  // screen a reader most needs to be told where they are. Exactly one, at level
-  // 1: the plate's own title reads a level below it.
-  it("names the page at heading level on the first run too", async () => {
-    projectsBackend({ projects: [] });
-    render(<ProjectsScreen />);
-    await screen.findByText(englishCopy["project.emptyTitle"]);
+    const verb = await screen.findByRole("link", { name: "New project" });
+    expect(verb.getAttribute("href")).toBe(
+      "/#/projects/new?sort=-last_activity_at",
+    );
+    expect(screen.getByText(/No projects yet\./)).toBeTruthy();
     expect(
       screen
         .getAllByRole("heading", { level: 1 })

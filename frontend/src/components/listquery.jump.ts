@@ -5,6 +5,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { FIRST_PAGE } from "../api/client";
 import type { JumpedRows } from "../design-system/listtable.paging";
+import { LIST_READ_RETRY } from "../lib/readretry";
 import type { ListPage } from "./listquery";
 import {
   LIST_OFFSET_CAP,
@@ -80,6 +81,7 @@ export function useListJump<Row>({
   const at = live?.at ?? 0;
   const pastCap = live?.pastCap ?? false;
   const jump = useInfiniteQuery({
+    ...LIST_READ_RETRY,
     queryKey: [...prefixKey, { at, pastCap }],
     queryFn: ({ pageParam, signal }) =>
       read(

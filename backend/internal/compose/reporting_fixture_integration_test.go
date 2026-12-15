@@ -100,7 +100,7 @@ func (f *reportingBusinessFixture) closedDeals(t *testing.T) {
 		deal := f.createDeal(t, fmt.Sprintf("Outcome %02d", i), 1800000, f.env.stages[20], owner)
 		f.at = f.at.Add(time.Hour)
 		reason := "purchase_order"
-		input := deals.AdvanceDealInput{ToStageID: ids.From[ids.StageKind](won), WonWithoutContractReason: &reason}
+		input := deals.AdvanceDealInput{ToStageID: ids.From[ids.StageKind](won), WonWithoutContractReason: &reason, WorkStartsOn: new(time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC)), BillingMonths: new(1), BillingModel: new(deals.BillingOneTime)}
 		if i >= 12 {
 			reason = "price"
 			input = deals.AdvanceDealInput{ToStageID: ids.From[ids.StageKind](lost), LostReason: &reason, LostReasonCode: new("other")}

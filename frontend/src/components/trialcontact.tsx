@@ -166,7 +166,6 @@ export function TrialContactDialog({
           {(control) => (
             <Textarea
               {...control}
-              grow
               value={note}
               onChange={(event) => setNote(event.target.value)}
             />

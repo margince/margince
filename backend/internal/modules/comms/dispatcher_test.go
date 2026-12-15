@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -90,6 +91,21 @@ func TestDispatchParksWhenTheConnectorCannotSend(t *testing.T) {
 	}
 	if store.parked == "" {
 		t.Error("parked with no reason; an operator cannot act on that")
+	}
+}
+
+// A reply past its network's window parks with a reason a reader can act on,
+// never as a connection that cannot send.
+func TestDispatchParksAReplyWhoseWindowClosedUnderItsOwnReason(t *testing.T) {
+	store := &fakeStore{delivery: liveDelivery()}
+	d := newTestDispatcher(store, fakeResolver{err: ErrReplyWindowClosed}, &stubConsent{})
+
+	got, _ := dispatch(context.Background(), d, store.delivery.ID)
+	if got != OutcomeParked {
+		t.Errorf("outcome = %v, want OutcomeParked", got)
+	}
+	if code := deliveryreason.Code(store.parked); code != deliveryreason.ReplyWindowClosed {
+		t.Errorf("parked as %q (%s), want %s", store.parked, code, deliveryreason.ReplyWindowClosed)
 	}
 }
 

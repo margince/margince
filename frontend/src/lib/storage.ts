@@ -34,10 +34,11 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "device",
   },
-  pageAsideCollapsed: {
-    name: "margince.pageAside.collapsed",
+  // One answer for every record kind: this reader keeps More details open or shut.
+  recordMoreDetailsOpen: {
+    name: "margince.recordDetails.moreOpen",
     area: "local",
-    lifetime: "device",
+    lifetime: "seat",
   },
   edgeLight: { name: "margince.edgeLight", area: "local", lifetime: "device" },
   singleKeyShortcuts: {
@@ -132,18 +133,24 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "seat",
   },
-  // Whether this account read what Margince reads and writes, per account id.
-  // The server holds no such fact; a new browser asks once more.
-  setupPermissionsSeen: {
-    prefix: "margince.setup.permissionsSeen:",
-    area: "local",
-    lifetime: "account",
-  },
   // What the last Undo of many deals answered for each deal. The server keeps
   // no record of a run, so this browser keeps the last one.
   lastBulkUndo: {
     name: "margince.changes.lastBulkUndo",
     area: "local",
+    lifetime: "seat",
+  },
+  // The call outcomes this seller recorded on Home today and may still take back.
+  // The server keeps the undo receipt on the call, so this holds only the names.
+  homeCallOutcomes: {
+    name: "margince.home.callOutcomes",
+    area: "local",
+    lifetime: "seat",
+  },
+  // The call the Worklist drawer's panel is on, until its outcome is recorded.
+  homePinnedCall: {
+    name: "margince.home.pinnedCall",
+    area: "session",
     lifetime: "seat",
   },
   // The task reminders this browser has shown as a notification, so each is

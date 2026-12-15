@@ -105,7 +105,8 @@ export type MeetingOutcomeWrite = {
   // later one wins with no warning.
   version: number | undefined;
   // `null` takes the status back off, which a meeting that never had one needs.
-  status: "held" | "no_show" | "canceled" | "booked" | null;
+  status: "held" | "no_show" | "canceled" | "rescheduled" | "booked" | null;
+  canceledBy?: "them" | "us" | "other";
   followUpTask?: components["schemas"]["ActivityFollowUpTask"];
   dealFiling?: components["schemas"]["ActivityDealFiling"];
   // Each sent only when given, so an answer alone never touches the notes.
@@ -138,6 +139,7 @@ export async function writeMeetingOutcome(
       },
       body: {
         meeting_status: input.status,
+        ...(input.canceledBy ? { meeting_canceled_by: input.canceledBy } : {}),
         ...(input.followUpTask ? { follow_up_task: input.followUpTask } : {}),
         ...(input.dealFiling ? { deal_filing: input.dealFiling } : {}),
         ...(input.subject === undefined ? {} : { subject: input.subject }),

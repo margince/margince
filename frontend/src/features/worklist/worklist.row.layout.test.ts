@@ -17,7 +17,7 @@ function verbsBesideFrom(css: string): string[] {
   for (const block of css.matchAll(
     /@container \(min-width: ([\d.]+rem)\) \{([\s\S]*?)\n\}/g,
   )) {
-    if (/\.worklist-row-acts\s*\{[^}]*grid-column:\s*[34];/.test(block[2])) {
+    if (/\.worklist-row-acts\s*\{[^}]*grid-column:\s*[234];/.test(block[2])) {
       widths.push(block[1]);
     }
   }
@@ -25,11 +25,16 @@ function verbsBesideFrom(css: string): string[] {
 }
 
 describe("a row's verbs leave the title its width", () => {
-  it("stand beside the work in the drawer only from the queue page's width", () => {
+  // The drawer's rows are one line of work and its answer, so they stand the
+  // verbs beside sooner than the page does, never later.
+  it("stand beside the work in the drawer no later than on the queue page", () => {
     const page = verbsBesideFrom(sheet("worklist.row.css"));
     const drawer = verbsBesideFrom(sheet("worklist.embedded.css"));
     expect(page).toHaveLength(1);
-    expect(drawer).toEqual(page);
+    expect(drawer).toHaveLength(1);
+    expect(Number.parseFloat(drawer[0] ?? "")).toBeLessThanOrEqual(
+      Number.parseFloat(page[0] ?? ""),
+    );
   });
 
   // The Brief hides some captions, which still count as siblings; its dot rule

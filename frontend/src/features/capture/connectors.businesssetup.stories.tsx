@@ -3,6 +3,7 @@ import { StoryProviders } from "../../testing/story-utils";
 import {
   BusinessSetupDialog,
   BusinessSetupInstructions,
+  TelegramOwnerGuide,
 } from "./connectors.businesssetup";
 
 const meta: Meta<typeof BusinessSetupInstructions> = {
@@ -49,5 +50,12 @@ export const SavedAccount: Story = {
       }}
       onClose={() => undefined}
     />
+  ),
+};
+
+// What a reader who may not create connections sees from a Telegram Business row.
+export const TelegramOwnerSetup: Story = {
+  render: () => (
+    <TelegramOwnerGuide username="crm_demo_bot" onClose={() => undefined} />
   ),
 };

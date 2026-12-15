@@ -27,7 +27,7 @@ function row(field: CompanyFieldName, label: string, value: string): ReviewRow {
     state: value === "" ? "required" : "quoted",
     evidence: null,
     confidence: null,
-    emptyHintKey: "ob.conv.triage.emptyHint",
+    emptyHintKey: null,
     omissionReasonKey: null,
   };
 }

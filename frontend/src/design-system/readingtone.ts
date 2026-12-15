@@ -5,7 +5,7 @@ import type { STAT_CARD_TONES } from "./statcard";
 import type { StrengthBand } from "./strengthmeter";
 
 /**
- * How a reading on a record stands. It covers the verdict of How it stands, one
+ * How a reading on a record stands. It covers a Focus card's status, one
  * dimension row, one figure, one arc of a ring, and the current rung of a ladder.
  * The state words the rest of the catalog already uses, plus `neutral`. That
  * is for a reading nobody has judged ("Not rated", "Not assessed"), and it is

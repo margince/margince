@@ -47,6 +47,16 @@ import (
 // — scope policy has exactly one spelling (ADR-0054 §8). alias names the
 // signal table in the outer query.
 func SignalScopeClause(ctx context.Context, alias string, arg func(any) int) (string, error) {
+	return signalScope(ctx, alias, arg, true)
+}
+
+// SignalScopeClauseCitesGated is SignalScopeClause for a statement that gates
+// every activity the signal cites itself, so Postgres plans that gate once.
+func SignalScopeClauseCitesGated(ctx context.Context, alias string, arg func(any) int) (string, error) {
+	return signalScope(ctx, alias, arg, false)
+}
+
+func signalScope(ctx context.Context, alias string, arg func(any) int, gateCites bool) (string, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
 		return "", err
@@ -59,6 +69,13 @@ func SignalScopeClause(ctx context.Context, alias string, arg func(any) int) (st
 	}
 	private := fmt.Sprintf("(%s.visibility <> 'owner' OR %s.owner_id IN (%s))",
 		alias, alias, memberIdentitySQL(arg(p.UserID)))
+	if gateCites {
+		evidence, err := signalEvidenceOpenable(ctx, alias, arg)
+		if err != nil {
+			return "", err
+		}
+		private = "(" + private + " AND " + evidence + ")"
+	}
 	if UnboundedFor(p, tableContact, tableCompany, tableDeal, tableProject) {
 		return private, nil
 	}
@@ -83,6 +100,23 @@ func SignalScopeClause(ctx context.Context, alias string, arg func(any) int) (st
 	 OR (%[1]s.entity_type = 'deal'         AND EXISTS (SELECT 1 FROM deal sd WHERE sd.id = %[1]s.entity_id AND %[4]s))
 	 OR (%[1]s.entity_type = 'project'      AND %[5]s)))`,
 		alias, contact("sp"), company("so"), deal("sd"), projectArm, private), nil
+}
+
+// signalEvidenceOpenable admits a signal only when the reader may open every
+// activity its evidence cites. It stays as narrow as the mail it was drawn from.
+// An archived mail keeps its audience; an erased or unknown one opens to no one.
+// The nil id marks evidence drawn from no record. Like the visibility arm, it
+// does not yield to row_scope=all.
+func signalEvidenceOpenable(ctx context.Context, alias string, arg func(any) int) (string, error) {
+	content, err := ActivityContentClause(ctx, "cited", arg)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf(`NOT EXISTS (SELECT 1 FROM jsonb_array_elements(%[1]s.evidence) cites
+	 WHERE cites->>'source_type' = 'activity' AND cites->>'source_id' <> '%[4]s'
+	   AND NOT EXISTS (SELECT 1 FROM activity cited
+	   WHERE cited.id = %[3]s AND %[2]s))`,
+		alias, content, ids.ParsedUUIDSQL("cites->>'source_id'"), ids.Nil), nil
 }
 
 // EnsureSignalVisible is EnsureVisible for signals, using the

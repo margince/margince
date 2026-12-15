@@ -67,15 +67,63 @@ const archivedVerbs = {
     </>
   ),
 };
-const states: { label: string; deal: BoardDeal }[] = [
+// The signal slot reads stalled first, then a missed close day, then the day,
+// and stays empty on an open deal with none of them.
+// `showOwner` is the board's call: false where every card has one owner.
+const states: { label: string; deal: BoardDeal; showOwner?: boolean }[] = [
   {
-    label: "Healthy",
+    label: "With a close date, several owners on the board",
     deal: boardDeal({
       name: "ERP connector, phase 2",
-      closeDate: "2027-03-14",
+      closeDate: "2026-12-17",
       probabilityPct: 40,
       owner: { id: "u-2", name: "Jonas Ritter" },
       lastEmail: lastEmailAgo(2 * DAY_MS, "inbound"),
+    }),
+  },
+  {
+    label: "One owner on the board",
+    showOwner: false,
+    deal: boardDeal({
+      name: "ERP connector, phase 2",
+      closeDate: "2026-12-17",
+      probabilityPct: 40,
+      owner: { id: "u-2", name: "Jonas Ritter" },
+    }),
+  },
+  {
+    label: "Stalled",
+    deal: boardDeal({
+      stalled: true,
+      idleSince: new Date(
+        Date.parse("2026-09-15T12:00:00Z") - 24 * DAY_MS,
+      ).toISOString(),
+      closeDate: "2026-12-17",
+      probabilityPct: 25,
+    }),
+  },
+  {
+    label: "Overdue",
+    deal: boardDeal({
+      closeDate: "2026-09-10",
+      probabilityPct: 50,
+      owner: { id: "u-3", name: "Mia Wolf" },
+    }),
+  },
+  {
+    label: "No close date, so no signal",
+    deal: boardDeal({
+      name: "Warehouse sensors pilot",
+      probabilityPct: 20,
+    }),
+  },
+  {
+    label: "A long deal name",
+    deal: boardDeal({
+      name: "Fabrikam Logistics Europe: warehouse management rollout across the Benelux sites",
+      company: "Fabrikam Logistics Europe Holding GmbH & Co. KG",
+      closeDate: "2026-12-17",
+      probabilityPct: 60,
     }),
   },
   {
@@ -152,7 +200,7 @@ function StatesColumn() {
         maxWidth: "100%",
       }}
     >
-      {states.map(({ label, deal }) => (
+      {states.map(({ label, deal, showOwner }) => (
         <div key={label} style={{ display: "grid", gap: "var(--space-1)" }}>
           <Eyebrow>{label}</Eyebrow>
           <DealCard
@@ -160,6 +208,7 @@ function StatesColumn() {
             href="#/deals/d2"
             zone="Europe/Berlin"
             actions={deal.archived ? archivedVerbs : verbs}
+            showOwner={showOwner}
           />
         </div>
       ))}

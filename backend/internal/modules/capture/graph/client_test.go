@@ -878,3 +878,30 @@ func TestFolderIDMarksAMissingFolderAbsentAndKeepsItsClass(t *testing.T) {
 		t.Fatalf("FolderID on a 404 = %v, want errFolderAbsent with its unreachable class kept", err)
 	}
 }
+
+func TestFolderParentReadsTheParentFolderIDOfOneFolder(t *testing.T) {
+	var path, selected string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path, selected = r.URL.EscapedPath(), r.URL.Query().Get("$select")
+		writeJSON(w, map[string]any{"parentFolderId": "parent-1"})
+	}))
+	t.Cleanup(srv.Close)
+	got, err := NewAPI(srv.Client(), srv.URL).FolderParent(context.Background(), "access-1", "folder/1")
+	if err != nil {
+		t.Fatalf("FolderParent: %v", err)
+	}
+	if got != "parent-1" || selected != "parentFolderId" || !strings.HasSuffix(path, "/mailFolders/folder%2F1") {
+		t.Errorf("FolderParent = %q, select %q, path %q; want parent-1, parentFolderId and the folder's own path", got, selected, path)
+	}
+}
+
+func TestFolderParentSaysTheFolderIsAbsentOnA404(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	t.Cleanup(srv.Close)
+	_, err := NewAPI(srv.Client(), srv.URL).FolderParent(context.Background(), "access-1", "gone")
+	if !errors.Is(err, errFolderAbsent) {
+		t.Fatalf("FolderParent on a 404 = %v, want errFolderAbsent", err)
+	}
+}

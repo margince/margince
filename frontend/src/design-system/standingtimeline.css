@@ -1,244 +1,381 @@
-/* StandingTimeline: a dated canvas. Month lines run down the top 120px, the
-   spine sits at 120px, and event labels hang on up to three rows under it
-   (standingtimeline.layout.ts picks the row). Every x is a percentage of the
-   axis, set inline by the component. */
+/* StandingTimeline. Every x is a share of the axis, set inline by the
+   component, so nothing here places a mark. */
 
 .standing-timeline {
+  --standing-timeline-axis-chip: color-mix(
+    in srgb,
+    var(--textSecondary) 14%,
+    var(--ground)
+  );
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
   min-inline-size: 0;
 }
-.standing-timeline-scroll {
-  position: relative;
-  overflow-x: auto;
-  overflow-y: hidden;
-  margin-inline: calc(-1 * var(--space-2));
-}
-.standing-timeline-stage {
-  --standing-timeline-spine-y: 120px;
-  position: relative;
-  min-inline-size: 480px;
-  block-size: calc(144px + var(--standing-timeline-rows, 3) * 52px);
-  margin-inline: var(--space-4);
-}
-/* The drawn axis, hidden from assistive technology; the stage's other child is
-   the mark lane, which is not. */
-.standing-timeline-canvas {
-  position: absolute;
-  inset: 0;
-}
-/* The zoom sits over the canvas's right end, a note on older rows before it. */
 .standing-timeline-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-3);
-  margin-block-end: var(--space-2);
+  gap: var(--space-1) var(--space-4);
+}
+
+/* Whose lane is whose: a small chip of each side's shape, filled on a stem
+   down to the axis for theirs, hollow on a stem up for ours. */
+.standing-timeline-key {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-inline-end: auto;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+.standing-timeline-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.standing-timeline-key-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 14px;
+  block-size: 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--borderStrong);
+  border-radius: var(--r-full);
+  background: var(--ground);
+  color: var(--textSecondary);
+}
+.standing-timeline-key-chip > svg {
+  inline-size: 8px;
+  block-size: 8px;
+}
+.standing-timeline-key-chip::after {
+  content: "";
+  position: absolute;
+  inset-block: -5px 100%;
+  inset-inline-start: calc(50% - 0.5px);
+  border-inline-start: 1px solid var(--borderStrong);
+}
+.standing-timeline-key-item[data-side="theirs"] .standing-timeline-key-chip {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--textOnAccentControl);
+}
+.standing-timeline-key-item[data-side="theirs"]
+  .standing-timeline-key-chip::after {
+  inset-block: 100% -5px;
+  border-color: var(--accent);
+}
+/* On the line: a short stretch of axis runs through a filled grey chip. */
+.standing-timeline-key-item[data-side="axis"] .standing-timeline-key-chip {
+  isolation: isolate;
+  border-color: var(--borderSubtle);
+  background: var(--standing-timeline-axis-chip);
+}
+.standing-timeline-key-item[data-side="axis"]
+  .standing-timeline-key-chip::after {
+  inset-block: calc(50% - 1px) auto;
+  inset-inline: -5px;
+  z-index: -1;
+  block-size: 2px;
+  border: 0;
+  background: var(--textPrimary);
+}
+
+.standing-timeline-range {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
 }
 .standing-timeline-older {
   color: var(--textSecondary);
 }
-.standing-timeline-empty {
+.standing-timeline-zoom {
+  display: inline-flex;
+  gap: var(--space-1);
+  min-inline-size: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
+}
+.standing-timeline-zoom-option {
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  cursor: pointer;
+}
+.standing-timeline-zoom-option:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+) {
+  color: var(--textPrimary);
+}
+/* A zoom that would show what a narrower one does: still named, not pressable. */
+.standing-timeline-zoom-option[aria-disabled="true"] {
+  color: var(--textSecondary);
+  opacity: 0.5;
+  cursor: default;
+}
+.standing-timeline-zoom-option[aria-pressed="true"] {
+  background: var(--bgChip);
+  color: var(--textPrimary);
+}
+.standing-timeline-zoom-option:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
 }
 
-.standing-timeline-tick {
+/* The line fits its box at any width and never scrolls: every label is
+   placed inside the canvas, and the frame clips anything that could still
+   reach past it. */
+.standing-timeline-frame {
+  position: relative;
+  min-inline-size: 0;
+  overflow-x: clip;
+  overflow-y: visible;
+}
+.standing-timeline-stage {
+  --standing-timeline-axis: 66px;
+  --standing-timeline-stem-px: 16px;
+  position: relative;
+  block-size: 132px;
+}
+/* The drawn axis, and the layer of controls over it. The layer takes no
+   pointer of its own; a chip or a marker takes its own. */
+.standing-timeline-canvas,
+.standing-timeline-marks {
+  position: absolute;
+  inset: 0;
+}
+.standing-timeline-marks {
+  pointer-events: none;
+}
+.standing-timeline-empty {
   position: absolute;
   inset-block-start: 0;
-  block-size: var(--standing-timeline-spine-y);
-  border-inline-start: 1px solid var(--borderSubtle);
+  inset-inline-start: 0;
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
 }
+
+/* The conversation's shape behind the lanes, drawn in from the past to today
+   once: theirs filled in the accent as their chips are, ours a quiet outline
+   as ours are hollow. */
+.standing-timeline-wave {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+  animation: standing-timeline-wave-in 800ms var(--ease-out) both;
+}
+.standing-timeline-wave-crest {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.standing-timeline-wave [data-side="theirs"] {
+  --standing-timeline-wave: var(--accent);
+  --standing-timeline-wave-fill: 0.5;
+}
+.standing-timeline-wave [data-side="ours"] {
+  --standing-timeline-wave: var(--textSecondary);
+  --standing-timeline-wave-fill: 0.2;
+}
+.standing-timeline-wave-crest {
+  stroke: var(--standing-timeline-wave);
+}
+.standing-timeline-wave [data-side="ours"] .standing-timeline-wave-crest {
+  stroke-width: 1;
+}
+.standing-timeline-wave-top {
+  stop-color: var(--standing-timeline-wave);
+  stop-opacity: var(--standing-timeline-wave-fill);
+}
+.standing-timeline-wave-base {
+  stop-color: var(--standing-timeline-wave);
+  stop-opacity: 0.02;
+}
+@keyframes standing-timeline-wave-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .standing-timeline-wave {
+    animation: none;
+  }
+}
+
+/* The month names on the foot, just past the day each month begins. */
 .standing-timeline-tick-label {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: var(--space-2);
+  inset-block-end: 0;
   font: var(--fontBodySmall);
   color: var(--textSecondary);
   white-space: nowrap;
-}
-/* A line at the axis's end names itself on its left, inside the canvas. */
-.standing-timeline-tick.hangs-left .standing-timeline-tick-label {
-  inset-inline-start: auto;
-  inset-inline-end: var(--space-2);
-}
-
-/* The silence: a small band just left of today, its length in words inside
-   it, ending above the mark lane; the dashed spine under it spans the gap.
-   It is as wide as its words, up to 128px. */
-.standing-timeline-gap {
-  position: absolute;
-  inset-block-start: 24px;
-  block-size: 56px;
-  inline-size: max-content;
-  max-inline-size: min(128px, var(--standing-timeline-room, 128px));
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
-  border-radius: var(--r-control) var(--r-control) 0 0;
-  background: var(--warningBg);
-  color: var(--warningText);
-  white-space: nowrap;
-  box-sizing: border-box;
-}
-.standing-timeline-gap-title,
-.standing-timeline-gap-sub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.standing-timeline-gap-title {
-  font: var(--fontHeadingSmall);
-}
-.standing-timeline-gap-sub {
-  font: var(--fontBodySmall);
 }
 
 .standing-timeline-spine {
   position: absolute;
-  inset-block-start: calc(var(--standing-timeline-spine-y) - 1px);
+  inset-block-start: calc(var(--standing-timeline-axis) - 1px);
 }
+/* The past in runs, one per stage: the current stage in ink, the ones before
+   it quieter, a hairline of pane between two runs. It runs solid through a
+   silence too: the silence's own line and words mark where it began. */
 .standing-timeline-spine.is-past {
-  inset-inline-start: 0;
-  block-size: 3px;
-  border-radius: var(--r-full);
-  background: var(--accent);
+  block-size: 2px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--textSecondary) 45%, transparent);
+  background-clip: content-box;
 }
-.standing-timeline-spine.is-waiting {
-  border-block-start: 3px dashed var(--warning);
+.standing-timeline-spine.is-past[data-joined="true"] {
+  padding-inline-start: 2px;
+}
+.standing-timeline-spine.is-past[data-current="true"] {
+  background-color: var(--textPrimary);
 }
 .standing-timeline-spine.is-ahead {
   inset-inline-end: 0;
-  border-block-start: 3px dotted var(--borderStrong);
+  border-block-start: 2px dotted var(--borderStrong);
 }
+/* The day a silence began and the day a promise fell due: a hairline in the
+   stretch's tone from its words' row to where Today's ends, its words beside
+   it on a short tick. The spine runs red from the due day to today. */
+.standing-timeline-gap,
+.standing-timeline-overdue {
+  position: absolute;
+  inset-block: 0 26px;
+  border-inline-start: 1px solid var(--standing-timeline-line);
+  transform: translateX(-0.5px);
+  pointer-events: none;
+}
+.standing-timeline-gap,
+.standing-timeline-stop-tick[data-tone="gap"] {
+  --standing-timeline-line: color-mix(
+    in srgb,
+    var(--standing-timeline-gap-mark) 60%,
+    transparent
+  );
+}
+.standing-timeline-overdue,
+.standing-timeline-stop-tick[data-tone="late"] {
+  --standing-timeline-line: var(--dangerBorder);
+}
+.standing-timeline-stop-tick {
+  position: absolute;
+  inset-block-start: calc(0.5lh - 0.5px);
+  border-block-start: 1px solid var(--standing-timeline-line);
+  font: var(--fontBodySmall);
+}
+.standing-timeline-overdue-run {
+  position: absolute;
+  inset-block-start: calc(var(--standing-timeline-axis) - 1px);
+  block-size: 2px;
+  background: var(--danger);
+}
+
+/* Today, the anchor: a hairline across both lanes, centred on a ringed point
+   on the axis, ending clear of its word on the foot. */
 .standing-timeline-now {
   position: absolute;
-  inset-block-start: 48px;
-  block-size: 72px;
-  border-inline-start: 2px solid var(--textPrimary);
+  inset-block: calc(var(--standing-timeline-axis) - 40px) 26px;
+  border-inline-start: 1px solid
+    color-mix(in srgb, var(--textPrimary) 40%, transparent);
+  transform: translateX(-0.5px);
 }
-
-.standing-timeline-dot {
-  position: absolute;
-  inset-block-start: var(--standing-timeline-spine-y);
-  inline-size: 12px;
-  block-size: 12px;
-  border-radius: var(--r-full);
-  transform: translate(-50%, -50%);
-  background: var(--accent);
-}
-.standing-timeline-dot.is-late {
-  background: var(--warning);
-}
-.standing-timeline-dot.is-last {
-  inline-size: 18px;
-  block-size: 18px;
-  background: var(--ground);
-  box-shadow: inset 0 0 0 3px var(--accent);
-}
-.standing-timeline-dot.is-ahead,
-.standing-timeline-dot.is-end {
-  inline-size: 16px;
-  block-size: 16px;
-  background: var(--ground);
-  box-shadow: inset 0 0 0 2.5px var(--textSecondary);
-}
-.standing-timeline-dot.is-end {
-  box-shadow: inset 0 0 0 2.5px var(--textPrimary);
-}
-
-/* A deal's result: a pole up from the spine with a pennant on top, in the
-   spine's green for won and grey for lost, standing on a dot of that tone. */
-.standing-timeline-flag {
-  --standing-timeline-flag-tone: var(--accent);
-  position: absolute;
-  inset-block-start: calc(var(--standing-timeline-spine-y) - 64px);
-  block-size: 64px;
-  border-inline-start: 2px solid var(--standing-timeline-flag-tone);
-  transform: translateX(-1px);
-}
-.standing-timeline-flag[data-outcome="lost"] {
-  --standing-timeline-flag-tone: var(--textSecondary);
-}
-.standing-timeline-flag::before {
+.standing-timeline-now::after {
   content: "";
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  inline-size: 20px;
-  block-size: 14px;
-  background: var(--standing-timeline-flag-tone);
-  clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
-}
-.standing-timeline-flag::after {
-  content: "";
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: -1px;
+  inset-block-start: 35px;
+  inset-inline-start: -5.5px;
   inline-size: 10px;
   block-size: 10px;
   border-radius: var(--r-full);
-  background: var(--standing-timeline-flag-tone);
-  transform: translate(-50%, 50%);
+  background: var(--textPrimary);
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 0 5px color-mix(in oklab, var(--textPrimary) 14%, transparent);
 }
-
-/* A label on row 2 or 3 hangs from its dot on a thin lead line. */
-.standing-timeline-lead {
-  position: absolute;
-  inset-block-start: calc(var(--standing-timeline-spine-y) + 8px);
-  block-size: calc(16px + var(--standing-timeline-row) * 52px);
-  border-inline-start: 1px solid var(--borderSubtle);
+.standing-timeline-now[data-crowded]::after {
+  content: none;
 }
-.standing-timeline-label {
+.standing-timeline-today {
   position: absolute;
-  inset-block-start: calc(144px + var(--standing-timeline-row) * 52px);
-  display: flex;
-  flex-direction: column;
+  inset-block-end: 0;
+  font: var(--fontBodySmall);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
   white-space: nowrap;
 }
-.standing-timeline-label.hangs-left {
-  text-align: end;
+
+/* The stage the record stands in, and the one before when it has room, named
+   quietly on the foot under their runs. */
+.standing-timeline-stretch-name {
+  position: absolute;
+  inset-block-end: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  white-space: nowrap;
 }
-.standing-timeline-title,
-.standing-timeline-sub {
-  max-inline-size: var(--standing-timeline-label-max);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.standing-timeline-title {
-  font: var(--fontBody);
+.standing-timeline-stretch-name[data-current="true"] {
   font-weight: var(--fontWeightMedium);
   color: var(--textPrimary);
 }
-.standing-timeline-sub {
+
+/* The few stops named in words, on the top row over their points. */
+.standing-timeline-stop-label {
+  position: absolute;
+  inset-block-start: 0;
   font: var(--fontBodySmall);
   color: var(--textSecondary);
-}
-.standing-timeline-label.is-late .standing-timeline-title,
-.standing-timeline-label.is-late .standing-timeline-sub {
-  color: var(--warningText);
-}
-
-/* Today, drawn last so it sits over the spine and any dot under it. */
-.standing-timeline-today {
-  position: absolute;
-  inset-block-start: var(--standing-timeline-spine-y);
-  transform: translate(-50%, -50%);
-  display: inline-flex;
-  align-items: center;
-  block-size: var(--space-6);
-  padding-inline: var(--space-3);
-  border-radius: var(--r-full);
-  background: var(--textPrimary);
-  color: var(--textInverse);
-  font: var(--fontHeadingXXSmall);
   white-space: nowrap;
+}
+.standing-timeline-stop-lead {
+  font-weight: var(--fontWeightMedium);
+  color: var(--textPrimary);
+}
+.standing-timeline-stop-label[data-tone="late"] .standing-timeline-stop-lead {
+  color: var(--dangerText);
+}
+.standing-timeline-stop-label[data-tone="gap"] .standing-timeline-stop-lead {
+  color: var(--standing-timeline-gap-ink);
+}
+/* A named stop's leader: a dotted hairline from under its words down to its
+   point, so a label far above the axis still reads as that point's. */
+.standing-timeline-leader {
+  position: absolute;
+  inset-block: 20px calc(100% - var(--standing-timeline-axis) + 8px);
+  border-inline-start: 1px dotted var(--borderStrong);
+  transform: translateX(-0.5px);
+}
+.standing-timeline-leader[data-tone="late"] {
+  border-inline-start-color: var(--dangerBorder);
+}
+/* A flag's pole already rises to its words, so its leader stops at the flag. */
+.standing-timeline-leader[data-tone="decided"] {
+  inset-block-end: calc(100% - var(--standing-timeline-axis) + 40px);
 }
 
 /* The break before a date too far ahead to draw to scale: a gap in the spine
-   between two slanted strokes, the far date's month and year above it. */
+   between two slanted strokes, the far date's month and year over it. */
 .standing-timeline-break {
   position: absolute;
-  inset-block-start: var(--standing-timeline-spine-y);
+  inset-block-start: var(--standing-timeline-axis);
   inline-size: 12px;
-  block-size: 18px;
+  block-size: 16px;
   transform: translate(-50%, -50%);
   background: var(--ground);
 }
@@ -258,86 +395,8 @@
 }
 .standing-timeline-break-label {
   position: absolute;
-  inset-block-end: calc(100% + var(--space-2));
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
+  inset-block-start: calc(var(--standing-timeline-axis) + 12px);
   font: var(--fontBodySmall);
   color: var(--textSecondary);
   white-space: nowrap;
-}
-
-/* The mark lane: logged items and messages as chips just above the spine, each
-   on a short stem to it. The layer takes no pointer of its own, so the axis
-   under it keeps its hover; a chip takes its own. */
-.standing-timeline-marks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.standing-timeline-mark {
-  position: absolute;
-  inset-block-start: calc(var(--standing-timeline-spine-y) - 36px);
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--space-6);
-  block-size: var(--space-6);
-  padding: 0;
-  border: 1px solid var(--borderStrong);
-  border-radius: var(--r-full);
-  background: var(--ground);
-  color: var(--textSecondary);
-  cursor: pointer;
-  pointer-events: auto;
-}
-/* The stem to the spine. */
-.standing-timeline-mark::after {
-  content: "";
-  position: absolute;
-  inset-block: 100% -11px;
-  inset-inline-start: 50%;
-  border-inline-start: 1px solid var(--borderStrong);
-}
-.standing-timeline-mark:hover:where(:not(:disabled, [aria-disabled="true"])),
-.standing-timeline-mark[aria-expanded="true"] {
-  border-color: var(--accent);
-  color: var(--accentText);
-}
-.standing-timeline-mark:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-.standing-timeline-mark > svg {
-  inline-size: var(--controlIcon);
-  block-size: var(--controlIcon);
-}
-/* Which way it went: a small arrow on the chip's upper corner. */
-.standing-timeline-mark-way {
-  position: absolute;
-  inset-block-start: -5px;
-  inset-inline-end: -5px;
-  display: inline-flex;
-  inline-size: 12px;
-  block-size: 12px;
-  border-radius: var(--r-full);
-  background: var(--accent);
-  color: var(--textOnAccentControl);
-}
-.standing-timeline-mark-way > svg {
-  inline-size: 10px;
-  block-size: 10px;
-  margin: auto;
-}
-.standing-timeline-mark-count {
-  position: absolute;
-  inset-block-start: -6px;
-  inset-inline-end: -6px;
-  min-inline-size: 14px;
-  padding-inline: 3px;
-  border-radius: var(--r-full);
-  background: var(--textPrimary);
-  color: var(--textInverse);
-  font: var(--fontBodySmall);
-  text-align: center;
 }

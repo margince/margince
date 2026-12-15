@@ -20,6 +20,7 @@ import { problemMessageOf } from "../lib/problem";
 import { AppLink } from "./applink";
 import { Button, EmptyState, Field } from "./atoms";
 import { ConfirmModal } from "./confirmmodal";
+import { IconAction } from "./iconaction";
 import { OverflowMenu } from "./overflowmenu";
 import { Panel, PanelBody, PanelGroupHead, PanelRow } from "./panel";
 import { RecordPicker, type RecordPickerCandidate } from "./recordpicker";
@@ -113,7 +114,6 @@ export type ProjectLinksAdapter = Readonly<{
 export function ProjectLinks({
   adapter,
   titleKey,
-  emptyBody,
   words,
   bare = false,
 }: Readonly<{
@@ -121,9 +121,6 @@ export function ProjectLinks({
   // The section's own heading, because a project page saying "Companies" and a
   // company page saying "Projects" are the same section pointed the other way.
   titleKey: MessageKey;
-  // One line saying how a link of this kind comes to exist, shown when there
-  // are none. A bare "nothing here" tells a reader what they can already see.
-  emptyBody: MessageKey;
   // The words this section uses for the thing being linked, already
   // translated. Defaulted to the projects wording because that is every caller
   // but one — the project page's own mirror links COMPANIES, and a section
@@ -153,10 +150,10 @@ export function ProjectLinks({
     detachConfirm: t("projectLinks.detachConfirm"),
     search: t("projectLinks.searchLabel"),
   };
-  // Focus returns to the SECTION rather than to the row's own verb: a
-  // successful detach removes that button, and focus restored to a node that
-  // is about to unmount leaves a keyboard reader nowhere.
+  // Focus returns to the row's own verb while it is still on the page. Once a
+  // detach has removed it, focus goes to the section: a gone node leaves a reader nowhere.
   const section = useRef<HTMLDivElement>(null);
+  const detachOpener = useRef<HTMLElement | null>(null);
 
   const canAdd =
     !adapter.readOnly && (adapter.allowsMany || adapter.linked.length === 0);
@@ -171,6 +168,8 @@ export function ProjectLinks({
     setPicking(true);
   }
   function startDetach(project: LinkedProject) {
+    const opener = document.activeElement;
+    detachOpener.current = opener instanceof HTMLElement ? opener : null;
     setRefusal(null);
     setDetaching(project);
   }
@@ -200,26 +199,19 @@ export function ProjectLinks({
       ) : null}
     </div>
   );
-  const rows =
-    adapter.linked.length === 0 ? (
+  // An empty pane says nothing: its head already names the section and holds
+  // the verbs. Only a group inside a caller's pane needs a line to hold the
+  // place of its rows.
+  let rows: ReactNode = null;
+  if (adapter.linked.length > 0) {
+    rows = <LinkedRows adapter={adapter} onDetach={startDetach} />;
+  } else if (bare) {
+    rows = (
       <PanelBody>
-        {bare ? (
-          <EmptyState plate title={t("projectLinks.emptyTitle")}>
-            {t(emptyBody)}
-          </EmptyState>
-        ) : (
-          /* One quiet line, the shape every other list on a record page draws
-             for "none yet": as a pane of its own the section already carries
-             its name in the head, so a display-sized heading under it said
-             the same word twice and made an absence the loudest thing in the
-             column. The sentence stays, because how a link of this kind comes
-             to exist is what a reader with none actually needs. */
-          <p className="surfacestate-empty">{t(emptyBody)}</p>
-        )}
+        <EmptyState>{t("projectLinks.emptyTitle")}</EmptyState>
       </PanelBody>
-    ) : (
-      <LinkedRows adapter={adapter} onDetach={startDetach} />
     );
+  }
   const dialogs = (
     <>
       {picking && (
@@ -245,13 +237,20 @@ export function ProjectLinks({
         detach={adapter.detach}
         busy={busy}
         refusal={refusal}
-        returnFocusTo={() => section.current}
+        returnFocusTo={() =>
+          detachOpener.current?.isConnected
+            ? detachOpener.current
+            : section.current
+        }
         words={said}
         onClose={() => setDetaching(null)}
         onConfirm={(id) =>
           run(
             () => adapter.detach?.(id) ?? Promise.resolve(),
-            () => setDetaching(null),
+            () => {
+              detachOpener.current = null;
+              setDetaching(null);
+            },
           )
         }
       />
@@ -321,10 +320,10 @@ function LinkedRows({
 }
 
 /**
- * The verb that takes one linked record off this one: a "Remove" item in the
- * row's overflow menu, which stays in view. The caller asks before removing.
- * The row's other verbs, as `children`, come before it. A null `name` is a
- * record with no name to read, and the menu takes the generic label.
+ * The verb that takes one linked record off this one. The caller asks before
+ * removing. Alone it is a glyph button; with the row's other verbs, as
+ * `children`, it is the last item of the row's menu. A null `name` is a record
+ * with no name to read, and the control takes the generic label.
  */
 export function RemoveLinkMenu({
   name,
@@ -336,17 +335,31 @@ export function RemoveLinkMenu({
   children?: ReactNode;
 }>) {
   const t = useT();
+  // Named for the record, because every row's control looks the same.
+  if (!children) {
+    return (
+      <IconAction
+        label={
+          name
+            ? t("table.rowVerb", { verb: t("rel.remove"), name })
+            : t("rel.remove")
+        }
+        action="unlink"
+        onClick={onRemove}
+      />
+    );
+  }
   return (
-    // Named for the record, because every row's menu looks the same.
     <OverflowMenu
       label={
         name
           ? t("record.moreActionsFor", { subject: name })
           : t("record.moreActions")
       }
+      glyphs="action"
     >
       {children}
-      <Button variant="danger" onClick={onRemove}>
+      <Button action="unlink" variant="danger" onClick={onRemove}>
         {t("rel.remove")}
       </Button>
     </OverflowMenu>

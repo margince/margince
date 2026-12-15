@@ -252,7 +252,6 @@ test("a reminder Margince cannot check says so and opens our last reply", async 
   expect(
     await screen.findByText(en["worklist.ask.task_unchecked"]),
   ).toBeTruthy();
-  expect(screen.queryByText(en["worklist.ask.task"])).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /^Latest reply sent: / }));
   expect(opened).toEqual(["reply-1"]);
 });
@@ -267,4 +266,21 @@ test("a reminder Margince cannot check names no reply the reader cannot open", a
     await screen.findByText(en["worklist.ask.task_unchecked"]),
   ).toBeTruthy();
   expect(screen.queryByText(/^Latest reply sent: /)).toBeNull();
+});
+
+test("a reminder Margince cannot check keeps its ask outside a heading no recommendation fills", async () => {
+  openTask(
+    REQUEST_REMINDER,
+    {
+      ...ROW,
+      request_check: { state: "text_not_checked" },
+    },
+    () => {},
+    { ...EXPLANATION, sentences: EXPLANATION.sentences.slice(0, 1) },
+  );
+
+  expect(
+    await screen.findByText(en["worklist.ask.task_unchecked"]),
+  ).toBeTruthy();
+  expect(screen.queryByText(en["worklist.why.todo"])).toBeNull();
 });

@@ -21,6 +21,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
+// tempPattern names the local copy of a stored data file.
+const tempPattern = "margince-history-*.pst"
+
 // pstReader adapts the file reader to the seam the import reads through.
 type pstReader struct{ r *pstfile.Reader }
 
@@ -49,12 +52,12 @@ func (p pstReader) Walk(ctx context.Context, folderIDs []uint64, fn func(pstimpo
 // WalkFrom starts a folder at its skip-th message. A reader that can seek to a
 // row of the contents table does, so a resumed page costs one page. One that
 // cannot reads past the skipped messages.
-func (p pstReader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(pstimport.Message) error) error {
+func (p pstReader) WalkFrom(ctx context.Context, folderID uint64, skip, limit int, fn func(pstimport.Message) error) error {
 	wrapped := func(m pstfile.Message) error { return fn(pstimport.Message(m)) }
 	if seeker, ok := any(p.r).(interface {
-		WalkFrom(ctx context.Context, folderID uint64, skip int, fn func(pstfile.Message) error) error
+		WalkFrom(ctx context.Context, folderID uint64, skip, limit int, fn func(pstfile.Message) error) error
 	}); ok {
-		return translatePST(seeker.WalkFrom(ctx, folderID, skip, wrapped))
+		return translatePST(seeker.WalkFrom(ctx, folderID, skip, limit, wrapped))
 	}
 	seen := 0
 	return translatePST(p.r.Walk(ctx, []uint64{folderID}, func(m pstfile.Message) error {
@@ -70,7 +73,7 @@ func (p pstReader) WalkFrom(ctx context.Context, folderID uint64, skip int, fn f
 // a run never retries a page of a file that cannot be read.
 func translatePST(err error) error {
 	for from, to := range map[error]error{
-		pstfile.ErrNotPST: pstimport.ErrNotPST, pstfile.ErrANSI: pstimport.ErrANSI, pstfile.ErrEncrypted: pstimport.ErrEncrypted,
+		pstfile.ErrNotPST: pstimport.ErrNotPST, pstfile.ErrANSI: pstimport.ErrANSI, pstfile.ErrFourK: pstimport.ErrFourK, pstfile.ErrEncrypted: pstimport.ErrEncrypted,
 		pstfile.ErrDamaged: pstimport.ErrDamaged, pstfile.ErrTooLarge: pstimport.ErrTooLarge,
 	} {
 		if errors.Is(err, from) {
@@ -232,7 +235,7 @@ func openCached(ctx context.Context, blobs blobstore.Store, key string, into *ca
 		return fmt.Errorf("reading the stored data file: %w", err)
 	}
 	defer closeQuietly(body)
-	f, err := os.CreateTemp("", "margince-history-*.pst")
+	f, err := os.CreateTemp("", tempPattern)
 	if err != nil {
 		return fmt.Errorf("making room for the data file: %w", err)
 	}
@@ -253,6 +256,7 @@ func openCached(ctx context.Context, blobs blobstore.Store, key string, into *ca
 // comes from the run's own credential bundle, never from the file. The mail is
 // attributed to the mailbox that started the import.
 func NewPager(blobs blobstore.Store) capture.FilePager {
+	sweepTemp(os.TempDir(), time.Now())
 	cache := newFileCache(2)
 	return func(ctx context.Context, auth connector.Auth, raw json.RawMessage, after time.Time, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
 		var src pstimport.Source

@@ -44,6 +44,10 @@ export type MockApiOptions = Readonly<{
   license?: "rejected";
   // The day's queue holds the task on the called contact instead.
   callTasks?: true;
+  // Home shows the click dummy's seven deals (the product run of the Home walk).
+  homeWalk?: true;
+  // The reader's language in the Home walk. English unless this says "de".
+  homeWalkLocale?: "en" | "de";
 }>;
 
 export type LoggedActivity = {

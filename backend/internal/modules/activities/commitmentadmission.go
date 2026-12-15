@@ -141,7 +141,7 @@ func CommitmentAdmissionEvidenceTx(ctx context.Context, tx pgx.Tx, in Commitment
 	}
 	var args []any
 	arg := func(value any) int { args = append(args, value); return len(args) }
-	query := fmt.Sprintf(`SELECT a.occurred_at, a.occurred_precision = 'day', a.raw_capture_id, a.kind = 'email' AND a.source <> 'manual', a.kind = 'meeting', coalesce(a.meeting_status = 'canceled', false),
+	query := fmt.Sprintf(`SELECT a.occurred_at, a.occurred_precision = 'day', a.raw_capture_id, a.kind = 'email' AND a.source <> 'manual', a.kind = 'meeting', coalesce(a.meeting_status IN ('canceled', 'no_show', 'rescheduled'), false),
   a.source = 'manual',
   (SELECT min(ci.source_occurred_at) FROM capture_import ci WHERE ci.activity_id = a.id),
   (SELECT min(ci.provider_received_at) FROM capture_import ci WHERE ci.activity_id = a.id),

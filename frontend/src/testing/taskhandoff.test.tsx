@@ -8,11 +8,8 @@ import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createQueryClient } from "../app/queryclient";
 import { useContact360 } from "../features/contacts/contact360";
-import {
-  useReassignTask,
-  useTakeOwnership,
-} from "../features/worklist/worklist.writes";
 import { LocaleProvider } from "../i18n";
+import { useReassignTask, useTakeOwnership } from "../lib/worklistwrites";
 import { jsonResponse } from "./worklist.testkit";
 
 vi.mock("../format/now", () => ({

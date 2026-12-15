@@ -223,6 +223,9 @@ type kindDef struct {
 	Args         map[string]argFieldDef `yaml:"args"`
 	Reason       string                 `yaml:"reason"`
 	DerivesFrom  string                 `yaml:"derives-from"`
+	// InboundCapture marks a kind that brings mail and calendar events in. It
+	// keeps running through a lapsed license's read-only period.
+	InboundCapture bool `yaml:"inbound_capture"`
 }
 
 // fleetWide reports whether a row of this kind carries no tenant, which is

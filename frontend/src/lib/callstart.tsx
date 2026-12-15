@@ -5,7 +5,7 @@ import { createContext, type ReactNode, useContext } from "react";
 
 /** The record a dialled number belongs to, which the logged call is filed on. */
 export type CallRecord = Readonly<{
-  entityType: "contact" | "lead";
+  entityType: "contact" | "lead" | "company";
   entityId: string;
 }>;
 

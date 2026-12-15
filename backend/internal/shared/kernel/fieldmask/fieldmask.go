@@ -32,6 +32,7 @@ import (
 // column names today and are not the same vocabulary: renaming a column would
 // not rename what an installation's stored mask says.
 const (
+	DealWorkStartsOn       = "work_starts_on"
 	DealAmountMinor        = "amount_minor"
 	DealExpectedArrMinor   = "expected_arr_minor"
 	DealCurrency           = "currency"
@@ -54,6 +55,7 @@ var withheldWith = map[string]map[string][]string{
 		DealAmountMinor:      {DealAmountMinor, DealExpectedArrMinor, DealCurrency},
 		DealExpectedArrMinor: {DealExpectedArrMinor, DealAmountMinor, DealCurrency},
 		DealCurrency:         {DealCurrency},
+		DealWorkStartsOn:     {DealWorkStartsOn},
 		DealCompanyID:        {DealCompanyID},
 		DealProjectID:        {DealProjectID},
 		// "sourced" beside a null partner discloses that SOME partner brought

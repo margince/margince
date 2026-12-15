@@ -23,6 +23,8 @@ import { ADDRESS_COLUMN_LABELS } from "./addresscolumns";
 // A Map, not an object: `get` answers `MessageKey | undefined` with no cast,
 // and no prototype key can answer for a field the server never sent.
 const HISTORY_FIELD_LABELS = new Map<string, MessageKey>([
+  ["meeting_canceled_by", "meeting.calledOffBy"],
+  ["work_starts_on", "deals.workStarts"],
   ["address", "history.field.address"],
   ["amount_minor", "history.field.amount_minor"],
   ["expected_arr_minor", "history.field.expected_arr_minor"],
@@ -264,7 +266,9 @@ const SYNTHETIC_AUDIT_FIELD_LABELS = new Map<string, MessageKey>([
   ["narrowing_reason", "history.field.narrowing_reason"],
   ["next_step", "lead.nextTask"],
   ["next_step_due_at", "history.field.next_step_due_at"],
+  ["owed_ask", "history.field.owed_ask"],
   ["owed_verdict", "history.field.owed_verdict"],
+  ["owed_verdict_at", "history.field.owed_verdict_at"],
   ["owed_verdict_ruleset", "history.field.owed_verdict_ruleset"],
   [
     "participant_addresses_not_lowercase",

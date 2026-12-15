@@ -40,7 +40,7 @@ function identities() {
 }
 
 // A member's row face: their picture, a white one inside its ring, and the
-// mesh and initials of a seat with none.
+// tone and initials of a seat with none.
 const meta: Meta<typeof MemberIdentity> = {
   title: "Settings/People/Members/Member identity",
   component: MemberIdentity,

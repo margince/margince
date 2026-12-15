@@ -12,6 +12,7 @@ export const AUDIT_KIND_LABEL: Readonly<Record<string, MessageKey>> = {
   chat_member_room: "audit.kind.chat_member_room",
   chat_post_item: "audit.kind.chat_post_item",
   chat_root: "audit.kind.chat_root",
+  comms_outbound: "audit.kind.comms_outbound",
   chat_send_attempt: "audit.kind.chat_send_attempt",
   chat_team_installation: "audit.kind.chat_team_installation",
   chat_team_thread: "audit.kind.chat_team_thread",
