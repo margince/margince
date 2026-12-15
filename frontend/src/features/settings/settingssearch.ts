@@ -62,7 +62,7 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "buffer",
     "notice",
   ],
-  voice: ["writing style", "tone", "drafts"],
+  voice: ["writing style", "tone", "drafts", "wording", "style rules"],
   agents: [
     "agents",
     "ai",
@@ -79,6 +79,7 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "credentials",
     "automation",
     "ai access",
+    "assistant",
   ],
   notifications: [
     "notifications",
@@ -133,7 +134,14 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
   ],
   teams: ["team", "group", "manager"],
   roles: ["role", "permission", "access", "rights", "scope", "grant"],
-  seats: ["license", "licence", "entitlement", "capacity", "headcount"],
+  seats: [
+    "license",
+    "licence",
+    "licenses",
+    "entitlement",
+    "capacity",
+    "headcount",
+  ],
   deals: ["stages", "deal stages", "funnel", "won", "lost"],
   leads: [
     "lead sources",
@@ -151,6 +159,9 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "attribute",
     "labels",
     "vocabulary",
+    "tags",
+    "shared tags",
+    "responsibility roles",
   ],
   products: [
     "product",
@@ -173,8 +184,16 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "limit",
     "capture rules",
   ],
-  integrations: ["webhook", "api"],
-  "web-forms": ["website", "form", "contact form", "enquiry", "lead form"],
+  integrations: ["webhook", "api", "systems", "exchange"],
+  "web-forms": [
+    "website",
+    "form",
+    "contact form",
+    "enquiry",
+    "lead form",
+    "lead",
+    "note",
+  ],
   knowledge: ["documents", "handbook", "corpus", "rag", "upload"],
   import: ["csv", "upload", "migration", "bulk"],
   models: [

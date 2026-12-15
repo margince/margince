@@ -446,9 +446,8 @@ describe("the conversational company act", () => {
     expect(await screen.findByLabelText(/Website address/)).toBeTruthy();
     await waitFor(() => expect(requestTo(calls, "/me", "GET")).toBeTruthy());
     expect(requestTo(calls, "/ai/profile", "GET")).toBeUndefined();
-    expect(
-      screen.getAllByText(/Runtime details unavailable/).length,
-    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/Runtime details unavailable/)).toBeNull();
+    expect(screen.queryByText(englishCopy["ob.scan.transparency"])).toBeNull();
   });
 
   it("offers an honest choice between website reading and telling directly", async () => {

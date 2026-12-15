@@ -11111,10 +11111,11 @@ export const en = {
     "Choose a multi-region location, name the data connector and choose “Add”. Gemini adds it turned off, so turn it on for your team.",
   "aiAccess.connect.title": "Connect your AI tool",
   "aiAccess.connect.toolQuestion": "Which AI do you use?",
-  "aiAccess.connect.planQuestion": "Whose plan is it?",
-  "aiAccess.plan.company": "My company’s",
-  "aiAccess.plan.own": "My own",
-  "aiAccess.connect.adminFirst": "First, your admin.",
+  "aiAccess.connect.actsAsYou":
+    "Your assistant works as you. It can only see and change what you can.",
+  "aiAccess.connect.planQuestion": "Which subscription do you use?",
+  "aiAccess.plan.company": "Company subscription",
+  "aiAccess.plan.own": "Personal subscription",
   "aiAccess.connect.adminSend":
     "Send them the setup guide. It holds the steps and your Margince address.",
   "aiAccess.connect.download": "Download guide for your admin",
@@ -11135,7 +11136,7 @@ export const en = {
   "aiAccess.claude.freeNote":
     "On the Free plan, Claude allows one custom connector.",
   "aiAccess.claude.adminLine":
-    "Your Claude owner adds Margince once for the whole team.",
+    "The Claude team owner connects Margince for everyone.",
   "aiAccess.claude.admin1":
     "In Claude, open the admin settings, then “Connectors”.",
   "aiAccess.claude.admin2": "Choose “Add”, then “Custom”, then “Web”.",
@@ -12625,7 +12626,7 @@ export const en = {
   "notifications.title": "Delivery by kind",
   "notifications.browser.label": "Browser notifications",
   "notifications.browser.default":
-    "When a reminder on one of your tasks comes due, the browser can show it while Margince is open in a tab.",
+    "Task reminders require an open Margince tab.",
   "notifications.browser.granted":
     "On. A due reminder on one of your tasks shows as a browser notification while Margince is open in a tab. To turn it off, block notifications for this site in your browser settings.",
   "notifications.browser.denied":
@@ -12840,11 +12841,11 @@ export const en = {
   "privacy.purposeClass.undefined": "Not defined",
   "privacy.purposeSends": "Sent in {days} days",
   "privacy.purposeSendsSub":
-    "Each mail names its purpose and may say what kind of mail it is. Margince checks that against the record before it sends. These counts cover the last {days} days. Kind not borne out counts mail whose stated kind the record did not support, such as a newsletter sent as customer service.",
+    "Last {days} days. Counts emails whose stated type could not be verified from the record.",
   "privacy.purposeSendsLoading": "Counting sent mail…",
   "privacy.purposeSendsEmpty":
     "No mail named a purpose in the last {days} days.",
-  "privacy.purposeDisputed": "Kind not borne out",
+  "privacy.purposeDisputed": "Email type not supported by the record",
   "privacy.purposeUnknown": "No known purpose",
   "privacy.purposeSendsTable": "Mail sent per purpose",
   "privacy.customerNotices": "Existing customers",
@@ -13204,7 +13205,6 @@ export const en = {
   "ob.ai.partialEstimate": "Partial · unpriced usage exists",
   "ob.ai.awaitingModel": "Shown after the first model call",
   "ob.ai.notAvailableYet": "Not available yet",
-  "ob.ai.runtimeUnavailable": "Runtime details unavailable",
   // The runtime disclosure is a chip you can open rather than a permanent
   // band: cost is stated WHILE it is being spent, but a reader deciding
   // whether a legal entity is right should not have to read a billing table
@@ -15598,8 +15598,7 @@ export const en = {
     "Too many wrong passwords. Wait a minute, then retry.",
   "mfa.passwordHint": "Your Margince password, not a Google or Microsoft one.",
   "reauth.title": "Confirm it is you",
-  "reauth.body":
-    "This needs a recent sign-in. Confirm it is you, and Margince sends your request again.",
+  "reauth.body": "Confirm your identity to retry this action.",
   "reauth.confirm": "Confirm",
   "reauth.useCode": "Use a code from the app",
   "reauth.usePassword": "Use your password",
@@ -16657,9 +16656,8 @@ export const en = {
     "The link may be outdated or mistyped. The settings overview lists every page your role can open.",
   "settings.page.account.sub":
     "How colleagues see you, how you sign in, and the language and look Margince uses for you.",
-  "settings.page.voice.sub": "The wording drafts use when they write as you.",
-  "settings.page.agents.sub":
-    "Use Margince from the AI assistant you already use. It works as you, and can only see and change what you can.",
+  "settings.page.voice.sub": "Writing samples and style rules",
+  "settings.page.agents.sub": "Connect an AI assistant",
   "settings.page.notifications.sub":
     "Which notices reach you and how, plus the Morning brief and Weekly review by email.",
   "settings.page.connections.sub":
@@ -16673,19 +16671,16 @@ export const en = {
   "settings.page.teams.sub": "Groups that records can be shared with.",
   "settings.page.roles.sub":
     "What each role may do, and whose records it reaches.",
-  "settings.page.seats.sub":
-    "Seats in use against this installation’s entitlement.",
+  "settings.page.seats.sub": "Seats in use and license limit",
   "settings.page.leads.sub":
     "Where leads come from, why they are disqualified, and how fast they get a first reply.",
   "settings.page.products.sub":
     "Products this company sells, and offer templates.",
   "settings.page.capture.sub":
     "Which mail becomes a record, which is ignored, and who can read it.",
-  "settings.page.integrations.sub":
-    "Systems this installation exchanges records with.",
+  "settings.page.integrations.sub": "Data exchange with other systems",
   "settings.page.knowledge.sub": "Documents that drafts and answers may use.",
-  "settings.page.web-forms.sub":
-    "Forms on your website that send each enquiry in as a lead, or as a note on the lead or contact it comes from.",
+  "settings.page.web-forms.sub": "Website enquiries",
   "settings.page.import.sub": "Import records from a file, one run at a time.",
   "settings.page.models.sub":
     "Which provider handles each kind of work, and whether it is available.",
@@ -16785,8 +16780,7 @@ export const en = {
   "settings.page.deals.sub":
     "How deals move, where they come from, and why they are won or lost.",
   "settings.tab.records": "Records and fields",
-  "settings.page.records.sub":
-    "Custom fields, shared tags and the responsibility roles records carry.",
+  "settings.page.records.sub": "Custom fields, shared tags and roles",
   "settings.partsLabel": "Parts of this page",
   "settings.part.voice.overview": "Your voice",
   "settings.part.voice.samples": "Writing samples",
@@ -17866,7 +17860,7 @@ export const en = {
   "roles.restoreGrantsTitle": "Restore default permissions for {name}?",
   "roles.restoreGrantsBody":
     "Every switch goes back to what Margince ships. Your changes to this role’s grants are lost.",
-  "roles.restoredGrantsToast": "Shipped grants restored for {name}",
+  "roles.restoredGrantsToast": "Default permissions restored for {name}",
   "cf.recordKindHint": "The kinds come from installed extensions.",
   "extAccess.title": "Extensions and access",
   "extAccess.adminOnly": "Requires read access to extensions and roles.",
@@ -19099,12 +19093,11 @@ export const en = {
   "mailSharing.plate.private":
     "{company} holds newly captured mail to the people on the message and the mailbox that captured it.",
   "connectors.originTitle": "Links in outgoing mail",
-  "connectors.originSub": "Email links need a publicly accessible address.",
+  "connectors.originSub": "Use a publicly reachable address for email links.",
   "overnightGrant.choiceHelp":
     "Margince reads your deals and mail overnight to rank today’s priorities and writes notes back. It never sends. Saved when you continue with mail connected.",
   "overnightGrant.off": "Off",
-  "overnightGrant.offNote":
-    "While this is off, the Morning brief is not prepared ahead. Your records, Worklist and weekly review work as usual.",
+  "overnightGrant.offNote": "Your morning brief won’t be prepared in advance.",
   "linkedinImport.addProfile": "Add profile",
   "linkedinImport.notImported": "Not imported",
   "linkedinImport.importedCount_one": "{count} imported",
@@ -19188,7 +19181,6 @@ export const en = {
   "setup.step.mail": "Connect your mail",
   "setup.step.connect": "Connect mail and calendar",
   "setup.step.region": "Choose language and time zone",
-  "setup.caption.region": "Screens, times and bookings follow them.",
   "setup.action.region": "Choose",
   "setup.step.regionDone": "Your language and time zone are saved.",
   "setup.later": "When you have time",
@@ -19298,11 +19290,12 @@ export const en = {
   "account.signInCard": "Sign-in",
   "account.timezoneLabel": "Time zone",
   "account.timezoneHelp":
-    "Times in Margince, your bookable hours and mail sent to you use this time zone. Saved to your account, so it follows you to every device you sign in on.",
+    "Used for displayed times, booking availability and emails sent to you.",
   "account.timezoneSetByAgent": "By your agent",
   "workingHours.zoneIs": "Your hours are read in {zone}.",
   "workingHours.changeZone": "Change time zone",
   "account.languageCard": "Language and time zone",
+  "account.languageScope": "Both settings apply on all your devices.",
   "account.browserCard": "This browser",
   "account.passwordHelp":
     "For signing in as {email}. Changing it signs you out everywhere else and disconnects the apps and agents that act for you.",
@@ -19325,8 +19318,6 @@ export const en = {
   "account.devicesSignOutOthers": "Sign out all others",
   "account.devicesFailed_one": "{count} device was not signed out. Retry.",
   "account.devicesFailed_other": "{count} devices were not signed out. Retry.",
-  "account.languageHelp":
-    "The language of menus, pages and messages from Margince. Saved to your account, so it follows you to every device you sign in on.",
   "account.appearanceHelp":
     "Light, dark or follow this computer’s setting. Applies in this browser only. The account menu changes the same setting.",
   "account.singleKeyShortcuts": "Single-key shortcuts",
@@ -23945,7 +23936,6 @@ export const en = {
   "ob.conv.review.boardSub": "Nothing is saved until you confirm.",
   "ob.conv.manual.boardTitle": "Enter details manually",
   "ob.conv.scene.writes": "Writes",
-  "ob.core.idle": "Core · idle",
   "ob.core.ingest": "Core · reading input",
   "ob.core.working": "Core · working",
   "ob.core.warning": "Core · needs attention",

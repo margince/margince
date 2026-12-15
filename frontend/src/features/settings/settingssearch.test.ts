@@ -93,6 +93,12 @@ describe("settingsSearch", () => {
     expect(ids("general")).toContain("company");
     expect(ids("users")).toContain("members");
     expect(ids("data model")).toContain("records");
+    // Words the shorter captions dropped still find their page.
+    expect(ids("wording")).toContain("voice");
+    expect(ids("tags")).toContain("records");
+    expect(ids("licenses")).toContain("seats");
+    expect(ids("retention")).toContain("privacy");
+    expect(ids("run automatically")).toContain("automations");
     // Pages that became tabs answer their own old names.
     expect(ids("loss reasons")).toContain("deals");
     const activity = settingsSearch("capture activity", ALL, t);

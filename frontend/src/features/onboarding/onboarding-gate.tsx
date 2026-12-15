@@ -271,10 +271,12 @@ export function OnboardingGate({
 
       {/* Named BEFORE the reader hands over their website, not after: which
           model is about to read it is part of the decision to let it. */}
-      <p className="ob-gate-ai t-caption">
-        <span>{t("ob.scan.transparency")}</span>
-        <b>{configuredModel}</b>
-      </p>
+      {configuredModel && (
+        <p className="ob-gate-ai t-caption">
+          <span>{t("ob.scan.transparency")}</span>
+          <b>{configuredModel}</b>
+        </p>
+      )}
     </GateColumn>
   );
 }

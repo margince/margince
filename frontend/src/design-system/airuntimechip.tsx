@@ -199,7 +199,9 @@ export function AiRuntimeChip({
           {labels.answering}
         </p>
         <dl className="mw-aistat-rows">
-          <RuntimeRow label={labels.configured} value={configured} />
+          {configured && (
+            <RuntimeRow label={labels.configured} value={configured} />
+          )}
           <RuntimeRow
             label={labels.used}
             value={servedModels(runtime) || labels.awaiting}

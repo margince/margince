@@ -78,6 +78,10 @@ function spokenByTheReader(key: string): boolean {
 
 // Keys where a retired word keeps a sense the table does not retire.
 const RETIRED_WORD_KEPT = new Map<string, string>([
+  [
+    "aiAccess.claude.adminLine",
+    "Inhaber is the role of the Claude team account, not the owner of a record",
+  ],
   ["firstRun.platform.google", "Google Workspace is a product name"],
   ["oauthApp.google.for", "Google Workspace is a product name"],
   ["oauthApp.tenant", "Microsoft Entra labels the directory tenant Mandant"],

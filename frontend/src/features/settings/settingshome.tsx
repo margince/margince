@@ -267,7 +267,11 @@ function groupsOf(
   })).filter((entry) => entry.items.length > 0);
 }
 
-/** One row per page: its glyph, its name and what it is for. */
+// The name already says what these pages hold. Their caption stays in the
+// catalog because the settings search reads it.
+const TILES_WITHOUT_CAPTION: ReadonlySet<string> = new Set(["automations"]);
+
+/** One row per page: its glyph, its name and, where it adds one, what it is for. */
 function PageRow({
   page,
   reach,
@@ -315,7 +319,9 @@ function PageRow({
           </span>
         )}
       </span>
-      <span className="t-caption">{t(`settings.page.${page.id}.sub`)}</span>
+      {!TILES_WITHOUT_CAPTION.has(page.id) && (
+        <span className="t-caption">{t(`settings.page.${page.id}.sub`)}</span>
+      )}
     </AppLink>
   );
 }

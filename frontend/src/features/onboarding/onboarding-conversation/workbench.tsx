@@ -39,7 +39,6 @@ const tierKeys = {
 
 export function configuredModelLabel(
   profile: AiProfile | undefined,
-  unavailable: string,
   t: Translator,
 ) {
   const configured = profile?.configured_models
@@ -50,11 +49,12 @@ export function configuredModelLabel(
     .filter((binding, index, all) => binding && all.indexOf(binding) === index);
   if (configured?.length) return configured.join(" + ");
   if (profile?.providers?.length) return profile.providers.join(" + ");
-  return unavailable;
+  return "";
 }
 
 // The detailed AI profile, and the label every onboarding surface names the
-// configured model with. One hook so the gate, the read theatre and the
+// configured model with. Empty when nothing is configured or readable, and
+// every surface then leaves the model row out. One hook so the gate, the read theatre and the
 // workbench cannot disagree about what is answering — and one ["ai-profile"]
 // cache entry, so naming it in three places still costs one request.
 export function useConfiguredModel(shown = true): string {
@@ -70,7 +70,7 @@ export function useConfiguredModel(shown = true): string {
     },
     staleTime: Number.POSITIVE_INFINITY,
   });
-  return configuredModelLabel(profile.data, t("ob.ai.runtimeUnavailable"), t);
+  return configuredModelLabel(profile.data, t);
 }
 
 // The read the restore found at mount. A read started later is shown by its

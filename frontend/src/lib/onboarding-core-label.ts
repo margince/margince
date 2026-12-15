@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { MarginceCoreState } from "../design-system/margince-core";
+import type { Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 
 /**
@@ -20,14 +21,28 @@ import type { MessageKey } from "../i18n/en";
  * compile, and words for a state that does not exist fail too. A `switch` with a
  * default would quietly cover the first case with a placeholder.
  *
+ * IDLE HAS NO WORDS. A resting orb announces nothing worth reading, and
+ * "idle" over an untouched screen is chrome describing itself, so its entry is
+ * `null` and `coreStateText` returns `undefined` for it.
+ *
  * NOT the read's phase line. What a read is doing for the reader ("Fetching
  * pages") is the theatre's own sentence; this says what the ORB is doing, and
  * one fact in two places is two places to keep agreeing.
  */
-export const CORE_LABELS: Readonly<Record<MarginceCoreState, MessageKey>> = {
-  idle: "ob.core.idle",
+export const CORE_LABELS: Readonly<
+  Record<MarginceCoreState, MessageKey | null>
+> = {
+  idle: null,
   ingest: "ob.core.ingest",
   working: "ob.core.working",
   warning: "ob.core.warning",
   error: "ob.core.error",
 };
+
+export function coreStateText(
+  state: MarginceCoreState,
+  t: Translator,
+): string | undefined {
+  const key = CORE_LABELS[state];
+  return key === null ? undefined : t(key);
+}
