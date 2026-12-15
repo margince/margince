@@ -84,7 +84,9 @@ describe("sharing a forecast view", () => {
     // Both kinds named, and each one's promise stated. A label alone leaves a
     // reader guessing which of the two they were handed.
     expect(screen.getByLabelText(/Live view/)).toBeTruthy();
-    expect(screen.getByText(/Recalculated on each open/)).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["analytics.share.liveHelp"]),
+    ).toBeTruthy();
     expect(
       screen.getByText(/as they stood when the snapshot was taken/),
     ).toBeTruthy();

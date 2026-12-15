@@ -102,6 +102,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "contact.card.committee_one",
     "contact.card.committee_other",
     "record.details.team",
+    // Each person who opens a shared view, not the record type.
+    "analytics.share.liveHelp",
   ],
   de: [
     // The member knows a human being personally; no record is meant.
@@ -291,6 +293,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "create.addressErased",
     // The requester of a privacy request is the human being it is about.
     "privacy.answerRemoved",
+    // Each person who opens a shared view, not the record type.
+    "analytics.share.liveHelp",
   ],
   vi: [
     // Reviewed work names its human author, never a contact record.

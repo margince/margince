@@ -6885,7 +6885,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "pipeline.billingStage": "Ab dieser Phase nach Beginn und Abrechnung fragen",
   "pipeline.billingAtWin": "Erst beim Gewinn",
   "pipeline.billingHint":
-    "In dieser und späteren offenen Phasen nach fehlendem Beginn und Abrechnung fragen. Die Angaben lassen sich vorerst überspringen.",
+    "Ab dieser Phase fragt Margince bei offenen Deals nach fehlendem Startdatum und fehlenden Abrechnungsangaben. Du kannst die Abfrage überspringen.",
   "deals.billingOptional":
     "Beide Felder leer lassen, um die Abrechnung später zu ergänzen.",
   "deals.billingConfirm": "Gerundeten Vertragsumsatz bestätigen",
@@ -10270,7 +10270,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.share.kindLegend": "Was der Link zeigt",
   "analytics.share.liveLabel": "Live-Ansicht",
   "analytics.share.liveHelp":
-    "Wird bei jedem Öffnen neu berechnet, begrenzt auf das, was die Lesenden sehen dürfen. Die Zahlen ändern sich mit den Deals.",
+    "Die Zahlen werden bei jedem Öffnen aktualisiert. Jede Person sieht nur die für sie freigegebenen Daten.",
   "analytics.share.snapshotLabel": "Snapshot",
   "analytics.share.snapshotHelp":
     "Die Zahlen zum Zeitpunkt des Snapshots. Die Zahlen ändern sich nicht, und der Link nennt den Zeitpunkt der Aufnahme.",
@@ -10476,7 +10476,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "forecast.callAmountNeeded": "Gib zuerst die erwartete Summe ein.",
   "forecast.callAmountNegative": "Gib einen Betrag ab null ein.",
   "analytics.scopeLabel": "Auswahl der Datensätze",
-  "analytics.scopeFixed": "Diese Zahlen umfassen {scope}.",
+  "analytics.scopeFixed": "Bereich · {scope}",
   "forecast.period": "Zeitraum",
   "forecast.period.quarter": "Quartal",
   "forecast.period.month": "Monat",
@@ -17621,7 +17621,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Volle Plätze, die nicht deaktiviert oder gesperrt sind. Agenten und Leseplätze zählen nicht mit.",
   "settings.rates.fxTitle": "Wechselkurse",
   "settings.rates.fxIntro":
-    "Wechselkurse, die Beträge in Fremdwährung in die Basiswährung umrechnen. Neue Kurse gelten ab heute oder später. Ein früheres Datum geht nur vor dem ersten Kurs der Währung. Ein Kurs, der schon gilt, ändert sich nie.",
+    "Wähle heute oder einen späteren Tag. Ein Datum in der Vergangenheit ist nur vor dem ersten Kurs dieser Währung zulässig. Bereits gültige Kurse lassen sich nicht ändern.",
   "settings.rates.fxWithheld":
     "Nur Admins und Operations sehen Wechselkurse. Jede Gesamtsumme in der Installation wird damit umgerechnet.",
   "settings.rates.readOnly":
@@ -19678,7 +19678,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reviewTemplates.saveQuestions": "Fragen speichern",
   "reviewTemplates.add": "Vorlage hinzufügen",
   "reviewTemplates.intro":
-    "Ein abgeschlossener Deal fragt die aktive Vorlage für sein Ergebnis ab. Fügst du eine Vorlage hinzu oder schaltest eine ein, wird die bisherige stillgelegt. Ohne aktive Vorlage gibt es für dieses Ergebnis keinen Rückblick. Bereits geschriebene Rückblicke behalten ihre Fragen.",
+    "Wenn du eine Vorlage hinzufügst oder aktivierst, ersetzt sie die bisherige für dieses Ergebnis. Ohne aktive Vorlage entfällt der Rückblick. Frühere Rückblicke behalten ihre Fragen.",
   "reviewTemplates.activeFor": "{label} beim Abschluss eines Deals abfragen",
   "reviewTemplates.newTitle": "Neue Vorlage für Rückblicke",
   "reviewTemplates.name": "Name",
@@ -20640,7 +20640,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "https://www.example.com/datenschutz",
   "webForms.field.product": "Produkt",
   "webForms.field.productHint":
-    "Jeder neue Lead aus diesem Formular fragt nach diesem Produkt, und Produktberichte zählen ihn dort. Ein bestehender Lead behält sein Produkt. Leer lassen, wenn das Formular nicht zu einem Produkt gehört.",
+    "Neue Leads werden diesem Produkt zugeordnet und in den Berichten dafür gezählt. Bei bestehenden Leads bleibt die Zuordnung erhalten. Für allgemeine Formulare das Feld frei lassen.",
   "webForms.field.productClear": "Leads ohne Produkt erfassen",
   "webForms.field.productLoading": "Produkt wird geladen…",
   "webForms.field.owner": "Verantwortlich für neue Leads",
@@ -26698,7 +26698,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Einige Mitglieder sind ausgeblendet, darum ist auch das Teamziel ausgeblendet.",
   "progress.months": "Monate {year}",
   "progress.definition":
-    "Gewonnener Umsatz ist der Wert der im Zeitraum gewonnenen Deals, dieselbe Zahl wie in Analytics. Das Ziel ist die Summe der veröffentlichten monatlichen Umsatzziele im Zeitraum. Ein Jahresziel braucht alle zwölf Monate.",
+    "Der Umsatz entspricht dem Wert der in diesem Zeitraum gewonnenen Deals. Das Ziel ist die Summe der veröffentlichten Monatsziele. Für das Jahresziel müssen alle zwölf vorliegen.",
   "progress.work": "Aktuelle Arbeit",
   "progress.work.leads": "Leads",
   "progress.work.deals": "Deals",

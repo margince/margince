@@ -111,6 +111,9 @@ describe("DealRoomTab", () => {
         name: englishCopy["room.create.open"],
       }),
     ).toBeInTheDocument();
+    expect(screen.getAllByText(englishCopy["room.create.open"])).toHaveLength(
+      1,
+    );
   });
 
   it("stops a room title at the length the room can hold", async () => {

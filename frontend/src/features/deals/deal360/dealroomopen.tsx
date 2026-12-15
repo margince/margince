@@ -8,7 +8,6 @@ import { api } from "../../../api/client";
 import { keySpentBy, useIdempotencyKey } from "../../../api/idempotencykey";
 import {
   Button,
-  EmptyState,
   Field,
   Textarea,
   TextInput,
@@ -104,19 +103,10 @@ export function OpenRoomCard({
   return (
     <Panel title={t("room.card.title")}>
       <PanelBody>
-        {/* The tab a reader opened on a deal with no room is a state, not a
-            missing card: it says what a room is for and carries the one verb
-            that opens one, the way every other empty surface on this product
-            invites the thing it lacks. */}
-        <EmptyState
-          title={t("room.create.open")}
-          action={
-            <Button onClick={() => setCreating(true)}>
-              <DoorOpen aria-hidden />
-              {t("room.create.open")}
-            </Button>
-          }
-        />
+        <Button onClick={() => setCreating(true)}>
+          <DoorOpen aria-hidden />
+          {t("room.create.open")}
+        </Button>
       </PanelBody>
       <ConfirmModal
         open={creating}
