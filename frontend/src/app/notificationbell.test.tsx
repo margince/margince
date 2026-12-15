@@ -499,8 +499,10 @@ describe("NotificationBell", () => {
     render(<NotificationBell />);
 
     await openCentre(user);
+    // The rows draw from a lazy chunk, and the reader settles what they saw.
+    await screen.findByText("A lead is past its deadline");
     await user.click(
-      await screen.findByRole("button", {
+      screen.getByRole("button", {
         name: englishCopy["notifications.markAllRead"],
       }),
     );
