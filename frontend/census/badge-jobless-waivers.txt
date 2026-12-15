@@ -126,7 +126,6 @@ src/features/automations/extension-access.tsx 1
 src/features/automations/extension-governance.tsx 2
 src/features/brief/brief.doneforyou.deal.tsx 2
 src/features/brief/brief.plan.tsx 1
-src/features/brief/brief.schedule.tsx 1
 src/features/brief/brief.teamweeklyagenda.tsx 2
 src/features/brief/brief.teamweeklycoverage.tsx 2
 src/features/brief/brief.weekly.deals.tsx 3

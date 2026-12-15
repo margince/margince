@@ -53,7 +53,6 @@ reach features/brief/brief.queue.tsx features/worklist/worklist.header.tsx
 reach features/brief/brief.queue.tsx features/worklist/worklist.return.tsx
 reach features/brief/brief.queue.tsx features/worklist/worklist.tsx
 reach features/brief/brief.readings.honesty.ts features/worklist/worklist.queries.ts
-reach features/brief/brief.schedule.tsx features/worklist/worklist.queries.ts
 reach features/brief/brief.sentence.ts features/worklist/worklist.queries.ts
 reach features/brief/brief.tsx features/automations/approvaldrawer.tsx
 reach features/brief/brief.tsx features/worklist/taskdetailmodal.tsx

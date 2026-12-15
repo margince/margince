@@ -133,7 +133,10 @@ const SOURCE_KIND: Record<string, MessageKey> = {
 };
 
 /** Today and yesterday are said as the day word and the time, the rest as a date. */
-function sourceWhen(at: string, { locale, zone, now }: RowWords): string {
+export function sourceWhen(
+  at: string,
+  { locale, zone, now }: RowWords,
+): string {
   const days = calendarDaysUntil(at, zone, new Date(now));
   if (days === 0 || days === -1) {
     const day = relativeTimeFormat(locale, { numeric: "auto" }).format(
@@ -173,7 +176,7 @@ export function sourceText(
   const key = pair ? pair[source.party ? 0 : 1] : SOURCE_KIND[source.kind];
   if (!key) return undefined;
   const what = t(key, { name: source.party?.name ?? "" });
-  const when = source.at ? sourceWhen(source.at, words) : "";
+  const when = noted(source.at, source.activity_kind, words);
   return [what, when].filter(Boolean).join(" · ");
 }
 

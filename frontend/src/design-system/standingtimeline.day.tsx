@@ -26,7 +26,7 @@ import {
   spentBy,
   touchReach,
 } from "./standingtimeline.dayscale";
-import { groupMarks, instant, pct } from "./standingtimeline.layout";
+import { groupMarks, pct } from "./standingtimeline.layout";
 import { LaneKey, MarkChip, markRow } from "./standingtimeline.marks";
 import {
   type MeasureCaption,
@@ -216,7 +216,7 @@ function useMovingNow(asOf: string): number {
     setOrigin({ asOf, tick });
   }
   const moved = origin.asOf === asOf ? tick - origin.tick : 0;
-  return instant(asOf) + Math.max(moved, 0);
+  return Date.parse(asOf) + Math.max(moved, 0);
 }
 
 // Time order, so Tab walks the day as it reads.

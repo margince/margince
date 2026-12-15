@@ -14,9 +14,12 @@ import {
   ProjectPicker,
   ScopeLine,
 } from "../../design-system/projectpicker";
-import { formatDayMonthNearYear, formatTimeOfDay } from "../../format/format";
+import {
+  activityDayNearYear,
+  activityTimeOfDay,
+} from "../../format/activitywhen";
+import { formatDayMonthNearYear } from "../../format/format";
 import { useNow } from "../../format/now";
-import { UTC_ZONE } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import { ENTITY, isEntityKind } from "../../lib/entity";
 import { meetingBriefQuery } from "../../lib/meetingbriefquery";
@@ -128,15 +131,15 @@ export function MeetingBriefDrawer({
           formatDayMonthNearYear(utcIso, locale, zone, new Date(now))
         }
         formatStart={(utcIso, precision) => {
-          const day = formatDayMonthNearYear(
+          const day = activityDayNearYear(
             utcIso,
+            precision,
             locale,
-            precision === "day" ? UTC_ZONE : zone,
+            zone,
             new Date(now),
           );
-          return precision === "day"
-            ? day
-            : `${day}, ${formatTimeOfDay(utcIso, locale, zone)}`;
+          const clock = activityTimeOfDay(utcIso, precision, locale, zone);
+          return clock === null ? day : `${day}, ${clock}`;
         }}
         scopeSlot={
           <>

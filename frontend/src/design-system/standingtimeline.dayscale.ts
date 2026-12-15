@@ -9,7 +9,7 @@ import {
   wallClockTime,
 } from "../format/timezone";
 import type { TimelineMark } from "./standingtimeline";
-import { instant, pct, type TimelineRange } from "./standingtimeline.layout";
+import { pct, type TimelineRange } from "./standingtimeline.layout";
 
 // `precision: "day"` has no hour; `late` is before today or overdue.
 export type DayMark = TimelineMark &
@@ -34,7 +34,7 @@ export function wallHour(at: number, zone: string): number {
 
 function hourAt(day: string, hour: number, zone: string): number {
   return hour >= 24
-    ? instant(startOfDayInZone(day, zone, 1))
+    ? Date.parse(startOfDayInZone(day, zone, 1))
     : instantAtWallClock(day, hour * HOUR_MS, zone);
 }
 
@@ -53,7 +53,7 @@ export function dayScale(
     from = to - NARROW_HOURS - 1;
   } else {
     const hours = timed
-      .map((moment) => instant(activityPlacedAt(moment, zone)))
+      .map((moment) => Date.parse(activityPlacedAt(moment, zone)))
       .filter((at) => dayInZone(at, zone) === day)
       .map((at) => wallHour(at, zone));
     from = Math.floor(Math.min(DAY_FROM, nowHour, ...hours));

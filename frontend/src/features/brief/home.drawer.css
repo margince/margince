@@ -131,8 +131,8 @@
 }
 
 .home-chip[data-mark="act_now"] {
-  background: var(--accent);
-  color: var(--textOnAccent);
+  background: var(--warningBg);
+  color: var(--warningText);
 }
 
 .home-chip[data-mark="suggested"] {

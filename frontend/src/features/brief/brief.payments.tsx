@@ -71,7 +71,6 @@ export function CustomerPaymentsCard({
   const synced = syncedLine(summary, t, locale, zone, now);
   return (
     <OverviewCard
-      className="brief-payments"
       title={t("payments.title")}
       foot={
         failed ? undefined : (

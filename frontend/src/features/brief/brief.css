@@ -822,8 +822,6 @@
   margin: 0 0 var(--space-3);
 }
 .brief-done-summary .btn {
-  block-size: auto;
-  text-align: start;
   white-space: normal;
 }
 

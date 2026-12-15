@@ -628,6 +628,7 @@ div.home-main,
 
 @container home-pane (max-width: 519px) {
   .home-port .filterpills {
+    position: relative;
     flex-wrap: nowrap;
     overflow-x: auto;
     /* ds:ignore room for the focus ring, which the scroll box clips */

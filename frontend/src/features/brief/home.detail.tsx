@@ -5,7 +5,6 @@ import type { components } from "../../api/schema";
 import { ActionGlyph } from "../../design-system/actionicons";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
-import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -14,6 +13,7 @@ import {
   colleagueNotes,
   dueText,
   sourceText,
+  sourceWhen,
   stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
@@ -173,6 +173,7 @@ export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
+  const now = useNow(0);
   return (
     <>
       <dt>{t("home.detail.madeBy")}</dt>
@@ -181,7 +182,7 @@ export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
           row.sentence.made_by === "model"
             ? "home.detail.madeByModel"
             : "home.detail.madeByRule",
-          { when: formatDateTime(row.sentence.made_at, locale, zone) },
+          { when: sourceWhen(row.sentence.made_at, { t, locale, zone, now }) },
         )}
       </dd>
     </>

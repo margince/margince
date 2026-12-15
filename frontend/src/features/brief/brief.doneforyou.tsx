@@ -140,6 +140,7 @@ function DoneSummary({
         <Button
           id={id}
           variant="link"
+          align="start"
           onClick={() => {
             opener.current = id;
             replaceDial(DONE_REVIEW_PARAM, "1");

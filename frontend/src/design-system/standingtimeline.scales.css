@@ -117,7 +117,11 @@
 
 .standing-timeline-action {
   display: block;
-  margin-block-start: var(--space-2);
+  inline-size: fit-content;
+  /* Room for the focus ring around the label, kept out of the card's text edge. */
+  padding: var(--space-1) var(--space-2);
+  margin-block-start: var(--space-1);
+  margin-inline: calc(-1 * var(--space-2));
   font-weight: var(--fontWeightMedium);
 }
 
