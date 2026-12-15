@@ -116,8 +116,8 @@ own. Others do not see **Whose week**.
 
 Margince writes a team's week on the Monday after it, from the weeks of its members, and marks it
 **Frozen**. It keeps the members the team had that week. It shows:
-- a line on the week, such as the deals won, lost and moved and the leads assigned, and how many
-  members' weeks could not be read;
+- a line on the week, such as the deals won, lost and moved and the leads assigned;
+- how many members' weeks could not be read;
 - **Leads answered**, **Meetings with follow-up**, **Commitments kept**, **Won** and
   **Members counted**;
 - the **Monday agenda**: one item for each member with something to raise, in the order to raise

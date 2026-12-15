@@ -20,6 +20,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | breakdown | A count of one population split by one field, which an extension can add. |
 | burst | The chat messages of one thread that follow one another with short gaps, judged together. |
 | BUSL | The Business Source License 1.1, the license Margince uses. |
+| byline | The line of a story on Home that says whose record it is. |
 | capability | A core feature an extension can ask to use, such as its AI models or file store. |
 | challenge | A check a WAF puts to the browser in the app's place, which only a page load can pass. |
 | changelog | A file listing the changes of each release, which this repository does not keep. |
@@ -29,6 +30,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | CLDR | The Unicode Common Locale Data Repository, whose zone files map IANA zones to Windows zones. |
 | CLS | Cumulative Layout Shift: how far content moves on screen while a page loads. |
 | Coexistence | Meta’s setup that lets a WhatsApp Business app number also use the Cloud API. |
+| colophon | The foot of a Home paper: its end line and its imprint. |
 | Compose | Docker Compose, which starts Postgres and Redis for local work. |
 | Conventional | Conventional Commits, a format for commit messages. |
 | Copilot | Microsoft's AI assistant, whose Copilot Studio builds agents that connect to Margince. |
@@ -38,6 +40,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | CSV | Comma-separated values, a plain text format for tables. |
 | Cursor | An AI code editor, which can connect to Margince. |
 | Cyrillic | The alphabet of Russian, Ukrainian, Bulgarian and Serbian. |
+| dateline | The part of a story's line on Home that says when its record is due. |
 | de | The language code for German, as a setting value. |
 | dev | The development mode of a local install, set by `MARGINCE_ENV`. |
 | Diátaxis | A way to sort docs into tutorials, how-to guides, reference and explanation. |
@@ -47,9 +50,12 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | Docs | Google Docs, the Google editor where Meet writes meeting notes and transcripts. |
 | Docker | The container tool used to run the local stack and the images. |
 | Drive | Google Drive, where a Google account keeps its files. |
+| ear | The top line of Home's masthead: the date, the edition and its switches. |
+| edition | One printing of a Home paper, with the time Margince wrote it. |
 | English | The language the docs and the source catalog are written in. |
 | entity | A legal entity: one of the companies an installation trades as, each with its own name and address. |
 | EU | The European Union, whose laws several pages refer to. |
+| folio | The one short line the nameplate folds into when the masthead is short. |
 | Fraunces | The text face that sets the sentences Margince wrote on Home and in the Worklist. |
 | GDPR | The EU General Data Protection Regulation, the law on personal data. |
 | German | The language of the German compliance pack and UI catalog. |
@@ -70,11 +76,14 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | HTTPS | HTTP over an encrypted connection. |
 | identity | Who sent a privacy request; closing one records how that was checked. |
 | IMAP | The standard protocol for reading mail from a mail server. |
+| imprint | The last lines of a Home paper: when it was written, by what, from what. |
 | incoming | An incoming webhook: the address a chat tool gives for posting into a channel. |
+| index | The line of counts under Home's masthead that each open what they count. |
 | Italian | Of Italy, as in Italian law, whose pack is in `extensions/eu`. |
 | Japanese | The Japanese language and the scripts it is written in. |
 | JPEG | A common photo file format, saved as .jpg or .jpeg. |
 | Jurisdiction | The settings page where an admin chooses the law an installation follows. |
+| kicker | The small-caps label over a story's headline on Home. |
 | Korean | Of the Republic of Korea, as in Korean law, whose pack is in `extensions/apac`. |
 | Langdock | A service that serves OpenAI, Gemini and Claude models on one key. |
 | Latin | The Latin alphabet, which English, German and Vietnamese are written in. |
@@ -86,6 +95,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | macOS | Apple's desktop operating system. |
 | Margince | The CRM this repository builds. |
 | mask | A field permission that hides one field of a record from a role. |
+| masthead | The head of a Home paper: its ear, nameplate, sub-line and index. |
 | Material | Google's Material Symbols icon set, the source of the web app's filled status marks. |
 | MCP | Model Context Protocol: how an AI agent connects to Margince's tools. |
 | mdy | The date order month, day, year, as a setting value. |
@@ -94,6 +104,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | Microsoft | The company behind Microsoft 365 mail and calendars. |
 | milestone | A GitHub group of issues planned for one month, named `YYYY-MM`. |
 | multi-select | A custom field type that holds several choices at once. |
+| nameplate | The name of a Home paper, set large at the head of the page. |
 | Node | Node.js, the JavaScript runtime the web app's tools run on. |
 | Ollama | A tool that runs language models on your own machine. |
 | OpenDocument | The open file format for text, tables and slides. |
@@ -102,6 +113,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | origin | Where a lead came from, such as a referral or an event, chosen from a list in Settings. |
 | Origins | The list of places a lead can come from, kept in Settings. |
 | origins | The list of places a lead can come from, kept in Settings. |
+| Payments | The section of Home that lists what customers owe. |
 | PKCE | Proof Key for Code Exchange: a one-time secret that ties the end of a sign-in to its start. |
 | PNG | A common image file format, saved as .png. |
 | pnpm | The package manager for the web app. |
@@ -117,11 +129,13 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | skill | A folder an AI tool loads to learn a task, led by a `SKILL.md` file. |
 | Slack | A team chat tool where an incoming webhook can post messages. |
 | SonarCloud | A code quality service that scans each pull request. |
+| sub-line | The sentence under the nameplate at the head of Home: the greeting and the day's count. |
 | subscription | A webhook's setup: the address it sends to and the events it sends. |
 | systemd | The service manager of most Linux systems, which starts the api and the worker. |
 | Tally | An online form tool that can send each answer to a webhook address. |
 | Telegram | A chat app Margince can send messages through. |
 | terminal | The window where you type commands, such as `claude` or `codex`. |
+| tombstone | The square mark ■ that ends the lead story on Home. |
 | Typeform | An online form tool that can send each answer to a webhook address. |
 | Ubuntu | The Linux distribution the CI image is built on, pinned to 24.04. |
 | Unicode | The consortium that publishes the Unicode text standard and the CLDR data. |

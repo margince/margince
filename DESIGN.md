@@ -263,9 +263,11 @@ face made an amount or a date look like machine text. In a full row, it pulled t
 
 The fourth is Fraunces. It sets the sentences Margince wrote on Home and in the Worklist (decision D5 of #14855). That is the greeting, a row's sentence, "Done for you" and a draft. Names, numbers, labels, buttons and the buyer's own words stay in the sans face. A reader sees at once which words are Margince's and which are the buyer's.
 
-Fraunces is a variable face, and the product draws it at weight 400 only. The browser picks its optical size from the type size (`font-optical-sizing: auto`), so a headline gets fine hairlines and a row's sentence gets sturdy ones. Its SOFT and WONK axes stay at 0, the defaults of the shipped file, so the corners stay crisp and no letter leans. It has the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rule reads it through `--fontFamilySerif` or the role tokens `--fontVoiceGreeting`, `--fontVoiceLead` and `--fontVoice`. `check-font-lock.sh` refuses the family named anywhere else. The product serves the face from its own origin and never loads a font from a third-party host.
+Fraunces is a variable face, and the product draws it at weight 400 only. The browser fits its letters to the type size (`font-optical-sizing: auto`). So a headline gets fine hairlines and a row's sentence gets fuller ones. Its `SOFT` and `WONK` axes stay at 0, the defaults of the shipped file, so the corners stay square and the letters stand straight. It has the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does.
 
-The head of Home reads like the head of a newspaper page: its type and spacing are in "The front page is one sheet" (section 7).
+A rule reads it through `--fontFamilySerif` or the role tokens `--fontVoiceGreeting`, `--fontVoiceLead` and `--fontVoice`. `check-font-lock.sh` refuses the family named anywhere else. The product serves the face from its own origin and never loads a font from a third-party host.
+
+The head of Home reads like the head of a paper's front page. Its type and spacing are in "The front page is one sheet" (section 7).
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
@@ -935,113 +937,133 @@ and verbs with the more button. It has five readings where the page has figures,
 
 ### The front page is one sheet
 
-Home is a newspaper front page: *The Margince Daily*, and *The Margince Weekly* for the week. Each
+Home is the front page of a paper: *The Margince Daily*, and *The Margince Weekly* for the week. Each
 edition is one sheet on the content card, the first rung of the ladder. Rules and white space part
-its sections: a 2px rule over the nameplate and a hairline under it, a thin rule under each
-section head, and hairlines in `--groundEdge` between the columns. No section is a box: Your day,
-the Weekly's Day by day and Payments are sections with a head and a rule like every other, and
-Payments reads as a market table, parted by rules, in tabular figures.
+its sections. A 2px rule runs over the nameplate and a hairline under it. A thin rule runs under
+each section head, and hairlines in `--groundEdge` run between the columns.
+
+No section is a box. Your day, Day by day in the Weekly and Payments are sections with a head and
+a rule like every other. Payments reads as a market table, parted by rules, in tabular figures.
 
 This is a chosen exception to the zone rule. Everywhere else a titled box in a page's column is a
-`Panel` (section 1, "Everything as a box", and the `Card` row of the catalog), and
-`census/rules/cardzones.census.ts` holds it. A `SheetSection` draws no box and no `Card` title, so
-the gate does not read it. Do not put a front-page section back in a `Panel`.
+`Panel`. Section 1, "Everything as a box", and the `Card` row of the catalog say so, and
+`census/rules/cardzones.census.ts` holds it. A `SheetSection` draws no box and no `Card` title,
+so the gate does not read it. Do not put a front-page section back in a `Panel`.
 
 The front page also takes two exceptions from section 10. The nameplate is centred, as a paper's is.
-Section heads and story kickers are set in all small caps, from `--fontSheetKicker` and
+A section head and a story's kicker are set in all small caps, from `--fontSheetKicker` and
 `.sheet-caps`.
 
-**Paper.** In light mode the sheet is newsprint whose hue leans from cream toward the brand's
-green-grey, so it sits beside the mint chrome as one family: the content card in
-`oklch(0.958 0.011 112)`, the brand's ink family for headings and text (`oklch(0.31 0.026 172)`,
-11.5:1), a secondary ink `oklch(0.485 0.022 150)` (5.6:1 on the sheet, 6.0:1 on a control's
-face, 5.0:1 on an inset), rules and hairlines in the ink at 22% and 12%, and controls a step
-lighter than the paper, `oklch(0.986 0.008 112)`. `brief.css`
-sets these tokens on the scroller only while Home is in it, so no other screen changes. The
-accent, danger and state inks stay the app's, and dark mode keeps the app's own ground.
+**Paper.** In light mode the sheet is paper with a tint of the brand's green-grey, so it sits
+beside the app's green chrome as one family. `tokens.css` sets these tokens on the scroller only
+while Home is in it, so no other screen changes:
+
+- the content card: `oklch(0.958 0.011 112)`;
+- headings and text in the brand's ink: `oklch(0.31 0.026 172)`, 11.5:1;
+- the secondary ink: `oklch(0.485 0.022 150)`, 5.6:1 on the sheet, 6.0:1 on a control's face and
+  5.0:1 on an inset;
+- rules and hairlines: the ink at 22% and 12%;
+- controls a step lighter than the paper: `oklch(0.986 0.008 112)`;
+- the Act now mark: `--actNowMark`, an amber that holds 3:1 on the sheet.
+
+The accent, danger and state inks stay the app's, and dark mode keeps the app's own ground.
 
 **Type.** One scale, and no Outfit on the sheet:
 
 | Role | Type |
 |---|---|
-| Nameplate | Fraunces 56/64 (32/40 on a phone), `--fontVoiceGreeting` |
+| The nameplate | Fraunces 56/64 (32/40 on a phone), `--fontVoiceGreeting` |
 | Lead headline | Fraunces 40/44 (28/32 on a phone), `--fontSheetHeadlineLead` |
 | Secondary headline | Fraunces 24/28, `--fontSheetHeadline` |
 | Brief headline and every deck | Fraunces 18/24, `--fontSheetDeck`; a brief's deck in the secondary ink |
 | The lead's readings | Fraunces 18/26 under a drop cap, `--fontSheetBody` |
-| Sub-line | Geist 18/26, `--fontHeadlineLead` |
+| The sub-line | Geist 18/26, `--fontHeadlineLead` |
 | Controls | Geist 14/20 or the control's own size, as the catalog sets it |
 | Everything else under the sub-line: ear, index, byline, dateline, fold lines, section verbs, Payments, Notices, the strip's labels, figure labels, empty lines | Geist 12/16, `--fontBodySmall` |
-| Section heads and kickers | Geist 12/16 in all small caps at weight 500, `--fontSheetKicker`; heads in the ink, kickers in the secondary ink |
+| A section head and a kicker | Geist 12/16 in all small caps at weight 500, `--fontSheetKicker`; the head in the ink, the kicker in the secondary ink |
 
 Under the sub-line the sheet has one size. Small caps, weight (400 or 500) and ink tell the roles
-apart. Headlines and the sub-line balance their lines; decks and the lead's body wrap pretty, and
-the lead's last two words are bound. A headline's dash stays with the word before it, a numeral
-with its neighbour ("Phase 2", "14 Dec", "1 day late"), and the late phrase never breaks.
+apart. Headlines and the sub-line set `text-wrap: balance`. Decks and the lead's body wrap with
+`text-wrap: pretty`, and the lead's last two words are bound. A headline's dash stays with the word
+before it. A figure stays with the word next to it ("Phase 2", "14 Dec", "1 day late"), and the
+late part never breaks.
 
 **Print marks.** The sheet prints its marks in Fraunces instead of drawing UI dots and arrows. A
-story's state: ■ act now (amber), ◆ review (the accent), * suggested (indigo), □ scheduled and
-◇ waiting (the secondary ink); filled needs the reader, open waits. A verb that leads on closes on
-▸. Parts of a line are parted by a middle dot. The lead ends on a tombstone ■. A link keeps a
-hairline underline at 40% of its ink, the cue that is not a colour.
+story's state: ■ act now (amber), ◆ review (the accent), * suggested (indigo), □ scheduled and ◇
+waiting (the secondary ink). A filled mark needs the reader, and an open one waits.
 
-Four inks: the ink, the secondary ink, the danger ink on the late phrase alone ("1 day late", never
-the date before it), and the accent for links.
+A verb that leads on closes on ▸. Parts of a line are parted by a middle dot. The lead ends on a
+tombstone ■. A link keeps a hairline underline at 40% of its ink, a sign that is not a colour.
 
-**Rhythm.** 4px within a line group (the line under a deck and the verb under it), 8px between the
-parts of a story and between fold lines, 12px under a section head's rule, 20px between briefs
-with a `--borderSubtle` hairline in the middle, 32px between stories and between sections, and 24px
-between the blocks of the masthead. The column gutter is 24px on both sides of the column rule, and
-the sheet's margin is the same 24px. Every column, the centre included, opens on a small-caps head
-and its rule at the same height, so the heads and the first kickers stand on one line across the
-sheet. The centre's head is "Front page" on both papers.
+Four inks: the ink, the secondary ink, the danger ink and the accent. The danger ink is for the
+late part alone ("1 day late"), never the date before it. The accent is for links.
 
-- **Masthead**: the ear line (date and edition, the Daily and Weekly switch), the nameplate as the
-  page's `h1`, the sub-line, then the index line and the verbs. The sub-line is plain prose: the
-  greeting and one sentence, with at most one link. The index line is the page's only row of
-  navigation, and it names its scope ("Your deals:"), so no two totals on the page disagree. The
-  full masthead is the default; a toggle beside the switch folds the nameplate into a folio line
-  on the ear, one choice per reader for both papers, kept in the browser. The ear says when the edition was
-  printed and when the page last read what it prints ("Edition of 04:08 · updated 14:31"); an edition
-  from an earlier day says that today's is not out yet. Under the index one stop-press line says what
-  changed since the reader last looked in this browser ("Since 09:40: 2 new, 1 changed · Show"), or
-  that nothing did; with no earlier look it says what the edition can tell, or that it cannot. On a
-  phone, Add task and Work through stand together in the one bar above the navigation. The switch closes the
-  ear's first line on both papers and in both views, the toggle stands left of it, and the
-  Weekly's picker left of both (under them on a phone), so nothing moves between papers. The
-  sub-line always wraps in full, never cut.
-- **Your day**: the paper's only time axis, an 88px strip under the masthead, a full-width section
-  with its small-caps head and rule and no frame, as the Weekly's Day by day is. Its key is for a
-  screen reader; its late and any-time counts are words. A day with nothing on today's clock draws
-  no strip, and its late and any-time counts become words in the index line ("Today: Any time 10"). A record's history stays in the Worklist drawer.
-- **Stories**: the front page holds work only. A lead, then up to three secondary stories: Act now
-  first, then the rest that needs the reader now (Suggested, Review, a decision, overdue work), then
-  work merely due today, such as a lead's attempt, whose kicker says "Due today", never "Scheduled".
-  Scheduled and waiting work is briefed at the side, and a notice is printed only in Notices, alike
-  ones as one line. A story whose record changed since the last look closes its kicker on a
-  small-caps "new" in the ink. The headline is the record's name in Fraunces and breaks a word only
-  at its own hyphen, or anywhere when one word is wider than the column; every record name is
-  isolated (`<bdi>`), so a right-to-left name keeps its order. Byline,
-  dateline and the late phrase share one line, and the verb sits under it. The lead prints its
-  record's readings as one paragraph of prose under a drop cap, each reading a whole sentence. A
-  side section prints its briefs first, then the lines that fold the rest: a count and what they
-  wait on ("3 more deals ready to buy · Show"), never a cut sentence. Text is ragged right and
-  breaks long words in decks and bodies by the page's language.
-- **The end and the colophon**: the paper closes across the sheet under every column, below where
-  the column rules end, on an end line ("End of today's edition · Work through 37 ▸") under a rule
-  as wide as the sheet, and an imprint: the edition's time, who
-  wrote it ("Written by Margince by fixed rules"), and when its sources were read. Each part that
-  failed adds a sentence after a small-caps "Correction". The Weekly closes the same way.
-- **Your team**: a seat that may open a team's week reads one brief in the right column, the team's
-  last closed week in one sentence and a link to its Weekly. A rep reads none.
-- **Columns**: three at 1:2:1 once the sheet is 1100px wide, with no side column under 17rem; the
-  centre beside one side column from 700px; one column below that. On one column the page sets the
-  order of every piece. With no side column, the centre keeps a 40rem measure.
+**Rhythm.**
+
+- 4px within a line group: the line under a deck and the verb under it.
+- 8px between the parts of a story and between fold lines.
+- 12px under a section head's rule.
+- 20px between briefs, with a `--borderSubtle` hairline in the middle.
+- 32px between stories and between sections.
+- 24px between the blocks of the masthead.
+
+The column gutter is 24px on both sides of the column rule, and the sheet's margin is the same
+24px. Every column, the centre too, opens on a small-caps head and its rule at the same height. So
+the heads and the first kicker of each column stand on one line across the sheet. The centre's head is "Front
+page" on both papers.
+
+- **The masthead**: the ear line, the nameplate as the page's `h1`, the sub-line, then the index line
+  and the verbs. The ear line holds the date, the edition and the switch between Daily and Weekly.
+  The sub-line is plain prose: the greeting and one sentence, with at most one link. It always
+  wraps in full, never cut. The index line is the page's only row of navigation. It names its
+  scope ("Your deals:"), so no two totals on the page disagree.
+- **The short masthead**: the full masthead is the default. A button beside the switch folds the
+  nameplate into a folio line on the ear. It is one choice per reader for both papers, kept in the
+  browser. The switch closes the first line of the ear on both papers and in both views. The button
+  stands left of it, and the week control of the Weekly left of both (under them on a phone). So
+  nothing moves between papers.
+- **Edition**: the ear says when the edition was printed and when the page last read what it
+  prints ("Edition of 04:08 · updated 14:31"). An edition from an earlier day says that today's is
+  not out yet. Under the index one line says what changed since the reader last looked in this
+  browser ("Since 09:40: 2 new, 1 changed · Show"), or that nothing did. With no earlier look it
+  says what the edition can tell, or that it cannot. On a phone, Add task and Work through stand
+  together in the one bar above the navigation.
+- **Your day**: the paper's only time axis, an 88px strip under the masthead. It is a full-width
+  section with its small-caps head and rule and no frame, as Day by day in the Weekly is. Its key
+  is for a screen reader, and its late and any-time counts are words. A day with nothing on
+  today's clock draws no strip. Its late and any-time counts then become words in the index line
+  ("Today: Any time 10"). A record's history stays in the Worklist drawer.
+- **Stories**: the front page holds work only. A lead comes first, then up to three secondary
+  stories. Act now leads, then the rest that needs the reader now: Suggested, Review, a decision,
+  overdue work. Then comes work only due today, such as a lead's next step, whose kicker says "Due
+  today", never "Scheduled". Scheduled and waiting work is briefed at the side. A notice is
+  printed only in Notices, with alike ones as one line.
+- **Headlines**: a story whose record changed since the last look closes its kicker on a
+  small-caps "new" in the ink. The headline is the record's name in Fraunces. It breaks a word only
+  at its own hyphen, or anywhere when one word is wider than the column. Every record name is set
+  in `<bdi>`, so a right-to-left name keeps its order. The byline, dateline and the late part share
+  one line, and the verb sits under it. The lead prints its record's readings as one paragraph of
+  prose under a drop cap, each reading a whole sentence.
+- **Side sections**: a side section prints its briefs first, then the lines that fold the rest.
+  Each such line gives a count and what they wait on ("3 more deals ready to buy · Show"), never a
+  cut sentence. Text aligns to the start edge and breaks long words in decks and bodies by the page's
+  language.
+- **The end and the colophon**: the paper closes across the sheet, under every column and below
+  where the column rules end. An end line comes first ("End of today's edition · Work through 37
+  ▸"), under a rule as wide as the sheet. Then an imprint gives the time of the edition, who wrote it
+  ("Written by Margince by fixed rules") and when its sources were read. Each part that failed adds
+  a sentence after a small-caps "Correction". The Weekly closes the same way.
+- **Your team**: a seat that may open a team's week reads one brief in the right column. It gives
+  the team's last closed week in one sentence and a link to its Weekly. A rep reads none.
+- **Columns**: three at 1:2:1 once the sheet is 1100px wide, with no side column under 17rem. From
+  700px the centre stands beside one side column, and below that the page is one column. On one
+  column the page sets the order of every part. With no side column, the centre keeps a 40rem
+  measure.
 - **Motion**: the sheet lays out at once, with no rise and no stagger. A finished story folds its
-  height away and what stands under it moves up, over `--dur-move`. The compact toggle eases the
-  nameplate into the folio line with a view transition over `--dur-move`, the sub-line fading out
-  and in at its new measure. A press settles on `--ease-out`, with no spring. Nothing moves under
-  reduced motion.
+  height away, and what stands under it moves up over `--dur-move`. The button eases the
+  nameplate into the folio line with `::view-transition` over `--dur-move`. The sub-line fades out
+  and back in at its new measure. A press settles on `--ease-out` and never goes past its place. Nothing
+  moves under reduced motion.
 
 ## 8. Components, said again in this language
 

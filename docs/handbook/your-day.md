@@ -164,7 +164,7 @@ Each item names its record and shows the facts that call for action. A line besi
 - The right column holds **Done for you** and **Customer payments**.
 - **Your day** sits under the greeting. It shows today as a line of hours, from 08:00 to 20:00 and wider when something falls outside; on a phone, the next six hours from now. **Their side** is above the line and **Your side** below it. Meetings with someone from outside your company are on it, not meetings among colleagues. Your deals, leads, tasks and decisions due today stand on it too, each as the email, call, meeting or task it asks for. A meeting you have not prepared for is marked, and a mark shows now.
 - On **Your day**, items with no time wait in **Any time**, later ones in **Later** and overdue ones in **Late**. With nothing planned it says "Nothing is planned for today."
-- Press an item on **Your day** to read it. A meeting offers **Prepare for meeting**. It writes the brief for that meeting and opens it. The item of a deal opens the Worklist panel on that deal when the deal is in today's Worklist, and the deal's page when it is not.
+- Press an item on **Your day** to read it. A meeting offers **Prepare for meeting**. It writes the brief for that meeting and opens it. A deal's item opens the Worklist panel on that deal when today's Worklist holds it. Else it opens the deal's page.
 
 
 ### What comes first on Today?
