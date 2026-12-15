@@ -21,7 +21,9 @@ const PROFILE = {
   ],
 };
 
-function modelFor(allow: Parameters<typeof meFixture>[0]["allow"]) {
+function modelFor(
+  allow: NonNullable<Parameters<typeof meFixture>[0]>["allow"],
+) {
   const client = new QueryClient();
   client.setQueryData(["me"], meFixture({ roles: ["rep"], allow }));
   client.setQueryData(["ai-profile"], PROFILE);
