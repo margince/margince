@@ -26630,6 +26630,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.sentence.suggests_one": "Gợi ý {count} cuộc gọi",
   "home.sentence.suggests_other": "Gợi ý {count} cuộc gọi",
   "home.workThrough": "Mở danh sách công việc",
+  "home.workThrough.count_one": "Mở {count} mục",
+  "home.workThrough.count_other": "Mở {count} mục",
   "home.sentence.nothingDue": "Không có việc đến hạn.",
   "home.sentence.allClear": "Hôm nay đã xong hết.",
   "home.sentence.nothingNow":

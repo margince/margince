@@ -136,6 +136,24 @@ func (s *morningSelection) appendHomeObligations(rows []crmcontracts.HomeDealRow
 	}
 }
 
+// appendHomeLeads names the leads Home counts for the day, up to the same
+// number of lines as the deals. The rest wait on Home.
+func (s *morningSelection) appendHomeLeads(rows []crmcontracts.HomeLeadRow, base string, words mailcopy.Copy) {
+	if len(rows) == 0 {
+		return
+	}
+	s.body.Heading(words.MorningLeads)
+	for _, row := range rows[:min(len(rows), morningDealLines)] {
+		item := emailview.Item{Title: mailcopy.OneLine(row.Name), Verb: words.MailReview}
+		if row.Company != nil && *row.Company != "" {
+			item.Lines = append(item.Lines, emailview.Line{Text: mailcopy.OneLine(*row.Company)})
+		}
+		s.body.Item(item)
+		s.body.ItemAction(words.MailReview, mailcopy.Destination(base, mailcopy.RecordFragment("lead", row.Id.String())))
+		s.shown++
+	}
+}
+
 // appendHomeSuggestion adds the one call Margince suggests, apart from the
 // obligations.
 func (s *morningSelection) appendHomeSuggestion(row *crmcontracts.HomeDealRow, base string, words mailcopy.Copy) {

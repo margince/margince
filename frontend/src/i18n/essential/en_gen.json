@@ -4593,6 +4593,8 @@
   "home.sentence.suggests_one": "{count} suggested call",
   "home.sentence.suggests_other": "{count} suggested calls",
   "home.workThrough": "Open Worklist",
+  "home.workThrough.count_one": "Opens {count} item",
+  "home.workThrough.count_other": "Opens {count} items",
   "home.sentence.nothingDue": "Nothing is due.",
   "home.sentence.allClear": "All clear for today.",
   "home.sentence.nothingNow": "Nothing is due now. Next: {title}, {when}.",

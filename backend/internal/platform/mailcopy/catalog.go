@@ -164,6 +164,10 @@ func morningLines(line writeLine) {
 		"Deals that need you today",
 		"Deals, die heute dich brauchen",
 		"Deal cần bạn hôm nay")
+	line(func(c *Copy) *string { return &c.MorningLeads },
+		"Leads that need you today",
+		"Leads, die heute dich brauchen",
+		"Lead cần bạn hôm nay")
 	line(func(c *Copy) *string { return &c.MorningSuggested },
 		"Margince suggests",
 		"Margince schlägt vor",

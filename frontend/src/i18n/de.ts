@@ -27344,6 +27344,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.sentence.suggests_one": "{count} Anruf vorgeschlagen",
   "home.sentence.suggests_other": "{count} Anrufe vorgeschlagen",
   "home.workThrough": "Worklist öffnen",
+  "home.workThrough.count_one": "Öffnet {count} Eintrag",
+  "home.workThrough.count_other": "Öffnet {count} Einträge",
   "home.sentence.nothingDue": "Nichts ist fällig.",
   "home.sentence.allClear": "Für heute ist alles erledigt.",
   "home.sentence.nothingNow":

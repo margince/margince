@@ -756,3 +756,69 @@ it("names each row as a group and each verb by its item, and names the jump targ
     screen.getByRole("region", { name: en["home.other.title"] }),
   ).toBeTruthy();
 });
+
+it("names the first counted suggestion, not an earlier one that does not count", async () => {
+  const person = (id: string, name: string) => ({
+    id,
+    name,
+    has_phone: true,
+    has_email: true,
+    call: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    email: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    missing: [],
+  });
+  const day = homeDeals([
+    dealRow("x", "suggested", {
+      rank: 1,
+      counts_for_today: false,
+      contact: person("p1", "Not Counted"),
+    }),
+    dealRow("y", "suggested", {
+      rank: 2,
+      contact: person("p2", "Counted Caller"),
+    }),
+  ]);
+  day.counts.suggested = 1;
+  answer(day);
+  renderHome();
+  const line = await sentence();
+  expect(line.textContent).toContain("Counted Caller");
+  expect(line.textContent).not.toContain("Not Counted");
+});
+
+it("says part of today could not be read beside counts that are not zero", async () => {
+  answer(
+    homeDeals([dealRow("a", "act_now")], [], {
+      sections: {
+        deals: { state: "loaded" },
+        leads: { state: "failed", failed_sources: ["mail"] },
+        other_work: { state: "loaded" },
+        meetings: { state: "loaded" },
+      },
+    }),
+  );
+  renderHome();
+  const line = await sentence();
+  expect(line.textContent).toContain("1 deal");
+  expect(line.textContent).toContain(en["home.sentence.unread"]);
+});
+
+it("tells a screen reader how many items the Worklist button opens", async () => {
+  answer(homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]));
+  renderHome();
+  const button = await screen.findByRole("button", {
+    name: en["home.workThrough"],
+  });
+  const described = button.getAttribute("aria-describedby");
+  expect(described && document.getElementById(described)?.textContent).toBe(
+    "Opens 2 items",
+  );
+});

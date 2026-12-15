@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ListChecks } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { usePrefersReducedMotion } from "../../design-system/motion";
@@ -185,6 +185,9 @@ export function CountSentence({
             </Fragment>
           ))}
       {suggested > 0 && " "}
+      {!none && !everySourceAnswered(data.sections) && (
+        <span> {t("home.sentence.unread")}</span>
+      )}
       {suggested > 0 && (
         <span className="home-count-suggested">
           <Jump to={HOME_DEALS_ID}>
@@ -226,6 +229,7 @@ export function HomeTop({
   const prepared = data?.brief_generated_at;
   const fresh = data?.counts.new_since_brief ?? 0;
   const total = data ? sentenceCounts(data.counts).total : 0;
+  const countId = useId();
   const staleAsOf =
     data && refreshFailedSince !== undefined
       ? formatDateTime(new Date(refreshFailedSince).toISOString(), locale, zone)
@@ -262,16 +266,24 @@ export function HomeTop({
       <div className="home-tools">
         <NewTask />
         {total > 0 && (
-          <Button
-            variant="primary"
-            onClick={() => {
-              markJourney("home:drawer-press");
-              openQueue();
-            }}
-          >
-            <ListChecks aria-hidden="true" />
-            {t("home.workThrough")}
-          </Button>
+          <>
+            <Button
+              variant="primary"
+              aria-describedby={countId}
+              onClick={() => {
+                markJourney("home:drawer-press");
+                openQueue();
+              }}
+            >
+              <ListChecks aria-hidden="true" />
+              {t("home.workThrough")}
+            </Button>
+            <span className="sr-only" id={countId}>
+              {plural("home.workThrough.count", total, {
+                count: formatNumber(total, locale),
+              })}
+            </span>
+          </>
         )}
       </div>
     </header>
