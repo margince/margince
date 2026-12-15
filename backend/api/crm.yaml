@@ -91422,7 +91422,7 @@ components:
         leads: { $ref: '#/components/schemas/HomeLeads' }
         other_work:
           type: array
-          description: Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows.
+          description: Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
           items: { $ref: '#/components/schemas/WorklistItem' }
         meetings:
           type: array
@@ -91594,7 +91594,7 @@ components:
         suggested: { type: integer, minimum: 0, description: 'Deals in Suggested that count for today, counted on their own.' }
         open_deals: { type: integer, minimum: 0 }
         leads_need_you: { type: integer, minimum: 0, description: 'Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`.' }
-        other_things: { type: integer, minimum: 0, description: 'Other work that is due today. Work due on a later day and system issues are not in it.' }
+        other_things: { type: integer, minimum: 0, description: 'Other work that is due today. A decision counts, since its date is when it expires. Work due on a later day and system issues are not in it.' }
         system_issues: { type: integer, minimum: 0, description: 'The length of `system.issues`. Zero for a reader who may not see System health.' }
         work_through:
           type: integer

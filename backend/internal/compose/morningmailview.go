@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
-	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -251,7 +250,7 @@ func (s *morningSelection) appendWork(items []crmcontracts.WorklistItem, headed 
 func morningWork(home crmcontracts.HomeDeals, now time.Time, zone *time.Location) []crmcontracts.WorklistItem {
 	var items []crmcontracts.WorklistItem
 	for _, item := range home.OtherWork {
-		if item.DueAt == nil || !deadline.DayPassed(now, *item.DueAt, zone) {
+		if attention.DueOnHomeDay(item, now, zone) {
 			items = append(items, item)
 		}
 	}

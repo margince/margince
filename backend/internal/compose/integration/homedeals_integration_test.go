@@ -168,3 +168,35 @@ func TestHomeDealsCountsADealItCannotPriceAndLeavesItOutOfTheSum(t *testing.T) {
 		t.Errorf("the sum is %d, want only the priced deal's 250000", out.Header.AmountTotalMinor)
 	}
 }
+
+// A decision about the reader's own deal stays in Other work and counts today.
+// It expires later, and the deal row has no place for it. A colleague's
+// decision on the same deal is not the reader's.
+func TestHomeDealsKeepsADecisionAboutTheReadersDealInOtherWork(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	deal := e.SeedDeal(t, "Mine", pipeline, open, &e.Rep1)
+	for decider, summary := range map[ids.UUID]string{e.Rep1: "Send the reply", e.Rep3: "A colleague's reply"} {
+		e.WsExec(t, `
+			INSERT INTO approval (kind, status, proposed_by, on_behalf_of, summary, proposed_change, diff_hash,
+			                      expires_at, target_entity_type, target_entity_id, requested_decider_id, requested_decider_source)
+			VALUES ('send_email', 'pending', 'human:'||$1::text, $1::uuid, $2, '{}', $2,
+			        $4, 'deal', $3::uuid, $1::uuid, 'on_behalf_of')`, decider, summary, deal,
+			clocktest.Now(t).Add(48*time.Hour))
+	}
+
+	out := homeDealsFor(t, e, integration.AccountRepPerms)
+	var titles []string
+	for _, item := range out.OtherWork {
+		if item.Source == crmcontracts.WorklistItemSourceApproval && item.Title != nil {
+			titles = append(titles, *item.Title)
+		}
+	}
+	if len(titles) != 1 || titles[0] != "Send the reply" {
+		t.Fatalf("approvals in Other work = %q, want only the reader's own decision", titles)
+	}
+	if out.Counts.OtherThings < 1 {
+		t.Errorf("other things = %d, want the decision counted today", out.Counts.OtherThings)
+	}
+}

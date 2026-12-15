@@ -67351,7 +67351,7 @@ export interface components {
             /** @description Every open deal of the reader, in the order Home shows them. No row is cut. */
             deals: components["schemas"]["HomeDealRow"][];
             leads: components["schemas"]["HomeLeads"];
-            /** @description Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows. */
+            /** @description Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too. */
             other_work: components["schemas"]["WorklistItem"][];
             /** @description The meetings of the reader's day, for the right column, as Worklist rows. */
             meetings: components["schemas"]["WorklistItem"][];
@@ -67494,7 +67494,7 @@ export interface components {
             open_deals: number;
             /** @description Leads shown as rows: waiting for a first reply, answered, or with an attempt due today. They are part of `work_through`. */
             leads_need_you: number;
-            /** @description Other work that is due today. Work due on a later day and system issues are not in it. */
+            /** @description Other work that is due today. A decision counts, since its date is when it expires. Work due on a later day and system issues are not in it. */
             other_things: number;
             /** @description The length of `system.issues`. Zero for a reader who may not see System health. */
             system_issues: number;
