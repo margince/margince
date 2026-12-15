@@ -42,6 +42,7 @@ function mount(
     landing?: string;
     configId?: string;
     grants?: ("read" | "create" | "update" | "delete")[];
+    renewal?: "renews" | "entered_by_hand" | "own_app";
   } = {},
 ) {
   globalThis.location.hash = options.landing
@@ -90,6 +91,7 @@ function mount(
               wabaId: "w1",
               number: { id: "p1", displayPhoneNumber: "+49 30 1" },
               connectionId: "c1",
+              ...(options.renewal ? { renewal: options.renewal } : {}),
             },
           ],
         });
@@ -337,6 +339,32 @@ describe("a WhatsApp number's Meta access", () => {
       ]),
     );
   });
+
+  it.each([
+    ["entered_by_hand", "connectors.whatsapp.signupEnteredByHand"],
+    ["own_app", "connectors.whatsapp.signupOwnApp"],
+  ] as const)(
+    "refuses to renew a number marked %s in the pick, and says why",
+    async (renewal, reason) => {
+      const writes = mount({
+        landing: "ready",
+        accounts: [signupNumber(-1, 13)],
+        renewal,
+      });
+      const radio = await screen.findByRole("radio", { name: /\+49 30 1/ });
+      expect(radio).toBeDisabled();
+      expect(radio).toHaveAccessibleName(new RegExp(en[reason]));
+      const user = userEvent.setup({ delay: null });
+      await user.click(radio);
+      expect(radio).not.toBeChecked();
+      await user.click(
+        screen.getByRole("button", {
+          name: en["connectors.whatsapp.signupConnect"],
+        }),
+      );
+      expect(writes).toHaveLength(0);
+    },
+  );
 
   it("draws the story's three numbers: lasting, ending and ended", async () => {
     render(<EndingAndEnded />);

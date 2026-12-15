@@ -113,7 +113,7 @@ Meta ends the access of a number connected with **Connect with Meta** on a day M
 
 To keep the number working, choose **Connect with Meta again** before the day. If the number has filed a reply typed in the WhatsApp Business app, the dialog chooses that kind for you. If not, choose the same kind as the first time. Then log in to Meta.
 
-In the Meta window, pick the same business and number. Back in Margince, the number is marked **Connected** in the list. Choose **Connect number**: Margince renews the number you have, and no second row appears. Its reader team, its messages and its settings stay, so you pick no team.
+In the Meta window, pick the same business and number. Back in Margince, the number is marked **Connected** in the list. Choose **Connect number**: Margince renews the number you have, and no second row appears. Its reader team, its messages and its settings stay, so you pick no team. **Connect with Meta again** does not renew a number entered by hand or one connected through another Meta app. The list says so and you cannot pick it; **Replace credentials** on its row changes its token.
 
 If the day passes, the row shows **Meta access ended**. New text messages still arrive, but replies, files in messages and **Check setup** fail until you connect with Meta again.
 

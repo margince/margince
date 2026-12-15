@@ -32,7 +32,9 @@ const canConnect: GrantSpec = {
 
 // Meta's login returns to the page with its answer in the address, which
 // opens the steps on WhatsApp's connect step.
-function landing(answer: SignupOutcome, expired = false, renews?: string) {
+type Renewal = "renews" | "entered_by_hand" | "own_app";
+
+function landing(answer: SignupOutcome, expired = false, renewal?: Renewal) {
   stubWithSession(
     {
       "GET /channel-connections/whatsapp/signup/numbers": () =>
@@ -55,7 +57,7 @@ function landing(answer: SignupOutcome, expired = false, renews?: string) {
                     displayPhoneNumber: "+49 30 1234567",
                     verifiedName: "Demo GmbH",
                   },
-                  ...(renews ? { connectionId: renews } : {}),
+                  ...(renewal ? { connectionId: "wa-ending", renewal } : {}),
                 },
               ],
             }),
@@ -138,13 +140,36 @@ export const LoginCancelledDark: Story = {
 /** Connect with Meta again came back with a number connected already: it is
  *  marked Connected, and picking it renews it without asking for readers. */
 export const PickConnectedNumber: Story = {
-  render: () => landing("ready", false, "wa-ending"),
+  render: () => landing("ready", false, "renews"),
   play: async () => {
     // state: the renewal line replaces the team picker only once the number is picked
     await userEvent.click(
       await within(document.body).findByRole("radio", { name: /\+49 30/ }),
     );
   },
+};
+export const PickConnectedNumberDark: Story = {
+  ...PickConnectedNumber,
+  globals: { theme: "dark" },
+};
+
+/** A connected number whose token was entered by hand: the pick refuses it and
+ *  says Replace credentials changes the token. */
+export const PickEnteredByHandNumber: Story = {
+  render: () => landing("ready", false, "entered_by_hand"),
+};
+export const PickEnteredByHandNumberDark: Story = {
+  ...PickEnteredByHandNumber,
+  globals: { theme: "dark" },
+};
+
+/** A connected number another Meta app's signup holds: the pick refuses it. */
+export const PickOwnAppNumber: Story = {
+  render: () => landing("ready", false, "own_app"),
+};
+export const PickOwnAppNumberDark: Story = {
+  ...PickOwnAppNumber,
+  globals: { theme: "dark" },
 };
 
 /** A pick reopened after Meta's grant ran out offers Connect with Meta again. */

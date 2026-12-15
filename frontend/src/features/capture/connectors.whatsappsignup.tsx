@@ -8,13 +8,14 @@ import { TeamPicker } from "../../components/readerteam";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
-import { ChoiceList } from "../../design-system/choicelist";
+import { type Choice, ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
 import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { QueryStates } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useOAuthApp } from "../../lib/oauth-app";
 import {
   blankRequired,
@@ -28,6 +29,7 @@ import {
   completeWhatsAppSignup,
   listWhatsAppSignupNumbers,
   startWhatsAppSignup,
+  type WhatsAppSignupNumber,
 } from "./connectors.businessapi";
 import {
   readersDifferMessage,
@@ -225,19 +227,7 @@ export function SignupNumberPicker({
       if (problemCodeOf(error) === SELECTION_CHANGED) void numbers.refetch();
     },
   });
-  const choices = (numbers.data ?? []).map(
-    ({ wabaId, number, connectionId }) => ({
-      value: `${wabaId}/${number.id}`,
-      label: number.displayPhoneNumber,
-      description: [
-        number.verifiedName,
-        number.status,
-        connectionId ? t("connectors.whatsapp.signupConnectedNumber") : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    }),
-  );
+  const choices = (numbers.data ?? []).map((entry) => numberChoice(entry, t));
   // A number connected already is renewed in place and keeps its readers.
   const renews = (numbers.data ?? []).find(
     ({ wabaId, number }) => `${wabaId}/${number.id}` === picked,
@@ -328,6 +318,34 @@ export function SignupNumberPicker({
       </ActionRow>
     </div>
   );
+}
+
+// A connected number this signup does not renew, and why: its token was pasted
+// by hand, or another Meta app's signup holds it. The backend refuses both.
+const NOT_RENEWED: Readonly<Record<string, MessageKey>> = {
+  entered_by_hand: "connectors.whatsapp.signupEnteredByHand",
+  own_app: "connectors.whatsapp.signupOwnApp",
+};
+
+/** One number as a pick. A connected number renews in place; one this signup
+ *  may not renew stays in the list, refused, with the reason. An older server
+ *  sends no `renewal`, and its connected numbers renew as they did. */
+function numberChoice(
+  { wabaId, number, connectionId, renewal }: WhatsAppSignupNumber,
+  t: ReturnType<typeof useT>,
+): Choice<string> {
+  const refusal = renewal ? NOT_RENEWED[renewal] : undefined;
+  const state = connectionId
+    ? t(refusal ?? "connectors.whatsapp.signupConnectedNumber")
+    : null;
+  return {
+    value: `${wabaId}/${number.id}`,
+    label: number.displayPhoneNumber,
+    description: [number.verifiedName, number.status, state]
+      .filter(Boolean)
+      .join(" · "),
+    disabled: connectionId !== undefined && refusal !== undefined,
+  };
 }
 
 /** The backend's answer once the login it held has expired or was used. */

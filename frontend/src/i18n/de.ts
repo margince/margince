@@ -14199,6 +14199,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
   "connectors.whatsapp.signupConnectedNumber": "Verbunden",
+  "connectors.whatsapp.signupEnteredByHand":
+    "Von Hand eingetragen, daher erneuert Mit Meta verbinden sie nicht. Zugangsdaten ersetzen in ihrer Zeile ändert das Token.",
+  "connectors.whatsapp.signupOwnApp":
+    "Über eine andere Meta-App verbunden, daher erneuert Mit Meta verbinden sie nicht. Zugangsdaten ersetzen in ihrer Zeile ändert das Token.",
   "connectors.whatsapp.signupRenews":
     "Diese Nummer ist schon verbunden, das erneuert ihren Zugang zu Meta. Lesende und Nachrichten bleiben.",
   "connectors.whatsapp.reconnect": "Erneut mit Meta verbinden",

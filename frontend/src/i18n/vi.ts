@@ -13810,6 +13810,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
   "connectors.whatsapp.signupConnectedNumber": "Đã kết nối",
+  "connectors.whatsapp.signupEnteredByHand":
+    "Được nhập thủ công, nên Kết nối với Meta không gia hạn số này. Thay thông tin xác thực ở dòng của số sẽ đổi token.",
+  "connectors.whatsapp.signupOwnApp":
+    "Được kết nối qua một ứng dụng Meta khác, nên Kết nối với Meta không gia hạn số này. Thay thông tin xác thực ở dòng của số sẽ đổi token.",
   "connectors.whatsapp.signupRenews":
     "Số này đã được kết nối, nên thao tác này gia hạn quyền truy cập Meta của số. Nhóm đọc và tin nhắn vẫn giữ nguyên.",
   "connectors.whatsapp.reconnect": "Kết nối lại với Meta",
