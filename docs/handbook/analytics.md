@@ -120,7 +120,7 @@ A link to figures you may not see says **This link names figures you cannot open
 
 ## Which records a number covers
 
-Every Analytics reading covers a set of records, and the screen always says which. Where you have more than one to choose from, it is a picker labelled **Record scope**. Where you have only one, which is the usual case for a rep, it is a plain sentence instead: **"These numbers cover {scope}."**
+Every Analytics reading covers a set of records, and the screen always says which. Where you have more than one to choose from, it is a picker labelled **Record scope**. Where you have only one, which is the usual case for a rep, it is a plain label instead: **"Scope · {scope}"**
 
 Every seat is offered **Whole company**, every live team and its own records.
 Totals for won, pipeline, forecast and meetings are the same for everyone. A seat whose scope is its teams also gets **My teams** first. Archived teams are never offered. A rep still opens on their own records.

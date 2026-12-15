@@ -99,6 +99,7 @@ func activityHasReaderExceptTx(ctx context.Context, tx pgx.Tx, id ids.UUID, exce
 		    OR EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = a.id
                     AND ci.user_id IS NOT NULL AND ci.user_id NOT IN (%[3]s))
 		    OR %[7]s
+		    OR %[9]s
 		    OR EXISTS (SELECT 1 FROM %[8]s AND guest.user_id IS NOT NULL AND %[2]s
                     AND guest.user_id NOT IN (%[3]s))
 		    OR (a.audience = 'selected' AND EXISTS (
@@ -111,7 +112,8 @@ func activityHasReaderExceptTx(ctx context.Context, tx pgx.Tx, id ids.UUID, exce
 		                      WHERE tm.team_id = am.subject_id
                             AND tm.user_id NOT IN (%[3]s))))))
 		  END FROM activity a WHERE a.id = $%[1]d`, row, ParticipantStandsSQL("guest", "guest_of"), memberIdentitySetSQL(excluded), workforce.LiveHumanSQL("internal_reader"), internalMailReaderSQL("a"), WorkspaceAudienceSQL("a"),
-		sharedMailboxReaderSQL("a", sharedMailboxReaderColumn+" NOT IN ("+memberIdentitySetSQL(excluded)+")"), guestRowsSQL("a"))
+		sharedMailboxReaderSQL("a", sharedMailboxReaderColumn+" NOT IN ("+memberIdentitySetSQL(excluded)+")"), guestRowsSQL("a"),
+		standInReaderOutsideSQL("a", memberIdentitySetSQL(excluded)))
 	var reachable bool
 	if err := tx.QueryRow(ctx, query, args...).Scan(&reachable); err != nil {
 		return false, fmt.Errorf("auth: reading whether an activity still has a reader: %w", err)

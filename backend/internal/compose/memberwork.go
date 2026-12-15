@@ -161,6 +161,13 @@ func (s memberWork) Retire(ctx context.Context, tx pgx.Tx, source ids.UUID, targ
 	if err := s.transferMemberWork(ctx, tx, source, target, merge, work); err != nil {
 		return err
 	}
+	if target != nil {
+		// Records may all have moved already, which returns early above; a
+		// retired colleague who stood in for a departed one still hands that on.
+		if err := identity.NameMailStandInTx(ctx, tx, ids.From[ids.UserKind](source), ids.From[ids.UserKind](*target)); err != nil {
+			return err
+		}
+	}
 	if err := collections.ArchiveMemberSavedViewsTx(ctx, tx, ids.From[ids.UserKind](source)); err != nil {
 		return err
 	}

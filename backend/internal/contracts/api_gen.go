@@ -9595,6 +9595,7 @@ const (
 	ContactMomentDestinationSurfaceBooking       ContactMomentDestinationSurface = "booking"
 	ContactMomentDestinationSurfaceComposer      ContactMomentDestinationSurface = "composer"
 	ContactMomentDestinationSurfaceMeetingBrief  ContactMomentDestinationSurface = "meeting_brief"
+	ContactMomentDestinationSurfaceMeetingList   ContactMomentDestinationSurface = "meeting_list"
 	ContactMomentDestinationSurfacePrivacyNotice ContactMomentDestinationSurface = "privacy_notice"
 	ContactMomentDestinationSurfaceRecord        ContactMomentDestinationSurface = "record"
 	ContactMomentDestinationSurfaceResearch      ContactMomentDestinationSurface = "research"
@@ -9612,6 +9613,8 @@ func (e ContactMomentDestinationSurface) Valid() bool {
 	case ContactMomentDestinationSurfaceComposer:
 		return true
 	case ContactMomentDestinationSurfaceMeetingBrief:
+		return true
+	case ContactMomentDestinationSurfaceMeetingList:
 		return true
 	case ContactMomentDestinationSurfacePrivacyNotice:
 		return true
@@ -36160,6 +36163,9 @@ type Activity struct {
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
 	CapturedBy *string `json:"captured_by,omitempty"`
 
+	// ChangeOverruled True on a note that reports a change Margince made to a deal when any such change was undone or a later write touched a field it set. A change that was only accepted still stands. A client does not quote the note as the newest word on a record. Absent when the note's changes stand, on other kinds, and on a row whose content is withheld.
+	ChangeOverruled *bool `json:"change_overruled,omitempty"`
+
 	// ChannelProvider Which transport carried this message: set on every `kind=message` row, null on every other kind.
 	// The kind says what sort of interaction happened; this says what carried it. They
 	// are separate axes, and reading one off the other is what ADR-0107 retired.
@@ -49553,14 +49559,14 @@ type ContactMomentDestination struct {
 	// Prefill What the surface opens with: a draft intent, a subject, a task title. Strings only: a prefill is what a human is about to edit, never a structure the client must interpret.
 	Prefill *map[string]string `json:"prefill,omitempty"`
 
-	// Surface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
+	// Surface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it. `meeting_list`: the meetings of the record named by entity_type and entity_id.
 	Surface ContactMomentDestinationSurface `json:"surface"`
 }
 
 // ContactMomentDestinationEntityType defines model for ContactMomentDestination.EntityType.
 type ContactMomentDestinationEntityType string
 
-// ContactMomentDestinationSurface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
+// ContactMomentDestinationSurface `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it. `meeting_list`: the meetings of the record named by entity_type and entity_id.
 type ContactMomentDestinationSurface string
 
 // ContactMomentDone Present on an `awaiting_reply` or `gone_quiet` moment when a Done would change something
@@ -57240,7 +57246,10 @@ type HandoverCounts struct {
 	Company int `json:"company" minimum:"0"`
 	Contact int `json:"contact" minimum:"0"`
 	Deal    int `json:"deal" minimum:"0"`
-	Lead    int `json:"lead" minimum:"0"`
+
+	// HeldMail Held business conversations of a deactivated member that the colleague taking over can read and share after a handover. Only the count is shown. It stays out of `left`, because a handover grants these and moves nothing, and it is zero for a member who is not deactivated.
+	HeldMail int `json:"held_mail" minimum:"0"`
+	Lead     int `json:"lead" minimum:"0"`
 
 	// List Live lists owned by the member.
 	List int `json:"list" minimum:"0"`
@@ -57503,6 +57512,11 @@ type HeldThread struct {
 	// OccurredPrecision How to read `occurred_at`, present beside it. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision *OccurredPrecision `json:"occurred_precision,omitempty"`
 
+	// OnBehalfOf Present when the thread is a deactivated colleague's, which you stand in for after a
+	// handover of their work. Send its `user_id` as `on_behalf_of` to share or keep the thread
+	// on their behalf. Absent for your own threads.
+	OnBehalfOf *HeldThreadStandIn `json:"on_behalf_of,omitempty"`
+
 	// ParticipantCount How many addresses outside your company that message names, of which `participants`
 	// shows up to five. Absent when `participants` is.
 	ParticipantCount *int `json:"participant_count,omitempty" minimum:"0"`
@@ -57559,6 +57573,12 @@ type HeldThreadParticipant struct {
 	// ContactId The contact this address belongs to, where you may see it. Absent when there is none
 	// and when it is not yours to see.
 	ContactId *openapi_types.UUID `json:"contact_id,omitempty"`
+}
+
+// HeldThreadStandIn The deactivated colleague a held thread belongs to.
+type HeldThreadStandIn struct {
+	DisplayName string             `json:"display_name"`
+	UserId      openapi_types.UUID `json:"user_id"`
 }
 
 // HiddenBacklog How much waiting work each hiding rule is keeping off one reader's queue, at one
@@ -82673,6 +82693,12 @@ type RelinkThreadParams struct {
 
 // SetThreadAudienceJSONBody defines parameters for SetThreadAudience.
 type SetThreadAudienceJSONBody struct {
+	// OnBehalfOf A deactivated colleague whose held mail you stand in for after a handover of their
+	// work. The decision is theirs, recorded as made by you for them: it releases or keeps
+	// only their hold. Omit it to decide about your own mail. A thread you may not open
+	// for them answers 404.
+	OnBehalfOf *openapi_types.UUID `json:"on_behalf_of,omitempty"`
+
 	// Share True to share the thread with your company, false to keep it private.
 	Share bool `json:"share"`
 }
@@ -94239,6 +94265,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "captured_by")
 	}
 
+	if raw, found := object["change_overruled"]; found {
+		err = json.Unmarshal(raw, &a.ChangeOverruled)
+		if err != nil {
+			return fmt.Errorf("error reading 'change_overruled': %w", err)
+		}
+		delete(object, "change_overruled")
+	}
+
 	if raw, found := object["channel_provider"]; found {
 		err = json.Unmarshal(raw, &a.ChannelProvider)
 		if err != nil {
@@ -94867,6 +94901,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 	object["captured_by"], err = json.Marshal(a.CapturedBy)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'captured_by': %w", err)
+	}
+
+	if a.ChangeOverruled != nil {
+		object["change_overruled"], err = json.Marshal(a.ChangeOverruled)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'change_overruled': %w", err)
+		}
 	}
 
 	if a.ChannelProvider != nil {

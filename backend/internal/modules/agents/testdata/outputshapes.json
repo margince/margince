@@ -11537,6 +11537,10 @@
                 "type": "integer",
                 "minimum": 0
               },
+              "held_mail": {
+                "type": "integer",
+                "minimum": 0
+              },
               "lead": {
                 "type": "integer",
                 "minimum": 0
@@ -11574,6 +11578,7 @@
               "company",
               "contact",
               "deal",
+              "held_mail",
               "lead",
               "list",
               "mail_draft",

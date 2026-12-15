@@ -129,6 +129,38 @@ export function momentVerb({
   };
 }
 
+/**
+ * The brief of the meeting the card leads with. The server names the meeting;
+ * the page owns the drawer that opens it. Absent when the server named no
+ * brief, so the caller falls back to its other verbs.
+ */
+export function briefVerb(
+  moment: NonNullable<Company360["moment"]>,
+  onPrepareMeeting: ((activityId: string) => void) | undefined,
+): MomentVerbs | undefined {
+  const { destination, label, state } = moment.recommended_action;
+  const id = destination?.entity_id;
+  if (
+    state !== "available" ||
+    destination?.surface !== "meeting_brief" ||
+    !id ||
+    !onPrepareMeeting
+  ) {
+    return undefined;
+  }
+  return {
+    open: (
+      <MomentVerb
+        primary
+        labelIsData
+        kind="open_meeting_brief"
+        label={label}
+        onAct={() => onPrepareMeeting(id)}
+      />
+    ),
+  };
+}
+
 // A record this reader cannot read would open on a refusal, so its verb is
 // not offered. A fixed rule ladder picked the moment, so it wears no indigo.
 function OpenRecordVerb({

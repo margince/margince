@@ -66,25 +66,25 @@ func TestTheLadderSelectsExactlyOneMoment(t *testing.T) {
 			SourceQuote:      "I'll get you the model by Friday",
 		}},
 	}
-	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
+	got := readerAttending(momentCopyFor("en"), page).deriveMoment(readerCtx(), now, page)
 	if got.Rule != crmcontracts.ContactMomentRuleMeetingPrep {
 		t.Fatalf("meeting prep outranks every rung below it, got %q", got.Rule)
 	}
 }
 
-// A meeting outside the horizon is a diary entry, not a reason to open the
-// page. The rung below it must then win.
-func TestAMeetingBeyondSeventyTwoHoursDoesNotWin(t *testing.T) {
+// A meeting only colleagues attend is not the reader's to prepare for. The
+// rung below it must then win.
+func TestAMeetingTheReaderDoesNotAttendDoesNotWin(t *testing.T) {
 	replied := at(1)
 	page := &crmcontracts.Contact360{
-		NextMeeting:       meeting(ahead(96)),
+		NextMeeting:       meeting(ahead(24)),
 		LastInboundAt:     &replied,
 		LastLiveInboundAt: &replied,
 		LastOutboundAt:    new(at(40)),
 	}
 	got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
 	if got.Rule != crmcontracts.ContactMomentRuleReEngaged {
-		t.Fatalf("a meeting four days out should not beat a fresh reply, got %q", got.Rule)
+		t.Fatalf("a colleague's meeting should not beat a fresh reply, got %q", got.Rule)
 	}
 }
 
@@ -146,7 +146,7 @@ func TestEveryOfferedActionEitherGoesSomewhereOrSaysWhyItCannot(t *testing.T) {
 	pages := momentPages()
 	for name, page := range pages {
 		t.Run(name, func(t *testing.T) {
-			assertActionsAreHonest(t, momentCopyFor("en").deriveMoment(readerCtx(), now, page))
+			assertActionsAreHonest(t, readerAttending(momentCopyFor("en"), page).deriveMoment(readerCtx(), now, page))
 		})
 	}
 
@@ -160,7 +160,7 @@ func TestEveryOfferedActionEitherGoesSomewhereOrSaysWhyItCannot(t *testing.T) {
 	t.Run("every rung", func(t *testing.T) {
 		fired := make(map[int]bool, len(momentCopyFor("en").ladder()))
 		for _, page := range pages {
-			for i, rung := range momentCopyFor("en").ladder() {
+			for i, rung := range readerAttending(momentCopyFor("en"), page).ladder() {
 				moment, ok := rung(readerCtx(), now, page)
 				if !ok {
 					continue
@@ -196,6 +196,7 @@ var dispatchedByTheContactPage = map[crmcontracts.ContactMomentDestinationSurfac
 	crmcontracts.ContactMomentDestinationSurfaceActivityLog:   true,
 	crmcontracts.ContactMomentDestinationSurfacePrivacyNotice: true,
 	crmcontracts.ContactMomentDestinationSurfaceTask:          true,
+	crmcontracts.ContactMomentDestinationSurfaceMeetingList:   true,
 }
 
 // assertActionsAreHonest holds the rule for one moment: available means

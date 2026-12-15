@@ -37,6 +37,7 @@ type memberReference struct {
 // active work must move through its writer or be resolved before retirement.
 var memberReferences = map[string]memberReference{
 	"app_user.merged_into_user_id":             {disposition: referenceRetain},
+	"app_user.mail_standin_user_id":            {disposition: referenceRetain},
 	"activity.assignee_id":                     {disposition: referenceHandover, live: `archived_at IS NULL AND kind = 'task' AND NOT is_done`},
 	"activity.host_user_id":                    {disposition: referenceRetain},
 	"activity_link.work_given_by":              {disposition: referenceRetain},

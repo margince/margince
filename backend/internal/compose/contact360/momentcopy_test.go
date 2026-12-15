@@ -30,12 +30,13 @@ func TestEveryContactMomentRungKeepsItsEvidenceAndActionAcrossLanguages(t *testi
 		said := momentCopyFor(string(lang))
 		fired := make(map[int]bool)
 		for name, page := range pages {
-			original := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
-			translated := said.deriveMoment(readerCtx(), now, page)
+			english, spoken := readerAttending(momentCopyFor("en"), page), readerAttending(said, page)
+			original := english.deriveMoment(readerCtx(), now, page)
+			translated := spoken.deriveMoment(readerCtx(), now, page)
 			checkMomentLanguage(t, string(lang), name, original, translated)
-			for i, rung := range said.ladder() {
+			for i, rung := range spoken.ladder() {
 				got, ok := rung(readerCtx(), now, page)
-				want, englishFired := momentCopyFor("en").ladder()[i](readerCtx(), now, page)
+				want, englishFired := english.ladder()[i](readerCtx(), now, page)
 				if ok != englishFired {
 					t.Fatalf("%s changed whether rung %d fires", lang, i)
 				}
@@ -201,7 +202,8 @@ func TestContactEvidenceFallbackCaptionsFollowLanguage(t *testing.T) {
 		if got := said.outboundEvidence(&contracts.Contact360{}, now, nil)[0].Label; got != tc.outbound {
 			t.Errorf("outbound %s: %s", tc.lang, got)
 		}
-		meeting, ok := said.meetingPrepMoment(readerCtx(), now, &contracts.Contact360{NextMeeting: &contracts.Contact360NextMeeting{StartsAt: ahead(24)}})
+		page := &contracts.Contact360{NextMeeting: &contracts.Contact360NextMeeting{StartsAt: ahead(24)}}
+		meeting, ok := readerAttending(said, page).meetingPrepMoment(readerCtx(), now, page)
 		if !ok || meeting.Evidence[0].Label != tc.meeting {
 			t.Fatalf("%s meeting fallback: %+v", tc.lang, meeting)
 		}

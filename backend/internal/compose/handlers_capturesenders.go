@@ -176,6 +176,11 @@ func toContractHeldThread(t capture.HeldThread) crmcontracts.HeldThread {
 	}
 	out.OccurredAt = t.OccurredAt
 	out.OccurredPrecision = (*crmcontracts.OccurredPrecision)(t.Precision)
+	if t.OnBehalfOf != nil {
+		out.OnBehalfOf = &crmcontracts.HeldThreadStandIn{
+			UserId: openapi_types.UUID(t.OnBehalfOf.UserID), DisplayName: t.OnBehalfOf.DisplayName,
+		}
+	}
 	return out
 }
 

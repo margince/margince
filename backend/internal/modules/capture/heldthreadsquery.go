@@ -131,7 +131,7 @@ func heldThreadCountsTx(ctx context.Context, tx pgx.Tx, seat ids.UUID) (HeldThre
 		       count(*) FILTER (WHERE status = 'held_by_owner'),
 		       count(*) FILTER (WHERE status = 'pending' AND attempts >= $2)
 		  FROM capture_thread_verdict v
-		 WHERE user_id = $1 AND status NOT IN ('cleared', 'shared_by_owner') AND EXISTS (SELECT 1 FROM activity held_message WHERE `+HeldMessageSQL("v", "held_message")+` AND `+content+`)`, args...).
+		 WHERE `+heldLedgerSeatSQL("v", "$1")+` AND status NOT IN ('cleared', 'shared_by_owner') AND EXISTS (SELECT 1 FROM activity held_message WHERE `+HeldMessageSQL("v", "held_message")+` AND `+heldSeatMessageSQL("v", "held_message", "$1")+` AND `+content+`)`, args...).
 		Scan(&out.Pending, &out.Unsure, &out.Held, &out.HeldByOwner, &out.Stalled)
 	if err != nil {
 		return out, fmt.Errorf("capture: counting a seat's held threads: %w", err)
@@ -143,4 +143,19 @@ func heldThreadCountsTx(ctx context.Context, tx pgx.Tx, seat ids.UUID) (HeldThre
 // Callers apply their content scope to the same eligible message set.
 func HeldMessageSQL(verdict, message string) string {
 	return message + `.kind='email' AND ` + message + `.archived_at IS NULL AND (` + message + `.id=` + verdict + `.first_activity_id OR ` + message + `.thread_key=` + verdict + `.thread_key)`
+}
+
+// heldLedgerSeatSQL is "ledger row verdict belongs to the seat in seatRef, or to
+// a deactivated member that seat stands in for". The list and its counts share it.
+func heldLedgerSeatSQL(verdict, seatRef string) string {
+	return `(` + verdict + `.user_id = ` + seatRef + ` OR EXISTS (SELECT 1 FROM app_user departed
+	  WHERE departed.id = ` + verdict + `.user_id AND departed.status = 'deactivated' AND departed.removed_at IS NULL
+	    AND departed.mail_standin_user_id = ` + seatRef + `))`
+}
+
+// heldSeatMessageSQL limits a held thread's messages to those the seat in
+// seatRef may decide about. They are its own, or a deactivated member's mail
+// it may open as their stand-in.
+func heldSeatMessageSQL(verdict, message, seatRef string) string {
+	return `(` + verdict + `.user_id = ` + seatRef + ` OR ` + auth.StandInOpensMemberMailSQL(message, verdict+".user_id", seatRef) + `)`
 }

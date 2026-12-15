@@ -1462,6 +1462,7 @@ public.app_user.app_user_forced_rotation_needs_a_password CHECK ((NOT (must_chan
 public.app_user.app_user_forget_weekly_plan_responses CREATE TRIGGER app_user_forget_weekly_plan_responses BEFORE DELETE ON public.app_user FOR EACH ROW EXECUTE FUNCTION weekly_plan_commitment_forget_manager()
 public.app_user.app_user_greeting_name_length CHECK (((greeting_name IS NULL) OR ((char_length(greeting_name) >= 1) AND (char_length(greeting_name) <= 120))))
 public.app_user.app_user_locale_fkey FOREIGN KEY (locale) REFERENCES language(code) ON UPDATE RESTRICT ON DELETE RESTRICT
+public.app_user.app_user_mail_standin_user_id_fkey FOREIGN KEY (mail_standin_user_id) REFERENCES app_user(id) ON DELETE SET NULL
 public.app_user.app_user_merge_is_retired CHECK (((merged_into_user_id IS NULL) OR (removed_at IS NOT NULL)))
 public.app_user.app_user_merged_into_user_id_fkey FOREIGN KEY (merged_into_user_id) REFERENCES app_user(id) ON DELETE RESTRICT
 public.app_user.app_user_morning_brief_delivery_check CHECK (((morning_brief_delivery IS NULL) OR (morning_brief_delivery = ANY (ARRAY['none'::text, 'email'::text]))))
@@ -1515,6 +1516,7 @@ public.app_user.is_agent boolean NOT NULL gen=- def=false
 public.app_user.last_active_at timestamp with time zone gen=- def=-
 public.app_user.locale text gen=- def=-
 public.app_user.locked_until timestamp with time zone gen=- def=-
+public.app_user.mail_standin_user_id uuid gen=- def=-
 public.app_user.merged_into_user_id uuid gen=- def=-
 public.app_user.morning_brief_delivery text gen=- def=-
 public.app_user.must_change_password boolean NOT NULL gen=- def=false
@@ -7495,6 +7497,7 @@ public.idx_aparticipant_user CREATE INDEX idx_aparticipant_user ON public.activi
 public.idx_aparticipant_waiting_address_time CREATE INDEX idx_aparticipant_waiting_address_time ON public.activity_participant USING btree (lower(address), domain_evidence_at DESC) WHERE ((role = 'to'::text) AND (address IS NOT NULL))
 public.idx_app_user_live CREATE INDEX idx_app_user_live ON public.app_user USING btree (created_at, id) WHERE (archived_at IS NULL)
 public.idx_app_user_login_folded CREATE INDEX idx_app_user_login_folded ON public.app_user USING btree (email_domain_folded, lower(regexp_replace(email, '@[^@]*$'::text, ''::text)))
+public.idx_app_user_mail_standin CREATE INDEX idx_app_user_mail_standin ON public.app_user USING btree (mail_standin_user_id) WHERE (mail_standin_user_id IS NOT NULL)
 public.idx_app_user_merge_target CREATE INDEX idx_app_user_merge_target ON public.app_user USING btree (merged_into_user_id) WHERE (merged_into_user_id IS NOT NULL)
 public.idx_approval_bundle CREATE INDEX idx_approval_bundle ON public.approval USING btree (bundle_id, created_at) WHERE (bundle_id IS NOT NULL)
 public.idx_approval_expiry_due CREATE INDEX idx_approval_expiry_due ON public.approval USING btree (expires_at) WHERE (status = 'pending'::text)
@@ -11692,6 +11695,48 @@ BEGIN
  END IF;
  RETURN NEW;
 END;
+
+public.standin_for(p_activity uuid, p_member uuid) secdef=false cfg=search_path=pg_catalog, public acl=- 
+DECLARE
+    found_standin uuid;
+BEGIN
+    SELECT departed.mail_standin_user_id INTO found_standin
+      FROM activity a
+      JOIN capture_import ci ON ci.activity_id = a.id AND ci.user_id = p_member
+      JOIN app_user departed ON departed.id = ci.user_id AND departed.status = 'deactivated'
+       AND departed.removed_at IS NULL
+      JOIN app_user standin ON standin.id = departed.mail_standin_user_id
+       AND standin.status = 'active' AND standin.removed_at IS NULL
+     WHERE a.id = p_activity AND (a.kind = 'email' AND EXISTS (SELECT 1 FROM activity_link standin_link WHERE standin_link.activity_id = a.id)
+ AND a.audience_reason IS DISTINCT FROM 'no_record'
+ AND NOT EXISTS (SELECT 1 FROM activity_link sender_link WHERE sender_link.activity_id = a.id
+   AND sender_link.contact_id IS NOT NULL AND NOT (NOT EXISTS (
+		SELECT 1 FROM contact_email pe
+		  LEFT JOIN capture_pending_counterparty cp
+		         ON cp.email = pe.email AND cp.owner_id = ci.user_id
+		  LEFT JOIN capture_sender_override so
+		         ON so.address = pe.email AND so.user_id = ci.user_id
+		 WHERE pe.contact_id = sender_link.contact_id
+		   AND pe.archived_at IS NULL
+		   AND (so.decision IN ('keep_out', 'personal')
+		     OR (so.decision IS DISTINCT FROM 'business'
+		         AND cp.kind IN ('personal', 'advisor', 'newsletter', 'transactional', 'spam'))))
+	  AND NOT EXISTS (SELECT 1 FROM contact mk
+	                   WHERE mk.id = sender_link.contact_id AND NOT (mk.relationship_mark IS NULL))))
+ AND ci.verdict_status IS DISTINCT FROM 'held_by_owner'
+ AND ci.verdict_reason IS DISTINCT FROM 'counterparty'
+ AND NOT ('counterparty' = ANY (coalesce(ci.verdict_reasons, '{}')))
+ AND NOT EXISTS (SELECT 1 FROM capture_thread_verdict standin_verdict
+ WHERE standin_verdict.user_id = ci.user_id AND standin_verdict.thread_key = a.thread_key AND (standin_verdict.status = 'held_by_owner'
+   OR (standin_verdict.kind IS NOT NULL AND standin_verdict.kind NOT IN ('ordinary', 'legal', 'financial_corporate', 'security_incident', 'explicitly_confidential'))
+   OR (standin_verdict.status = 'pending' AND standin_verdict.attempts < 2)))
+ AND (ci.verdict_status IS DISTINCT FROM 'pending' OR EXISTS (SELECT 1 FROM capture_thread_verdict standin_verdict
+ WHERE standin_verdict.user_id = ci.user_id AND standin_verdict.thread_key = a.thread_key))
+ AND (ci.posture_at_import IS DISTINCT FROM 'held' OR EXISTS (SELECT 1 FROM capture_thread_verdict standin_verdict
+ WHERE standin_verdict.user_id = ci.user_id AND standin_verdict.thread_key = a.thread_key
+   AND standin_verdict.status IN ('cleared', 'held', 'unsure', 'shared_by_owner'))));
+    RETURN found_standin;
+END
 
 public.standing_line acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.standing_line.entity_id uuid NOT NULL gen=- def=-

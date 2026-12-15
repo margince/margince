@@ -384,6 +384,9 @@ func WithCounterpart(in *Input, view crmcontracts.Contact360) {
 		if len(in.Recent) == recentCap {
 			break
 		}
+		if activities.ChangeOverruled(activity) {
+			continue
+		}
 		// A row outside this caller's audience is kept out of Recent the same
 		// way an unreadable row is kept out of History's citable set — it
 		// reached this read as a date and a count, on the contact's own page,

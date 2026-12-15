@@ -6,6 +6,7 @@ package contact360
 import (
 	"time"
 
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 )
@@ -19,6 +20,8 @@ type momentCopy struct {
 	lastMailAwaitsNothing bool
 	// whose keeps the promise rungs to the reader's own work.
 	whose owedwork.Whose
+	// meetings are the ones the reader's card names; the meeting rung reads Mine.
+	meetings activities.CardMeetings
 }
 
 func momentCopyFor(language string) momentCopy {
@@ -26,11 +29,6 @@ func momentCopyFor(language string) momentCopy {
 }
 
 var momentWords = struct {
-	Meeting           langcopy.Phrase
-	Prepare           langcopy.Phrase
-	PrepareWhy        langcopy.Phrase
-	Brief             langcopy.Phrase
-	Agenda            langcopy.Phrase
 	Replied           langcopy.Phrase
 	RepliedWhy        langcopy.Phrase
 	Reply             langcopy.Phrase
@@ -71,11 +69,6 @@ var momentWords = struct {
 	Send              langcopy.Phrase
 	ClaimUndated      langcopy.Phrase
 }{
-	Meeting:           langcopy.Phrase{En: "Meeting", De: "die Besprechung", Vi: "Cuộc họp"},
-	Prepare:           langcopy.Phrase{En: "Prepare for %s", De: "Auf %s vorbereiten", Vi: "Chuẩn bị cho %s"},
-	PrepareWhy:        langcopy.Phrase{En: "Prepare before the meeting, not after.", De: "Vor der Besprechung vorbereiten, nicht danach.", Vi: "Chuẩn bị trước cuộc họp, không phải sau đó."},
-	Brief:             langcopy.Phrase{En: "Open meeting brief", De: "Besprechungsvorbereitung öffnen", Vi: "Mở bản tóm tắt trước cuộc họp"},
-	Agenda:            langcopy.Phrase{En: "Draft agenda", De: "Tagesordnung entwerfen", Vi: "Soạn chương trình họp"},
 	Replied:           langcopy.Phrase{En: "They wrote back %d days after your team’s last message", De: "Die Antwort kam %d Tage nach der letzten Nachricht deines Teams", Vi: "Họ đã trả lời %d ngày sau tin nhắn gần nhất của nhóm bạn"},
 	RepliedWhy:        langcopy.Phrase{En: "No one has answered them yet.", De: "Auf die Nachricht dieses Kontakts hat noch niemand geantwortet.", Vi: "Chưa ai trả lời tin nhắn của họ."},
 	Reply:             langcopy.Phrase{En: "Draft a reply", De: "Antwort entwerfen", Vi: "Soạn phản hồi"},

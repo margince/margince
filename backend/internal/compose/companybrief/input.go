@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/moneynotation"
@@ -334,6 +335,9 @@ func foldRecent(view crmcontracts.Company360, in *Input) {
 	for i, activity := range view.Activities.Data {
 		if i >= briefInputActivities {
 			break
+		}
+		if activities.ChangeOverruled(activity) {
+			continue
 		}
 		act := ActIn{
 			ID:   activity.Id.String(),

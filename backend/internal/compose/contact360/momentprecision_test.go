@@ -22,7 +22,7 @@ func TestAMomentsEvidenceCarriesThePrecisionOfItsTime(t *testing.T) {
 			LastInboundAt: new(at(16)), LastLiveInboundAt: new(at(16)),
 		},
 	} {
-		got := momentCopyFor("en").deriveMoment(readerCtx(), now, page)
+		got := readerAttending(momentCopyFor("en"), page).deriveMoment(readerCtx(), now, page)
 		if len(got.Evidence) == 0 || got.Evidence[0].ObservedPrecision == nil || *got.Evidence[0].ObservedPrecision != day {
 			t.Errorf("%s: the %q moment cites %+v, want its time read as a day", name, got.Rule, got.Evidence)
 		}

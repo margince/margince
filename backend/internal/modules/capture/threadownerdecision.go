@@ -36,12 +36,36 @@ import (
 func (s *ThreadVerdictStore) DecideAsOwner(
 	ctx context.Context, tx pgx.Tx, threadKey string, share bool,
 ) error {
+	return s.DecideForSeat(ctx, tx, threadKey, share, ids.Nil)
+}
+
+// DecideForSeat is DecideAsOwner for the seat given. The seat is the caller's
+// own when it is ids.Nil, otherwise a deactivated member the caller stands in
+// for. It is the one write path of an owner's decision. A stand-in changes the
+// member's ledger and import rows only, on a thread they may open.
+func (s *ThreadVerdictStore) DecideForSeat(
+	ctx context.Context, tx pgx.Tx, threadKey string, share bool, seat ids.UUID,
+) error {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
 		return err
 	}
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID == ids.Nil {
 		return apperrors.ErrPermissionDenied
+	}
+	if seat == ids.Nil {
+		seat = actor.UserID
+	}
+	// An owner may hold a thread before any message in it is theirs. A stand-in
+	// decides only about the member's mail they may open.
+	if seat != actor.UserID {
+		messages, err := DecisionThreadMessagesTx(ctx, tx, threadKey, seat)
+		if err != nil {
+			return err
+		}
+		if len(messages) == 0 {
+			return apperrors.ErrNotFound
+		}
 	}
 	status := VerdictHeldByOwner
 	if share {
@@ -55,7 +79,7 @@ func (s *ThreadVerdictStore) DecideAsOwner(
 	// heldthreadslist's existence check has nothing to join against and reports
 	// an intact message as erased. The earliest of the seat's own live
 	// messages in the thread, the same messages ThreadActivityIDsTx names.
-	anchor, err := firstThreadActivityTx(ctx, tx, threadKey, actor.UserID)
+	anchor, err := firstThreadActivityTx(ctx, tx, threadKey, seat)
 	if err != nil {
 		return err
 	}
@@ -74,7 +98,7 @@ func (s *ThreadVerdictStore) DecideAsOwner(
 		       next_attempt_at = NULL,
 		       claimed_by = NULL, claimed_until = NULL,
 		       updated_at = now()`,
-		threadKey, actor.UserID, anchor, status, ownerDecisionReason); err != nil {
+		threadKey, seat, anchor, status, ownerDecisionReason); err != nil {
 		return fmt.Errorf("capture: recording the owner's decision about a thread: %w", err)
 	}
 	// The seat's own import rows for the thread, which is what the audience
@@ -93,7 +117,7 @@ func (s *ThreadVerdictStore) DecideAsOwner(
 		   AND a.thread_key = $1
 		   AND a.restricted_at IS NULL
 		   AND a.archived_at IS NULL
-		   AND i.user_id = $2`, threadKey, actor.UserID, status); err != nil {
+		   AND i.user_id = $2`, threadKey, seat, status); err != nil {
 		return fmt.Errorf("capture: applying the owner's decision to their import rows: %w", err)
 	}
 	return nil
@@ -179,4 +203,44 @@ func ThreadJudgedByClassifierTx(
 		return false, fmt.Errorf("capture: reading whether a classifier judged this thread: %w", err)
 	}
 	return judged, nil
+}
+
+// DecisionThreadMessagesTx lists the messages of one thread that the caller may
+// decide about for seat. For the caller's own seat that is every message they
+// imported. For a deactivated member the caller stands in for, it is the
+// member's messages the caller may open. That is auth.StandInOpensMemberMailSQL
+// and the content gate over the caller's record scope. Any other seat has none,
+// so the decision answers not found.
+func DecisionThreadMessagesTx(ctx context.Context, tx pgx.Tx, threadKey string, seat ids.UUID) ([]ids.UUID, error) {
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID == ids.Nil || seat == ids.Nil {
+		return nil, apperrors.ErrPermissionDenied
+	}
+	if seat == actor.UserID {
+		return ThreadActivityIDsTx(ctx, tx, threadKey, seat)
+	}
+	args := []any{threadKey, seat, actor.UserID}
+	arg := func(value any) int { args = append(args, value); return len(args) }
+	content, err := auth.ActivityContentClause(ctx, "a", arg)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT a.id FROM activity a
+		 WHERE a.thread_key = $1 AND a.archived_at IS NULL AND a.restricted_at IS NULL
+		   AND `+auth.StandInOpensMemberMailSQL("a", "$2::uuid", "$3::uuid")+` AND `+content+`
+		 ORDER BY a.id`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("capture: listing the messages a stand-in may decide about: %w", err)
+	}
+	defer rows.Close()
+	var out []ids.UUID
+	for rows.Next() {
+		var id ids.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("capture: listing the messages a stand-in may decide about: %w", err)
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
 }

@@ -37,6 +37,7 @@ import {
   heldStatusLabel,
 } from "./held-threads.counts";
 
+import { StandInCaption, StandInDecision } from "./held-threads.standin";
 import "./held-threads.css";
 
 // What this mailbox is holding back from the team, and the one press that
@@ -52,7 +53,7 @@ import "./held-threads.css";
 // threads judged legal, personnel or personal, so a shared list would disclose
 // exactly what holding them prevents.
 
-type HeldThread = components["schemas"]["HeldThread"];
+export type HeldThread = components["schemas"]["HeldThread"];
 
 /** What the list is narrowed to. Every filter runs on the server. */
 export type HeldFilters = Readonly<{
@@ -313,6 +314,7 @@ function HeldThreadTable({ rows }: Readonly<{ rows: HeldThread[] }>) {
               <CellStack>
                 <ThreadSubject row={row} onOpen={setOpenEmail} />
                 <ThreadParticipants row={row} beside />
+                <StandInCaption row={row} />
               </CellStack>
             ),
           },
@@ -340,12 +342,17 @@ function HeldThreadTable({ rows }: Readonly<{ rows: HeldThread[] }>) {
             headerHidden: true,
             fold: "end",
             render: (row) => (
-              <Button
-                disabled={!row.activity_id}
-                onClick={() => row.activity_id && setOpenEmail(row.activity_id)}
-              >
-                {t("heldThreads.preview")}
-              </Button>
+              <>
+                <Button
+                  disabled={!row.activity_id}
+                  onClick={() =>
+                    row.activity_id && setOpenEmail(row.activity_id)
+                  }
+                >
+                  {t("heldThreads.preview")}
+                </Button>
+                <StandInDecision row={row} />
+              </>
             ),
           },
         ]}

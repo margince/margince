@@ -64,6 +64,9 @@ func (s *Service) withoutSetAsidePromises(
 func (s *Service) raisesMoment(
 	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now time.Time, within *ids.ProjectID, fingerprint string,
 ) (bool, error) {
+	if raised, err := s.raisesMeetingMoment(ctx, tx, companyID, now, within, fingerprint); err != nil || raised {
+		return raised, err
+	}
 	items, _, err := s.openPromises(ctx, tx, companyID, now, AssembleOptions{ProjectID: within})
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		// A caller without the activity grant is never shown the card.

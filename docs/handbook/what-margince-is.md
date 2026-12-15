@@ -127,6 +127,8 @@ Also called: leads page gone, deals menu missing, feature turned off.
 ### How do I see the last message on a contact, company or deal?
 To see the last word on a record in Margince, open it and look at the card at the top of its **Overview**. Under the next step it shows what that step rests on. Else it shows the last call, meeting, mail or message, or the newest note, with who wrote it and when. Its link opens it.
 
+Margince may change a deal and write a note about it. The card stops quoting that note once the change is undone. It also stops when someone later edits the same field. The card then shows the next newest thing said. The note stays in **History**.
+
 The line at the top of that card says where things stand after the newest mail, meeting or note. An example: "In her last mail Anna Weber confirmed the plan and asked for the draft by Friday." Margince checks it each time an activity lands on a contact, company or project, and the **Margince** badge counts the activities it read. You see it only when you may open each of them; until then the card shows its own reading.
 Also called: last message, most recent note, last update, last contact.
 

@@ -82,7 +82,7 @@ Every lead, contact, company, deal, project and open task you may change moves t
 
 On a waiting handoff in your prospecting panel, choose **Reassign handoff** to change its receiver. You need write access to the prospect; the receiver needs it too. This also works for a private prospect without giving an administrator access to it.
 
-Automations and Deal Rooms stay where they are. Privacy cases need an officer to reassign them in their own queue. Introduction requests need their requester to choose another route; handing over records does not hand over a personal relationship. The **Deactivate {name}?** box also says what they still own and offers **Hand over work**.
+Automations and Deal Rooms stay where they are. Privacy cases need an officer to reassign them in their own queue. Introduction requests need their requester to choose another route; handing over records does not hand over a personal relationship. The **Deactivate {name}?** box also says what they still own and offers **Hand over work**. It also gives the receiver the held business mail: see [The held mail of a colleague who left](mail-of-a-colleague-who-left.md).
 
 Some contacts and companies only the colleague who left could see. They move too once the colleague is deactivated, and stay visible to the new owner alone. Their saved email drafts also move only once they are deactivated; before that, nobody else can open them, not even an admin. After the handover, only the new colleague can open them. Where the new colleague already has a draft in the same place, theirs stays and the old one is deleted. A draft for a scheduled or held message stays with the colleague who left.
 

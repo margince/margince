@@ -104,6 +104,9 @@ func project(f facts, move crmcontracts.DealStatusCardMove) StatusInput {
 		if len(in.Timeline) == maxTimelineRows {
 			break
 		}
+		if activities.ChangeOverruled(a) {
+			continue
+		}
 		// An UNFINISHED task is not something that happened, and the timeline
 		// is the list of things that did. It reached here labelled "past" the
 		// moment its due date went by — and the prompt defines "past" as

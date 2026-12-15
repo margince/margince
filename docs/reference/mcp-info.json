@@ -12323,6 +12323,11 @@
           "action": "set_thread_audience",
           "body": {
             "properties": {
+              "on_behalf_of": {
+                "description": "A deactivated colleague whose held mail you stand in for after a handover of their work. The decision is theirs, recorded as made by you for them: it releases or keeps only their hold. Omit it to decide about your own mail. A thread you may not open for them answers 404.",
+                "format": "uuid",
+                "type": "string"
+              },
               "share": {
                 "description": "True to share the thread with your company, false to keep it private.",
                 "type": "boolean"
