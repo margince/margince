@@ -81,10 +81,17 @@ export function useDrawOnce(
     if (built.current || !ready || !host) {
       return;
     }
-    built.current = true;
-    if (motionAllowed() && typeof host.animate === "function") {
-      drawStage(host, 0, false);
+    if (!motionAllowed() || typeof host.animate !== "function") {
+      built.current = true;
+      return;
     }
+    // A width read in this commit can lay the stage out again before paint.
+    // The frame callback times the draw by the final places.
+    const frame = requestAnimationFrame(() => {
+      built.current = true;
+      drawStage(host, 0, false);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [stage, ready]);
 }
 

@@ -9,12 +9,10 @@ import {
   calendarDaysBetween,
   formatDayLong,
   formatDayMonthNearYear,
-  formatDayRange,
   formatTimeOfDay,
   hourInZone,
 } from "../../format/format";
 import { useNow } from "../../format/now";
-import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useMe } from "../../lib/session";
@@ -25,6 +23,7 @@ import type { WeeklyReview } from "./brief.queries";
 import { shownAddress } from "./brief.teamselect";
 import { teamWeekSentence } from "./brief.teamweeklysentence";
 import { addressFrom, type BriefAddress, type BriefView } from "./brief.view";
+import { weekRangeLabel } from "./brief.weekrange";
 import { weekSentence } from "./brief.weeksentence";
 import { greetingText } from "./home.greeting";
 import { useTeamWeeklyReview } from "./teamweekly.queries";
@@ -363,15 +362,7 @@ function WeekMeta({
 }>) {
   const { locale } = useLocale();
   const zone = useCompanyZone();
-  const range =
-    weekStart &&
-    formatDayRange(
-      weekStart,
-      startOfDayInZone(weekStart, zone, 6),
-      locale,
-      zone,
-      month,
-    );
+  const range = weekStart && weekRangeLabel(weekStart, locale, zone, month);
   const report = generatedAt && (
     <ReportOf at={generatedAt} weekStart={weekStart} now={now} month={month} />
   );

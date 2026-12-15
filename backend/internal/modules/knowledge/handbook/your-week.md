@@ -19,9 +19,11 @@ report's parts are:
 - **Closed deals**: the deals won and lost, each with what it closed at, and a bar of won against
   lost.
 - **Pipeline movement**: the deals that changed stage, and the stage each reached.
-- **Day by day**: the days of the week in one line. Deals won, lost or moved are above the line on their day. Your work is below it: emails you sent, calls
-  you logged and meetings credited to you, as host or as a guest who took part. Emails you received
-  do not count. Press a day to see its work and deals. Reports written before this chart existed do not have it, and neither does a reader who may not see activities.
+- **Day by day**: the days of the week in one line. Deals won, lost or moved are above the line on
+  their day. Your work is below it: emails you sent, calls you logged and meetings credited to you,
+  as host or as a guest who took part. Emails you received do not count. Press a day to see its
+  work and deals. An older report, or a reader who may not see activities, shows the deals only, and
+  none at all with no deal to show.
 - **Forecast**: one table of the forecast for the week, month and quarter.
 - **Figures**: **Scorecard and all figures** opens the scorecard, every figure beside the week
   before, and each other reading on a row of its own. The columns name the weeks by number, such as

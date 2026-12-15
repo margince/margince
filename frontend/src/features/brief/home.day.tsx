@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import { openWithTool } from "../../components/homedealaction";
 import { StandingTimeline } from "../../design-system/standingtimeline";
 import { useNow } from "../../format/now";
+import { dayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -49,7 +50,8 @@ export function HomeDay({
         scale="day"
         pending
         items={[]}
-        asOf={new Date(now).toISOString()}
+        day={dayInZone(now, zone)}
+        now={now}
         record={zone}
         label={t("home.day.label")}
       />
@@ -60,7 +62,8 @@ export function HomeDay({
       <StandingTimeline
         scale="day"
         items={items}
-        asOf={data.as_of}
+        day={dayInZone(Date.parse(data.as_of), zone)}
+        now={now}
         record={zone}
         label={t("home.day.label")}
         empty={t("home.day.empty")}

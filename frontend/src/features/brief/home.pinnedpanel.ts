@@ -110,7 +110,7 @@ export function outcomeTarget(
     : undefined;
 }
 
-export function mayAct(
+function mayAct(
   deal: HomeDealRow,
   kind: "call" | "email",
   t: Translator,

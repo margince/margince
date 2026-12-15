@@ -28,6 +28,7 @@ import {
   formatDayMonthNearYear,
 } from "../../format/format.dates";
 import { relativeTimeFormat } from "../../format/formatters";
+import { formatRelativeDays } from "../../format/relativetime";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -233,7 +234,7 @@ function dayReading(
   const far = Math.abs(days);
   const when =
     far < 45
-      ? relativeTimeFormat(locale, { numeric: "auto" }).format(days, "day")
+      ? formatRelativeDays(days, locale)
       : relativeTimeFormat(locale, { numeric: "always" }).format(
           far < 365 ? Math.round(days / 30.44) : Math.round(days / 365.25),
           far < 365 ? "month" : "year",

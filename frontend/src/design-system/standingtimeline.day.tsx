@@ -1,16 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  Fragment,
-  type ReactNode,
-  type RefObject,
-  useRef,
-  useState,
-} from "react";
+import { Fragment, type ReactNode, type RefObject, useRef } from "react";
 import { formatNumber } from "../format/format";
 import { formatTimeOfDay, formatWallHour } from "../format/format.dates";
-import { useNow } from "../format/now";
 import { useLocale, usePlural, useT } from "../i18n";
 import { TimelineStageBones, useBonesSheen } from "./focuscard.skeleton";
 import { usePeek } from "./peek";
@@ -18,15 +11,15 @@ import { within } from "./standingtimeline.axis";
 import { useDrawOnce } from "./standingtimeline.build";
 import {
   type DayMark,
-  type DayScale,
   dayPlaces,
   dayScale,
   hourLabelsShown,
   hourTicks,
+  onTheClock,
   spentBy,
   touchReach,
 } from "./standingtimeline.dayscale";
-import { groupMarks, pct } from "./standingtimeline.layout";
+import { groupMarks, pct, type TimelineRange } from "./standingtimeline.layout";
 import { LaneKey, MarkChip, markRow } from "./standingtimeline.marks";
 import {
   type MeasureCaption,
@@ -38,7 +31,10 @@ import "./standingtimeline.scales.css";
 export type DayLineProps = Readonly<{
   scale: "day";
   items: readonly DayMark[];
-  asOf: string;
+  // The plan's calendar day in `record`.
+  day: string;
+  // The clock the caller judged its items late by, so the now-line agrees.
+  now: number;
   record: string;
   label: string;
   empty?: string;
@@ -48,7 +44,6 @@ export type DayLineProps = Readonly<{
 const NARROW_PX = 480;
 // A finger's press target; neighbours closer than this split the gap.
 const TOUCH_PX = 44;
-const MINUTE_MS = 60_000;
 // Nothing on today's plan holds back from now: its future is drawn too.
 const NO_NOW_CLEARANCE = Number.POSITIVE_INFINITY;
 
@@ -130,26 +125,21 @@ function DayWait({ label }: Readonly<{ label: string }>) {
   );
 }
 
-function DayPlan({ items, asOf, record, label }: DayLineProps) {
-  const plural = usePlural();
-  const { locale } = useLocale();
+function DayPlan({ items, day, now, record, label }: DayLineProps) {
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const framePx = useWidth(frame);
   const canvasPx = useWidth(stage);
-  const measure = useMeasureCaption(stage, true);
-  const now = useMovingNow(asOf);
-  const { late, anyTime, timed } = dayPlaces(items);
-  const scale = dayScale(now, record, timed, framePx < NARROW_PX);
-  const later = timed.filter((item) => Date.parse(item.at) > scale.range.end);
-  const drawn = timed.filter((item) => Date.parse(item.at) <= scale.range.end);
+  const measured = framePx !== null && canvasPx !== null;
+  const measure = useMeasureCaption(stage, measured);
+  useDrawOnce(frame, measured);
+  // A phone's hours come from the frame's width, so nothing is placed before it is read.
+  const range = measured
+    ? dayScale(day, now, record, items.filter(onTheClock), framePx < NARROW_PX)
+    : undefined;
+  const places = range && dayPlaces(items, range);
   const pxOf = (item: DayMark) =>
-    (pct(Date.parse(item.at), scale.range) / 100) * canvasPx;
-  const count = (key: EdgeKey, members: readonly DayMark[]) =>
-    plural(key, members.length, {
-      count: formatNumber(members.length, locale),
-    });
-  useDrawOnce(frame, true);
+    range && canvasPx ? (pct(Date.parse(item.at), range) / 100) * canvasPx : 0;
   return (
     <DayShell label={label}>
       <DayKey />
@@ -157,66 +147,88 @@ function DayPlan({ items, asOf, record, label }: DayLineProps) {
         ref={frame}
         className="standing-timeline-frame standing-timeline-row"
       >
-        {late.length > 0 && (
-          <div className="standing-timeline-edge">
-            <EdgeStack
-              tone="late"
-              members={late}
-              text={count("standing.day.late", late)}
-            />
-          </div>
+        {places && (
+          <DayEdge
+            stacks={[
+              ["late", places.late],
+              ["earlier", places.earlier],
+            ]}
+          />
         )}
         <div ref={stage} className="standing-timeline-stage">
-          <Wave
-            points={drawn.map((item) => ({ side: item.side, px: pxOf(item) }))}
-            canvasPx={canvasPx}
-            endPx={canvasPx}
-          />
-          <DayCanvas
-            scale={scale}
-            zone={record}
-            now={now}
-            canvasPx={canvasPx}
-            measure={measure}
-          />
-          <DayChips timed={drawn} pxOf={pxOf} canvasPx={canvasPx} now={now} />
+          {range && places && canvasPx !== null && (
+            <>
+              <Wave
+                points={places.drawn.map((item) => ({
+                  side: item.side,
+                  px: pxOf(item),
+                }))}
+                canvasPx={canvasPx}
+                endPx={canvasPx}
+              />
+              <DayCanvas
+                range={range}
+                zone={record}
+                now={now}
+                canvasPx={canvasPx}
+                measure={measure}
+              />
+              <DayChips
+                timed={places.drawn}
+                pxOf={pxOf}
+                canvasPx={canvasPx}
+                now={now}
+              />
+            </>
+          )}
         </div>
-        {later.length + anyTime.length > 0 && (
-          <div className="standing-timeline-edge">
-            {later.length > 0 && (
-              <EdgeStack
-                tone="later"
-                members={later}
-                text={count("standing.day.later", later)}
-              />
-            )}
-            {anyTime.length > 0 && (
-              <EdgeStack
-                tone="any"
-                members={anyTime}
-                text={count("standing.day.anyTime", anyTime)}
-              />
-            )}
-          </div>
+        {places && (
+          <DayEdge
+            stacks={[
+              ["later", places.later],
+              ["any", places.anyTime],
+            ]}
+          />
         )}
       </div>
     </DayShell>
   );
 }
 
-type EdgeKey =
-  | "standing.day.late"
-  | "standing.day.later"
-  | "standing.day.anyTime";
+const EDGE_WORD = {
+  late: "standing.day.late",
+  earlier: "standing.day.earlier",
+  later: "standing.day.later",
+  any: "standing.day.anyTime",
+} as const;
 
-function useMovingNow(asOf: string): number {
-  const tick = useNow(MINUTE_MS);
-  const [origin, setOrigin] = useState({ asOf, tick });
-  if (origin.asOf !== asOf) {
-    setOrigin({ asOf, tick });
+type EdgeTone = keyof typeof EDGE_WORD;
+
+function DayEdge({
+  stacks,
+}: Readonly<{
+  stacks: readonly (readonly [EdgeTone, readonly DayMark[]])[];
+}>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const shown = stacks.filter(([, members]) => members.length > 0);
+  if (shown.length === 0) {
+    return null;
   }
-  const moved = origin.asOf === asOf ? tick - origin.tick : 0;
-  return Date.parse(asOf) + Math.max(moved, 0);
+  return (
+    <div className="standing-timeline-edge">
+      {shown.map(([tone, members]) => (
+        <EdgeStack
+          key={tone}
+          tone={tone}
+          members={members}
+          text={plural(EDGE_WORD[tone], members.length, {
+            count: formatNumber(members.length, locale),
+          })}
+        />
+      ))}
+    </div>
+  );
 }
 
 // Time order, so Tab walks the day as it reads.
@@ -271,7 +283,7 @@ function EdgeStack({
   text,
   members,
 }: Readonly<{
-  tone: "late" | "later" | "any";
+  tone: EdgeTone;
   text: string;
   members: readonly DayMark[];
 }>) {
@@ -304,20 +316,20 @@ function EdgeStack({
 
 // Drawn for the eye: the chips beside it are the controls.
 function DayCanvas({
-  scale,
+  range,
   zone,
   now,
   canvasPx,
   measure,
 }: Readonly<{
-  scale: DayScale;
+  range: TimelineRange;
   zone: string;
   now: number;
   canvasPx: number;
   measure: MeasureCaption;
 }>) {
   const { locale } = useLocale();
-  const nowPct = pct(now, scale.range);
+  const nowPct = pct(now, range);
   const nowWord = formatTimeOfDay(new Date(now).toISOString(), locale, zone);
   const nowWidth = measure(nowWord, true);
   const nowLeft = within(
@@ -325,7 +337,7 @@ function DayCanvas({
     nowWidth,
     canvasPx,
   );
-  const ticks = hourTicks(scale, zone);
+  const ticks = hourTicks(range, zone);
   const names = ticks.map((tick) => formatWallHour(tick.hour, locale));
   const lefts = hourLabelsShown(
     ticks.map((tick, index) => ({
@@ -352,7 +364,7 @@ function DayCanvas({
       {ticks.map((tick, index) => {
         const left = lefts[index];
         return (
-          <Fragment key={tick.hour}>
+          <Fragment key={tick.at}>
             <span
               className="standing-timeline-hour"
               style={{ left: `${tick.pct}%` }}

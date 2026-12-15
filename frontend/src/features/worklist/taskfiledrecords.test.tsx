@@ -92,6 +92,6 @@ test("a task filed under nothing names no record", async () => {
   stubFiledTask([]);
   openTask();
 
-  await screen.findByText(/^Logged/);
+  await screen.findByText(/^Noted/);
   expect(screen.queryByRole("link")).toBeNull();
 });

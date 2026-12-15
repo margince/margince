@@ -17,6 +17,7 @@ import {
 import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { firstName } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
 import { markJourney } from "../../lib/journeymarks";
@@ -70,7 +71,7 @@ function suggestedCall(
 ): string | undefined {
   const row = deals.find((deal) => deal.state === "suggested");
   if (!row) return undefined;
-  const first = row.contact?.name.split(" ")[0] ?? row.name;
+  const first = firstName(row.contact?.name) || row.name;
   return row.company?.name
     ? t("home.sentence.suggestsOne", {
         name: first,

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { formatMomentShort } from "../format/activitywhen";
 import { calendarDay } from "../format/calendarday";
 import { calendarDaysUntil } from "../format/daysuntil";
 import {
@@ -8,7 +9,6 @@ import {
   formatMoneyWhole,
   formatTimeOfDay,
 } from "../format/format";
-import { relativeTimeFormat } from "../format/formatters";
 import { formatRelativeTime } from "../format/relativetime";
 import { type Locale, pluralKey, type Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -137,15 +137,7 @@ export function sourceWhen(
   at: string,
   { locale, zone, now }: RowWords,
 ): string {
-  const days = calendarDaysUntil(at, zone, new Date(now));
-  if (days === 0 || days === -1) {
-    const day = relativeTimeFormat(locale, { numeric: "auto" }).format(
-      days,
-      "day",
-    );
-    return `${day} ${formatTimeOfDay(at, locale, zone)}`;
-  }
-  return formatDueCompact(at, true, locale, zone, undefined, new Date(now));
+  return formatMomentShort(at, locale, zone, new Date(now));
 }
 
 // The source line names the mail, call or meeting a request or exchange rests

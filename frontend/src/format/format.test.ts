@@ -621,6 +621,11 @@ describe("formatMoneyWhole", () => {
       "€48,001",
     );
   });
+
+  it("keeps the cents of an amount under one unit when rounding", () => {
+    expect(formatMoneyWhole(40, "EUR", "en", { rounded: true })).toBe("€0.40");
+    expect(formatMoneyWhole(0, "EUR", "en", { rounded: true })).toBe("€0");
+  });
 });
 
 describe("formatHours", () => {

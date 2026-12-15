@@ -25742,6 +25742,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "standing.day.late_other": "Überfällig · {count}",
   "standing.day.anyTime_one": "Ohne Uhrzeit · {count}",
   "standing.day.anyTime_other": "Ohne Uhrzeit · {count}",
+  "standing.day.earlier_one": "Früher · {count}",
+  "standing.day.earlier_other": "Früher · {count}",
   "standing.day.later_one": "Später · {count}",
   "standing.day.later_other": "Später · {count}",
   "standing.week.outcomes": "Deal-Ergebnisse",

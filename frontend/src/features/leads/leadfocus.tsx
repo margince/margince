@@ -57,7 +57,8 @@ export function LeadFocusCard({
   part,
 }: Readonly<{
   lead: Lead;
-  writer: LeadWriter;
+  // Absent on a pane that only reads, which then says nothing about writes.
+  writer?: LeadWriter;
   // The lead's unfiltered activity page.
   thread: RecordTimeline;
   asOf: string;
@@ -82,7 +83,7 @@ export function LeadFocusCard({
   const move = leadFocusMove(lead, ctx);
   const inbound = useJustInStep();
   const exchange = useLastExchange("lead", lead.id, onOpenEmail);
-  const canAddTask = useCanWrite("activity", "create") && !writer.readOnly;
+  const canAddTask = useCanWrite("activity", "create") && !writer?.readOnly;
   const more = useLeadMore(lead, thread.activities, ctx, companyZone);
   // Qualify and Email are the head's, beside this card, so the step offers
   // only the call that makes the touch.
@@ -115,7 +116,7 @@ export function LeadFocusCard({
           ),
         }}
         steps={steps}
-        statement={writer.readOnly ? writer.readOnlyReason : undefined}
+        statement={writer?.readOnly ? writer.readOnlyReason : undefined}
         empty={lead.archived_at ? null : undefined}
         add={
           canAddTask && !lead.archived_at ? (

@@ -17,12 +17,13 @@ import {
   formatDate,
   formatDateTime,
   formatDayMonthNearYear,
+  formatDueCompact,
   formatTimeOfDay,
 } from "./format.dates";
 import { daysPast } from "./lateness";
 import { formatTimeRange } from "./meetingtime";
 import { formatElapsed } from "./now";
-import { formatRelativeTime } from "./relativetime";
+import { formatRelativeDays, formatRelativeTime } from "./relativetime";
 import { sameWallClockOnDay, startOfDayInZone, UTC_ZONE } from "./timezone";
 
 export type OccurredPrecision = components["schemas"]["OccurredPrecision"];
@@ -55,6 +56,36 @@ export function formatActivityWhen(
   return precision === "day"
     ? formatDate(at, locale, UTC_ZONE)
     : formatDateTime(at, locale, zone);
+}
+
+/**
+ * A moment as a row writes it. Today and yesterday are the day word and the
+ * clock. Any other day is a short date with its time.
+ */
+export function formatMomentShort(
+  at: string,
+  locale: Locale,
+  zone: string,
+  now: Date,
+): string {
+  const days = calendarDaysUntil(at, zone, now);
+  if (days === 0 || days === -1) {
+    return `${formatRelativeDays(days, locale)} ${formatTimeOfDay(at, locale, zone)}`;
+  }
+  return formatDueCompact(at, true, locale, zone, undefined, now);
+}
+
+/** An activity's time in the short form: a day-precision one is its date alone. */
+export function formatActivityWhenShort(
+  at: string,
+  precision: OccurredPrecision,
+  locale: Locale,
+  zone: string,
+  now: Date,
+): string {
+  return precision === "day"
+    ? formatDayMonthNearYear(at, locale, UTC_ZONE, now)
+    : formatMomentShort(at, locale, zone, now);
 }
 
 /** The date an activity falls on, drawn by a date-only formatter. */

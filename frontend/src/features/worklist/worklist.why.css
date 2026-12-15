@@ -77,13 +77,14 @@
   gap: var(--space-3);
 }
 
-/* A source the reader cannot open stands under the sentence it backs, never run
-   on from its last word. */
+/* A source follows the sentence it backs on the same line, set off by a space,
+   so it reads as part of the claim and not as a line of its own. */
 .worklist-why .co-brief-cites {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
-  margin-block-start: var(--space-1);
+  margin-block-start: 0;
+  margin-inline-start: var(--space-2);
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }

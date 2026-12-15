@@ -21,6 +21,7 @@ import { LeadAction } from "./homeleadaction";
 import {
   type HomeLeadRow,
   leadDueText,
+  leadFoldKey,
   leadFromText,
   leadHref,
   leadMark,
@@ -137,11 +138,7 @@ export function LeadsSection({
     "home.leads.empty",
   );
   const glance = glanceOf(
-    foldAlike(
-      rows,
-      (row) => `${leadSentence(row, t)}|${leadSourceText(row, t)}`,
-      revealed,
-    ),
+    foldAlike(rows, (row) => leadFoldKey(row, t), revealed),
     revealed.has("more"),
   );
   return (

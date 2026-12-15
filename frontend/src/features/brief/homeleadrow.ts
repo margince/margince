@@ -24,6 +24,19 @@ export function leadMark(row: HomeLeadRow): HomeMark {
   return row.state === "attempt_due" ? "scheduled" : "review";
 }
 
+/** Leads fold together only when their rows read the same and carry the same
+ *  state, lateness and owner flag, so a fold never hides a different timer. */
+export function leadFoldKey(row: HomeLeadRow, t: Translator): string {
+  const late = row.reply?.state === "breached";
+  return [
+    row.state,
+    late,
+    row.unassigned ?? false,
+    leadSentence(row, t),
+    leadSourceText(row, t),
+  ].join("|");
+}
+
 /** Whether the first reply is overdue at `now`. */
 export function replyOverdue(row: HomeLeadRow, now: number): boolean {
   return row.reply ? Date.parse(row.reply.sla_deadline_at) < now : false;

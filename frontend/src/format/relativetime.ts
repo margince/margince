@@ -1,6 +1,11 @@
 import type { Locale } from "../i18n";
 import { relativeTimeFormat } from "./formatters";
 
+/** A day count from today, as a word where the language has one ("tomorrow"). */
+export function formatRelativeDays(days: number, locale: Locale): string {
+  return relativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
+}
+
 /**
  * An instant as an offset from `now` in the largest whole unit, in the reader's
  * language ("3 hours ago", "in 12 minutes"). For a status that is read against

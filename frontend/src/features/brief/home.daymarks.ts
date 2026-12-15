@@ -16,7 +16,6 @@ import {
   whenText,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
-import { dueToday } from "../../lib/homerows";
 import { isUnprepared } from "../../lib/meetingreadiness";
 import { itemTitle } from "../../lib/worklistcopy";
 import { kindWord } from "./home.kind";
@@ -178,35 +177,32 @@ function otherMark(
   words: DayWords,
   doors: DayDoors,
 ): DayMark | null {
-  if (!dueToday(item)) return null;
+  const at = item.due_at;
+  if (!at || !dueByToday(at, words)) return null;
   const { t, locale } = words;
+  const task = item.source === "task";
   const listed = {
     key: rowKey(item),
+    at,
     kind: MEETING_SOURCES.has(item.source) ? "meeting" : "task",
     side: "ours",
-    late: item.overdue === true || item.due_group === "overdue",
+    late:
+      item.overdue === true ||
+      item.due_group === "overdue" ||
+      calendarDaysUntil(at, words.zone, new Date(words.now)) < 0 ||
+      (task && item.due_has_time === true && Date.parse(at) < words.now),
     what: t(kindWord(item)),
     title: itemTitle(item, t, locale),
     when: words.otherWhen(item) ?? "",
-    action: t(
-      item.source === "task" ? "home.action.openTask" : "home.other.open",
-    ),
+    action: t(task ? "home.action.openTask" : "home.other.open"),
     onOpen: () => doors.queue(rowKey(item)),
   } as const;
   // A task's due day carries no clock unless it says so; any other row's time
   // keeps the precision its activity was logged with.
-  if (item.source === "task") {
-    return item.due_at
-      ? {
-          ...listed,
-          at: item.due_at,
-          precision: item.due_has_time ? "instant" : "day",
-        }
-      : null;
+  if (task) {
+    return { ...listed, precision: item.due_has_time ? "instant" : "day" };
   }
-  return item.due_at
-    ? { ...listed, at: item.due_at, precision: item.occurred_precision }
-    : null;
+  return { ...listed, precision: item.occurred_precision };
 }
 
 export function dayMarks(

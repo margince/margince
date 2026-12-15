@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { en } from "../../i18n/en";
 import { leadRow } from "../../testing/home.fixtures";
-import { leadQueueTimes, leadSentence, replyTimerText } from "./homeleadrow";
+import {
+  leadFoldKey,
+  leadQueueTimes,
+  leadSentence,
+  replyTimerText,
+} from "./homeleadrow";
 
 const t = (key: keyof typeof en, params?: Record<string, unknown>) =>
   Object.entries(params ?? {}).reduce(
@@ -50,6 +55,24 @@ describe("the lead sentence", () => {
       },
     });
     expect(leadSentence(row, (key) => en[key])).toBe("Call about the quote");
+  });
+});
+
+describe("the lead fold key", () => {
+  const key = (over: Parameters<typeof leadRow>[1]) =>
+    leadFoldKey(leadRow("a", over), (k) => en[k]);
+
+  it("keeps a late first reply out of a fold with one that is not", () => {
+    const late = { reply: { ...reply(-5), state: "breached" as const } };
+    expect(key(late)).not.toBe(key({ reply: reply(30) }));
+  });
+
+  it("keeps an unassigned lead out of a fold with a held one", () => {
+    expect(key({ unassigned: true })).not.toBe(key({ unassigned: false }));
+  });
+
+  it("folds leads that read the same and carry the same flags", () => {
+    expect(key({ reply: reply(30) })).toBe(key({ reply: reply(45) }));
   });
 });
 

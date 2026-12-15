@@ -6,7 +6,12 @@ import { en } from "../../i18n/en";
 import { firstWeek, narratedWeek } from "../../testing/brief.fixtures";
 import { render } from "../../testing/brief.testkit";
 import { weekLine } from "../../testing/brief.weekfixtures";
-import { WeekZoom, weekDays } from "./brief.weekly.activity";
+import {
+  carriesWork,
+  showsWeekZoom,
+  WeekZoom,
+  weekDays,
+} from "./brief.weekly.activity";
 
 afterEach(cleanup);
 
@@ -52,6 +57,18 @@ describe("the week zoom's days", () => {
     );
   });
 
+  it("stands a deal stamped outside the week on the nearest end of it", () => {
+    const stamped = (occurred_at: string) => ({
+      ...narratedWeek,
+      deals: [{ ...narratedWeek.deals[0], occurred_at }],
+    });
+    const before = weekDays(stamped("2026-06-28T10:00:00Z"), "en", UTC_ZONE);
+    const after = weekDays(stamped("2026-07-06T10:00:00Z"), "en", UTC_ZONE);
+    expect(before[0]?.outcomes).toHaveLength(1);
+    expect(after[6]?.outcomes).toHaveLength(1);
+    expect(before.flatMap((day) => day.outcomes)).toHaveLength(1);
+  });
+
   it("counts no work on a review that carries no days", () => {
     const days = weekDays(firstWeek, "en", UTC_ZONE);
     expect(days).toHaveLength(7);
@@ -61,7 +78,37 @@ describe("the week zoom's days", () => {
   });
 });
 
+describe("whether the week zoom has days of work", () => {
+  it("is carried by a review with its days and not by one without", () => {
+    expect(carriesWork(narratedWeek)).toBe(true);
+    expect(carriesWork(firstWeek)).toBe(false);
+    expect(carriesWork({ ...narratedWeek, daily_activity: [] })).toBe(false);
+  });
+
+  it("is left out for a reader who may not read activities and has no deal", () => {
+    expect(showsWeekZoom({ ...firstWeek, meetings_withheld: true })).toBe(
+      false,
+    );
+    expect(showsWeekZoom(firstWeek)).toBe(true);
+    expect(
+      showsWeekZoom({
+        ...narratedWeek,
+        daily_activity: undefined,
+        meetings_withheld: true,
+      }),
+    ).toBe(true);
+  });
+});
+
 describe("the week zoom", () => {
+  it("draws the outcomes alone, with no work side, over a review without days", () => {
+    render(
+      <WeekZoom review={{ ...narratedWeek, daily_activity: undefined }} />,
+    );
+    expect(screen.getByText(en["standing.week.outcomes"])).toBeTruthy();
+    expect(screen.queryByText(en["standing.week.work"])).toBeNull();
+  });
+
   it("says the empty week in one line instead of drawing it", () => {
     render(<WeekZoom review={firstWeek} />);
     expect(

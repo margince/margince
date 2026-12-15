@@ -4,7 +4,6 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { en } from "../../i18n/en";
 import { CompanyZoneProvider } from "../../lib/companyzone";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import {
@@ -58,8 +57,8 @@ test("a task logged with its date alone says when without a time", async () => {
   });
   openTask();
 
-  const logged = await screen.findByText(new RegExp(`^${en["tasks.logged"]}`));
-  expect(logged.textContent).toMatch(/08\/09\/2026/);
+  const logged = await screen.findByText(/^Noted/);
+  expect(logged.textContent).toMatch(/8 Sep/);
   expect(logged.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
@@ -87,7 +86,7 @@ test("a task with a callback time says when it is due to the hour", async () => 
   openTask();
 
   const due = await screen.findByText(/^Due /);
-  expect(due.textContent).toMatch(/11\/09\/2026/);
+  expect(due.textContent).toMatch(/11 Sep/);
   expect(due.textContent).toMatch(/15:00/);
 });
 
@@ -96,7 +95,7 @@ test("a task due by its day says the date alone, whatever its stored hour", asyn
   openTask();
 
   const due = await screen.findByText(/^Due /);
-  expect(due.textContent).toMatch(/11\/09\/2026/);
+  expect(due.textContent).toMatch(/11 Sep/);
   expect(due.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
@@ -105,7 +104,7 @@ test("a task due by the end of its day says the date alone", async () => {
   openTask();
 
   const due = await screen.findByText(/^Due /);
-  expect(due.textContent).toMatch(/11\/09\/2026/);
+  expect(due.textContent).toMatch(/11 Sep/);
   expect(due.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
@@ -115,5 +114,5 @@ test("a task due by its day says the company's date to a reader a day ahead", as
   openTask("Asia/Ho_Chi_Minh");
 
   const due = await screen.findByText(/^Due /);
-  expect(due.textContent).toMatch(/03\/12\/2026/);
+  expect(due.textContent).toMatch(/3 Dec/);
 });

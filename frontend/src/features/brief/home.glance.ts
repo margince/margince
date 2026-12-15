@@ -6,9 +6,10 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { isFullRow } from "./home.model";
 import { buildQueue } from "./home.queue";
 
+/** Entries shown before "more": a fold line counts as one. */
 export const GLANCE_ROWS = 5;
 
-export const FOLD_FROM = 3;
+const FOLD_FROM = 3;
 
 /** The drawer's order, so Home and the Worklist list a deal in the same place. */
 export function dealsAtGlance(

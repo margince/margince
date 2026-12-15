@@ -143,8 +143,8 @@ const company360WithRecommendedStep = {
 // their own reading of it.
 const STRADDLING_DUE_AT = "2026-08-21T21:59:59.000Z";
 const WRITERS_ZONE = "America/Los_Angeles";
-const PICKED_DAY = "Due 21/08/2026";
-const DAY_AFTER = "Due 22/08/2026";
+const PICKED_DAY = "Due 21 Aug";
+const DAY_AFTER = "Due 22 Aug";
 // The table's Due column names the day and month the detail dates in full.
 const PICKED_ROW_DAY = "21 Aug";
 const ROW_DAY_AFTER = "22 Aug";

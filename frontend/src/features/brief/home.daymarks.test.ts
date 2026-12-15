@@ -195,6 +195,30 @@ describe("other work on the day", () => {
     expect(doors.queue).toHaveBeenCalledWith("task:t");
   });
 
+  it("keeps a decision to the day it expires, late once that day has passed", () => {
+    const decision = (id: string, dueAt: string) => ({
+      ...taskRow(id, "Approve the discount"),
+      source: "approval" as const,
+      category: "decisions" as const,
+      due_at: dueAt,
+      due_group: undefined,
+      overdue: false,
+    });
+    const { marks, mark } = marksOf(
+      homeDeals(
+        [],
+        [
+          decision("today", hours(4)),
+          decision("gone", hours(-30)),
+          decision("week", hours(24 * 6)),
+        ],
+      ),
+    );
+    expect(mark("approval:today").late).toBe(false);
+    expect(mark("approval:gone").late).toBe(true);
+    expect(marks.some((each) => each.key === "approval:week")).toBe(false);
+  });
+
   it("leaves out work that names no date", () => {
     const decision = { ...taskRow("d", "Decide"), source: "approval" as const };
     expect(marksOf(homeDeals([], [decision])).marks).toEqual([]);

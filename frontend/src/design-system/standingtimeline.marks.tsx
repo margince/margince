@@ -4,7 +4,7 @@
 import type { ReactNode } from "react";
 import { activityDaysAway } from "../format/activitywhen";
 import { formatNumber } from "../format/format";
-import { relativeTimeFormat } from "../format/formatters";
+import { formatRelativeDays } from "../format/relativetime";
 import {
   type Locale,
   type PluralTranslator,
@@ -464,5 +464,5 @@ function daysAway(
       count: formatNumber(-days, locale),
     });
   }
-  return relativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
+  return formatRelativeDays(days, locale);
 }

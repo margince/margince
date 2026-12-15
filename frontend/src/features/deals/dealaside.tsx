@@ -27,7 +27,7 @@ import {
   formatDayMonthNearYear,
   formatMoneyWhole,
 } from "../../format/format";
-import { relativeTimeFormat } from "../../format/formatters";
+import { formatRelativeDays } from "../../format/relativetime";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useAcquisitionSources } from "../../lib/acquisitionsources.queries";
@@ -282,10 +282,7 @@ function closeReading({ deal, locale, zone }: Facts): string | null {
   }
   const now = new Date();
   const days = calendarDaysUntil(closeDay, zone, now);
-  const when = relativeTimeFormat(locale, { numeric: "auto" }).format(
-    days,
-    "day",
-  );
+  const when = formatRelativeDays(days, locale);
   return `${when} · ${formatDayMonthNearYear(closeDay, locale, zone, now)}`;
 }
 

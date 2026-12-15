@@ -25286,6 +25286,8 @@ export const en = {
   "standing.day.late_other": "Late · {count}",
   "standing.day.anyTime_one": "Any time · {count}",
   "standing.day.anyTime_other": "Any time · {count}",
+  "standing.day.earlier_one": "Earlier · {count}",
+  "standing.day.earlier_other": "Earlier · {count}",
   "standing.day.later_one": "Later · {count}",
   "standing.day.later_other": "Later · {count}",
   "standing.week.outcomes": "Deal outcomes",

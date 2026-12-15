@@ -108,13 +108,6 @@
   flex: none;
 }
 
-/* The day line's height with its key, so its arrival moves nothing. */
-.home-day-wait {
-  block-size: 160px;
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-md);
-}
-
 .home-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 18rem;

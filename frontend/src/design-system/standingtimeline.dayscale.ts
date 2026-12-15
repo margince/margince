@@ -3,7 +3,6 @@
 
 import { type ActivityMoment, activityPlacedAt } from "../format/activitywhen";
 import {
-  dayInZone,
   instantAtWallClock,
   startOfDayInZone,
   wallClockTime,
@@ -16,78 +15,89 @@ export type DayMark = TimelineMark &
   Readonly<{ side: "ours" | "theirs"; late?: boolean }>;
 
 const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
 const DAY_FROM = 8;
 const DAY_TO = 20;
-export const NARROW_HOURS = 6;
+const NARROW_HOURS = 6;
 
-export type DayScale = Readonly<{
-  day: string;
-  from: number;
-  to: number;
-  range: TimelineRange;
-}>;
-
-export function wallHour(at: number, zone: string): number {
-  const [hour = 0, minute = 0] = wallClockTime(at, zone).split(":").map(Number);
-  return hour + minute / 60;
+// Hours are counted on the instant. A wall hour a DST switch repeats stands
+// twice, and one it skips not at all.
+function hourFloor(at: number, zone: string): number {
+  const minute = Number(wallClockTime(at, zone).slice(3));
+  return at - (at % MINUTE_MS) - minute * MINUTE_MS;
 }
 
-function hourAt(day: string, hour: number, zone: string): number {
-  return hour >= 24
-    ? Date.parse(startOfDayInZone(day, zone, 1))
-    : instantAtWallClock(day, hour * HOUR_MS, zone);
+function hourCeil(at: number, zone: string): number {
+  const floor = hourFloor(at, zone);
+  return floor === at ? at : floor + HOUR_MS;
 }
 
 export function dayScale(
+  day: string,
   now: number,
   zone: string,
   timed: readonly ActivityMoment[],
   narrow: boolean,
-): DayScale {
-  const day = dayInZone(now, zone);
-  const nowHour = wallHour(now, zone);
-  let from: number;
-  let to: number;
+): TimelineRange {
+  const dayStart = Date.parse(startOfDayInZone(day, zone));
+  const dayEnd = Date.parse(startOfDayInZone(day, zone, 1));
+  const clock = Math.min(Math.max(now, dayStart), dayEnd - 1);
   if (narrow) {
-    to = Math.min(Math.floor(nowHour) + NARROW_HOURS + 1, 24);
-    from = to - NARROW_HOURS - 1;
-  } else {
-    const hours = timed
-      .map((moment) => Date.parse(activityPlacedAt(moment, zone)))
-      .filter((at) => dayInZone(at, zone) === day)
-      .map((at) => wallHour(at, zone));
-    from = Math.floor(Math.min(DAY_FROM, nowHour, ...hours));
-    to = Math.min(Math.ceil(Math.max(DAY_TO, nowHour, ...hours)), 24);
+    const span = (NARROW_HOURS + 1) * HOUR_MS;
+    const end = Math.min(hourFloor(clock, zone) + span, dayEnd);
+    return { start: end - span, end };
   }
+  const moments = [
+    instantAtWallClock(day, DAY_FROM * HOUR_MS, zone),
+    instantAtWallClock(day, DAY_TO * HOUR_MS, zone),
+    clock,
+    ...timed
+      .map((moment) => Date.parse(activityPlacedAt(moment, zone)))
+      .filter((at) => at >= dayStart && at < dayEnd),
+  ];
   return {
-    day,
-    from,
-    to,
-    range: { start: hourAt(day, from, zone), end: hourAt(day, to, zone) },
+    start: hourFloor(Math.min(...moments), zone),
+    end: Math.min(hourCeil(Math.max(...moments), zone), dayEnd),
   };
 }
 
 export function hourTicks(
-  scale: DayScale,
+  range: TimelineRange,
   zone: string,
-): { hour: number; pct: number }[] {
-  return Array.from({ length: scale.to - scale.from + 1 }, (_, index) => {
-    const hour = scale.from + index;
-    return { hour, pct: pct(hourAt(scale.day, hour, zone), scale.range) };
+): { at: number; hour: number; pct: number }[] {
+  const count = Math.floor((range.end - range.start) / HOUR_MS) + 1;
+  return Array.from({ length: count }, (_, index) => {
+    const at = range.start + index * HOUR_MS;
+    const hour = Number(wallClockTime(at, zone).slice(0, 2));
+    return { at, hour, pct: pct(at, range) };
   });
 }
 
-export function dayPlaces(items: readonly DayMark[]): {
+export const onTheClock = (item: DayMark): boolean =>
+  !item.late && item.precision !== "day";
+
+export function dayPlaces(
+  items: readonly DayMark[],
+  range: TimelineRange,
+): {
   late: DayMark[];
+  earlier: DayMark[];
+  drawn: DayMark[];
+  later: DayMark[];
   anyTime: DayMark[];
-  timed: DayMark[];
 } {
+  const timed = items
+    .filter(onTheClock)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const at = (item: DayMark) => Date.parse(item.at);
   return {
     late: items.filter((item) => item.late),
+    earlier: timed.filter((item) => at(item) < range.start),
+    drawn: timed.filter(
+      (item) => at(item) >= range.start && at(item) <= range.end,
+    ),
+    later: timed.filter((item) => at(item) > range.end),
     anyTime: items.filter((item) => !item.late && item.precision === "day"),
-    timed: items
-      .filter((item) => !item.late && item.precision !== "day")
-      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
   };
 }
 

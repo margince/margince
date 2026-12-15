@@ -17,7 +17,8 @@ const meta = {
   args: {
     scale: "day",
     label: "Your day",
-    asOf: "2026-12-15T10:40:00Z",
+    day: "2026-12-15",
+    now: Date.parse("2026-12-15T10:40:00Z"),
     record: UTC_ZONE,
     items: [],
   },

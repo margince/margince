@@ -11,14 +11,12 @@ import {
   shiftCalendarDay,
 } from "../../format/calendarday";
 import {
-  formatDayRange,
   formatMoney,
   formatMoneyWhole,
   formatNumber,
   formatSignedMoney,
   formatSignedNumber,
 } from "../../format/format";
-import { startOfDayInZone } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { coverageOfWire } from "../../lib/moneycoverage";
@@ -29,6 +27,7 @@ import {
   type WeeklyFigures,
 } from "./brief.numeric";
 import type { WeeklyReview } from "./brief.queries";
+import { weekRangeLabel } from "./brief.weekrange";
 
 type Counts = WeeklyReview["counts"];
 
@@ -214,12 +213,7 @@ export function HeadlineFigures({
         <p className="t-caption">
           {t("brief.report.priorWeek", {
             week: formatNumber(isoWeekOf(priorStart), locale),
-            range: formatDayRange(
-              priorStart,
-              startOfDayInZone(priorStart, zone, 6),
-              locale,
-              zone,
-            ),
+            range: weekRangeLabel(priorStart, locale, zone),
           })}
         </p>
       )}

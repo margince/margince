@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type RefObject, useId, useLayoutEffect, useState } from "react";
+import {
+  type RefObject,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { type WavePoint, wavePaths } from "./standingtimeline.wave";
 
 // Mirrors the stage geometry that standingtimeline.css sets.
@@ -60,21 +66,46 @@ export function Wave({
   );
 }
 
-// 760px stands in until the first layout.
-export function useWidth(target: RefObject<HTMLDivElement | null>): number {
-  const [width, setWidth] = useState(760);
+// Where nothing lays the node out (a closed fold, a test DOM), this width stands in.
+export const STAND_IN_PX = 760;
+
+// Null until laid out. Read after every commit, before paint, so a node that
+// mounts late or a neighbour that takes room never draws at a stale width.
+export function useWidth(target: RefObject<HTMLElement | null>): number | null {
+  const [width, setWidth] = useState<number | null>(null);
+  const watched =
+    useRef<Readonly<{ node: HTMLElement; stop: () => void }>>(undefined);
   useLayoutEffect(() => {
     const node = target.current;
-    if (!node || typeof ResizeObserver === "undefined") {
+    if (!node) {
       return;
     }
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry && entry.contentRect.width > 0) {
-        setWidth(entry.contentRect.width);
-      }
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [target]);
+    const laidOut = node.getBoundingClientRect().width;
+    setWidth((shown) => (laidOut > 0 ? laidOut : (shown ?? STAND_IN_PX)));
+    if (watched.current?.node !== node) {
+      watched.current?.stop();
+      watched.current = { node, stop: onResize(node, setWidth) };
+    }
+  });
+  useLayoutEffect(
+    () => () => {
+      watched.current?.stop();
+      watched.current = undefined;
+    },
+    [],
+  );
   return width;
+}
+
+function onResize(node: HTMLElement, resized: (px: number) => void) {
+  if (typeof ResizeObserver === "undefined") {
+    return () => undefined;
+  }
+  const observer = new ResizeObserver(([entry]) => {
+    if (entry && entry.contentRect.width > 0) {
+      resized(entry.contentRect.width);
+    }
+  });
+  observer.observe(node);
+  return () => observer.disconnect();
 }

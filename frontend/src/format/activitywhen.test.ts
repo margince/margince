@@ -22,6 +22,8 @@ import {
   activityTimeSpan,
   dayOccurredAt,
   formatActivityWhen,
+  formatActivityWhenShort,
+  formatMomentShort,
   latestHeldDay,
   latestHeldMoment,
   movedActivityStart,
@@ -106,6 +108,31 @@ describe("an activity's time as a reader sees it", () => {
     expect(activityTimeSpan(start, undefined, "instant", "en", "UTC")).toBe(
       "08:30",
     );
+  });
+});
+
+describe("an activity's time in the short form", () => {
+  const now = new Date("2026-12-15T10:00:00Z");
+
+  it("says today and yesterday as the day word and the clock", () => {
+    expect(formatMomentShort("2026-12-15T03:08:00Z", "en", "UTC", now)).toBe(
+      "today 03:08",
+    );
+    expect(formatMomentShort("2026-12-14T22:00:00Z", "en", "UTC", now)).toBe(
+      "yesterday 22:00",
+    );
+  });
+
+  it("writes any other day as a short date with its time", () => {
+    expect(formatMomentShort("2026-12-03T09:30:00Z", "en", "UTC", now)).toBe(
+      "3 Dec, 09:30",
+    );
+  });
+
+  it("gives a day-precision activity its date alone", () => {
+    expect(
+      formatActivityWhenShort("2026-12-03T12:00:00Z", "day", "en", "UTC", now),
+    ).toBe("3 Dec");
   });
 });
 

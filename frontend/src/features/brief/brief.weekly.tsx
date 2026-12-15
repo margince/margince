@@ -21,7 +21,7 @@ import {
 } from "./brief.queries";
 import { ReportCard } from "./brief.reportcard";
 import { OutlookPanel } from "./brief.waterfall";
-import { WeekZoom } from "./brief.weekly.activity";
+import { showsWeekZoom, WeekZoom } from "./brief.weekly.activity";
 import {
   ClosedDeals,
   ClosedTotal,
@@ -220,11 +220,11 @@ function reportSections(review: WeeklyReview): readonly Section[] {
   const learnings = review.learnings;
   const optional = (when: unknown, section: Section) => (when ? [section] : []);
   return [
-    {
+    ...optional(showsWeekZoom(review), {
       key: "zoom",
       title: "brief.weekly.zoom.title",
       body: <WeekZoom review={review} />,
-    },
+    }),
     ...optional(closed.length > 0, {
       key: "closed",
       title: "brief.report.chapter.closed",

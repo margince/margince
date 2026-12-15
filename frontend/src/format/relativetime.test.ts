@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatRelativeTime } from "./relativetime";
+import { formatRelativeDays, formatRelativeTime } from "./relativetime";
+
+describe("formatRelativeDays", () => {
+  it("says the day word where the language has one and a count elsewhere", () => {
+    expect(formatRelativeDays(0, "en")).toBe("today");
+    expect(formatRelativeDays(-1, "en")).toBe("yesterday");
+    expect(formatRelativeDays(3, "en")).toBe("in 3 days");
+  });
+});
 
 describe("formatRelativeTime", () => {
   const now = new Date("2026-10-05T12:00:00Z");

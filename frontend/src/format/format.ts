@@ -67,7 +67,8 @@ export function formatMoney(
 /**
  * A money figure as a record page's rows write it: whole units when the amount
  * has no cents (€48,000), the exact figure otherwise. `rounded` drops the cents
- * of a figure that has them too, for a pane that reads at a glance.
+ * of a figure of a unit or more, for a pane that reads at a glance. A smaller
+ * amount keeps them, since rounding would show it as zero.
  */
 export function formatMoneyWhole(
   amountMinor: number,
@@ -76,7 +77,8 @@ export function formatMoneyWhole(
   { rounded = false }: Readonly<{ rounded?: boolean }> = {},
 ): string {
   const major = toMajorUnits(amountMinor, currency);
-  if (!rounded && !Number.isInteger(major)) {
+  const dropCents = rounded && Math.abs(major) >= 1;
+  if (!dropCents && !Number.isInteger(major)) {
     return formatMoney(amountMinor, currency, locale);
   }
   return numberFormat(locale, {

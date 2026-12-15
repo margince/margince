@@ -23,7 +23,7 @@ import {
   TimelineControls,
 } from "./standingtimeline.marks";
 import { useMeasureCaption } from "./standingtimeline.measure";
-import { useWidth, Wave } from "./standingtimeline.stage";
+import { STAND_IN_PX, useWidth, Wave } from "./standingtimeline.stage";
 import { stopsOf } from "./standingtimeline.stops";
 import type { TimelineStretch } from "./standingtimeline.stretches";
 import { WeekLine, type WeekLineProps } from "./standingtimeline.week";
@@ -202,7 +202,7 @@ function RecordLine({
   const root = useRef<HTMLDivElement>(null);
   const sheen = useRef<HTMLSpanElement>(null);
   const pending = history?.isPending === true;
-  const canvasPx = useWidth(canvas);
+  const canvasPx = useWidth(canvas) ?? STAND_IN_PX;
   const measure = useMeasureCaption(canvas, !pending);
   const [chosen, setChosen] = useState<TimelineZoom>();
   const today = instant(asOf);

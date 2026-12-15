@@ -5,7 +5,6 @@
 import "@testing-library/jest-dom/vitest";
 
 import {
-  act,
   cleanup,
   render,
   screen,
@@ -24,10 +23,11 @@ import {
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
-const AS_OF = "2026-12-15T10:40:00Z";
+const NOW = Date.parse("2026-12-15T10:40:00Z");
+const DAY = "2026-12-15";
 
 const item = (over: Partial<DayMark> & Pick<DayMark, "key">): DayMark => ({
   at: "2026-12-15T13:00:00Z",
@@ -53,17 +53,19 @@ const meeting = (key: string, at: string, when: string): DayMark =>
     action: "Open brief",
   });
 
-const day = (items: DayMark[], empty?: string) =>
-  render(
-    <StandingTimeline
-      scale="day"
-      label="Your day"
-      asOf={AS_OF}
-      record={UTC_ZONE}
-      items={items}
-      empty={empty}
-    />,
-  );
+const dayLine = (items: DayMark[], empty?: string, now = NOW) => (
+  <StandingTimeline
+    scale="day"
+    label="Your day"
+    day={DAY}
+    now={now}
+    record={UTC_ZONE}
+    items={items}
+    empty={empty}
+  />
+);
+
+const day = (items: DayMark[], empty?: string) => render(dayLine(items, empty));
 
 describe("a day's line", () => {
   it("keeps the 13:00 and 16:15 meetings on chips of their own", () => {
@@ -137,15 +139,33 @@ describe("a day's line", () => {
     expect(await screen.findByText("Call Brandt back")).toBeVisible();
   });
 
-  it("dims a chip once the moving now-line has passed it", () => {
-    vi.useFakeTimers({ now: Date.parse(AS_OF) });
-    day([item({ key: "soon", at: "2026-12-15T10:50:00Z", when: "10:50" })]);
+  it("dims a chip once the caller's clock has passed it", () => {
+    const soon = [
+      item({ key: "soon", at: "2026-12-15T10:50:00Z", when: "10:50" }),
+    ];
+    const { rerender } = render(dayLine(soon));
     const chip = screen.getByRole("button", { name: /10:50/ });
     expect(chip).not.toHaveAttribute("data-spent");
-    act(() => {
-      vi.advanceTimersByTime(11 * 60_000);
-    });
+    rerender(dayLine(soon, undefined, NOW + 11 * 60_000));
     expect(chip).toHaveAttribute("data-spent");
+  });
+
+  it("gathers timed items before a phone's first hour in an Earlier group", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 360, 132),
+    );
+    day([
+      item({
+        key: "past",
+        at: "2026-12-15T09:00:00Z",
+        title: "Pellucid check-in",
+      }),
+      item({ key: "next", at: "2026-12-15T12:00:00Z" }),
+    ]);
+    const earlier = screen.getByRole("button", { name: "Earlier · 1" });
+    expect(screen.getAllByRole("button", { name: /^Task,/ })).toHaveLength(1);
+    await userEvent.click(earlier);
+    expect(await screen.findByText("Pellucid check-in")).toBeVisible();
   });
 
   it("says the caller's line alone, with no axis, when the day holds nothing", () => {
@@ -162,7 +182,8 @@ describe("a day's line", () => {
         scale="day"
         pending
         label="Your day"
-        asOf={AS_OF}
+        day={DAY}
+        now={NOW}
         record={UTC_ZONE}
         items={[]}
       />,
@@ -231,6 +252,26 @@ describe("a week's line", () => {
     week(weekOf({ 0: { emails: 1 } }));
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(within(screen.getByRole("group")).getByText("Sun")).toBeVisible();
+  });
+
+  it("lays out a week that fills after an empty one at the stage's own width", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 390, 132),
+    );
+    const { rerender } = week(weekOf());
+    rerender(
+      <StandingTimeline
+        scale="week"
+        label="Last week"
+        days={weekOf({ 6: { emails: 2 } })}
+        empty="Nothing logged last week."
+      />,
+    );
+    const sunday = screen.getByRole("button", { name: /^Sun/ });
+    const right =
+      Number.parseFloat(sunday.style.left) +
+      Number.parseFloat(sunday.style.width);
+    expect(right).toBeLessThanOrEqual(390);
   });
 
   it("draws one line in place of the plot for an empty week", () => {

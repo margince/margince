@@ -4,11 +4,7 @@
 import type { ReactNode } from "react";
 import { Panel } from "../../design-system/panel";
 import { isoWeekOf } from "../../format/calendarday";
-import {
-  formatDayLong,
-  formatDayRange,
-  formatNumber,
-} from "../../format/format";
+import { formatDayLong, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -20,6 +16,7 @@ import {
   useWeeklyReviewIndex,
   useWeeklyWins,
 } from "./brief.queries";
+import { weekRangeLabel } from "./brief.weekrange";
 
 /** Whether the rail has a panel to draw: weeks to step between, or the plan's
  *  constraints. The report never widens for an empty column. */
@@ -132,12 +129,7 @@ function WeeksPanel({
                     week: formatNumber(isoWeekOf(week), locale),
                   })}
                   <span className="t-caption">
-                    {formatDayRange(
-                      week,
-                      startOfDayInZone(week, zone, 6),
-                      locale,
-                      zone,
-                    )}
+                    {weekRangeLabel(week, locale, zone)}
                   </span>
                 </span>
                 {won !== undefined && (

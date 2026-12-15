@@ -199,7 +199,7 @@ function DealRow({
   );
 }
 
-export function useFoldNames(): (names: readonly string[]) => string {
+function useFoldNames(): (names: readonly string[]) => string {
   const plural = usePlural();
   const { locale } = useLocale();
   return (names) => {
@@ -281,8 +281,8 @@ function DealList({
   const open = new Set(revealed);
   if (linked) open.add(sentenceOf(linked));
   const count = (n: number) => formatNumber(n, locale);
-  const entries = (rows: readonly HomeDealRow[]) =>
-    foldAlike(rows, sentenceOf, open).map((entry: Folded<HomeDealRow>) =>
+  const lines = (folded: readonly Folded<HomeDealRow>[]) =>
+    folded.map((entry) =>
       entry.kind === "row" ? (
         row(entry.row)
       ) : (
@@ -297,6 +297,8 @@ function DealList({
         />
       ),
     );
+  const entries = (rows: readonly HomeDealRow[]) =>
+    lines(foldAlike(rows, sentenceOf, open));
   if (filter !== "all") return <>{entries(dealsIn(data.deals, filter))}</>;
   const { needYou, quiet } = dealsAtGlance(data, now, locale, zone);
   const folded = foldAlike(needYou, sentenceOf, open);
@@ -308,11 +310,7 @@ function DealList({
     revealed.has("quiet") || quiet.some((deal) => deal.id === selected);
   return (
     <>
-      {entries(
-        glance.shown.flatMap((entry) =>
-          entry.kind === "row" ? [entry.row] : entry.rows,
-        ),
-      )}
+      {lines(glance.shown)}
       {glance.hiddenRows > 0 && (
         <HomeFoldLine
           text={plural("home.deals.moreNeedYou", glance.hiddenRows, {

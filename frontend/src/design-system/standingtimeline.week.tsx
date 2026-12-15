@@ -31,6 +31,8 @@ export type WeekLineProps = Readonly<{
   days: readonly WeekDay[];
   label: string;
   empty: string;
+  /** False when the days carry no work counts: no work lane, no legend entry. */
+  withWork?: boolean;
 }>;
 
 const OUTCOME_WORD = {
@@ -48,15 +50,19 @@ const WORK = [
 const FLAG_STEP_PX = 20;
 const WAVE_SPREAD = 0.28;
 
-export function WeekLine({ days, label, empty }: WeekLineProps) {
+export function WeekLine({
+  days,
+  label,
+  empty,
+  withWork = true,
+}: WeekLineProps) {
   const t = useT();
   const stage = useRef<HTMLDivElement>(null);
   const canvasPx = useWidth(stage);
   const quiet = days.every(holdsNothing);
-  const measure = useMeasureCaption(stage, !quiet);
-  useDrawOnce(stage, !quiet);
-  const columns = weekColumns(days, canvasPx);
-  const widest = Math.max(...columns.map((column) => column.width), 1);
+  const drawn = !quiet && canvasPx !== null;
+  const measure = useMeasureCaption(stage, drawn);
+  useDrawOnce(stage, drawn);
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's group; this one names a drawn line and its controls
     <div
@@ -73,43 +79,74 @@ export function WeekLine({ days, label, empty }: WeekLineProps) {
             <LaneKey
               entries={[
                 { lane: "theirs", name: t("standing.week.outcomes") },
-                { lane: "ours", name: t("standing.week.work") },
+                ...(withWork
+                  ? [{ lane: "ours" as const, name: t("standing.week.work") }]
+                  : []),
               ]}
             />
           </div>
           <div className="standing-timeline-frame">
             <div ref={stage} className="standing-timeline-stage">
-              <Wave
-                points={days.flatMap((day, index) =>
-                  Array.from({ length: workOf(day) }, () => ({
-                    side: "ours" as const,
-                    px: columns[index]?.centre ?? 0,
-                  })),
-                )}
-                canvasPx={canvasPx}
-                endPx={canvasPx}
-                sigmaPx={widest * WAVE_SPREAD}
-              />
-              <WeekCanvas
-                days={days}
-                columns={columns}
-                canvasPx={canvasPx}
-                measure={measure}
-              />
-              <div className="standing-timeline-marks">
-                {days.map((day, index) => (
-                  <DayColumn
-                    key={day.day}
-                    day={day}
-                    column={columns[index] ?? { left: 0, width: 0, centre: 0 }}
-                  />
-                ))}
-              </div>
+              {canvasPx !== null && (
+                <WeekStage
+                  days={days}
+                  canvasPx={canvasPx}
+                  measure={measure}
+                  withWork={withWork}
+                />
+              )}
             </div>
           </div>
         </>
       )}
     </div>
+  );
+}
+
+function WeekStage({
+  days,
+  canvasPx,
+  measure,
+  withWork,
+}: Readonly<{
+  days: readonly WeekDay[];
+  canvasPx: number;
+  measure: MeasureCaption;
+  withWork: boolean;
+}>) {
+  const columns = weekColumns(days, canvasPx);
+  const widest = Math.max(...columns.map((column) => column.width), 1);
+  return (
+    <>
+      {withWork && (
+        <Wave
+          points={days.flatMap((day, index) =>
+            Array.from({ length: workOf(day) }, () => ({
+              side: "ours" as const,
+              px: columns[index]?.centre ?? 0,
+            })),
+          )}
+          canvasPx={canvasPx}
+          endPx={canvasPx}
+          sigmaPx={widest * WAVE_SPREAD}
+        />
+      )}
+      <WeekCanvas
+        days={days}
+        columns={columns}
+        canvasPx={canvasPx}
+        measure={measure}
+      />
+      <div className="standing-timeline-marks">
+        {days.map((day, index) => (
+          <DayColumn
+            key={day.day}
+            day={day}
+            column={columns[index] ?? { left: 0, width: 0, centre: 0 }}
+          />
+        ))}
+      </div>
+    </>
   );
 }
 

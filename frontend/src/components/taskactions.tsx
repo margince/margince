@@ -25,7 +25,9 @@ import { Heading } from "../design-system/heading";
 import { MenuGroup } from "../design-system/overflowmenu";
 import { WriteRefused } from "../design-system/querystates";
 import { SourceEvidence } from "../design-system/sourceevidence";
-import { formatActivityWhen } from "../format/activitywhen";
+import { formatActivityWhenShort } from "../format/activitywhen";
+import { openingCase } from "../format/collate";
+import { useNow } from "../format/now";
 import { useLocale, useT } from "../i18n";
 import { useCanWriteRecord } from "../lib/capability";
 import { isWebsiteInquiryTask } from "../lib/websiteinquiries";
@@ -405,15 +407,21 @@ function TaskDetailFootnote({ task }: Readonly<{ task: Activity }>) {
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
+  const now = useNow(60_000);
   return (
     <p className="t-caption task-detail-foot">
       <span>
-        {t("tasks.logged")}{" "}
-        {formatActivityWhen(
-          task.occurred_at,
-          task.occurred_precision,
+        {openingCase(
+          t("home.source.noted", {
+            when: formatActivityWhenShort(
+              task.occurred_at,
+              task.occurred_precision,
+              locale,
+              readerZone,
+              new Date(now),
+            ),
+          }),
           locale,
-          readerZone,
         )}
       </span>
       {/* A held task names its holder after a label, as Logged names its

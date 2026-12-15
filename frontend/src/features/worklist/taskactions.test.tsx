@@ -716,7 +716,7 @@ test("a task linking no record offers no next steps", async () => {
   stubNextSteps({ links: [] });
   openTaskWith();
 
-  await screen.findByText(/^Logged/);
+  await screen.findByText(/^Noted/);
   // The source read answers before the verbs would be drawn.
   await screen.findByRole("button", { name: en["tasks.openSource"] });
   expect(openContact()).toBeNull();

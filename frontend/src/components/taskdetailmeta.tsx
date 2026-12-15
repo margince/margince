@@ -9,7 +9,8 @@ import { ChipFace, chipClass } from "../design-system/chipface";
 import { Popover } from "../design-system/popover";
 import { provenanceOf } from "../design-system/provenanceof";
 import { Chip } from "../design-system/readings";
-import { formatDue } from "../format/format";
+import { formatDueCompact } from "../format/format";
+import { useNow } from "../format/now";
 import { useLocale, useT } from "../i18n";
 import { useTaskDueClocks } from "../lib/companyzone";
 import { taskTypeOf } from "../lib/tasktype";
@@ -39,17 +40,19 @@ export function TaskDetailMeta({
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  const now = useNow(60_000);
   // A date-only deadline is a fact colleagues read back, so its day is the
   // company's and cannot depend on where the reader sits.
   const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
   const due = task.due_at
     ? t("co.next.due", {
-        when: formatDue(
+        when: formatDueCompact(
           task.due_at,
           task.due_has_time,
           locale,
           print,
           task.due_intent,
+          new Date(now),
         ),
       })
     : t("co.next.undated");
