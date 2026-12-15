@@ -25,10 +25,23 @@ import (
 const pageSize = 100
 
 // OwnerSeat binds a deal owner's own principal, as the identity service
-// resolves it now. An owner who is gone or has no seat gets no standing.
+// resolves it now. It answers false for an owner who may not sign in. A review
+// that asks a colleague to share mail with the owner uses it.
 func OwnerSeat(seats *identity.Service) dealstatus.SeatContext {
+	return seatOf(seats.EffectiveAuthorityTx)
+}
+
+// OwnerReadingSeat binds the deal owner's grants whatever the owner's status.
+// A deal's standing and its Home sentence are computed with it, so an open deal
+// gets them even while its owner is invited, suspended, deactivated or archived. It answers
+// false only for an owner who is no person.
+func OwnerReadingSeat(seats *identity.Service) dealstatus.SeatContext {
+	return seatOf(seats.OwnerReadingAuthorityTx)
+}
+
+func seatOf(resolve func(ctx context.Context, tx pgx.Tx, owner ids.UUID) (authz.RBAC, principal.SeatType, error)) dealstatus.SeatContext {
 	return func(ctx context.Context, tx pgx.Tx, owner ids.UUID) (context.Context, bool, error) {
-		rbac, seat, err := seats.EffectiveAuthorityTx(ctx, tx, owner)
+		rbac, seat, err := resolve(ctx, tx, owner)
 		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return nil, false, nil
 		}
