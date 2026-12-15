@@ -5106,7 +5106,7 @@ export const en = {
   "brief.coverage.source.recipient_suggestion": "People in conversations",
   "worklist.untitled.recipient_suggestion": "People in a conversation",
   "worklist.ask.recipient_suggestion":
-    "This mail includes people at a company you already know. Add them as contacts if they belong in Margince.",
+    "Add anyone to Contacts?",
   "deals.workStarts": "Work starts on",
   "deals.winBillingMissingTotal":
     "Enter the total and currency on the deal before choosing billing.",
@@ -23061,9 +23061,9 @@ export const en = {
   "worklist.happened.lead_response.bare":
     "This lead came in on {when} and has had no first answer.",
   "worklist.happened.meeting_outcome":
-    "The meeting with {name} was on {when}, and nothing records how it went.",
+    "{name} · {when} · No outcome recorded",
   "worklist.happened.meeting_outcome.bare":
-    "The meeting was on {when}, and nothing records how it went.",
+    "{when} · No outcome recorded",
   "worklist.happened.meeting_follow_up":
     "You met {name} on {when}, and nothing was sent to them afterward.",
   "worklist.happened.meeting_follow_up.bare":
@@ -23173,7 +23173,7 @@ export const en = {
   "worklist.ask.failed_approval": "Approved action did not run",
   "worklist.ask.dsr": "Respond by the legal deadline.",
   "worklist.ask.notice_case":
-    "A privacy notice is owed to this contact. Send it, ask them to confirm their details, or end the duty.",
+    "Privacy notice due",
   "worklist.ask.booking_health":
     "Bookings paused. Connect a calendar that allows new events.",
   "worklist.ask.capture_health.calendar":
@@ -23181,7 +23181,7 @@ export const en = {
   "worklist.ask.capture_health":
     "Reconnect your mailbox to resume email capture.",
   "worklist.ask.domain_question":
-    "Margince could not tell which company this contact works for. Confirm a company, choose one, or stop capturing the domain.",
+    "Review this domain",
   "worklist.ask.ai_work_health":
     "An AI task keeps failing. Check its AI provider in Settings.",
   "worklist.ask.bounce": "Email bounced",
@@ -23189,7 +23189,8 @@ export const en = {
   "worklist.ask.automation_run": "Automation failed",
   "worklist.ask.introduction_request": "Introduction requested",
   "worklist.ask.meeting_outcome":
-    "This meeting is over and nothing records how it went. Record what came of it. If it did not take place, choose “Did not happen”, or cancel it through its calendar invitation.",
+    "Record the outcome or mark the meeting as not held.",
+  "worklist.ask.meeting_outcome.cancel": "You can also cancel from the calendar invitation.",
   "worklist.ask.meeting_outcome.read_only":
     "Only the organizer can log the outcome.",
   "worklist.ask.awaiting_reply": "No reply to your last message",
@@ -25554,7 +25555,7 @@ export const en = {
   "worklist.contactCase.notYours":
     "You cannot merge these. The review says who can.",
   "worklist.ask.contact_case":
-    "These contacts look like the same person. Review them and merge the ones that are.",
+    "Possible duplicate",
   "worklist.untitled.contact_case": "Possible duplicate contacts",
   "brief.coverage.source.contact_case": "Duplicate contacts",
   "list.viewSharedWithMe": "Shared with me",
