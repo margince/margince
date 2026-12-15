@@ -311,3 +311,29 @@ func TestHomeDealsKeepsEveryDealRowWhenALaneFails(t *testing.T) {
 		t.Errorf("the System tab says %+v, want partial with booking_health failed", out.System.State)
 	}
 }
+
+func TestHomeDistinguishesTheTaskAssigneeFromTheAccountOwner(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	now := time.Date(2026, 9, 14, 10, 0, 0, 0, time.UTC)
+	x := newStoredEnv(t, e, now)
+	company := e.SeedCompany(t, "Shared account", &e.Rep1)
+	deal := e.SeedDeal(t, "Delivery", pipeline, open, &e.Rep2)
+	e.WsExec(t, `UPDATE deal SET company_id=$1 WHERE id=$2`, company, deal)
+	ownerTask(t, e, deal, e.Rep2, "Check delivery dates", now.Add(-24*time.Hour))
+	x.recompute(t, []ids.UUID{deal})
+	read := func() crmcontracts.HomeDealRow { return homeRowsOf(homeDealsAt(t, e, x.perms, now))[deal] }
+	row := read()
+	if row.CountsForToday || row.Action != nil || row.Source.TaskTitle == nil || *row.Source.TaskTitle != "Check delivery dates" || row.Source.Ref == nil {
+		t.Fatalf("account row lost the task or assigned it to the reader: %+v", row)
+	}
+	if row.Source.TaskAssignee == nil || row.Colleague == nil || row.Colleague.Answering == nil || *row.Source.TaskAssignee != row.Colleague.Answering.Name || *row.Source.TaskAssignee == "" {
+		t.Fatalf("task and owner names: %+v / %+v", row.Source, row.Colleague)
+	}
+	e.WsExec(t, `UPDATE activity SET audience='participants',captured_by=$1 WHERE id=$2`, "human:"+e.Rep2.String(), row.Source.Ref.Id)
+	hidden := read()
+	if hidden.Source.TaskTitle != nil || hidden.Source.TaskAssignee != nil || hidden.Source.Ref != nil || strings.Contains(hidden.Sentence.Text, "Check delivery dates") {
+		t.Errorf("a hidden task reached Home: %+v", hidden.Source)
+	}
+}

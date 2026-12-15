@@ -67647,6 +67647,13 @@ export interface components {
             amount_masked?: boolean;
             /** @enum {string} */
             state: "act_now" | "suggested" | "review" | "scheduled" | "waiting";
+            /** @description The standing has not been calculated yet. */
+            assessment_pending?: boolean;
+            /**
+             * Format: date-time
+             * @description The end of an active pause on the deal.
+             */
+            pause_ends_at?: string;
             /** @description The place of this row in the order of the whole list, from 0. */
             rank: number;
             /**
@@ -67660,7 +67667,7 @@ export interface components {
             /** @description The open requests beyond the cited one that the reader may open. */
             more_requests: number;
             more_requests_at_least: boolean;
-            /** @description The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted. */
+            /** @description The action available to the reader. Ownership alone does not show that a colleague has replied. */
             action?: components["schemas"]["HomeDealAction"];
             contact?: components["schemas"]["HomeDealContact"];
             /** @description True when mail capture of this deal is partial, which is never read as silence of the buyer. */
@@ -67810,6 +67817,10 @@ export interface components {
             party?: components["schemas"]["HomeDealParty"];
             /** Format: date-time */
             at?: string | null;
+            /** @description Subject of the cited open task when the reader may see it. */
+            task_title?: string;
+            /** @description Visible name of the team member assigned the cited open task. */
+            task_assignee?: string;
             /** @description What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it. */
             activity_kind?: string | null;
             /** @description True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote. */

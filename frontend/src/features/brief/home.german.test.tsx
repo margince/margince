@@ -121,7 +121,7 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
             }),
             dealRow("review", "review", {
               sentence: {
-                text: "Zu diesem Deal ist etwas Neues eingegangen, das du noch nicht gesehen hast.",
+                text: "Prüfe die Nachricht.",
                 made_by: "rule",
                 made_at: "2026-08-31T05:00:00Z",
               },
@@ -220,7 +220,9 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   expect(
     await within(dialog).findByText(de["home.detail.madeBy"]),
   ).toBeTruthy();
-  expect(within(dialog).getByText(/^Nach einer festen Regel, /)).toBeTruthy();
+  expect(dialog.querySelector("details")?.open).toBe(false);
+  await user.click(within(dialog).getByText(de["home.detail.madeBy"]));
+  expect(within(dialog).getByText(/^Aus dem Datensatz · /)).toBeTruthy();
   expect(within(dialog).queryByText(/By a fixed rule/)).toBeNull();
 });
 

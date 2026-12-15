@@ -16,6 +16,7 @@ import {
 import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -66,7 +67,13 @@ function suggestedCall(
   deals: readonly HomeDealRow[],
   t: ReturnType<typeof useT>,
 ): string | undefined {
-  const row = deals.find((deal) => deal.state === "suggested");
+  const row = deals.find(
+    (deal) =>
+      deal.state === "suggested" &&
+      deal.counts_for_today &&
+      readersOwn(deal) &&
+      !deal.pause_ends_at,
+  );
   if (!row) return undefined;
   const first = row.contact?.name.split(" ")[0] ?? row.name;
   return row.company?.name
@@ -91,10 +98,16 @@ function useEmptySentence(
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
+  const plural = usePlural();
   const whenOther = useWhen();
   if (stale || !everySourceAnswered(data.sections)) {
     return t("home.sentence.unread");
   }
+  const pending = data.deals.filter((row) => row.assessment_pending).length;
+  if (pending)
+    return plural("home.deals.pending", pending, {
+      count: formatNumber(pending, locale),
+    });
   if (suggested > 0) return t("home.sentence.nothingDue");
   const next = nextCommitment(data, [], now);
   if (!next) return t("home.sentence.allClear");

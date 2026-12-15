@@ -57828,14 +57828,17 @@ type HomeDealParty struct {
 
 // HomeDealRow One open deal as a finished row. Nothing in it needs a second request.
 type HomeDealRow struct {
-	// Action The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted.
+	// Action The action available to the reader. Ownership alone does not show that a colleague has replied.
 	Action *HomeDealAction `json:"action,omitempty"`
 
 	// Amount The deal amount. Null with `amount_masked` true when the reader may not see it.
-	Amount       *Money             `json:"amount,omitempty"`
-	AmountMasked *bool              `json:"amount_masked,omitempty"`
-	Colleague    *HomeDealColleague `json:"colleague,omitempty"`
-	Company      *struct {
+	Amount       *Money `json:"amount,omitempty"`
+	AmountMasked *bool  `json:"amount_masked,omitempty"`
+
+	// AssessmentPending The standing has not been calculated yet.
+	AssessmentPending *bool              `json:"assessment_pending,omitempty"`
+	Colleague         *HomeDealColleague `json:"colleague,omitempty"`
+	Company           *struct {
 		Id   openapi_types.UUID `json:"id"`
 		Name string             `json:"name"`
 	} `json:"company,omitempty"`
@@ -57857,6 +57860,9 @@ type HomeDealRow struct {
 
 	// NotRight Set while the reader's "Not right" holds for this row's advice. The row is then listed as waiting and counts nowhere.
 	NotRight *HomeDealNotRight `json:"not_right,omitempty"`
+
+	// PauseEndsAt The end of an active pause on the deal.
+	PauseEndsAt *time.Time `json:"pause_ends_at,omitempty"`
 
 	// Rank The place of this row in the order of the whole list, from 0.
 	Rank int `json:"rank" minimum:"0"`
@@ -57936,6 +57942,12 @@ type HomeDealSource struct {
 
 	// Ref The record that opens the cited passage. Null when the reader may not open it.
 	Ref *AttentionSubject `json:"ref,omitempty"`
+
+	// TaskAssignee Visible name of the team member assigned the cited open task.
+	TaskAssignee *string `json:"task_assignee,omitempty"`
+
+	// TaskTitle Subject of the cited open task when the reader may see it.
+	TaskTitle *string `json:"task_title,omitempty"`
 }
 
 // HomeDealSourceKind defines model for HomeDealSource.Kind.

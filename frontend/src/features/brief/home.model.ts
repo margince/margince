@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { DEAL_STATES } from "../../lib/homedealrow";
+import { DEAL_STATES, displayState } from "../../lib/homedealrow";
 import type {
   HomeDealRow,
   HomeDealState,
@@ -25,7 +25,7 @@ export function dealsIn(
 ): HomeDealRow[] {
   return [...deals]
     .sort((a, b) => a.rank - b.rank)
-    .filter((deal) => filter === "all" || deal.state === filter);
+    .filter((deal) => filter === "all" || displayState(deal) === filter);
 }
 
 export function stateCounts(
@@ -33,7 +33,8 @@ export function stateCounts(
 ): Record<HomeDealState, number> {
   const counts: Record<string, number> = {};
   for (const state of DEAL_STATES) counts[state] = 0;
-  for (const deal of deals) counts[deal.state] = (counts[deal.state] ?? 0) + 1;
+  for (const deal of deals)
+    counts[displayState(deal)] = (counts[displayState(deal)] ?? 0) + 1;
   return counts as Record<HomeDealState, number>;
 }
 
@@ -55,7 +56,7 @@ export type BarSegment = Readonly<{
 export function barSegments(deals: readonly HomeDealRow[]): BarSegment[] {
   const ordered = dealsIn(deals, "all");
   const byState = DEAL_STATES.flatMap((state) =>
-    ordered.filter((deal) => deal.state === state),
+    ordered.filter((deal) => displayState(deal) === state),
   );
   if (byState.length >= BAR_PER_STATE_FROM) {
     const counts = stateCounts(byState);
@@ -73,7 +74,7 @@ export function barSegments(deals: readonly HomeDealRow[]): BarSegment[] {
     : 1;
   return byState.map((deal) => ({
     key: deal.id,
-    state: deal.state,
+    state: displayState(deal),
     weight: deal.amount_masked
       ? mean
       : Math.max(deal.amount?.amount_minor ?? 0, 1),

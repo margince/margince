@@ -83,12 +83,12 @@ func TestHomeSentenceSaysWhoseDateAndWhenFromTheFixedRules(t *testing.T) {
 		{"request due tomorrow", "en", Shown{State: StateActNow, DueAt: &due, Source: Source{Kind: SourceRequest}}, false, "due tomorrow"},
 		{"request overdue", "en", Shown{State: StateActNow, DueAt: &late, Source: Source{Kind: SourceRequest}}, false, "overdue"},
 		{"german follow-up", "de", Shown{State: StateActNow, DueAt: &due, Source: Source{Kind: SourceFollowUp}}, false, "morgen"},
-		{"waiting", "en", Shown{State: StateWaiting}, false, "Waiting for the buyer"},
-		{"waiting since the last exchange", "en", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}, false, "Waiting for the buyer. The last exchange was 11 days ago."},
+		{"waiting", "en", Shown{State: StateWaiting}, false, "No next step recorded."},
+		{"waiting since the last exchange", "en", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}, false, "The last exchange was 11 days ago."},
 		{"waiting since yesterday", "en", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &yesterday}, false, "The last exchange was yesterday."},
 		{"german waiting since", "de", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}, false, "Der letzte Austausch war vor 11 Tagen."},
 		{"vietnamese waiting since", "vi", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}, false, "Trao đổi gần nhất là 11 ngày trước."},
-		{"withheld exchange", "en", Shown{State: StateWaiting}, true, "colleague holds a newer exchange"},
+		{"withheld exchange", "en", Shown{State: StateWaiting}, true, "unavailable"},
 	}
 	for _, c := range cases {
 		got := HomeSentence(c.language, now, loc, c.shown, 0, c.withheld)
@@ -139,5 +139,26 @@ func TestDaysAreCalendarDaysAcrossTheSpringClockChange(t *testing.T) {
 	meeting := Shown{State: StateScheduled, Source: Source{Kind: SourceMeeting}, DueAt: &due}
 	if got := HomeSentence("en", ahead, berlin, meeting, 0, false); !strings.Contains(got, "in 2 days") {
 		t.Errorf("scheduled sentence = %q, want in 2 days", got)
+	}
+}
+
+func TestOnlyAnActualPauseGivesHomeAPauseDate(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 9, 14, 10, 0, 0, 0, time.UTC)
+	tomorrow := now.Add(24 * time.Hour)
+	shown := Shown{State: StateWaiting, Source: Source{Kind: SourceNone}}
+	for _, c := range []struct {
+		stored, hidden bool
+		pause          *time.Time
+		want           string
+	}{
+		{false, false, nil, "Not assessed yet."},
+		{true, false, nil, "No next step recorded."},
+		{true, true, nil, "Some activity on this deal is unavailable."},
+		{true, false, &tomorrow, "Follow-up resumes tomorrow."},
+	} {
+		if got := HomeContext("en", now, time.UTC, shown, 0, HomeEvidence{Withheld: c.hidden, Stored: c.stored, PauseEndsAt: c.pause}); got != c.want {
+			t.Errorf("got %q, want %q", got, c.want)
+		}
 	}
 }

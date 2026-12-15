@@ -65,12 +65,20 @@ it("counts deals and other work in one sentence that adds up", async () => {
 });
 
 it("names a suggested call apart from what is due", async () => {
-  answer(homeDeals([dealRow("s", "suggested")]));
+  const day = homeDeals([dealRow("s", "suggested")]);
+  day.deals.unshift(
+    dealRow("paused", "suggested", {
+      counts_for_today: false,
+      pause_ends_at: "2026-09-10T10:00:00Z",
+    }),
+  );
+  answer(day);
   renderHome();
   const line = await sentence();
   expect(line.textContent).toContain(en["home.sentence.nothingDue"]);
   expect(line.textContent).not.toContain(en["home.sentence.allClear"]);
   expect(line.textContent).toContain("Margince suggests one call");
+  expect(line.textContent).toContain("Company s");
 });
 
 it("never says all clear when a source could not be read", async () => {

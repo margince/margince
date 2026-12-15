@@ -73,7 +73,7 @@ func TestActNowAndReviewAreSeparatedFromTheSuggestionAndTheRestIsCounted(t *test
 		rows = append(rows, morningDeal(fmt.Sprintf("Act deal %d", i), crmcontracts.HomeDealRowStateActNow, "The buyer's request is due today.", morningNow))
 	}
 	rows = append(rows,
-		morningDeal("Review deal", crmcontracts.HomeDealRowStateReview, "Something new arrived on this deal that you have not seen.", morningNow),
+		morningDeal("Review deal", crmcontracts.HomeDealRowStateReview, "Review the message.", morningNow),
 		morningDeal("Suggested deal", crmcontracts.HomeDealRowStateSuggested, "A call is suggested.", morningNow),
 		morningDeal("Waiting deal", crmcontracts.HomeDealRowStateWaiting, "Waiting for the buyer.", morningNow))
 	text, _ := morningFrom(t, loadedHome(rows...), nil, identity.Delivery{}, nil)
@@ -241,7 +241,7 @@ func TestAGermanSellersMorningMailHasNoEnglishSentenceExceptTheBuyersWords(t *te
 	rows[0].Contact = &crmcontracts.HomeDealContact{Name: "Mira Keller"}
 	text := germanMorningFrom(t, loadedHome(rows...))
 	words := mailcopy.For("de")
-	for _, want := range []string{"Nordwind Erneuerung", words.MorningDeals, words.MorningSuggested, words.MorningBuyer + ": Mira Keller", words.MailDue, "Die Anfrage der Käuferseite", "Kaufbereitschaft", "Zu diesem Deal ist etwas Neues eingegangen"} {
+	for _, want := range []string{"Nordwind Erneuerung", words.MorningDeals, words.MorningSuggested, words.MorningBuyer + ": Mira Keller", words.MailDue, "Die Anfrage der Käuferseite", "Kaufbereitschaft", "Prüfe die Nachricht"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the German mail does not carry %q:\n%s", want, text)
 		}
@@ -251,7 +251,7 @@ func TestAGermanSellersMorningMailHasNoEnglishSentenceExceptTheBuyersWords(t *te
 			t.Errorf("the German mail carries the English line %q:\n%s", english, text)
 		}
 	}
-	for _, english := range []string{"The buyer's request", "A call is suggested", "Waiting for the buyer", "Something new arrived"} {
+	for _, english := range []string{"The buyer's request", "A call is suggested", "Waiting for the buyer", "Review the message"} {
 		if strings.Contains(text, english) {
 			t.Errorf("the German mail carries the English sentence %q:\n%s", english, text)
 		}

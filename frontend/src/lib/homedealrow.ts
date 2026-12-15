@@ -104,13 +104,16 @@ export function dueText(row: HomeDealRow, words: RowWords): string | undefined {
       ? t("home.due.buyer", { name: who, when: before })
       : t("home.due.buyerAnon", { when: before });
   }
-  if (due.owner === "seller") return t("home.due.seller", { when });
+  if (due.owner === "seller")
+    return t(!readersOwn(row) ? "home.due.task" : "home.due.seller", { when });
   if (due.owner === "margince") return t("home.due.margince", { when });
   return when;
 }
 
 export function isUrgent(row: HomeDealRow, now: number): boolean {
   return (
+    readersOwn(row) &&
+    row.counts_for_today &&
     row.state === "act_now" &&
     !!row.due &&
     Date.parse(row.due.at) <= now + 3_600_000
@@ -119,6 +122,7 @@ export function isUrgent(row: HomeDealRow, now: number): boolean {
 
 const NAMED_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
   request: ["home.source.request", "home.source.requestAnon"],
+  review: ["home.source.exchange", "home.source.exchangeAnon"],
   exchange: ["home.source.exchange", "home.source.exchangeAnon"],
 };
 
@@ -127,7 +131,6 @@ const SOURCE_KIND: Record<string, MessageKey> = {
   meeting: "home.source.meeting",
   follow_up: "home.source.followUp",
   readiness: "home.source.readiness",
-  review: "home.source.review",
 };
 
 /** Today and yesterday are said as the day word and the time, the rest as a date. */
@@ -152,6 +155,19 @@ const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
   meeting: ["home.source.meetingWith", "home.source.meetingWithAnon"],
 };
 
+function taskSource(source: HomeDealRow["source"], words: RowWords): string {
+  const { t } = words;
+  const assigned = source.task_assignee
+    ? t("home.source.assigned", { name: source.task_assignee })
+    : undefined;
+  const created = source.at
+    ? t("home.source.created", { when: sourceWhen(source.at, words) })
+    : undefined;
+  return (
+    [assigned, created].filter(Boolean).join(" · ") || t("home.source.task")
+  );
+}
+
 /** The one source line: what it is, who, and when. */
 export function sourceText(
   row: HomeDealRow,
@@ -164,6 +180,9 @@ export function sourceText(
       t("home.source.bookedByBuyer"),
       sourceWhen(source.booked_at, words),
     ].join(" · ");
+  }
+  if (source.activity_kind === "task" || source.kind === "task") {
+    return taskSource(source, words);
   }
   const named = NAMED_SOURCE[source.kind];
   const kinds = named && ACTIVITY_SOURCE[source.activity_kind ?? ""];
@@ -195,6 +214,40 @@ const CONTACT_KIND: Record<string, MessageKey> = {
 
 export const readersOwn = (row: HomeDealRow): boolean =>
   row.reader_role === "deal_owner" || row.reader_role === "both";
+
+/** Personal urgency is separate from the deadline of a deal on a shared account. */
+export function displayState(row: HomeDealRow): HomeDealState {
+  if (row.pause_ends_at && !row.counts_for_today) return "waiting";
+  return row.state === "act_now" && (!readersOwn(row) || !row.counts_for_today)
+    ? "review"
+    : row.state;
+}
+
+export function dealStateWord(row: HomeDealRow, t: Translator): string {
+  if (row.pause_ends_at) return t("home.state.paused");
+  if (row.assessment_pending) return t("home.state.pending");
+  if (row.state === "waiting" && !row.due) return t("home.state.quiet");
+  if (displayState(row) === "review" && row.source.kind === "task" && row.due)
+    return t("home.state.task");
+  return stateWord(displayState(row), t);
+}
+
+export function dealSentence(row: HomeDealRow): string | undefined {
+  // The dated source already explains a review. The rule cannot tell whether
+  // the reader saw it, and the Review chip already names the action.
+  if (
+    row.state === "review" &&
+    row.source.kind === "review" &&
+    row.source.at &&
+    row.source.activity_kind &&
+    !row.pause_ends_at &&
+    row.sentence.made_by === "rule"
+  )
+    return undefined;
+  return row.pause_ends_at
+    ? [row.source.task_title, row.sentence.text].filter(Boolean).join(" · ")
+    : row.source.task_title || row.sentence.text;
+}
 
 export function ownerText(row: HomeDealRow, t: Translator): string | undefined {
   if (readersOwn(row)) return undefined;
@@ -241,9 +294,6 @@ export function exchangeNotes(
       }),
     });
   }
-  if (row.mail_coverage_partial) {
-    notes.push({ tone: "info", text: t("home.note.mailPartial") });
-  }
   return notes;
 }
 
@@ -263,17 +313,15 @@ export function consentUnread(row: HomeDealRow): boolean {
 }
 
 /**
- * Why the action is held, in the words that sit beside the button. A colleague
- * who is answering holds it; so does a contact with no permitted channel. A
+ * A missing channel can block a personal action. A
  * channel with no consent on record keeps its button and says so.
  */
 export function heldText(
   row: HomeDealRow,
   { t }: RowWords,
 ): string | undefined {
-  const answering = row.colleague?.answering;
-  if (answering?.name)
-    return t("home.colleague.answering", { name: answering.name });
+  if (!readersOwn(row)) return undefined;
+  if (row.pause_ends_at) return undefined;
   if (consentUnread(row)) return t("home.held.consentUnread");
   if (!row.action) {
     const contact = row.contact;
@@ -284,12 +332,9 @@ export function heldText(
     }
     return undefined;
   }
+  const kind = row.action.kind;
   const channel =
-    row.action.kind === "call"
-      ? row.contact?.call
-      : row.action.kind === "email"
-        ? row.contact?.email
-        : undefined;
+    kind === "call" || kind === "email" ? row.contact?.[kind] : undefined;
   if (channel && !channel.consent_recorded) return t("home.held.noConsent");
   return undefined;
 }

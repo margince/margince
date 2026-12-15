@@ -59541,6 +59541,8 @@ components:
         state:
           type: string
           enum: [act_now, suggested, review, scheduled, waiting]
+        assessment_pending: {type: boolean, description: 'The standing has not been calculated yet.'}
+        pause_ends_at: {type: string, format: date-time, description: 'The end of an active pause on the deal.'}
         rank: {type: integer, minimum: 0, description: 'The place of this row in the order of the whole list, from 0.'}
         reader_role:
           type: string
@@ -59553,7 +59555,7 @@ components:
         more_requests: {type: integer, minimum: 0, description: 'The open requests beyond the cited one that the reader may open.'}
         more_requests_at_least: {type: boolean}
         action:
-          description: The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted.
+          description: The action available to the reader. Ownership alone does not show that a colleague has replied.
           allOf: [{$ref: '#/components/schemas/HomeDealAction'}]
         contact:
           allOf: [{$ref: '#/components/schemas/HomeDealContact'}]
@@ -59612,6 +59614,8 @@ components:
         party:
           allOf: [{$ref: '#/components/schemas/HomeDealParty'}]
         at: {type: [string, 'null'], format: date-time}
+        task_title: {type: string, description: 'Subject of the cited open task when the reader may see it.'}
+        task_assignee: {type: string, description: 'Visible name of the team member assigned the cited open task.'}
         activity_kind:
           type: [string, 'null']
           description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'
