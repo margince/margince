@@ -219,12 +219,12 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 
 // homeAdviceStands says the model's sentence may be shown for this row. The
 // statement that read the deal already compared its evidence fingerprint with
-// the current one. The standing reader checked that the reader may open every
-// activity it cites. What is left is what the clock moves. The sentence must be
+// the current one. The sentence was written for this reader alone, and the standing
+// reader checked that they may still open every activity it was written from. What is left is what the clock moves. The sentence must be
 // in the reader's language. The row must be in the state the sentence was
 // written for. No buyer window may have passed since.
 func homeAdviceStands(f homeFacts, shown dealstatus.Shown, read dealstatus.StoredRead) bool {
-	return read.Advice != nil && read.WithheldSource == nil && read.Advice.Language == f.language &&
+	return read.Advice != nil && read.Advice.Language == f.language &&
 		shown.State == read.State && !dealstatus.WindowPassed(shown, f.now)
 }
 

@@ -4,8 +4,8 @@
 // Package homeadvice keeps the one sentence Home shows under a deal.
 //
 // A consumer queues one rewrite job per deal that changed. The job writes the
-// sentence from the evidence the deal's owner may read and stores it with the
-// fingerprint of that evidence. Home's read compares the stored fingerprint with
+// sentence for each person who has the deal on Home, from what that person may
+// read, and stores it with the fingerprint of that evidence. Home's read compares the stored fingerprint with
 // the deal's current one in the statement that reads the deal. On a mismatch
 // Home shows the rule sentence, so the model is never on the page's path.
 package homeadvice
@@ -55,7 +55,7 @@ var changes = map[string]Decision{
 	"deal.created":       {true, "a new deal has a standing and no sentence yet"},
 	"deal.updated":       {true, "amount, close date and category are standing inputs"},
 	"deal.stage_changed": {true, "the stage decides what the next step is"},
-	"deal.owner_changed": {true, "a sentence is written for one owner and the new owner has none"},
+	"deal.owner_changed": {true, "a sentence is written for one reader and the new owner has none"},
 	"deal.archived":      {false, "an archived deal leaves Home and its sentence is deleted with it"},
 	"deal.restored":      {true, "a restored deal comes back with a stale sentence"},
 	"deal.merged":        {true, "the surviving deal now carries the other one's record"},

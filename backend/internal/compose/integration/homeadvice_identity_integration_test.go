@@ -89,7 +89,7 @@ func TestAHandoverHidesTheFormerOwnersSentenceAndAStaleRewriteChangesNothing(t *
 	// A rewrite that started for the former owner finishes now. It stores
 	// nothing and removes nothing.
 	former := generatedsummary.DealAdvice{
-		DealID: w.deal, OwnerID: w.e.Rep1, Fingerprint: stale, Language: "en", WrittenAt: w.now,
+		DealID: w.deal, ReaderID: w.e.Rep1, Fingerprint: stale, Language: "en", WrittenAt: w.now,
 		Text: "A late sentence.", Evidence: []ids.UUID{}, Seen: []ids.UUID{}, InputKey: "k", RoutingKey: "r",
 	}
 	standing := func(ctx context.Context) (string, error) {

@@ -70,6 +70,11 @@ func (s standingsOf) RecomputeOne(_ context.Context, deal ids.UUID) error {
 	return nil
 }
 
+// keptStanding leaves the stored standing as the test set it.
+type keptStanding struct{}
+
+func (keptStanding) RecomputeOne(context.Context, ids.UUID) error { return nil }
+
 type homeSentenceWorld struct {
 	e        *integration.Env
 	x        *storedEnv
@@ -92,15 +97,21 @@ func newHomeSentenceWorld(t *testing.T) *homeSentenceWorld {
 	w.x = newStoredEnv(t, e, w.now)
 	w.mail = newHomeMail(t, e, e.Rep1)
 	w.deal = e.SeedDeal(t, "Asked for a quote", pipeline, open, &e.Rep1)
-	seat := func(_ context.Context, _ pgx.Tx, owner ids.UUID) (context.Context, bool, error) {
-		return e.As(owner, []ids.UUID{e.Team1}, w.x.perms), true, nil
-	}
-	w.rewriter = homeadvice.NewRewriter(e.Pool, standingsOf{t, w.x}, seat, e.Activities, w.lane, func() string { return w.routing }, func() time.Time { return w.now })
+	w.rewriter = w.rewriterOn(t, standingsOf{t, w.x})
 	w.ctx = principal.SystemActing(e.Admin(), "system:home-advice")
 	w.mail.ask(w.deal, "Could you send me the quote and the reference list before Friday?", w.sent)
 	w.mail.classify(w.now)
 	w.x.recompute(t, []ids.UUID{w.deal})
 	return w
+}
+
+// rewriterOn is the rewriter over the given standings, on the test's clock.
+func (w *homeSentenceWorld) rewriterOn(t *testing.T, standings homeadvice.Standings) *homeadvice.Rewriter {
+	t.Helper()
+	seat := func(_ context.Context, _ pgx.Tx, reader ids.UUID) (context.Context, bool, error) {
+		return w.e.As(reader, []ids.UUID{w.e.Team1}, w.x.perms), true, nil
+	}
+	return homeadvice.NewRewriter(w.e.Pool, standings, seat, w.e.Activities, w.lane, func() string { return w.routing }, func() time.Time { return w.now })
 }
 
 func (w *homeSentenceWorld) row(t *testing.T) crmcontracts.HomeDealRow {
