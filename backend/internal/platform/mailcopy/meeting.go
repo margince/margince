@@ -26,13 +26,13 @@ func (c Copy) meetingWords() (string, string, string) {
 
 // IsMeetingReminder recognizes the generated mail even after a mailbox import has lost its headers.
 func IsMeetingReminder(subject, opening string) bool {
-	cut := strings.LastIndex(subject, " · ")
-	if cut < 0 {
+	head, _, found := strings.CutLast(subject, " · ")
+	if !found {
 		return false
 	}
 	for _, words := range catalog {
 		prefix, intro, _ := words.meetingWords()
-		title, titled := strings.CutPrefix(subject[:cut], prefix)
+		title, titled := strings.CutPrefix(head, prefix)
 		rest, opens := strings.CutPrefix(opening, intro)
 		if titled && opens && titleLineFollows(rest, title) {
 			return true
