@@ -76,8 +76,10 @@ func TestALengthLinkPreviewNamesItsLengthThroughTheRealRoute(t *testing.T) {
 	}
 }
 
-func expectNoMarginceOrHost(t *testing.T, body string) {
+func expectNoMarginceOrHost(t *testing.T, body, slug string) {
 	t.Helper()
+	// A random slug can contain a banned word such as "Ada".
+	body = strings.ReplaceAll(body, slug, "")
 	for _, banned := range []string{"Margince", "margince.com", "Ada", "Acme", "og:image", "icon.svg", "company-logo"} {
 		if strings.Contains(body, banned) {
 			t.Fatalf("card carries %q:\n%s", banned, body)
@@ -190,7 +192,7 @@ func TestPausedBookingPreviewNamesNobody(t *testing.T) {
 	if response.Code != http.StatusOK || !strings.Contains(body, "<title>Booking unavailable</title>") {
 		t.Fatalf("paused preview: %d %s", response.Code, body)
 	}
-	expectNoMarginceOrHost(t, body)
+	expectNoMarginceOrHost(t, body, slug)
 	// The guest's own page still shows who the paused page belongs to, and
 	// nothing about the calendar behind it.
 	profile := httptest.NewRecorder()
@@ -227,7 +229,7 @@ func TestRevokedAndMissingBookingPreviewsAre404WithNoHost(t *testing.T) {
 			if response.Code != http.StatusNotFound {
 				t.Fatalf("%s retired or unknown page: %d %s", method, response.Code, response.Body.String())
 			}
-			expectNoMarginceOrHost(t, response.Body.String())
+			expectNoMarginceOrHost(t, response.Body.String(), slug)
 			if strings.Contains(response.Body.String(), "og:") || strings.Contains(response.Body.String(), "canonical") {
 				t.Fatalf("404 card carries metadata: %s", response.Body.String())
 			}
@@ -275,7 +277,7 @@ func TestABookingPageOfAHostWhoseAccountIsNotLiveIsGoneEverywhere(t *testing.T) 
 				if response.Code != http.StatusNotFound {
 					t.Fatalf("%s preview: %d %s", method, response.Code, response.Body.String())
 				}
-				expectNoMarginceOrHost(t, response.Body.String())
+				expectNoMarginceOrHost(t, response.Body.String(), slug)
 			}
 			// The booking page itself refuses the same way: one resolution path.
 			for _, path := range []string{"/profile", "/availability?from=2026-10-05T00:00:00Z&to=2026-10-06T00:00:00Z"} {
