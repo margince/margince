@@ -56,12 +56,16 @@ func (s *ThreadVerdictStore) DecideForSeat(
 	if seat == ids.Nil {
 		seat = actor.UserID
 	}
-	messages, err := DecisionThreadMessagesTx(ctx, tx, threadKey, seat)
-	if err != nil {
-		return err
-	}
-	if len(messages) == 0 {
-		return apperrors.ErrNotFound
+	// An owner may hold a thread before any message in it is theirs. A stand-in
+	// decides only about the member's mail they may open.
+	if seat != actor.UserID {
+		messages, err := DecisionThreadMessagesTx(ctx, tx, threadKey, seat)
+		if err != nil {
+			return err
+		}
+		if len(messages) == 0 {
+			return apperrors.ErrNotFound
+		}
 	}
 	status := VerdictHeldByOwner
 	if share {
