@@ -108,9 +108,11 @@ func (s *salesAssessments) AssessProgress(ctx context.Context, period crmcontrac
 }
 
 // answer serves what is kept for this reader and subject, joins a call in
-// flight for the same key, or writes anew. Refresh forces a new call.
+// flight for the same key, or writes anew. Refresh forces a new call. Only
+// this reader sees the result, so it is written and kept in their language,
+// the one the evaluation's cell labels and figures already use.
 func (s *salesAssessments) answer(ctx context.Context, reader ids.UUID, subject []byte, evaluationKey string, in salesassessment.Input, refresh bool) (crmcontracts.SalesAssessment, error) {
-	lang := identity.BaseLanguageForPrompt(ctx, s.db.Pool())
+	lang := identity.ReaderLanguageForPrompt(ctx, s.db.Pool())
 	key := salesassessment.Key(reader.String(), lang, s.routingVersion(), subject, in)
 	if !refresh {
 		if out, found := s.cached(key); found {
