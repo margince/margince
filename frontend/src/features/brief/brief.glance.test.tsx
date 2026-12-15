@@ -199,8 +199,7 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
 
   it("states the week's result and what it left behind", () => {
     const said = sentenceOf("weekly", CLOSED_WEEK);
-    expect(said).toContain("You won 2 deals.");
-    expect(said).toContain("2 commitments carried over.");
+    expect(said).toBe("You won 2 deals. 2 commitments carry into this week.");
   });
 
   it("draws no sentence line for a week nobody counted or narrated", () => {
@@ -215,7 +214,9 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
         />
       </LocaleProvider>,
     );
-    expect(container.querySelector(".glance-sentence")).toBeNull();
+    expect(
+      container.querySelector('[data-testid="glance-sentence"]'),
+    ).toBeNull();
   });
 
   // The two views compose from different reads. Over the weekly the morning's
@@ -226,20 +227,38 @@ describe("BriefGlance — the weekly's sentence comes from the closed week", () 
     );
   });
 
-  it("names the report's week apart from the days it covers", () => {
+  it("greets the reader over the week just closed, and names its days", () => {
     rtlRender(
       <LocaleProvider initial="en">
         <BriefGlance
           view="weekly"
           firstName="Ada"
-          now={new Date(2026, 6, 5, 9, 0, 0)}
+          now={new Date("2026-07-06T09:00:00Z")}
           day={undefined}
           week={CLOSED_WEEK}
         />
       </LocaleProvider>,
     );
     expect(
-      screen.getByRole("heading", { level: 1, name: /Week 27\s*,\s*29 June/ }),
+      screen.getByRole("heading", { level: 1, name: "Last week, Ada" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/29 June\s*[–-]\s*5 July/)).toBeTruthy();
+  });
+
+  it("names an earlier week by its Monday, with no greeting", () => {
+    rtlRender(
+      <LocaleProvider initial="en">
+        <BriefGlance
+          view="weekly"
+          firstName="Ada"
+          now={new Date("2026-07-20T09:00:00Z")}
+          day={undefined}
+          week={CLOSED_WEEK}
+        />
+      </LocaleProvider>,
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Week of 29 Jun" }),
     ).toBeTruthy();
   });
 

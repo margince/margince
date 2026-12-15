@@ -124,7 +124,7 @@ describe("weekSentence — what the closed week says about itself", () => {
     const said = say(
       week({ deals_won: 1, commitments_due: 4, commitments_kept: 1 }),
     );
-    expect(said).toContain("3 commitments carried over.");
+    expect(said).toContain("3 commitments carry into this week.");
   });
 
   // A commitment DROPPED is in neither figure — the schema says deciding on
@@ -139,14 +139,19 @@ describe("weekSentence — what the closed week says about itself", () => {
 
   it("falls back to postponed tasks when no promise was missed", () => {
     expect(say(week({ deals_won: 1, tasks_carried_over: 2 }))).toContain(
-      "2 tasks carried over.",
+      "2 tasks carry into this week.",
     );
   });
 
   // Each count reads through the locale's plural rule, so one is never "1 deals".
   it.each([
     [{ deals_won: 1 }, "You won 1 deal.", { deals_won: 3 }, "You won 3 deals."],
-    [{ deals_lost: 1 }, "1 deal lost.", { deals_lost: 3 }, "3 deals lost."],
+    [
+      { deals_lost: 1 },
+      "You lost 1 deal.",
+      { deals_lost: 3 },
+      "You lost 3 deals.",
+    ],
     [
       { deals_moved: 1 },
       "You moved 1 deal forward.",
@@ -173,15 +178,15 @@ describe("weekSentence — what the closed week says about itself", () => {
     ],
     [
       { commitments_due: 1 },
-      "1 commitment carried over.",
+      "1 commitment carries into this week.",
       { commitments_due: 3 },
-      "3 commitments carried over.",
+      "3 commitments carry into this week.",
     ],
     [
       { tasks_carried_over: 1 },
-      "1 task carried over.",
+      "1 task carries into this week.",
       { tasks_carried_over: 3 },
-      "3 tasks carried over.",
+      "3 tasks carry into this week.",
     ],
   ])("reads %o as %s", (one, singular, many, plural) => {
     expect(say(week(one))).toContain(singular);
@@ -192,9 +197,11 @@ describe("weekSentence — what the closed week says about itself", () => {
   // would read as a page that failed to load.
   it("calls a week with nothing in it quiet, and still names its debt", () => {
     expect(say(week({}))).toBe(en["brief.week.quiet"]);
-    expect(say(week({ tasks_carried_over: 2 }))).toContain("No completed work");
     expect(say(week({ tasks_carried_over: 2 }))).toContain(
-      "2 tasks carried over.",
+      en["brief.week.quiet"],
+    );
+    expect(say(week({ tasks_carried_over: 2 }))).toContain(
+      "2 tasks carry into this week.",
     );
   });
 });
@@ -245,12 +252,12 @@ describe("weekSentence: a source that had not started is no verdict", () => {
         },
       },
     };
-    expect(say(review)).toBe("2 deals lost.");
+    expect(say(review)).toBe("You lost 2 deals.");
   });
 
   it("reads a review frozen before coverage existed as it always did", () => {
     expect(
       say({ ...week({ deals_lost: 1 }), numeric_summary: sharedWeeklyNumbers }),
-    ).toBe("1 deal lost.");
+    ).toBe("You lost 1 deal.");
   });
 });

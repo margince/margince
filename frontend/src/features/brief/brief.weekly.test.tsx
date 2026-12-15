@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { formatDateAbbrev, formatDateTime } from "../../format/format";
+import { formatDateAbbrev } from "../../format/format";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { vi as viCopy } from "../../i18n/vi";
@@ -318,22 +318,14 @@ describe("BriefScreen — the weekly retrospective", () => {
     expect(strip?.textContent ?? "").not.toMatch(/€|EUR/);
   });
 
-  // The panel says its numbers can no longer move.
-  //
-  // That claim is what separates the weekly from every other panel on Brief. A
-  // rep who reads it on Tuesday, acts, and re-reads on Thursday is looking at a
-  // record rather than a stale figure — and without the mark they have no way
-  // to tell those apart. The TEAM weekly has said so since it shipped; the
-  // rep's, which is the one a rep actually opens, did not.
-  it("marks the week frozen, and says when it was written", async () => {
+  // The report is the company's, written on its Monday, so the meta line reads
+  // that Monday on the company's clock whatever the reader's own zone.
+  it("says when the report was written, on the company's clock", async () => {
     stubApi({
       "GET /weekly-reviews/latest": () => jsonResponse(review),
       "GET /weekly-reviews": () => jsonResponse({ weeks: ["2026-06-29"] }),
       "GET /deals": () => jsonResponse({ data: [fleetDeal] }),
     });
-    // Zones the TEST chooses, and not the product's fallback. The moment the
-    // week was written is a time like any other, so it is shown on the
-    // reader's clock, never the company's (#7894).
     const installationZone = "Asia/Ho_Chi_Minh";
     const readerZone = "America/New_York";
     render(
@@ -344,16 +336,12 @@ describe("BriefScreen — the weekly retrospective", () => {
       </CompanyZoneProvider>,
     );
 
-    const frozen = en["brief.report.frozenAt"].replace(
-      "{at}",
-      formatDateTime(review.generated_at, "en", readerZone),
-    );
-    expect(await screen.findByText(frozen)).toBeTruthy();
+    const written = en["brief.report.ofMonday"].replace("{time}", "13:00");
+    expect(await screen.findByText(written)).toBeTruthy();
   });
 
-  // And nothing is certified when there is no review to certify. A badge over
-  // an absent week claims a record nobody wrote.
-  it("marks nothing frozen when there is no review", async () => {
+  // No review, no report to date.
+  it("dates no report when there is no review", async () => {
     stubApi({
       "GET /weekly-reviews/latest": () => new Response(null, { status: 204 }),
       "GET /weekly-reviews": () => jsonResponse({ weeks: [] }),
@@ -362,8 +350,8 @@ describe("BriefScreen — the weekly retrospective", () => {
     render(<BriefScreen />);
 
     await screen.findByText(en["brief.weekly.none"]);
-    const frozenWord = en["brief.report.frozenAt"].split("{at}")[0] ?? "";
-    expect(screen.queryByText(new RegExp(`^${frozenWord}`))).toBeNull();
+    const reportWord = en["brief.report.of"].split("{date}")[0] ?? "";
+    expect(screen.queryByText(new RegExp(`^${reportWord}`))).toBeNull();
   });
 
   it("says there is no review yet rather than drawing a week of zeroes", async () => {
@@ -398,7 +386,10 @@ describe("BriefScreen — the weekly retrospective", () => {
       await screen.findByRole("group", { name: en["brief.view.label"] }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("heading", { name: en["brief.panel.weekly"], level: 1 }),
+      screen.getByRole("heading", {
+        name: new RegExp(`^${en["brief.weekly.helloAlone"]}`),
+        level: 1,
+      }),
     ).toBeTruthy();
   });
 });
@@ -564,9 +555,8 @@ describe("BriefScreen — the week against the one before", () => {
     expect(strip.textContent).toContain(
       en["brief.report.vsPrior"].replace("{delta}", "+2"),
     );
-    expect(
-      screen.getByText(/^Last week = week 26 \(22\s*[–-]\s*28 June\)$/),
-    ).toBeTruthy();
+    // The week just before needs no name: the badge already says last week.
+    expect(screen.queryByText(/^Last week = week/)).toBeNull();
   });
 
   it("names an older comparison week when a report is missing in between", async () => {
@@ -841,7 +831,11 @@ describe("BriefScreen — figures whose source had not started", () => {
     );
     if (!found) throw new Error(`no figure labelled ${label}`);
     return {
-      value: [".brief-report-tile-value", ".brief-report-tile-of"]
+      value: [
+        ".brief-report-tile-value",
+        ".brief-report-tile-of",
+        ".brief-report-tile-word",
+      ]
         .map((part) => found.querySelector(part)?.textContent)
         .filter(Boolean)
         .join(" "),
@@ -853,38 +847,29 @@ describe("BriefScreen — figures whose source had not started", () => {
   };
   const figuresTable = () =>
     screen.getByRole("table", { name: en["brief.report.chapter.figures"] });
-  const recordedFrom = (iso: string) =>
-    en["brief.weekly.recordedFrom"].replace(
-      "{date}",
-      formatDateAbbrev(iso, "en", recordZone),
-    );
 
   it("says a week before recorded history was not recorded, never 0", async () => {
-    const strip = await mount({
-      ...review,
-      counts: { ...zeroWeekCounts, tasks_completed: 0 },
-      numeric_summary: beforeHistoryWeeklyNumbers,
+    stubApi({
+      "GET /weekly-reviews/latest": () =>
+        jsonResponse({
+          ...review,
+          counts: { ...zeroWeekCounts, tasks_completed: 0 },
+          numeric_summary: beforeHistoryWeeklyNumbers,
+        }),
+      "GET /weekly-reviews": () => jsonResponse({ weeks: ["2026-06-29"] }),
+      "GET /deals": () => jsonResponse({ data: [fleetDeal] }),
     });
+    render(
+      <CompanyZoneProvider zone={recordZone}>
+        <BriefScreen />
+      </CompanyZoneProvider>,
+    );
 
-    // Nothing to count draws no figure large: a dash, and the words under it.
-    const values = [...strip.querySelectorAll(".brief-report-tile-value")].map(
-      (value) => value.textContent,
+    // No tile of zeros: the week's one line says nothing was logged.
+    await screen.findByText(
+      en["brief.weekly.zoom.empty"].replace("{week}", "29 Jun"),
     );
-    expect(values).toHaveLength(4);
-    expect(new Set(values)).toEqual(new Set(["—"]));
-    // Every figure in the table says the same, all seven of them.
-    const weekCells = within(figuresTable())
-      .getAllByRole("row")
-      .slice(1)
-      .map((each) => within(each).getAllByRole("cell")[1]?.textContent);
-    expect(weekCells).toHaveLength(7);
-    expect(new Set(weekCells)).toEqual(
-      new Set([en["brief.weekly.notRecorded"]]),
-    );
-    expect(card(strip, en["brief.weekly.dealsWon"]).details).toEqual([
-      en["brief.weekly.notRecorded"],
-      recordedFrom("2026-09-21T09:00:00Z"),
-    ]);
+    expect(screen.queryByTestId("weekly-strip")).toBeNull();
     // The headline names the gap instead of reading the zeros as a quiet week.
     const glance = screen.getByTestId("brief-glance");
     expect(glance.textContent).toContain(en["brief.week.beforeHistory"]);
@@ -915,7 +900,7 @@ describe("BriefScreen — figures whose source had not started", () => {
     const won = card(strip, en["brief.weekly.dealsWon"]);
     expect(won.value).toBe("3");
     // The money stays beside the count, and the qualifier goes under it.
-    expect(won.money).toMatch(/^(12.500,00\s*€|€12,500\.00)$/);
+    expect(won.money).toMatch(/^(12.500\s*€|€12,500)$/);
     expect(won.details).toEqual([
       en["brief.weekly.partialFrom"].replace(
         "{date}",
@@ -927,11 +912,8 @@ describe("BriefScreen — figures whose source had not started", () => {
       details: [en["reporting.status.partial"]],
     });
     expect(card(strip, en["brief.weekly.leadsAnswered"])).toEqual({
-      value: "—",
-      details: [
-        en["brief.weekly.notRecorded"],
-        en["brief.weekly.noneRecorded.leads"],
-      ],
+      value: en["brief.weekly.notRecorded"],
+      details: [],
     });
     expect(
       screen.getByText(en["brief.weekly.dealsMoved"]).nextSibling?.textContent,
@@ -960,23 +942,21 @@ describe("BriefScreen — figures whose source had not started", () => {
     );
     const strip = await screen.findByTestId("weekly-strip");
 
-    expect(strip.textContent).toContain(
-      viCopy["brief.weekly.noneRecorded.leads"],
-    );
+    expect(strip.textContent).toContain(viCopy["brief.weekly.notRecorded"]);
     expect(strip.textContent).not.toContain("No lead source in scope.");
   });
 
   // Only a count is drawn at headline size. A share with nothing to share out
-  // draws a dash and says why under it.
-  it("draws a dash, not words, for a share with nothing to count", async () => {
+  // says so in words in the figure's place.
+  it("says a share with nothing to count in words, never a dash", async () => {
     const strip = await mount({
       ...review,
       counts: { ...zeroWeekCounts, commitments_due: 0, commitments_kept: 0 },
     });
 
     expect(card(strip, en["brief.weekly.planCommitmentsKept"])).toEqual({
-      value: "—",
-      details: [en["brief.weekly.noCommitments"]],
+      value: en["brief.weekly.noCommitments"],
+      details: [],
     });
   });
 

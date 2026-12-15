@@ -2,17 +2,27 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ReactNode } from "react";
+import { expect, waitFor, within } from "storybook/test";
+import { en } from "../../i18n/en";
 import type { WorklistItem } from "../../lib/worklisttypes";
 import {
-  firstWeek,
   readingsDay,
   taskRow,
   waitingEmailRow,
 } from "../../testing/brief.fixtures";
+import {
+  busyWeek,
+  emptyWeek,
+  quietWeek,
+  TEAM_NORD,
+  teamWeek,
+} from "../../testing/brief.weekfixtures";
 import { expectDialPlacement } from "../../testing/briefheadchecks";
-import { READS_RECORDS } from "../../testing/mefixture";
+import { meFixture, READS_RECORDS } from "../../testing/mefixture";
 import {
   installFetchStub,
+  jsonResponse,
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
@@ -138,15 +148,136 @@ export const LongAgenda: Story = {
 };
 export const LongAgendaPhone: Story = { ...LongAgenda, tags: ["uat-phone"] };
 
-// The weekly's head: the report's week over its days, then when it was frozen
-// and what the counts say.
-export const Weekly: Story = {
+const fill = (key: keyof typeof en, values: Record<string, string>) =>
+  Object.entries(values).reduce(
+    (text, [name, value]) => text.replace(`{${name}}`, value),
+    String(en[key]),
+  );
+
+// About 200px tall on a phone, with room for a sentence that wraps once more.
+const PHONE_HEAD_MAX_PX = 240;
+
+/** The sentence under the title, and the switch ending the meta line. */
+async function expectWeeklyHead(canvasElement: HTMLElement, sentence: string) {
+  const canvas = within(canvasElement);
+  await waitFor(() =>
+    expect(canvas.getByTestId("glance-sentence")).toHaveTextContent(sentence),
+  );
+  const head = canvas.getByTestId("brief-glance");
+  const meta = head.querySelector(".home-meta > span")?.getBoundingClientRect();
+  if (!meta) throw new Error("the head drew no meta line");
+  const dial = canvas
+    .getByRole("group", { name: en["brief.view.label"] })
+    .getBoundingClientRect();
+  const middle = dial.top + dial.height / 2;
+  await expect(middle).toBeGreaterThan(meta.top - dial.height / 2);
+  await expect(middle).toBeLessThan(meta.bottom + dial.height / 2);
+  await expect(dial.left).toBeGreaterThanOrEqual(meta.right);
+  if (globalThis.matchMedia("(max-width: 700px)").matches)
+    await expect(head.getBoundingClientRect().height).toBeLessThanOrEqual(
+      PHONE_HEAD_MAX_PX,
+    );
+}
+
+function weeklyAt(hash: string) {
+  return (Story: () => ReactNode) => {
+    globalThis.location.hash = hash;
+    return <Story />;
+  };
+}
+
+const READ_ON = new Date("2026-07-06T09:00:00Z");
+
+// Weekly's head in Today's shape. The meta line holds the week, its report and
+// the dials; a serif title and one sentence follow.
+export const WeeklyBusy: Story = {
   args: {
     ...CompleteAgenda.args,
+    now: READ_ON,
     view: "weekly",
-    week: firstWeek,
+    week: busyWeek,
     controls: <BriefDials address={{ view: "weekly" }} onChange={noop} />,
   },
-  play: Briefed.play,
+  decorators: [weeklyAt("#/home?view=weekly")],
+  play: async ({ canvasElement }) => {
+    // browser: layout, the switch ends the meta line and the sentence follows the title
+    await expectWeeklyHead(
+      canvasElement,
+      `${fill("brief.week.won_other", { count: "3" })} ${fill("brief.week.carryPromises_one", { count: "1" })}`,
+    );
+  },
 };
-export const WeeklyPhone: Story = { ...Weekly, tags: ["uat-phone"] };
+export const WeeklyQuiet: Story = {
+  ...WeeklyBusy,
+  args: { ...WeeklyBusy.args, week: quietWeek },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the switch ends the meta line and the sentence follows the title
+    await expectWeeklyHead(
+      canvasElement,
+      fill("brief.week.met_one", { count: "1" }),
+    );
+  },
+};
+export const WeeklyEmpty: Story = {
+  ...WeeklyBusy,
+  args: { ...WeeklyBusy.args, week: emptyWeek },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the switch ends the meta line and the sentence follows the title
+    await expectWeeklyHead(canvasElement, en["brief.week.beforeHistory"]);
+  },
+};
+export const WeeklyPhone: Story = { ...WeeklyBusy, tags: ["uat-phone"] };
+export const WeeklyDark: Story = {
+  ...WeeklyBusy,
+  globals: { theme: "dark" },
+};
+
+// A team's week: the team's name in the title and its counts in the sentence.
+export const WeeklyTeam: Story = {
+  args: {
+    ...WeeklyBusy.args,
+    week: undefined,
+    controls: (
+      <BriefDials
+        address={{ view: "weekly", team: TEAM_NORD }}
+        onChange={noop}
+      />
+    ),
+  },
+  decorators: [
+    weeklyAt(`#/home?view=weekly&team=${TEAM_NORD}`),
+    (Story) => {
+      installFetchStub({
+        "GET /me": () =>
+          jsonResponse({
+            ...meFixture({ allow: READS_RECORDS }),
+            teams: [TEAM_NORD],
+            team_week: "every_team",
+          }),
+        "GET /teams": () =>
+          jsonResponse({
+            data: [{ id: TEAM_NORD, name: "Nord" }],
+            page: { next_cursor: null, has_more: false },
+          }),
+        "GET /weekly-reviews/team": () => jsonResponse(teamWeek),
+      });
+      return <Story />;
+    },
+  ],
+  play: async ({ canvasElement }) => {
+    // browser: layout, the switch ends the meta line and the sentence follows the title
+    await expectWeeklyHead(
+      canvasElement,
+      fill("teamweekly.outcomes", {
+        won: "3",
+        lost: "1",
+        moved: "5",
+        leads: "10",
+      }),
+    );
+    await expect(
+      within(canvasElement).getByRole("heading", { level: 1 }),
+    ).toHaveTextContent(fill("brief.weekly.hello", { name: "Nord" }));
+  },
+};
+export const WeeklyTeamPhone: Story = { ...WeeklyTeam, tags: ["uat-phone"] };

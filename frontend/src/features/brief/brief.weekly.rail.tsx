@@ -21,27 +21,32 @@ import {
   useWeeklyWins,
 } from "./brief.queries";
 
-/**
- * Whether the rail has anything to draw. Held while a read is out, so the
- * report does not widen and then narrow again.
- */
+/** Whether the rail has a panel to draw: weeks to step between, or the plan's
+ *  constraints. The report never widens for an empty column. */
 export function useWeeklyRailShown(): boolean {
-  const [params] = useUrlParams();
-  const review = useWeeklyReview(params.get("week") ?? undefined);
   const weeks = useWeeklyReviewIndex();
   const constraints = usePlanConstraintsShown();
-  if (review.isLoading || weeks.isLoading || constraints === undefined)
-    return true;
-  return Boolean(review.data) || listsWeeks(weeks.data ?? []) || constraints;
+  return listsWeeks(weeks.data ?? []) || constraints === true;
 }
 
-/**
- * Beside the report: the weeks to open, what the week is up against, and when
- * the next report comes. The week's figures are the report's own.
- */
+/** Beside the report: the weeks to open and what the week is up against. */
 export function WeeklyRail({
   constraints,
 }: Readonly<{ constraints?: ReactNode }>) {
+  const [params] = useUrlParams();
+  const asked = params.get("week") ?? undefined;
+  const review = useWeeklyReview(asked).data ?? null;
+  const weeks = useWeeklyReviewIndex().data ?? [];
+  return (
+    <>
+      <WeeksPanel weeks={weeks} shown={review?.local_week_start ?? asked} />
+      {constraints}
+    </>
+  );
+}
+
+/** When the next report comes, after the newest week, whichever week is shown. */
+export function NextReport() {
   const t = useT();
   const { locale } = useLocale();
   const recordZone = useCompanyZone();
@@ -49,35 +54,20 @@ export function WeeklyRail({
   const asked = params.get("week") ?? undefined;
   const review = useWeeklyReview(asked).data ?? null;
   const weeks = useWeeklyReviewIndex().data;
-  // The next report follows the newest week, whichever week is shown. Until the
-  // index loads, only the default view is known to show the newest.
+  // Until the index loads, only the default view is known to show the newest.
   const newest =
     weeks?.[0] ?? (asked === undefined ? review?.local_week_start : undefined);
   const next = newest ? startOfDayInZone(newest, recordZone, 14) : undefined;
-  // A stalled run leaves the newest week behind; a date already past says
-  // nothing true about when the next report comes.
+  // A stalled run leaves the newest week behind, and a date already past says
+  // nothing true about the next report.
   const now = useNow(HOUR_MS);
-  // A week with no report still lists the weeks that have one, since the
-  // stepper has nowhere to go from it.
-  if (review === null)
-    return (
-      <>
-        <WeeksPanel weeks={weeks ?? []} shown={asked} />
-        {constraints}
-      </>
-    );
+  if (!next || Date.parse(next) < now) return null;
   return (
-    <>
-      <WeeksPanel weeks={weeks ?? []} shown={review.local_week_start} />
-      {constraints}
-      {next && Date.parse(next) >= now && (
-        <p className="t-caption brief-report-closing">
-          {t("brief.report.next", {
-            date: formatDayLong(next, locale, recordZone),
-          })}
-        </p>
-      )}
-    </>
+    <p className="t-caption brief-report-closing">
+      {t("brief.report.next", {
+        date: formatDayLong(next, locale, recordZone),
+      })}
+    </p>
   );
 }
 

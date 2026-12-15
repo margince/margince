@@ -4,30 +4,34 @@
 import { Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Heading } from "../../design-system/heading";
-import { isoWeekOf } from "../../format/calendarday";
+import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
 import {
   calendarDaysBetween,
-  formatDateTime,
   formatDayLong,
   formatDayMonthNearYear,
   formatDayRange,
-  formatNumber,
   formatTimeOfDay,
   hourInZone,
 } from "../../format/format";
 import { useNow } from "../../format/now";
 import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
+import { useCompanyZone } from "../../lib/companyzone";
+import { useMe } from "../../lib/session";
+import { useUrlParams } from "../../lib/urlstate";
+import { useViewerZone } from "../../lib/viewerzone";
 import type { Worklist } from "../worklist/worklist.queries";
 import type { WeeklyReview } from "./brief.queries";
-import type { BriefSentence } from "./brief.sentence";
-import type { BriefView } from "./brief.view";
+import { shownAddress } from "./brief.teamselect";
+import { teamWeekSentence } from "./brief.teamweeklysentence";
+import { addressFrom, type BriefAddress, type BriefView } from "./brief.view";
 import { weekSentence } from "./brief.weeksentence";
 import { greetingText } from "./home.greeting";
+import { useTeamWeeklyReview } from "./teamweekly.queries";
 
 import "./brief.css";
-import { useCompanyZone } from "../../lib/companyzone";
-import { useViewerZone } from "../../lib/viewerzone";
+import "./brief.weekly.css";
+import "./home.css";
 
 /**
  * The greeting on two lines, cut at the reader's name, in one ink. The name
@@ -83,72 +87,15 @@ export type GlanceFacts = Readonly<{
 
 export type GlanceProps = GlanceFacts;
 
-/**
- * The first fact on the line under the title. The morning names its day
- * written out; the weekly says when the week was frozen, which only a review
- * that exists can say.
- */
-function GlanceWhen({
-  view,
-  now,
-  week,
-}: Readonly<{ view: BriefView; now: Date; week: GlanceFacts["week"] }>) {
-  const readerZone = useViewerZone();
-  // Home's contents are the server's day, bucketed on the company's clock
-  // (B1), so the day it is labelled with is that day.
+/** The morning's day written out, on the company's clock its contents keep. */
+function GlanceWhen({ now }: Readonly<{ now: Date }>) {
   const companyZone = useCompanyZone();
-  const t = useT();
   const { locale } = useLocale();
-  if (view === "morning") {
-    const date = now.toISOString();
-    return (
-      <p className="glance-date">
-        <time dateTime={date}>{formatDayLong(date, locale, companyZone)}</time>
-      </p>
-    );
-  }
-  if (!week?.generated_at) return null;
+  const date = now.toISOString();
   return (
-    <p className="glance-frozen">
-      {t("brief.report.frozenAt", {
-        at: formatDateTime(week.generated_at, locale, readerZone),
-      })}
+    <p className="glance-date">
+      <time dateTime={date}>{formatDayLong(date, locale, companyZone)}</time>
     </p>
-  );
-}
-
-/**
- * The weekly's title: the report and its calendar week over the days it
- * covers. Before any week has closed it names the report itself.
- */
-function WeekTitle({ weekStart }: Readonly<{ weekStart: string | undefined }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  // The week is the server's, bucketed on the company's clock.
-  const companyZone = useCompanyZone();
-  return (
-    <>
-      <span className="glance-greeting-lead">
-        {weekStart && (
-          <time dateTime={weekStart}>
-            {t("brief.report.kicker", {
-              week: formatNumber(isoWeekOf(weekStart), locale),
-            })}
-          </time>
-        )}
-        {weekStart && <span className="sr-only">,</span>}
-      </span>
-      <span className="glance-greeting-name">
-        {weekStart
-          ? formatDayRange(
-              weekStart,
-              startOfDayInZone(weekStart, companyZone, 6),
-              locale,
-              companyZone,
-            )
-          : t("brief.panel.weekly")}
-      </span>
-    </>
   );
 }
 
@@ -162,13 +109,13 @@ function useMinute(now: Date | undefined): Date {
 export function GlanceFactsLine({
   view,
   now,
-  week,
   briefedAt,
-}: Pick<GlanceFacts, "view" | "now" | "week" | "briefedAt">) {
+}: Pick<GlanceFacts, "view" | "now" | "briefedAt">) {
   const at = useMinute(now);
+  if (view === "weekly") return null;
   return (
     <div className="glance-facts t-caption">
-      <GlanceWhen view={view} now={at} week={week} />
+      <GlanceWhen now={at} />
       {briefedAt && (
         <p className="glance-briefed">
           <Sparkles size={12} aria-hidden="true" />
@@ -204,60 +151,218 @@ export function BriefGlance({
   factsApart = false,
 }: GlanceProps) {
   const at = useMinute(now);
+  if (view === "weekly")
+    return (
+      <WeeklyHead
+        week={week}
+        firstName={firstName}
+        now={at}
+        controls={controls}
+        titleAside={titleAside}
+      />
+    );
+  return (
+    <MorningGlance
+      firstName={firstName}
+      now={at}
+      briefedAt={briefedAt}
+      controls={controls}
+      titleAside={titleAside}
+      factsApart={factsApart}
+    />
+  );
+}
+
+function MorningGlance({
+  firstName,
+  now: at,
+  briefedAt,
+  controls,
+  titleAside,
+  factsApart,
+}: Readonly<
+  Omit<GlanceFacts, "day" | "week" | "view" | "now"> & { now: Date }
+>) {
   const readerZone = useViewerZone();
   const t = useT();
   const hour = hourInZone(at, readerZone);
-  const { locale } = useLocale();
-  // Small facts over the title, the title, then the week in one sentence;
-  // the view's dial stands at the end of the head.
+  // Small facts over the title, then the title; the view's dial stands at the
+  // end of the head.
   return (
     <header className="glance" data-testid="brief-glance">
       <div className="glance-head">
         {!factsApart && (
-          <GlanceFactsLine
-            view={view}
-            now={at}
-            week={week}
-            briefedAt={briefedAt}
-          />
+          <GlanceFactsLine view="morning" now={at} briefedAt={briefedAt} />
         )}
         <div className="glance-title">
           <Heading size="large" as="h1" className="glance-greeting">
-            {view === "weekly" ? (
-              <WeekTitle weekStart={week?.local_week_start} />
-            ) : (
-              <Greeting
-                text={greetingText(firstName, hour, t)}
-                firstName={firstName}
-              />
-            )}
+            <Greeting
+              text={greetingText(firstName, hour, t)}
+              firstName={firstName}
+            />
           </Heading>
           {titleAside}
         </div>
-        {view === "weekly" && !narratedWeek(week) && (
-          <GlanceOpening sentence={weekSentence(week, t, locale)} />
-        )}
       </div>
       {controls}
     </header>
   );
 }
 
-/** A week Margince narrated opens on that narration, under the head; the
- *  counted sentence stands in only where nobody wrote one. */
-function narratedWeek(week: GlanceFacts["week"]): boolean {
-  return Boolean(week?.narrated_at && week.narrative);
+function mondayOf(day: string): string {
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+  return shiftCalendarDay(day, -((weekday + 6) % 7));
 }
 
-function GlanceOpening({
-  sentence,
-}: Readonly<{ sentence: BriefSentence | null }>) {
+type WeekHeadProps = Readonly<{
+  now: Date;
+  controls?: ReactNode;
+  titleAside?: ReactNode;
+}>;
+
+/** Weekly's head in Today's shape. The meta line holds the week, its report
+ *  and the dials; a serif title and one sentence follow. */
+function WeeklyHead({
+  week,
+  firstName,
+  ...head
+}: WeekHeadProps & Pick<GlanceFacts, "week" | "firstName">) {
   const t = useT();
-  if (sentence)
+  const { locale } = useLocale();
+  const [params] = useUrlParams();
+  const asked = addressFrom(params);
+  const sentence = weekSentence(week, t, locale);
+  const own = (
+    <WeekHeadShell
+      weekStart={week?.local_week_start}
+      generatedAt={week?.generated_at}
+      name={firstName}
+      sentence={sentence && t(sentence.key, sentence.values)}
+      {...head}
+    />
+  );
+  if (asked.team)
     return (
-      <p className="glance-sentence" data-testid="glance-sentence">
-        {t(sentence.key, sentence.values)}
-      </p>
+      <TeamWeekHead asked={asked} {...head}>
+        {own}
+      </TeamWeekHead>
     );
-  return null;
+  return own;
+}
+
+/** A team's head where the reader may open that team's week, else their own. */
+function TeamWeekHead({
+  asked,
+  children,
+  ...head
+}: WeekHeadProps & Readonly<{ asked: BriefAddress; children: ReactNode }>) {
+  const team = shownAddress(asked, useMe().data?.team_week).team;
+  if (!team) return children;
+  return <TeamHead teamId={team} week={asked.week} {...head} />;
+}
+
+function TeamHead({
+  teamId,
+  week,
+  ...head
+}: WeekHeadProps & Readonly<{ teamId: string; week?: string }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const answer = useTeamWeeklyReview(teamId, week);
+  const review = answer.data?.kind === "review" ? answer.data.review : null;
+  return (
+    <WeekHeadShell
+      weekStart={review?.local_week_start ?? week}
+      generatedAt={review?.generated_at}
+      name={review?.team_name ?? null}
+      sentence={review ? teamWeekSentence(review, t, locale) : undefined}
+      {...head}
+    />
+  );
+}
+
+function WeekHeadShell({
+  weekStart,
+  generatedAt,
+  name,
+  sentence,
+  now,
+  controls,
+  titleAside,
+}: WeekHeadProps &
+  Readonly<{
+    weekStart: string | undefined;
+    generatedAt: string | undefined;
+    name: string | null;
+    sentence: string | null | undefined;
+  }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  // The week and its report are the server's, on the company's clock.
+  const zone = useCompanyZone();
+  const lastWeek =
+    weekStart === undefined ||
+    shiftCalendarDay(weekStart, 7) === mondayOf(calendarDay(now, zone));
+  const title = lastWeek
+    ? name
+      ? t("brief.weekly.hello", { name })
+      : t("brief.weekly.helloAlone")
+    : t("brief.weekly.weekOf", {
+        date: formatDayMonthNearYear(weekStart, locale, zone, now),
+      });
+  return (
+    <header className="home-top brief-weekly-head" data-testid="brief-glance">
+      <div className="home-meta">
+        <span>
+          {weekStart && (
+            <span className="home-meta-day">
+              {formatDayRange(
+                weekStart,
+                startOfDayInZone(weekStart, zone, 6),
+                locale,
+                zone,
+              )}
+              {generatedAt && " · "}
+            </span>
+          )}
+          {generatedAt && (
+            <ReportOf at={generatedAt} weekStart={weekStart} now={now} />
+          )}
+        </span>
+        {controls}
+      </div>
+      <div className="brief-weekly-head-title">
+        <Heading size="large" as="h1" className="home-hello">
+          {title}
+        </Heading>
+        {titleAside}
+      </div>
+      {sentence && (
+        <p className="home-count" data-testid="glance-sentence">
+          {sentence}
+        </p>
+      )}
+    </header>
+  );
+}
+
+/** "Report of Monday 04:10": the report's own Monday by name, else its date. */
+function ReportOf({
+  at,
+  weekStart,
+  now,
+}: Readonly<{ at: string; weekStart: string | undefined; now: Date }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useCompanyZone();
+  const time = formatTimeOfDay(at, locale, zone);
+  if (
+    weekStart &&
+    calendarDay(new Date(at), zone) === shiftCalendarDay(weekStart, 7)
+  )
+    return t("brief.report.ofMonday", { time });
+  return t("brief.report.of", {
+    date: formatDayMonthNearYear(at, locale, zone, now),
+    time,
+  });
 }

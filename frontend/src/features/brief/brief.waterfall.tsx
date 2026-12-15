@@ -52,6 +52,18 @@ export function OutlookPanel({
   if (first === undefined) {
     return <p className="t-caption">{t("brief.weekly.outlook.none")}</p>;
   }
+  if (outlook.every(forecastsNothing)) {
+    return (
+      <>
+        <p className="t-caption">{t("brief.weekly.outlook.empty")}</p>
+        <div className="brief-report-actions">
+          <Button variant="ghost" onClick={onOpenForecast}>
+            {t("brief.weekly.outlook.open")}
+          </Button>
+        </div>
+      </>
+    );
+  }
   const measure = first.forward_measure;
   const rows: ForecastRow[] = [
     {
@@ -133,6 +145,17 @@ export function OutlookPanel({
       <BridgePanel outlook={bridged} locale={locale} />
     </>
   );
+}
+
+// Zeros in every row of a period are a forecast over no deals, said as words.
+function forecastsNothing(outlook: Outlook): boolean {
+  return [
+    outlook.won_minor,
+    outlook.likely_minor,
+    outlook.weighted_minor,
+    outlook.opening_landing_minor,
+    outlook.closing_landing_minor,
+  ].every((minor) => !minor);
 }
 
 // The movement bridge: the two landings, and the bars between them.

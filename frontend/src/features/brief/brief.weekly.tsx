@@ -2,13 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
-  Activity,
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   type LucideIcon,
   Sparkles,
-  Table2,
   TrendingUp,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -22,7 +21,7 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { openAnalyticsSection } from "../../lib/analytics.address";
 import { useUrlParams } from "../../lib/urlstate";
-import { weeklyNumericStatus } from "./brief.numeric";
+import { beforeRecordedHistory, weeklyNumericStatus } from "./brief.numeric";
 import {
   useWeeklyReview,
   useWeeklyReviewIndex,
@@ -30,7 +29,7 @@ import {
 } from "./brief.queries";
 import { ReportCard } from "./brief.reportcard";
 import { OutlookPanel } from "./brief.waterfall";
-import { ActivityTotal, WeekActivity } from "./brief.weekly.activity";
+import { WeekZoom } from "./brief.weekly.activity";
 import {
   ClosedDeals,
   ClosedTotal,
@@ -39,6 +38,7 @@ import {
 } from "./brief.weekly.deals";
 import { FiguresTable, HeadlineFigures } from "./brief.weekly.figures";
 import { LearningsPanel } from "./brief.weekly.learnings";
+import { NextReport } from "./brief.weekly.rail";
 import { ScorecardPanel } from "./brief.weekly.scorecard";
 import { WeeklyWorkings } from "./brief.weekly.workings";
 
@@ -72,6 +72,7 @@ export function WeeklySection({
       <article id="brief-weekly" className="brief-report">
         {data && <WeeklyNarrative review={data} />}
         <WeeklyBody review={data} state={readState(review)} />
+        {data && <NextReport />}
       </article>
       {plan &&
         (pastWeek ? (
@@ -183,10 +184,18 @@ function WeeklyBody({
   );
   return (
     <>
-      {/* The week's outcomes once, at the head of the report. */}
-      <Panel className="brief-report-summary">
-        <HeadlineFigures review={review} figures={numeric.figures} />
-      </Panel>
+      {/* A week no source had reached yet has no figure to tile. */}
+      {!beforeRecordedHistory(numeric.figures) && (
+        <Panel
+          className="brief-report-summary"
+          footer={
+            <FiguresFootnote partial={numeric.partial} basis={numeric.basis} />
+          }
+        >
+          <HeadlineFigures review={review} figures={numeric.figures} />
+          <FiguresBreakdown review={review} figures={numeric.figures} />
+        </Panel>
+      )}
       {reportSections(review).map((section) =>
         section.icon ? (
           <ReportCard
@@ -217,22 +226,21 @@ type Section = Readonly<{
 }>;
 
 /**
- * The sections this week has something to say in, in reading order: what
- * happened, the full record, what it taught, then the week ahead. A section
- * with nothing in it is left out.
+ * The sections in reading order: the week day by day, what closed and moved,
+ * what it taught, then where it was landing. An empty list is left out.
  */
 function reportSections(review: WeeklyReview): readonly Section[] {
-  const numeric = weeklyNumericStatus(
-    review.numeric_summary,
-    review.leads_withheld,
-  );
   const closed = review.deals.filter((deal) => deal.outcome !== "moved");
   const moved = review.deals.filter((deal) => deal.outcome === "moved");
   const learnings = review.learnings;
-  // Absent on an older review and for a reader who may not read activities.
-  const days = review.daily_activity;
   const optional = (when: unknown, section: Section) => (when ? [section] : []);
   return [
+    {
+      key: "zoom",
+      icon: CalendarDays,
+      title: "brief.weekly.zoom.title",
+      body: <WeekZoom review={review} />,
+    },
     ...optional(closed.length > 0, {
       key: "closed",
       icon: Check,
@@ -248,17 +256,6 @@ function reportSections(review: WeeklyReview): readonly Section[] {
       aside: <MovedCount count={review.counts.deals_moved} />,
       body: <MovedDeals deals={moved} />,
     }),
-    ...(days
-      ? [
-          {
-            key: "activity",
-            icon: Activity,
-            title: "brief.weekly.activity.title",
-            aside: <ActivityTotal days={days} />,
-            body: <WeekActivity days={days} />,
-          } satisfies Section,
-        ]
-      : []),
     ...optional(learnings?.items.length, {
       key: "observations",
       icon: Sparkles,
@@ -275,15 +272,6 @@ function reportSections(review: WeeklyReview): readonly Section[] {
           <Forecast review={review} />
         </PanelBody>
       ),
-    },
-    {
-      key: "figures",
-      icon: Table2,
-      title: "brief.report.chapter.figures",
-      footer: (
-        <FiguresFootnote partial={numeric.partial} basis={numeric.basis} />
-      ),
-      body: <FiguresBreakdown review={review} figures={numeric.figures} />,
     },
   ];
 }
@@ -313,9 +301,8 @@ function Forecast({ review }: Readonly<{ review: WeeklyReview }>) {
 }
 
 /**
- * The scorecard, every figure beside the week before, and the workings, in one
- * breakdown the reader opens. The headline above already says how the week
- * went.
+ * The scorecard, every figure beside the week before, and the workings, behind
+ * one opener under the tiles that already say how the week went.
  */
 function FiguresBreakdown({
   review,

@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ReactNode } from "react";
 import { PartialMark } from "../../components/partialmark";
 import { Badge } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
-import { isoWeekBefore, isoWeekOf } from "../../format/calendarday";
+import {
+  isoWeekBefore,
+  isoWeekOf,
+  shiftCalendarDay,
+} from "../../format/calendarday";
 import {
   formatDayRange,
   formatMoney,
+  formatMoneyWhole,
   formatNumber,
   formatSignedMoney,
   formatSignedNumber,
@@ -175,8 +181,8 @@ function change(
 
 /**
  * The four figures the week is judged by, as one plate read across. Only a
- * count is a figure: a figure with nothing to count shows a dash, and its
- * words move under it. Each counted figure says what it moved since last week.
+ * count is a figure: a figure with nothing to count reads as words. Each
+ * counted figure says what it moved since last week.
  */
 export function HeadlineFigures({
   review,
@@ -186,6 +192,10 @@ export function HeadlineFigures({
   const { locale } = useLocale();
   const zone = useCompanyZone();
   const priorStart = review.prior?.local_week_start;
+  // The badges say "since last week"; a gap makes that week worth naming.
+  const gap =
+    priorStart !== undefined &&
+    priorStart !== shiftCalendarDay(review.local_week_start, -7);
   return (
     <>
       <div className="brief-report-tiles" data-testid="weekly-strip">
@@ -200,7 +210,7 @@ export function HeadlineFigures({
             />
           ))}
       </div>
-      {priorStart && (
+      {gap && (
         <p className="t-caption">
           {t("brief.report.priorWeek", {
             week: formatNumber(isoWeekOf(priorStart), locale),
@@ -219,7 +229,8 @@ export function HeadlineFigures({
 
 /**
  * One headline figure: its name, and the count with what it is out of or, for
- * deals won, their worth. Under it come the share as a bar and the change.
+ * deals won, their worth. Under it come the share as a bar and one caption:
+ * how partial the count is, else the change.
  */
 function HeadlineTile({
   figure,
@@ -246,17 +257,18 @@ function HeadlineTile({
     count !== undefined;
   const delta = counted ? difference(figure, review) : undefined;
   const pipeline = figure.key === "won" ? review.pipeline : undefined;
-  // Counted, the reading's qualifier goes under the figure; not counted, its
-  // words do, then the reason.
-  const first = counted ? reading.detail : reading.value;
-  const second = counted ? undefined : reading.detail;
+  const caption = captionOf(state, reading.detail, counted);
   return (
     <div className="brief-report-tile">
       <span className="brief-report-tile-label">{figure.label}</span>
       <span className="brief-report-tile-figure">
-        <span className="brief-report-tile-value t-num">
-          {counted ? formatNumber(share?.filled ?? count, locale) : "—"}
-        </span>
+        {counted ? (
+          <span className="brief-report-tile-value t-num">
+            {formatNumber(share?.filled ?? count, locale)}
+          </span>
+        ) : (
+          <span className="brief-report-tile-word">{reading.value}</span>
+        )}
         {counted && share && (
           <span className="brief-report-tile-of t-num">
             {`/ ${formatNumber(share.total, locale)}`}
@@ -264,7 +276,9 @@ function HeadlineTile({
         )}
         {counted && pipeline && (
           <span className="brief-report-tile-money t-num">
-            {formatMoney(pipeline.won_minor, pipeline.currency, locale)}
+            {formatMoneyWhole(pipeline.won_minor, pipeline.currency, locale, {
+              rounded: true,
+            })}
             <PartialMark coverage={coverageOfWire(review.pipeline_coverage)} />
           </span>
         )}
@@ -281,13 +295,10 @@ function HeadlineTile({
           />
         </span>
       )}
-      {first && (
-        <span className="brief-report-figure-line t-caption">{first}</span>
+      {caption && (
+        <span className="brief-report-figure-line t-caption">{caption}</span>
       )}
-      {second && (
-        <span className="brief-report-figure-line t-caption">{second}</span>
-      )}
-      {delta !== undefined && (
+      {!caption && delta !== undefined && (
         <span className="brief-report-figure-delta">
           <Badge tone={deltaTone(delta)}>
             {t("brief.report.vsPrior", {
@@ -298,6 +309,17 @@ function HeadlineTile({
       )}
     </div>
   );
+}
+
+/** A counted figure's qualifier ("from 3 Dec"), else an uncounted one's reason
+ *  when it says more than its words, as for a source that began mid-week. */
+function captionOf(
+  state: WeeklyFigures[WeeklyFigure],
+  detail: ReactNode,
+  counted: boolean,
+): ReactNode {
+  if (counted) return state.kind === "partial" ? detail : undefined;
+  return state.kind === "unrecorded" && !state.since ? undefined : detail;
 }
 
 /** A week up reads as good news and a week down as a warning; level is level. */

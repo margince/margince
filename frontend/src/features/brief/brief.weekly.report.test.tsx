@@ -37,9 +37,10 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: READ_ON });
 });
 
-// The title reads as one heading: the report's week, then the days it covers.
-const kicker = (week: string) =>
-  en["brief.report.kicker"].replace("{week}", week);
+// The week before today's is "Last week"; an earlier one is named by its Monday.
+const lastWeek = en["brief.weekly.helloAlone"];
+const weekOf = (date: string) =>
+  en["brief.weekly.weekOf"].replace("{date}", date);
 
 // ── The report's own shape ──
 
@@ -69,15 +70,16 @@ describe("BriefScreen — the weekly report", () => {
     );
   };
 
-  it("titles the report by the week it covers, and names its calendar week", async () => {
+  it("titles the week just closed as last week, and names its days", async () => {
     openReport(["2026-06-29"]);
 
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: new RegExp(`^${kicker("27")}\\s*,\\s*29 June\\s*[–-]\\s*5 July$`),
+        name: new RegExp(`^${lastWeek}`),
       }),
     ).toBeTruthy();
+    expect(await screen.findByText(/29 June\s*[–-]\s*5 July/)).toBeTruthy();
   });
 
   // Each closed deal says how it ended and what it closed at; a lost one's
@@ -115,9 +117,9 @@ describe("BriefScreen — the weekly report", () => {
       ".brief-report-deal",
     );
     expect(won?.textContent).toContain(en["brief.weekly.outcome.won"]);
-    expect(
-      won?.querySelector(".brief-report-deal-amount")?.textContent,
-    ).toMatch(/€72,000\.00/);
+    expect(won?.querySelector(".brief-report-deal-amount")?.textContent).toBe(
+      "€72,000",
+    );
     const lost = screen.getByText("Aster Handel").closest(".brief-report-deal");
     expect(lost?.textContent).toContain(en["brief.weekly.outcome.lost"]);
     expect(
@@ -132,7 +134,7 @@ describe("BriefScreen — the weekly report", () => {
     openReport(["2026-06-29"]);
 
     await screen.findByRole("heading", {
-      name: en["brief.report.chapter.figures"],
+      name: new RegExp(en["brief.weekly.zoom.title"]),
     });
     // No deal closed this week, so there is no section for closed deals.
     expect(
@@ -178,20 +180,18 @@ describe("BriefScreen — the weekly report", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: new RegExp(`^${kicker("26")}`),
+        name: weekOf("22 Jun"),
       }),
     ).toBeTruthy();
   });
 
   // A run that stopped leaves the newest week behind and its next date past.
-  // The rail then names no date rather than a wrong one.
+  // The report then names no date rather than a wrong one.
   it("names no next report once its date has passed", async () => {
     vi.setSystemTime(new Date("2026-08-03T09:00:00Z"));
     openReport(["2026-06-29"]);
 
-    await screen.findByRole("heading", {
-      name: en["brief.report.chapter.figures"],
-    });
+    await screen.findByTestId("weekly-strip");
     expect(
       screen.queryByText(
         new RegExp(en["brief.report.next"].replace("{date}", ".*")),
@@ -256,7 +256,7 @@ describe("BriefScreen — the weekly report", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: new RegExp(`^${kicker("26")}\\s*,\\s*22\\s*[–-]\\s*28 June$`),
+        name: weekOf("22 Jun"),
       }),
     ).toBeTruthy();
     expect(

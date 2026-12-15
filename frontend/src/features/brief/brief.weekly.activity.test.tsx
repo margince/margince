@@ -1,57 +1,79 @@
 /** @vitest-environment happy-dom */
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { UTC_ZONE } from "../../format/timezone";
 import { en } from "../../i18n/en";
+import { firstWeek, narratedWeek } from "../../testing/brief.fixtures";
 import { render } from "../../testing/brief.testkit";
-import { ActivityTotal, WeekActivity } from "./brief.weekly.activity";
+import { WeekZoom, weekDays } from "./brief.weekly.activity";
 
 afterEach(cleanup);
 
-const quiet = { emails_sent: 0, calls_logged: 0, meetings_held: 0 };
-const week = [
-  { day: "2026-06-01", ...quiet, emails_sent: 4 },
-  { day: "2026-06-02", emails_sent: 6, calls_logged: 2, meetings_held: 1 },
-  { day: "2026-06-03", ...quiet },
-  { day: "2026-06-04", ...quiet, calls_logged: 1 },
-  { day: "2026-06-05", ...quiet },
-  { day: "2026-06-06", ...quiet },
-  { day: "2026-06-07", ...quiet, emails_sent: 1 },
-];
-
-function keyTotal(label: string): string | null | undefined {
-  return screen.getByText(label).closest("li")?.querySelector("b")?.textContent;
-}
-
-describe("the week's activity chart", () => {
-  it("totals each kind over the whole week in the key", () => {
-    render(<WeekActivity days={week} />);
-    expect(keyTotal(en["brief.weekly.activity.emails"])).toBe("11");
-    expect(keyTotal(en["brief.weekly.activity.calls"])).toBe("3");
-    expect(keyTotal(en["brief.weekly.activity.meetings"])).toBe("1");
+describe("the week zoom's days", () => {
+  it("runs Monday to Sunday of the reported week with the work counted per day", () => {
+    const days = weekDays(narratedWeek, "en", UTC_ZONE);
+    expect(days.map((day) => day.day)).toEqual([
+      "2026-06-29",
+      "2026-06-30",
+      "2026-07-01",
+      "2026-07-02",
+      "2026-07-03",
+      "2026-07-04",
+      "2026-07-05",
+    ]);
+    expect(days[3]).toMatchObject({ emails: 22, calls: 5, meetings: 2 });
   });
 
-  it("draws the working days and only a weekend day with work on it", () => {
-    render(<WeekActivity days={week} />);
-    const days = screen.getAllByRole("listitem", { name: /2026|June/ });
-    expect(days).toHaveLength(6);
-    expect(days[5]?.getAttribute("aria-label")).toContain("Sunday");
+  it("puts each listed deal on the company day it closed or moved", () => {
+    const days = weekDays(narratedWeek, "en", UTC_ZONE);
+    expect(days[3]?.outcomes.map((outcome) => outcome.result)).toEqual(["won"]);
+    expect(days[4]?.outcomes[0]?.title).toBe("Aster Handel — Kassensystem");
+    expect(days[2]?.outcomes[0]?.result).toBe("moved");
   });
 
-  it("names the busiest day, and none for a week with no work", () => {
-    render(<WeekActivity days={week} />);
-    expect(screen.getByText(/Your busiest day was Tuesday/)).toBeTruthy();
-    cleanup();
-    render(<WeekActivity days={week.map((day) => ({ ...day, ...quiet }))} />);
-    expect(screen.queryByText(/busiest day/)).toBeNull();
+  it("names a deal's closing amount in whole units", () => {
+    const review = {
+      ...narratedWeek,
+      deals: [
+        {
+          ...narratedWeek.deals[0],
+          deal_id: "01a04000-0000-7000-8000-00000000000b",
+          label: "Weber Rahmenvertrag",
+          outcome: "won" as const,
+          occurred_at: "2026-07-02T14:00:00Z",
+          amount_minor_at_close: 18_500_049,
+          currency_at_close: "EUR",
+        },
+      ],
+    };
+    expect(weekDays(review, "en", UTC_ZONE)[3]?.outcomes[0]?.amount).toBe(
+      "€185,000",
+    );
   });
 
-  it("draws an empty week without naming a busiest day", () => {
-    render(<WeekActivity days={[]} />);
-    expect(screen.queryByText(/busiest day/)).toBeNull();
+  it("counts no work on a review that carries no days", () => {
+    const days = weekDays(firstWeek, "en", UTC_ZONE);
+    expect(days).toHaveLength(7);
+    expect(
+      days.every((day) => day.emails + day.calls + day.meetings === 0),
+    ).toBe(true);
+  });
+});
+
+describe("the week zoom", () => {
+  it("says the empty week in one line instead of drawing it", () => {
+    render(<WeekZoom review={firstWeek} />);
+    expect(
+      screen.getByText(
+        en["brief.weekly.zoom.empty"].replace("{week}", "29 Jun"),
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(en["standing.week.outcomes"])).toBeNull();
   });
 
-  it("counts what the rep did in the card's head", () => {
-    render(<ActivityTotal days={week} />);
-    expect(screen.getByText("15 things you did")).toBeTruthy();
+  it("names both halves over a week with something in it", () => {
+    render(<WeekZoom review={narratedWeek} />);
+    expect(screen.getByText(en["standing.week.outcomes"])).toBeTruthy();
+    expect(screen.getByText(en["standing.week.work"])).toBeTruthy();
   });
 });

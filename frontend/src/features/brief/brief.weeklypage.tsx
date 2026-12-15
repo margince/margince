@@ -18,7 +18,7 @@ export function WeeklyPage({ team }: Readonly<{ team?: string }>) {
   if (team)
     return (
       <PageZones
-        shape="aside"
+        shape="single"
         panes
         className="brief-weekly-page"
         mainClassName="brief-main"
@@ -27,7 +27,7 @@ export function WeeklyPage({ team }: Readonly<{ team?: string }>) {
     );
   return (
     <PageZones
-      shape="aside"
+      shape={railShown ? "aside" : "single"}
       panes
       className="brief-weekly-page"
       mainClassName="brief-main"

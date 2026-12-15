@@ -7,7 +7,11 @@ import { Badge } from "../../design-system/atoms";
 import { PanelBody, PanelRow } from "../../design-system/panel";
 import { StatusBadge } from "../../design-system/statusbadge";
 import { dealOutcomeKind } from "../../format/dealstatus";
-import { formatDate, formatMoney, formatNumber } from "../../format/format";
+import {
+  formatDate,
+  formatMoneyWhole,
+  formatNumber,
+} from "../../format/format";
 import { addMinor } from "../../format/minorsum";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
@@ -52,8 +56,12 @@ export function ClosedTotal({ review }: Readonly<{ review: WeeklyReview }>) {
     // Green only for a week with no loss; a mixed result reads neutral.
     <Badge tone={pipeline.lost_minor === 0 ? "success" : undefined} dot>
       {t("brief.report.closedTotal", {
-        won: formatMoney(pipeline.won_minor, pipeline.currency, locale),
-        lost: formatMoney(pipeline.lost_minor, pipeline.currency, locale),
+        won: formatMoneyWhole(pipeline.won_minor, pipeline.currency, locale, {
+          rounded: true,
+        }),
+        lost: formatMoneyWhole(pipeline.lost_minor, pipeline.currency, locale, {
+          rounded: true,
+        }),
       })}
     </Badge>
   );
@@ -115,7 +123,7 @@ export function ClosedDeals({
               data-outcome={deal.outcome}
             >
               {deal.amount_minor_at_close != null && deal.currency_at_close
-                ? formatMoney(
+                ? formatMoneyWhole(
                     deal.amount_minor_at_close,
                     deal.currency_at_close,
                     locale,

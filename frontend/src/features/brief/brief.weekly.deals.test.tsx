@@ -50,7 +50,7 @@ it("lists won and lost deals with their outcome and amount, and a moved deal wit
   ).toBeTruthy();
   expect(screen.getByText("won")).toBeTruthy();
   expect(screen.getByText("lost")).toBeTruthy();
-  expect(screen.getByText("€96,500.00")).toBeTruthy();
+  expect(screen.getByText("€96,500")).toBeTruthy();
   expect(screen.getByText("—")).toBeTruthy();
   expect(screen.getByText("Proposal sent")).toBeTruthy();
   expect(screen.getByText(/Won .* · Lost /)).toBeTruthy();

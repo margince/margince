@@ -275,93 +275,47 @@
   color: var(--textPrimary);
   font-weight: var(--fontWeightBold);
 }
-/* The rep's own work per day: stacked columns beside a key that totals each kind. */
-.brief-weekly-activity {
-  display: grid;
-  margin-block-end: var(--space-3);
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--space-5);
-}
-.brief-weekly-activity-days {
+/* Weekly's head wears Today's classes; its title line also holds the week
+   stepper. */
+.brief-weekly-head-title {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-3);
-  block-size: 9rem;
-  margin: 0;
-  padding: 0 0 var(--space-5);
-  list-style: none;
-  border-block-end: 1px solid var(--borderSubtle);
-}
-.brief-weekly-activity-days > li {
-  position: relative;
-  flex: 1 1 0;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  block-size: 100%;
-}
-.brief-weekly-activity-stack {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: var(--space-1);
-  inline-size: 100%;
-  max-inline-size: 2.75rem;
-  transition: block-size var(--dur-move) var(--ease-out);
-}
-.brief-weekly-activity-stack > i {
-  min-block-size: 3px;
-  border-radius: var(--r-xs);
-}
-.brief-weekly-activity-days small {
-  position: absolute;
-  inset-block-end: calc(-1 * var(--space-5));
-  color: var(--textSecondary);
-}
-.brief-weekly-activity [data-kind="emails_sent"] {
-  background: var(--accentLight);
-}
-/* Halfway between the two, so three kinds read as three steps of one green. */
-.brief-weekly-activity [data-kind="calls_logged"] {
-  background: color-mix(in srgb, var(--accent) 55%, var(--accentLight));
-}
-.brief-weekly-activity [data-kind="meetings_held"] {
-  background: var(--accent);
-}
-.brief-weekly-activity-key {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0 0 var(--space-5);
-  list-style: none;
-  color: var(--textSecondary);
-}
-.brief-weekly-activity-key > li {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-4);
 }
-.brief-weekly-activity-key i {
-  inline-size: 10px;
-  block-size: 10px;
-  border-radius: var(--r-xs);
+.brief-weekly-head-title > .heading {
+  min-width: 0;
 }
-.brief-weekly-activity-key b {
-  margin-inline-start: auto;
-  padding-inline-start: var(--space-4);
-  color: var(--textPrimary);
+.brief-weekly-head .brief-dials {
+  flex-wrap: nowrap;
+  align-items: center;
 }
-@media (max-width: 640px) {
-  .brief-weekly-activity {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .brief-weekly-activity-key {
-    display: flex;
+.brief-weekly-head .brief-dials > * {
+  flex: none;
+}
+/* On a phone the switch keeps Today's place at the end of the meta line, and
+   the team select stands under it. */
+@media (max-width: 700px) {
+  .brief-weekly-head .home-meta {
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    padding: var(--space-2) 0 0;
+    row-gap: var(--space-2);
   }
-  .brief-weekly-activity-key b {
-    padding-inline-start: var(--space-1);
+  .brief-weekly-head .home-meta > .brief-dials {
+    display: contents;
+  }
+  .brief-weekly-head .brief-dials > * {
+    margin-inline-start: auto;
+  }
+}
+/* A figure with nothing to count says so in words, in the figure's place. */
+.brief-report-tile-word {
+  font: var(--fontBodyLarge);
+  color: var(--textSecondary);
+}
+@media (min-width: 1201px) {
+  .brief-weekly-page > .brief-rail {
+    position: sticky;
+    top: var(--space-4);
+    align-self: start;
   }
 }

@@ -4,30 +4,19 @@
 import { TrendingUp } from "lucide-react";
 import { StatCard } from "../../design-system/atoms";
 import { DateInput, isISODate } from "../../design-system/dateinput";
-import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
-import { Meter } from "../../design-system/readings";
 import { StatStrip } from "../../design-system/statstrip";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { middayInstant, shiftCalendarDay } from "../../format/calendarday";
-import {
-  formatDate,
-  formatDateTime,
-  formatMoneyCompact,
-  formatNumber,
-} from "../../format/format";
+import { shiftCalendarDay } from "../../format/calendarday";
+import { formatMoneyCompact, formatNumber } from "../../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { openAnalyticsSection } from "../../lib/analytics.address";
 import { useCompanyZone } from "../../lib/companyzone";
 import { coverageOfWire, hasGap } from "../../lib/moneycoverage";
 import { useUrlParams } from "../../lib/urlstate";
-import { useViewerZone } from "../../lib/viewerzone";
 import {
-  anyUnrecorded,
-  beforeRecordedHistory,
   figureReading,
-  figureShown,
   type WeeklyFigure,
   weeklyNumericStatus,
 } from "./brief.numeric";
@@ -81,8 +70,6 @@ function TeamWeek({
 }: Readonly<{ review: TeamWeeklyReview; week?: string }>) {
   const t = useT();
   const { locale } = useLocale();
-  const companyZone = useCompanyZone();
-  const readerZone = useViewerZone();
   const measured = review.counts.reps_counted > 0;
   const numeric = weeklyNumericStatus(
     review.numeric_summary,
@@ -93,21 +80,6 @@ function TeamWeek({
       <WeekPicker week={week ?? review.local_week_start} />
       <Panel className="brief-report-summary">
         <PanelBody className="teamweekly-reading">
-          <p className="t-sub">
-            {t("teamweekly.weekOf", {
-              team: review.team_name,
-              day: formatDate(
-                middayInstant(review.local_week_start, companyZone),
-                locale,
-                companyZone,
-              ),
-            })}
-            {" · "}
-            {t("brief.report.frozenAt", {
-              at: formatDateTime(review.generated_at, locale, readerZone),
-            })}
-          </p>
-          <Headline review={review} />
           {review.summary && (
             <p className="teamweekly-summary" data-testid="teamweekly-summary">
               {review.summary}
@@ -128,7 +100,6 @@ function TeamWeek({
       {measured && (
         <>
           <TeamAgenda review={review} />
-          <Movement review={review} />
           <ReportCard
             icon={TrendingUp}
             title={t("brief.report.chapter.forecast")}
@@ -148,74 +119,6 @@ function TeamWeek({
       <p className="t-caption">{t(numeric.basis)}</p>
     </section>
   );
-}
-
-/** Two clauses, each naming a reading against the bar it was measured by. */
-function Headline({ review }: Readonly<{ review: TeamWeeklyReview }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const counts = review.counts;
-  const numeric = weeklyNumericStatus(
-    review.numeric_summary,
-    review.leads_withheld,
-  );
-  const say = (text: string) => (
-    <Heading size="medium" className="teamweekly-headline">
-      {text}
-    </Heading>
-  );
-  if (
-    counts.reps_counted === 0 ||
-    (review.reps_unread ?? 0) > 0 ||
-    numeric.partial
-  )
-    return say(
-      t(
-        counts.reps_counted === 0
-          ? "teamweekly.headline.unmeasured"
-          : "teamweekly.headline.partial",
-      ),
-    );
-  // The clauses quote counts side by side, so one unrecorded source would put
-  // a zero that measured nothing beside figures that did.
-  if (anyUnrecorded(numeric.figures))
-    return say(
-      t(
-        beforeRecordedHistory(numeric.figures)
-          ? "brief.week.beforeHistory"
-          : "teamweekly.headline.notRecorded",
-      ),
-    );
-  const n = (value: number) => formatNumber(value, locale);
-  if (
-    counts.deals_won ||
-    counts.deals_lost ||
-    counts.deals_moved ||
-    counts.leads_routed
-  )
-    return say(
-      t("teamweekly.outcomes", {
-        won: n(counts.deals_won),
-        lost: n(counts.deals_lost),
-        moved: n(counts.deals_moved),
-        leads: n(counts.leads_routed),
-      }),
-    );
-  if (counts.meetings_held === 0 && counts.commitments_due === 0)
-    return say(t("teamweekly.headline.plain"));
-  const clauses = [
-    counts.meetings_held > 0 &&
-      t("teamweekly.meetingRate", {
-        done: n(counts.meetings_with_next_step),
-        total: n(counts.meetings_held),
-      }),
-    counts.commitments_due > 0 &&
-      t("teamweekly.commitmentRate", {
-        done: n(counts.commitments_kept),
-        total: n(counts.commitments_due),
-      }),
-  ];
-  return say(clauses.filter(Boolean).join(" "));
 }
 
 /**
@@ -353,48 +256,6 @@ function Scorecard({ review }: Readonly<{ review: TeamWeeklyReview }>) {
         detail={t("teamweekly.card.repsBasis")}
       />
     </StatStrip>
-  );
-}
-
-/**
- * What the week did, as bars on one baseline, so the largest count draws the
- * longest bar. A week in which nothing happened draws no bars: a row of empty
- * tracks reads as a reading that failed to load.
- */
-function Movement({ review }: Readonly<{ review: TeamWeeklyReview }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const counts = review.counts;
-  const numeric = weeklyNumericStatus(
-    review.numeric_summary,
-    review.leads_withheld,
-  );
-  const movements: [WeeklyFigure, MessageKey, number][] = [
-    ["won", "teamweekly.movement.won", counts.deals_won],
-    ["lost", "teamweekly.movement.lost", counts.deals_lost],
-    ["moved", "teamweekly.movement.moved", counts.deals_moved],
-    ["meetings", "teamweekly.movement.meetings", counts.meetings_held],
-    ["leads", "teamweekly.movement.leads", counts.leads_routed],
-  ];
-  const rows = movements
-    .filter(([figure]) => figureShown(numeric.figures[figure]))
-    .map(([, key, value]) => ({ key, value }));
-  const max = Math.max(0, ...rows.map((row) => row.value));
-  if (max === 0) return null;
-  return (
-    <ReportCard icon={TrendingUp} title={t("teamweekly.movement.title")}>
-      <PanelBody className="teamweekly-movement">
-        {rows.map((row) => (
-          <div className="teamweekly-movement-row" key={row.key}>
-            <span className="teamweekly-movement-name">{t(row.key)}</span>
-            <Meter label={t(row.key)} value={row.value} max={max} dense flat />
-            <span className="teamweekly-movement-count">
-              {formatNumber(row.value, locale)}
-            </span>
-          </div>
-        ))}
-      </PanelBody>
-    </ReportCard>
   );
 }
 

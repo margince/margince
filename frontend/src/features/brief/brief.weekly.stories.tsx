@@ -23,6 +23,11 @@ import {
   zeroWeekCounts,
 } from "../../testing/brief.fixtures";
 import {
+  busyWeek,
+  emptyWeek,
+  quietWeek,
+} from "../../testing/brief.weekfixtures";
+import {
   installFetchStub,
   jsonResponse,
   type RouteMap,
@@ -181,6 +186,22 @@ export const QuietlyNarrated: Story = {
   ),
 };
 
+// A busy, a quiet and an empty week. Each tile carries one caption, and the
+// forecast is a table or one sentence.
+export const Busy: Story = {
+  render: panel(
+    weekly(() => jsonResponse(busyWeek), [WEEK_START, PRIOR_WEEK_START]),
+  ),
+};
+export const BusyPhone: Story = { ...Busy, tags: ["uat-phone"] };
+export const Quiet: Story = {
+  render: panel(weekly(() => jsonResponse(quietWeek), [WEEK_START])),
+};
+export const Empty: Story = {
+  render: panel(weekly(() => jsonResponse(emptyWeek), [WEEK_START])),
+};
+export const EmptyPhone: Story = { ...Empty, tags: ["uat-phone"] };
+
 // A first week: no delta line under any slot, and no deal lines under the
 // figures. A rep's first week did not stay level — it had nothing to stay level
 // against, and "±0" beside every figure would claim a comparison nobody made.
@@ -188,8 +209,8 @@ export const FirstWeek: Story = {
   render: panel(weekly(() => jsonResponse(firstWeek), [WEEK_START])),
 };
 
-// A review whose activity lane answered with no days. The chart draws its key and
-// no columns, and names no busiest day; it used to fail to render at all.
+// A review whose activity lane answered with no days: the week still stands its
+// deals on the days they closed.
 export const NoActivityDays: Story = {
   render: panel(
     weekly(
