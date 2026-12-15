@@ -129,7 +129,13 @@ export function HomeFoldLine({
   return (
     <p className="home-fold">
       <span className="home-fold-text">{text}</span>
-      <button type="button" className="quiet-link" onClick={onShow}>
+      <button
+        type="button"
+        className="quiet-link"
+        aria-expanded={false}
+        aria-label={t("home.fold.showNamed", { what: text })}
+        onClick={onShow}
+      >
         {t("home.fold.show")}
       </button>
     </p>

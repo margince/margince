@@ -69,10 +69,13 @@ export function SheetColumns({
   left = [],
   centre,
   right = [],
+  foot,
 }: Readonly<{
   left?: readonly SheetPiece[];
   centre: readonly SheetPiece[];
   right?: readonly SheetPiece[];
+  /** What closes the centre column under every column's end, and the phone's page. */
+  foot?: ReactNode;
 }>) {
   const pieces = [
     ...centre.map((piece) => ({ ...piece, column: "centre" as const })),
@@ -85,10 +88,13 @@ export function SheetColumns({
   ).size;
   const two = placeIn(runs, (column) => (column === "centre" ? "centre" : "side"));
   const three = placeIn(runs, (column) => column);
+  // The foot takes the row after the closing 1fr, so no run that runs to the end overlaps it.
   const rows: CSSProperties &
-    Readonly<{ "--sheet-rows-2": string; "--sheet-rows-3": string }> = {
+    Readonly<Record<`--sheet-${"rows" | "foot"}-${2 | 3}`, string>> = {
     "--sheet-rows-2": String(two.rows),
     "--sheet-rows-3": String(three.rows),
+    "--sheet-foot-2": String(two.rows + 2),
+    "--sheet-foot-3": String(three.rows + 2),
   };
   return (
     <div className="sheet-columns-frame">
@@ -107,6 +113,7 @@ export function SheetColumns({
             ))}
           </div>
         ))}
+        {foot !== undefined && <div className="sheet-foot">{foot}</div>}
       </div>
     </div>
   );

@@ -37,6 +37,16 @@
     gap: 0;
   }
 
+  /* The foot stands in the centre's track under the tallest column, its rule
+     continued, so the sheet ends where its centre does. */
+  .sheet-columns:not([data-sides="0"]) > .sheet-foot {
+    grid-column: 1;
+    grid-row: var(--sheet-foot-2);
+    padding-block-start: var(--sheet-interval);
+    padding-inline-end: var(--sheet-gutter);
+    border-inline-end: 1px solid var(--groundEdge);
+  }
+
   .sheet-columns:not([data-sides="0"]) > .sheet-run {
     grid-row: var(--sheet-row-2) / var(--sheet-end-2);
     padding-block-start: calc(var(--sheet-above-2) * var(--sheet-interval));
@@ -60,6 +70,13 @@
   .sheet-columns[data-sides="2"] {
     grid-template-columns: minmax(17rem, 1fr) minmax(0, 2fr) minmax(17rem, 1fr);
     grid-template-rows: repeat(var(--sheet-rows-3), auto) 1fr;
+  }
+
+  .sheet-columns[data-sides="2"] > .sheet-foot {
+    grid-column: 2;
+    grid-row: var(--sheet-foot-3);
+    padding-inline: var(--sheet-gutter);
+    border-inline: 1px solid var(--groundEdge);
   }
 
   .sheet-columns[data-sides="2"] > .sheet-run {

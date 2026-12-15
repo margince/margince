@@ -28,6 +28,17 @@ describe("greetingNameOf", () => {
     ).toBe("Ada");
   });
 
+  // The template closes the greeting with its own period: "Good afternoon, Katharina."
+  it("skips the titles before a name", () => {
+    expect(greetingNameOf({ display_name: "Dr. Katharina Brandt" })).toBe(
+      "Katharina",
+    );
+    expect(greetingNameOf({ display_name: "Prof. Dr. Ute Berg" })).toBe("Ute");
+    expect(greetingNameOf({ display_name: "Dipl.-Ing. Jonas Weber" })).toBe(
+      "Jonas",
+    );
+  });
+
   it("answers null when nothing names the seat", () => {
     expect(greetingNameOf(undefined)).toBeNull();
     expect(greetingNameOf({ display_name: "  " })).toBeNull();

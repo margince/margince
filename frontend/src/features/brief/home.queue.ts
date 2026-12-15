@@ -39,6 +39,10 @@ export type QueueEntry =
       at?: string;
     }>;
 
+/** A system notice is no work of the reader's: it is printed in Notices, never as a story. */
+export const isNotice = (item: WorklistItem): boolean =>
+  item.category === "system";
+
 /** A decision is Other work in the category the Worklist files under Decisions, whatever its source. */
 export const isDecision = (entry: QueueEntry): boolean =>
   entry.kind === "other" && viewOfCategory(entry.item.category) === "decisions";

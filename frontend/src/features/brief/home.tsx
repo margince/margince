@@ -6,6 +6,7 @@ import { useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { HomeDaily } from "./home.daily";
 import { HomeDay } from "./home.day";
+import { FreshProvider, useSinceLastLook } from "./home.since";
 import { HomeTop } from "./home.top";
 import "./home.css";
 
@@ -54,6 +55,7 @@ export function HomeScreen({
   useEffect(() => {
     if (data && idle) markJourney("home:complete");
   }, [data, idle]);
+  const look = useSinceLastLook(data);
   const read = {
     pending: query.isPending,
     refreshFailed: query.isRefetchError,
@@ -70,14 +72,18 @@ export function HomeScreen({
         refreshFailedSince={
           query.isRefetchError ? query.dataUpdatedAt : undefined
         }
+        answeredAt={query.dataUpdatedAt}
+        look={look}
       />
       <HomeDay data={data} pending={query.isPending} />
-      <HomeDaily
-        data={data}
-        read={read}
-        idle={idle}
-        onOpenActivity={onOpenMeeting}
-      />
+      <FreshProvider look={look}>
+        <HomeDaily
+          data={data}
+          read={read}
+          idle={idle}
+          onOpenActivity={onOpenMeeting}
+        />
+      </FreshProvider>
     </div>
   );
 }

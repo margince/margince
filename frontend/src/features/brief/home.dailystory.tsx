@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import { dealTool } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { SheetStory } from "../../design-system/sheetstory";
+import { calendarDaysUntil } from "../../format/daysuntil";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { approvalHref } from "../../lib/approvalhref";
@@ -36,6 +37,7 @@ import { isFullRow } from "./home.model";
 import { rowKey, useWhen } from "./home.otherdue";
 import type { QueueEntry } from "./home.queue";
 import { sheetWords } from "./home.sheetwords";
+import { useFresh } from "./home.since";
 import { leadTool, leadVerb } from "./homeleadaction";
 import {
   type HomeLeadRow,
@@ -63,6 +65,39 @@ function useWords(): RowWords {
 
 const joined = (...parts: readonly (string | null | undefined)[]) =>
   parts.filter(Boolean).join(" · ") || undefined;
+
+/** A kicker's words, parted by a middle dot; a record's name keeps its own direction. */
+function kickerOf(
+  word: string | undefined,
+  name?: string | null,
+  rest?: string,
+): ReactNode {
+  if (!name) return joined(word, rest);
+  return (
+    <>
+      {word && `${word} · `}
+      <bdi>{name}</bdi>
+      {rest && ` · ${rest}`}
+    </>
+  );
+}
+
+/** "New" on a story whose record changed since the reader last looked. */
+function useNews(key: string): string | undefined {
+  const t = useT();
+  return useFresh(key) ? t("home.since.new") : undefined;
+}
+
+/** A lead whose attempt is due says when, not "Scheduled": it needs the reader today. */
+function leadKickerWord(row: HomeLeadRow, words: RowWords): string {
+  const mark = leadMark(row);
+  const at = row.next_attempt?.at;
+  if (row.state !== "attempt_due" || !at) return stateWord(mark, words.t);
+  const days = calendarDaysUntil(at, words.zone, new Date(words.now));
+  if (days < 0) return words.t("home.lead.kicker.overdue");
+  if (days === 0) return words.t("home.lead.kicker.dueToday");
+  return stateWord(mark, words.t);
+}
 
 /** A story at its size. Only the lead carries the record's readings, and a brief keeps to its kicker, headline, deck and dateline. */
 function Story({
@@ -213,15 +248,17 @@ export function DealStory({
   const queued = row.counts_for_today || !isFullRow(row.state);
   const show = () => openQueue(dealQueueKey(row));
   const current = selected ? ({ "aria-current": "true" } as const) : {};
+  const name = <bdi>{sheetWords(row.name)}</bdi>;
   const headline = queued ? (
     <button type="button" onClick={show} {...current}>
-      {sheetWords(row.name)}
+      {name}
     </button>
   ) : (
     <AppLink href={dealHref(row)} {...current}>
-      {sheetWords(row.name)}
+      {name}
     </AppLink>
   );
+  const news = useNews(`deal:${row.id}`);
   const verb = actionText(row, t);
   const checking = mails.get(row.id) === "checking";
   const held = checking ? t("compose.checkingSent") : heldText(row, words);
@@ -240,7 +277,8 @@ export function DealStory({
       parts={{
         finished,
         mark: row.state,
-        kicker: joined(stateWord(row.state, t), row.company?.name),
+        news,
+        kicker: kickerOf(stateWord(row.state, t), row.company?.name),
         headline,
         deck: row.sentence.text,
         byline: (
@@ -277,6 +315,7 @@ export function LeadStory({
   const show = () => openQueue(`lead:${row.id}`);
   const due = leadDueText(row, words);
   const overdue = replyOverdue(row, now);
+  const news = useNews(`lead:${row.id}`);
   return (
     <Story
       size={size}
@@ -284,14 +323,15 @@ export function LeadStory({
       parts={{
         finished,
         mark,
-        kicker: joined(
-          stateWord(mark, t),
+        news,
+        kicker: kickerOf(
+          leadKickerWord(row, words),
           row.company,
           row.unassigned ? t("home.lead.unassigned") : undefined,
         ),
         headline: (
           <button type="button" onClick={show}>
-            {sheetWords(row.name)}
+            <bdi>{sheetWords(row.name)}</bdi>
           </button>
         ),
         deck: leadSentence(row, t),
@@ -336,16 +376,18 @@ export function OtherStory({
   );
   const show = () => openQueue(rowKey(item));
   const decides = item.source === "approval" && item.actions.includes("decide");
+  const news = useNews(rowKey(item));
   return (
     <Story
       size={size}
       readings={record && <Readings kind={record.kind} id={record.id} />}
       parts={{
         finished,
-        kicker: joined(t(kindWord(item)), record?.label),
+        news,
+        kicker: kickerOf(t(kindWord(item)), record?.label),
         headline: (
           <button type="button" onClick={show}>
-            {sheetWords(title)}
+            <bdi>{sheetWords(title)}</bdi>
           </button>
         ),
         deck: item.detail ?? item.why?.text,

@@ -4,7 +4,7 @@
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
-import type { RowWords } from "../../lib/homedealrow";
+import { type RowWords, whenText as sheetWhen } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
 import { whenText } from "../../lib/worklistcopyreasons";
 
@@ -27,12 +27,23 @@ export function earliest(
   return first;
 }
 
-/** When the row comes due, in the Worklist's own words for its kind of time. */
+/**
+ * When the row comes due, in the Worklist's own words for its kind of time. A
+ * meeting that owes its outcome names its booked time as the sheet names
+ * times ("13:00", "14 Dec"), never as a numeric date.
+ */
 export function otherDue(
   item: WorklistItem,
-  { t, locale, zone, now }: RowWords,
+  words: RowWords,
   companyZone: string,
 ): string | undefined {
+  const { t, locale, zone, now } = words;
+  if (item.source === "meeting_outcome" && item.occurred_at) {
+    const timed = item.occurred_precision !== "day";
+    return t("worklist.when.scheduled", {
+      when: sheetWhen(item.occurred_at, timed, words),
+    });
+  }
   return (
     whenText(item, t, locale, zone, companyZone, new Date(now)) ?? undefined
   );

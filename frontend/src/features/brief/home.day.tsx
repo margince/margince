@@ -2,10 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { components } from "../../api/schema";
+import { IndexLine } from "../../design-system/indexline";
 import { SheetSection } from "../../design-system/sheetsection";
-import { StandingTimeline } from "../../design-system/standingtimeline";
+import {
+  type DayMark,
+  StandingTimeline,
+} from "../../design-system/standingtimeline";
+import { onTheClock } from "../../design-system/standingtimeline.dayscale";
+import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { dayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
@@ -20,6 +26,73 @@ import { useWhen } from "./home.otherdue";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
+const QUEUE_DOOR = (key: string, tool?: Parameters<DayDoors["queue"]>[1]) =>
+  openWithTool(() => openQueue(key), tool);
+
+/** The marks of the reader's day, the same for the strip and the index's words. */
+function useDayMarks(
+  data: HomeDeals | undefined,
+  meeting: DayDoors["meeting"],
+): DayMark[] {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const when = useWhen();
+  const now = useNow(60_000);
+  return useMemo(() => {
+    if (!data) return [];
+    const doors: DayDoors = { meeting, queue: QUEUE_DOOR };
+    return dayMarks(
+      data,
+      { t, locale, zone, now, otherWhen: (item) => when(item, now) },
+      doors,
+    );
+  }, [data, t, locale, zone, now, when, meeting]);
+}
+
+/** A day draws its strip only when something is on today's clock (DESIGN: "Your day"). */
+function drawsStrip(items: readonly DayMark[], day: string, zone: string): boolean {
+  return items.some(
+    (item) => onTheClock(item) && dayInZone(Date.parse(item.at), zone) === day,
+  );
+}
+
+const noMeetingDoor = () => {};
+
+/**
+ * The day's late and any-time work as words in the index line, on a day that
+ * draws no strip. Each count opens the Worklist on the first of its marks.
+ */
+export function DayIndex({ data }: Readonly<{ data: HomeDeals }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const items = useDayMarks(data, noMeetingDoor);
+  const day = dayInZone(Date.parse(data.as_of), zone);
+  if (drawsStrip(items, day, zone)) return null;
+  const groups = [
+    { key: "late", label: t("home.index.late"), marks: items.filter((item) => item.late) },
+    {
+      key: "any",
+      label: t("home.index.anyTime"),
+      marks: items.filter((item) => !item.late && item.precision === "day"),
+    },
+  ].filter((group) => group.marks.length > 0);
+  if (groups.length === 0) return null;
+  return (
+    <IndexLine
+      label={t("home.day.label")}
+      scope={t("home.index.today")}
+      entries={groups.map(({ key, label, marks }) => ({
+        key,
+        label,
+        count: formatNumber(marks.length, locale),
+        onPress: marks[0]?.onOpen,
+      }))}
+    />
+  );
+}
+
 export function HomeDay({
   data,
   pending,
@@ -27,7 +100,6 @@ export function HomeDay({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const when = useWhen();
   const now = useNow(60_000);
   const today = dayInZone(now, zone);
   const readDay = data ? dayInZone(Date.parse(data.as_of), zone) : today;
@@ -43,18 +115,11 @@ export function HomeDay({
     item: WorklistItem;
     open: boolean;
   }> | null>(null);
-  const items = useMemo(() => {
-    if (!data) return [];
-    const doors: DayDoors = {
-      meeting: (item) => setBrief({ item, open: true }),
-      queue: (key, tool) => openWithTool(() => openQueue(key), tool),
-    };
-    return dayMarks(
-      data,
-      { t, locale, zone, now, otherWhen: (item) => when(item, now) },
-      doors,
-    );
-  }, [data, t, locale, zone, now, when]);
+  const openMeeting = useCallback(
+    (item: WorklistItem) => setBrief({ item, open: true }),
+    [],
+  );
+  const items = useDayMarks(data, openMeeting);
   if (!data) {
     return pending ? (
       <SheetSection title={t("home.day.label")}>
@@ -71,8 +136,8 @@ export function HomeDay({
       </SheetSection>
     ) : null;
   }
-  // An empty day draws no axis; the lead says that nothing is planned.
-  if (items.length === 0) return null;
+  // A day with nothing on the clock draws no axis; its counts are words in the index.
+  if (!drawsStrip(items, readDay, zone)) return null;
   return (
     <>
       <SheetSection title={t("home.day.label")}>

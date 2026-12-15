@@ -57,6 +57,12 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "account",
   },
+  // What a reader last saw on Home, per user id, so the next open marks what changed.
+  homeLastSeen: {
+    prefix: "margince.home.lastSeen:",
+    area: "local",
+    lifetime: "account",
+  },
   // Whether Documents tabs draw files as tiles or as rows.
   documentsView: {
     name: "margince.documents.view",

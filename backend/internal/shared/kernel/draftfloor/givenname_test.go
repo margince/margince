@@ -7,16 +7,19 @@ import "testing"
 
 func TestAGreetingUsesTheGivenNameInEitherNameOrder(t *testing.T) {
 	for display, want := range map[string]string{
-		"Phan Phương Chi": "Chi",
-		"Phan Phuong Chi": "Chi",
-		"Nguyễn Văn An":   "An",
-		"ĐẶNG Thu Hà":     "Hà",
-		"Sofia Meier":     "Sofia",
-		"Nguyen":          "Nguyen",
-		"Anna Le":         "Anna",
-		"Thai Nguyen":     "Thai",
-		"Thai Jones":      "Thai",
-		"":                "",
+		"Phan Phương Chi":        "Chi",
+		"Phan Phuong Chi":        "Chi",
+		"Nguyễn Văn An":          "An",
+		"ĐẶNG Thu Hà":            "Hà",
+		"Sofia Meier":            "Sofia",
+		"Nguyen":                 "Nguyen",
+		"Anna Le":                "Anna",
+		"Thai Nguyen":            "Thai",
+		"Thai Jones":             "Thai",
+		"Dr. Katharina Brandt":   "Katharina",
+		"Prof. Dr. Ute Berg":     "Ute",
+		"Dipl.-Ing. Jonas Weber": "Jonas",
+		"":                       "",
 	} {
 		if got := GreetingName("", display); got != want {
 			t.Errorf("GreetingName(%q) = %q, want %q", display, got, want)

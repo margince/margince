@@ -109,6 +109,13 @@
   display: none;
 }
 
+/* The stop-press line reads with the index above it, at a line group's step. */
+.masthead-stop {
+  margin-block-start: calc(var(--space-1) - var(--space-6));
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
 /* Folding the masthead: the nameplate eases into the folio line and what stands
    under it moves with it (mastheadview.ts sets the attribute for the turn). */
 :root[data-masthead-turn] .masthead-name {

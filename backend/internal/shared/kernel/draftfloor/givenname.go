@@ -37,18 +37,30 @@ func VietnameseFamilyNames() []string {
 }
 
 // GivenName is the word of a display name a greeting uses. That is the last
-// word when the name starts with a Vietnamese family name, else the first.
-// A name that also ends with one is written in Western order already.
+// word when the name starts with a Vietnamese family name, else the first word
+// that is no title ("Dr.", "Prof."), without a period of its own.
+// A name that also ends with a family name is written in Western order already.
 func GivenName(display string) string {
-	fields := strings.Fields(OneLine(display))
+	fields := untitled(strings.Fields(OneLine(display)))
 	switch {
 	case len(fields) == 0:
 		return ""
 	case len(fields) > 1 && familyName(fields[0]) && !familyName(fields[len(fields)-1]):
-		return fields[len(fields)-1]
+		return strings.TrimSuffix(fields[len(fields)-1], ".")
 	default:
-		return fields[0]
+		return strings.TrimSuffix(fields[0], ".")
 	}
+}
+
+// untitled drops the titles before a name, each a word ending in a period,
+// and keeps a name made only of such words whole.
+func untitled(fields []string) []string {
+	for at, word := range fields {
+		if !strings.HasSuffix(word, ".") {
+			return fields[at:]
+		}
+	}
+	return fields
 }
 
 func familyName(word string) bool { return vietnameseFamilyNames[strings.ToLower(word)] }

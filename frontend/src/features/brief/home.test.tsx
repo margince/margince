@@ -576,3 +576,26 @@ it("names each verb by its item, and each side section by its head", async () =>
     screen.getByRole("region", { name: en["home.other.title"] }),
   ).toBeTruthy();
 });
+
+it("leads with Act now and prints a notice only in Notices, never as a story", async () => {
+  const notice = {
+    ...taskRow("n1", "Captured mail is waiting for review"),
+    source: "notice" as const,
+    category: "system",
+  };
+  answer(
+    homeDeals(
+      [dealRow("r", "review", { rank: 0 }), dealRow("a", "act_now", { rank: 1 })],
+      [notice, { ...notice, id: "n2" }],
+    ),
+  );
+  renderHome();
+  const front = await screen.findByRole("region", {
+    name: en["home.daily.frontPage"],
+  });
+  const [lead] = within(front).getAllByRole("heading", { level: 3 });
+  expect(lead?.textContent).toBe("Deal a");
+  expect(front.textContent).not.toContain("Captured mail");
+  const notices = screen.getByRole("region", { name: en["home.notices.title"] });
+  expect(within(notices).getAllByRole("listitem")).toHaveLength(1);
+});

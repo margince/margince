@@ -30,9 +30,12 @@ import { commitmentWords } from "./home.nothingdue";
 import { rowKey, useWhen } from "./home.otherdue";
 import { OtherWorkSection, tasksForSheet } from "./home.otherwork";
 import { useSectionView } from "./home.currency";
+import { useEditionWhen } from "./home.edition";
+import { HomeColophon } from "./home.dailycolophon";
 import {
   buildQueue,
   type Commitment,
+  isNotice,
   nextCommitment,
   type QueueEntry,
 } from "./home.queue";
@@ -40,30 +43,44 @@ import {
   useNoticesSection,
   useOvernightSection,
   usePaymentsSection,
+  useTeamSection,
 } from "./home.rightsections";
 import { leadMark } from "./homeleadrow";
 
 /** The lead and the three stories under it: the head of the Worklist's queue. */
 const STORIES = 4;
 
-/** Work that only waits is briefed at the side, so the centre never sets it above work that needs the reader. */
-const BRIEFED: ReadonlySet<HomeMark> = new Set(["scheduled", "waiting"]);
+/** The states that may lead the paper: work that needs the reader now. */
+const LEADING: ReadonlySet<HomeMark> = new Set(["act_now", "review", "suggested"]);
 
-function markOf(entry: QueueEntry): HomeMark | undefined {
-  if (entry.kind === "deal") return entry.deal.state;
-  if (entry.kind === "lead") return leadMark(entry.lead);
-  return undefined;
+/** Work, not a notice: notices are printed in their own column, grouped. */
+const isWork = (entry: QueueEntry): boolean =>
+  entry.kind !== "other" || !isNotice(entry.item);
+
+function leadsThePaper(entry: QueueEntry): boolean {
+  if (entry.kind === "deal") return LEADING.has(entry.deal.state);
+  if (entry.kind === "lead") return LEADING.has(leadMark(entry.lead));
+  return entry.item.source === "approval" || entry.item.overdue === true;
 }
 
-/** The lead is the head of the queue; the stories under it are the next that need the reader. */
+const actNow = (entry: QueueEntry): boolean =>
+  (entry.kind === "deal" && entry.deal.state === "act_now") ||
+  (entry.kind === "lead" && leadMark(entry.lead) === "act_now");
+
+/**
+ * The page ranks the queue: Act now first, then the rest that needs the reader
+ * now, then work merely due today such as a lead's attempt, each in the
+ * queue's order. The first is the lead and the next three stand under it.
+ */
 function storiesOf(queue: readonly QueueEntry[]): QueueEntry[] {
-  const [lead, ...rest] = queue;
-  if (!lead) return [];
-  const needed = rest.filter((entry) => {
-    const mark = markOf(entry);
-    return mark === undefined || !BRIEFED.has(mark);
-  });
-  return [lead, ...needed.slice(0, STORIES - 1)];
+  const work = queue.filter(isWork);
+  const now = work.filter(leadsThePaper);
+  const ranked = [
+    ...now.filter(actNow),
+    ...now.filter((entry) => !actNow(entry)),
+    ...work.filter((entry) => !leadsThePaper(entry)),
+  ];
+  return ranked.slice(0, STORIES);
 }
 
 /** Where each block stands in the one column of a phone. */
@@ -72,9 +89,10 @@ const PHONE = {
   tasks: 2,
   deals: 3,
   leads: 4,
-  payments: 5,
-  overnight: 6,
-  notices: 7,
+  team: 5,
+  payments: 6,
+  overnight: 7,
+  notices: 8,
 } as const;
 
 type SectionRead = Readonly<{
@@ -202,6 +220,25 @@ function QuietLead({
   );
 }
 
+/** The lead slot when Home's own read failed: when, and the verb that reads again. */
+function FailedLead({ onRetry }: Readonly<{ onRetry: () => void }>) {
+  const t = useT();
+  const when = useEditionWhen();
+  const now = useNow(60_000);
+  return (
+    <SheetStory
+      size="lead"
+      headline={t("home.daily.failed", { when: when(now) })}
+      deck={t("home.daily.failedDeck")}
+      action={
+        <button type="button" className="quiet-link" onClick={onRetry}>
+          {`${t("home.daily.retry")} ▸`}
+        </button>
+      }
+    />
+  );
+}
+
 /** Nothing at all for the reader: a workspace that has only just begun. */
 function nothingAtAll(data: HomeDeals): boolean {
   return (
@@ -257,7 +294,18 @@ export function HomeDaily({
         ?.scrollIntoView?.({ block: "center" });
     }
   }, [linked, data]);
-  if (!data) {
+  const team = useTeamSection();
+  const sides = [
+    { key: "team", phoneOrder: PHONE.team, node: team },
+    { key: "payments", phoneOrder: PHONE.payments, node: payments },
+    {
+      key: "overnight",
+      phoneOrder: PHONE.overnight,
+      node: readsDeals ? overnight : null,
+    },
+    { key: "notices", phoneOrder: PHONE.notices, node: notices },
+  ].filter((piece) => piece.node !== null && piece.node !== undefined);
+  if (!data && read.pending) {
     return (
       <SurfaceState
         state={unread.state}
@@ -268,6 +316,21 @@ export function HomeDaily({
         {null}
       </SurfaceState>
     );
+  }
+  if (!data) {
+    // The sections Home reads apart still print when its own read failed.
+    const failed: SheetPiece = {
+      key: "stories",
+      phoneOrder: PHONE.stories,
+      node: (
+        <div className="home-daily-stories">
+          <SheetSection title={t("home.daily.frontPage")}>
+            <FailedLead onRetry={read.onRetry} />
+          </SheetSection>
+        </div>
+      ),
+    };
+    return <SheetColumns left={[]} centre={[failed]} right={sides} />;
   }
   const deals = dealsForSheet(data, stories, now, locale, zone);
   const leads = leadsForSheet(data, stories);
@@ -350,17 +413,13 @@ export function HomeDaily({
       ),
     });
   }
-  const rest = [
-    { key: "payments", phoneOrder: PHONE.payments, node: payments },
-    {
-      key: "overnight",
-      phoneOrder: PHONE.overnight,
-      node: readsDeals ? overnight : null,
-    },
-    { key: "notices", phoneOrder: PHONE.notices, node: notices },
-  ];
-  right.push(
-    ...rest.filter((piece) => piece.node !== null && piece.node !== undefined),
+  right.push(...sides);
+  return (
+    <SheetColumns
+      left={left}
+      centre={centre}
+      right={right}
+      foot={<HomeColophon data={data} read={read} />}
+    />
   );
-  return <SheetColumns left={left} centre={centre} right={right} />;
 }

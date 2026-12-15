@@ -83,11 +83,14 @@ export const VIETNAMESE_FAMILY_NAMES: ReadonlySet<string> = new Set([
 const familyName = (word: string | undefined) =>
   word !== undefined && VIETNAMESE_FAMILY_NAMES.has(word.toLowerCase());
 
+// A title before a name ("Dr.", "Prof.", "Dipl.-Ing.") ends in a period.
+const isTitle = (word: string) => word.endsWith(".");
+
 /**
  * The name a greeting to a colleague uses: the greeting name they chose, else
  * the given name of their display name, else null.
  * The given name is the last word after a Vietnamese family name, else the
- * first word.
+ * first word that is no title, without a period of its own.
  *
  * The same rule as `draftfloor.GreetingName` on the server, so the brief's
  * "Good morning" and a drafted message greet a colleague by the same name.
@@ -97,9 +100,12 @@ export function greetingNameOf(seat: GreetableSeat | undefined): string | null {
   if (chosen) {
     return chosen;
   }
-  const words = seat?.display_name?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const all = seat?.display_name?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const untitled = all.findIndex((word) => !isTitle(word));
+  const words = untitled > 0 ? all.slice(untitled) : all;
   // A name that also ends with a family name is in Western order already.
   const familyFirst =
     words.length > 1 && familyName(words[0]) && !familyName(words.at(-1));
-  return (familyFirst ? words.at(-1) : words[0]) || null;
+  const given = familyFirst ? words.at(-1) : words[0];
+  return given?.replace(/\.$/, "") || null;
 }

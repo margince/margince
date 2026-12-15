@@ -23,6 +23,8 @@ const HEADLINE_ELEMENT = { 2: "h2", 3: "h3", 4: "h4" } as const;
 type Parts = Readonly<{
   /** The state and the company, set in small caps after the state's mark. */
   kicker?: ReactNode;
+  /** The word that marks a story changed since the reader last looked, such as "new". */
+  news?: string;
   mark?: HomeMark;
   /** The record's name, as the button or link that opens it. */
   headline: ReactNode;
@@ -98,6 +100,7 @@ function StoryMeta({
 function StoryText({
   size,
   kicker,
+  news,
   mark,
   headline,
   level = 3,
@@ -107,10 +110,13 @@ function StoryText({
 }: Parts & Readonly<{ size: SheetStorySize; body?: ReactNode }>) {
   return (
     <>
-      {kicker !== undefined && (
+      {(kicker !== undefined || news !== undefined) && (
         <Eyebrow className="sheet-story-kicker">
           {mark !== undefined && <StateGlyph mark={mark} />}
-          <span className="sheet-caps">{kicker}</span>
+          {kicker !== undefined && <span className="sheet-caps">{kicker}</span>}
+          {news !== undefined && (
+            <span className="sheet-caps sheet-story-news">{news}</span>
+          )}
         </Eyebrow>
       )}
       <Heading size="medium" as={HEADLINE_ELEMENT[level]} className="sheet-story-headline">

@@ -7,12 +7,12 @@ import { Button } from "../../design-system/atoms";
 import { type IndexEntry, IndexLine } from "../../design-system/indexline";
 import { Masthead } from "../../design-system/masthead";
 import {
+  calendarDaysBetween,
   formatDateTime,
   formatDayLong,
   formatDayMonthNearYear,
   formatMoneyCompact,
   formatNumber,
-  formatTimeOfDay,
   hourInZone,
 } from "../../format/format";
 import { listFormat } from "../../format/formatters";
@@ -42,6 +42,9 @@ import { commitmentWords } from "./home.nothingdue";
 import { useWhen } from "./home.otherdue";
 import { nextCommitment } from "./home.queue";
 import { sheetWords } from "./home.sheetwords";
+import { DayIndex } from "./home.day";
+import { useEditionWhen } from "./home.edition";
+import { type SinceLook, SinceLine } from "./home.since";
 import { useCompactMasthead } from "./mastheadview";
 
 /** "Felix at Peltier": the contact and the company of the one suggested call. */
@@ -206,16 +209,27 @@ function StateIndex({ data }: Readonly<{ data: HomeDeals }>) {
         })
       : "",
   ].filter(Boolean);
+  const total = formatMoneyCompact(
+    header.amount_total_minor,
+    header.currency,
+    locale,
+  );
+  // A total over deals in other currencies is a conversion, and says so.
+  const converted = data.deals.some(
+    (deal) =>
+      !deal.amount_masked &&
+      deal.amount?.currency !== undefined &&
+      deal.amount.currency !== header.currency,
+  );
   const figure =
     header.amount_total_minor > 0
       ? [
-          t("home.index.inPlay", {
-            total: formatMoneyCompact(
-              header.amount_total_minor,
-              header.currency,
-              locale,
-            ),
-          }),
+          converted
+            ? t("home.index.inPlayConverted", {
+                total,
+                currency: header.currency,
+              })
+            : t("home.index.inPlay", { total }),
           ...left,
         ].join(" · ")
       : undefined;
@@ -230,25 +244,37 @@ function StateIndex({ data }: Readonly<{ data: HomeDeals }>) {
   );
 }
 
-/** "Tuesday 15 December · Edition of 04:08": the day, and when Margince wrote the page. */
-function Ear({ prepared }: Readonly<{ prepared?: string }>) {
+/**
+ * "Tuesday 15 December · Edition of 04:08 · updated 14:31": the day, when
+ * Margince wrote the page, and when the page last read what it prints. An
+ * edition from an earlier day says that today's is not out yet.
+ */
+function Ear({
+  prepared,
+  updated,
+}: Readonly<{ prepared?: string; updated?: number }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
+  const when = useEditionWhen();
   const at = new Date(now).toISOString();
+  const parts: string[] = [];
+  if (prepared) {
+    const earlier =
+      calendarDaysBetween(new Date(prepared), new Date(now), zone) > 0;
+    if (earlier) parts.push(t("home.meta.notOut"));
+    const edition = earlier ? "home.meta.lastEdition" : "home.meta.prepared";
+    parts.push(t(edition, { time: when(prepared) }));
+  }
+  if (updated) parts.push(t("home.meta.updated", { time: when(updated) }));
   return (
     <span className="home-meta">
       <span className="home-meta-day">{formatDayLong(at, locale, zone)}</span>
       <span className="home-meta-day-short">
         {formatDayMonthNearYear(at, locale, zone, new Date(now))}
       </span>
-      {prepared &&
-        ` · ${sheetWords(
-          t("home.meta.prepared", {
-            time: formatTimeOfDay(prepared, locale, zone),
-          }),
-        )}`}
+      {parts.map((part) => ` · ${sheetWords(part)}`).join("")}
     </span>
   );
 }
@@ -264,6 +290,8 @@ export function HomeTop({
   firstName,
   dials,
   refreshFailedSince,
+  answeredAt,
+  look,
 }: Readonly<{
   data: HomeDeals | undefined;
   pending?: boolean;
@@ -271,6 +299,10 @@ export function HomeTop({
   dials: ReactNode;
   /** When the counts shown were read, once a later refresh has failed. */
   refreshFailedSince?: number;
+  /** When Home's read last answered. */
+  answeredAt?: number;
+  /** What changed since the reader last looked. */
+  look?: SinceLook;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -288,7 +320,12 @@ export function HomeTop({
   return (
     <Masthead
       compact={compact}
-      earStart={<Ear prepared={data?.brief_generated_at} />}
+      earStart={
+        <Ear
+          prepared={data?.brief_generated_at}
+          updated={data ? answeredAt : undefined}
+        />
+      }
       earEnd={dials}
       name={t("home.daily.name")}
       sub={
@@ -304,16 +341,20 @@ export function HomeTop({
           )}
         </>
       }
-      index={data ? <StateIndex data={data} /> : undefined}
+      index={
+        data ? (
+          <div className="home-index">
+            <StateIndex data={data} />
+            <DayIndex data={data} />
+          </div>
+        ) : undefined
+      }
+      stopPress={look && <SinceLine look={look} />}
       actions={
-        <>
+        <div className="home-workthrough" data-bar={total > 0 ? "" : undefined}>
           <NewTask />
-          {total > 0 && (
-            <div className="home-workthrough">
-              <WorkThrough total={total} />
-            </div>
-          )}
-        </>
+          {total > 0 && <WorkThrough total={total} />}
+        </div>
       }
     />
   );

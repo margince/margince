@@ -12,6 +12,7 @@ import { dueToday } from "../../lib/homerows";
 import { useSectionView } from "./home.currency";
 import { OtherStory } from "./home.dailystory";
 import { earliest, rowKey, useWhen } from "./home.otherdue";
+import { isNotice } from "./home.queue";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -20,11 +21,10 @@ export function tasksForSheet(
   data: HomeDeals,
   stories: ReadonlySet<string>,
 ): Readonly<{ today: WorklistItem[]; later: WorklistItem[] }> {
+  const work = data.other_work.filter((item) => !isNotice(item));
   return {
-    today: data.other_work.filter(
-      (item) => dueToday(item) && !stories.has(rowKey(item)),
-    ),
-    later: data.other_work.filter((item) => !dueToday(item)),
+    today: work.filter((item) => dueToday(item) && !stories.has(rowKey(item))),
+    later: work.filter((item) => !dueToday(item)),
   };
 }
 

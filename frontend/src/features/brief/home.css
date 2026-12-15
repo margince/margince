@@ -26,6 +26,27 @@
   vertical-align: middle;
 }
 
+/* The deals' index and the day's words share one row while they fit. */
+.home-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
+}
+
+/* What changed since the last look, and the verb that opens the first of it. */
+.home-since {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin: 0;
+}
+
+/* Add task and Work through stand in the foot's verbs; on a phone they are one bar. */
+.home-workthrough {
+  display: contents;
+}
+
 /* With no side column the page is one story wide, at a reading measure. */
 .sheet-columns[data-sides="0"] .home-daily-stories {
   max-inline-size: 40rem;
@@ -354,7 +375,7 @@
     padding-bottom: calc(max(var(--controlHeight), 44px) + var(--space-6));
   }
 
-  .home-workthrough {
+  .home-workthrough[data-bar] {
     position: fixed;
     z-index: 25;
     inset-inline: var(--pageGutter);
@@ -364,6 +385,8 @@
       env(safe-area-inset-bottom, 0px)
     );
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-2);
     border-radius: var(--r-md);
     background: var(--ground);
     box-shadow: var(--shadow-pop);

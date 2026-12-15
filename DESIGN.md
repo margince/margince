@@ -1001,22 +1001,38 @@ sheet. The centre's head is "Front page" on both papers.
   greeting and one sentence, with at most one link. The index line is the page's only row of
   navigation, and it names its scope ("Your deals:"), so no two totals on the page disagree. The
   full masthead is the default; a toggle beside the switch folds the nameplate into a folio line
-  on the ear, one choice per reader for both papers, kept in the browser. The switch closes the
+  on the ear, one choice per reader for both papers, kept in the browser. The ear says when the edition was
+  printed and when the page last read what it prints ("Edition of 04:08 · updated 14:31"); an edition
+  from an earlier day says that today's is not out yet. Under the index one stop-press line says what
+  changed since the reader last looked in this browser ("Since 09:40: 2 new, 1 changed · Show"), or
+  that nothing did; with no earlier look it says what the edition can tell, or that it cannot. On a
+  phone, Add task and Work through stand together in the one bar above the navigation. The switch closes the
   ear's first line on both papers and in both views, the toggle stands left of it, and the
   Weekly's picker left of both (under them on a phone), so nothing moves between papers. The
   sub-line always wraps in full, never cut.
 - **Your day**: the paper's only time axis, an 88px strip under the masthead, a full-width section
   with its small-caps head and rule and no frame, as the Weekly's Day by day is. Its key is for a
-  screen reader; its late and any-time counts are words. A day with nothing timed draws no strip,
-  and the lead says so. A record's history stays in the Worklist drawer.
-- **Stories**: a lead, then up to three secondary stories from the work that needs the reader (Act
-  now, Suggested, Review), then briefs; scheduled and waiting work is briefed at the side. The
-  headline is the record's name in Fraunces and breaks a word only at its own hyphen. Byline,
+  screen reader; its late and any-time counts are words. A day with nothing on today's clock draws
+  no strip, and its late and any-time counts become words in the index line ("Today: Any time 10"). A record's history stays in the Worklist drawer.
+- **Stories**: the front page holds work only. A lead, then up to three secondary stories: Act now
+  first, then the rest that needs the reader now (Suggested, Review, a decision, overdue work), then
+  work merely due today, such as a lead's attempt, whose kicker says "Due today", never "Scheduled".
+  Scheduled and waiting work is briefed at the side, and a notice is printed only in Notices, alike
+  ones as one line. A story whose record changed since the last look closes its kicker on a
+  small-caps "new" in the ink. The headline is the record's name in Fraunces and breaks a word only
+  at its own hyphen, or anywhere when one word is wider than the column; every record name is
+  isolated (`<bdi>`), so a right-to-left name keeps its order. Byline,
   dateline and the late phrase share one line, and the verb sits under it. The lead prints its
   record's readings as one paragraph of prose under a drop cap, each reading a whole sentence. A
   side section prints its briefs first, then the lines that fold the rest: a count and what they
   wait on ("3 more deals ready to buy · Show"), never a cut sentence. Text is ragged right and
   breaks long words in decks and bodies by the page's language.
+- **The end and the colophon**: the paper closes under every column, in the centre's track, on an
+  end line ("End of today's edition · Work through 37 ▸") and an imprint: the edition's time, who
+  wrote it ("Written by Margince by fixed rules"), and when its sources were read. Each part that
+  failed adds a sentence after a small-caps "Correction". The Weekly closes the same way.
+- **Your team**: a seat that may open a team's week reads one brief in the right column, the team's
+  last closed week in one sentence and a link to its Weekly. A rep reads none.
 - **Columns**: three at 1:2:1 once the sheet is 1100px wide, with no side column under 17rem; the
   centre beside one side column from 700px; one column below that. On one column the page sets the
   order of every piece. With no side column, the centre keeps a 40rem measure.

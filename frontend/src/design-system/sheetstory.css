@@ -40,12 +40,32 @@
   color: var(--textSecondary);
 }
 
-/* A name breaks only where it has a hyphen of its own. */
+/* A company name wider than the column breaks anywhere rather than run out of it. */
+.sheet-story-kicker > .sheet-caps {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "New" is the kicker's last word, in the ink, so a changed story is found by eye. */
+.sheet-story-kicker > .sheet-story-news {
+  flex: none;
+  color: var(--textPrimary);
+}
+
+.sheet-story-kicker > .sheet-caps + .sheet-story-news::before {
+  content: "· ";
+  content: "· " / "";
+  color: var(--textSecondary);
+}
+
+/* A name breaks only where it has a hyphen of its own, and anywhere only when
+   one word is wider than the column. */
 .heading.sheet-story-headline[data-size] {
   font: var(--fontSheetHeadline);
   color: var(--textPrimary);
   text-wrap: balance;
   hyphens: manual;
+  overflow-wrap: anywhere;
 }
 
 .sheet-story[data-size="lead"] .heading.sheet-story-headline[data-size] {

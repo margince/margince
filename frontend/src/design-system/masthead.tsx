@@ -14,6 +14,7 @@ export function Masthead({
   sub,
   index,
   actions,
+  stopPress,
   compact = false,
 }: Readonly<{
   /** The date and the edition. */
@@ -25,6 +26,8 @@ export function Masthead({
   /** An `IndexLine`. */
   index?: ReactNode;
   actions?: ReactNode;
+  /** A line under the index that says what changed since the last look. */
+  stopPress?: ReactNode;
   compact?: boolean;
 }>) {
   const hasFoot = index !== undefined || actions !== undefined;
@@ -58,6 +61,7 @@ export function Masthead({
           )}
         </div>
       )}
+      {stopPress && <div className="masthead-stop">{stopPress}</div>}
     </header>
   );
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { floorFigure } from "../../format/figure";
+import { readsAsFloor } from "../../format/figure";
 import { formatNumber } from "../../format/format";
 import { listFormat } from "../../format/formatters";
 import type { PluralBase, Words } from "../../i18n";
@@ -29,6 +29,13 @@ export function doneSentence(
   data: HomeDone,
   { t, plural, locale }: Words,
 ): string | undefined {
+  // A count the read cut short is "at least 2" in prose; "2+" is a table's mark.
+  const counted = (value: number, floor: boolean) => {
+    const figure = formatNumber(value, locale);
+    return readsAsFloor(floor, value)
+      ? t("brief.done.atLeast", { count: figure })
+      : figure;
+  };
   const deals = new Map<Kind, number>();
   for (const deal of data.deals) {
     for (const kind of deal.kinds) deals.set(kind, (deals.get(kind) ?? 0) + 1);
@@ -38,22 +45,14 @@ export function doneSentence(
     return count === 0
       ? []
       : plural(base, count, {
-          count: floorFigure(
-            formatNumber(count, locale),
-            data.truncated,
-            count,
-          ),
+          count: counted(count, data.truncated),
         });
   });
   const small = data.maintenance;
   if (small.count > 0) {
     parts.push(
       plural("brief.done.did.small", small.count, {
-        count: floorFigure(
-          formatNumber(small.count, locale),
-          small.is_floor,
-          small.count,
-        ),
+        count: counted(small.count, small.is_floor),
       }),
     );
   }

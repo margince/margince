@@ -310,7 +310,7 @@ it("counts the other changes as at least N when the read stopped at its bound", 
   render(<DoneForYou />);
   expect(
     await screen.findByText(
-      "Margince marked 1 deal lost and made 200+ small changes.",
+      "Margince marked 1 deal lost and made at least 200 small changes.",
     ),
   ).toBeTruthy();
   expect(screen.getByText("reason 1.0")).toBeTruthy();

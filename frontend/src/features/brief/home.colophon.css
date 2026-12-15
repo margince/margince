@@ -1,0 +1,45 @@
+/* The paper's foot: a short rule, the end line in the ink, the imprint and any
+   correction in the secondary ink at the sheet's one small size. */
+.edition-colophon {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--borderStrong);
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
+.edition-colophon p {
+  margin: 0;
+}
+
+.edition-colophon-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
+}
+
+/* Each part carries the dot after it, so a wrapped line never opens on one. */
+:is(.edition-colophon-end, .edition-colophon-imprint) > :not(:last-child)::after {
+  content: "·";
+  content: "·" / "";
+  margin-inline-start: var(--space-2);
+  color: var(--textSecondary);
+}
+
+.edition-colophon-imprint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.edition-colophon-correction {
+  text-wrap: pretty;
+}
+
+.edition-colophon-correction-head {
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
+}
