@@ -31,7 +31,7 @@ import (
 )
 
 // KindKnownPersonally is the kind of a member's mark on a contact.
-const KindKnownPersonally = "known_personally"
+const KindKnownPersonally = storekit.KnownPersonallyKind
 
 // markerOf is the captured_by value of a member's mark. An agent working for the
 // member writes the member's id, so the member's own sends and their agent's
@@ -46,15 +46,27 @@ func knownPersonallySQL(alias, member, entity string) string {
 }
 
 // knownPersonallyMark reads the mark the sending member holds on the contact.
-// A send with no member behind it (automation, a system job) sees none.
-func knownPersonallyMark(ctx context.Context, tx pgx.Tx, contactID string, address *string, entity ids.UUID) (QualifyingEvent, bool, error) {
-	member := storekit.SenderOf(ctx)
-	if member.IsZero() {
+//
+// The member comes from the send (MarketingContext.Member), not from ctx: a
+// queued delivery is decided again under a system principal, and it must give
+// the answer staging gave. A send with no member, and a message that has any
+// other addressee, sees none. A message frozen for an entity the member no
+// longer sends for sees none either, because the mark was made for their seat.
+func knownPersonallyMark(ctx context.Context, tx pgx.Tx, contactID string, address *string, marketing MarketingContext) (QualifyingEvent, bool, error) {
+	member := marketing.Member
+	if member.IsZero() || !marketing.OneToOne {
 		return QualifyingEvent{}, false, nil
 	}
-	entity, err := evidenceEntity(ctx, tx, entity)
+	current, err := storekit.LegalEntityOf(ctx, tx, member)
 	if err != nil {
 		return QualifyingEvent{}, false, err
+	}
+	entity := marketing.SendingEntity
+	if entity.IsZero() {
+		entity = current
+	}
+	if entity != current {
+		return QualifyingEvent{}, false, nil
 	}
 	var event QualifyingEvent
 	var note string
@@ -149,9 +161,9 @@ func (s *Store) writeKnownPersonallyTx(ctx context.Context, tx pgx.Tx, contactID
 		return QualifyingEvent{}, fmt.Errorf("consent: recording that the member knows the contact: %w", err)
 	}
 	_, err = storekit.AuditEvent(ctx, tx, "update", entityContact, contactID.UUID, map[string]any{
-		"qualifying_event":  KindKnownPersonally,
-		exchangeEntityField: entity,
-		fieldNote:           note,
+		storekit.AuditKeyMarkSet:    KindKnownPersonally,
+		exchangeEntityField:         entity,
+		storekit.AuditKeyMemberNote: note,
 	})
 	return out, err
 }
@@ -190,8 +202,8 @@ func retractKnownPersonallyTx(ctx context.Context, tx pgx.Tx, contactID ids.Cont
 		return fmt.Errorf("consent: taking back the known-personally mark: %w", err)
 	}
 	_, err = storekit.AuditEvent(ctx, tx, "update", entityContact, contactID.UUID, map[string]any{
-		"qualifying_event_retracted": KindKnownPersonally,
-		fieldNote:                    note,
+		storekit.AuditKeyMarkRetracted: KindKnownPersonally,
+		storekit.AuditKeyMemberNote:    note,
 	})
 	return err
 }

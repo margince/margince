@@ -28,3 +28,8 @@ ALTER TABLE consent_qualifying_event
   CHECK (kind = ANY (ARRAY['inbound_message'::text, 'inquiry'::text,
                            'active_deal'::text, 'in_person'::text,
                            'meeting'::text, 'requested_by_subject'::text])) NOT VALID;
+
+-- Validated here, not left NOT VALID: a full rollback must end on the schema the
+-- constraints had before, and the marks that would fail them are gone above.
+ALTER TABLE consent_qualifying_event VALIDATE CONSTRAINT consent_qualifying_event_evidence;
+ALTER TABLE consent_qualifying_event VALIDATE CONSTRAINT consent_qualifying_event_kind_check;

@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -126,7 +127,7 @@ func (e *qualifyingEnv) verdictAt(t *testing.T, since, asOf time.Time) Verdict {
 	var out Verdict
 	if err := e.store.db.Tx(e.ctx, func(tx pgx.Tx) error {
 		var err error
-		out, err = GuardVerdictForContact(e.ctx, tx, e.contact.String(), e.correspondence, since, asOf, MarketingContext{})
+		out, err = GuardVerdictForContact(e.ctx, tx, e.contact.String(), e.correspondence, since, asOf, MarketingContext{}.sentBy(storekit.SenderOf(e.ctx), true))
 		return err
 	}); err != nil {
 		t.Fatalf("reading the verdict: %v", err)
