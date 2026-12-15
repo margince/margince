@@ -220,9 +220,11 @@ func contradictedAtOf(ctx context.Context, tx pgx.Tx, found map[ids.UUID][]signa
 	return out, nil
 }
 
-// sellerHoursOf reads the reader's own working hours, or the default ones.
+// sellerHoursOf reads the seller's own working hours, or the default ones,
+// whatever the seller's status. A stored standing is computed as the deal
+// owner, who may be invited or gone.
 func sellerHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (sellerHours, error) {
-	hours, _, err := identity.WorkingHoursOf(ctx, tx, user)
+	hours, _, err := identity.OwnerWorkingHoursOf(ctx, tx, user)
 	if err != nil {
 		return sellerHours{}, err
 	}
