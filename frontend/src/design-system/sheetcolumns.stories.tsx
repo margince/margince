@@ -243,6 +243,7 @@ function readingOrder(canvas: HTMLElement): string[] {
 
 export const Wide: Story = {
   globals: { viewport: { value: "sheetWide" } },
+  tags: ["uat-wide"],
   args: { left, centre, right },
   play: async ({ canvasElement }) => {
     // browser: layout, left, centre and right stand side by side at 1:2:1
