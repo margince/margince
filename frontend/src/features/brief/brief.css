@@ -139,35 +139,6 @@
     --pageGapTop: var(--space-6);
   }
 }
-/* Home's paper, in light only: newsprint whose hue leans from cream toward the
-   brand's green-grey, under the brand's own ink, so the sheet sits beside the
-   mint chrome as one family. The tokens are set on the scroller, so the Daily,
-   the Weekly and every primitive on them take the paper and no other screen
-   does. Rules are the ink at low alpha. Dark keeps the app's own ground. */
-:root[data-theme="light"] .scroll:has(> .wrap > .brief-frame) {
-  --textPrimary: oklch(0.31 0.026 172);
-  /* 5.6:1 on the sheet, 6.0:1 on a control's face and 5.0:1 on an inset. */
-  --textSecondary: oklch(0.485 0.022 150);
-  --borderStrong: oklch(0.31 0.026 172 / 0.22);
-  --borderSubtle: oklch(0.31 0.026 172 / 0.12);
-  --groundEdge: oklch(0.31 0.026 172 / 0.22);
-  --ladder1: oklch(0.986 0.008 112);
-  --ladder1Solid: oklch(0.986 0.008 112);
-  --ladder1Edge: oklch(0.31 0.026 172 / 0.14);
-  --bgElevated: oklch(0.986 0.008 112);
-  --bgControl: oklch(0.986 0.008 112);
-  --bgField: oklch(0.986 0.008 112);
-  --bgInset: oklch(0.925 0.013 112);
-  --bgHover: oklch(0.925 0.013 112);
-  --bgStrip: oklch(0.925 0.013 112);
-  --bgWell: oklch(0.973 0.009 112);
-  --segmentPressed: oklch(0.986 0.008 112);
-  /* Amber darkened until the Act now mark holds 3.1:1 on the sheet. */
-  --warning: oklch(0.635 0.135 70);
-  background-color: oklch(0.958 0.011 112);
-  color: var(--textPrimary);
-}
-
 /* A link on the sheet keeps a hairline under it, the cue that is not a colour,
    lighter than the words so the page reads as print. */
 .brief-frame .quiet-link {
