@@ -60,7 +60,7 @@ async function openDrawer(
   );
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "Open Worklist" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   return { user, calls };
 }

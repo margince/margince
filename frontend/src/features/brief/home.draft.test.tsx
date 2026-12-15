@@ -145,7 +145,7 @@ async function openDraft() {
     </ChannelReplyHost>,
   );
   await user.click(
-    await screen.findByRole("button", { name: "Open Worklist" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   const pane = await screen.findByRole("region", {
     name: en["home.draft.title"],
@@ -298,7 +298,7 @@ it("offers no new conversation when the message to answer cannot be read", async
     </ChannelReplyHost>,
   );
   await user.click(
-    await screen.findByRole("button", { name: "Open Worklist" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   expect(await screen.findByText(en["compose.threadFailed"])).not.toBeNull();
   expect(

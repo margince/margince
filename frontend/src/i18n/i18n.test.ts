@@ -356,6 +356,9 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // catalog leaves it untranslated, and the marker on the record page names
   // the same object those keys do.
   "lead.marker",
+  // The Home count links use the same two loanwords as the keys above.
+  "home.sentence.deals_one",
+  "home.sentence.leads_one",
   "history.field.lead_id",
   // The singular kind name on a search hit: "Deal" and "Lead" are loanwords, and
   // only the plural headings differ because English pluralises.

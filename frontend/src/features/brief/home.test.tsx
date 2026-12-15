@@ -61,7 +61,7 @@ it("counts deals and other work in one sentence that adds up", async () => {
   expect(line.textContent).toContain("3 deals and 2 other items due");
   expect(line.textContent).not.toContain("need you");
   expect(
-    await screen.findByRole("button", { name: "Open Worklist" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   ).toBeTruthy();
 });
 
@@ -88,8 +88,16 @@ it("names the contact in full, and never a deal, for one suggested call", async 
     name: "Nguyen Thi Lan",
     has_phone: true,
     has_email: true,
-    call: { permitted: true, verdict: "allowed", consent_recorded: true },
-    email: { permitted: true, verdict: "allowed", consent_recorded: true },
+    call: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    email: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
     missing: [],
   };
   answer(homeDeals([dealRow("s", "suggested", { contact })]));
@@ -106,8 +114,16 @@ it("names a suggested contact without a company, and shows other work alone", as
     name: "Nguyen Van Minh",
     has_phone: true,
     has_email: true,
-    call: { permitted: true, verdict: "allowed", consent_recorded: true },
-    email: { permitted: true, verdict: "allowed", consent_recorded: true },
+    call: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    email: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
     missing: [],
   };
   answer(
@@ -139,7 +155,9 @@ it("labels a lead and a deal and other work as separate links without a period",
 it("keeps the Worklist button without a number", async () => {
   answer(homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]));
   renderHome();
-  const button = await screen.findByRole("button", { name: "Open Worklist" });
+  const button = await screen.findByRole("button", {
+    name: en["home.workThrough"],
+  });
   expect(button.textContent).not.toMatch(/\d/);
 });
 
@@ -220,7 +238,7 @@ it("opens the existing Worklist drawer from the one button", async () => {
   answer(homeDeals([dealRow("a", "act_now")]));
   renderHome();
   await user.click(
-    await screen.findByRole("button", { name: "Open Worklist" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   await waitFor(() => expect(window.location.hash).toContain("queue=1"));
 });
@@ -257,8 +275,16 @@ it("keeps the call and notes it when no consent is recorded", async () => {
     name: "Ruth Keller",
     has_phone: true,
     has_email: true,
-    call: { permitted: true, verdict: "allowed", consent_recorded: false },
-    email: { permitted: true, verdict: "allowed", consent_recorded: false },
+    call: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: false,
+    },
+    email: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: false,
+    },
     missing: [],
   };
   answer(
@@ -422,7 +448,7 @@ it.each([
     answer(homeDeals(deals, other));
     renderHome();
     const line = (await sentence()).textContent ?? "";
-    await screen.findByRole("button", { name: "Open Worklist" });
+    await screen.findByRole("button", { name: en["home.workThrough"] });
     expect(numbersIn(line)).toBe(homeDeals(deals, other).counts.work_through);
   },
 );
@@ -665,7 +691,7 @@ it("does not say all clear or show the counts as current after a refresh failed"
     ),
   );
   await user.click(
-    await screen.findByRole("button", { name: "Open Worklist" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   expect(document.getElementById("brief-today")?.textContent).not.toContain(
     en["home.sentence.allClear"],
@@ -701,7 +727,7 @@ it("shows the button the sum of the sentence, whatever total the read carries", 
   answer({ ...day, counts: { ...day.counts, work_through: 9 } });
   renderHome();
   expect(
-    await screen.findByRole("button", { name: "Open Worklist" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   ).toBeTruthy();
 });
 

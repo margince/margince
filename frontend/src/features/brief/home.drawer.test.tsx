@@ -62,7 +62,7 @@ function answer(body: ReturnType<typeof homeDeals>) {
 async function openDrawer() {
   const user = userEvent.setup();
   const button = await screen.findByRole("button", {
-    name: "Open Worklist",
+    name: en["home.workThrough"],
   });
   await user.click(button);
   const queue = await screen.findByRole("list", {
@@ -108,7 +108,7 @@ it("holds as many rows as the button counts and sends no read when it opens", as
     ),
   );
   render(<BriefScreen />);
-  await screen.findByRole("button", { name: "Open Worklist" });
+  await screen.findByRole("button", { name: en["home.workThrough"] });
   const queueReads = () =>
     calls.filter(
       (call) => call.path === "/home/deals" || call.path === "/worklist",
@@ -368,7 +368,9 @@ it("drops a piece of other work from the queue and the count when it is put down
   });
   await waitFor(() => expect(titles(queue)).toHaveLength(2));
   expect(within(queue).queryByText("Send the quote")).toBeNull();
-  expect(screen.getByRole("button", { name: "Open Worklist" })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: en["home.workThrough"] }),
+  ).toBeTruthy();
 });
 
 const decision = (id: string, source: string, title: string) =>

@@ -117,7 +117,7 @@ function stubHome(
 async function openPanel() {
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "Open Worklist" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   const panel = await screen.findByRole("region", {
     name: en["home.outcome.title"],
@@ -233,7 +233,9 @@ it("closes a deal as lost only after the seller confirms", async () => {
   expect(
     screen.queryByRole("heading", { level: 2, name: "Deal a" }),
   ).toBeNull();
-  expect(screen.queryByRole("button", { name: "Open Worklist" })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: en["home.workThrough"] }),
+  ).toBeNull();
 });
 
 it("keeps the receipt when the panel goes away while the write is out", async () => {
@@ -292,7 +294,7 @@ it("offers no outcome on a row whose action is not a call", async () => {
   render(<BriefScreen />);
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "Open Worklist" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   await screen.findByRole("heading", { level: 2, name: "Deal a" });
   expect(
