@@ -581,7 +581,7 @@ it("leads with Act now and prints a notice only in Notices, never as a story", a
   const notice = {
     ...taskRow("n1", "Captured mail is waiting for review"),
     source: "notice" as const,
-    category: "system",
+    category: "system" as const,
   };
   answer(
     homeDeals(

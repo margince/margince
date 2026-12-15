@@ -31,8 +31,8 @@ function failedOnTheDay(data: HomeDeals, zone: string): FailedWork[] {
   const day = calendarDay(new Date(made), zone);
   return data.system.issues.flatMap((issue) => {
     const { occurred_at: at, title } = issue;
-    const sameDay = at !== undefined && calendarDay(new Date(at), zone) === day;
-    return issue.kind === "ai_work" && title && sameDay
+    const sameDay = at ? calendarDay(new Date(at), zone) === day : false;
+    return issue.kind === "ai_work" && title && at && sameDay
       ? [{ what: title, at }]
       : [];
   });

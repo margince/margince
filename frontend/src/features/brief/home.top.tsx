@@ -322,7 +322,7 @@ export function HomeTop({
       compact={compact}
       earStart={
         <Ear
-          prepared={data?.brief_generated_at}
+          prepared={data?.brief_generated_at ?? undefined}
           updated={data ? answeredAt : undefined}
         />
       }

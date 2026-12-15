@@ -170,12 +170,7 @@ const productSteps: Record<
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page
-      .getByRole("link", {
-        name: new RegExp(`^${say(locale, "home.system.fix")}:`),
-      })
-      .first()
-      .click();
+    await page.locator("a.home-notice-verb").first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);

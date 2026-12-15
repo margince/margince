@@ -8,7 +8,7 @@ export type FigureRow = Readonly<{
   label: string;
   value: ReactNode;
   /** What the figure rests on, one line under it. */
-  caption?: string;
+  caption?: ReactNode;
 }>;
 
 /** Figures down one column of the week's page: the name, the figure, and one

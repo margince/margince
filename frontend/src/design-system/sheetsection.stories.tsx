@@ -83,4 +83,4 @@ export const Phone: Story = {
   tags: ["uat-phone"],
 };
 
-export const Dark: Story = { ...Boxed, globals: { theme: "dark" } };
+export const Dark: Story = { ...Default, globals: { theme: "dark" } };

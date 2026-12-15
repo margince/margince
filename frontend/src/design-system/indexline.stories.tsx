@@ -37,7 +37,7 @@ export const Phone: Story = {
   play: async ({ canvasElement }) => {
     // browser: layout, the line wraps between entries and never inside one
     const entries = within(canvasElement).getAllByRole("listitem");
-    const line = entries[0].getBoundingClientRect().height;
+    const line = entries[0]?.getBoundingClientRect().height;
     for (const entry of entries) {
       await expect(entry.getBoundingClientRect().height).toBe(line);
     }
