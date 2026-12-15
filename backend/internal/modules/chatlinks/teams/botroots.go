@@ -212,6 +212,52 @@ func (b *Bot) completeReplies(ctx context.Context, base, root string, parent mes
 	return nil, "", chatwire.ErrThreadTooLong
 }
 
+// CountReplies reads the reply pages of one root, asking more before each call.
+func (b *Bot) CountReplies(ctx context.Context, id, root string, more func() bool) (chatwire.ReplyTally, error) {
+	base, ok := channelPath(id)
+	if !ok || root == "" {
+		return chatwire.ReplyTally{}, messaging.ErrInvalid
+	}
+	base += "/messages/" + url.PathEscape(root)
+	path := base + "/replies?$top=50"
+	out := chatwire.ReplyTally{}
+	for range 100 {
+		if !more() {
+			return out, nil
+		}
+		page, err := b.graphMessagePage(ctx, path)
+		if err != nil {
+			return chatwire.ReplyTally{}, err
+		}
+		for _, row := range page.Messages {
+			out.Replies++
+			for _, at := range []time.Time{row.At, row.Modified} {
+				out.UpdatedAt = laterOf(out.UpdatedAt, at)
+			}
+			if row.Deleted != nil {
+				out.UpdatedAt = laterOf(out.UpdatedAt, *row.Deleted)
+			}
+		}
+		if page.Next == "" {
+			out.Complete = true
+			return out, nil
+		}
+		next, err := graphPagePath(base+"/replies", page.Next)
+		if err != nil || next == path {
+			return chatwire.ReplyTally{}, chatwire.ErrUnreachable
+		}
+		path = next
+	}
+	return out, nil
+}
+
+func laterOf(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
+}
+
 func messageActivity(row message) (time.Time, bool, error) {
 	at := row.Modified
 	if row.At.After(at) {

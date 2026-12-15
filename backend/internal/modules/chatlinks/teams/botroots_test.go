@@ -200,3 +200,29 @@ func TestBotRootsCarryTheSubjectAndPreviewWithoutMovingTheRevision(t *testing.T)
 		t.Error("a subject moved the revision, which would re-digest every thread that has one")
 	}
 }
+
+func TestCountRepliesPagesThroughAndStopsWhenToldTo(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		page := map[string]any{"value": []any{map[string]any{"id": "A", "createdDateTime": "2026-11-01T10:00:00Z"}}}
+		if r.URL.Query().Get("$skiptoken") == "" {
+			page["@odata.nextLink"] = "https://graph.microsoft.com/v1.0/teams/TEAM/channels/CHANNEL/messages/ROOT/replies?$skiptoken=2"
+		} else {
+			page["value"] = []any{map[string]any{"id": "B", "createdDateTime": "2026-11-02T10:00:00Z"}}
+		}
+		if err := json.NewEncoder(w).Encode(page); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+	bot := NewBot(server.Client(), "graph-fixture", "connector-fixture", chatwire.BotCredential{Workspace: "TENANT", Member: "TEAM"})
+	bot.graph.http.Base = server.URL
+	got, err := bot.CountReplies(context.Background(), "TEAM/CHANNEL", "ROOT", func() bool { return true })
+	if err != nil || !got.Complete || got.Replies != 2 || got.UpdatedAt.Day() != 2 {
+		t.Fatalf("tally = %+v, %v; want two replies, complete, latest on day 2", got, err)
+	}
+	calls := 0
+	got, err = bot.CountReplies(context.Background(), "TEAM/CHANNEL", "ROOT", func() bool { calls++; return calls == 1 })
+	if err != nil || got.Complete || got.Replies != 1 {
+		t.Fatalf("stopped tally = %+v, %v; want one reply, not complete", got, err)
+	}
+}

@@ -41,6 +41,12 @@ type ChatThreadQuery struct {
 	// Unlinked keeps only threads that no active channel link bound to that
 	// thread follows.
 	Unlinked bool
+	// ExactReplies reads the remaining reply pages of a thread whose first page
+	// was incomplete, so Replies and UpdatedAt are exact. Each extra provider
+	// call spends the unit's read allowance, and the extra calls of one List are
+	// capped. When the allowance or the cap runs out, the thread keeps its lower
+	// bound with MoreReplies set. Off by default.
+	ExactReplies bool
 }
 
 // ChatThread is one thread of a chat channel.

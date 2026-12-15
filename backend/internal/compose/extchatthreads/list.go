@@ -28,6 +28,10 @@ import (
 // there returns what it found and a cursor.
 const MaxRootPages = 10
 
+// MaxExactReads bounds the extra provider calls one List spends on exact reply
+// counts, so one query cannot exhaust the unit's allowance.
+const MaxExactReads = 20
+
 // Reads is what a list needs from the core.
 type Reads struct {
 	// Tx is the unit's own transaction, where the links are read.
@@ -127,6 +131,7 @@ func readRefusal(err error) error {
 // channel ends, or MaxRootPages pages were read. Every page spends the allowance.
 func collect(ctx context.Context, r Reads, session chatlinks.Session, reader chatwire.RootReader, q extension.ChatThreadQuery, at cursor, want int) ([]extension.ChatThread, string, error) {
 	items := []extension.ChatThread{}
+	exactLeft := MaxExactReads
 	for range MaxRootPages {
 		if !r.Spend() {
 			return nil, "", extension.ErrRateLimited
@@ -150,7 +155,13 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 				next, err := cursor{Provider: at.Provider, Skip: at.Skip + i}.encode()
 				return items, next, err
 			}
-			if thread, keep := threadOf(q, root, followed[root.ID]); keep {
+			thread, keep := threadOf(q, root, followed[root.ID])
+			if keep && q.ExactReplies && thread.MoreReplies {
+				if thread, keep, err = exactThread(ctx, r, reader, q, thread, &exactLeft); err != nil {
+					return nil, "", err
+				}
+			}
+			if keep {
 				items = append(items, thread)
 			}
 		}
@@ -187,4 +198,32 @@ func threadOf(q extension.ChatThreadQuery, root chatwire.RootRef, followed bool)
 		Replies: root.Replies, MoreReplies: root.MoreReplies, UpdatedAt: root.UpdatedAt,
 	}
 	return out, q.Since.IsZero() || root.MoreReplies || out.UpdatedAt.After(q.Since)
+}
+
+// exactThread reads the rest of a thread's replies while the cap and the
+// allowance last. A read cut short leaves the lower bound and MoreReplies.
+func exactThread(ctx context.Context, r Reads, reader chatwire.RootReader, q extension.ChatThreadQuery, t extension.ChatThread, left *int) (extension.ChatThread, bool, error) {
+	counter, ok := reader.(chatwire.ReplyCounter)
+	if !ok {
+		return t, true, nil
+	}
+	tally, err := counter.CountReplies(ctx, q.Channel, t.RootID, func() bool {
+		if *left <= 0 || !r.Spend() {
+			*left = 0
+			return false
+		}
+		*left--
+		return true
+	})
+	if err != nil {
+		return t, false, readRefusal(err)
+	}
+	if !tally.Complete {
+		return t, true, nil
+	}
+	t.Replies, t.MoreReplies = tally.Replies, false
+	if tally.UpdatedAt.After(t.UpdatedAt) {
+		t.UpdatedAt = tally.UpdatedAt
+	}
+	return t, q.Since.IsZero() || t.UpdatedAt.After(q.Since), nil
 }
