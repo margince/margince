@@ -10609,6 +10609,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.byEmail": "Per E-Mail",
   "delivery.none": "Nicht per E-Mail",
   "delivery.hourLabel": "Uhrzeit für Zusammenfassungen",
+  "delivery.legacyHelp":
+    "Nur Morgenbrief: gesendet ab dieser Stunde bis Mitternacht, in der Berichtszeitzone.",
   "delivery.scheduleHelp":
     "Innerhalb von drei Stunden nach dieser Uhrzeit, an deinen Arbeitstagen und in deiner Zeitzone.",
   "delivery.legacyTime": "Bisheriger Morgenplan (Berichtszeitzone):",
@@ -10631,6 +10633,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "delivery.teamHelp":
     "Über dieses Team berichten deine Routine-E-Mails, wenn der Umfang ein Team einschließt.",
   "delivery.noTeam": "Kein Team",
+  "delivery.teamUnavailable": "Team nicht verfügbar",
   "delivery.teamGone": "Dieses Team gibt es nicht mehr. Wähle ein anderes.",
   "delivery.weekday1": "Montag",
   "delivery.weekday2": "Dienstag",
@@ -12816,21 +12819,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Lead wartet länger auf eine erste Antwort, als dein Team vorsieht.",
   "notifications.class.capture.label": "E-Mail-Erfassung",
   "notifications.class.capture.help":
-    "Erfasste E-Mails, die dein Team noch nicht sieht, weil ihre Absendeadressen auf Prüfung warten.",
+    "Erfasste E-Mails, die dein Team noch nicht sieht, weil die Prüfung der Absendeadressen seit über sechs Stunden stockt.",
   "notifications.class.system.label": "Systembenachrichtigungen",
   "notifications.class.system.help":
-    "Antworten der Käuferseite zu deinen Deals, Antworten auf deine Anfragen und übernommene Aufgaben zu deinen Einträgen.",
+    "Antworten der Käuferseite, Antworten auf deine Anfragen, übernommene Aufgaben zu deinen Einträgen sowie System- und Datenschutzhinweise.",
   "notifications.class.coach.label": "Hinweise aus dem Team",
   "notifications.class.coach.help":
     "Ein Hinweis aus dem Team zu einer offenen Antwort oder einem Deal ohne nächsten Schritt. Lässt sich nicht deaktivieren.",
   "notifications.delivery.off": "Aus",
   "notifications.delivery.in_app": "In der App",
   "notifications.delivery.email": "E-Mail",
-  "notifications.delivery.digest": "E-Mail, einmal täglich",
+  "notifications.delivery.digest": "E-Mail, einmal pro Arbeitstag",
   "notifications.note.mailOff":
     "Kein Versand, solange E-Mail aus ist. Erscheint in der App.",
   "notifications.note.onceADay":
-    "Kommt innerhalb von drei Stunden nach deiner Uhrzeit für Zusammenfassungen.",
+    "Kommt an Arbeitstagen innerhalb von drei Stunden nach deiner Uhrzeit für Zusammenfassungen.",
   "notifications.noMailTitle": "E-Mail ist nicht eingerichtet",
   "notifications.noMail":
     "Kein E-Mail-Versand. Benachrichtigungen erscheinen weiterhin in der App.",

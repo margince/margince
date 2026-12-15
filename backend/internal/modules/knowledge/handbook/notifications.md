@@ -33,7 +33,7 @@ The page lists these kinds under **What reaches you**, in three groups. Each row
 | **Updates on your work** | **Project health set by the AI** | The AI marked a project of yours at risk, off track or back on track. | **In the app** |
 | **Updates on your work** | **System notices** | Buyer replies on your deals, answers to your requests for a record or for edit access, and tasks a colleague took on your records. Also failed data tasks, privacy reviews and other notices from the installation. | **In the app** |
 | **Updates on your work** | **Automation runs and errors** | A message from an automation rule your company set, or word that a rule paused itself. | **In the app** |
-| **Updates on your work** | **Mail capture** | Captured mail your team cannot see yet, because its senders still wait for review. | **In the app** |
+| **Updates on your work** | **Mail capture** | Captured mail your team cannot see yet, because sender review has been stuck for over six hours. | **In the app** |
 
 The standing choice is what you get until you pick one. It follows the installation, so it can change for you until you choose. A choice you make stays as you made it.
 
@@ -42,19 +42,19 @@ The menu offers up to four choices:
 - **Off**: no notice of this kind reaches you, except in the notification center.
 - **In the app**: the notice waits where you already look.
 - **Email**: Margince sends the notice as an email.
-- **Email, once a day**: the notices of this kind come in one email a day. It is sent within three hours of your **Routine email time** (under **Email summaries**). The row says so.
+- **Email, once a working day**: the notices of this kind come in one email on each working day. It is sent within three hours of your **Routine email time** (under **Email summaries**). The row says so.
 
 Not every row offers every choice. Margince leaves out a choice it cannot keep:
-- **Email** is on the menu for **Approvals waiting on you**, **New website leads** and **Bookings on booking pages and team links**. Other kinds can reach you by **Email, once a day**.
-- **Email, once a day** is on the menu for every kind.
+- **Email** is on the menu for **Approvals waiting on you**, **New website leads** and **Bookings on booking pages and team links**. Other kinds can reach you by **Email, once a working day**.
+- **Email, once a working day** is on the menu for every kind.
 - **Nudges from colleagues** has no **Off**. A colleague's words always reach you.
 
 A row left with only one choice shows that choice as words, with no menu.
 
 ### What if this installation sends no notification email?
-Then the page says "Email is not set up" above the rows. **Email**, **Email, once a day** and the **Email summaries** reach no mailbox, and every notice still shows in the app.
+Then the page says "Email is not set up" above the rows. **Email**, **Email, once a working day** and the **Email summaries** reach no mailbox, and every notice still shows in the app.
 
-A row offers neither **Email** nor **Email, once a day**, unless it already holds one. A row that holds one says "Not sent while email is off. Shows in the app." **Nudges from colleagues** on **In the app** has no other choice left, so it shows those words. An admin also gets **How to set up email**.
+A row offers neither **Email** nor **Email, once a working day**, unless it already holds one. A row that holds one says "Not sent while email is off. Shows in the app." **Nudges from colleagues** on **In the app** has no other choice left, so it shows those words. An admin also gets **How to set up email**.
 
 Under **Email summaries**, one line says nothing is sent while email is off. Each row there shows your choice as words, and you cannot change it until email is set up.
 

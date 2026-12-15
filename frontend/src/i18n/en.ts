@@ -10498,6 +10498,8 @@ export const en = {
   "delivery.byEmail": "By email",
   "delivery.none": "Not by email",
   "delivery.hourLabel": "Routine email time",
+  "delivery.legacyHelp":
+    "Morning brief only: sent from this hour until midnight, in the reporting time zone.",
   "delivery.scheduleHelp":
     "Sent within three hours of this time, on your working days, in your time zone.",
   "delivery.legacyTime": "Previous morning schedule (reporting time zone):",
@@ -10519,6 +10521,7 @@ export const en = {
   "delivery.teamHelp":
     "The team your routine emails cover when the scope includes one.",
   "delivery.noTeam": "No team",
+  "delivery.teamUnavailable": "Team unavailable",
   "delivery.teamGone": "This team no longer exists. Choose another.",
   "delivery.weekday1": "Monday",
   "delivery.weekday2": "Tuesday",
@@ -12705,21 +12708,21 @@ export const en = {
     "A lead waits for a first reply longer than your team allows.",
   "notifications.class.capture.label": "Mail capture",
   "notifications.class.capture.help":
-    "Captured mail your team cannot see yet, because its senders still wait for review.",
+    "Captured mail your team cannot see yet, because sender review has been stuck for over six hours.",
   "notifications.class.system.label": "System notices",
   "notifications.class.system.help":
-    "Buyer replies on your deals, answers to your requests and tasks taken on your records.",
+    "Buyer replies, answers to your requests, tasks taken on your records, and system or privacy alerts.",
   "notifications.class.coach.label": "Nudges from colleagues",
   "notifications.class.coach.help":
     "A colleague’s note on a waiting reply or a deal with no next step. It cannot be turned off.",
   "notifications.delivery.off": "Off",
   "notifications.delivery.in_app": "In the app",
   "notifications.delivery.email": "Email",
-  "notifications.delivery.digest": "Email, once a day",
+  "notifications.delivery.digest": "Email, once a working day",
   "notifications.note.mailOff":
     "Not sent while email is off. Shows in the app.",
   "notifications.note.onceADay":
-    "Sent within three hours of your routine email time.",
+    "Sent within three hours of your routine email time, on working days.",
   "notifications.noMailTitle": "Email is not set up",
   "notifications.noMail":
     "Email is off. Notifications still appear in the app.",

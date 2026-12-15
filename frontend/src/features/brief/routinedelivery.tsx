@@ -160,7 +160,9 @@ function TimeRow({ settings, save, readOnly, refusalFor }: SummaryRowProps) {
     <SettingRow
       label={t("delivery.hourLabel")}
       testId="delivery-time"
-      description={t("delivery.scheduleHelp")}
+      description={t(
+        time === "legacy" ? "delivery.legacyHelp" : "delivery.scheduleHelp",
+      )}
       {...answerOf(
         readOnly,
         timeOptions.find((option) => option.value === time)?.label ?? time,
@@ -278,9 +280,12 @@ function TeamRow({ settings, save, readOnly, refusalFor }: SummaryRowProps) {
     value: team.id,
     label: team.name,
   }));
-  const teamName =
-    teamOptions.find((team) => team.value === settings.routine_mail_team_id)
-      ?.label ?? t("delivery.noTeam");
+  const teamId = settings.routine_mail_team_id;
+  // A saved team missing from the list is not "no team": it may be gone.
+  const teamName = teamId
+    ? (teamOptions.find((team) => team.value === teamId)?.label ??
+      t("delivery.teamUnavailable"))
+    : t("delivery.noTeam");
   return (
     <SettingRow
       label={t("teamweekly.pickTeam")}

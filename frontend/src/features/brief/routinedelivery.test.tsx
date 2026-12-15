@@ -296,3 +296,39 @@ it.each([
     );
   },
 );
+
+// A saved team the list no longer holds may be gone; "No team" would say the
+// reader chose none.
+it("names a saved team missing from the list as unavailable while email is off", async () => {
+  stubApi({
+    "GET /me": () =>
+      jsonResponse({ ...meFixture(), team_week: "every_team", teams: [] }),
+    "GET /teams": () =>
+      jsonResponse({ data: [ledTeam], page: { has_more: false } }),
+    "GET /me/brief-delivery": () =>
+      jsonResponse({
+        routine_mail_scope: "team",
+        routine_mail_team_id: otherTeam.id,
+      }),
+  });
+  render(<BriefDeliveryPanel mailSends={false} />);
+
+  const row = await screen.findByTestId("delivery-team");
+  await waitFor(() =>
+    expect(row).toHaveTextContent(en["delivery.teamUnavailable"]),
+  );
+});
+
+// The server keeps a legacy hour until a routine time is chosen, and that
+// hour times the Morning brief alone, until midnight.
+it("says what a legacy hour still times", async () => {
+  stubApi({
+    "GET /me/brief-delivery": () => jsonResponse({ delivery_hour_local: 7 }),
+  });
+  render(<Page />);
+  const row = await screen.findByTestId("delivery-time");
+
+  expect(within(row).getByRole("combobox")).toHaveAccessibleDescription(
+    en["delivery.legacyHelp"],
+  );
+});

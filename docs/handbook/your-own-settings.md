@@ -47,7 +47,7 @@ Also called: save settings, changes not saved, undo changes.
 ### How do I change my notifications?
 <!-- opens: settings/notifications -->
 To change your notifications in Margince, open Settings → **Notifications**.
-1. Under **What reaches you**, pick how each kind reaches you: **Off**, **In the app**, **Email** or **Email, once a day**. Not every kind offers every choice. A kind with only one choice shows it as words, with no menu.
+1. Under **What reaches you**, pick **Off**, **In the app**, **Email** or **Email, once a working day** for each kind. Not every kind offers every choice. A kind with only one choice shows it as words, with no menu.
 2. Under **Email summaries**, turn **Morning brief** and **Weekly review** on or off. A switch saves at once.
 3. Choose **Save** in the bar at the foot of the page for the menus you changed.
 
@@ -56,7 +56,7 @@ For due reminders from the browser too, press **Allow** in **Browser notificatio
 The other rows under **Email summaries** decide how those emails come:
 - **Mornings with nothing to act on**: turn it on for a short summary on a quiet morning. Off, no email comes that morning. It shows only while **Morning brief** is on.
 - **Weekly review day**: the day the Weekly review is sent. On a day you do not work, it comes on your next working day. It shows only while **Weekly review** is on.
-- **Routine email time**: the hour they are sent, or **Start of my working hours**. They arrive within three hours of it, on your working days and in your time zone. **Email, once a day** comes at this time too.
+- **Routine email time**: the hour they are sent, or **Start of my working hours**. They arrive within three hours of it, on your working days and in your time zone. **Email, once a working day** comes at this time too. A **Previous morning schedule** hour times the Morning brief alone, from that hour to the end of the day, until you pick a time.
 - **Combine routine emails**: turn it on for one routine email per reporting day instead of several. Approvals still come on their own.
 - **Routine email scope** and **Choose a team**: whose work the emails cover, yours, a team you review, or both. **Choose a team** names that team. These rows show only if you review a team.
 

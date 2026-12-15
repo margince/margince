@@ -35,7 +35,7 @@ async function putDelivery(patch: BriefDelivery) {
   unwrap(await api.PUT("/me/brief-delivery", { body: patch }));
 }
 
-/** Pending fields less the ones a settled write held, unless turned since. */
+/** Held fields less the ones a settled write sent, unless changed since. */
 function withoutSettled(held: BriefDelivery, settled: BriefDelivery) {
   const settledValues = new Map<string, unknown>(Object.entries(settled));
   return Object.fromEntries(
@@ -93,10 +93,11 @@ function BriefDeliveryRows({ mailSends, mailFailed }: MailAnswer) {
   const save = useMutation({
     mutationFn: putDelivery,
     onMutate: () => setRefusal(null),
-    onSuccess: async () => {
+    onSuccess: async (_data, patch) => {
       // Awaited before the draft drops, so the rows never flash the old choice.
+      // Only what was sent leaves it: a hidden pick, or one made since, stays.
       await refresh();
-      setDraft({});
+      setDraft((held) => withoutSettled(held, patch));
     },
     onError: (error, patch) =>
       setRefusal({ fields: Object.keys(patch), error, drafted: true }),

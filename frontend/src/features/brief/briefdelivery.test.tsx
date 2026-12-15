@@ -358,4 +358,37 @@ describe("switches written at once", () => {
     );
     expect(puts(calls)).toEqual([{ weekly_delivery: "none" }]);
   });
+
+  // A save clears only what it sent; the hidden pick returns with its row.
+  it("keeps a hidden pick drafted through a save, for when its row returns", async () => {
+    const held = heldPuts();
+    const calls = stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ weekly_delivery: "email" }),
+      "PUT /me/brief-delivery": (body) =>
+        typeof body === "object" && body !== null && "weekly_delivery" in body
+          ? held.route()
+          : jsonResponse({}),
+    });
+    renderRows();
+    const user = userEvent.setup();
+    await pickTuesday(user);
+    await flipWeekly(user);
+    const time = await screen.findByTestId("delivery-time");
+    await user.click(within(time).getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: "07:00" }));
+    await user.click(screen.getByRole("button", { name: en["saveBar.save"] }));
+    await waitFor(() =>
+      expect(puts(calls)).toContainEqual({ routine_delivery_time: "07:00" }),
+    );
+
+    held.answers[0](REFUSED());
+
+    expect(await screen.findByTestId("delivery-weekday")).toHaveTextContent(
+      en["delivery.weekday2"],
+    );
+    expect(
+      await screen.findByRole("button", { name: en["saveBar.save"] }),
+    ).toBeInTheDocument();
+  });
 });

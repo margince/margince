@@ -10304,13 +10304,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.signatureCancel": "Hủy",
   "delivery.loadFailed": "Không tải được bản tóm tắt qua email.",
   "delivery.morningLabel": "Bản tin sáng",
-  "delivery.morningHelp": "Gửi deal cần xử lý hôm nay và thay đổi qua đêm.",
+  "delivery.morningHelp":
+    "Gửi deal cần xử lý hôm nay và thay đổi qua đêm của Margince.",
   "delivery.weeklyLabel": "Tổng kết tuần",
   "delivery.weeklyHelp":
     "Gửi báo cáo tổng kết tuần vừa qua vào ngày làm việc bạn chọn.",
   "delivery.byEmail": "Qua email",
   "delivery.none": "Không qua email",
   "delivery.hourLabel": "Giờ gửi email định kỳ",
+  "delivery.legacyHelp":
+    "Chỉ bản tin sáng: gửi từ giờ này đến nửa đêm, theo múi giờ báo cáo.",
   "delivery.scheduleHelp":
     "Gửi trong vòng ba giờ kể từ giờ này, vào ngày làm việc, theo múi giờ của bạn.",
   "delivery.legacyTime": "Lịch buổi sáng trước đây (múi giờ báo cáo):",
@@ -10333,6 +10336,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "delivery.teamHelp":
     "Nhóm mà email định kỳ của bạn bao quát khi phạm vi có nhóm.",
   "delivery.noTeam": "Không có nhóm",
+  "delivery.teamUnavailable": "Nhóm không khả dụng",
   "delivery.teamGone": "Nhóm này không còn tồn tại. Hãy chọn nhóm khác.",
   "delivery.weekday1": "Thứ Hai",
   "delivery.weekday2": "Thứ Ba",
@@ -12448,21 +12452,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một lead chờ phản hồi đầu tiên lâu hơn mức nhóm cho phép.",
   "notifications.class.capture.label": "Đồng bộ email",
   "notifications.class.capture.help":
-    "Email đã nhận mà nhóm chưa xem được, vì bên gửi còn chờ kiểm tra.",
+    "Email đã nhận mà nhóm chưa xem được, vì việc kiểm tra bên gửi đã bị tắc hơn sáu giờ.",
   "notifications.class.system.label": "Thông báo hệ thống",
   "notifications.class.system.help":
-    "Phản hồi của bên mua về deal của bạn, trả lời cho yêu cầu của bạn và việc được nhận trên hồ sơ của bạn.",
+    "Phản hồi của bên mua, trả lời cho yêu cầu của bạn, việc được nhận trên hồ sơ của bạn, và cảnh báo hệ thống hoặc quyền riêng tư.",
   "notifications.class.coach.label": "Lời nhắc từ đồng nghiệp",
   "notifications.class.coach.help":
     "Ghi chú của đồng nghiệp về thư chờ trả lời hoặc deal chưa có bước tiếp theo. Không thể tắt.",
   "notifications.delivery.off": "Tắt",
   "notifications.delivery.in_app": "Trong ứng dụng",
   "notifications.delivery.email": "Qua email",
-  "notifications.delivery.digest": "Email, mỗi ngày một lần",
+  "notifications.delivery.digest": "Email, mỗi ngày làm việc một lần",
   "notifications.note.mailOff":
     "Không gửi khi email đang tắt. Vẫn hiện trong ứng dụng.",
   "notifications.note.onceADay":
-    "Gửi trong vòng ba giờ kể từ giờ gửi email định kỳ của bạn.",
+    "Gửi vào ngày làm việc, trong vòng ba giờ kể từ giờ gửi email định kỳ của bạn.",
   "notifications.noMailTitle": "Chưa thiết lập email",
   "notifications.noMail":
     "Chưa bật gửi email. Bạn vẫn nhận được thông báo trong ứng dụng.",
