@@ -18,6 +18,7 @@ import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useMe } from "../../lib/session";
+import { STORAGE_KEYS } from "../../lib/storage";
 import { useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Worklist } from "../worklist/worklist.queries";
@@ -41,6 +42,7 @@ import {
 import { TeamWeekStepper } from "./brief.weekly.stepper";
 import { weekRangeLabel } from "./brief.weekrange";
 import { weekSentence } from "./brief.weeksentence";
+import { useEditionSeen } from "./editionseen";
 import { greetingText } from "./home.greeting";
 import { useTeams, weekTeamsFor } from "./teams.queries";
 import { useTeamWeeklyReview } from "./teamweekly.queries";
@@ -329,9 +331,11 @@ function WeekHeadShell({
   }>) {
   const t = useT();
   const picker = useTeamPicker();
+  const compact = useEditionSeen(STORAGE_KEYS.weeklyEditionSeen, weekStart);
   return (
     <div className="brief-weekly-head" data-testid="brief-glance">
       <Masthead
+        compact={compact}
         earStart={
           <span className="brief-weekly-ear">
             <span className="brief-weekly-ear-long">

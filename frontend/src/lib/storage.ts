@@ -57,6 +57,12 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "account",
   },
+  // The week of the Weekly a reader last opened, kept apart from the Daily's.
+  weeklyEditionSeen: {
+    prefix: "margince.home.weeklyEdition:",
+    area: "local",
+    lifetime: "account",
+  },
   // Whether Documents tabs draw files as tiles or as rows.
   documentsView: {
     name: "margince.documents.view",
