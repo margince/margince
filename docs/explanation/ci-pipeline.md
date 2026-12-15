@@ -306,7 +306,7 @@ those of others from the back ([`lib-shardqueue.sh`](../../scripts/lib-shardqueu
 writes the split is fixed; on a re-run, shards skip what passed and the fan-in reads each one's newest.
 
 The fan-in uploads each test's time (`test-timing-integration`). The build packs each test's mean over
-the five newest, or the committed file if it cannot read them, with the binaries; the fan-in fails shards
+the five newest with the binaries, or the committed file if it cannot read them. The fan-in fails shards
 with another digest. A cache entry would share a size limit with the build caches, which push it out. An unknown test counts as its package's mean.
 
 ### The `ci` aggregate is the only required build context
