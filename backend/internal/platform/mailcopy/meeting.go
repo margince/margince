@@ -41,16 +41,20 @@ func IsMeetingReminder(subject, opening string) bool {
 	return false
 }
 
-// titleLineFollows holds when the meeting title starts the line after the
+// titleLineFollows holds when the meeting title is the whole line after the
 // intro, as MeetingMessage writes it. A sender who reuses the subject and the
-// intro writes on in the intro's line. The opening may end inside the title.
+// intro writes on in the intro's line, or adds words after the title. Only an
+// opening that ends inside the title line may match a part of the title.
 func titleLineFollows(rest, title string) bool {
 	first, _ := utf8.DecodeRuneInString(rest)
 	if !LineBreak(first) {
 		return false
 	}
-	rest = strings.TrimLeftFunc(rest, unicode.IsSpace)
-	return strings.HasPrefix(rest, title) || rest != "" && strings.HasPrefix(title, rest)
+	rest, title = strings.TrimLeftFunc(rest, unicode.IsSpace), strings.TrimSpace(title)
+	if end := strings.IndexFunc(rest, LineBreak); end >= 0 {
+		return strings.TrimSpace(rest[:end]) == title
+	}
+	return rest != "" && strings.HasPrefix(title, strings.TrimSpace(rest))
 }
 
 // MeetingMessage renders the reminder sent before a booking starts.
