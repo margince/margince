@@ -31,6 +31,7 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useCan } from "../../lib/capability";
 import {
   type HomeDone,
   type HomeDoneDeal,
@@ -51,11 +52,15 @@ export function DoneForYou() {
 
 /** The Overnight section of Home, or null while Margince changed nothing. */
 export function useOvernightSection(): ReactNode {
-  const query = useHomeDone();
+  // What Margince changed is deal history, so a role without deal read asks nothing.
+  const readsDeals = useCan("deal", "read");
+  const query = useHomeDone(readsDeals);
   // The last Undo of many keeps the section up after it emptied the list.
   const lastRun = useRememberedUndoRun() !== null;
   const state = doneState(query.isError, query.isRefetchError, query.data);
-  if (query.isPending || (state === "empty" && !lastRun)) return null;
+  if (!readsDeals || query.isPending || (state === "empty" && !lastRun)) {
+    return null;
+  }
   return (
     <UndoSettlesFromHome>
       <DoneSection query={query} state={state} lastRun={lastRun} />

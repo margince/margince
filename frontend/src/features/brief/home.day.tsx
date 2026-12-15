@@ -115,11 +115,13 @@ export function HomeDay({
   const readDay = data ? dayInZone(Date.parse(data.as_of), zone) : today;
   const queryClient = useQueryClient();
   // A tab left open past midnight holds yesterday's plan until Home reads again.
+  // At mount a read of another day is the server's day, not a stale tab.
+  const [openedOn] = useState(today);
   useEffect(() => {
-    if (readDay !== today) {
+    if (today !== openedOn && readDay !== today) {
       void queryClient.invalidateQueries({ queryKey: homeDealsKey });
     }
-  }, [readDay, today, queryClient]);
+  }, [readDay, today, openedOn, queryClient]);
   // Kept after closing, so the brief plays its exit under its own title.
   const [brief, setBrief] = useState<Readonly<{
     item: WorklistItem;
