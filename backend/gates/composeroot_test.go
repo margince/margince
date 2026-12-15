@@ -343,8 +343,11 @@ const (
 	// Raised by 5 for the chat hook seam: its wiring in capture.go and its boot check.
 	// Raised by 81 for the centre copy's subject-first heads and the hand-off's holder authority.
 	// Raised by 5 for the assessment taking the language its facts were built in.
+	// Raised by 2 for handing the goal-year settings store to the reporting service and registering its entry.
+	// Raised by 23 for the leads block of the morning mail, which reads Home's lead rows and counts those it leaves out.
+	// Raised by 21 for the second list of the Home sentence catch-up, the readers who could open nothing.
 	// Raised by 2 for a focused reading that keeps only focus messages it shows.
-	composeRootProductionLines = 238_156
+	composeRootProductionLines = 238_202
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -475,8 +478,9 @@ const (
 	// Raised by 123 for the cases of the centre copy's heads and the hand-off's holder authority.
 	// Raised by 35 for a replay with an invitation, a human reply and an imported reminder through legacyThread.
 	// Raised by 131 for the reader-language cases of the sales assessment.
+	// Raised by 40 for the morning mail cases of due leads, a failed leads section and seven leads.
 	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
-	composeRootTestLines = 374_375
+	composeRootTestLines = 374_415
 )
 
 // A read under these floors stopped early or read the wrong place, and would

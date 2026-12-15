@@ -45,9 +45,10 @@
 
 .home-q-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
 }
 
 .home-q-line > b {
@@ -55,8 +56,8 @@
 }
 
 .home-q-due {
-  flex: none;
-  white-space: nowrap;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightMedium);
   color: var(--textSecondary);

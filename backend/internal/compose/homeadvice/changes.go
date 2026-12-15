@@ -4,10 +4,11 @@
 // Package homeadvice keeps the one sentence Home shows under a deal.
 //
 // A consumer queues one rewrite job per deal that changed. The job writes the
-// sentence from the evidence the deal's owner may read and stores it with the
-// fingerprint of that evidence. Home's read compares the stored fingerprint with
-// the deal's current one in the statement that reads the deal. On a mismatch
-// Home shows the rule sentence, so the model is never on the page's path.
+// sentence for each member who has the deal on Home, from what that member may
+// read. It stores the sentence with the fingerprint of the deal's evidence.
+// Home's read compares that with the deal's current one in the statement that
+// reads the deal. On a mismatch Home shows the rule sentence, so the model is
+// never on the page's path.
 package homeadvice
 
 import (
@@ -23,7 +24,7 @@ type Decision struct {
 	Why     string
 }
 
-// changes decides every event type on the deal and activity streams.
+// changes decides every event type on the deal, activity and company streams.
 // TestEveryDealAndActivityEventHasASentenceDecision fails on a type with none.
 //
 // A rewrite job recomputes the deal's stored standing first and asks the model
@@ -55,10 +56,16 @@ var changes = map[string]Decision{
 	"deal.created":       {true, "a new deal has a standing and no sentence yet"},
 	"deal.updated":       {true, "amount, close date and category are standing inputs"},
 	"deal.stage_changed": {true, "the stage decides what the next step is"},
-	"deal.owner_changed": {true, "a sentence is written for one owner and the new owner has none"},
+	"deal.owner_changed": {true, "a sentence is written for one reader and the new owner has none"},
 	"deal.archived":      {false, "an archived deal leaves Home and its sentence is deleted with it"},
 	"deal.restored":      {true, "a restored deal comes back with a stale sentence"},
 	"deal.merged":        {true, "the surviving deal now carries the other one's record"},
+
+	"company.updated":  {true, "a new account owner has the account's deals on Home and no sentence; the trigger names no deal for any other change"},
+	"company.created":  {false, "a new company has no deal yet"},
+	"company.archived": {false, "an archived company changes nothing the buyer said"},
+	"company.restored": {false, "a restored company changes nothing the buyer said"},
+	"company.merged":   {false, "the deals of a merged company move to the survivor; the nightly catch-up covers a new account owner"},
 
 	"offer.created":    {false, "a draft offer is not shown to the buyer"},
 	"offer.updated":    {false, "a draft offer is not shown to the buyer"},

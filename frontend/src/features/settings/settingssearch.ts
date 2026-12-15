@@ -36,6 +36,17 @@ import { settingsSectionKeys } from "./settingssections";
  * caller passes them in.
  */
 
+// Pages whose tile caption was shortened. The earlier caption stays in the
+// catalog as search-only text, so every word it carried still finds the page.
+const LEGACY_CAPTION: Partial<Record<SettingsPageId, MessageKey>> = {
+  voice: "settings.page.voice.search",
+  agents: "settings.page.agents.search",
+  records: "settings.page.records.search",
+  integrations: "settings.page.integrations.search",
+  seats: "settings.page.seats.search",
+  "web-forms": "settings.page.web-forms.search",
+};
+
 // Old names and the nouns a reader types, in English: a translated query already
 // matches the translated label. The rail's search and the palette share them.
 const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
@@ -62,7 +73,7 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "buffer",
     "notice",
   ],
-  voice: ["writing style", "tone", "drafts"],
+  voice: ["writing style", "tone", "drafts", "wording", "style rules"],
   agents: [
     "agents",
     "ai",
@@ -79,6 +90,7 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "credentials",
     "automation",
     "ai access",
+    "assistant",
   ],
   notifications: [
     "notifications",
@@ -133,7 +145,14 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
   ],
   teams: ["team", "group", "manager"],
   roles: ["role", "permission", "access", "rights", "scope", "grant"],
-  seats: ["license", "licence", "entitlement", "capacity", "headcount"],
+  seats: [
+    "license",
+    "licence",
+    "licenses",
+    "entitlement",
+    "capacity",
+    "headcount",
+  ],
   deals: ["stages", "deal stages", "funnel", "won", "lost"],
   leads: [
     "lead sources",
@@ -151,6 +170,9 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "attribute",
     "labels",
     "vocabulary",
+    "tags",
+    "shared tags",
+    "responsibility roles",
   ],
   products: [
     "product",
@@ -173,8 +195,16 @@ const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "limit",
     "capture rules",
   ],
-  integrations: ["webhook", "api"],
-  "web-forms": ["website", "form", "contact form", "enquiry", "lead form"],
+  integrations: ["webhook", "api", "systems", "exchange"],
+  "web-forms": [
+    "website",
+    "form",
+    "contact form",
+    "enquiry",
+    "lead form",
+    "lead",
+    "note",
+  ],
   knowledge: ["documents", "handbook", "corpus", "rag", "upload"],
   import: ["csv", "upload", "migration", "bulk"],
   models: [
@@ -371,6 +401,8 @@ export function settingsSearch(
     const label = t(`settings.tab.${page.id}`);
     const group = t(groupHeadingKey(page.group));
     const sub = t(`settings.page.${page.id}.sub`);
+    const legacyKey = LEGACY_CAPTION[page.id];
+    const legacy = legacyKey === undefined ? "" : t(legacyKey);
     const sectionKeys = pageSectionKeys(page.id, reader);
     const sections = sectionKeys.map((key) => t(key));
     const aliases = settingsPageAliases(page.id, reader);
@@ -383,7 +415,7 @@ export function settingsSearch(
       ...aliases.map(fold),
       ...tabWords.map(([, word]) => fold(word)),
     ];
-    const fields = [...named, ...sections.map(fold), fold(sub)];
+    const fields = [...named, ...sections.map(fold), fold(sub), fold(legacy)];
     // Every word, or the page does not answer. Ranked by the BEST field any
     // one word reached, so "email signature" ranks under the same rule a
     // single word would — and a page matching only half the phrase is out

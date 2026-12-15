@@ -16,11 +16,14 @@ import {
   actionText,
   amountOf,
   colleagueNotes,
+  dealSentence,
+  dealStateWord,
+  displayState,
   dueText,
   heldText,
   isUrgent,
+  type RowWords,
   sourceText,
-  stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -231,6 +234,27 @@ export function HomeViewFocus({
   );
 }
 
+function DealEvidence({
+  deal,
+  words,
+}: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
+  const sentence = dealSentence(deal);
+  const source = sourceText(deal, words);
+  const cited = deal.source.ref
+    ? subjectHref({ subject: deal.source.ref })
+    : undefined;
+  return (
+    <>
+      {sentence && <p className="home-focus-say">{sentence}</p>}
+      {source && (
+        <p className="home-focus-source t-caption">
+          {cited ? <AppLink href={cited}>{source}</AppLink> : source}
+        </p>
+      )}
+    </>
+  );
+}
+
 function DealFocus({
   entry,
   mailed,
@@ -250,10 +274,6 @@ function DealFocus({
   const words = { t, locale, zone, now };
   const { deal } = entry;
   const amount = amountOf(deal, locale);
-  const source = sourceText(deal, words);
-  const cited = deal.source.ref
-    ? subjectHref({ subject: deal.source.ref })
-    : undefined;
   const held = heldText(deal, words);
   const dialled =
     deal.action?.kind === "call" && deal.contact?.call.permitted
@@ -268,8 +288,8 @@ function DealFocus({
     <>
       <div className="home-focus-meta">
         <span className="home-focus-who">
-          <span className="home-chip" data-mark={deal.state}>
-            {stateWord(deal.state, t)}
+          <span className="home-chip" data-mark={displayState(deal)}>
+            {dealStateWord(deal, t)}
           </span>
           {deal.company?.name}
           {deal.new_since_brief && (
@@ -296,21 +316,13 @@ function DealFocus({
           {updatedLine}
         </p>
       )}
-      <p className="home-focus-say">{deal.sentence.text}</p>
-      {source && (
-        <p className="home-focus-source t-caption">
-          {cited ? <AppLink href={cited}>{source}</AppLink> : source}
-        </p>
-      )}
+      <DealEvidence deal={deal} words={words} />
       {colleagueNotes(deal, words).map((note) => (
         <p key={note.text} className="home-focus-source t-caption">
           {note.text}
         </p>
       ))}
       <SoftSignalLine row={deal} />
-      <dl className="home-detail-facts">
-        <SentenceMadeBy row={deal} />
-      </dl>
       <div className="home-focus-go">
         <div className="home-focus-call">
           {!mailed && (
@@ -335,6 +347,7 @@ function DealFocus({
         <DealClocks row={deal} />
         {held && <p className="home-row-held">{held}</p>}
         <NotRight row={deal} />
+        <SentenceMadeBy row={deal} />
       </div>
     </>
   );

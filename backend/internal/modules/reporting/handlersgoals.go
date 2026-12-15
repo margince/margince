@@ -84,3 +84,19 @@ func (h Handlers) WithdrawSalesGoalPlan(w http.ResponseWriter, r *http.Request, 
 	out, err := h.service.WithdrawGoalPlan(r.Context(), ids.UUID(ownerID), year, version, body.Reason)
 	respond(w, r, out, err)
 }
+
+// GetSalesGoalYear reads the day won deals start to count toward a goal year.
+func (h Handlers) GetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int) {
+	out, err := h.service.GetGoalYear(r.Context(), year)
+	respond(w, r, out, err)
+}
+
+// SetSalesGoalYear sets that day for the whole workspace.
+func (h Handlers) SetSalesGoalYear(w http.ResponseWriter, r *http.Request, year int) {
+	var body crmcontracts.SalesGoalYearInput
+	if !httperr.Decode(w, r, &body) {
+		return
+	}
+	out, err := h.service.SetGoalYearCountsFrom(r.Context(), year, body.CountsFrom)
+	respond(w, r, out, err)
+}

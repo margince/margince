@@ -30,9 +30,10 @@ import (
 // rewrites every open deal.
 const StandingVersion = 1
 
-// SeatContext binds the deal owner's own principal onto ctx, so the reads of one
-// standing answer for that seat. It reports false for an owner it cannot bind.
-type SeatContext func(ctx context.Context, tx pgx.Tx, owner ids.UUID) (context.Context, bool, error)
+// SeatContext binds one member's own principal onto ctx, so the reads under it
+// answer for that seat. A standing reads as the deal's owner, a Home sentence
+// as its reader. It reports false for a member it cannot bind.
+type SeatContext func(ctx context.Context, tx pgx.Tx, member ids.UUID) (context.Context, bool, error)
 
 // StandingStore is the deals module's part of the stored standing.
 type StandingStore interface {

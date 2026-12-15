@@ -75,7 +75,7 @@ func workNextEligible(row crmcontracts.HomeDealRow, lastExchange time.Time, now 
 	if row.State != crmcontracts.HomeDealRowStateScheduled && row.State != crmcontracts.HomeDealRowStateWaiting {
 		return false
 	}
-	if row.NotRight != nil || row.Colleague != nil && row.Colleague.Answering != nil {
+	if row.PauseEndsAt != nil || row.AssessmentPending != nil && *row.AssessmentPending || row.NotRight != nil || row.Colleague != nil && row.Colleague.Answering != nil {
 		return false
 	}
 	if row.ReaderRole != crmcontracts.HomeDealRowReaderRoleDealOwner && row.ReaderRole != crmcontracts.HomeDealRowReaderRoleBoth {

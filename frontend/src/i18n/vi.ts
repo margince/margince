@@ -5044,8 +5044,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã gửi thủ công. Margince đã dừng bản thư đang chờ.",
   "brief.coverage.source.recipient_suggestion": "Người trong cuộc trao đổi",
   "worklist.untitled.recipient_suggestion": "Người trong cuộc trao đổi",
-  "worklist.ask.recipient_suggestion":
-    "Thư này có những người thuộc công ty bạn đã biết. Thêm họ làm liên hệ nếu cần lưu trong Margince.",
+  "worklist.ask.recipient_suggestion": "Bạn muốn thêm ai vào danh bạ?",
   "deals.workStarts": "Ngày bắt đầu công việc",
   "deals.winBillingMissingTotal":
     "Nhập tổng doanh thu và tiền tệ trên deal trước khi chọn cách thanh toán.",
@@ -7865,8 +7864,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.glance.afternoonAnon": "Chào buổi chiều",
   "brief.glance.evening": "Chào buổi tối, {name}",
   "brief.glance.eveningAnon": "Chào buổi tối",
-  "brief.glance.night": "Đang làm việc khuya, {name}",
-  "brief.glance.nightAnon": "Đang làm việc khuya",
+  "brief.glance.night": "Chào {name}",
+  "brief.glance.nightAnon": "Xin chào",
   "worklist.source.failed_approval": "Đã duyệt nhưng chưa thực hiện",
   "worklist.effectFailure.approval_lapsed":
     "Phê duyệt đã hết hạn trước khi thực hiện. Không có gì thay đổi. Yêu cầu đề xuất mới để thử lại.",
@@ -10857,10 +10856,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chọn một vị trí đa vùng, đặt tên cho trình kết nối dữ liệu và chọn “Add”. Gemini thêm nó ở trạng thái tắt, nên hãy bật nó cho nhóm của bạn.",
   "aiAccess.connect.title": "Kết nối công cụ AI",
   "aiAccess.connect.toolQuestion": "Bạn dùng AI nào?",
-  "aiAccess.connect.planQuestion": "Bạn dùng gói tài khoản nào?",
+  "aiAccess.connect.actsAsYou":
+    "Trợ lý làm việc với tư cách của bạn, chỉ xem và sửa được những gì bạn được phép.",
+  "aiAccess.connect.planQuestion": "Bạn dùng gói nào?",
   "aiAccess.plan.company": "Gói của công ty",
-  "aiAccess.plan.own": "Gói cá nhân.",
-  "aiAccess.connect.adminFirst": "Trước tiên, quản trị viên cần thêm Margince.",
+  "aiAccess.plan.own": "Gói cá nhân",
   "aiAccess.connect.adminSend":
     "Gửi hướng dẫn thiết lập cho quản trị viên. Hướng dẫn có các bước và địa chỉ Margince của bạn.",
   "aiAccess.connect.download": "Tải hướng dẫn cho quản trị viên",
@@ -10882,7 +10882,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiAccess.claude.freeNote":
     "Ở gói Free, Claude chỉ cho phép một trình kết nối tùy chỉnh.",
   "aiAccess.claude.adminLine":
-    "Quản trị viên Claude của công ty thêm Margince một lần cho cả nhóm.",
+    "Chủ sở hữu nhóm Claude kết nối Margince một lần cho cả nhóm.",
   "aiAccess.claude.admin1":
     "Trong Claude, mở phần cài đặt quản trị, rồi “Connectors”.",
   "aiAccess.claude.admin2": "Chọn “Add”, rồi “Custom”, rồi “Web”.",
@@ -11723,7 +11723,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "import.problem.incomplete_identity": "Thiếu thông tin liên lạc",
   "import.problem.unusable_row": "Dòng không dùng được",
   "settings.resetDataDesc":
-    "Không dùng trên hệ thống đang vận hành chính thức. Thao tác này xóa vĩnh viễn toàn bộ dữ liệu và tệp và đặt lại mọi cài đặt. Công ty và tài khoản người dùng vẫn được giữ lại. Mọi người vẫn đăng nhập.",
+    "Không dùng trên hệ thống đang vận hành chính thức. Thao tác này xóa vĩnh viễn toàn bộ dữ liệu và tệp, đồng thời đặt lại mọi cài đặt. Công ty và tài khoản người dùng vẫn được giữ lại. Mọi người vẫn đăng nhập.",
   "settings.resetDataDone": "Đã đặt lại dữ liệu",
   "settings.resetDataDetails": "Đã xóa những gì",
   "settings.resetDataButton": "Đặt lại dữ liệu",
@@ -12399,7 +12399,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.title": "Kênh nhận thông báo",
   "notifications.browser.label": "Thông báo trình duyệt",
   "notifications.browser.default":
-    "Khi lời nhắc công việc đến hạn, trình duyệt có thể hiển thị thông báo nếu Margince đang mở trên một tab.",
+    "Cần mở Margince trong một thẻ trình duyệt để nhận lời nhắc công việc.",
   "notifications.browser.granted":
     "Đang bật. Lời nhắc đến giờ của việc bạn được giao hiện thành thông báo trình duyệt trong lúc Margince đang mở ở một thẻ. Để tắt, hãy chặn thông báo của trang này trong cài đặt trình duyệt.",
   "notifications.browser.denied":
@@ -12627,11 +12627,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privacy.purposeClass.undefined": "Chưa định nghĩa",
   "privacy.purposeSends": "Đã gửi trong {days} ngày",
   "privacy.purposeSendsSub":
-    "Mỗi thư ghi mục đích và có thể nói thư thuộc loại gì. Margince đối chiếu điều đó với hồ sơ trước khi gửi. Số liệu tính cho {days} ngày qua. “Loại không được xác nhận” đếm các thư mà hồ sơ không xác nhận loại đã nêu, ví dụ một bản tin được gửi như chăm sóc khách hàng.",
+    "Trong {days} ngày qua, hệ thống đếm các email mà hồ sơ không đủ căn cứ để xác nhận loại đã khai báo.",
   "privacy.purposeSendsLoading": "Đang đếm thư đã gửi…",
   "privacy.purposeSendsEmpty":
     "Không có thư nào ghi mục đích trong {days} ngày qua.",
-  "privacy.purposeDisputed": "Loại không được xác nhận",
+  "privacy.purposeDisputed": "Chưa đủ căn cứ xác nhận loại email",
   "privacy.purposeUnknown": "Không có mục đích đã biết",
   "privacy.purposeSendsTable": "Thư đã gửi theo mục đích",
   "privacy.customerNotices": "Khách hàng hiện có",
@@ -12991,7 +12991,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.ai.partialEstimate": "Chưa đầy đủ · có mức sử dụng chưa có giá",
   "ob.ai.awaitingModel": "Hiển thị sau lần gọi mô hình đầu tiên",
   "ob.ai.notAvailableYet": "Chưa có",
-  "ob.ai.runtimeUnavailable": "Không có chi tiết vận hành",
   // The runtime disclosure is a chip you can open rather than a permanent
   // band: cost is stated WHILE it is being spent, but a reader deciding
   // whether a legal entity is right should not have to read a billing table
@@ -15336,8 +15335,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "mfa.passwordHint":
     "Mật khẩu Margince của bạn, không phải mật khẩu Google hay Microsoft.",
   "reauth.title": "Xác nhận đó là bạn",
-  "reauth.body":
-    "Việc này cần đăng nhập gần đây. Xác nhận đó là bạn, rồi Margince sẽ gửi lại yêu cầu của bạn.",
+  "reauth.body": "Xác nhận danh tính để thử lại thao tác này.",
   "reauth.confirm": "Xác nhận danh tính",
   "reauth.useCode": "Dùng mã từ ứng dụng",
   "reauth.usePassword": "Dùng mật khẩu",
@@ -16388,8 +16386,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Liên kết có thể đã cũ hoặc bị gõ sai. Trang tổng quan cài đặt liệt kê mọi trang mà vai trò hiện tại có quyền mở.",
   "settings.page.account.sub":
     "Quản lý thông tin hiển thị, phương thức đăng nhập, ngôn ngữ và giao diện sử dụng.",
-  "settings.page.voice.sub": "Phong cách viết dùng khi soạn thảo thay bạn.",
-  "settings.page.agents.sub":
+  "settings.page.voice.sub": "Mẫu văn bản và quy tắc viết",
+  "settings.page.voice.search": "Phong cách viết dùng khi soạn thảo thay bạn.",
+  "settings.page.agents.sub": "Kết nối trợ lý AI",
+  "settings.page.agents.search":
     "Dùng Margince ngay trong công cụ AI bạn đang dùng. Công cụ làm việc với tư cách của bạn, chỉ xem và sửa được những gì bạn được phép.",
   "settings.page.notifications.sub":
     "Các loại thông báo bạn nhận và hình thức gửi, cùng Bản tin sáng và Tổng kết tuần qua email.",
@@ -16404,18 +16404,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.page.teams.sub": "Các nhóm dùng để chia sẻ hồ sơ.",
   "settings.page.roles.sub":
     "Mỗi vai trò được làm gì, và được truy cập hồ sơ của ai.",
-  "settings.page.seats.sub":
+  "settings.page.seats.sub": "Số tài khoản đang dùng và giới hạn cho phép",
+  "settings.page.seats.search":
     "Số tài khoản đang dùng so với số tài khoản bản cài đặt này được cấp phép.",
   "settings.page.leads.sub":
     "Nguồn lead, lý do loại lead và thời gian phản hồi đầu tiên.",
   "settings.page.products.sub": "Sản phẩm công ty đang bán, và mẫu báo giá.",
   "settings.page.capture.sub":
     "Quy định email nào được lưu vào CRM, email nào bị bỏ qua và ai có quyền xem.",
-  "settings.page.integrations.sub":
+  "settings.page.integrations.sub": "Trao đổi dữ liệu với hệ thống khác",
+  "settings.page.integrations.search":
     "Các hệ thống trao đổi dữ liệu với hệ thống này.",
   "settings.page.knowledge.sub":
     "Nguồn tài liệu dùng để tạo bản nháp và trả lời câu hỏi.",
-  "settings.page.web-forms.sub":
+  "settings.page.web-forms.sub": "Yêu cầu từ trang web",
+  "settings.page.web-forms.search":
     "Biểu mẫu trên trang web gửi mỗi yêu cầu vào thành một lead, hoặc thành ghi chú trên lead hay liên hệ đã gửi nó.",
   "settings.page.import.sub": "Nhập hồ sơ từ tệp, mỗi lần một đợt.",
   "settings.page.models.sub":
@@ -16518,7 +16521,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.page.deals.sub":
     "Các giai đoạn của pipeline, nguồn tiếp cận deal và lý do thắng hoặc thua.",
   "settings.tab.records": "Hồ sơ và trường",
-  "settings.page.records.sub":
+  "settings.page.records.sub": "Trường tùy chỉnh, thẻ dùng chung và vai trò",
+  "settings.page.records.search":
     "Trường tùy chỉnh, thẻ dùng chung và vai trò gắn với hồ sơ.",
   "settings.partsLabel": "Các phần của trang này",
   "settings.part.voice.overview": "Giọng văn của bạn",
@@ -18863,12 +18867,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{company} chỉ để thư mới thu thập cho người trong thư và hộp thư đã thu.",
   "connectors.originTitle": "Liên kết trong email gửi đi",
   "connectors.originSub":
-    "Để người nhận mở được liên kết trong email, địa chỉ phải truy cập được từ bên ngoài.",
+    "Dùng địa chỉ có thể truy cập từ Internet cho các liên kết trong email.",
   "overnightGrant.choiceHelp":
     "Margince đọc deal và email của bạn qua đêm để sắp xếp việc ưu tiên hôm nay và ghi ghi chú trở lại. Nó không bao giờ gửi. Được lưu khi bạn tiếp tục với hộp thư đã kết nối.",
   "overnightGrant.off": "Tắt",
-  "overnightGrant.offNote":
-    "Khi tắt tính năng này, Bản tin sáng sẽ không được tạo sẵn. Hồ sơ, Danh sách công việc và Tổng kết tuần vẫn hoạt động bình thường.",
+  "overnightGrant.offNote": "Bản tin buổi sáng sẽ không được chuẩn bị trước.",
   "linkedinImport.addProfile": "Thêm hồ sơ",
   "linkedinImport.notImported": "Chưa nhập",
   "linkedinImport.importedCount_one": "Đã nhập {count}",
@@ -18951,7 +18954,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "setup.step.mail": "Kết nối email",
   "setup.step.connect": "Kết nối email và lịch",
   "setup.step.region": "Chọn ngôn ngữ và múi giờ",
-  "setup.caption.region": "Màn hình, thời gian và lịch hẹn sẽ theo đó.",
   "setup.action.region": "Chọn",
   "setup.step.regionDone": "Đã lưu ngôn ngữ và múi giờ của bạn.",
   "setup.later": "Khi bạn có thời gian",
@@ -19064,11 +19066,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.signInCard": "Đăng nhập",
   "account.timezoneLabel": "Múi giờ",
   "account.timezoneHelp":
-    "Giờ hiển thị trong Margince, giờ nhận đặt lịch và email gửi cho bạn đều dùng múi giờ này. Cài đặt này được lưu vào tài khoản nên áp dụng trên mọi thiết bị bạn đăng nhập.",
+    "Múi giờ này áp dụng cho giờ hiển thị, khung giờ có thể đặt lịch và email gửi đến bạn.",
   "account.timezoneSetByAgent": "Do trợ lý AI của bạn",
   "workingHours.zoneIs": "Giờ của bạn tính theo {zone}.",
   "workingHours.changeZone": "Đổi múi giờ",
   "account.languageCard": "Ngôn ngữ và múi giờ",
+  "account.languageScope":
+    "Cả hai cài đặt đều áp dụng trên mọi thiết bị của bạn.",
   "account.browserCard": "Trình duyệt này",
   "account.passwordHelp":
     "Dùng để đăng nhập với {email}. Khi đổi mật khẩu, hệ thống sẽ đăng xuất trên mọi thiết bị khác và ngắt kết nối các ứng dụng, trợ lý AI đang hoạt động thay bạn.",
@@ -19094,8 +19098,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "account.devicesFailed_one": "{count} thiết bị chưa được đăng xuất. Thử lại.",
   "account.devicesFailed_other":
     "{count} thiết bị chưa được đăng xuất. Thử lại.",
-  "account.languageHelp":
-    "Ngôn ngữ của menu, trang và thông báo từ Margince. Cài đặt được lưu theo tài khoản và áp dụng trên mọi thiết bị bạn đăng nhập.",
   "account.appearanceHelp":
     "Chế độ sáng, tối hoặc theo hệ thống. Chỉ áp dụng trên trình duyệt này và đồng bộ với tùy chọn tại menu tài khoản.",
   "account.singleKeyShortcuts": "Phím tắt một phím",
@@ -22903,9 +22905,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.happened.lead_response.bare":
     "Lead này đến vào {when} và chưa được trả lời lần đầu.",
   "worklist.happened.meeting_outcome":
-    "Cuộc họp với {name} được lên lịch vào {when} và chưa ghi lại kết quả.",
-  "worklist.happened.meeting_outcome.bare":
-    "Cuộc họp được lên lịch vào {when} và chưa ghi lại kết quả.",
+    "{name} · {when} · Chưa ghi nhận kết quả",
+  "worklist.happened.meeting_outcome.bare": "{when} · Chưa ghi nhận kết quả",
   "worklist.happened.meeting_follow_up":
     "Bạn đã gặp {name} vào {when} và sau đó chưa gửi gì cho họ.",
   "worklist.happened.meeting_follow_up.bare":
@@ -23020,16 +23021,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.relationship_decay": "Đã lâu chưa liên hệ",
   "worklist.ask.failed_approval": "Thao tác đã duyệt nhưng không chạy được",
   "worklist.ask.dsr": "Cần trả lời trong thời hạn luật định.",
-  "worklist.ask.notice_case":
-    "Liên hệ này cần nhận thông báo về quyền riêng tư. Gửi thông báo, đề nghị xác nhận thông tin, hoặc kết thúc nghĩa vụ.",
+  "worklist.ask.notice_case": "Đến hạn thông báo về quyền riêng tư",
   "worklist.ask.booking_health":
     "Đã tạm dừng nhận lịch hẹn. Hãy kết nối lịch cho phép tạo sự kiện.",
   "worklist.ask.capture_health.calendar":
     "Kết nối lại lịch để đồng bộ cuộc họp.",
   "worklist.ask.capture_health":
     "Kết nối lại hộp thư để Margince tiếp tục lưu email.",
-  "worklist.ask.domain_question":
-    "Margince không xác định được liên hệ này làm việc cho công ty nào. Hãy xác nhận một công ty, chọn công ty, hoặc ngừng ghi nhận tên miền.",
+  "worklist.ask.domain_question": "Kiểm tra tên miền này",
   "worklist.ask.ai_work_health":
     "Một tác vụ AI liên tục thất bại. Kiểm tra nhà cung cấp AI của tác vụ trong Cài đặt.",
   "worklist.ask.bounce": "Thư bị trả lại",
@@ -23037,7 +23036,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.automation_run": "Quy trình tự động gặp lỗi",
   "worklist.ask.introduction_request": "Đồng nghiệp nhờ giới thiệu",
   "worklist.ask.meeting_outcome":
-    "Cuộc họp này đã kết thúc và chưa có ghi nhận nào về kết quả. Ghi lại kết quả. Nếu cuộc họp không diễn ra, chọn “Không diễn ra”, hoặc hủy qua lời mời trên lịch.",
+    "Ghi nhận kết quả hoặc đánh dấu cuộc họp không diễn ra.",
+  "worklist.ask.meeting_outcome.cancel":
+    "Bạn cũng có thể hủy cuộc họp ngay trong thư mời.",
   "worklist.ask.meeting_outcome.read_only":
     "Chỉ người tổ chức mới có quyền ghi nhận kết quả cuộc họp.",
   "worklist.ask.awaiting_reply": "Chưa ai trả lời tin nhắn gần nhất của bạn",
@@ -23774,7 +23775,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "ob.conv.review.boardSub": "Chỉ lưu sau khi xác nhận.",
   "ob.conv.manual.boardTitle": "Tự nhập thông tin",
   "ob.conv.scene.writes": "Ghi vào",
-  "ob.core.idle": "Core · đang nghỉ",
   "ob.core.ingest": "Core · đang nhận dữ liệu",
   "ob.core.working": "Core · đang xử lý",
   "ob.core.warning": "Core · cần chú ý",
@@ -25391,8 +25391,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.contactCase.unowned": "Chưa giao cho ai.",
   "worklist.contactCase.notYours":
     "Bạn không thể gộp các liên hệ này. Phần xem lại cho biết ai có thể.",
-  "worklist.ask.contact_case":
-    "Các liên hệ này có vẻ là cùng một người. Xem lại và gộp những liên hệ trùng.",
+  "worklist.ask.contact_case": "Có thể trùng liên hệ",
   "worklist.untitled.contact_case": "Liên hệ có thể trùng",
   "brief.coverage.source.contact_case": "Liên hệ trùng",
   "list.viewSharedWithMe": "Được chia sẻ với bạn",
@@ -26014,6 +26013,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "progress.goalMonthsSet": "{set}/{needed}",
   "progress.ofGoal": "Doanh số đã chốt của {name} so với mục tiêu",
   "progress.yearLine": "{year} đến nay: {closed}/{goal} ({percent}%)",
+  "progress.beforeJanuary": "Trước tháng Một",
   "progress.work.note": "Việc đang mở hiện tại, không tính theo kỳ.",
   "progress.work.saleProduct": "Sản phẩm",
   "progress.work.saleService": "Dịch vụ",
@@ -26071,6 +26071,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "goals.sumDiffers":
     "Các tháng cộng lại là {total}, không bằng mục tiêu năm {yearly}.",
   "goals.reason": "Lý do",
+  "goals.countsFrom": "Deal thắng được tính từ",
+  "goals.countsFromHint":
+    "Áp dụng cho mọi nhân viên bán hàng. Deal thắng từ ngày này được tính cho {year}, còn {previous} chỉ tính những deal thắng trước đó. Từ 1 tháng 1 {previous} đến 1 tháng 1 {year}; được lưu ngay khi chọn.",
   "goals.reasonHint": "Được lưu cùng thay đổi và hiện trong lịch sử.",
   "goals.reasonNeeded": "Hãy viết lý do trước.",
   "goals.sellerReads":
@@ -26481,6 +26484,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.state.review": "Xem lại",
   "home.state.scheduled": "Đã lên lịch",
   "home.state.waiting": "Đang chờ",
+  "home.due.task": "Hạn {when}",
+  "home.source.assigned": "Giao cho {name}",
+  "home.source.created": "Đã tạo công việc {when}",
+  "home.deals.noOwned": "Bạn không có deal nào đang mở.",
+  "home.deals.pending_one": "Chưa đánh giá · {count}",
+  "home.deals.pending_other": "Chưa đánh giá · {count}",
+  "home.state.paused": "Tạm dừng",
+  "home.state.pending": "Chưa đánh giá",
+  "home.state.quiet": "Không có hạn",
+  "home.state.task": "Công việc đến hạn",
   "home.due.today": "hôm nay",
   "home.due.before": "trước {when}",
   "home.due.buyer": "{name} đã yêu cầu: {when}",
@@ -26494,7 +26507,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.source.exchange": "Trao đổi với {name}",
   "home.source.exchangeAnon": "Trao đổi",
   "home.source.mailFrom": "Thư từ {name}",
-  "home.source.mailFromAnon": "Thư từ bên mua",
+  "home.source.mailFromAnon": "Email",
   "home.source.callWith": "Cuộc gọi với {name}",
   "home.source.callWithAnon": "Cuộc gọi với bên mua",
   "home.source.meetingWith": "Cuộc họp với {name}",
@@ -26504,16 +26517,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.source.meeting": "Cuộc họp",
   "home.source.followUp": "Theo dõi",
   "home.source.readiness": "Tín hiệu mua",
-  "home.source.review": "Mới từ Bản tin sáng",
   "home.colleague.called": "{name} đã gọi {when}",
   "home.colleague.emailed": "{name} đã gửi email {when}",
   "home.colleague.contacted": "{name} đã liên hệ {when}",
   "home.colleague.holder": "{name} có một trao đổi mới hơn, {when}",
-  "home.colleague.answering": "{name} đang trả lời",
   "home.colleague.owner": "Deal của {name}",
   "home.colleague.ownerUnnamed": "Deal của một đồng nghiệp",
   "home.colleague.unowned": "Chưa có ai phụ trách",
-  "home.note.mailPartial": "Thư chỉ được ghi nhận một phần",
   "home.held.noChannel": "Không có kênh liên lạc được phép cho {name}",
   "home.held.noChannelAnon": "Không có kênh liên lạc được phép",
   "home.held.consentUnread": "Không kiểm tra được quyền liên hệ",
@@ -26578,7 +26588,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.deals.openPipeline": "Mở pipeline",
   "home.deals.filter": "Trạng thái",
   "home.deals.all": "Tất cả",
-  "home.deals.nothingNeedsYou": "Hôm nay không có deal nào cần bạn.",
   "home.row.unchanged": "Không đổi",
   "home.clocks.unknown": "Chưa biết múi giờ của bên mua.",
   "home.notRight.open": "Chưa đúng",
@@ -26604,9 +26613,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.detail.next": "Tiếp theo",
   "home.detail.source": "Nguồn",
   "home.detail.colleagues": "Đồng nghiệp",
-  "home.detail.madeBy": "Cách câu này được tạo",
-  "home.detail.madeByRule": "Theo quy tắc cố định, {when}",
-  "home.detail.madeByModel": "Bởi một mô hình, {when}",
+  "home.detail.madeBy": "Về bản tóm tắt này",
+  "home.detail.mailScope": "Lịch sử này có thể thiếu một số email.",
+  "home.detail.madeByRule": "Dựa trên hồ sơ · {when}",
+  "home.detail.madeByModel": "Tóm tắt bằng AI · {when}",
   "home.kind.task": "Công việc",
   "home.kind.decision": "Quyết định",
   "home.kind.meeting": "Cuộc họp",
@@ -26651,24 +26661,26 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản đang chờ quản trị viên phê duyệt ở dòng của nó.",
   "home.system.messaging.polling_stopped":
     "Bot đã ngừng kiểm tra tin nhắn mới. Hãy kiểm tra thiết lập ở dòng của bot.",
-  "home.sentence.deals_one": "{count} deal cần bạn",
-  "home.sentence.deals_other": "{count} deal cần bạn",
-  "home.sentence.leads_one": "{count} lead cần bạn",
-  "home.sentence.leads_other": "{count} lead cần bạn",
-  "home.sentence.others_one": "{count} việc khác",
-  "home.sentence.others_other": "{count} việc khác",
-  "home.sentence.suggestsOne":
-    "Margince gợi ý một cuộc gọi: {name} tại {company}.",
-  "home.sentence.suggestsOneAlone": "Margince gợi ý một cuộc gọi: {name}.",
-  "home.sentence.suggests_one": "Margince gợi ý một cuộc gọi.",
-  "home.sentence.suggests_other": "Margince gợi ý {count} cuộc gọi.",
+  "home.sentence.deals_one": "{count} deal",
+  "home.sentence.deals_other": "{count} deal",
+  "home.sentence.leads_one": "{count} lead",
+  "home.sentence.leads_other": "{count} lead",
+  "home.sentence.others_one": "Hôm nay có {count} việc đến hạn",
+  "home.sentence.others_other": "Hôm nay có {count} việc đến hạn",
+  "home.sentence.suggestsOne": "Gợi ý gọi cho {name} ({company})",
+  "home.sentence.suggestsOneAlone": "Gợi ý gọi cho {name}",
+  "home.sentence.othersMixed_one": "{count} việc khác đến hạn",
+  "home.sentence.othersMixed_other": "{count} việc khác đến hạn",
+  "home.sentence.suggests_one": "Gợi ý {count} cuộc gọi",
+  "home.sentence.suggests_other": "Gợi ý {count} cuộc gọi",
+  "home.workThrough": "Mở danh sách công việc",
+  "home.workThrough.count_one": "Mở {count} mục",
+  "home.workThrough.count_other": "Mở {count} mục",
   "home.sentence.nothingDue": "Không có việc đến hạn.",
   "home.sentence.allClear": "Hôm nay đã xong hết.",
   "home.sentence.nothingNow":
     "Chưa có việc đến hạn. Tiếp theo: {title}, {when}.",
   "home.sentence.unread": "Một phần của hôm nay không đọc được.",
-  "home.workThrough_one": "Xử lý {count} việc",
-  "home.workThrough_other": "Xử lý {count} việc",
   "home.drawer.left_one": "Còn {count} việc hôm nay",
   "home.drawer.left_other": "Còn {count} việc hôm nay",
   "home.drawer.fullWorklist": "Toàn bộ danh sách công việc",
@@ -26686,8 +26698,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.draft.sendReply": "Gửi trả lời",
   "home.draft.title": "Bản nháp của Margince",
   "home.meta.prepared": "Chuẩn bị lúc {time}",
-  "home.meta.newSince_one": "{count} mới kể từ đó",
-  "home.meta.newSince_other": "{count} mới kể từ đó",
+  "home.meta.newSince_one": "{count} cập nhật từ lúc đó",
+  "home.meta.newSince_other": "{count} cập nhật từ lúc đó",
   "home.outcome.title": "Kết quả",
   "home.outcome.noAnswer": "Không nghe máy",
   "home.outcome.voicemail": "Hộp thư thoại",

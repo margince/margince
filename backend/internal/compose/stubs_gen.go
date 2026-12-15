@@ -659,6 +659,14 @@ func (stubs) SearchReportEvidence(w nethttp.ResponseWriter, r *nethttp.Request, 
 	httperr.NotImplemented(w, r, "SearchReportEvidence")
 }
 
+func (stubs) GetSalesGoalYear(w nethttp.ResponseWriter, r *nethttp.Request, year int) {
+	httperr.NotImplemented(w, r, "GetSalesGoalYear")
+}
+
+func (stubs) SetSalesGoalYear(w nethttp.ResponseWriter, r *nethttp.Request, year int) {
+	httperr.NotImplemented(w, r, "SetSalesGoalYear")
+}
+
 func (stubs) ListSalesGoalSellers(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListSalesGoalSellersParams) {
 	httperr.NotImplemented(w, r, "ListSalesGoalSellers")
 }

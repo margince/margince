@@ -156,19 +156,12 @@ export const MaskedAmount: Story = {
   args: { ...ActNow.args, amount: { kind: "masked" } },
 };
 
-export const ColleagueAnswering: Story = {
+export const AccountOwner: Story = {
   args: {
     ...ActNow.args,
     action: undefined,
-    held: "Jonas is answering",
+    owner: "Jonas Weber’s deal",
     notes: [{ tone: "info", text: "Called by Jonas yesterday" }],
-  },
-};
-
-export const PartialMail: Story = {
-  args: {
-    ...ActNow.args,
-    notes: [{ tone: "info", text: "Mail is captured in part" }],
   },
 };
 

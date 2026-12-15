@@ -103,7 +103,11 @@ function WorkPane({
       <>
         <HomeNothingDue
           next={nextCommitment(data, queue, now)}
-          answered={data ? everySourceAnswered(data.sections) : false}
+          answered={
+            !!data &&
+            everySourceAnswered(data.sections) &&
+            !data.deals.some((row) => row.assessment_pending)
+          }
         />
         {queue.length === 0 && <HomeWorkNext items={data?.work_next} />}
       </>

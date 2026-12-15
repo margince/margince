@@ -19,6 +19,7 @@ import { routeHash } from "../../lib/router";
 import { hashWithParams, replaceDial, useUrlParams } from "../../lib/urlstate";
 import type {
   SalesProgress,
+  SalesProgressAmount,
   SalesProgressMember,
   SalesProgressMonth,
 } from "./progress.queries";
@@ -99,6 +100,24 @@ export function ProgressMembers({
                   </span>
                 ),
               },
+              ...(progress.before_january
+                ? [
+                    {
+                      key: "beforeJanuary",
+                      header: t("progress.beforeJanuary"),
+                      align: "end" as const,
+                      render: (member: SalesProgressMember) =>
+                        member.before_january
+                          ? amountText(
+                              member.before_january,
+                              currency,
+                              locale,
+                              t,
+                            )
+                          : null,
+                    },
+                  ]
+                : []),
               {
                 key: "delta",
                 header: t("progress.delta"),
@@ -126,6 +145,16 @@ export function ProgressMembers({
   );
 }
 
+// A year that counts deals won before 1 January shows them in a row ahead of
+// January. It belongs to the year's total and to no month, so it has no goal
+// or difference.
+type MonthsRow = Readonly<{
+  key: string;
+  name: string;
+  closed: SalesProgressAmount;
+  month?: SalesProgressMonth;
+}>;
+
 /** The twelve months of the year: goal, closed revenue and the difference. */
 export function ProgressMonths({
   progress,
@@ -142,18 +171,34 @@ export function ProgressMonths({
     >
       <PanelBody>
         <MonthsChart progress={progress} />
-        <DataTable<SalesProgressMonth>
+        <DataTable<MonthsRow>
           fold
           label={t("progress.months", {
             year: identifierNumber(progress.period.year),
           })}
-          rows={progress.months}
-          rowKey={(row) => String(row.month)}
+          rows={[
+            ...(progress.before_january
+              ? [
+                  {
+                    key: "before",
+                    name: t("progress.beforeJanuary"),
+                    closed: progress.before_january,
+                  },
+                ]
+              : []),
+            ...progress.months.map((month) => ({
+              key: String(month.month),
+              name: monthName(month.month, locale),
+              closed: month.closed,
+              month,
+            })),
+          ]}
+          rowKey={(row) => row.key}
           columns={[
             {
               key: "month",
               header: t("progress.month"),
-              render: (row) => monthName(row.month, locale),
+              render: (row) => row.name,
               fold: "title",
               grow: true,
             },
@@ -161,7 +206,8 @@ export function ProgressMonths({
               key: "goal",
               header: t("progress.goal"),
               align: "end",
-              render: (row) => goalText(row.goal, currency, locale, t),
+              render: (row) =>
+                row.month && goalText(row.month.goal, currency, locale, t),
             },
             {
               key: "closed",
@@ -174,15 +220,16 @@ export function ProgressMonths({
               header: t("progress.delta"),
               align: "end",
               render: (row) =>
-                row.state === "not_started" ? (
+                row.month &&
+                (row.month.state === "not_started" ? (
                   <span className="t-caption">{t("progress.notStarted")}</span>
                 ) : (
                   <ProgressDelta
-                    delta={row.delta_minor}
+                    delta={row.month.delta_minor}
                     currency={currency}
-                    open={row.state !== "ended"}
+                    open={row.month.state !== "ended"}
                   />
-                ),
+                )),
             },
           ]}
         />
@@ -253,6 +300,7 @@ function YearLine({ progress }: Readonly<{ progress: SalesProgress }>) {
   const whole =
     progress.period.kind === "year" &&
     progress.goal.status !== "changed_outside_plan" &&
+    (!progress.before_january || progress.before_january.status === "ok") &&
     progress.months.every(
       (row) =>
         row.goal.amount_minor != null &&
@@ -263,9 +311,10 @@ function YearLine({ progress }: Readonly<{ progress: SalesProgress }>) {
   const goal = sumMinor(
     progress.months.map((row) => row.goal.amount_minor ?? 0),
   );
-  const closed = sumMinor(
-    progress.months.map((row) => row.closed.amount_minor ?? 0),
-  );
+  const closed = sumMinor([
+    ...progress.months.map((row) => row.closed.amount_minor ?? 0),
+    progress.before_january?.amount_minor ?? 0,
+  ]);
   // A year past the exact range has no line: its figures would be wrong.
   if (goal === undefined || closed === undefined) {
     return <span className="t-caption">{t("format.someTooLargeExact")}</span>;

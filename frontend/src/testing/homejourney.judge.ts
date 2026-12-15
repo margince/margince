@@ -170,9 +170,7 @@ export function dealsReasons(body: unknown, expected: Expectation): string[] {
     deals_need_you + leads_need_you + suggested + other_things !==
     work_through
   ) {
-    reasons.push(
-      "deals: the counts do not add up to the number on the Work through button",
-    );
+    reasons.push("deals: the counts do not add up to the work_through total");
   }
   if (
     expected.work &&

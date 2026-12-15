@@ -157,7 +157,7 @@ test.describe("a task", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: /^Work through/ }).click();
+    await page.getByRole("button", { name: "Open Worklist" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(1);
     await expect(taskView(page, "Prepare the Kessler discount")).toHaveCount(0);
     await page.evaluate(() => {

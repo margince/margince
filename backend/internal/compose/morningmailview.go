@@ -224,6 +224,7 @@ func (s *morningSelection) append(items []crmcontracts.WorklistItem, limit int, 
 func (s *morningSelection) appendHome(home crmcontracts.HomeDeals, settings identity.Delivery, base string, words mailcopy.Copy) {
 	plan := planHomeMail(home.Deals)
 	s.appendHomeObligations(plan.obligations, base, words)
+	s.appendHomeLeads(home.Leads.Rows, base, words)
 	s.appendWork(morningWork(home, s.day, s.zone), len(plan.obligations) > 0, settings, base, words)
 	s.appendHomeSuggestion(plan.suggestion, base, words)
 	s.appendHomeRest(plan.rest, words)
@@ -259,7 +260,7 @@ func morningWork(home crmcontracts.HomeDeals, now time.Time, zone *time.Location
 
 // homeSectionsLoaded says every source of Home's read answered.
 func homeSectionsLoaded(sections crmcontracts.HomeDealsSections) bool {
-	for _, section := range []crmcontracts.HomeSectionState{sections.Deals, sections.OtherWork, sections.Meetings} {
+	for _, section := range []crmcontracts.HomeSectionState{sections.Deals, sections.Leads, sections.OtherWork, sections.Meetings} {
 		if section.State != crmcontracts.HomeSectionStateStateLoaded {
 			return false
 		}

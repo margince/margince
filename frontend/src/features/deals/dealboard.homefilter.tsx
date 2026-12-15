@@ -6,7 +6,7 @@ import { stable } from "../../format/collate";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { BOARD_NEXT_PARAM, BOARD_STATE_PARAM } from "../../lib/deals.queries";
-import { DEAL_STATES, stateWord } from "../../lib/homedealrow";
+import { DEAL_STATES, displayState, stateWord } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDealState } from "../../lib/homedeals";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import type { Deal } from "./deals";
@@ -50,7 +50,7 @@ const actionKindOf = (row: HomeDealRow): string =>
 
 function matches(row: HomeDealRow | undefined, narrow: HomeNarrow): boolean {
   if (!row) return false;
-  if (narrow.state && row.state !== narrow.state) return false;
+  if (narrow.state && displayState(row) !== narrow.state) return false;
   return !narrow.next || actionKindOf(row) === narrow.next;
 }
 
@@ -142,7 +142,7 @@ export function HomeNarrowBar({
   const t = useT();
   const all = [...rows.values()];
   const inState = all.filter(
-    (row) => !narrow.state || row.state === narrow.state,
+    (row) => !narrow.state || displayState(row) === narrow.state,
   );
   const kinds = [...new Set(all.map(actionKindOf))].sort(stable);
   const count = (n: number) => ({ count: n, floor });
@@ -157,7 +157,7 @@ export function HomeNarrowBar({
           ...DEAL_STATES.map((state: HomeDealState) => ({
             value: state,
             label: stateWord(state, t),
-            ...count(all.filter((row) => row.state === state).length),
+            ...count(all.filter((row) => displayState(row) === state).length),
           })),
         ]}
       />

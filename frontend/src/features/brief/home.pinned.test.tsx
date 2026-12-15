@@ -81,10 +81,10 @@ function stubHome(first: HomeDealRow[]) {
   };
 }
 
-async function dialFirst(count: number) {
+async function dialFirst() {
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: `Work through ${count}` }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   const dial = await screen.findByRole("link", { name: /^Call Mira/ });
   // The press is a tel: link; the browser hands it to the phone app.
@@ -102,7 +102,7 @@ const outcomeGroup = () =>
 it("dials with a tel: link and records nothing by itself", async () => {
   const home = stubHome([callRow("a", 1)]);
   render(<BriefScreen />);
-  const { dial } = await dialFirst(1);
+  const { dial } = await dialFirst();
   expect(dial.getAttribute("href")).toBe("tel:+4915155500198");
   expect(home.outcomes()).toEqual([]);
   expect(screen.queryByRole("dialog", { name: /Log/ })).toBeNull();
@@ -111,7 +111,7 @@ it("dials with a tel: link and records nothing by itself", async () => {
 it("keeps the dialled buyer and says what changed when the row is settled elsewhere", async () => {
   const home = stubHome([callRow("a", 1), callRow("b", 2)]);
   const { client } = render(<BriefScreen />);
-  const { user } = await dialFirst(2);
+  const { user } = await dialFirst();
   home.settleElsewhere([
     callRow("a", 1, {
       state: "waiting",
@@ -150,7 +150,7 @@ it("keeps the dialled buyer and says what changed when the row is settled elsewh
 it("keeps what was typed in an outcome while the row is settled elsewhere", async () => {
   const home = stubHome([callRow("a", 1), callRow("b", 2)]);
   const { client } = render(<BriefScreen />);
-  const { user } = await dialFirst(2);
+  const { user } = await dialFirst();
   const group = await outcomeGroup();
   await user.click(
     within(group).getByRole("button", { name: en["home.outcome.reached"] }),
@@ -171,9 +171,11 @@ it("keeps what was typed in an outcome while the row is settled elsewhere", asyn
 it("is still on the buyer when the page loads again after the dialler", async () => {
   stubHome([callRow("a", 1), callRow("b", 2)]);
   const first = render(<BriefScreen />);
-  await first.findByRole("button", { name: "Work through 2" });
+  await first.findByRole("button", { name: en["home.workThrough"] });
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Work through 2" }));
+  await user.click(
+    screen.getByRole("button", { name: en["home.workThrough"] }),
+  );
   const queue = await screen.findByRole("list", {
     name: en["brief.queue.title"],
   });
@@ -192,7 +194,7 @@ it("is still on the buyer when the page loads again after the dialler", async ()
 it("lets go of the buyer when the seller picks another row", async () => {
   const home = stubHome([callRow("a", 1), callRow("b", 2)]);
   render(<BriefScreen />);
-  const { user } = await dialFirst(2);
+  const { user } = await dialFirst();
   const queue = screen.getByRole("list", { name: en["brief.queue.title"] });
   await user.click(within(queue).getByRole("button", { name: /Deal b/ }));
   await user.click(
@@ -208,7 +210,7 @@ it("lets go of the buyer when the seller picks another row", async () => {
 it("says the row changed when the deal got another contact during the call", async () => {
   const home = stubHome([callRow("a", 1)]);
   const { client } = render(<BriefScreen />);
-  await dialFirst(1);
+  await dialFirst();
   const now = callRow("a", 1);
   home.settleElsewhere([
     {
@@ -226,7 +228,7 @@ it("says the row changed when the deal got another contact during the call", asy
 it("has let go of the buyer after a look at another tab", async () => {
   stubHome([callRow("a", 1), callRow("b", 2)]);
   render(<BriefScreen />);
-  const { user } = await dialFirst(2);
+  const { user } = await dialFirst();
   expect(
     window.sessionStorage.getItem("margince.home.pinnedCall"),
   ).not.toBeNull();

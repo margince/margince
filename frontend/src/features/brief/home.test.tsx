@@ -58,19 +58,114 @@ it("counts deals and other work in one sentence that adds up", async () => {
   );
   renderHome();
   const line = await sentence();
-  expect(line.textContent).toContain("3 deals need you and 2 other things.");
+  expect(line.textContent).toContain("3 deals and 2 other items due");
+  expect(line.textContent).not.toContain("need you");
   expect(
-    await screen.findByRole("button", { name: "Work through 5" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   ).toBeTruthy();
 });
 
 it("names a suggested call apart from what is due", async () => {
-  answer(homeDeals([dealRow("s", "suggested")]));
+  const day = homeDeals([dealRow("s", "suggested")]);
+  day.deals.unshift(
+    dealRow("paused", "suggested", {
+      counts_for_today: false,
+      pause_ends_at: "2026-09-10T10:00:00Z",
+    }),
+  );
+  answer(day);
   renderHome();
   const line = await sentence();
   expect(line.textContent).toContain(en["home.sentence.nothingDue"]);
   expect(line.textContent).not.toContain(en["home.sentence.allClear"]);
-  expect(line.textContent).toContain("Margince suggests one call");
+  expect(line.textContent).toContain("1 suggested call");
+  expect(line.textContent).not.toContain("Deal s");
+});
+
+it("names the contact in full, and never a deal, for one suggested call", async () => {
+  const contact = {
+    id: "p1",
+    name: "Nguyen Thi Lan",
+    has_phone: true,
+    has_email: true,
+    call: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    email: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    missing: [],
+  };
+  answer(homeDeals([dealRow("s", "suggested", { contact })]));
+  renderHome();
+  const line = await sentence();
+  expect(line.textContent).toContain(
+    "Suggested call · Nguyen Thi Lan (Company s)",
+  );
+});
+
+it("names a suggested contact without a company, and shows other work alone", async () => {
+  const contact = {
+    id: "p1",
+    name: "Nguyen Van Minh",
+    has_phone: true,
+    has_email: true,
+    call: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    email: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    missing: [],
+  };
+  answer(
+    homeDeals(
+      [dealRow("s", "suggested", { contact, company: undefined })],
+      [taskRow("t1", "One")],
+    ),
+  );
+  renderHome();
+  const line = await sentence();
+  expect(line.textContent).toContain("Due today · 1");
+  expect(line.textContent).toContain("Suggested call · Nguyen Van Minh");
+  expect(line.textContent).not.toMatch(/[.]\s*$/);
+});
+
+it("labels a lead and a deal and other work as separate links without a period", async () => {
+  const day = homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]);
+  day.counts.leads_need_you = 2;
+  day.counts.work_through += 2;
+  answer(day);
+  renderHome();
+  const line = await sentence();
+  expect(line.textContent).toContain("1 deal, 2 leads and 1 other item due");
+  expect(line.textContent).not.toContain(".");
+  const links = [...line.querySelectorAll("button")].map((b) => b.textContent);
+  expect(links).toEqual(["1 deal", "2 leads", "1 other item due"]);
+});
+
+it("keeps the Worklist button without a number", async () => {
+  answer(homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]));
+  renderHome();
+  const button = await screen.findByRole("button", {
+    name: en["home.workThrough"],
+  });
+  expect(button.textContent).not.toMatch(/\d/);
+});
+
+it("does not say anything is all clear under the deal list", async () => {
+  answer(homeDeals([dealRow("w", "waiting")]));
+  renderHome();
+  await screen.findByText("Deal w");
+  expect(screen.queryByText("No deal needs you today.")).toBeNull();
 });
 
 it("never says all clear when a source could not be read", async () => {
@@ -143,7 +238,7 @@ it("opens the existing Worklist drawer from the one button", async () => {
   answer(homeDeals([dealRow("a", "act_now")]));
   renderHome();
   await user.click(
-    await screen.findByRole("button", { name: "Work through 1" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   await waitFor(() => expect(window.location.hash).toContain("queue=1"));
 });
@@ -180,8 +275,16 @@ it("keeps the call and notes it when no consent is recorded", async () => {
     name: "Ruth Keller",
     has_phone: true,
     has_email: true,
-    call: { permitted: true, verdict: "allowed", consent_recorded: false },
-    email: { permitted: true, verdict: "allowed", consent_recorded: false },
+    call: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: false,
+    },
+    email: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: false,
+    },
     missing: [],
   };
   answer(
@@ -305,15 +408,12 @@ const writes = (calls: ReturnType<typeof stubApi>) =>
   calls.filter((call) => call.method !== "GET");
 
 function numbersIn(line: string): number {
-  const words: Record<string, number> = { one: 1 };
   const found = [
     ...line.matchAll(
-      /(\d+) deals? needs?|(\d+) other thing|(\d+) calls?|one call/g,
+      /(\d+) (?:deals?|leads?|other items? due|suggested calls?)|Due today · (\d+)|Suggested call ·/g,
     ),
-  ].map((m) =>
-    m[0] === "one call" ? words.one : Number(m[1] ?? m[2] ?? m[3]),
-  );
-  return found.reduce((sum, n) => sum + (n ?? 0), 0);
+  ].map((m) => (m[0].startsWith("Suggested call") ? 1 : Number(m[1] ?? m[2])));
+  return found.reduce((sum, n) => sum + n, 0);
 }
 
 it.each([
@@ -343,15 +443,13 @@ it.each([
     [],
   ],
 ])(
-  "keeps the sentence and the button at one number: %s",
+  "keeps the sentence at the one total the button is shown for: %s",
   async (_name, deals, other) => {
     answer(homeDeals(deals, other));
     renderHome();
     const line = (await sentence()).textContent ?? "";
-    const button = await screen.findByRole("button", {
-      name: /^Work through \d+$/,
-    });
-    expect(Number(button.textContent?.match(/\d+/)?.[0])).toBe(numbersIn(line));
+    await screen.findByRole("button", { name: en["home.workThrough"] });
+    expect(numbersIn(line)).toBe(homeDeals(deals, other).counts.work_through);
   },
 );
 
@@ -584,7 +682,7 @@ it("does not say all clear or show the counts as current after a refresh failed"
         : jsonResponse(homeDeals([dealRow("a", "act_now")])),
   });
   const { client } = renderHome();
-  expect((await sentence()).textContent).toContain("1 deal needs you");
+  expect((await sentence()).textContent).toContain("1 deal");
   failing = true;
   await client.invalidateQueries({ queryKey: homeDealsKey });
   await waitFor(() =>
@@ -592,7 +690,9 @@ it("does not say all clear or show the counts as current after a refresh failed"
       "Last known values, as of",
     ),
   );
-  await user.click(await screen.findByRole("button", { name: /Work through/ }));
+  await user.click(
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
+  );
   expect(document.getElementById("brief-today")?.textContent).not.toContain(
     en["home.sentence.allClear"],
   );
@@ -627,7 +727,7 @@ it("shows the button the sum of the sentence, whatever total the read carries", 
   answer({ ...day, counts: { ...day.counts, work_through: 9 } });
   renderHome();
   expect(
-    await screen.findByRole("button", { name: "Work through 2" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   ).toBeTruthy();
 });
 
@@ -655,4 +755,70 @@ it("names each row as a group and each verb by its item, and names the jump targ
   expect(
     screen.getByRole("region", { name: en["home.other.title"] }),
   ).toBeTruthy();
+});
+
+it("names the first counted suggestion, not an earlier one that does not count", async () => {
+  const contactFixture = (id: string, name: string) => ({
+    id,
+    name,
+    has_phone: true,
+    has_email: true,
+    call: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    email: {
+      permitted: true,
+      verdict: "allowed" as const,
+      consent_recorded: true,
+    },
+    missing: [],
+  });
+  const day = homeDeals([
+    dealRow("x", "suggested", {
+      rank: 1,
+      counts_for_today: false,
+      contact: contactFixture("p1", "Not Counted"),
+    }),
+    dealRow("y", "suggested", {
+      rank: 2,
+      contact: contactFixture("p2", "Counted Caller"),
+    }),
+  ]);
+  day.counts.suggested = 1;
+  answer(day);
+  renderHome();
+  const line = await sentence();
+  expect(line.textContent).toContain("Counted Caller");
+  expect(line.textContent).not.toContain("Not Counted");
+});
+
+it("says part of today could not be read beside counts that are not zero", async () => {
+  answer(
+    homeDeals([dealRow("a", "act_now")], [], {
+      sections: {
+        deals: { state: "loaded" },
+        leads: { state: "failed", failed_sources: ["mail"] },
+        other_work: { state: "loaded" },
+        meetings: { state: "loaded" },
+      },
+    }),
+  );
+  renderHome();
+  const line = await sentence();
+  expect(line.textContent).toContain("1 deal");
+  expect(line.textContent).toContain(en["home.sentence.unread"]);
+});
+
+it("tells a screen reader how many items the Worklist button opens", async () => {
+  answer(homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]));
+  renderHome();
+  const button = await screen.findByRole("button", {
+    name: en["home.workThrough"],
+  });
+  const described = button.getAttribute("aria-describedby");
+  expect(described && document.getElementById(described)?.textContent).toBe(
+    "Opens 2 items",
+  );
 });

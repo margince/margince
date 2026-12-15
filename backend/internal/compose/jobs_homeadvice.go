@@ -6,10 +6,10 @@ package compose
 // The model's sentence under a deal on Home.
 //
 // The cg:home-advice consumer queues one rewrite per changed deal. The job
-// recomputes the deal's standing. It asks the model at most once in five
-// minutes, and only when the evidence changed. The nightly pass queues the
-// same job for deals whose sentence is out of date. It asks no model itself.
-// Home never waits for any of it and shows the rule sentence meanwhile.
+// recomputes the standing and writes a sentence for each member who has the
+// deal on Home. It asks the model in at most one pass in five minutes. The
+// nightly pass queues the same job for what is out of date. Home never waits
+// for any of it and shows the rule sentence meanwhile.
 
 import (
 	"context"
@@ -107,17 +107,38 @@ type homeAdviceCatchupWorker struct {
 	log     *slog.Logger
 }
 
-// Work queues a rewrite for each stale deal, and no more than the limit. It
-// asks no model: the rewrite job does, under the call floor.
+// Work queues a rewrite for each stale deal, and no more than the limit. Deals
+// whose reader had nothing to open come after them, so they never take the room
+// of a stale one. It asks no model: the rewrite job does, under the call floor.
 func (w homeAdviceCatchupWorker) Work(ctx context.Context, _ *river.Job[HomeAdviceCatchupArgs]) error {
 	ctx = principal.SystemActing(ctx, homeAdviceActor)
-	after, queued := ids.Nil, 0
 	routingKey, base := standingline.RoutingKey(w.routing()), identity.BaseLanguageForPrompt(ctx, w.pool)
-	for queued < homeAdviceCatchupLimit {
+	stale, err := w.queueEach(ctx, homeAdviceCatchupLimit, func(tx pgx.Tx, after ids.UUID) ([]ids.UUID, error) {
+		return generatedsummary.StaleDealAdviceTx(ctx, tx, after, homeAdviceCatchupPage, routingKey, base)
+	})
+	if err != nil {
+		return jobs.FaultContext(ctx, err)
+	}
+	unread, err := w.queueEach(ctx, homeAdviceCatchupLimit-stale, func(tx pgx.Tx, after ids.UUID) ([]ids.UUID, error) {
+		return generatedsummary.UnreadDealAdviceTx(ctx, tx, after, homeAdviceCatchupPage)
+	})
+	if err != nil {
+		return jobs.FaultContext(ctx, err)
+	}
+	w.log.InfoContext(ctx, "the Home sentences that were out of date were queued", "deals", stale, "tried_again", unread)
+	return nil
+}
+
+// queueEach queues a rewrite for each deal the pages list, until the limit is
+// reached, and says how many it queued.
+func (w homeAdviceCatchupWorker) queueEach(
+	ctx context.Context, limit int, list func(tx pgx.Tx, after ids.UUID) ([]ids.UUID, error),
+) (int, error) {
+	after, queued := ids.Nil, 0
+	for queued < limit {
 		var page []ids.UUID
-		err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) (err error) {
-			page, err = generatedsummary.StaleDealAdviceTx(ctx, tx, after, homeAdviceCatchupPage, routingKey, base)
-			if err != nil {
+		if err := database.WithTx(ctx, w.pool, func(tx pgx.Tx) (err error) {
+			if page, err = list(tx, after); err != nil {
 				return err
 			}
 			for _, deal := range page {
@@ -126,9 +147,8 @@ func (w homeAdviceCatchupWorker) Work(ctx context.Context, _ *river.Job[HomeAdvi
 				}
 			}
 			return nil
-		})
-		if err != nil {
-			return jobs.FaultContext(ctx, err)
+		}); err != nil {
+			return queued, err
 		}
 		queued += len(page)
 		if len(page) < homeAdviceCatchupPage {
@@ -136,8 +156,7 @@ func (w homeAdviceCatchupWorker) Work(ctx context.Context, _ *river.Job[HomeAdvi
 		}
 		after = page[len(page)-1]
 	}
-	w.log.InfoContext(ctx, "the Home sentences that were out of date were queued", "deals", queued)
-	return nil
+	return queued, nil
 }
 
 func newHomeAdviceRewriter(pool *pgxpool.Pool, cfg JobRunnerConfig, log *slog.Logger) *homeadvice.Rewriter {

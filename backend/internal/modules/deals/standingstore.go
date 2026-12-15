@@ -50,7 +50,7 @@ type StoredStanding struct {
 	Advice *StoredAdvice
 }
 
-// StoredAdvice is the model's sentence for one deal and its owner.
+// StoredAdvice is the model's sentence for one deal and one reader.
 type StoredAdvice struct {
 	Text string
 	// Seen lists the activities the model was shown, cited or not.
@@ -158,7 +158,7 @@ func (s *Store) ReadStandingsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 	if scope != "" {
 		where += " AND (" + scope + ")"
 	}
-	// The sentence of the reader as owner comes with the deal, and only when its
+	// The sentence written for this reader comes with the deal, and only when its
 	// fingerprint is the one the standing has now. One statement, no more.
 	reader := ids.Nil
 	if actor, ok := principal.Actor(ctx); ok {
@@ -171,8 +171,7 @@ func (s *Store) ReadStandingsTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UU
 			CASE WHEN ` + current + ` THEN h.text END, CASE WHEN ` + current + ` THEN h.seen END,
 			CASE WHEN ` + current + ` THEN h.language END, CASE WHEN ` + current + ` THEN h.written_at END
 		FROM deal d
-		LEFT JOIN deal_advice h ON h.deal_id = d.id AND h.owner_id = d.owner_id
-		 AND h.owner_id = $` + fmt.Sprint(readerArg) + `
+		LEFT JOIN deal_advice h ON h.deal_id = d.id AND h.owner_id = $` + fmt.Sprint(readerArg) + `
 		WHERE ` + where
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {

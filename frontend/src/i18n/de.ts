@@ -5189,7 +5189,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.coverage.source.recipient_suggestion": "Personen in Gesprächen",
   "worklist.untitled.recipient_suggestion": "Personen in einem Gespräch",
   "worklist.ask.recipient_suggestion":
-    "Diese E-Mail enthält Personen aus einem bekannten Unternehmen. Füge sie bei Bedarf als Kontakte hinzu.",
+    "Wen möchtest du als Kontakt hinzufügen?",
   "deals.workStarts": "Arbeitsbeginn",
   "deals.winBillingMissingTotal":
     "Trage zuerst die Vertragssumme und Währung am Deal ein.",
@@ -8070,8 +8070,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.glance.afternoonAnon": "Guten Tag",
   "brief.glance.evening": "Guten Abend, {name}",
   "brief.glance.eveningAnon": "Guten Abend",
-  "brief.glance.night": "Noch bei der Arbeit, {name}",
-  "brief.glance.nightAnon": "Noch bei der Arbeit",
+  "brief.glance.night": "Hallo, {name}",
+  "brief.glance.nightAnon": "Hallo",
   "worklist.source.failed_approval": "Freigegeben, aber nicht ausgeführt",
   "worklist.effectFailure.approval_lapsed":
     "Die Freigabe ist vor der Ausführung abgelaufen. Nichts wurde geändert. Fordere einen neuen Vorschlag an, um es erneut zu versuchen.",
@@ -11177,10 +11177,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle einen Multi-Region-Standort, gib dem Datenconnector einen Namen und wähle „Add“. Gemini erstellt ihn deaktiviert, also aktiviere ihn für dein Team.",
   "aiAccess.connect.title": "Verbinde dein KI-Tool",
   "aiAccess.connect.toolQuestion": "Welche KI nutzt du?",
-  "aiAccess.connect.planQuestion": "Wessen Tarif ist es?",
-  "aiAccess.plan.company": "Der meines Unternehmens",
-  "aiAccess.plan.own": "Mein eigener",
-  "aiAccess.connect.adminFirst": "Zuerst deine Admins.",
+  "aiAccess.connect.actsAsYou":
+    "Der Assistent arbeitet als du und sieht und ändert nur, was du darfst.",
+  "aiAccess.connect.planQuestion": "Welches Abo nutzt du?",
+  "aiAccess.plan.company": "Firmenabo",
+  "aiAccess.plan.own": "Privates Abo",
   "aiAccess.connect.adminSend":
     "Sende ihnen die Anleitung mit den Schritten und deiner Margince-Adresse.",
   "aiAccess.connect.download": "Anleitung für Admins herunterladen",
@@ -11203,7 +11204,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiAccess.claude.freeNote":
     "Im Free-Tarif erlaubt Claude einen eigenen Connector.",
   "aiAccess.claude.adminLine":
-    "Wer euer Claude-Team verwaltet, fügt Margince einmal für alle hinzu.",
+    "Der Inhaber des Claude-Teamkontos richtet Margince für das ganze Team ein.",
   "aiAccess.claude.admin1":
     "Öffne in Claude die Admin-Einstellungen und dann „Connectors“.",
   "aiAccess.claude.admin2": "Wähle „Add“, dann „Custom“, dann „Web“.",
@@ -12761,7 +12762,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notifications.title": "Zustellung nach Typ",
   "notifications.browser.label": "Browser-Benachrichtigungen",
   "notifications.browser.default":
-    "Wenn eine Erinnerung an einer deiner Aufgaben fällig wird, kann der Browser sie zeigen, solange Margince in einem Tab offen ist.",
+    "Für Aufgabenerinnerungen muss ein Tab mit Margince geöffnet sein.",
   "notifications.browser.granted":
     "An. Eine fällige Erinnerung an einer deiner Aufgaben erscheint als Browser-Benachrichtigung, solange Margince in einem Tab offen ist. Zum Ausschalten blockierst du Benachrichtigungen für diese Seite in den Einstellungen deines Browsers.",
   "notifications.browser.denied":
@@ -12991,11 +12992,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "privacy.purposeClass.undefined": "Nicht definiert",
   "privacy.purposeSends": "Gesendet in {days} Tagen",
   "privacy.purposeSendsSub":
-    "Jede Mail nennt ihren Zweck und kann sagen, welche Art Mail sie ist. Margince prüft das vor dem Senden an den Daten. Die Zahlen gelten für die letzten {days} Tage. „Art nicht belegt“ zählt Mails, deren genannte Art die Daten nicht stützen, etwa einen Newsletter, der als Kundenservice gesendet wurde.",
+    "Letzte {days} Tage. Gezählt werden E-Mails, deren angegebene Art sich anhand der Daten nicht bestätigen ließ.",
   "privacy.purposeSendsLoading": "Gesendete Mails werden gezählt …",
   "privacy.purposeSendsEmpty":
     "In den letzten {days} Tagen hat keine Mail einen Zweck genannt.",
-  "privacy.purposeDisputed": "Art nicht belegt",
+  "privacy.purposeDisputed": "E-Mail-Art nicht belegt",
   "privacy.purposeUnknown": "Kein bekannter Zweck",
   "privacy.purposeSendsTable": "Gesendete Mails je Zweck",
   "privacy.customerNotices": "Bestandskunden",
@@ -13364,7 +13365,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "ob.ai.partialEstimate": "Teilweise · Nutzung ohne Preisangabe vorhanden",
   "ob.ai.awaitingModel": "Sichtbar nach dem ersten Modellaufruf",
   "ob.ai.notAvailableYet": "Noch nicht verfügbar",
-  "ob.ai.runtimeUnavailable": "Laufzeitdetails nicht verfügbar",
   // Die Laufzeit-Offenlegung ist ein Chip zum Öffnen, kein Dauerband: Kosten
   // stehen da, WÄHREND sie entstehen, aber wer entscheidet, ob eine
   // Rechtsform stimmt, soll dafür keine Abrechnungstabelle lesen müssen.
@@ -15758,7 +15758,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dein Margince-Passwort, nicht das von Google oder Microsoft.",
   "reauth.title": "Bestätige, dass du es bist",
   "reauth.body":
-    "Dafür braucht es eine frische Anmeldung. Bestätige, dass du es bist, dann sendet Margince deine Anfrage erneut.",
+    "Bestätige deine Identität, um den Vorgang erneut auszuführen.",
   "reauth.confirm": "Identität bestätigen",
   "reauth.useCode": "Code aus der App verwenden",
   "reauth.usePassword": "Passwort verwenden",
@@ -16852,9 +16852,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Link ist möglicherweise veraltet oder falsch geschrieben. Die Einstellungsübersicht listet jede Seite auf, die deine Rolle öffnen kann.",
   "settings.page.account.sub":
     "Wie andere im Team dich sehen, wie du dich anmeldest und in welcher Sprache und Darstellung Margince für dich erscheint.",
-  "settings.page.voice.sub":
+  "settings.page.voice.sub": "Schreibproben und Stilregeln",
+  "settings.page.voice.search":
     "Die Formulierungen, die Entwürfe verwenden, wenn sie in deinem Namen schreiben.",
-  "settings.page.agents.sub":
+  "settings.page.agents.sub": "KI-Assistenten verbinden",
+  "settings.page.agents.search":
     "Nutze Margince aus dem KI-Assistenten, den du schon verwendest. Er arbeitet als du und sieht und ändert nur, was du darfst.",
   "settings.page.notifications.sub":
     "Welche Benachrichtigungstypen dich wie erreichen, dazu Morgenbericht und Wochenrückblick per E-Mail.",
@@ -16870,7 +16872,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Gruppen, mit denen Datensätze geteilt werden können.",
   "settings.page.roles.sub":
     "Was jede Rolle darf und auf welche Datensätze sie zugreifen kann.",
-  "settings.page.seats.sub":
+  "settings.page.seats.sub": "Belegte Plätze und Lizenzgrenze",
+  "settings.page.seats.search":
     "Belegte Plätze im Verhältnis zum Lizenzumfang dieser Installation.",
   "settings.page.leads.sub":
     "Woher Leads kommen, warum sie disqualifiziert werden und wie schnell sie eine erste Antwort bekommen.",
@@ -16878,11 +16881,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Produkte, die dieses Unternehmen verkauft, und Angebotsvorlagen.",
   "settings.page.capture.sub":
     "Welche E-Mails zu einem Datensatz werden, welche ignoriert werden und wer sie lesen kann.",
-  "settings.page.integrations.sub":
+  "settings.page.integrations.sub": "Datenaustausch mit anderen Systemen",
+  "settings.page.integrations.search":
     "Systeme, mit denen diese Installation Datensätze austauscht.",
   "settings.page.knowledge.sub":
     "Dokumente, die Entwürfe und Antworten verwenden dürfen.",
-  "settings.page.web-forms.sub":
+  "settings.page.web-forms.sub": "Anfragen über die Website",
+  "settings.page.web-forms.search":
     "Formulare auf deiner Website, die jede Anfrage als Lead senden, oder als Notiz am Lead oder Kontakt, von dem sie kommt.",
   "settings.page.import.sub":
     "Datensätze aus einer Datei importieren, ein Lauf nach dem anderen.",
@@ -16985,7 +16990,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.page.deals.sub":
     "Wie Deals laufen, woher sie kommen und warum sie gewonnen oder verloren werden.",
   "settings.tab.records": "Datensätze und Felder",
-  "settings.page.records.sub":
+  "settings.page.records.sub": "Eigene Felder, gemeinsame Tags und Rollen",
+  "settings.page.records.search":
     "Eigene Felder, gemeinsame Tags und die Zuständigkeiten, die Datensätze tragen.",
   "settings.partsLabel": "Bereiche dieser Seite",
   "settings.part.voice.overview": "Dein Schreibstil",
@@ -18111,8 +18117,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Rechte für „{name}“ auf die Standardwerte zurücksetzen?",
   "roles.restoreGrantsBody":
     "Jeder Schalter geht auf den mitgelieferten Stand zurück. Deine Änderungen an den Rechten dieser Rolle gehen verloren.",
-  "roles.restoredGrantsToast":
-    "Mitgelieferte Rechte für {name} wiederhergestellt",
+  "roles.restoredGrantsToast": "Standardrechte für {name} wiederhergestellt",
   "cf.recordKindHint": "Die Arten stammen aus installierten Erweiterungen.",
   "extAccess.title": "Erweiterungen und Zugriff",
   "extAccess.adminOnly":
@@ -19394,12 +19399,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{company} beschränkt neu erfasste E-Mails auf die Beteiligten der Nachricht und das erfassende Postfach.",
   "connectors.originTitle": "Links in versendeten E-Mails",
   "connectors.originSub":
-    "Die Adresse muss für E-Mail-Empfangende von außen erreichbar sein.",
+    "Die Adresse für Links in E-Mails muss von außen erreichbar sein.",
   "overnightGrant.choiceHelp":
     "Margince liest nachts deine Deals und E-Mails, ordnet die Prioritäten des Tages und schreibt Notizen zurück. Es sendet nie. Gespeichert, wenn du mit verbundenem Postfach fortfährst.",
   "overnightGrant.off": "Aus",
-  "overnightGrant.offNote":
-    "Solange dies aus ist, wird der Morgenbericht nicht vorab vorbereitet. Deine Datensätze, die Worklist und der Wochenrückblick funktionieren wie gewohnt.",
+  "overnightGrant.offNote": "Dein Morgenbericht wird nicht vorab erstellt.",
   "linkedinImport.addProfile": "Profil hinzufügen",
   "linkedinImport.notImported": "Nicht importiert",
   "linkedinImport.importedCount_one": "{count} importiert",
@@ -19485,7 +19489,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.step.mail": "E-Mail verbinden",
   "setup.step.connect": "E-Mail und Kalender verbinden",
   "setup.step.region": "Sprache und Zeitzone wählen",
-  "setup.caption.region": "Bildschirme, Zeiten und Buchungen folgen ihnen.",
   "setup.action.region": "Wählen",
   "setup.step.regionDone": "Deine Sprache und Zeitzone sind gespeichert.",
   "setup.later": "Wenn du Zeit hast",
@@ -19599,11 +19602,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "account.signInCard": "Anmeldung",
   "account.timezoneLabel": "Zeitzone",
   "account.timezoneHelp":
-    "Zeiten in Margince, deine buchbaren Zeiten und Mails an dich nutzen diese Zeitzone. In deinem Konto gespeichert, sie gilt also auf jedem Gerät, auf dem du dich anmeldest.",
+    "Diese Zeitzone gilt für Uhrzeiten in Margince, buchbare Termine und E-Mails an dich.",
   "account.timezoneSetByAgent": "Von deinem Agenten",
   "workingHours.zoneIs": "Deine Zeiten gelten in {zone}.",
   "workingHours.changeZone": "Zeitzone ändern",
   "account.languageCard": "Sprache und Zeitzone",
+  "account.languageScope":
+    "Beide Einstellungen gelten auf allen deinen Geräten.",
   "account.browserCard": "Dieser Browser",
   "account.passwordHelp":
     "Für die Anmeldung als {email}. Eine Änderung meldet dich überall sonst ab und trennt die Apps und Agenten, die für dich handeln.",
@@ -19628,8 +19633,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} Gerät wurde nicht abgemeldet. Wiederholen.",
   "account.devicesFailed_other":
     "{count} Geräte wurden nicht abgemeldet. Wiederholen.",
-  "account.languageHelp":
-    "Die Sprache von Menüs, Seiten und Nachrichten aus Margince. In deinem Konto gespeichert, sie gilt also auf jedem Gerät, auf dem du dich anmeldest.",
   "account.appearanceHelp":
     "Hell, dunkel oder wie dieser Computer eingestellt ist. Gilt nur in diesem Browser. Das Kontomenü ändert dieselbe Einstellung.",
   "account.singleKeyShortcuts": "Einzeltasten-Kürzel",
@@ -23510,10 +23513,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{name} kam am {when} als Lead herein und hat noch keine erste Antwort.",
   "worklist.happened.lead_response.bare":
     "Dieser Lead kam am {when} herein und hat noch keine erste Antwort.",
-  "worklist.happened.meeting_outcome":
-    "Der Termin mit {name} war am {when}, und nichts hält fest, wie er lief.",
-  "worklist.happened.meeting_outcome.bare":
-    "Der Termin war am {when}, und nichts hält fest, wie er lief.",
+  "worklist.happened.meeting_outcome": "{name} · {when} · Ergebnis fehlt",
+  "worklist.happened.meeting_outcome.bare": "{when} · Ergebnis fehlt",
   "worklist.happened.meeting_follow_up":
     "Du hast {name} am {when} getroffen. Danach ging nichts an den Kontakt raus.",
   "worklist.happened.meeting_follow_up.bare":
@@ -23634,16 +23635,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.relationship_decay": "Schon länger kein Kontakt",
   "worklist.ask.failed_approval": "Freigegebene Aktion nicht ausgeführt",
   "worklist.ask.dsr": "Innerhalb der gesetzlichen Frist antworten.",
-  "worklist.ask.notice_case":
-    "Diesem Kontakt steht ein Datenschutzhinweis zu. Sende ihn, fordere eine Bestätigung der Daten an oder beende die Pflicht.",
+  "worklist.ask.notice_case": "Datenschutzhinweis fällig",
   "worklist.ask.booking_health":
     "Buchungen pausiert. Verbinde einen Kalender, in dem du Termine erstellen kannst.",
   "worklist.ask.capture_health.calendar":
     "Verbinde deinen Kalender erneut, um Termine abzugleichen.",
   "worklist.ask.capture_health":
     "Verbinde dein Postfach erneut, damit E-Mails wieder erfasst werden.",
-  "worklist.ask.domain_question":
-    "Margince konnte nicht erkennen, für welches Unternehmen dieser Kontakt arbeitet. Bestätige ein Unternehmen, wähle eines oder stoppe die Erfassung der Domain.",
+  "worklist.ask.domain_question": "Domain prüfen",
   "worklist.ask.ai_work_health":
     "Eine KI-Aufgabe schlägt wiederholt fehl. Prüfe ihren KI-Anbieter in den Einstellungen.",
   "worklist.ask.bounce": "E-Mail unzustellbar",
@@ -23651,7 +23650,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.automation_run": "Automatisierung fehlgeschlagen",
   "worklist.ask.introduction_request": "Vorstellung gewünscht",
   "worklist.ask.meeting_outcome":
-    "Dieser Termin ist vorbei, und nichts hält fest, wie er gelaufen ist. Halte das Ergebnis fest. Fand er nicht statt, wähle „Hat nicht stattgefunden“ oder sage ihn über die Kalendereinladung ab.",
+    "Ergebnis eintragen oder den Termin als ausgefallen markieren.",
+  "worklist.ask.meeting_outcome.cancel":
+    "Du kannst den Termin auch über die Einladung absagen.",
   "worklist.ask.meeting_outcome.read_only":
     "Nur die organisierende Person kann das Ergebnis eintragen.",
   "worklist.ask.awaiting_reply": "Letzte Nachricht noch unbeantwortet",
@@ -24409,7 +24410,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Erst nach deiner Bestätigung werden die Angaben gespeichert.",
   "ob.conv.manual.boardTitle": "Angaben manuell eingeben",
   "ob.conv.scene.writes": "Schreibt",
-  "ob.core.idle": "Core · inaktiv",
   "ob.core.ingest": "Core · liest Eingaben",
   "ob.core.working": "Core · arbeitet",
   "ob.core.warning": "Core · braucht Aufmerksamkeit",
@@ -26070,8 +26070,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.contactCase.unowned": "Niemand verantwortlich.",
   "worklist.contactCase.notYours":
     "Du kannst sie nicht zusammenführen. Die Prüfung zeigt, wer es kann.",
-  "worklist.ask.contact_case":
-    "Diese Kontakte sehen nach derselben Person aus. Prüfe sie und führe die passenden zusammen.",
+  "worklist.ask.contact_case": "Mögliche Dublette",
   "worklist.untitled.contact_case": "Mögliche doppelte Kontakte",
   "brief.coverage.source.contact_case": "Doppelte Kontakte",
   "list.viewSharedWithMe": "Mit dir geteilt",
@@ -26713,6 +26712,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "progress.goalMonthsSet": "{set} von {needed}",
   "progress.ofGoal": "Gewonnener Umsatz von {name} gegenüber dem Ziel",
   "progress.yearLine": "{year} bisher: {closed} von {goal} ({percent} %)",
+  "progress.beforeJanuary": "Vor Januar",
   "progress.work.note": "Jetzt offen, unabhängig vom Zeitraum.",
   "progress.work.saleProduct": "Produkt",
   "progress.work.saleService": "Dienstleistung",
@@ -26771,6 +26771,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "goals.sumDiffers":
     "Die Monate ergeben {total}, nicht das Jahresziel von {yearly}.",
   "goals.reason": "Grund",
+  "goals.countsFrom": "Gewonnene Deals zählen ab",
+  "goals.countsFromHint":
+    "Für alle Vertriebler. Deals, die ab diesem Tag gewonnen werden, zählen für {year}; {previous} zählt nur, was davor gewonnen wurde. Zwischen dem 1. Januar {previous} und dem 1. Januar {year}; wird beim Wählen gespeichert.",
   "goals.reasonHint":
     "Wird mit der Änderung gespeichert und im Verlauf gezeigt.",
   "goals.reasonNeeded": "Schreibe zuerst einen Grund.",
@@ -27189,6 +27192,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.state.review": "Prüfen",
   "home.state.scheduled": "Geplant",
   "home.state.waiting": "Wartet",
+  "home.due.task": "Fällig: {when}",
+  "home.source.assigned": "Zuständig: {name}",
+  "home.source.created": "Aufgabe erstellt: {when}",
+  "home.deals.noOwned": "Du hast keine offenen Deals.",
+  "home.deals.pending_one": "Noch nicht eingeschätzt · {count}",
+  "home.deals.pending_other": "Noch nicht eingeschätzt · {count}",
+  "home.state.paused": "Pausiert",
+  "home.state.pending": "Noch nicht eingeschätzt",
+  "home.state.quiet": "Ohne Frist",
+  "home.state.task": "Aufgabe fällig",
   "home.due.today": "heute",
   "home.due.before": "bis {when}",
   "home.due.buyer": "{name} wollte: {when}",
@@ -27202,7 +27215,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.source.exchange": "Austausch mit {name}",
   "home.source.exchangeAnon": "Austausch",
   "home.source.mailFrom": "Mail von {name}",
-  "home.source.mailFromAnon": "Mail vom Kunden",
+  "home.source.mailFromAnon": "E-Mail",
   "home.source.callWith": "Anruf mit {name}",
   "home.source.callWithAnon": "Anruf mit dem Kunden",
   "home.source.meetingWith": "Termin mit {name}",
@@ -27212,16 +27225,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.source.meeting": "Termin",
   "home.source.followUp": "Wiedervorlage",
   "home.source.readiness": "Kaufsignale",
-  "home.source.review": "Neu seit dem Morgenbericht",
   "home.colleague.called": "Angerufen von {name} {when}",
   "home.colleague.emailed": "Per E-Mail kontaktiert von {name} {when}",
   "home.colleague.contacted": "Kontaktiert von {name} {when}",
   "home.colleague.holder": "{name} hat einen neueren Austausch, {when}",
-  "home.colleague.answering": "{name} antwortet gerade",
   "home.colleague.owner": "Deal von {name}",
   "home.colleague.ownerUnnamed": "Deal eines Teammitglieds",
   "home.colleague.unowned": "Noch ohne Verantwortliche",
-  "home.note.mailPartial": "Mails werden nur teilweise erfasst",
   "home.held.noChannel": "Kein erlaubter Kanal für {name}",
   "home.held.noChannelAnon": "Kein erlaubter Kanal",
   "home.held.consentUnread": "Die Erlaubnis konnte nicht geprüft werden",
@@ -27288,7 +27298,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.deals.openPipeline": "Pipeline öffnen",
   "home.deals.filter": "Status",
   "home.deals.all": "Alle",
-  "home.deals.nothingNeedsYou": "Heute braucht dich kein Deal.",
   "home.row.unchanged": "Unverändert",
   "home.clocks.unknown": "Die Zeitzone der Käuferseite ist nicht bekannt.",
   "home.notRight.open": "Stimmt nicht",
@@ -27319,9 +27328,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.detail.next": "Als Nächstes",
   "home.detail.source": "Quelle",
   "home.detail.colleagues": "Team",
-  "home.detail.madeBy": "So ist dieser Satz entstanden",
-  "home.detail.madeByRule": "Nach einer festen Regel, {when}",
-  "home.detail.madeByModel": "Von einem Modell, {when}",
+  "home.detail.madeBy": "Über diese Zusammenfassung",
+  "home.detail.mailScope": "In diesem Verlauf können E-Mails fehlen.",
+  "home.detail.madeByRule": "Aus dem Datensatz · {when}",
+  "home.detail.madeByModel": "KI-Zusammenfassung · {when}",
   "home.kind.task": "Aufgabe",
   "home.kind.decision": "Entscheidung",
   "home.kind.meeting": "Termin",
@@ -27366,24 +27376,26 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Konto wartet in seiner Zeile auf die Freigabe durch einen Admin.",
   "home.system.messaging.polling_stopped":
     "Der Bot prüft nicht mehr auf neue Nachrichten. Prüfe die Einrichtung in der Zeile des Bots.",
-  "home.sentence.deals_one": "{count} Deal braucht dich",
-  "home.sentence.deals_other": "{count} Deals brauchen dich",
-  "home.sentence.leads_one": "{count} Lead braucht dich",
-  "home.sentence.leads_other": "{count} Leads brauchen dich",
-  "home.sentence.others_one": "{count} weitere Sache",
-  "home.sentence.others_other": "{count} weitere Sachen",
-  "home.sentence.suggestsOne":
-    "Margince schlägt einen Anruf vor: {name} bei {company}.",
-  "home.sentence.suggestsOneAlone": "Margince schlägt einen Anruf vor: {name}.",
-  "home.sentence.suggests_one": "Margince schlägt einen Anruf vor.",
-  "home.sentence.suggests_other": "Margince schlägt {count} Anrufe vor.",
+  "home.sentence.deals_one": "{count} Deal",
+  "home.sentence.deals_other": "{count} Deals",
+  "home.sentence.leads_one": "{count} Lead",
+  "home.sentence.leads_other": "{count} Leads",
+  "home.sentence.others_one": "Heute fällig · {count}",
+  "home.sentence.others_other": "Heute fällig · {count}",
+  "home.sentence.suggestsOne": "Anruf bei {name} ({company}) vorgeschlagen",
+  "home.sentence.suggestsOneAlone": "Anruf bei {name} vorgeschlagen",
+  "home.sentence.othersMixed_one": "{count} weitere Aufgabe fällig",
+  "home.sentence.othersMixed_other": "{count} weitere Aufgaben fällig",
+  "home.sentence.suggests_one": "{count} Anruf vorgeschlagen",
+  "home.sentence.suggests_other": "{count} Anrufe vorgeschlagen",
+  "home.workThrough": "Worklist öffnen",
+  "home.workThrough.count_one": "Öffnet {count} Eintrag",
+  "home.workThrough.count_other": "Öffnet {count} Einträge",
   "home.sentence.nothingDue": "Nichts ist fällig.",
   "home.sentence.allClear": "Für heute ist alles erledigt.",
   "home.sentence.nothingNow":
     "Gerade ist nichts fällig. Als Nächstes: {title}, {when}.",
   "home.sentence.unread": "Ein Teil von heute konnte nicht gelesen werden.",
-  "home.workThrough_one": "{count} abarbeiten",
-  "home.workThrough_other": "{count} abarbeiten",
   "home.drawer.left_one": "{count} noch offen heute",
   "home.drawer.left_other": "{count} noch offen heute",
   "home.drawer.fullWorklist": "Die ganze Worklist",
@@ -27401,8 +27413,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.draft.sendReply": "Antwort senden",
   "home.draft.title": "Entwurf von Margince",
   "home.meta.prepared": "Vorbereitet um {time}",
-  "home.meta.newSince_one": "{count} neu seitdem",
-  "home.meta.newSince_other": "{count} neu seitdem",
+  "home.meta.newSince_one": "{count} Änderung seitdem",
+  "home.meta.newSince_other": "{count} Änderungen seitdem",
   "home.outcome.title": "Ergebnis",
   "home.outcome.noAnswer": "Nicht erreicht",
   "home.outcome.voicemail": "Anrufbeantworter",

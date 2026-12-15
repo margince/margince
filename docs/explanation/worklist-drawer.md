@@ -4,7 +4,7 @@
 
 The Worklist drawer opens from Home. How the day is ranked is in [home-and-worklist.md](home-and-worklist.md).
 
-`Work through N` opens the Worklist drawer on the day Home already holds. Opening the queue reuses that answer. Its queue is built from the `GET /home/deals` answer in `frontend/src/features/brief/home.queue.ts`.
+`Open Worklist` opens the Worklist drawer on the day Home already holds. Opening the queue reuses that answer. Its queue is built from the `GET /home/deals` answer in `frontend/src/features/brief/home.queue.ts`.
 
 - The queue lists the deals in `Act now`, `Suggested` and `Review` that count for today, and the other work due today. Entries with a deadline come first, earliest first. Entries without one follow in Home's order. A row shows no money.
 - Waiting and scheduled deals open from Home in a separate preview with a link to the deal. For the deal owner the preview reads open tasks before offering to add one.

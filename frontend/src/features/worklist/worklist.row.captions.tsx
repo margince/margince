@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { useCanAddSuggestedContacts } from "../../components/conversationsuggestions";
 import { AppLink } from "../../design-system/applink";
 import { useT } from "../../i18n";
 import { useRecordHref } from "../../lib/recordhref";
@@ -168,6 +169,7 @@ export type AskLine = Readonly<{ text: string | null; stock: boolean }>;
 export function useAskLine(item: WorklistItem, framed: boolean): AskLine {
   const t = useT();
   const clock = useHappenedClock();
+  const reader = { canAddContacts: useCanAddSuggestedContacts() };
   if (!framed) return { text: null, stock: false };
   // A saved assessment names the concrete fact, so it is the card's reason.
   if (item.verdict) return { text: item.verdict.line, stock: false };
@@ -175,7 +177,7 @@ export function useAskLine(item: WorklistItem, framed: boolean): AskLine {
   // asking whether it may be done has its question below, not the stock ask.
   const event = item.request_check ? null : cardLine(item, t, clock);
   if (event) return { text: event, stock: false };
-  const ask = saysOpen(item) ? askSentence(item, t) : null;
+  const ask = saysOpen(item) ? askSentence(item, t, reader) : null;
   return { text: ask, stock: ask !== null };
 }
 

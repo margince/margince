@@ -10,7 +10,7 @@ import { FilterBar } from "../../design-system/filterbar";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
-import { isoDay } from "../../format/calendarday";
+import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
 import {
   formatDateTime,
   formatNumber,
@@ -282,20 +282,28 @@ function askOf(progress: SalesProgress): ProgressAsk {
   };
 }
 
-// Analytics Performance on the same team member or team and the same days.
-// Progress counts every pipeline, so the door asks for all of them.
-function analyticsDials(ask: ProgressAsk): Map<string, string> {
-  const month = ask.period === "year" ? 1 : ask.month;
-  const months = ask.period === "year" ? 12 : 1;
+// Analytics Performance on the same team member or team and the days the
+// reading counts, which the answer carries. A year may start before 1 January.
+// Progress counts every pipeline, so the door asks for all of them. Analytics
+// reads twelve months at most, so a longer window has no door.
+function analyticsDials(progress: SalesProgress): Map<string, string> | null {
+  const { start_at, end_at } = progress.horizon;
+  const [start, end] = [new Date(start_at), new Date(end_at)];
+  if (end.getTime() - start.getTime() > MAX_ANALYTICS_SPAN_MS) return null;
   const dials = new Map<string, string>([
     ["period", "custom"],
     ["pipeline", "all"],
-    ["from", isoDay(new Date(ask.year, month - 1, 1))],
-    ["through", isoDay(new Date(ask.year, month - 1 + months, 0))],
+    ["from", calendarDay(start, progress.timezone)],
+    // The horizon ends on the next period's first day, which is outside.
+    ["through", shiftCalendarDay(calendarDay(end, progress.timezone), -1)],
   ]);
-  if (ask.scope) dials.set("scope", `${ask.scope.kind}:${ask.scope.id}`);
+  const { scope } = askOf(progress);
+  if (scope) dials.set("scope", `${scope.kind}:${scope.id}`);
   return dials;
 }
+
+// Twelve months at their longest, with the day a leap year adds.
+const MAX_ANALYTICS_SPAN_MS = 366 * 24 * 60 * 60 * 1000;
 
 // The goal the reading stands against, what counts towards it, and the door
 // to the Analytics view behind the figure.
@@ -310,18 +318,17 @@ function ProgressGoalBasis({
   const offered = useAnalyticsContext().data?.allowed_scopes.some(
     (scope) => scopeKey(scope) === scopeKey(progress.scope),
   );
+  const dials = analyticsDials(progress);
   return (
     <Panel
       title={t("progress.goal")}
       flatHead
       footer={
-        offered && (
+        offered &&
+        dials && (
           <AppLink
             className="btn btn-link"
-            href={analyticsSectionHref(
-              "performance",
-              analyticsDials(askOf(progress)),
-            )}
+            href={analyticsSectionHref("performance", dials)}
           >
             {t("progress.openInAnalytics")}
           </AppLink>

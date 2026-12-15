@@ -12493,6 +12493,30 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '422': {$ref: '#/components/responses/ValidationError'}
+  /analytics/sales-goal-years/{year}:
+    parameters:
+      - name: year
+        in: path
+        required: true
+        schema: {type: integer, minimum: 2000, maximum: 2200}
+    get:
+      tags: [Reports]
+      operationId: getSalesGoalYear
+      security: [{bearerAuth: []}]
+      summary: The day won deals start to count toward a goal year.
+      description: |-
+        One day for the whole workspace. It is 1 January of the year unless the team set an
+        earlier day, from twelve months before 1 January on. Won deals from that day on count toward
+        the year, and the year before counts only what was won earlier.
+      responses:
+        '200':
+          description: The goal year.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SalesGoalYear'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationError'}
   /analytics/sales-goals/{owner_id}/{year}:
     parameters:
       - name: owner_id
@@ -49239,6 +49263,9 @@ components:
         closed: {$ref: '#/components/schemas/SalesProgressAmount'}
         planned: {$ref: '#/components/schemas/SalesProgressAmount'}
         delta_minor: {type: integer, format: int64}
+        before_january:
+          allOf: [{$ref: '#/components/schemas/SalesProgressAmount'}]
+          description: Of closed revenue, what was won from the year's counting start up to 1 January. Given only when the year counts from before 1 January.
     SalesProgressDealPage:
       type: object
       additionalProperties: false
@@ -49278,7 +49305,7 @@ components:
     SalesProgress:
       type: object
       additionalProperties: false
-      required: [scope, period, horizon, cutoff, timezone, currency, state, closed, goal, categories, planned, planned_valued_at, months, members, members_withheld, capabilities]
+      required: [scope, period, horizon, counts_from, cutoff, timezone, currency, state, closed, goal, categories, planned, planned_valued_at, months, members, members_withheld, capabilities]
       properties:
         scope: {$ref: '#/components/schemas/ReportingScope'}
         period:
@@ -49290,6 +49317,10 @@ components:
             year: {type: integer}
             month: {type: integer, minimum: 1, maximum: 12}
         horizon: {$ref: '#/components/schemas/ReportingWindow'}
+        counts_from: {type: string, format: date, description: 'The day won deals start to count toward the selected year. 1 January unless the team set an earlier day.'}
+        before_january:
+          allOf: [{$ref: '#/components/schemas/SalesProgressAmount'}]
+          description: Of closed revenue, what was won from `counts_from` up to 1 January. Given only for a year reading whose `counts_from` is before 1 January.
         actual_window:
           allOf: [{$ref: '#/components/schemas/ReportingWindow'}]
           description: From the period start to the cutoff. Absent before the period starts.
@@ -49385,11 +49416,12 @@ components:
     SalesGoalPlan:
       type: object
       additionalProperties: false
-      required: [owner_id, owner_name, year, currency, state, version, live_months, history, capabilities]
+      required: [owner_id, owner_name, year, counts_from, currency, state, version, live_months, history, capabilities]
       properties:
         owner_id: {type: string, format: uuid}
         owner_name: {type: string}
         year: {type: integer}
+        counts_from: {type: string, format: date, description: 'The day won deals start to count toward this year, the same for every seller. 1 January unless the team set an earlier day.'}
         currency: {type: string, description: 'The reporting currency the goals are kept in.'}
         state: {$ref: '#/components/schemas/SalesGoalPlanState'}
         version: {type: integer, format: int64, description: 'The plan version a write sends in If-Match; 0 before the first draft.'}
@@ -49405,6 +49437,15 @@ components:
           required: [edit]
           properties:
             edit: {type: boolean, description: 'Whether the caller may draft, publish, discard and withdraw this plan.'}
+    SalesGoalYear:
+      type: object
+      additionalProperties: false
+      required: [year, counts_from, earliest, latest]
+      properties:
+        year: {type: integer}
+        counts_from: {type: string, format: date, description: 'The day won deals start to count toward this year for the whole workspace. 1 January unless set.'}
+        earliest: {type: string, format: date, description: 'The earliest day the year may count from: twelve months before 1 January.'}
+        latest: {type: string, format: date, description: 'The latest day the year may count from: 1 January.'}
     ReportingQualification:
       type: object
       additionalProperties: false
@@ -59553,6 +59594,8 @@ components:
         state:
           type: string
           enum: [act_now, suggested, review, scheduled, waiting]
+        assessment_pending: {type: boolean, description: 'The standing has not been calculated yet.'}
+        pause_ends_at: {type: string, format: date-time, description: 'The end of an active pause on the deal.'}
         rank: {type: integer, minimum: 0, description: 'The place of this row in the order of the whole list, from 0.'}
         reader_role:
           type: string
@@ -59565,7 +59608,7 @@ components:
         more_requests: {type: integer, minimum: 0, description: 'The open requests beyond the cited one that the reader may open.'}
         more_requests_at_least: {type: boolean}
         action:
-          description: The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted.
+          description: The action available to the reader. Ownership alone does not show that a colleague has replied.
           allOf: [{$ref: '#/components/schemas/HomeDealAction'}]
         contact:
           allOf: [{$ref: '#/components/schemas/HomeDealContact'}]
@@ -59624,6 +59667,8 @@ components:
         party:
           allOf: [{$ref: '#/components/schemas/HomeDealParty'}]
         at: {type: [string, 'null'], format: date-time}
+        task_title: {type: string, description: 'Subject of the cited open task when the reader may see it.'}
+        task_assignee: {type: string, description: 'Visible name of the team member assigned the cited open task.'}
         activity_kind:
           type: [string, 'null']
           description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'

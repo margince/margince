@@ -3212,6 +3212,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -3247,6 +3248,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -3278,6 +3280,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         }
@@ -13070,7 +13073,7 @@
     },
     {
       "name": "read_view",
-      "tokens": 1949,
+      "tokens": 1953,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],

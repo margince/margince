@@ -139,3 +139,18 @@ func TestAMeetingOwedAnAnswerNamesTheVersionItIsAnsweredAgainst(t *testing.T) {
 		t.Errorf("version = %d, want %d", *item.Version, version)
 	}
 }
+
+// Only a meeting that came from a calendar invitation says so, because the
+// client offers "cancel from the invitation" for that kind alone.
+func TestOutcomeRowNamesItsInvitationOnlyForACalendarMeeting(t *testing.T) {
+	t.Parallel()
+	for _, managed := range []bool{false, true} {
+		item := meetingAwaitingOutcomeItem(MeetingAwaitingOutcome{
+			ID: ids.NewV7(), Subject: "Discovery call", CalendarManaged: managed,
+		})
+		got := item.Kind != nil && *item.Kind == calendarManagedKind
+		if got != managed {
+			t.Errorf("calendar managed %v: row kind %v, want calendar_managed = %v", managed, item.Kind, managed)
+		}
+	}
+}

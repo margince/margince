@@ -219,6 +219,45 @@ describe("SalesGoalsScreen", () => {
   });
 });
 
+describe("the day a year counts won deals from", () => {
+  it("is saved for the whole year as the manager picks it", async () => {
+    const sent: unknown[] = [];
+    installFetchStub({
+      "PUT /analytics/sales-goal-years/2026": (body: unknown) => {
+        sent.push(body);
+        return jsonResponse({
+          year: 2026,
+          counts_from: "2025-11-01",
+          earliest: "2025-01-01",
+          latest: "2026-01-01",
+        });
+      },
+    });
+    const user = userEvent.setup();
+    render(
+      <GoalEditor plan={{ ...draftPlan, capabilities: { edit: true } }} />,
+    );
+    const day = screen.getByLabelText<HTMLInputElement>(
+      englishCopy["goals.countsFrom"],
+    );
+    expect(day.value).not.toBe("");
+    await user.clear(day);
+    await user.type(day, "2025-11-01{Enter}");
+    await waitFor(() => expect(sent).toEqual([{ counts_from: "2025-11-01" }]));
+  });
+
+  it("is read only for someone who may not edit the goals", () => {
+    stubWrites(draftPlan);
+    render(
+      <GoalEditor plan={{ ...draftPlan, capabilities: { edit: false } }} />,
+    );
+    expect(
+      screen.getByLabelText<HTMLInputElement>(englishCopy["goals.countsFrom"])
+        .disabled,
+    ).toBe(true);
+  });
+});
+
 describe("GoalEditor", () => {
   it("spreads a yearly goal equally over the twelve months", async () => {
     stubWrites(draftPlan);

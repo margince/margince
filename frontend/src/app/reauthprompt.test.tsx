@@ -130,4 +130,19 @@ describe("the prompt", () => {
       await screen.findByLabelText(en["password.current"], { exact: false }),
     ).toBeTruthy();
   });
+
+  it("says that confirming retries the action, and cancelling gives it up", async () => {
+    render(
+      <LocaleProvider initial="en">
+        <ReauthenticationPrompt />
+      </LocaleProvider>,
+    );
+    const asked = reauthenticate();
+
+    expect(await screen.findByText(en["reauth.body"])).toBeTruthy();
+    expect(screen.queryByText(/needs a recent sign-in/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: en["create.cancel"] }));
+
+    expect(await asked).toBe(false);
+  });
 });

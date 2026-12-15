@@ -149,7 +149,7 @@ describe("degradedReasons", () => {
       }),
     );
     expect(degradedReasons(off, WORK, READER)).toEqual([
-      "deals: the counts do not add up to the number on the Work through button",
+      "deals: the counts do not add up to the work_through total",
     ]);
   });
 
