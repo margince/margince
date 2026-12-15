@@ -18977,7 +18977,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "setup.permissions.writes":
     "Margince gắn nội dung đã đọc vào liên hệ, công ty và deal, thêm việc và ghi chú, rồi soạn bản nháp trả lời. Thư trả lời của bạn được gửi khi bạn nhấn Gửi, hoặc khi một tin nhắn bạn đã hẹn giờ đến hạn. Lời mời và thư đặt lại mật khẩu do chính Margince gửi.",
   "setup.permissions.undo":
-    "Những gì Margince thay đổi hiện trong Danh sách công việc, mục Margince đã làm giúp bạn. Bạn hoàn tác phần lớn thay đổi ở đó.",
+    "Những gì Margince thay đổi hiện trong Danh sách công việc, mục Lịch sử thay đổi. Bạn hoàn tác phần lớn thay đổi ở đó.",
   "setup.permissions.confirm": "Đã hiểu",
   "settings.home.setup.title": "Thiết lập của bạn",
   "connectors.tile.notSetUp": "Chưa thiết lập",

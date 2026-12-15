@@ -89,14 +89,14 @@ joined the deal after it arrived. Margince files it by the rules in [Why was my
 email not linked to a deal?](capture.md#why-was-my-email-not-linked-to-a-deal).
 
 That mail may show that a close from the last 120 days was wrong. The
-close then comes back under **Done for you** with **Undo**, even after its 7
+close then comes back under **Overnight** with **Undo**, even after its 7
 days. A note on the deal says why. A refusal from the customer still closes the deal at once.
 
 Margince closes the deal for its owner. A line under the deal's header says
 that Margince closed it, why, and offers **Undo**. When the customer said no, the
 line also links the message Margince read as the no, for each reader who may
 open that message. The close also shows on the owner's **Home** under
-**Done for you** for 7 days, and the deal's History note about the close carries
+**Overnight** for 7 days, and the deal's History note about the close carries
 **Undo** too. All three press the same Undo.
 
 **Undo** puts the deal back in the stage it was closed from. Changes made to the
@@ -189,7 +189,7 @@ shows the customer's words, the amount they named and the date of the rate.
 A close date from the customer is no longer an estimate, so Margince marks it
 as confirmed. **Undo** marks it as an estimate again.
 
-Each change shows on the owner's **Home** under **Done for you**, with the
+Each change shows on the owner's **Home** under **Overnight**, with the
 old and new value, the reason and **Undo**. It stays there for 7 days unless
 the owner undoes it. The deal's timeline gets one note for the night's
 changes, and the note carries **Undo** while it works.

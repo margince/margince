@@ -27,8 +27,6 @@ Selecting a row shows its details and the actions the reader can take beside the
 
 A task can be the action of a deal. When the task is done, the deal leaves the queue and the counts until the next read.
 
-The single "Done for you" read needs backend work. It is not part of this work.
-
 ## A call or a mail in the panel
 
 A deal or lead whose action is a call shows a `tel:` link with the number beside it (`home.dial.tsx`). The press dials and records nothing. Without a number the panel shows the link to the record. A lead with no owner is taken first.

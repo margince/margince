@@ -19515,7 +19515,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "setup.permissions.writes":
     "Es legt Gelesenes bei Kontakten, Unternehmen und Deals ab, erstellt Aufgaben und Notizen und entwirft Antworten. Eine Antwort von dir geht raus, wenn du auf Senden drückst oder eine geplante Nachricht fällig ist. Einladungen und Passwort-Zurücksetzen verschickt Margince selbst.",
   "setup.permissions.undo":
-    "Was es ändert, steht in der Worklist unter Für dich erledigt. Die meisten Änderungen machst du dort rückgängig.",
+    "Was es ändert, steht in der Worklist unter Änderungsverlauf. Die meisten Änderungen machst du dort rückgängig.",
   "setup.permissions.confirm": "Verstanden",
   "settings.home.setup.title": "Deine Einrichtung",
   "connectors.tile.notSetUp": "Nicht eingerichtet",

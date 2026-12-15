@@ -19256,7 +19256,7 @@ export const en = {
   "setup.permissions.writes":
     "It files what it reads on contacts, companies and deals, adds tasks and notes, and drafts replies. A reply you write goes out when you press Send, or when a message you scheduled is due. Invitations and password resets are sent by Margince itself.",
   "setup.permissions.undo":
-    "What it changes shows under Done for you in the Worklist, and most changes can be undone there.",
+    "What it changes shows under Change history in the Worklist, and most changes can be undone there.",
   "setup.permissions.confirm": "Got it",
   "settings.home.setup.title": "Your setup",
   "connectors.tile.notSetUp": "Not set up",

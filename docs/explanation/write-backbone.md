@@ -90,8 +90,8 @@ approval's own rows are the decision and carry no link. That link is how a recei
 its approval moved.
 
 An agent tool call runs under `storekit.WithStatedReason`, so each audit row it writes carries the
-reason the agent gave as `stated_reason` in `evidence`. **Done for you** shows that reason as the
-line's why.
+reason the agent gave as `stated_reason` in `evidence`. Home's **Overnight** list and the Worklist's **Change history** show that
+reason as the line's why.
 
 **Safe updates.** A by-id UPDATE of a row with a version never uses an `UPDATE` alone; it goes
 through `storekit.Patch`:
