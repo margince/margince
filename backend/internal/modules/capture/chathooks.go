@@ -89,7 +89,9 @@ func chatTextSQL() string {
 	   AND NOT ` + auth.ActivityRestrictedSQL("a.id") + `
 	   AND NOT EXISTS (
 	         SELECT 1 FROM contact_channel_identity sender
-	          WHERE sender.provider = $4 AND sender.channel_user_id = $5 AND sender.archived_at IS NULL
+	          WHERE sender.archived_at IS NULL
+	            AND ((sender.provider = $4 AND sender.channel_user_id = $5)
+	              OR (sender.provider = $6 AND sender.channel_user_id = $7))
 	            AND ` + auth.ContactRestrictedSQL("sender.contact_id") + `)
 	   AND NOT EXISTS (
 	         SELECT 1
@@ -107,10 +109,15 @@ func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord,
 	if !ok || ExplicitlyConfidential(fields.Subject) || ExplicitlyConfidential(fields.Body) {
 		return ""
 	}
+	// A record may name the sender by a second identity too, such as a business-scoped id.
+	var alias connector.ChannelIdentity
+	if sender.Alias != nil {
+		alias = *sender.Alias
+	}
 	var text string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, chatTextSQL(), activity, extension.ChatTextCharacters, audienceWorkspace,
-			sender.Provider, sender.ChannelUserID).Scan(&text)
+			sender.Provider, sender.ChannelUserID, alias.Provider, alias.ChannelUserID).Scan(&text)
 	})
 	if err != nil {
 		return ""

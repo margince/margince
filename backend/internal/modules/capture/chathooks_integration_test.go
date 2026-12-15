@@ -34,19 +34,22 @@ func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 		restrictedContact bool
 		// restrictedSender is a restricted contact bound to the sender's channel identity, not yet linked.
 		restrictedSender bool
+		// aliasSender binds the restricted contact to the record's alias identity instead of its primary one.
+		aliasSender bool
 	}{
-		{"an open live message", "workspace", "", "", "hello", "", false, false},
-		{"a message held to its participants", "participants", "", "", "", "", false, false},
-		{"a restricted message", "workspace", ", archived_at = now(), retention_class = 'commercial_correspondence', retention_class_at = now(), restricted_at = now(), restricted_reason = 'litigation hold', restricted_until = now() + interval '1 day'", "", "", "", false, false},
-		{"an archived message", "workspace", ", archived_at = now()", "", "", "", false, false},
-		{"a burst judged personal and held", "workspace", "", VerdictHeld, "", "", false, false},
-		{"a burst whose verdict is pending", "workspace", "", VerdictPending, "", "", false, false},
-		{"a burst judged unsure", "workspace", "", VerdictUnsure, "", "", false, false},
-		{"a burst cleared", "workspace", "", VerdictCleared, "hello", "", false, false},
-		{"a thread held by its seat", "workspace", "", "", "", VerdictHeld, false, false},
-		{"a thread still pending", "workspace", "", "", "", VerdictPending, false, false},
-		{"a restricted contact took part", "workspace", "", "", "", "", true, false},
-		{"a restricted contact owns the sender's channel identity", "workspace", "", "", "", "", false, true},
+		{"an open live message", "workspace", "", "", "hello", "", false, false, false},
+		{"a message held to its participants", "participants", "", "", "", "", false, false, false},
+		{"a restricted message", "workspace", ", archived_at = now(), retention_class = 'commercial_correspondence', retention_class_at = now(), restricted_at = now(), restricted_reason = 'litigation hold', restricted_until = now() + interval '1 day'", "", "", "", false, false, false},
+		{"an archived message", "workspace", ", archived_at = now()", "", "", "", false, false, false},
+		{"a burst judged personal and held", "workspace", "", VerdictHeld, "", "", false, false, false},
+		{"a burst whose verdict is pending", "workspace", "", VerdictPending, "", "", false, false, false},
+		{"a burst judged unsure", "workspace", "", VerdictUnsure, "", "", false, false, false},
+		{"a burst cleared", "workspace", "", VerdictCleared, "hello", "", false, false, false},
+		{"a thread held by its seat", "workspace", "", "", "", VerdictHeld, false, false, false},
+		{"a thread still pending", "workspace", "", "", "", VerdictPending, false, false, false},
+		{"a restricted contact took part", "workspace", "", "", "", "", true, false, false},
+		{"a restricted contact owns the sender's channel identity", "workspace", "", "", "", "", false, true, false},
+		{"a restricted contact owns the sender's alias identity", "workspace", "", "", "", "", false, true, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
@@ -106,6 +109,10 @@ func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 					}
 				}
 				if c.restrictedSender {
+					provider, prefix := "telegram", "u-"
+					if c.aliasSender {
+						provider, prefix = "whatsapp", "alias-"
+					}
 					var contact ids.UUID
 					if err := tx.QueryRow(ctx, `
 						INSERT INTO contact (full_name, visibility, source, captured_by)
@@ -114,7 +121,7 @@ func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 					}
 					if _, err := tx.Exec(ctx, `
 						INSERT INTO contact_channel_identity (contact_id, provider, channel_user_id, source, captured_by)
-						VALUES ($1, 'telegram', 'u-'||$2::text, 'test', 'human:test')`, contact, mail); err != nil {
+						VALUES ($1, $3, $4||$2::text, 'test', 'human:test')`, contact, mail, provider, prefix); err != nil {
 						return err
 					}
 					if _, err := tx.Exec(ctx, `
@@ -124,7 +131,7 @@ func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 					}
 				}
 				var got string
-				err := tx.QueryRow(ctx, chatTextSQL(), mail, 2000, audienceWorkspace, "telegram", "u-"+mail.String()).Scan(&got)
+				err := tx.QueryRow(ctx, chatTextSQL(), mail, 2000, audienceWorkspace, "telegram", "u-"+mail.String(), "whatsapp", "alias-"+mail.String()).Scan(&got)
 				if err != nil && err != pgx.ErrNoRows {
 					return err
 				}
