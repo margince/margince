@@ -24,6 +24,7 @@ const ALLOWED_FACT: Partial<Record<GuardEntry["reason_code"], MessageKey>> = {
   existing_customer: "contact.consent.fact.existingCustomer",
   opt_out_allowed: "contact.consent.fact.optOutAllowed",
   qualifying_event: "contact.consent.fact.businessContact",
+  known_personally: "contact.consent.fact.knownPersonally",
   said_we_may_write: "contact.consent.fact.saidWeMayWrite",
   contract_notice: "contact.consent.fact.serviceMessages",
 };

@@ -56,9 +56,9 @@ type StoredRead struct {
 	// WithheldSource is the activity the standing rests on when the reader
 	// may not open it. The admitted document then holds no source.
 	WithheldSource *ids.UUID
-	// Advice is the model's sentence for the reader. It is kept only while it
-	// was written from the evidence the standing cites now. The reader must
-	// also be able to open every activity it cites. Nil means the rule
+	// Advice is the model's sentence written for the reader. It is kept only
+	// while the deal's evidence is what it was then. The reader must also still
+	// be able to open every activity the model was shown. Nil means the rule
 	// sentence is shown.
 	Advice *deals.StoredAdvice
 }

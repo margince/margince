@@ -83,12 +83,12 @@ export const CompanyPlan: Story = { render: story() };
 // A plan the reader pays for: the address sits inside the step that asks for it.
 export const OwnPlanWithAddress: Story = {
   render: story(),
-  play: choosing("My own"),
+  play: choosing(englishCopy["aiAccess.plan.own"]),
 };
 
 export const Unavailable: Story = {
   render: story(),
-  play: picking("Copilot", undefined, "My own"),
+  play: picking("Copilot", undefined, englishCopy["aiAccess.plan.own"]),
 };
 
 // The "where" list open: one AI, several places to use it.
@@ -154,7 +154,7 @@ export const ConnectorOff: Story = { render: story(false) };
 export const OwnPlanDark: Story = {
   globals: { theme: "dark" },
   render: story(),
-  play: picking("Gemini", undefined, "My own"),
+  play: picking("Gemini", undefined, englishCopy["aiAccess.plan.own"]),
 };
 
 export const LocalToolDark: Story = {
@@ -167,5 +167,5 @@ export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: story(),
-  play: picking("ChatGPT / Codex", undefined, "My own"),
+  play: picking("ChatGPT / Codex", undefined, englishCopy["aiAccess.plan.own"]),
 };

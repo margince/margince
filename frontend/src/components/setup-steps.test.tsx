@@ -96,3 +96,28 @@ it("names mail and calendar as one step, and acts on the half still open", () =>
   expect(mailOnly.textContent).toContain(englishCopy["setup.step.mail"]);
   screen.getByRole("button", { name: englishCopy["setup.action.mail"] });
 });
+
+it("draws the language and time zone step with its title and no caption", () => {
+  const region: SetupStep = {
+    id: "region",
+    state: "current",
+    later: false,
+    account: null,
+    page: "account",
+    blocked: false,
+    reason: null,
+  };
+  render(
+    <LocaleProvider initial="en">
+      <SetupSteps steps={[region]} />
+    </LocaleProvider>,
+  );
+
+  expect(
+    screen.getByText(englishCopy["setup.step.region"], { exact: false }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByText("Screens, times and bookings follow them."),
+  ).toBeNull();
+  expect(document.querySelector(".checklist-step .t-caption")).toBeNull();
+});

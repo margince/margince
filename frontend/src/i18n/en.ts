@@ -4151,6 +4151,19 @@ export const en = {
   "consent.retractRequestTitle": "Take back this request?",
   "consent.retractRequestBody":
     "Sends stop resting on it, including a message already queued on it. The request stays on the record as withdrawn and cannot be restored.",
+  "consent.knownPersonally": "Known personally",
+  "consent.knownPersonallyTitle": "Mark as known personally",
+  "consent.knownPersonallyBody":
+    "Your own one-to-one business mail to this contact is then allowed until you remove the mark. It does not cover marketing or newsletters, and it does not cover your colleagues' mail.",
+  "consent.knownPersonallyReason": "How do you know them?",
+  "consent.knownPersonallySave": "Mark as known personally",
+  "consent.knownPersonallyRemove": "Remove",
+  "consent.knownPersonallyRemoveTitle": "Remove “Known personally”?",
+  "consent.knownPersonallyRemoveBody":
+    "Your mail to this contact goes back to what the record shows. The mark stays on the record as withdrawn.",
+  "consent.reason.known_personally": "You know them personally: {note}",
+  "contact.consent.fact.knownPersonally": "Known personally",
+  "history.value.exchange.knownPersonally": "Known personally",
   "consent.acquisitionRequest":
     "When this contact was added, they asked for a quote or a meeting, or said face to face that they may be written to.",
   "consent.exceptionUnknownOrigin": "Original author and date unavailable.",
@@ -5104,8 +5117,7 @@ export const en = {
   "deliveryReason.sentByHand": "Sent by hand. Margince stopped its own copy.",
   "brief.coverage.source.recipient_suggestion": "People in conversations",
   "worklist.untitled.recipient_suggestion": "People in a conversation",
-  "worklist.ask.recipient_suggestion":
-    "This mail includes people at a company you already know. Add them as contacts if they belong in Margince.",
+  "worklist.ask.recipient_suggestion": "Add anyone to Contacts?",
   "deals.workStarts": "Work starts on",
   "deals.winBillingMissingTotal":
     "Enter the total and currency on the deal before choosing billing.",
@@ -8021,8 +8033,8 @@ export const en = {
   "brief.glance.afternoonAnon": "Good afternoon",
   "brief.glance.evening": "Good evening, {name}",
   "brief.glance.eveningAnon": "Good evening",
-  "brief.glance.night": "Working late, {name}",
-  "brief.glance.nightAnon": "Working late",
+  "brief.glance.night": "Hello, {name}",
+  "brief.glance.nightAnon": "Hello",
   "worklist.source.failed_approval": "Approved but not run",
   "worklist.effectFailure.approval_lapsed":
     "Approval expired before execution. Nothing changed. Request a new proposal to try again.",
@@ -11111,10 +11123,11 @@ export const en = {
     "Choose a multi-region location, name the data connector and choose “Add”. Gemini adds it turned off, so turn it on for your team.",
   "aiAccess.connect.title": "Connect your AI tool",
   "aiAccess.connect.toolQuestion": "Which AI do you use?",
-  "aiAccess.connect.planQuestion": "Whose plan is it?",
-  "aiAccess.plan.company": "My company’s",
-  "aiAccess.plan.own": "My own",
-  "aiAccess.connect.adminFirst": "First, your admin.",
+  "aiAccess.connect.actsAsYou":
+    "Your assistant works as you. It can only see and change what you can.",
+  "aiAccess.connect.planQuestion": "Which subscription do you use?",
+  "aiAccess.plan.company": "Company subscription",
+  "aiAccess.plan.own": "Personal subscription",
   "aiAccess.connect.adminSend":
     "Send them the setup guide. It holds the steps and your Margince address.",
   "aiAccess.connect.download": "Download guide for your admin",
@@ -11135,7 +11148,7 @@ export const en = {
   "aiAccess.claude.freeNote":
     "On the Free plan, Claude allows one custom connector.",
   "aiAccess.claude.adminLine":
-    "Your Claude owner adds Margince once for the whole team.",
+    "The Claude team owner connects Margince for everyone.",
   "aiAccess.claude.admin1":
     "In Claude, open the admin settings, then “Connectors”.",
   "aiAccess.claude.admin2": "Choose “Add”, then “Custom”, then “Web”.",
@@ -12657,7 +12670,7 @@ export const en = {
   "notifications.title": "Delivery by kind",
   "notifications.browser.label": "Browser notifications",
   "notifications.browser.default":
-    "When a reminder on one of your tasks comes due, the browser can show it while Margince is open in a tab.",
+    "Task reminders require an open Margince tab.",
   "notifications.browser.granted":
     "On. A due reminder on one of your tasks shows as a browser notification while Margince is open in a tab. To turn it off, block notifications for this site in your browser settings.",
   "notifications.browser.denied":
@@ -12872,11 +12885,11 @@ export const en = {
   "privacy.purposeClass.undefined": "Not defined",
   "privacy.purposeSends": "Sent in {days} days",
   "privacy.purposeSendsSub":
-    "Each mail names its purpose and may say what kind of mail it is. Margince checks that against the record before it sends. These counts cover the last {days} days. Kind not borne out counts mail whose stated kind the record did not support, such as a newsletter sent as customer service.",
+    "Last {days} days. Counts emails whose stated type could not be verified from the record.",
   "privacy.purposeSendsLoading": "Counting sent mail…",
   "privacy.purposeSendsEmpty":
     "No mail named a purpose in the last {days} days.",
-  "privacy.purposeDisputed": "Kind not borne out",
+  "privacy.purposeDisputed": "Email type not supported by the record",
   "privacy.purposeUnknown": "No known purpose",
   "privacy.purposeSendsTable": "Mail sent per purpose",
   "privacy.customerNotices": "Existing customers",
@@ -13236,7 +13249,6 @@ export const en = {
   "ob.ai.partialEstimate": "Partial · unpriced usage exists",
   "ob.ai.awaitingModel": "Shown after the first model call",
   "ob.ai.notAvailableYet": "Not available yet",
-  "ob.ai.runtimeUnavailable": "Runtime details unavailable",
   // The runtime disclosure is a chip you can open rather than a permanent
   // band: cost is stated WHILE it is being spent, but a reader deciding
   // whether a legal entity is right should not have to read a billing table
@@ -15641,8 +15653,7 @@ export const en = {
     "Too many wrong passwords. Wait a minute, then retry.",
   "mfa.passwordHint": "Your Margince password, not a Google or Microsoft one.",
   "reauth.title": "Confirm it is you",
-  "reauth.body":
-    "This needs a recent sign-in. Confirm it is you, and Margince sends your request again.",
+  "reauth.body": "Confirm your identity to retry this action.",
   "reauth.confirm": "Confirm",
   "reauth.useCode": "Use a code from the app",
   "reauth.usePassword": "Use your password",
@@ -16700,8 +16711,11 @@ export const en = {
     "The link may be outdated or mistyped. The settings overview lists every page your role can open.",
   "settings.page.account.sub":
     "How colleagues see you, how you sign in, and the language and look Margince uses for you.",
-  "settings.page.voice.sub": "The wording drafts use when they write as you.",
-  "settings.page.agents.sub":
+  "settings.page.voice.sub": "Writing samples and style rules",
+  "settings.page.voice.search":
+    "The wording drafts use when they write as you.",
+  "settings.page.agents.sub": "Connect an AI assistant",
+  "settings.page.agents.search":
     "Use Margince from the AI assistant you already use. It works as you, and can only see and change what you can.",
   "settings.page.notifications.sub":
     "Which notices reach you and how, plus the Morning brief and Weekly review by email.",
@@ -16716,7 +16730,8 @@ export const en = {
   "settings.page.teams.sub": "Groups that records can be shared with.",
   "settings.page.roles.sub":
     "What each role may do, and whose records it reaches.",
-  "settings.page.seats.sub":
+  "settings.page.seats.sub": "Seats in use and license limit",
+  "settings.page.seats.search":
     "Seats in use against this installation’s entitlement.",
   "settings.page.leads.sub":
     "Where leads come from, why they are disqualified, and how fast they get a first reply.",
@@ -16724,10 +16739,12 @@ export const en = {
     "Products this company sells, and offer templates.",
   "settings.page.capture.sub":
     "Which mail becomes a record, which is ignored, and who can read it.",
-  "settings.page.integrations.sub":
+  "settings.page.integrations.sub": "Data exchange with other systems",
+  "settings.page.integrations.search":
     "Systems this installation exchanges records with.",
   "settings.page.knowledge.sub": "Documents that drafts and answers may use.",
-  "settings.page.web-forms.sub":
+  "settings.page.web-forms.sub": "Website enquiries",
+  "settings.page.web-forms.search":
     "Forms on your website that send each enquiry in as a lead, or as a note on the lead or contact it comes from.",
   "settings.page.import.sub": "Import records from a file, one run at a time.",
   "settings.page.models.sub":
@@ -16828,7 +16845,8 @@ export const en = {
   "settings.page.deals.sub":
     "How deals move, where they come from, and why they are won or lost.",
   "settings.tab.records": "Records and fields",
-  "settings.page.records.sub":
+  "settings.page.records.sub": "Custom fields, shared tags and roles",
+  "settings.page.records.search":
     "Custom fields, shared tags and the responsibility roles records carry.",
   "settings.partsLabel": "Parts of this page",
   "settings.part.voice.overview": "Your voice",
@@ -17909,7 +17927,7 @@ export const en = {
   "roles.restoreGrantsTitle": "Restore default permissions for {name}?",
   "roles.restoreGrantsBody":
     "Every switch goes back to what Margince ships. Your changes to this role’s grants are lost.",
-  "roles.restoredGrantsToast": "Shipped grants restored for {name}",
+  "roles.restoredGrantsToast": "Default permissions restored for {name}",
   "cf.recordKindHint": "The kinds come from installed extensions.",
   "extAccess.title": "Extensions and access",
   "extAccess.adminOnly": "Requires read access to extensions and roles.",
@@ -19144,12 +19162,12 @@ export const en = {
   "mailSharing.plate.private":
     "{company} holds newly captured mail to the people on the message and the mailbox that captured it.",
   "connectors.originTitle": "Links in outgoing mail",
-  "connectors.originSub": "Email links need a publicly accessible address.",
+  "connectors.originSub": "Use a publicly reachable address for email links.",
   "overnightGrant.choiceHelp":
     "Margince reads your deals and mail overnight to rank today’s priorities and writes notes back. It never sends. Saved when you continue with mail connected.",
   "overnightGrant.off": "Off",
   "overnightGrant.offNote":
-    "While this is off, the Morning brief is not prepared ahead. Your records, Worklist and weekly review work as usual.",
+    "Your morning brief will not be prepared in advance.",
   "linkedinImport.addProfile": "Add profile",
   "linkedinImport.notImported": "Not imported",
   "linkedinImport.importedCount_one": "{count} imported",
@@ -19233,7 +19251,6 @@ export const en = {
   "setup.step.mail": "Connect your mail",
   "setup.step.connect": "Connect mail and calendar",
   "setup.step.region": "Choose language and time zone",
-  "setup.caption.region": "Screens, times and bookings follow them.",
   "setup.action.region": "Choose",
   "setup.step.regionDone": "Your language and time zone are saved.",
   "setup.later": "When you have time",
@@ -19343,11 +19360,12 @@ export const en = {
   "account.signInCard": "Sign-in",
   "account.timezoneLabel": "Time zone",
   "account.timezoneHelp":
-    "Times in Margince, your bookable hours and mail sent to you use this time zone. Saved to your account, so it follows you to every device you sign in on.",
+    "Used for displayed times, booking availability and emails sent to you.",
   "account.timezoneSetByAgent": "By your agent",
   "workingHours.zoneIs": "Your hours are read in {zone}.",
   "workingHours.changeZone": "Change time zone",
   "account.languageCard": "Language and time zone",
+  "account.languageScope": "Both settings apply on all your devices.",
   "account.browserCard": "This browser",
   "account.passwordHelp":
     "For signing in as {email}. Changing it signs you out everywhere else and disconnects the apps and agents that act for you.",
@@ -19370,8 +19388,6 @@ export const en = {
   "account.devicesSignOutOthers": "Sign out all others",
   "account.devicesFailed_one": "{count} device was not signed out. Retry.",
   "account.devicesFailed_other": "{count} devices were not signed out. Retry.",
-  "account.languageHelp":
-    "The language of menus, pages and messages from Margince. Saved to your account, so it follows you to every device you sign in on.",
   "account.appearanceHelp":
     "Light, dark or follow this computer’s setting. Applies in this browser only. The account menu changes the same setting.",
   "account.singleKeyShortcuts": "Single-key shortcuts",
@@ -23104,10 +23120,8 @@ export const en = {
     "{name} came in as a lead on {when} and has had no first answer.",
   "worklist.happened.lead_response.bare":
     "This lead came in on {when} and has had no first answer.",
-  "worklist.happened.meeting_outcome":
-    "The meeting with {name} was on {when}, and nothing records how it went.",
-  "worklist.happened.meeting_outcome.bare":
-    "The meeting was on {when}, and nothing records how it went.",
+  "worklist.happened.meeting_outcome": "{name} · {when} · No outcome recorded",
+  "worklist.happened.meeting_outcome.bare": "{when} · No outcome recorded",
   "worklist.happened.meeting_follow_up":
     "You met {name} on {when}, and nothing was sent to them afterward.",
   "worklist.happened.meeting_follow_up.bare":
@@ -23216,16 +23230,14 @@ export const en = {
   "worklist.ask.relationship_decay": "No recent contact",
   "worklist.ask.failed_approval": "Approved action did not run",
   "worklist.ask.dsr": "Respond by the legal deadline.",
-  "worklist.ask.notice_case":
-    "A privacy notice is owed to this contact. Send it, ask them to confirm their details, or end the duty.",
+  "worklist.ask.notice_case": "Privacy notice due",
   "worklist.ask.booking_health":
     "Bookings paused. Connect a calendar that allows new events.",
   "worklist.ask.capture_health.calendar":
     "Reconnect your calendar to sync meetings.",
   "worklist.ask.capture_health":
     "Reconnect your mailbox to resume email capture.",
-  "worklist.ask.domain_question":
-    "Margince could not tell which company this contact works for. Confirm a company, choose one, or stop capturing the domain.",
+  "worklist.ask.domain_question": "Review this domain",
   "worklist.ask.ai_work_health":
     "An AI task keeps failing. Check its AI provider in Settings.",
   "worklist.ask.bounce": "Email bounced",
@@ -23233,7 +23245,9 @@ export const en = {
   "worklist.ask.automation_run": "Automation failed",
   "worklist.ask.introduction_request": "Introduction requested",
   "worklist.ask.meeting_outcome":
-    "This meeting is over and nothing records how it went. Record what came of it. If it did not take place, choose “Did not happen”, or cancel it through its calendar invitation.",
+    "Record the outcome or mark the meeting as not held.",
+  "worklist.ask.meeting_outcome.cancel":
+    "You can also cancel from the calendar invitation.",
   "worklist.ask.meeting_outcome.read_only":
     "Only the organizer can log the outcome.",
   "worklist.ask.awaiting_reply": "No reply to your last message",
@@ -23995,7 +24009,6 @@ export const en = {
   "ob.conv.review.boardSub": "Nothing is saved until you confirm.",
   "ob.conv.manual.boardTitle": "Enter details manually",
   "ob.conv.scene.writes": "Writes",
-  "ob.core.idle": "Core · idle",
   "ob.core.ingest": "Core · reading input",
   "ob.core.working": "Core · working",
   "ob.core.warning": "Core · needs attention",
@@ -25600,8 +25613,7 @@ export const en = {
   "worklist.contactCase.unowned": "No owner.",
   "worklist.contactCase.notYours":
     "You cannot merge these. The review says who can.",
-  "worklist.ask.contact_case":
-    "These contacts look like the same person. Review them and merge the ones that are.",
+  "worklist.ask.contact_case": "Possible duplicate",
   "worklist.untitled.contact_case": "Possible duplicate contacts",
   "brief.coverage.source.contact_case": "Duplicate contacts",
   "list.viewSharedWithMe": "Shared with me",
@@ -26223,6 +26235,7 @@ export const en = {
   "progress.goalMonthsSet": "{set} of {needed}",
   "progress.ofGoal": "Sales won by {name} against the goal",
   "progress.yearLine": "{year} so far: {closed} of {goal} ({percent}%)",
+  "progress.beforeJanuary": "Before January",
   "progress.work.note": "Open now, whatever the period.",
   "progress.work.saleProduct": "Product",
   "progress.work.saleService": "Service",
@@ -26280,6 +26293,9 @@ export const en = {
   "goals.sumDiffers":
     "The months add up to {total}, not the yearly goal of {yearly}.",
   "goals.reason": "Reason",
+  "goals.countsFrom": "Won deals count from",
+  "goals.countsFromHint":
+    "For every seller. Deals won from this day count toward {year}, and {previous} counts only what was won before it. Between 1 January {previous} and 1 January {year}; it saves as you pick it.",
   "goals.reasonHint": "Saved with the change and shown in the history.",
   "goals.reasonNeeded": "Write a reason first.",
   "goals.sellerReads":
@@ -26685,6 +26701,16 @@ export const en = {
   "home.state.review": "Review",
   "home.state.scheduled": "Scheduled",
   "home.state.waiting": "Waiting",
+  "home.due.task": "Due {when}",
+  "home.source.assigned": "Assigned to {name}",
+  "home.source.created": "Task created {when}",
+  "home.deals.noOwned": "You have no open deals.",
+  "home.deals.pending_one": "Not assessed yet · {count}",
+  "home.deals.pending_other": "Not assessed yet · {count}",
+  "home.state.paused": "Paused",
+  "home.state.pending": "Not assessed yet",
+  "home.state.quiet": "No deadline",
+  "home.state.task": "Task due",
   "home.due.today": "today",
   "home.due.before": "before {when}",
   "home.due.buyer": "{name} asked: {when}",
@@ -26698,7 +26724,7 @@ export const en = {
   "home.source.exchange": "Exchange with {name}",
   "home.source.exchangeAnon": "Exchange",
   "home.source.mailFrom": "Mail from {name}",
-  "home.source.mailFromAnon": "Mail from the buyer",
+  "home.source.mailFromAnon": "Email",
   "home.source.callWith": "Call with {name}",
   "home.source.callWithAnon": "Call with the buyer",
   "home.source.meetingWith": "Meeting with {name}",
@@ -26708,16 +26734,13 @@ export const en = {
   "home.source.meeting": "Meeting",
   "home.source.followUp": "Follow-up",
   "home.source.readiness": "Buying signals",
-  "home.source.review": "New since the morning brief",
   "home.colleague.called": "Called by {name} {when}",
   "home.colleague.emailed": "Emailed by {name} {when}",
   "home.colleague.contacted": "Contacted by {name} {when}",
   "home.colleague.holder": "{name} holds a newer exchange, {when}",
-  "home.colleague.answering": "{name} is answering",
   "home.colleague.owner": "{name}’s deal",
   "home.colleague.ownerUnnamed": "A colleague’s deal",
   "home.colleague.unowned": "No owner yet",
-  "home.note.mailPartial": "Mail is captured in part",
   "home.held.noChannel": "No permitted channel for {name}",
   "home.held.noChannelAnon": "No permitted channel",
   "home.held.consentUnread": "The permission could not be checked",
@@ -26782,7 +26805,6 @@ export const en = {
   "home.deals.openPipeline": "Go to pipeline",
   "home.deals.filter": "State",
   "home.deals.all": "All",
-  "home.deals.nothingNeedsYou": "No deal needs you today.",
   "home.row.unchanged": "Unchanged",
   "home.clocks.unknown": "The buyer’s time zone is not known.",
   "home.notRight.open": "Not right",
@@ -26807,9 +26829,10 @@ export const en = {
   "home.detail.next": "Next",
   "home.detail.source": "Source",
   "home.detail.colleagues": "Colleagues",
-  "home.detail.madeBy": "How this sentence was made",
-  "home.detail.madeByRule": "By a fixed rule, {when}",
-  "home.detail.madeByModel": "By a model, {when}",
+  "home.detail.madeBy": "About this summary",
+  "home.detail.mailScope": "Some emails may be missing from this history.",
+  "home.detail.madeByRule": "Based on the record · {when}",
+  "home.detail.madeByModel": "AI summary · {when}",
   "home.kind.task": "Task",
   "home.kind.decision": "Decision",
   "home.kind.meeting": "Meeting",
@@ -26854,23 +26877,25 @@ export const en = {
     "It waits for an admin’s approval on the account’s row.",
   "home.system.messaging.polling_stopped":
     "The bot stopped checking for messages. Check its setup on the bot’s row.",
-  "home.sentence.deals_one": "{count} deal needs you",
-  "home.sentence.deals_other": "{count} deals need you",
-  "home.sentence.leads_one": "{count} lead needs you",
-  "home.sentence.leads_other": "{count} leads need you",
-  "home.sentence.others_one": "{count} other thing",
-  "home.sentence.others_other": "{count} other things",
-  "home.sentence.suggestsOne":
-    "Margince suggests one call: {name} at {company}.",
-  "home.sentence.suggestsOneAlone": "Margince suggests one call: {name}.",
-  "home.sentence.suggests_one": "Margince suggests one call.",
-  "home.sentence.suggests_other": "Margince suggests {count} calls.",
+  "home.sentence.deals_one": "{count} deal",
+  "home.sentence.deals_other": "{count} deals",
+  "home.sentence.leads_one": "{count} lead",
+  "home.sentence.leads_other": "{count} leads",
+  "home.sentence.others_one": "Due today · {count}",
+  "home.sentence.others_other": "Due today · {count}",
+  "home.sentence.suggestsOne": "Suggested call · {name} ({company})",
+  "home.sentence.suggestsOneAlone": "Suggested call · {name}",
+  "home.sentence.othersMixed_one": "{count} other item due",
+  "home.sentence.othersMixed_other": "{count} other items due",
+  "home.sentence.suggests_one": "{count} suggested call",
+  "home.sentence.suggests_other": "{count} suggested calls",
+  "home.workThrough": "Open Worklist",
+  "home.workThrough.count_one": "Opens {count} item",
+  "home.workThrough.count_other": "Opens {count} items",
   "home.sentence.nothingDue": "Nothing is due.",
   "home.sentence.allClear": "All clear for today.",
   "home.sentence.nothingNow": "Nothing is due now. Next: {title}, {when}.",
   "home.sentence.unread": "Part of today could not be read.",
-  "home.workThrough_one": "Work through {count}",
-  "home.workThrough_other": "Work through {count}",
   "home.drawer.left_one": "{count} left today",
   "home.drawer.left_other": "{count} left today",
   "home.drawer.fullWorklist": "The full Worklist",
@@ -26888,8 +26913,8 @@ export const en = {
   "home.draft.sendReply": "Send reply",
   "home.draft.title": "Margince draft",
   "home.meta.prepared": "Prepared at {time}",
-  "home.meta.newSince_one": "{count} new since",
-  "home.meta.newSince_other": "{count} new since",
+  "home.meta.newSince_one": "{count} update since then",
+  "home.meta.newSince_other": "{count} updates since then",
   "home.outcome.title": "Outcome",
   "home.outcome.noAnswer": "No answer",
   "home.outcome.voicemail": "Voicemail",

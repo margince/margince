@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
@@ -25,6 +26,7 @@ func withSendFacts(ctx context.Context, tx pgx.Tx, req commsauthz.Request) (comm
 		return commsauthz.Request{}, err
 	}
 	req = withAuthoredOffer(req, anchorSubject)
+	req.SendingMember, req.Addressees = storekit.SenderOf(ctx), len(req.Recipients)
 	if !req.SendingEntity.IsZero() {
 		return req, nil
 	}
@@ -84,4 +86,21 @@ func groundSoldAt(d commsauthz.Decision) *time.Time {
 		return nil
 	}
 	return &d.ExistingCustomer.SoldAt
+}
+
+// deliverySendingMember is the member whose mailbox sends a delivery, read from
+// the delivery row and never from who is asking.
+// A queued delivery is decided again under a system principal, and a recheck
+// may run as another member, so neither can name the sender.
+// Zero for a delivery with no member (a controller send) and for a missing one.
+func deliverySendingMember(ctx context.Context, tx pgx.Tx, deliveryID ids.UUID) (ids.UUID, error) {
+	var member *ids.UUID
+	err := tx.QueryRow(ctx, `SELECT user_id FROM comms_outbound WHERE id = $1`, deliveryID).Scan(&member)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && member == nil) {
+		return ids.Nil, nil
+	}
+	if err != nil {
+		return ids.Nil, fmt.Errorf("consent: read the delivery's sending member: %w", err)
+	}
+	return *member, nil
 }

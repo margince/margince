@@ -67,7 +67,7 @@ func TestAWaitingSentenceUsesTheNewestExchangeTheHomeReadFound(t *testing.T) {
 	old, newer := signalsNow.Add(-10*24*time.Hour), signalsNow.Add(-2*24*time.Hour)
 	shown := dealstatus.Shown{State: dealstatus.StateWaiting, Source: dealstatus.Source{Kind: dealstatus.SourceExchange}, EventAt: &old}
 	f := homeFacts{lastExchange: map[ids.UUID]time.Time{deal: newer}}
-	got := homeNewestExchange(f, deal, shown)
+	got := shown.WithLatestExchange(f.lastExchange[deal])
 	if got.EventAt == nil || !got.EventAt.Equal(newer) {
 		t.Fatalf("EventAt = %v, want the newer exchange %v", got.EventAt, newer)
 	}
@@ -76,11 +76,11 @@ func TestAWaitingSentenceUsesTheNewestExchangeTheHomeReadFound(t *testing.T) {
 		t.Errorf("sentence = %q, want the newer exchange", sentence)
 	}
 	older := homeFacts{lastExchange: map[ids.UUID]time.Time{deal: old.Add(-time.Hour)}}
-	if kept := homeNewestExchange(older, deal, shown); !kept.EventAt.Equal(old) {
+	if kept := shown.WithLatestExchange(older.lastExchange[deal]); !kept.EventAt.Equal(old) {
 		t.Errorf("an older read changed the date to %v", kept.EventAt)
 	}
 	act := dealstatus.Shown{State: dealstatus.StateActNow, EventAt: &old}
-	if kept := homeNewestExchange(f, deal, act); !kept.EventAt.Equal(old) {
+	if kept := act.WithLatestExchange(f.lastExchange[deal]); !kept.EventAt.Equal(old) {
 		t.Error("only a waiting standing takes the newer exchange")
 	}
 }

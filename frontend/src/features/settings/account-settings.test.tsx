@@ -281,3 +281,35 @@ it("offers no keep button once the account chose both", async () => {
   await screen.findByRole("combobox", { name: "Time zone" });
   expect(screen.queryByRole("button", { name: /^Keep/ })).toBeNull();
 });
+
+it("states the scope of language and time zone once, with no dangling description", async () => {
+  installFetchStub({
+    "GET /me": () => jsonResponse(meFixture({})),
+    "GET /me/sessions": () => jsonResponse({ sessions: [] }),
+  });
+  render(
+    <StoryProviders>
+      <SavePageProvider>
+        <AccountSettings />
+      </SavePageProvider>
+    </StoryProviders>,
+  );
+  const language = await screen.findByRole("combobox", { name: "Language" });
+  const zone = await screen.findByRole("combobox", { name: "Time zone" });
+
+  expect(
+    screen.getAllByText(englishCopy["account.languageScope"]),
+  ).toHaveLength(1);
+  expect(screen.queryByText(/menus, pages and messages/)).toBeNull();
+  for (const control of [language, zone]) {
+    for (const id of (control.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .filter(Boolean)) {
+      expect(document.getElementById(id)).not.toBeNull();
+    }
+  }
+  expect(
+    screen.getByText(englishCopy["account.timezoneHelp"]),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/follows you to every device/)).toBeNull();
+});

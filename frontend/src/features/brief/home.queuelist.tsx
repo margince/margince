@@ -4,7 +4,15 @@
 import { useEffect, useRef } from "react";
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
-import { isUrgent, stateWord, whenText } from "../../lib/homedealrow";
+import {
+  actionText,
+  dealSentence,
+  dealStateWord,
+  isUrgent,
+  type RowWords,
+  sourceText,
+  whenText,
+} from "../../lib/homedealrow";
 import { useMailsOut } from "../../lib/mailsending";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
@@ -45,15 +53,17 @@ export function entryTitle(
   return itemTitle(entry.item, t, locale);
 }
 
-function entryAbout(entry: QueueEntry, t: ReturnType<typeof useT>): string {
+function entryAbout(entry: QueueEntry, words: RowWords): string {
+  const { t } = words;
   if (entry.kind === "lead") {
     return [t("home.queue.lead"), leadSentence(entry.lead, t)].join(" · ");
   }
   if (entry.kind === "deal") {
     return [
       entry.deal.company?.name,
-      stateWord(entry.deal.state, t),
-      entry.deal.sentence.text,
+      dealSentence(entry.deal),
+      sourceText(entry.deal, words),
+      actionText(entry.deal, t) ?? dealStateWord(entry.deal, t),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -99,7 +109,7 @@ export function HomeQueueList({
         const about =
           entry.kind === "deal" && mails.get(entry.deal.id) === "checking"
             ? t("compose.checkingSent")
-            : entryAbout(entry, t);
+            : entryAbout(entry, words);
         return (
           <li key={entry.key}>
             <button

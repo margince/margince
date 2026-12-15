@@ -42,12 +42,17 @@ import (
 type homeSentenceLane struct {
 	calls atomic.Int64
 	fail  atomic.Bool
+	// during runs while a call is under way, when a test sets it.
+	during func()
 }
 
 var shownNewest = regexp.MustCompile(`"id":"(a\d+)"`)
 
 func (l *homeSentenceLane) Complete(_ context.Context, req model.Request) (model.Response, error) {
 	l.calls.Add(1)
+	if l.during != nil {
+		l.during()
+	}
 	if l.fail.Load() {
 		return model.Response{}, context.DeadlineExceeded
 	}
@@ -69,6 +74,11 @@ func (s standingsOf) RecomputeOne(_ context.Context, deal ids.UUID) error {
 	s.x.recompute(s.t, []ids.UUID{deal})
 	return nil
 }
+
+// keptStanding leaves the stored standing as the test set it.
+type keptStanding struct{}
+
+func (keptStanding) RecomputeOne(context.Context, ids.UUID) error { return nil }
 
 type homeSentenceWorld struct {
 	e        *integration.Env
@@ -92,15 +102,21 @@ func newHomeSentenceWorld(t *testing.T) *homeSentenceWorld {
 	w.x = newStoredEnv(t, e, w.now)
 	w.mail = newHomeMail(t, e, e.Rep1)
 	w.deal = e.SeedDeal(t, "Asked for a quote", pipeline, open, &e.Rep1)
-	seat := func(_ context.Context, _ pgx.Tx, owner ids.UUID) (context.Context, bool, error) {
-		return e.As(owner, []ids.UUID{e.Team1}, w.x.perms), true, nil
-	}
-	w.rewriter = homeadvice.NewRewriter(e.Pool, standingsOf{t, w.x}, seat, e.Activities, w.lane, func() string { return w.routing }, func() time.Time { return w.now })
+	w.rewriter = w.rewriterOn(t, standingsOf{t, w.x})
 	w.ctx = principal.SystemActing(e.Admin(), "system:home-advice")
 	w.mail.ask(w.deal, "Could you send me the quote and the reference list before Friday?", w.sent)
 	w.mail.classify(w.now)
 	w.x.recompute(t, []ids.UUID{w.deal})
 	return w
+}
+
+// rewriterOn is the rewriter over the given standings, on the test's clock.
+func (w *homeSentenceWorld) rewriterOn(t *testing.T, standings homeadvice.Standings) *homeadvice.Rewriter {
+	t.Helper()
+	seat := func(_ context.Context, _ pgx.Tx, reader ids.UUID) (context.Context, bool, error) {
+		return w.e.As(reader, []ids.UUID{w.e.Team1}, w.x.perms), true, nil
+	}
+	return homeadvice.NewRewriter(w.e.Pool, standings, seat, w.e.Activities, w.lane, func() string { return w.routing }, func() time.Time { return w.now })
 }
 
 func (w *homeSentenceWorld) row(t *testing.T) crmcontracts.HomeDealRow {
@@ -131,6 +147,20 @@ func (w *homeSentenceWorld) stale(t *testing.T) []ids.UUID {
 		t.Fatal(err)
 	}
 	return stale
+}
+
+// unread lists the deals the nightly pass tries again for a reader who had
+// nothing to open.
+func (w *homeSentenceWorld) unread(t *testing.T) []ids.UUID {
+	t.Helper()
+	var unread []ids.UUID
+	if err := database.WithTx(w.ctx, w.e.Pool, func(tx pgx.Tx) (err error) {
+		unread, err = generatedsummary.UnreadDealAdviceTx(w.ctx, tx, ids.Nil, 100)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return unread
 }
 
 func TestAModelSentenceIsShownOnlyOnTheEvidenceItWasWrittenFrom(t *testing.T) {
@@ -232,8 +262,8 @@ func TestADealWhoseOwnerMayOpenNoneOfItsEvidenceIsLeftToTheRules(t *testing.T) {
 	if out := w.rewrite(t); !out.RunAgainAt.IsZero() || w.lane.calls.Load() != 0 {
 		t.Fatalf("with no evidence the owner may open: run again at %s after %d calls, want done and no call", out.RunAgainAt, w.lane.calls.Load())
 	}
-	if stale := w.stale(t); len(stale) != 1 || stale[0] != w.deal {
-		t.Fatalf("the nightly pass finds %v, want the deal, so access given later is noticed", stale)
+	if again := w.unread(t); len(again) != 1 || again[0] != w.deal {
+		t.Fatalf("the nightly pass tries %v again, want the deal, so access given later is noticed", again)
 	}
 	setAudience("workspace")
 	w.rewrite(t)

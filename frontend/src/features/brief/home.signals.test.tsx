@@ -47,7 +47,6 @@ const callable = (over: Partial<HomeDealRow> = {}): HomeDealRow =>
 
 async function openDrawer(
   day: HomeDeals,
-  count: number,
   dismiss: () => Response = () => new Response(null, { status: 204 }),
 ) {
   const calls = stubApi({
@@ -61,13 +60,13 @@ async function openDrawer(
   );
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: `Work through ${count}` }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   return { user, calls };
 }
 
 it("stores the reason the seller picks with the advice it refuses", async () => {
-  const { user, calls } = await openDrawer(homeDeals([callable()]), 1);
+  const { user, calls } = await openDrawer(homeDeals([callable()]));
   await user.click(
     await screen.findByRole("button", { name: en["home.notRight.label"] }),
   );
@@ -84,7 +83,7 @@ it("stores the reason the seller picks with the advice it refuses", async () => 
 });
 
 it("offers all four reasons and no free text", async () => {
-  const { user } = await openDrawer(homeDeals([callable()]), 1);
+  const { user } = await openDrawer(homeDeals([callable()]));
   await user.click(
     await screen.findByRole("button", { name: en["home.notRight.label"] }),
   );
@@ -106,7 +105,7 @@ it("offers all four reasons and no free text", async () => {
 });
 
 it("has no Not right link where the row gives no advice to refuse", async () => {
-  await openDrawer(homeDeals([callable({ recommendation_id: null })]), 1);
+  await openDrawer(homeDeals([callable({ recommendation_id: null })]));
   await screen.findByRole("heading", { name: "Deal d1" });
   expect(
     screen.queryByRole("button", { name: en["home.notRight.label"] }),
@@ -121,7 +120,6 @@ it("shows both clocks beside the call button when the buyer is behind the seller
         due: { at: "2026-12-15T10:00:00Z", has_time: true, owner: "buyer" },
       }),
     ]),
-    1,
   );
   const clocks = await screen.findAllByText(/Bangkok/);
   expect(clocks[0]?.textContent).toBe("17:00 Bangkok / 11:00 Berlin");
@@ -134,7 +132,6 @@ it("says so when the buyer's time zone is not known", async () => {
         contact: { ...callable().contact, time_zone: null } as never,
       }),
     ]),
-    1,
   );
   expect(
     (await screen.findAllByText(en["home.clocks.unknown"])).length,
@@ -142,7 +139,7 @@ it("says so when the buyer's time zone is not known", async () => {
 });
 
 it("marks advice unchanged where the New mark would sit", async () => {
-  await openDrawer(homeDeals([callable({ unchanged_since_brief: true })]), 1);
+  await openDrawer(homeDeals([callable({ unchanged_since_brief: true })]));
   const drawer = await screen.findByRole("heading", { name: "Deal d1" });
   expect(
     within(drawer.closest(".home-focus") as HTMLElement).getByText(
@@ -205,7 +202,7 @@ it("says all clear only when nothing is planned", async () => {
 });
 
 it("reads Home again and says so when the advice changed under the reader", async () => {
-  const { user, calls } = await openDrawer(homeDeals([callable()]), 1, () =>
+  const { user, calls } = await openDrawer(homeDeals([callable()]), () =>
     jsonResponse(
       { status: 409, code: "advice_changed", detail: "changed" },
       409,

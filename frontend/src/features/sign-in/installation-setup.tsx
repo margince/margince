@@ -17,7 +17,7 @@ import {
   modelBound,
   useInstallationSetup,
 } from "../../lib/installation-setup-query";
-import { CORE_LABELS } from "../../lib/onboarding-core-label";
+import { coreStateText } from "../../lib/onboarding-core-label";
 import { Ignition, useIgnitionCore } from "../onboarding/onboarding-ignition";
 // The stylesheet carries the `onboarding-` prefix rather than this file's name
 // on purpose: both onboarding CSS gates derive their corpus from that prefix,
@@ -199,7 +199,7 @@ export function InstallationSetup() {
       // From `ob.core.*`, the vocabulary every onboarding surface reads: the
       // orb showing the same state on two screens must not read as two
       // different things.
-      coreStateLabel={t(CORE_LABELS[core])}
+      coreStateLabel={coreStateText(core, t)}
       // The band names the step rather than counting it: two questions are
       // not a journey, and a counter over them would be ceremony.
       step={t(

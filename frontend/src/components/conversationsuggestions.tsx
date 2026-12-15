@@ -121,6 +121,11 @@ function validSuggestion(value: unknown): value is Suggestion {
   );
 }
 
+/** Whether the reader may add a suggested address, as the Add button needs. */
+export function useCanAddSuggestedContacts(): boolean {
+  return useCanWrite("contact", "create");
+}
+
 export function ConversationSuggestionRows({
   suggestions,
   onAdded,
@@ -130,7 +135,7 @@ export function ConversationSuggestionRows({
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
-  const canCreate = useCanWrite("contact", "create");
+  const canCreate = useCanAddSuggestedContacts();
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
   const remove = (suggestion: Suggestion) => {
     setRemoved((prior) => new Set([...prior, suggestion.address]));

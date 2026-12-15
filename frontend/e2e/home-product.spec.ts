@@ -69,8 +69,7 @@ const queueOrder = [
 
 const desktop = { width: 1440, height: 900 };
 
-const workThrough = (locale: HomeLocale) =>
-  say(locale, "home.workThrough_other", { count: 6 });
+const workThrough = (locale: HomeLocale) => say(locale, "home.workThrough");
 
 async function openDrawer(page: Page, locale: HomeLocale) {
   await productAdapter.open(page, desktop);

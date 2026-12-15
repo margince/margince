@@ -4,6 +4,7 @@
 package reporting
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
@@ -27,6 +28,16 @@ func location(calendar Calendar) (*time.Location, error) {
 
 // Interval resolves relative periods in the installation calendar.
 func Interval(selection crmcontracts.ReportingSelection, calendar Calendar, at time.Time) (crmcontracts.ReportingWindow, error) {
+	return intervalWithin(selection, calendar, at, maxWindowMonths)
+}
+
+// IntervalFor is Interval for the evaluation running under ctx, which may be a
+// goal-year reading and then admits the longer window a goal year counts.
+func IntervalFor(ctx context.Context, selection crmcontracts.ReportingSelection, calendar Calendar, at time.Time) (crmcontracts.ReportingWindow, error) {
+	return intervalWithin(selection, calendar, at, windowMonthsFor(ctx))
+}
+
+func intervalWithin(selection crmcontracts.ReportingSelection, calendar Calendar, at time.Time, months int) (crmcontracts.ReportingWindow, error) {
 	zone, err := location(calendar)
 	if err != nil {
 		return crmcontracts.ReportingWindow{}, err
@@ -65,11 +76,17 @@ func Interval(selection crmcontracts.ReportingSelection, calendar Calendar, at t
 	default:
 		return crmcontracts.ReportingWindow{}, invalid("choose a supported reporting period: this_week, last_week, this_month, last_month, this_quarter, last_quarter, last_year or custom")
 	}
+	return checkedInterval(start, end, at, months)
+}
+
+// checkedInterval refuses a window that is empty, longer than months or past
+// the cutoff, and stops one still running at the cutoff.
+func checkedInterval(start, end, at time.Time, months int) (crmcontracts.ReportingWindow, error) {
 	if !end.After(start) {
 		return crmcontracts.ReportingWindow{}, intervalError{intervalEndBeforeStart, "choose an end date after the start date"}
 	}
-	if end.After(start.AddDate(1, 0, 0)) {
-		return crmcontracts.ReportingWindow{}, intervalError{intervalLongerThanAYear, "choose an interval of no more than twelve months"}
+	if end.After(start.AddDate(0, months, 0)) {
+		return crmcontracts.ReportingWindow{}, intervalError{intervalLongerThanAYear, "choose an interval of no more than " + monthsInWords(months)}
 	}
 	if !start.Before(at) {
 		return crmcontracts.ReportingWindow{}, intervalError{intervalAfterCutoff, "choose a start date before the reporting cutoff"}
@@ -78,6 +95,14 @@ func Interval(selection crmcontracts.ReportingSelection, calendar Calendar, at t
 		end = at
 	}
 	return crmcontracts.ReportingWindow{StartAt: start, EndAt: end}, nil
+}
+
+// monthsInWords words a longest interval; twelve months is the one a client sees.
+func monthsInWords(months int) string {
+	if months == maxWindowMonths {
+		return "twelve months"
+	}
+	return strconv.Itoa(months) + " months"
 }
 
 // quarterStart is the first instant of day's fiscal quarter.

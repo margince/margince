@@ -386,6 +386,7 @@ func stagedRequestFor(req commsauthz.TransmitRequest, r connector.Recipient, cla
 	return commsauthz.Request{
 		Recipients:       []connector.Recipient{r},
 		DeliveryID:       req.DeliveryID,
+		Addressees:       len(req.Recipients),
 		Context:          staged.category,
 		LegacyPurposeKey: purposeKey,
 		MarketingPurpose: deliveryKey,

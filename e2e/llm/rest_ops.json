@@ -25,6 +25,7 @@
     "DELETE /v1/company/logo/icon": "delete_anchor_company_logo_icon",
     "DELETE /v1/connectors/{provider}/backfill": "cancel_connector_backfill",
     "DELETE /v1/contacts/{id}": "archive_record",
+    "DELETE /v1/contacts/{id}/consent/known-personally": "unmark_contact_known_personally",
     "DELETE /v1/contacts/{id}/moment/dismiss": "restore_contact_moment",
     "DELETE /v1/contacts/{id}/nudge-dismissal": "restore_relationship_nudge",
     "DELETE /v1/contracts/{id}": "archive_contract",
@@ -142,6 +143,7 @@
     "GET /v1/analytics/reports/{id}/schedules": "read_view",
     "GET /v1/analytics/runs": "list_report_runs",
     "GET /v1/analytics/runs/{run_id}": "get_report_run",
+    "GET /v1/analytics/sales-goal-years/{year}": "read_view",
     "GET /v1/analytics/sales-goals": "read_view",
     "GET /v1/analytics/sales-goals/{owner_id}/{year}": "read_view",
     "GET /v1/analytics/schema": "get_analytics_schema",
@@ -859,6 +861,7 @@
     "PUT /v1/connectors/{provider}/mail-posture": "set_connector_mail_posture",
     "PUT /v1/connectors/{provider}/signature-enrichment": "set_connector_signature_enrichment",
     "PUT /v1/contacts/nudge-dismissals": "dismiss_relationship_nudges",
+    "PUT /v1/contacts/{id}/consent/known-personally": "mark_contact_known_personally",
     "PUT /v1/contacts/{id}/nudge-dismissal": "dismiss_relationship_nudge",
     "PUT /v1/deal-rooms/{id}/expiry": "set_deal_room_expiry",
     "PUT /v1/deals/{id}/documents/{attachmentId}/hide": "hide_deal_document",
@@ -2618,6 +2621,10 @@
     "mark_brief_item_dismissed": [
       "itemId"
     ],
+    "mark_contact_known_personally": [
+      "id",
+      "request_body"
+    ],
     "mark_notice_read": [
       "id"
     ],
@@ -3664,6 +3671,9 @@
     ],
     "unlink_finance_customer": [
       "external_id"
+    ],
+    "unmark_contact_known_personally": [
+      "id"
     ],
     "unpin_worklist_row": [
       "row_id",

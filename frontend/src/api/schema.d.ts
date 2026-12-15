@@ -11450,6 +11450,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/sales-goal-years/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The day won deals start to count toward a goal year.
+         * @description One day for the whole workspace. It is 1 January of the year unless the team set an
+         *     earlier day, from twelve months before 1 January on. Won deals from that day on count toward
+         *     the year, and the year before counts only what was won earlier.
+         */
+        get: operations["getSalesGoalYear"];
+        /**
+         * Set the day won deals start to count toward a goal year.
+         * @description Whoever may set sales goals may set it. A day after 1 January of the year, or more than
+         *     twelve months before it, is refused. 1 January returns the year to its usual count.
+         */
+        put: operations["setSalesGoalYear"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/sales-goals/{owner_id}/{year}": {
         parameters: {
             query?: never;
@@ -22349,6 +22378,48 @@ export interface paths {
          */
         post: operations["retractQualifyingEvent"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contacts/{id}/consent/known-personally": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a contact as known personally, for your own one-to-one mail.
+         * @description A standing basis for the signed-in member's own one-to-one business mail to this
+         *     contact, with the member's reason as the evidence. It has no time window and stands
+         *     until `unmarkContactKnownPersonally` takes it back.
+         *
+         *     What it covers is narrow. `getContactConsentGuard` answers `allowed` with the reason
+         *     code `known_personally` for business correspondence, and only for the member who
+         *     set it, or an agent working on that member's passport. A colleague's check, an
+         *     automation and every marketing or newsletter purpose never see it. An objection, a
+         *     restriction, a subject request or a withdrawal still block first. A send-anyway
+         *     reason given in the composer still covers one send only.
+         *
+         *     The member is the signed-in user, never a field of the body. Marking again while
+         *     a mark stands returns it unchanged. An agent asks its user first, and the row names
+         *     the member the agent works for.
+         */
+        put: operations["markContactKnownPersonally"];
+        post?: never;
+        /**
+         * Take back your known-personally mark on a contact.
+         * @description Ends the signed-in member's own mark. The row stays on the record with the moment and
+         *     the member who took it back, and the check goes back to what the record shows.
+         *     A colleague's mark is not the caller's to remove: it answers 404, the same as no mark.
+         */
+        delete: operations["unmarkContactKnownPersonally"];
         options?: never;
         head?: never;
         patch?: never;
@@ -42593,7 +42664,7 @@ export interface components {
              *     `reason_at` when the date is known.
              * @enum {string}
              */
-            reason_code: "objection" | "suppressed_objection" | "suppressed_restricted" | "suppressed_subject_request" | "suppressed_hard_bounce" | "suppressed" | "contract_notice" | "no_call_path" | "said_we_may_write" | "unconfirmed_double_opt_in" | "no_connection" | "qualifying_event" | "consent_confirmed" | "consent_withdrawn" | "no_consent_exception_not_offered" | "no_consent" | "existing_customer" | "opt_out_allowed";
+            reason_code: "objection" | "suppressed_objection" | "suppressed_restricted" | "suppressed_subject_request" | "suppressed_hard_bounce" | "suppressed" | "contract_notice" | "no_call_path" | "said_we_may_write" | "unconfirmed_double_opt_in" | "no_connection" | "qualifying_event" | "known_personally" | "consent_confirmed" | "consent_withdrawn" | "no_consent_exception_not_offered" | "no_consent" | "existing_customer" | "opt_out_allowed";
             /**
              * Format: date-time
              * @description When the objection behind an `objection` reason was recorded, when the record carries it.
@@ -42615,7 +42686,7 @@ export interface components {
              */
             id?: string;
             /** @enum {string} */
-            kind: "inbound_message" | "inquiry" | "active_deal" | "in_person" | "meeting" | "requested_by_subject";
+            kind: "inbound_message" | "inquiry" | "active_deal" | "in_person" | "meeting" | "requested_by_subject" | "known_personally";
             /** Format: date-time */
             occurred_at: string;
             /** @enum {string|null} */
@@ -52900,6 +52971,11 @@ export interface components {
              */
             asks_for_quote: boolean;
         };
+        /** @description The member's reason for knowing the contact personally. */
+        MarkKnownPersonallyRequest: {
+            /** @description How you know them, in your own words. Required: it is the only evidence the mark has. */
+            note: string;
+        };
         /** @description A recorded exchange, as it now stands on the contact. */
         QualifyingEventRecord: {
             /**
@@ -52908,7 +52984,7 @@ export interface components {
              */
             id: string;
             /** @enum {string} */
-            kind: "inbound_message" | "inquiry" | "active_deal" | "in_person" | "meeting" | "requested_by_subject";
+            kind: "inbound_message" | "inquiry" | "active_deal" | "in_person" | "meeting" | "requested_by_subject" | "known_personally";
             /** @description The contact asked for a quote or an offer. */
             asks_for_quote: boolean;
             /** @description The exchange was withdrawn. Recording it again returns it withdrawn; no send rests on it. */
@@ -55020,6 +55096,8 @@ export interface components {
             planned: components["schemas"]["SalesProgressAmount"];
             /** Format: int64 */
             delta_minor?: number;
+            /** @description Of closed revenue, what was won from the year's counting start up to 1 January. Given only when the year counts from before 1 January. */
+            before_january?: components["schemas"]["SalesProgressAmount"];
         };
         SalesProgressDealPage: {
             data: components["schemas"]["SalesProgressDeal"][];
@@ -55057,6 +55135,13 @@ export interface components {
                 month?: number;
             };
             horizon: components["schemas"]["ReportingWindow"];
+            /**
+             * Format: date
+             * @description The day won deals start to count toward the selected year. 1 January unless the team set an earlier day.
+             */
+            counts_from: string;
+            /** @description Of closed revenue, what was won from `counts_from` up to 1 January. Given only for a year reading whose `counts_from` is before 1 January. */
+            before_january?: components["schemas"]["SalesProgressAmount"];
             /** @description From the period start to the cutoff. Absent before the period starts. */
             actual_window?: components["schemas"]["ReportingWindow"];
             /** Format: date-time */
@@ -55155,6 +55240,11 @@ export interface components {
             owner_id: string;
             owner_name: string;
             year: number;
+            /**
+             * Format: date
+             * @description The day won deals start to count toward this year, the same for every seller. 1 January unless the team set an earlier day.
+             */
+            counts_from: string;
             /** @description The reporting currency the goals are kept in. */
             currency: string;
             state: components["schemas"]["SalesGoalPlanState"];
@@ -55172,6 +55262,31 @@ export interface components {
                 /** @description Whether the caller may draft, publish, discard and withdraw this plan. */
                 edit: boolean;
             };
+        };
+        SalesGoalYear: {
+            year: number;
+            /**
+             * Format: date
+             * @description The day won deals start to count toward this year for the whole workspace. 1 January unless set.
+             */
+            counts_from: string;
+            /**
+             * Format: date
+             * @description The earliest day the year may count from: twelve months before 1 January.
+             */
+            earliest: string;
+            /**
+             * Format: date
+             * @description The latest day the year may count from: 1 January.
+             */
+            latest: string;
+        };
+        SalesGoalYearInput: {
+            /**
+             * Format: date
+             * @description The day won deals start to count toward the year, from twelve months before 1 January up to 1 January.
+             */
+            counts_from: string;
         };
         SalesGoalDraftInput: {
             months: components["schemas"]["SalesGoalMonths"];
@@ -67677,6 +67792,13 @@ export interface components {
             amount_masked?: boolean;
             /** @enum {string} */
             state: "act_now" | "suggested" | "review" | "scheduled" | "waiting";
+            /** @description The standing has not been calculated yet. */
+            assessment_pending?: boolean;
+            /**
+             * Format: date-time
+             * @description The end of an active pause on the deal.
+             */
+            pause_ends_at?: string;
             /** @description The place of this row in the order of the whole list, from 0. */
             rank: number;
             /**
@@ -67690,7 +67812,7 @@ export interface components {
             /** @description The open requests beyond the cited one that the reader may open. */
             more_requests: number;
             more_requests_at_least: boolean;
-            /** @description The one action. Null when a colleague is answering, when the state has none, or when no channel is permitted. */
+            /** @description The action available to the reader. Ownership alone does not show that a colleague has replied. */
             action?: components["schemas"]["HomeDealAction"];
             contact?: components["schemas"]["HomeDealContact"];
             /** @description True when mail capture of this deal is partial, which is never read as silence of the buyer. */
@@ -67840,6 +67962,10 @@ export interface components {
             party?: components["schemas"]["HomeDealParty"];
             /** Format: date-time */
             at?: string | null;
+            /** @description Subject of the cited open task when the reader may see it. */
+            task_title?: string;
+            /** @description Visible name of the team member assigned the cited open task. */
+            task_assignee?: string;
             /** @description What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it. */
             activity_kind?: string | null;
             /** @description True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote. */
@@ -90503,6 +90629,60 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    getSalesGoalYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The goal year. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesGoalYear"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    setSalesGoalYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesGoalYearInput"];
+            };
+        };
+        responses: {
+            /** @description The goal year as it now counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesGoalYear"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getSalesGoalPlan: {
         parameters: {
             query?: never;
@@ -106038,6 +106218,70 @@ export interface operations {
              * @description No live hand-recorded exchange with this id is on this contact: none exists, it is
              *     derived rather than recorded by hand, or it was already withdrawn.
              */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    markContactKnownPersonally: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkKnownPersonallyRequest"];
+            };
+        };
+        responses: {
+            /** @description The member's mark on this contact. This sends no message and grants no marketing consent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualifyingEventRecord"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    unmarkContactKnownPersonally: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Taken back. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The contact is not visible to the caller, or the caller holds no live mark on it. */
             404: {
                 headers: {
                     [name: string]: unknown;

@@ -13,6 +13,7 @@ import (
 var actDefinitions = map[string]Definition{
 	"act.verbs.end_partner_program":                {Words: langcopy.Phrase{En: "End partner program", De: "Partnerprogramm beenden", Vi: "Kết thúc chương trình đối tác"}},
 	"act.verbs.assign_website_inquiry":             {Words: langcopy.Phrase{En: "Assign website inquiry", De: "Website-Anfrage zuweisen", Vi: "Giao yêu cầu từ trang web"}},
+	"act.verbs.mark_contact_known_personally":      {Words: langcopy.Phrase{En: "Mark contact as known personally", De: "Kontakt als persönlich bekannt markieren", Vi: "Đánh dấu liên hệ là quen biết cá nhân"}},
 	"act.verbs.preview_website_inquiry_assignment": {Words: langcopy.Phrase{En: "Preview inquiry assignment", De: "Zuweisung der Website-Anfrage prüfen", Vi: "Xem trước người nhận yêu cầu từ trang web"}},
 	"act.verbs.preview_website_inquiries":          {Words: langcopy.Phrase{En: "Preview website inquiries", De: "Website-Anfragen prüfen", Vi: "Xem trước các yêu cầu từ trang web"}},
 	"act.verbs.handle_website_inquiries":           {Words: langcopy.Phrase{En: "Handle website inquiries", De: "Website-Anfragen bearbeiten", Vi: "Xử lý các yêu cầu từ trang web"}},
@@ -379,6 +380,7 @@ var actDefinitions = map[string]Definition{
 	"act.verbs.undo_import_run":                    {Words: langcopy.Phrase{En: "Undo import run", De: "Abgeschlossenen Import rückgängig machen", Vi: "Hoàn tác lần nhập đã xong"}},
 	"act.verbs.unhide_deal_document":               {Words: langcopy.Phrase{En: "Unhide deal document", De: "Dokument am Deal wieder anzeigen", Vi: "Hiện lại tài liệu ở deal"}},
 	"act.verbs.unlink_finance_customer":            {Words: langcopy.Phrase{En: "Unlink finance customer", De: "Verknüpfung eines Buchhaltungskunden lösen", Vi: "Gỡ liên kết khách hàng kế toán"}},
+	"act.verbs.unmark_contact_known_personally":    {Words: langcopy.Phrase{En: "Take back the known-personally mark", De: "Markierung persönlich bekannt zurücknehmen", Vi: "Rút lại dấu quen biết cá nhân"}},
 	"act.verbs.unpin_worklist_row":                 {Words: langcopy.Phrase{En: "Unpin worklist row", De: "Angeheftete Zeile lösen", Vi: "Bỏ ghim dòng"}},
 	"act.verbs.unsnooze_brief_item":                {Words: langcopy.Phrase{En: "Unsnooze brief item", De: "Zurückgestellten Punkt im Morgenbericht zurückholen", Vi: "Đưa lại mục bản tin đã hoãn"}},
 	"act.verbs.update_acquisition_source":          {Words: langcopy.Phrase{En: "Update acquisition source", De: "Akquisequelle ändern", Vi: "Sửa nguồn khách hàng"}},

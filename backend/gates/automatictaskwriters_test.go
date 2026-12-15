@@ -133,6 +133,7 @@ var taskSourceWriters = map[string][]string{
 // storekit.CurrentTaskClause itself, with why.
 // gatekit:fixture the declared readers of another population, checked both ways below
 var openTaskReadersElsewhere = map[string]string{
+	"modules/activities/homesources.go:HomeSourcesTx":                  "Describes only the activity IDs already cited by deal status. The open flag limits title and assignee disclosure. It never selects work or adds a task to a queue.",
 	"modules/activities/businesschatwork.go:loadBusinessChatTasks":     "Locks a conversation's reply tasks to settle provider messages and consolidate aliases. It serves no queue.",
 	"modules/activities/businessreplyrouting.go:LockBusinessReplyTx":   "Locks one reply task a conversation plan hands out, current or stale, while nobody holds it. It surfaces no open work.",
 	"modules/activities/businessreplyrouting.go:BusinessReplyAccount":  "Tells a conversation plan which account a reply task answers and whether nobody holds it yet, so the plan offers it. It lists no work.",

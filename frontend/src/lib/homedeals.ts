@@ -79,7 +79,7 @@ export function untilNextHomeDue(
   const pool = data?.leads.rows.some((lead) => lead.unassigned);
   return untilNextDue(
     [
-      ...(data?.deals ?? []).map((row) => row.due?.at),
+      ...(data?.deals ?? []).flatMap((row) => [row.due?.at, row.pause_ends_at]),
       ...(data?.other_work ?? []).map((item: WorklistItem) => item.due_at),
       ...(data?.leads.rows ?? []).flatMap((lead) => [
         lead.reply?.sla_deadline_at,
@@ -164,7 +164,10 @@ export function homeDealRowsOptions(seat: string, dealIds: readonly string[]) {
     refetchOnWindowFocus: true,
     refetchInterval: (query) =>
       untilNextDue(
-        (query.state.data?.deals ?? []).map((row) => row.due?.at),
+        (query.state.data?.deals ?? []).flatMap((row) => [
+          row.due?.at,
+          row.pause_ends_at,
+        ]),
         Date.now(),
       ),
     // Cards that load later change the ids. The rows read before stay drawn.

@@ -5,7 +5,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
-    "worklist.ask.recipient_suggestion",
 
     // Messaging recipients are provider account holders, not CRM record types.
     "channelInstall.separate",
@@ -28,7 +27,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "contactCase.evidence.hint",
     "contactCase.member.dismissedWith",
     "contactCase.evidence.different",
-    "worklist.ask.contact_case",
     "sharedMergeReviews.hint",
     // A booking guest is a human, not the CRM contact record type.
     "scheduling.personalLinksFoot",
@@ -106,6 +104,8 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "record.details.team",
   ],
   de: [
+    // The member knows a human being personally; no record is meant.
+    "consent.reason.known_personally",
     // Reviewed work names its human author, never a contact record.
     "homeRepair.reason.adopted",
     // The one admin left is a human being who can be made another admin.
@@ -115,7 +115,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
-    "worklist.ask.recipient_suggestion",
 
     "webForms.field.notifyOwnerHint",
     // Messaging recipients are provider account holders, not CRM record types.
@@ -161,7 +160,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "contactCase.evidence.hint",
     "contactCase.member.dismissedWith",
     "contactCase.evidence.different",
-    "worklist.ask.contact_case",
     "sharedMergeReviews.hint",
     "contactCase.ownerPlaceholder",
     "contactCase.notAllowed.noAuthority",
@@ -311,7 +309,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // Mail recipients and colleagues name human roles, not record types.
     "brief.coverage.source.recipient_suggestion",
     "worklist.untitled.recipient_suggestion",
-    "worklist.ask.recipient_suggestion",
     "meeting.calledOffBy",
 
     // A provider's account holder or sender is distinct from the contact record.
@@ -442,7 +439,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "contactCase.evidence.hint",
     "contactCase.member.dismissedWith",
     "contactCase.evidence.different",
-    "worklist.ask.contact_case",
     "sharedMergeReviews.hint",
     "contactCase.refused",
     "contactCase.pair.refused",
@@ -706,7 +702,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "captureActivity.reason.transactional_prefix",
     "captureActivity.resolution.real",
     "captureActivity.resolution.rejected",
-    "connectors.originSub",
     "evidence.humanSet",
     "trust.typedByPrefix",
     "pipeline.reason.awaiting_verdict",

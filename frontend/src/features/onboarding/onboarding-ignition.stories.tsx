@@ -43,7 +43,7 @@ function Scene() {
         coreState={ignited ? core.state : "idle"}
         coreProgress={core.progress}
         coreFlash={ignited}
-        coreStateLabel={ignited ? "Core · reading input" : "Core · idle"}
+        coreStateLabel={ignited ? "Core · reading input" : undefined}
         progress={{ steps: ["The model", "Platform"], at: 0 }}
         eyebrow="First run · 1 of 2"
         title={ignited ? "Model connected" : "Choose a model provider"}

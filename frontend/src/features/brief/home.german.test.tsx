@@ -121,7 +121,7 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
             }),
             dealRow("review", "review", {
               sentence: {
-                text: "Zu diesem Deal ist etwas Neues eingegangen, das du noch nicht gesehen hast.",
+                text: "Prüfe die Nachricht.",
                 made_by: "rule",
                 made_at: "2026-08-31T05:00:00Z",
               },
@@ -145,12 +145,12 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
     if (!line?.textContent) throw new Error("the count sentence is not drawn");
     return line;
   });
-  expect(count.textContent).toContain(
-    "2 Deals brauchen dich und 1 weitere Sache",
-  );
+  expect(count.textContent).toContain("2 Deals und 1 weitere Aufgabe fällig");
   expect(document.body.textContent).toContain("Mira wollte:");
   expectNoEnglish(document.body);
-  await user.click(await screen.findByRole("button", { name: "3 abarbeiten" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Worklist öffnen" }),
+  );
   expect(await screen.findByText(/\d noch offen/)).toBeTruthy();
   expectNoEnglish(document.body);
 });
@@ -165,7 +165,7 @@ it("says the count in the singular for one deal, in German", async () => {
     if (!el?.textContent) throw new Error("the count sentence is not drawn");
     return el;
   });
-  expect(line.textContent).toContain("1 Deal braucht dich");
+  expect(line.textContent).toContain("1 Deal");
 });
 
 it("labels the buyer's quotation in the reader's language and never translates it", async () => {
@@ -220,7 +220,9 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   expect(
     await within(dialog).findByText(de["home.detail.madeBy"]),
   ).toBeTruthy();
-  expect(within(dialog).getByText(/^Nach einer festen Regel, /)).toBeTruthy();
+  expect(dialog.querySelector("details")?.open).toBe(false);
+  await user.click(within(dialog).getByText(de["home.detail.madeBy"]));
+  expect(within(dialog).getByText(/^Aus dem Datensatz · /)).toBeTruthy();
   expect(within(dialog).queryByText(/By a fixed rule/)).toBeNull();
 });
 
@@ -244,7 +246,9 @@ it("sends nothing to the buyer when Enter ends a German note in an outcome", asy
   });
   const user = userEvent.setup();
   renderGerman(<BriefScreen />);
-  await user.click(await screen.findByRole("button", { name: "1 abarbeiten" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Worklist öffnen" }),
+  );
   await user.click(
     await screen.findByRole("button", { name: de["home.outcome.reached"] }),
   );

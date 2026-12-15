@@ -1,0 +1,19 @@
+{
+  "tool": "change_compliance",
+  "action": "mark_contact_known_personally",
+  "verb": "mark_contact_known_personally",
+  "allowed_for": [
+    "admin",
+    "management",
+    "manager",
+    "ops",
+    "rep"
+  ],
+  "refused_for": [
+    "read_only"
+  ],
+  "colleague_record": {
+    "manager": "refused",
+    "rep": "refused"
+  }
+}

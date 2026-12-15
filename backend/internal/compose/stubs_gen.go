@@ -659,6 +659,14 @@ func (stubs) SearchReportEvidence(w nethttp.ResponseWriter, r *nethttp.Request, 
 	httperr.NotImplemented(w, r, "SearchReportEvidence")
 }
 
+func (stubs) GetSalesGoalYear(w nethttp.ResponseWriter, r *nethttp.Request, year int) {
+	httperr.NotImplemented(w, r, "GetSalesGoalYear")
+}
+
+func (stubs) SetSalesGoalYear(w nethttp.ResponseWriter, r *nethttp.Request, year int) {
+	httperr.NotImplemented(w, r, "SetSalesGoalYear")
+}
+
 func (stubs) ListSalesGoalSellers(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListSalesGoalSellersParams) {
 	httperr.NotImplemented(w, r, "ListSalesGoalSellers")
 }
@@ -1933,6 +1941,14 @@ func (stubs) IssueDoubleOptIn(w nethttp.ResponseWriter, r *nethttp.Request, id c
 
 func (stubs) GetContactConsentGuard(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "GetContactConsentGuard")
+}
+
+func (stubs) UnmarkContactKnownPersonally(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "UnmarkContactKnownPersonally")
+}
+
+func (stubs) MarkContactKnownPersonally(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "MarkContactKnownPersonally")
 }
 
 func (stubs) PreviewControllerMail(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.PreviewControllerMailParams) {

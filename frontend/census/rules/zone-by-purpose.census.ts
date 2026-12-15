@@ -292,6 +292,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "Pins the reader and record zone to UTC, so a fact at a fixed instant names the same day on every runner, whatever its own zone.",
   },
   {
+    file: "features/worklist/worklist.nextstep.test.ts",
+    why: "Pins the reader and record zone to UTC, so the meeting date in the event line names the same day on every runner, whatever its own zone.",
+  },
+  {
     file: "app/agentrail.month.test.tsx",
     why: "Proves the rail asks for the reader's month, not UTC's: only a reader zone already past midnight while UTC is not tells the two apart, and UTC is named to show the boundary is real.",
   },

@@ -58,6 +58,10 @@ func decodeQualifyingEvent(w http.ResponseWriter, r *http.Request) (RecordQualif
 }
 
 func writeQualifyingEventRecord(w http.ResponseWriter, r *http.Request, recorded QualifyingEvent) {
+	writeQualifyingEventRecordAs(w, r, http.StatusCreated, recorded)
+}
+
+func writeQualifyingEventRecordAs(w http.ResponseWriter, r *http.Request, status int, recorded QualifyingEvent) {
 	recordedID, err := ids.Parse(recorded.ID)
 	if err != nil {
 		writeConsentErr(w, r, fmt.Errorf("consent: the recorded exchange has no id: %w", err))
@@ -71,7 +75,7 @@ func writeQualifyingEventRecord(w http.ResponseWriter, r *http.Request, recorded
 		note := recorded.Note
 		out.Note = &note
 	}
-	httperr.WriteJSON(w, http.StatusCreated, out)
+	httperr.WriteJSON(w, status, out)
 }
 
 // RetractQualifyingEvent keeps retraction under the same contact authority as recording.
@@ -86,6 +90,30 @@ func (h Handlers) RetractQualifyingEvent(w http.ResponseWriter, r *http.Request,
 // RetractLeadQualifyingEvent keeps retraction under the same lead authority as recording.
 func (h Handlers) RetractLeadQualifyingEvent(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, eventID openapi_types.UUID) {
 	if err := h.store.RetractLeadQualifyingEvent(r.Context(), pathID[ids.LeadKind](id), ids.UUID(eventID)); err != nil {
+		writeConsentErr(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// MarkContactKnownPersonally records the signed-in member's own mark. The member
+// comes from the principal, never the body.
+func (h Handlers) MarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	var req crmcontracts.MarkKnownPersonallyRequest
+	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	marked, err := h.store.MarkKnownPersonally(r.Context(), pathID[ids.ContactKind](id), req.Note)
+	if err != nil {
+		writeConsentErr(w, r, err)
+		return
+	}
+	writeQualifyingEventRecordAs(w, r, http.StatusOK, marked)
+}
+
+// UnmarkContactKnownPersonally takes back the signed-in member's own mark.
+func (h Handlers) UnmarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	if err := h.store.UnmarkKnownPersonally(r.Context(), pathID[ids.ContactKind](id)); err != nil {
 		writeConsentErr(w, r, err)
 		return
 	}

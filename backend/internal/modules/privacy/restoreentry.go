@@ -56,7 +56,7 @@ func ReadRestoreOf(ctx context.Context, db *database.DB, entityType string, enti
 		if err != nil {
 			return err
 		}
-		entry = recordHistoryEntry(row, mask, edgeMask)
+		entry = recordHistoryEntry(ownWordsOnly(ctx, row), mask, edgeMask)
 		return nil
 	})
 	if err != nil {

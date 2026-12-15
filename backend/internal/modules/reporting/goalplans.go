@@ -40,6 +40,11 @@ func (s *Service) goalPlanView(ctx context.Context, tx pgx.Tx, owner ids.UUID, y
 	}
 	out := crmcontracts.SalesGoalPlan{OwnerId: openapi_types.UUID(owner), Year: year, Currency: calendar.Currency, State: "no_goal", History: []crmcontracts.SalesGoalEvent{}}
 	out.Capabilities.Edit = access.edit
+	starts, err := s.loadGoalYearStarts(ctx, tx)
+	if err != nil {
+		return out, err
+	}
+	out.CountsFrom = openapi_types.Date{Time: starts.CountsFrom(year)}
 	if err := tx.QueryRow(ctx, "SELECT COALESCE(display_name,'') FROM app_user WHERE id=$1", owner).Scan(&out.OwnerName); err != nil {
 		return out, storedError(err)
 	}
