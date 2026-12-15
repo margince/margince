@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/platform/emailview"
 )
@@ -24,16 +26,31 @@ func (c Copy) meetingWords() (string, string, string) {
 
 // IsMeetingReminder recognizes the generated mail even after a mailbox import has lost its headers.
 func IsMeetingReminder(subject, opening string) bool {
-	if !strings.Contains(subject, " · ") {
+	cut := strings.LastIndex(subject, " · ")
+	if cut < 0 {
 		return false
 	}
 	for _, words := range catalog {
 		prefix, intro, _ := words.meetingWords()
-		if strings.HasPrefix(subject, prefix) && strings.HasPrefix(opening, intro) {
+		title, titled := strings.CutPrefix(subject[:cut], prefix)
+		rest, opens := strings.CutPrefix(opening, intro)
+		if titled && opens && titleLineFollows(rest, title) {
 			return true
 		}
 	}
 	return false
+}
+
+// titleLineFollows holds when the meeting title starts the line after the
+// intro, as MeetingMessage writes it. A sender who reuses the subject and the
+// intro writes on in the intro's line. The opening may end inside the title.
+func titleLineFollows(rest, title string) bool {
+	first, _ := utf8.DecodeRuneInString(rest)
+	if !LineBreak(first) {
+		return false
+	}
+	rest = strings.TrimLeftFunc(rest, unicode.IsSpace)
+	return strings.HasPrefix(rest, title) || rest != "" && strings.HasPrefix(title, rest)
 }
 
 // MeetingMessage renders the reminder sent before a booking starts.

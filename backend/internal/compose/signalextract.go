@@ -425,9 +425,14 @@ func (x *SignalExtractor) ask(ctx context.Context, thread settledThread) ([]extr
 func (x *SignalExtractor) askReading(ctx context.Context, thread settledThread) ([]extractedEvent, error) {
 	// The cursor and visibility checks need every envelope. Neither reading
 	// should send empty machine notices to the model, including on replay.
+	// A focus left with no message to show would turn into an ordinary reading.
 	if slices.ContainsFunc(thread.Messages, threadMessage.emptyNotice) {
+		focused := len(thread.Focus) > 0
 		thread.Messages = slices.DeleteFunc(slices.Clone(thread.Messages), threadMessage.emptyNotice)
-		if len(thread.Messages) == 0 {
+		thread.Focus = slices.DeleteFunc(slices.Clone(thread.Focus), func(id ids.UUID) bool {
+			return !slices.ContainsFunc(thread.Messages, func(m threadMessage) bool { return m.ID == id })
+		})
+		if len(thread.Messages) == 0 || focused && len(thread.Focus) == 0 {
 			return nil, nil
 		}
 	}

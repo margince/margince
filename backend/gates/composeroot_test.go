@@ -341,7 +341,8 @@ const (
 	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
 	// Raised by 5 for the chat hook seam: its wiring in capture.go and its boot check.
 	// Raised by 5 for the assessment taking the language its facts were built in.
-	composeRootProductionLines = 238_073
+	// Raised by 2 for a focused reading that keeps only focus messages it shows.
+	composeRootProductionLines = 238_075
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -471,7 +472,8 @@ const (
 	// Raised by 21 test lines for the boot check of the chat hook reasons.
 	// Raised by 35 for a replay with an invitation, a human reply and an imported reminder through legacyThread.
 	// Raised by 131 for the reader-language cases of the sales assessment.
-	composeRootTestLines = 374_214
+	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
+	composeRootTestLines = 374_252
 )
 
 // A read under these floors stopped early or read the wrong place, and would
