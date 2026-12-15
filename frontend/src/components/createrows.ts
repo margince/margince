@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { FormRow } from "./create";
+import { useState } from "react";
+import type { FormRow, FormRows } from "./create";
 
 // One row's value change.
 export function withRowUpdated(
@@ -77,4 +78,31 @@ export function repeatedRowValue(
     seen.add(key);
   }
   return undefined;
+}
+
+// The row a server refusal names is its list's place as sent. A list changed
+// since then has no row to mark (null), and a check of the form's own names none.
+export function useNamedRows(rows: FormRows) {
+  const [sentRows, setSentRows] = useState<FormRows>({});
+  const [named, setNamed] = useState<ReadonlyMap<string, number | null>>(
+    new Map(),
+  );
+  return {
+    // A check of the form's own, said in place of the server's, names no row.
+    rowOf: (
+      key: string,
+      said: (key: string) => string | undefined,
+      own: ReadonlyMap<string, string>,
+    ) => (said(key) === own.get(key) ? undefined : named.get(key)),
+    sent: setSentRows,
+    name: (refused: ReadonlyMap<string, number> | undefined) =>
+      setNamed(
+        new Map(
+          [...(refused ?? [])].map(([key, row]) => [
+            key,
+            rows[key] === sentRows[key] ? row : null,
+          ]),
+        ),
+      ),
+  };
 }

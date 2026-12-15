@@ -66,3 +66,31 @@ export const OpenDark: Story = {
   render: openRender,
   play: decisionOnScreen,
 };
+
+function refusedRender(status: 404 | 500) {
+  return () => {
+    installFetchStub({
+      "GET /me": meRoute({ deal: ["read", "update"] }),
+      "GET /approvals/ap-1": () =>
+        jsonResponse(
+          {
+            type: "about:blank",
+            title: status === 404 ? "Not Found" : "Internal Server Error",
+            status,
+            code: status === 404 ? "not_found" : "internal",
+          },
+          status,
+        ),
+    });
+    return (
+      <StoryProviders>
+        <ApprovalDecisionDrawer approvalId="ap-1" open onClose={() => {}} />
+      </StoryProviders>
+    );
+  };
+}
+
+// A notice can outlive its request: answered or withdrawn reads as gone.
+export const AnsweredOrWithdrawn: Story = { render: refusedRender(404) };
+
+export const FailedToLoad: Story = { render: refusedRender(500) };

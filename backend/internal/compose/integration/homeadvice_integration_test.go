@@ -219,6 +219,29 @@ func TestAFailedCallIsStampedSoTheFloorCountsItAndTheNightRetries(t *testing.T) 
 	}
 }
 
+func TestADealWhoseOwnerMayOpenNoneOfItsEvidenceIsLeftToTheRules(t *testing.T) {
+	t.Parallel()
+	w := newHomeSentenceWorld(t)
+	setAudience := func(audience string) {
+		t.Helper()
+		w.e.WsExec(t, `UPDATE activity SET audience = $2 WHERE id IN (SELECT activity_id FROM activity_link WHERE deal_id = $1)`, w.deal, audience)
+	}
+	// The new owner is not on the mail the standing rests on.
+	w.e.WsExec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, w.deal, w.e.Rep2)
+	setAudience("participants")
+	if out := w.rewrite(t); !out.RunAgainAt.IsZero() || w.lane.calls.Load() != 0 {
+		t.Fatalf("with no evidence the owner may open: run again at %s after %d calls, want done and no call", out.RunAgainAt, w.lane.calls.Load())
+	}
+	if stale := w.stale(t); len(stale) != 1 || stale[0] != w.deal {
+		t.Fatalf("the nightly pass finds %v, want the deal, so access given later is noticed", stale)
+	}
+	setAudience("workspace")
+	w.rewrite(t)
+	if written := scalar[bool](t, w.e, `SELECT text <> '' FROM deal_advice WHERE deal_id = $1`, w.deal); !written || w.lane.calls.Load() != 1 {
+		t.Fatalf("once the owner may open the evidence: sentence written is %t after %d calls, want one call that writes it", written, w.lane.calls.Load())
+	}
+}
+
 func TestASentenceCitingWhatTheReaderMayNotOpenIsNotShown(t *testing.T) {
 	t.Parallel()
 	w := newHomeSentenceWorld(t)
@@ -259,7 +282,7 @@ func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *te
 	if first.Code != http.StatusOK || tag == "" {
 		t.Fatalf("the first read answered %d with the tag %q", first.Code, tag)
 	}
-	database.ForgetInstallationProofs()
+	database.ForgetInstallationProof(w.e.Pool)
 	metered, meter := database.WithStatementMeter(reader)
 	idle := get(metered, tag)
 	if idle.Code != http.StatusNotModified || idle.Body.Len() != 0 {

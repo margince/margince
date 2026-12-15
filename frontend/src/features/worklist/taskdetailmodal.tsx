@@ -8,7 +8,11 @@ import {
 } from "../../components/taskactions";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
-import { OpenActivityDrawer } from "../voice-knowledge/activitydrawer";
+import {
+  ActivityDetailPane,
+  OpenActivityDrawer,
+} from "../voice-knowledge/activitydrawer";
+import { WorklistPane } from "./worklist.pane";
 import type { WorklistItem } from "./worklist.queries";
 import { WorklistWhy } from "./worklist.why";
 
@@ -75,5 +79,20 @@ export function ActivityDetailModal({
   const zone = useViewerZone();
   return (
     <OpenActivityDrawer activityId={activityId} zone={zone} onClose={onClose} />
+  );
+}
+
+/** The queue already owns the drawer. Keep each answer beside its record. */
+export function WorklistDetailPane({ item }: Readonly<{ item: WorklistItem }>) {
+  const zone = useViewerZone();
+  if (item.source !== "meeting" && item.source !== "meeting_outcome") {
+    return <WorklistPane item={item} answer />;
+  }
+  return (
+    <ActivityDetailPane
+      activityId={item.id}
+      zone={zone}
+      about={<WorklistWhy item={item} answer plain />}
+    />
   );
 }

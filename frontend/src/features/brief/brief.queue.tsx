@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import type { components } from "../../api/schema";
 import { Modal } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
@@ -40,7 +39,6 @@ import { useLeaveCall } from "./home.pinned";
 import "./brief.css";
 
 /** The Worklist screen the drawer holds for team and owner views. */
-type WorklistItem = components["schemas"]["WorklistItem"];
 
 export const loadWorklistScreen = () => import("../worklist/worklist");
 
@@ -65,7 +63,6 @@ const HomeDrawerTabs = lazy(
 
 const HomeDrawerBody = lazy<{
   view: "today" | "decisions" | "system";
-  onOpenItem: (item: WorklistItem) => void;
 }>(
   async () => ({ default: (await loadHomeDrawer()).HomeDrawerBody }),
   "complete",
@@ -162,9 +159,7 @@ function drawerKind(params: ReadonlyMap<string, string>) {
   return { view, ownDay: system || (!scope && !owner && drawerFilter) };
 }
 
-export function BriefQueue({
-  onOpenItem,
-}: Readonly<{ onOpenItem?: (item: WorklistItem) => void }> = {}) {
+export function BriefQueue() {
   const t = useT();
   const titleId = useId();
   const body = useRef<HTMLDivElement>(null);
@@ -227,7 +222,7 @@ export function BriefQueue({
         ref={body}
       >
         {ownDay ? (
-          <HomeDrawerBody view={view} onOpenItem={onOpenItem ?? (() => {})} />
+          <HomeDrawerBody view={view} />
         ) : (
           <WorklistReturnScope>
             <WorklistScreen embedded />

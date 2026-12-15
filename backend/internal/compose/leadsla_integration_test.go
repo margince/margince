@@ -311,14 +311,14 @@ func TestTheSLAEscalationIsWrittenInTheInstallationsBaseLanguage(t *testing.T) {
 	owner := integration.OwnerConn(t)
 
 	integration.SetBaseLanguage(e.Admin(), t, e.Pool, "de")
-	if subject := escalateAndReadNoticeSubject(t, e, owner); !strings.Contains(subject, "SLA-Verstoß") {
+	if subject := escalateAndReadNoticeSubject(t, e, owner); !strings.Contains(subject, "wartet auf eine erste Antwort") {
 		t.Errorf("the installation is set to German and the notice reads %q", subject)
 	}
 
 	// The other direction catches copy that happens to be one language: a test
 	// asserting only German passes against code that always writes German.
 	integration.SetBaseLanguage(e.Admin(), t, e.Pool, "en")
-	if subject := escalateAndReadNoticeSubject(t, e, owner); !strings.Contains(subject, "SLA breach") {
+	if subject := escalateAndReadNoticeSubject(t, e, owner); !strings.Contains(subject, "is waiting for a first reply") {
 		t.Errorf("the installation was changed to English and the notice reads %q", subject)
 	}
 }

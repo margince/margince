@@ -3,13 +3,8 @@
 
 package compose
 
-// Which part of a conversation one read looks at.
-//
-// Separate from the pass that decides WHICH conversations are due, because the
-// two answer different questions and the second one grew a judgement: the read
-// used to take the newest six messages and nothing else, and a backfill was
-// therefore marked read without being read. What that judgement is, and the
-// order it asks its two questions in, is the whole of this file.
+// The window must cover older imports as well as the newest mail.
+// The cursor therefore tracks both ends of a conversation.
 
 import (
 	"context"
@@ -24,34 +19,17 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarmethod"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-// threadMessages reads one window of a conversation, oldest first, so the
-// prompt reads in the order the exchange happened.
-//
-// WHICH window is the whole of this function's judgement, and it used to have
-// none: it always read the newest six. A backfill made the thread due again —
-// the count changed — the same newest six were re-read, and the new count was
-// recorded. The inserted older messages never reached the model and the thread
-// then looked read, which is the bad direction: the state says handled, nothing
-// errored, and nothing says content was skipped.
-//
-// Two ends, asked in this order:
-//
-//   - NEW MAIL FIRST. Messages newer than the last read are why the
-//     conversation is interesting now, and a thread that walked backwards
-//     through its history while a reply sat unread would be reading the least
-//     useful end of it.
-//   - THEN THE UNREAD OLDER RANGE. With nothing new, a message older than where
-//     reading started is a backfill, and the window is the newest of THOSE — so
-//     a long thread walks backwards one window per pass until its history is
-//     covered, rather than never reaching it.
-//
-// Neither end left: the newest window, which is what a thread with no scan row
-// gets and what every thread got before.
+// Read new mail first. Once caught up, walk backwards through older imports.
+// Re-reading only the latest window would mark older messages read unseen.
+// Keep the oldest message in each window for the cursor, even for an invitation.
 func threadMessages(ctx context.Context, tx pgx.Tx, thread *settledThread) ([]threadMessage, error) {
 	// The upper bound of the window. Nothing to read older means the newest
 	// end; a backfill below where reading started means walk back from there.
@@ -124,8 +102,8 @@ func threadWindow(
 	rows, err := tx.Query(ctx, `
 		SELECT id, coalesce(side, ''), coalesce(subject, ''),
 		       coalesce(left(body, $1), ''),
-		       coalesce(substring(body FROM $1 + 1), ''), occurred_at, NOT complete, machine
-		  FROM (SELECT id, `+activities.WriterSideSQL("activity", "true")+` AS side, subject, body, occurred_at,
+		       coalesce(substring(body FROM $1 + 1), ''), occurred_at, NOT complete, machine, coalesce(calendar_method, '')
+		  FROM (SELECT id, `+activities.WriterSideSQL("activity", "true")+` AS side, subject, body, occurred_at, calendar_method,
 		               (sender_is_machine OR bulk_mail_attested) AS machine,
 		               `+provenance.MailBodyCompleteSQL("activity")+` AS complete
 		          FROM activity
@@ -165,10 +143,15 @@ func threadWindow(
 	var out []threadMessage
 	for rows.Next() {
 		var message threadMessage
-		var remainder string
+		var remainder, method string
 		if err := rows.Scan(&message.ID, &message.Direction, &message.Subject,
-			&message.Body, &remainder, &message.At, &message.Incomplete, &message.Machine); err != nil {
+			&message.Body, &remainder, &message.At, &message.Incomplete, &message.Machine, &method); err != nil {
 			return nil, err
+		}
+		// The cursor needs the envelope, but no reading or replay may quote a
+		// generated notice as a promise. Leave human calendar replies intact.
+		if calendarmethod.IsInvitation(method) || mailcopy.IsMeetingReminder(message.Subject, textlang.OwnWords(message.Body)) {
+			message.Machine, message.Subject, message.Body, remainder = true, "", "", ""
 		}
 		message.UnreadRunes = utf8.RuneCountInString(remainder)
 		message.QuotedRemainder = quotedRemainder(message.Body, remainder)
@@ -212,6 +195,10 @@ func windowAnchor(ctx context.Context, tx pgx.Tx, key string, through *ids.UUID)
 	}
 	domain, err := activities.CorrespondenceDomainTx(ctx, tx, counterparty, consumer, own.Domains())
 	return &anchor, domain, err
+}
+
+func (m threadMessage) emptyNotice() bool {
+	return m.Machine && m.Subject == "" && m.Body == ""
 }
 
 func quotedRemainder(head, tail string) bool {

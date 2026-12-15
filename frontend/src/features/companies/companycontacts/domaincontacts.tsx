@@ -30,17 +30,14 @@ import { Heading } from "../../../design-system/heading";
 import { useToast } from "../../../design-system/toast";
 import { formatNumber } from "../../../format/format";
 import { useLocale, usePlural, useT } from "../../../i18n";
-import { companyContactsListKey } from "../../../lib/companycontacts.keys";
+import { refreshCompanyContacts } from "../../../lib/companycontacts.keys";
 import {
   problemFieldErrorsOf,
   problemStatus,
   throwProblem,
   unwrap,
 } from "../../../lib/problem";
-import {
-  invalidateCompany,
-  invalidateRecord,
-} from "../../../lib/recordwritekeys";
+import { invalidateRecord } from "../../../lib/recordwritekeys";
 import "./companycontacts.css";
 
 type CandidateList = components["schemas"]["CompanyLinkCandidateList"];
@@ -79,13 +76,8 @@ async function refreshAfterLink(
   contactIds: readonly string[],
 ): Promise<void> {
   await Promise.all([
-    invalidateCompany(client, { id: companyId }),
+    refreshCompanyContacts(client, companyId),
     client.invalidateQueries({ queryKey: linkCandidatesKey(companyId) }),
-    client.invalidateQueries({
-      queryKey: [companyContactsListKey(companyId)],
-    }),
-    client.invalidateQueries({ queryKey: ["company-coverage", companyId] }),
-    client.invalidateQueries({ queryKey: ["companies"] }),
     ...contactIds.map((id) => invalidateRecord(client, "contact", id)),
   ]);
 }

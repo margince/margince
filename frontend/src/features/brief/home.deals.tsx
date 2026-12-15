@@ -198,7 +198,10 @@ export function DealsSection({
         (quietOpen ? (
           quiet.map(brief)
         ) : (
-          <HomeFoldLine text={quietWords(quiet)} onShow={() => reveal("quiet")} />
+          <HomeFoldLine
+            text={quietWords(quiet)}
+            onShow={() => reveal("quiet")}
+          />
         ))}
     </SheetSection>
   );

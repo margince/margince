@@ -33,7 +33,7 @@ import "./brief.css";
 
 export function BriefScreen() {
   const me = useMe();
-  // The row Home or the queue drawer opened, shown above whichever opened it.
+  // A row opened directly from a morning link.
   const [item, setItem] = useState<WorklistItem | null>(null);
   const [params, setParams] = useUrlParams();
   // A row the morning mail linked opens as a click on it would.
@@ -71,7 +71,7 @@ export function BriefScreen() {
           </>
         )}
       </div>
-      <BriefQueue onOpenItem={setItem} />
+      <BriefQueue />
       {item && <FocusDetails item={item} onClose={() => setItem(null)} />}
     </div>
   );

@@ -25383,6 +25383,9 @@ paths:
                 reuse_identical:
                   type: boolean
                   description: 'When true, a live file with the same bytes and agreement that this record already holds is answered with 200 instead of storing a copy. On a deal, contact, company or project, that is any file its Documents list shows the caller, a file of a linked message included.'
+                for_send:
+                  type: boolean
+                  description: 'When true, the file is stored for the message being written. A send that carries a file stored this way, and not yet sorted, files it on the sent message. Any other file stays on its record.'
                 hold_for_chat_capture:
                   type: boolean
                   description: |-
@@ -33180,7 +33183,7 @@ components:
       description: |-
         One line of the notification center: a durable notice addressed to the caller, and
         whether they have already answered it.
-      required: [id, kind, subject, created_at]
+      required: [id, kind, subject, created_at, counted]
       properties:
         system_display:
           $ref: '#/components/schemas/SystemDisplay'
@@ -33205,6 +33208,14 @@ components:
             When the reader settled it. ABSENT means unread. The instant rather than a flag,
             because the center renders history: "you read this on Tuesday" is what tells a reader
             they are looking at something they already dealt with, and a flag cannot say when.
+        counted:
+          type: boolean
+          description: |-
+            Whether the page's `unread_count` includes this line: true exactly when it is unread
+            and the badge counts it. Draw the unread mark from this and not from `read_at`, so
+            the marks a reader sees add up to the badge. An unread line of a class set to `off`,
+            or a response-time alert on a lead with no live incoming message left, is listed with
+            `counted: false`.
         target:
           type: object
           description: |-
@@ -33238,8 +33249,9 @@ components:
           items: {$ref: '#/components/schemas/NotificationItem'}
           description: |-
             Newest first, read and unread, including the classes this reader set to `off`:
-            those reach no lane and no badge, and this is where they remain findable. Empty is
-            the honest answer for a seat nothing has told anything.
+            those reach no lane and no badge, and this is where they remain findable. A notice
+            that was taken back, because somebody else settled what it asked for, is absent.
+            Empty is the honest answer for a seat nothing has told anything.
         next_cursor:
           type: string
           description: |-
@@ -56885,7 +56897,8 @@ components:
           description: |-
             For failed/blocked: why the run stopped, as a code a client puts into the reader's language:
             target_missing, not_permitted, conflict, record_changed, no_consent, budget_exhausted,
-            not_completed or blocked. A code a client does not know reads as not_completed.
+            not_completed, unconfirmed or blocked. unconfirmed is a write the system of record did not
+            confirm, so it may have landed. A code a client does not know reads as not_completed.
         audit_id: {type: [string, 'null']}
         event_id: {type: string, format: uuid, description: 'The event that fired the run, for technical details. A clock rule''s run names its scan.'}
         trigger_event_type:
@@ -59566,7 +59579,7 @@ components:
           enum: [hot, warm, cool]
           description: Null until the overnight score is stored for deals.
         new_since_brief: {type: boolean}
-        counts_for_today: {type: boolean, description: 'False for a deal whose contact may be neither called nor mailed.'}
+        counts_for_today: {type: boolean, description: 'True for the reader’s own deal with a next action and either no contact or a permitted contact channel.'}
         recommendation_id:
           type: [string, 'null']
           pattern: '^[0-9a-f]{64}$'

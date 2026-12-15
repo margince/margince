@@ -47,6 +47,8 @@ func (r *unitReader) readDeclaredField(name string, kv *ast.KeyValueExpr, file *
 		m.OAuthApps, err = r.readOAuthApps(kv.Value, file)
 	case "MailHooks":
 		m.MailHooks, err = r.readMailHooks(kv.Value, file)
+	case "ChatHooks":
+		m.ChatHooks, err = r.readChatHooks(kv.Value, file)
 	default:
 		// Fail closed. An unknown field could be a future governed capability.
 		// A manifest that silently omitted it would hide a request from the

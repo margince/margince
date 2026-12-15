@@ -95,11 +95,15 @@ export function ChecklistStep({
   action,
   waitingLabel,
   live,
+  glyph,
   children,
 }: Readonly<
   {
     title: string;
     caption?: ReactNode;
+    /** Drawn in the mark in place of the number on a step that is not done,
+     *  for a list of results whose order says nothing. */
+    glyph?: ReactNode;
     /** Announces the step's change, for one the product ticks by itself. */
     live?: boolean;
     /** A body under the title for a step that needs more than a line. */
@@ -118,7 +122,7 @@ export function ChecklistStep({
       aria-live={live ? "polite" : undefined}
     >
       <span className="checklist-mark" aria-hidden="true">
-        {state === "done" && <Check size={14} strokeWidth={2.5} />}
+        {state === "done" ? <Check size={14} strokeWidth={2.5} /> : glyph}
       </span>
       <div className="checklist-text">
         <span className="checklist-title t-name">

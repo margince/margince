@@ -30,6 +30,14 @@ describe("ProviderMark", () => {
     },
   );
 
+  it("draws LinkedIn in the text colour alone when asked for one ink", () => {
+    const { container } = render(<ProviderMark providerKey="linkedin" ink />);
+    const svg = container.querySelector("svg.provider-mark");
+    expect(svg?.querySelector('[fill="#0A66C2"]')).toBeNull();
+    expect(svg?.querySelector('rect[stroke="currentColor"]')).toBeTruthy();
+    expect(svg?.querySelector('path[fill="currentColor"]')).toBeTruthy();
+  });
+
   it("keeps the neutral key glyph for a provider with genuinely no brand", () => {
     const { container } = render(<ProviderMark providerKey="imap" />);
     const svg = container.querySelector("svg.provider-mark");

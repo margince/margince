@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/leadsource"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
 )
@@ -341,22 +342,16 @@ func (w stageChangeNotify) Plan(ctx context.Context, ev workflow.Event) (workflo
 		(strings.EqualFold(ev.Actor.ID, ownerID) || strings.EqualFold(ev.Actor.ID, principal.HumanIDPrefix+ownerID)) {
 		return workflow.Effect{}, workflow.Declined("the owner made this stage change")
 	}
-	metadata := &systemtext.Message{Body: systemtext.Sentence("automation.stage_unavailable")}
-	dealName := deal.Name
-	if dealName == "" {
-		dealName = systemtext.Literal("automation.unnamed_deal")
-		metadata.Subject = systemtext.Sentence("automation.unnamed_deal")
-	}
-	body := systemtext.Literal("automation.stage_unavailable")
 	var change crmcontracts.PublicEventDealStageChanged
 	if len(ev.Payload) > 0 {
 		if err := json.Unmarshal(ev.Payload, &change); err != nil {
 			return workflow.Effect{}, fmt.Errorf("automation: decoding the stage change: %w", err)
 		}
-		if change.FromStageName != nil && change.ToStageName != nil {
-			body = fmt.Sprintf("%s → %s", *change.FromStageName, *change.ToStageName)
-			metadata.Body = nil
-		}
+	}
+	metadata := stageMoveText(deal.Name, change)
+	subject, body, err := stageMoveWords(metadata)
+	if err != nil {
+		return workflow.Effect{}, fmt.Errorf("automation: wording the stage change: %w", err)
 	}
 	origin := noticeOrigin(ev)
 	if origin != nil {
@@ -369,7 +364,7 @@ func (w stageChangeNotify) Plan(ctx context.Context, ev workflow.Event) (workflo
 		Recipient: *deal.OwnerID,
 		Origin:    origin,
 		DedupeKey: w.IdempotencyKey(ev),
-		Subject:   dealName,
+		Subject:   subject,
 		Body:      body,
 	})
 	if err != nil {
@@ -378,6 +373,35 @@ func (w stageChangeNotify) Plan(ctx context.Context, ev workflow.Event) (workflo
 	return workflow.Effect{Actions: []workflow.Action{{
 		Kind: workflow.ActionNotify, Target: ev.Entity, Args: args, SystemText: metadata,
 	}}}, nil
+}
+
+// stageMoveText names the deal first and the stage it reached. The stage it
+// left is the body; a move whose stage names were not recorded says so.
+func stageMoveText(dealName string, change crmcontracts.PublicEventDealStageChanged) *systemtext.Message {
+	deal := systemtext.Text(dealName)
+	if dealName == "" {
+		deal = systemtext.MessageArgument("automation.unnamed_deal")
+	}
+	if change.ToStageName == nil {
+		return &systemtext.Message{
+			Subject: systemtext.Sentence("automation.stage_changed", deal),
+			Body:    systemtext.Sentence("automation.stage_unavailable"),
+		}
+	}
+	text := &systemtext.Message{Subject: systemtext.Sentence("automation.stage_moved", deal, systemtext.Text(*change.ToStageName))}
+	if change.FromStageName != nil {
+		text.Body = systemtext.Sentence("automation.stage_moved_from", systemtext.Text(*change.FromStageName))
+	}
+	return text
+}
+
+// stageMoveWords is the English the notice stores beside its descriptor.
+func stageMoveWords(text *systemtext.Message) (subject, body string, err error) {
+	if subject, err = text.Subject.Render(textlang.English); err != nil || text.Body == nil {
+		return subject, "", err
+	}
+	body, err = text.Body.Render(textlang.English)
+	return subject, body, err
 }
 
 func (w stageChangeNotify) Apply(ctx context.Context, _ workflow.Event, eff workflow.Effect, _ *workflow.ApprovalToken) (workflow.RunResult, error) {

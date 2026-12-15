@@ -224,7 +224,7 @@ export const RequesterEmailRefused: Story = {
     );
     await userEvent.click(page.getByRole("button", { name: "Fulfill" }));
     await page.findByText(
-      "Enter an email address for Requester’s email address.",
+      "Enter a full address for Requester’s email address, like name@company.com.",
     );
   },
 };

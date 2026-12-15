@@ -288,7 +288,7 @@ func (s *Service) foldRoom(
 // roomScope when no contact leads the room.
 func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, requested *ids.ProjectID) (Input, *crmcontracts.ProjectScope, error) {
 	var room meeting
-	language := identity.BaseLanguageForPrompt(ctx, s.pool)
+	language := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	var scope *ids.ProjectID
 	var claims roomClaims
 	var earlier []priorMeeting

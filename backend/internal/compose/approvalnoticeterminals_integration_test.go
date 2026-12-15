@@ -100,20 +100,10 @@ func TestNoticeReconciliationDoesNotRestoreErasedProposalEvidence(t *testing.T) 
 	}
 	a.deliver(t, staged)
 	assertReconciledHomeNotices(t, a, 0)
-	page, err := notices.NewStore(a.db).ListFor(a.e.Admin(), 10, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(page.Items) != 1 {
-		t.Fatalf("notice history count=%d, want 1", len(page.Items))
-	}
-	for _, notice := range page.Items {
-		if count := a.e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'notice' AND entity_id = @id AND action = 'erase'`, pgx.StrictNamedArgs{"id": notice.ID}); count != 1 {
-			t.Fatalf("notice has %d erase tombstones, want 1", count)
-		}
-		if notice.Subject == quotedTranscriptLine || notice.Body != "" {
-			t.Fatalf("erased text survives in notice history: %+v", notice)
-		}
+	assertErasedNoticeTombstonedOnce(t, a)
+	if quoted := a.e.WsCount(t, `SELECT count(*) FROM notice WHERE recipient_user_id = @admin AND (subject = @quoted OR body <> '')`,
+		pgx.StrictNamedArgs{"admin": a.e.AdminUser, "quoted": quotedTranscriptLine}); quoted != 0 {
+		t.Fatalf("erased text survives on %d notice(s)", quoted)
 	}
 	if got := countQuoting(t, a.e, quotedTranscriptLine); got != 0 {
 		t.Fatalf("reconciliation restored evidence to %d proposals", got)
@@ -138,11 +128,23 @@ func TestRepeatedSubjectErasureRecordsEachNoticeOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	assertErasedNoticeTombstonedOnce(t, a)
+}
+
+// assertErasedNoticeTombstonedOnce holds that the admin's one approval notice
+// carries one erase tombstone and, being taken back, is gone from their centre.
+func assertErasedNoticeTombstonedOnce(t *testing.T, a approvalNotifyEnv) {
+	t.Helper()
 	page, err := notices.NewStore(a.db).ListFor(a.e.Admin(), 10, "")
-	if err != nil || len(page.Items) != 1 {
-		t.Fatalf("history=%+v, %v", page, err)
+	if err != nil || len(page.Items) != 0 {
+		t.Fatalf("the erased proposal's notice is still listed: %+v, %v", page.Items, err)
 	}
-	if count := a.e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'notice' AND entity_id = @id AND action = 'erase'`, pgx.StrictNamedArgs{"id": page.Items[0].ID}); count != 1 {
-		t.Fatalf("notice has %d erase tombstones, want 1", count)
+	held := pgx.StrictNamedArgs{"admin": a.e.AdminUser}
+	if total := a.e.WsCount(t, `SELECT count(*) FROM notice WHERE recipient_user_id = @admin`, held); total != 1 {
+		t.Fatalf("the admin holds %d notice(s), want the 1 approval notice", total)
+	}
+	if once := a.e.WsCount(t, `SELECT count(*) FROM notice n WHERE n.recipient_user_id = @admin
+		AND (SELECT count(*) FROM audit_log l WHERE l.entity_type = 'notice' AND l.entity_id = n.id AND l.action = 'erase') = 1`, held); once != 1 {
+		t.Fatal("the admin's approval notice does not carry one erase tombstone")
 	}
 }

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../../api/schema";
 import { useSettledValue } from "../../design-system/debouncedsearch";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import type { AskedTool } from "./home.drawer";
@@ -11,8 +10,7 @@ import { HomeNothingDue } from "./home.nothingdue";
 import { liveEntry, type Pinned, requestOf } from "./home.pinned";
 import type { PinnedPanel } from "./home.pinnedpanel";
 import { nextCommitment, type QueueEntry } from "./home.queue";
-
-type WorklistItem = components["schemas"]["WorklistItem"];
+import { HomeWorkNext } from "./home.worknext";
 
 /** The panel beside the queue: a viewed task or deal, else the row to work on. */
 export function FocusPane({
@@ -27,7 +25,6 @@ export function FocusPane({
   now,
   onBack,
   onOpenTask,
-  onOpenItem,
   tool,
 }: Readonly<{
   panel: PinnedPanel;
@@ -42,14 +39,16 @@ export function FocusPane({
   queue: readonly QueueEntry[];
   now: number;
   onBack: () => void;
-  onOpenItem: (item: WorklistItem) => void;
 }>) {
   // Rows passed with the arrow keys ask the model for nothing.
   const mailReady = useSettledValue(held?.key) === held?.key;
   if (viewedTask) {
     return <HomeTaskViewFocus activityId={viewedTask} onBack={onBack} />;
   }
-  if (viewed) return <HomeViewFocus row={viewed} onBack={onBack} />;
+  if (viewed)
+    return (
+      <HomeViewFocus row={viewed} onBack={onBack} onOpenTask={onOpenTask} />
+    );
   return (
     <WorkPane
       selected={selected}
@@ -62,7 +61,6 @@ export function FocusPane({
       now={now}
       onBack={onBack}
       onOpenTask={onOpenTask}
-      onOpenItem={onOpenItem}
       tool={tool}
     />
   );
@@ -78,7 +76,6 @@ type WorkProps = Readonly<{
   queue: readonly QueueEntry[];
   now: number;
   onBack: () => void;
-  onOpenItem: (item: WorklistItem) => void;
   tool?: AskedTool | null;
 }>;
 
@@ -103,17 +100,19 @@ function WorkPane({
   now,
   onBack,
   onOpenTask,
-  onOpenItem,
   tool,
 }: WorkProps & Readonly<{ mailReady: boolean }>) {
   const live = held ? liveEntry(data, held.key) : undefined;
   const entry = held ? live : selected;
   if (!entry && !held) {
     return (
-      <HomeNothingDue
-        next={nextCommitment(data, queue, now)}
-        answered={data ? everySourceAnswered(data.sections) : false}
-      />
+      <>
+        <HomeNothingDue
+          next={nextCommitment(data, queue, now)}
+          answered={data ? everySourceAnswered(data.sections) : false}
+        />
+        {queue.length === 0 && <HomeWorkNext items={data?.work_next} />}
+      </>
     );
   }
   return (
@@ -130,7 +129,6 @@ function WorkPane({
       onSent={onSent}
       onBack={onBack}
       onOpenTask={onOpenTask}
-      onOpenItem={onOpenItem}
       tool={entry && tool?.key === entry.key ? tool.tool : undefined}
     />
   );

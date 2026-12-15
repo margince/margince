@@ -18,6 +18,7 @@ import {
 } from "../../lib/settingscatalog";
 import { catalogContext } from "../../lib/settingsreach";
 import { settingsHref } from "../../lib/settingsrouting";
+import { healthSectionForSource } from "../../lib/systemhealthlinks";
 import { meFixture } from "../../testing/mefixture";
 import { COMPANY_CONTEXT_SECTIONS } from "./companycontextsections";
 import { SETTINGS_PAGE_VIEWS } from "./settings";
@@ -31,7 +32,6 @@ import {
 import { settingsTabLabel } from "./settingstabs";
 import { healthSourceLabels } from "./systemhealth.copy";
 import { healthReport } from "./systemhealth.fixtures";
-import { healthSectionForSource } from "./systemhealthnavigation";
 
 const t = (key: MessageKey) => translate("en", key);
 

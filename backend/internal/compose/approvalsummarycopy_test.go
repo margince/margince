@@ -29,6 +29,8 @@ var approvalSummaryHoles = map[string][]string{
 	"taskCompleted":                {"%s", "%s"},
 	"signaturePrivate":             nil,
 	"draftedReplyWaiting":          {"%s"},
+	"replyReadyTo":                 {"%s"},
+	"replyNoNextStep":              nil,
 	"counterpartyWorthKeeping":     {"%s"},
 	"contactShareAsked":            {"%s"},
 	"companyRename":                {"%s", "%s"},

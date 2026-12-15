@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
+import { ProblemError } from "../lib/problem";
 import { RecordFields } from "./recordfields";
 import type { RecordFieldSave } from "./recordfieldtypes";
 
@@ -229,6 +230,63 @@ describe("record fields", () => {
   });
 });
 
+it("marks the one row a refused group save names, not the dialog's foot", async () => {
+  const problem = {
+    code: "validation_error",
+    detail: "refused",
+    details: {
+      errors: [
+        {
+          field: "phones[1].phone",
+          code: "phone_needs_country_code",
+          message: "the number needs its country prefix",
+        },
+      ],
+    },
+  };
+  const save = vi.fn<RecordFieldSave>(async () => {
+    throw new ProblemError(problem, (key) => en[key]);
+  });
+  const user = userEvent.setup();
+  render(
+    <RecordFields
+      title="Details"
+      kind="contact"
+      record={{
+        id: "c-1",
+        version: 3,
+        phones: [{ phone: "+49301234567" }, { phone: "+49301234568" }],
+      }}
+      fields={[
+        {
+          key: "phones",
+          labelText: "Phone numbers",
+          type: "repeatable",
+          rowFields: [{ key: "phone", label: "create.phone" }],
+          addLabel: "field.addPhone",
+        },
+      ]}
+      canEdit
+      save={save}
+    />,
+    { wrapper },
+  );
+  await user.click(
+    screen.getByRole("button", { name: /^Change Phone numbers/ }),
+  );
+  const [, second] = screen.getAllByRole("textbox", { name: /Phone/ });
+  await user.clear(second as HTMLElement);
+  await user.type(second as HTMLElement, "0301234567");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  const sentence = en["common.phone.needsCountryCode"];
+  expect(await screen.findByText(sentence)).toBeVisible();
+  expect(screen.getAllByText(sentence)).toHaveLength(1);
+  const [kept, refused] = screen.getAllByRole("textbox", { name: /Phone/ });
+  expect(refused).toHaveAttribute("aria-invalid", "true");
+  expect(kept).not.toHaveAttribute("aria-invalid", "true");
+});
+
 it("refuses an address it cannot read and keeps the dialog open", async () => {
   const user = userEvent.setup();
   const save = vi.fn<RecordFieldSave>(async () => undefined);
@@ -252,7 +310,9 @@ it("refuses an address it cannot read and keeps the dialog open", async () => {
   expect(screen.getByRole("dialog", { name: "Email" })).toBeInTheDocument();
   // The app's own sentence on the field, not the browser's bubble.
   expect(
-    await screen.findByText("Enter an email address for Email."),
+    await screen.findByText(
+      "Enter a full address for Email, like name@company.com.",
+    ),
   ).toBeInTheDocument();
   expect(input).toHaveAttribute("aria-invalid", "true");
   expect(save).not.toHaveBeenCalled();

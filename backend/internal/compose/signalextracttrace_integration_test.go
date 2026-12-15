@@ -5,17 +5,7 @@
 
 package compose
 
-// The trace's per-conversation read, against the same database the pass runs
-// against.
-//
-// It cannot be a unit test: what it asserts is that the arms composed into
-// threadOfferQuery answer the same as the arms composed into dueThreadsQuery,
-// and both are SQL. A Go double would prove that two Go structs agree.
-//
-// So each case seeds a conversation, asks BOTH — is this thread on the queue,
-// and what does the trace say about it — and requires the two to agree. A
-// divergence here is the defect the shared arms exist to prevent, arriving as a
-// member being told one thing about a conversation the pass treated as another.
+// Only a database read exercises the grants shared by the trace and the scheduled pass.
 
 import (
 	"context"
@@ -28,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -37,14 +28,8 @@ import (
 // of how long the test took.
 var traceReadClock = time.Date(2026, 6, 4, 9, 0, 0, 0, time.UTC)
 
-// seedConversation writes one connector email on a thread, filed against a
-// contact who works at the account.
-//
-// Filed against the CONTACT and never against the company, because that is what
-// capture writes: an account is reached through its contacts. A fixture with a
-// direct company link would describe a row no connector produces, and the arm
-// under test — reaches exactly one account — would be satisfied by the wrong
-// shape.
+// Capture links mail to a contact. A direct company link would bypass the
+// single-account check the trace must exercise.
 func seedConversation(
 	t *testing.T, e *integration.Env, company ids.UUID, key string, at time.Time, audience string,
 ) ids.UUID {
@@ -236,5 +221,57 @@ func TestAPromiseInRoutinePrivateMailIsNeverFiled(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestCalendarMailDoesNotFilePromisesOnReplay(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	company := e.SeedCompany(t, "Acme", &e.Rep1)
+	ctx := principal.SystemActing(context.Background(), signalScanActor)
+	x := NewSignalExtractor(e.Pool, nil, func() time.Time { return traceReadClock }, slog.Default())
+	const key = "calendar"
+	at := traceReadClock.Add(-48 * time.Hour)
+	invite := seedConversation(t, e, company, key, at, "workspace")
+	reply := seedConversation(t, e, company, key, at.Add(time.Hour), "workspace")
+	notice := seedConversation(t, e, company, key, at.Add(2*time.Hour), "workspace")
+	e.WsExec(t, `UPDATE activity SET counterparty_email='buyer@example.com' WHERE thread_key=$1`, key)
+	e.WsExec(t, `UPDATE activity SET calendar_method=CASE WHEN id=$1 THEN 'REQUEST' ELSE 'REPLY' END,
+		has_calendar_part=true, body='I will send the offer.' WHERE id IN ($1,$2)`, invite, reply)
+	reminder := mailcopy.For(string(mailcopy.English)).MeetingMessage("Renewal", "", "", "https://example.com/meeting", at, at.Add(time.Hour))
+	e.WsExec(t, `UPDATE activity SET subject=$2, body=$3 WHERE id=$1`, notice, reminder.Title, reminder.Text)
+	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		thread, err := legacyThread(ctx, tx, legacyCommitment{cited: notice})
+		if err != nil {
+			return err
+		}
+		for _, id := range []ids.UUID{invite, notice, reply} {
+			message, ok := citedMessage(thread, id)
+			if !ok {
+				t.Fatalf("missing %v", id)
+			}
+			quote := "I will send the offer."
+			if id == notice {
+				quote = "Your meeting is coming up."
+			}
+			if message.emptyNotice() != (id != reply) {
+				t.Errorf("unexpected message content for %v", id)
+			}
+			event := extractedEvent{Kind: extractKindCommitment, MessageID: id.String(), Quote: quote}
+			if id == reply {
+				event.RestatedMessageID, event.RestatedQuote = notice.String(), "Your meeting is coming up."
+			}
+			_, accepted, err := x.emailCommitment(ctx, tx, thread, event, id, traceReadClock)
+			if err != nil {
+				return err
+			}
+			if accepted != (id == reply) {
+				t.Errorf("%s accepted=%t", message.Subject, accepted)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

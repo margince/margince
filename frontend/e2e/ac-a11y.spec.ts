@@ -430,8 +430,8 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await expectNoAaViolations(page, "analytics/forecast — close link asked");
   });
 
-  // A list header folds its verbs into one overflow menu below 1100px
-  // (design-system/listsurface.tsx). The buttons are then inside a disclosure,
+  // A list header puts every verb but its filled one behind one overflow menu
+  // (design-system/listhead.tsx). The buttons are then inside a disclosure,
   // so the trigger owes a name and the panel owes a relationship to it. The
   // wide sweep above cannot see any of that.
   test("no AA violations on a list header folded into its menu", async ({
@@ -448,11 +448,33 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     //
     // German, like every other name this suite reaches for: the app under test
     // runs in it.
+    // Above the fold width the create verb stays in the head; Import waits
+    // behind ⋯.
+    await expect(
+      page.getByRole("button", { name: de["create.contact"] }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await expect(
-      page.getByRole("button", { name: "Neuer Kontakt" }),
+      page.getByRole("button", { name: de["vcardImport.action"] }),
     ).toBeVisible();
     await expectNoAaViolations(page, "contacts (folded header)");
+  });
+
+  test("no AA violations on the New contact drawer with More details and a channel error", async ({
+    page,
+  }) => {
+    await page.goto("/#/contacts");
+    await page.waitForLoadState("networkidle");
+    await expectShellRendered(page);
+    await page.getByRole("button", { name: de["create.contact"] }).click();
+    await page.getByLabel(de["create.fullName"]).fill("Peter Neu");
+    await page.getByText(de["create.moreDetails"], { exact: true }).click();
+    await page.getByRole("button", { name: de["create.saveContact"] }).click();
+    await expect(
+      page.getByText(de["create.contactChannelRequired"]),
+    ).toBeVisible();
+    await settleAnimations(page);
+    await expectNoAaViolations(page, "contacts (new contact drawer)");
   });
 
   // An address whose whole meaning is "the create form is open", at the width

@@ -39,7 +39,7 @@
   text-align: left;
   color: var(--textPrimary);
   cursor: pointer;
-  transition: background var(--dur-state) ease;
+  transition: background var(--dur-state) var(--ease-in-out);
 }
 
 button.ob-live-card-head:hover:where(:not(:disabled, [aria-disabled="true"])) {
@@ -86,7 +86,7 @@ button.ob-live-card-head:hover:where(:not(:disabled, [aria-disabled="true"])) {
 
 .ob-live-card-chev {
   flex: none;
-  transition: transform 0.16s ease;
+  transition: transform var(--dur-state) var(--ease-in-out);
 }
 
 .ob-live-card-head[aria-expanded="true"] .ob-live-card-chev {

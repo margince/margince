@@ -72,7 +72,6 @@ type Props = Readonly<{
   onSent: () => void;
   onBack: () => void;
   onOpenTask: (id: string) => void;
-  onOpenItem: (item: WorklistItem) => void;
   tool?: QueueTool;
 }>;
 
@@ -92,7 +91,6 @@ export function HomeFocus({
   onSent,
   onBack,
   onOpenTask,
-  onOpenItem,
   tool,
 }: Props) {
   const t = useT();
@@ -116,7 +114,7 @@ export function HomeFocus({
         <LeadFocus entry={entry} onDial={onDial} tool={tool} />
       )}
       {!settled && entry?.kind === "other" && (
-        <OtherFocus entry={entry} onOpenItem={onOpenItem} />
+        <OtherFocus key={entry.key} entry={entry} />
       )}
       {mail && (
         <HomeDraft key={`mail:${mail.id}`} deal={mail} onSent={onSent} />
@@ -234,15 +232,20 @@ export function HomeTaskViewFocus({
   );
 }
 
-/** A waiting or scheduled deal opened from its Home row: its read-only detail, no action. */
+/** A preview stays outside the queue and never starts a draft. */
 export function HomeViewFocus({
   row,
   onBack,
-}: Readonly<{ row: HomeDealRow; onBack: () => void }>) {
+  onOpenTask,
+}: Readonly<{
+  row: HomeDealRow;
+  onBack: () => void;
+  onOpenTask: (id: string) => void;
+}>) {
   return (
     <div className="home-focus-body">
       <BackToQueue onBack={onBack} />
-      <HomeDealDetail row={row} />
+      <HomeDealDetail row={row} onOpenTask={onOpenTask} />
     </div>
   );
 }
@@ -430,12 +433,18 @@ function SoftSignalLine({ row }: Readonly<{ row: HomeDealRow }>) {
   );
 }
 
+const WorklistDetailPane = lazy(
+  async () => ({
+    default: (await import("../worklist/taskdetailmodal")).WorklistDetailPane,
+  }),
+  "complete",
+  Quiet,
+);
+
 function OtherItemFocus({
   entry,
-  onOpenItem,
 }: Readonly<{
   entry: Extract<QueueEntry, { kind: "other" }>;
-  onOpenItem: (item: WorklistItem) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -443,12 +452,7 @@ function OtherItemFocus({
   const { item } = entry;
   const due = useWhen()(item, now);
 
-  const { action, aside } = useOtherVerbs(
-    item,
-    onOpenItem,
-    undefined,
-    "home-main",
-  );
+  const { aside } = useOtherVerbs(item, () => {});
   return (
     <>
       <div className="home-focus-meta">
@@ -460,11 +464,8 @@ function OtherItemFocus({
           {itemTitle(item, t, locale)}
         </Heading>
       </div>
-      {(item.detail ?? item.why?.text) && (
-        <p className="home-focus-say">{item.detail ?? item.why?.text}</p>
-      )}
+      <WorklistDetailPane item={item} />
       <div className="home-focus-go">
-        {action}
         {aside}
         {item.subject && (
           <OpenRecordLink type={item.subject.type} id={item.subject.id} />
@@ -476,15 +477,13 @@ function OtherItemFocus({
 
 function OtherFocus({
   entry,
-  onOpenItem,
 }: Readonly<{
   entry: Extract<QueueEntry, { kind: "other" }>;
-  onOpenItem: (item: WorklistItem) => void;
 }>) {
   const { item } = entry;
   return item.source === "task" ? (
     <HomeTaskPane activityId={item.id} item={item} />
   ) : (
-    <OtherItemFocus entry={entry} onOpenItem={onOpenItem} />
+    <OtherItemFocus entry={entry} />
   );
 }

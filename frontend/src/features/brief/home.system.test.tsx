@@ -48,7 +48,7 @@ it("lists each issue from the Home read and links its verb to its screen", async
     name: new RegExp(en["home.system.verb.system_health"]),
   });
   expect(fix.getAttribute("href")).toContain("system-health");
-  expect(fix.getAttribute("href")).toContain(ID);
+  expect(fix.getAttribute("href")).not.toContain("record=");
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
 });
 

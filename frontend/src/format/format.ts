@@ -28,6 +28,7 @@ export {
   formatHourOfDay,
   formatTimeOfDay,
   formatWallHour,
+  formatWeekdayTime,
   fullDayName,
   hourInZone,
   isRenderableZone,

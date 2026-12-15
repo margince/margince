@@ -34,6 +34,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
 )
@@ -152,13 +153,13 @@ func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff wor
 		subject := words.NoticeSLASubject
 		in.Subject = &subject
 		in.SystemText = &systemtext.Message{Subject: systemtext.Sentence("notice.NoticeSLASubject")}
-		noticeText := &systemtext.Message{Subject: systemtext.Sentence("notice.NoticeSLASubject"), Body: systemtext.Sentence("notice.NoticeSLABody")}
-		noticeBody := words.NoticeSLABody
-		if err := in.SayWhy(contacts.BreachReason(payload), language); err != nil {
+		noticeText, noticeSubject, err := leadSLANoticeHead(payload, subject, language)
+		if err != nil {
 			return err
 		}
-		if in.Body != nil {
-			noticeText.Body, noticeBody = in.SystemText.Body, *in.Body
+		noticeText.Body = systemtext.Sentence("notice.NoticeSLABody")
+		if err := in.SayWhy(contacts.BreachReason(payload), language); err != nil {
+			return err
 		}
 		seat, addressed, err := deliverableSeat(ctx, tx, in.AssigneeID)
 		if err != nil {
@@ -181,8 +182,8 @@ func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff wor
 			SystemText: noticeText,
 			Recipient:  seat,
 			Kind:       noticeKindLeadSLA,
-			Subject:    subject,
-			Body:       noticeBody,
+			Subject:    noticeSubject,
+			Body:       words.NoticeSLABody,
 			DedupeKey:  leadSLATaskSource + ":" + sourceID,
 			Target:     notices.Target{Type: entityLead, ID: ev.Entity.ID},
 		}); err != nil {
@@ -193,6 +194,16 @@ func (w leadSLAEscalation) Apply(ctx context.Context, ev workflow.Event, eff wor
 		return workflow.RunResult{}, fmt.Errorf("lead sla escalation: %w", err)
 	}
 	return workflow.RunResult{Applied: eff.Actions}, nil
+}
+
+// leadSLANoticeHead names the waiting lead first when the breach carries its name.
+func leadSLANoticeHead(breach crmcontracts.PublicEventLeadSlaBreached, general string, language textlang.Lang) (*systemtext.Message, string, error) {
+	if breach.LeadName == nil || *breach.LeadName == "" {
+		return &systemtext.Message{Subject: systemtext.Sentence("notice.NoticeSLASubject")}, general, nil
+	}
+	named := systemtext.Sentence("notice.lead_sla.subject", systemtext.Text(*breach.LeadName))
+	subject, err := named.Render(language)
+	return &systemtext.Message{Subject: named}, subject, err
 }
 
 // deliverableSeat is the seat the task and notice go to: the event's target

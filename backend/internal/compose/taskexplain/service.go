@@ -87,7 +87,7 @@ func (s *Service) Get(ctx context.Context, taskID ids.ActivityID) (crmcontracts.
 	if err != nil {
 		return crmcontracts.TaskExplanation{}, err
 	}
-	lang := identity.BaseLanguageForPrompt(ctx, s.pool)
+	lang := identity.ReaderLanguageForPrompt(ctx, s.pool)
 	in, fingerprint, err := s.read(ctx, taskID, lang)
 	if err != nil {
 		return crmcontracts.TaskExplanation{}, err

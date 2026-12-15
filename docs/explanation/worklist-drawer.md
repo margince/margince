@@ -4,9 +4,10 @@
 
 The Worklist drawer opens from Home. How the day is ranked is in [home-and-worklist.md](home-and-worklist.md).
 
-`Work through N` opens the Worklist drawer on the day Home already holds. The drawer makes no request of its own. Its queue is built from the `GET /home/deals` answer in `frontend/src/features/brief/home.queue.ts`.
+`Work through N` opens the Worklist drawer on the day Home already holds. Opening the queue reuses that answer. Its queue is built from the `GET /home/deals` answer in `frontend/src/features/brief/home.queue.ts`.
 
-- The queue lists the deals in `Act now`, `Suggested` and `Review` that count for today, and the other work due today. Entries with a deadline come first, earliest first. Entries without one follow in Home's order. Waiting and scheduled deals are not in it. One opened from Home appears as the selected first row and counts in no figure. A row shows no money.
+- The queue lists the deals in `Act now`, `Suggested` and `Review` that count for today, and the other work due today. Entries with a deadline come first, earliest first. Entries without one follow in Home's order. A row shows no money.
+- Waiting and scheduled deals open from Home in a separate preview with a link to the deal. For the deal owner the preview reads open tasks before offering to add one.
 - The focus panel (`home.focus.tsx`) shows the chosen entry. It has the sentence, the source line, notes from colleagues and one action. The deal action is the same component the Home row uses (`homedealaction.tsx` in `frontend/src/components/`). A call and a mail have controls of their own, described below.
 - The tabs are Today, Decisions and, when the read counts system issues, System. Decisions is a cut of the queue. The address dial is `queue_view`.
 - The up and down keys move the chosen entry, except inside a text field. They act only while the drawer is the top dialog. Escape closes the drawer and focus returns to the button that opened it. On a phone the queue and the panel are two steps.
@@ -19,7 +20,7 @@ The reader's own drawer shows no `Optional reconnections`. They are in the full 
 
 Decisions is the Worklist's own category (`lib/worklistviews.ts`), so every decision source is in the tab.
 
-In the panel, other work has the verbs of its Home row. They are `Review` for an approval, `Done` for a task, `Open`, `Snooze` and `Dismiss`, as its dispositions allow. All of them go through the shared write in `lib/worklistputdown.ts`. `Open` shows the item's detail, where a reply or a meeting outcome is done today.
+Selecting a row shows its details and the actions the reader can take beside the queue. Meetings show the activity and its outcome choices. Decisions, replies and other items use the Worklist’s own context and controls. Snooze and Dismiss share the Home row’s write and Undo. Selecting a row never submits an answer.
 
 A task can be the action of a deal. When the task is done, the deal leaves the queue and the counts until the next read.
 

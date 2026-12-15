@@ -6,6 +6,7 @@ import {
   type FieldLabels,
   isGone,
   problemMessageOf,
+  problemReferenceOf,
 } from "../lib/problem";
 import { Button, EmptyState, PendingBody } from "./atoms";
 import { Callout } from "./callout";
@@ -36,6 +37,7 @@ export function QueryStates({
   pendingLines,
   gone,
   keep = false,
+  failedLabel,
   children,
 }: Readonly<{
   query: Readonly<{
@@ -59,6 +61,9 @@ export function QueryStates({
   // failure is a line above them, so a poll never closes a dialog they hold.
   // A 401 or 403 is no failed refresh: it drops them for the failure card.
   keep?: boolean;
+  // The screen's own sentence for a failed read. It stands in for the generic
+  // one and the server's cause; the request reference stays.
+  failedLabel?: string;
   children: ReactNode;
 }>) {
   const t = useT();
@@ -91,8 +96,12 @@ export function QueryStates({
             Retry stays outside it: a live region reads out its contents, and
             the button is something to reach, not something to hear. */}
         <div role="alert">
-          <p>{t("common.error")}</p>
-          <p className="querygate-cause">{problemMessageOf(query.error, t)}</p>
+          <p>{failedLabel ?? t("common.error")}</p>
+          <p className="querygate-cause">
+            {failedLabel === undefined
+              ? problemMessageOf(query.error, t)
+              : problemReferenceOf(query.error, t)}
+          </p>
         </div>
         <Button onClick={() => query.refetch()} className="querygate-retry">
           {t("common.retry")}
@@ -117,6 +126,7 @@ export function QueryStates({
  */
 export function WriteRefused({
   titleKey,
+  titleValues,
   message,
   error,
   fieldLabels,
@@ -124,6 +134,8 @@ export function WriteRefused({
   actions,
 }: Readonly<{
   titleKey: MessageKey;
+  /** The words a parameterised heading names, such as the record's name. */
+  titleValues?: Readonly<Record<string, string>>;
   message?: string | null;
   error?: unknown;
   /** The form's own words for the fields a refusal may name. */
@@ -144,7 +156,7 @@ export function WriteRefused({
   }
   return (
     <RefusedCallout
-      title={t(titleKey)}
+      title={t(titleKey, titleValues)}
       cause={cause}
       id={id}
       actions={actions}

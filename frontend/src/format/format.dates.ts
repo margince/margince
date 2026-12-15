@@ -278,6 +278,22 @@ export function formatTimeOfDay(
   }).format(new Date(utcIso));
 }
 
+/** An instant inside the past week as its weekday and time, as in "Mon 16:40". */
+export function formatWeekdayTime(
+  utcIso: string,
+  locale: Locale,
+  zone: string,
+): string {
+  assertIanaZone(zone);
+  return dateTimeFormat(locale, {
+    timeZone: zone,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: hourCycle(),
+  }).format(new Date(utcIso));
+}
+
 /** The hour alone, as a clock face's mark: "09", or "09 AM" on a 12-hour clock. */
 export function formatHourOfDay(
   utcIso: string,

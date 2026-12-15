@@ -6,6 +6,7 @@ instruments:
   - name: "Zakon o elektronskih komunikacijah (ZEKom-2)"
     provision: "226. člen"
     source-url: https://pisrs.si/pregledPredpisa?id=ZAKO8611
+    text-version: current
 fixtures:
   - finding: objection_route
     triggers: si/fixtures/advertising-without-objection-route.md

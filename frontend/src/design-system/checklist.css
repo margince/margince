@@ -56,8 +56,9 @@
   font: var(--fontHeadingXXSmall);
   color: var(--textSecondary);
 }
-/* A done step shows its tick instead of its number. */
-.checklist-step:not(.checklist-step-done) > .checklist-mark::before {
+/* A done step shows its tick instead of its number, and a result line its
+   glyph. */
+.checklist-mark:empty::before {
   content: counter(checklist-step);
 }
 

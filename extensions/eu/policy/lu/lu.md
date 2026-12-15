@@ -2,14 +2,16 @@
 jurisdiction: lu
 version: 1
 created: 2026-11-19
-source-checked: 2026-12-09
+source-checked: 2026-12-10
 instruments:
   - name: "Loi du 30 mai 2005 concernant la protection de la vie privée dans le secteur des communications électroniques"
     provision: "art. 11"
     source-url: https://legilux.public.lu/eli/etat/leg/loi/2005/05/30/n4/consolide/20201225
     text-url: https://data.legilux.public.lu/filestore/eli/etat/leg/loi/2005/05/30/n4/consolide/20201225/fr/html/eli-etat-leg-loi-2005-05-30-n4-consolide-20201225-fr-html.html
+    versions-url: "https://data.legilux.public.lu/sparqlendpoint?query=SELECT%20DISTINCT%20%3Fv%20WHERE%20%7B%20%3Fv%20%3Fp%20%3Fo%20.%20FILTER%28REGEX%28STR%28%3Fv%29%2C%20%22%5Ehttp%3A%2F%2Fdata.legilux.public.lu%2Feli%2Fetat%2Fleg%2Floi%2F2005%2F05%2F30%2Fn4%2Fconsolide%2F%5B0-9%5D%7B8%7D%24%22%29%29%20%7D%20ORDER%20BY%20%3Fv"
     text-digest: ecf2baa22299a864e3743c93b2d9b70ae1cf9b1822f74e044a3d51e3bdfcf096
-    text-fetched: 2026-12-09
+    text-fetched: 2026-12-10
+    versions-digest: b5643bb4e2ff0611ea6cacc11313001cfd81707294b25f2c9970b59d2d819809
 fixtures:
   - finding: objection_route
     triggers: lu/fixtures/advertising-without-objection-route.md

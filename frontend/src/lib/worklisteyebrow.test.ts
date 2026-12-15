@@ -48,6 +48,14 @@ describe("the word above a queue row", () => {
     expect(eyebrowKeyFor(invite)).toBe("email.invitation.badge");
   });
 
+  it("names a notice row by the kind word the bell prints", () => {
+    expect(
+      eyebrowKeyFor(
+        row({ source: "notice", category: "system", kind: "booking_made" }),
+      ),
+    ).toBe("notifications.kind.booking");
+  });
+
   it("keeps the category on every other row", () => {
     expect(eyebrowKeyFor(row({ category: "customer_waiting" }))).toBe(
       "worklist.category.customer_waiting",

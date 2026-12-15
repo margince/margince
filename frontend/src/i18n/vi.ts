@@ -2471,7 +2471,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.reply.owed": "Khách hàng đang chờ bạn trả lời",
   "brief.changes.superseded": "Đã được thay bằng một thay đổi sau",
   "brief.changes.undone": "Đã hoàn tác",
-  "brief.updates.title": "Cập nhật",
   "brief.task.undated": "Chưa có hạn",
   "brief.week.workRecorded":
     "Đã hoàn tất công việc nhưng chưa có deal nào thay đổi.",
@@ -3314,8 +3313,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "common.valueNotInteger": "Nhập số nguyên.",
   "common.fieldNotNumber": "Nhập số cho {field}.",
   "common.valueNotNumber": "Nhập một số.",
-  "common.fieldNotEmail": "Nhập địa chỉ email cho {field}.",
-  "common.valueNotEmail": "Nhập địa chỉ email.",
+  "common.fieldNotEmail":
+    "Nhập địa chỉ đầy đủ cho {field}, ví dụ name@company.com.",
+  "common.valueNotEmail": "Nhập địa chỉ đầy đủ, ví dụ name@company.com.",
   "common.fieldNotDate": "Nhập ngày hợp lệ cho {field}.",
   "common.valueNotDate": "Nhập ngày hợp lệ.",
   "common.fieldNotDateTime": "Nhập ngày và giờ hợp lệ cho {field}.",
@@ -8134,8 +8134,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "vcardImport.companyPhotoTitle": "Ảnh không được gắn vào công ty",
   "vcardImport.companyPhoto":
     "Danh thiếp đọc từ ảnh chờ bạn duyệt và không được gắn vào công ty nào. Hãy chọn tệp .vcf ở đây, hoặc nhập ảnh từ danh sách liên hệ.",
-  "create.quickCapture": "Ghi nhanh",
-  "create.quickCaptureSaved": "Đã lưu {name}",
+  "create.saveContact": "Tạo liên hệ",
+  "create.saveAnother": "Tạo và thêm liên hệ khác",
+  "create.reachBy": "Liên lạc qua",
+  "create.reachByHint": "Một mục là đủ.",
+  "create.moreDetails": "Chi tiết khác",
+  "create.moreDetailsHint":
+    "Danh xưng, tên và họ, email khác, số điện thoại khác và hơn nữa",
+  "create.moreEmails": "Email khác",
+  "create.morePhones": "Số điện thoại khác",
+  "create.emailInBox": "{value} đã có ở ô Email. Hãy xóa dòng này.",
+  "create.contactAt": "Liên hệ mới tại {company}",
+  "contact.duplicate.named": "{name} đã có địa chỉ này.",
+  "contact.duplicate.open": "Mở {name}",
+  "create.failedKept": "Nội dung đã nhập vẫn được giữ. Thử lại.",
+  "create.notSavedNamed": "{record}: không thể lưu",
   "create.company": "Công ty mới",
   "create.lead": "Lead mới",
   "create.deal": "Deal mới",
@@ -8256,6 +8269,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.leadHeld.noConvert": "Hãy nhờ chủ sở hữu lead chuyển đổi lead này.",
   "contact.leadHeld.convert": "Chuyển đổi lead",
   "contact.leadHeld.open": "Mở lead",
+  "contact.savedBefore.title": "Liên hệ này có thể đã tồn tại",
+  "contact.savedBefore.body":
+    "Một lần thử trước có thể đã tạo liên hệ này. Kiểm tra Liên hệ trước khi tạo lại.",
+  "contact.savedBefore.createAnyway": "Vẫn tạo",
+  "contact.savedBefore.openList": "Mở Liên hệ",
   "approval.preview.leadHoldsEmail":
     "Một lead đã có địa chỉ email hoặc hồ sơ LinkedIn này. Hãy chuyển đổi lead thay vì tạo liên hệ.",
   "dedupe.viewExisting": "Xem hồ sơ hiện có",
@@ -9297,7 +9315,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.relinkConfirm": "Chuyển",
   "compose.relinkThread": "Chuyển phần còn lại của chuỗi thư",
   "compose.relinkThreadHint":
-    "Mọi tin nhắn bạn có quyền sửa trong chuỗi thư này sẽ được chuyển trong một bước.",
+    "Mọi tin nhắn bạn có quyền sửa trong chuỗi thư này sẽ được chuyển trong một bước. Trong một cuộc trò chuyện, tin nhắn đã được lưu vào hồ sơ khác sẽ ở lại đó.",
   "compose.emptyRecipients": "Thêm ít nhất một người nhận.",
   "compose.missingSubject": "Nhập tiêu đề.",
   "compose.missingBody": "Nhập nội dung trước khi gửi.",
@@ -10201,6 +10219,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "unsaved.discard": "Bỏ thay đổi",
   "unsaved.saveTitle": "Lưu thay đổi?",
   "unsaved.stay": "Ở lại",
+  "unsaved.keepEditing": "Tiếp tục chỉnh sửa",
   "unsaved.saveRefused": "Chưa lưu được. Ở lại trang để xem lý do.",
   "settings.addedItem": "Đã thêm “{name}”",
   "settings.removedItem": "Đã gỡ “{name}”",
@@ -12350,8 +12369,40 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "notifications.markAllFailed": "Không thể đánh dấu các thông báo là đã đọc",
   "notifications.markReadFailed": "Không thể đánh dấu thông báo đó là đã đọc",
   "notifications.unread": "Chưa đọc",
-  "notifications.byAgent": "Do trợ lý AI tạo",
-  "notifications.empty": "Chưa có thông báo",
+  "notifications.empty":
+    "Chưa có thông báo. Phê duyệt, lịch hẹn và cảnh báo dành cho bạn sẽ hiện ở đây.",
+  "notifications.settings": "Cài đặt thông báo",
+  "notifications.filter.label": "Bộ lọc thông báo",
+  "notifications.filter.all": "Tất cả",
+  "notifications.day.today": "Hôm nay",
+  "notifications.day.yesterday": "Hôm qua",
+  "notifications.day.earlier": "Trước đó",
+  "notifications.upToDate": "Bạn đã xem hết thông báo mới.",
+  "notifications.showOlder": "Xem cũ hơn",
+  "notifications.showOlderCount_one": "Xem {count} cũ hơn",
+  "notifications.showOlderCount_other": "Xem {count} cũ hơn",
+  "notifications.loadFailed": "Không tải được thông báo.",
+  "notifications.failed": "Bị lỗi",
+  "notifications.stageMoved": "{deal} đã chuyển sang {stage}",
+  "notifications.stageMovedBy": "bởi {name}",
+  "notifications.stageMovedFrom": "từ {stage}",
+  "notifications.kind.approval": "Phê duyệt",
+  "notifications.kind.teamLink": "Liên kết nhóm",
+  "notifications.kind.stageMove": "Chuyển giai đoạn",
+  "notifications.kind.automation": "Tự động hóa",
+  "notifications.kind.leadDeadline": "Hạn phản hồi lead",
+  "notifications.kind.websiteLead": "Lead từ trang web",
+  "notifications.kind.customerChat": "Chat khách hàng",
+  "notifications.kind.booking": "Lịch hẹn",
+  "notifications.kind.projectHealth": "Tình trạng dự án",
+  "notifications.kind.mailCapture": "Đồng bộ email",
+  "notifications.kind.nudge": "Lời nhắc",
+  "notifications.kind.dealNews": "Tin về deal",
+  "notifications.kind.privacy": "Quyền riêng tư",
+  "notifications.kind.access": "Quyền truy cập",
+  "notifications.kind.task": "Công việc",
+  "notifications.kind.meeting": "Cuộc họp",
+  "notifications.kind.system": "Hệ thống",
   "notifications.title": "Kênh nhận thông báo",
   "notifications.browser.label": "Thông báo trình duyệt",
   "notifications.browser.default":
@@ -13809,6 +13860,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Khi số còn kết nối, tin nhắn mới trên số được ghi nhận vào Margince, kể cả trong các cuộc trò chuyện riêng đã có. Tin nhắn cũ không được nhập.",
   "connectors.whatsapp.signupSafeNumber": "Số nào an toàn để kết nối",
   "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
+  "connectors.whatsapp.signupChooseKind": "Hãy chọn loại số trước.",
   "connectors.whatsapp.signupPickHelp":
     "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
   "connectors.whatsapp.signupExpired":
@@ -13816,6 +13868,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupConnect": "Kết nối số",
   "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
   "connectors.whatsapp.signupConnectedNumber": "Đã kết nối",
+  "connectors.whatsapp.signupEnteredByHand":
+    "Được nhập thủ công, nên Kết nối với Meta không gia hạn số này. Thay thông tin xác thực ở dòng của số sẽ đổi token.",
+  "connectors.whatsapp.signupOwnApp":
+    "Được kết nối qua một ứng dụng Meta khác, nên Kết nối với Meta không gia hạn số này. Thay thông tin xác thực ở dòng của số sẽ đổi token.",
   "connectors.whatsapp.signupRenews":
     "Số này đã được kết nối, nên thao tác này gia hạn quyền truy cập Meta của số. Nhóm đọc và tin nhắn vẫn giữ nguyên.",
   "connectors.whatsapp.reconnect": "Kết nối lại với Meta",
@@ -13825,6 +13881,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy kết nối lại với Meta trước ngày đó và chọn số này để số tiếp tục hoạt động.",
   "connectors.whatsapp.accessEndedReason":
     "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi bạn kết nối lại với Meta và chọn số này.",
+  "connectors.whatsapp.accessEndingAskReason":
+    "Meta sẽ chấm dứt quyền truy cập của số này vào {date}. Hãy liên hệ quản trị viên để kết nối lại số này với Meta trước ngày đó, để số tiếp tục hoạt động.",
+  "connectors.whatsapp.accessEndedAskReason":
+    "Meta đã chấm dứt quyền truy cập của số này vào {date}. Trả lời và kiểm tra thiết lập sẽ thất bại cho đến khi quản trị viên kết nối lại số này với Meta.",
   "connectors.whatsapp.accessUntil": "Quyền truy cập Meta đến {date}",
   "connectors.whatsapp.signupStateExpired":
     "Đăng ký đã hết hạn sau mười phút, hoặc không xác minh được lần quay lại từ Meta, nên không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
@@ -13919,8 +13979,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Số này đã có mã PIN xác minh hai bước. Tắt mã trong WhatsApp Manager rồi kết nối lại số.",
   "connectors.business.refused.echoesOff":
     "Webhook của ứng dụng Meta không đăng ký smb_message_echoes nên câu trả lời gõ trong ứng dụng WhatsApp Business bị bỏ sót. Hãy đăng ký trong App Dashboard rồi kiểm tra lại.",
+  "connectors.business.refused.numberEnteredByHand":
+    "Số này được nhập thủ công với token riêng, nên Kết nối với Meta không gia hạn số này. Hãy dùng Thay thông tin xác thực ở dòng của số để đổi token.",
   "connectors.business.refused.numberOnOwnApp":
-    "Khóa bí mật ứng dụng của số này không phải của ứng dụng Meta, nên Kết nối với Meta không gia hạn được. Hãy dùng Thay thông tin xác thực ở dòng của số.",
+    "Số này được kết nối qua một ứng dụng Meta khác, nên Kết nối với Meta không gia hạn được. Hãy dùng Thay thông tin xác thực ở dòng của số.",
   "connectors.business.refused.selectionChanged":
     "Một quản trị viên khác đã thay đổi số này sau khi danh sách tải xong. Hãy chọn lại số trong danh sách mới.",
   "connectors.business.refused.zaloOAMismatch":
@@ -15845,7 +15907,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "bản ghi đã thay đổi trước khi quy tắc kịp thực hiện",
   "auto.runs.reasonCode.no_consent": "liên hệ này chưa đồng ý cho việc này",
   "auto.runs.reasonCode.budget_exhausted": "ngân sách cho việc này đã hết",
-  "auto.runs.reasonCode.not_completed": "đã có lỗi khi chạy",
+  "auto.runs.reasonCode.not_completed": "không thể hoàn tất hành động",
+  "auto.runs.reasonCode.unconfirmed":
+    "thay đổi chưa được xác nhận, nên có thể đã được lưu; hãy kiểm tra bản ghi trước khi chạy lại",
   "auto.runs.reasonCode.blocked":
     "một bước kiểm tra quyền hoặc một phê duyệt bị từ chối đã dừng nó",
   "auto.runs.outcome": "Kết quả",
@@ -18579,6 +18643,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.step3Title": "Dán client ID và secret",
   "oauthApp.drawer.secretHint":
     "Được lưu mã hóa và không bao giờ hiển thị lại. Muốn đổi sau này, hãy thay ứng dụng.",
+  "oauthApp.drawer.secretHintReplace":
+    "Được lưu mã hóa và không bao giờ hiển thị lại. Khi lưu, giá trị mới sẽ thay cho giá trị đang được lưu.",
   "oauthApp.drawer.foot": "Có hiệu lực cho tất cả ngay khi lưu.",
   "confirmPhrase.risk": "Tôi hiểu rõ rủi ro này",
   "confirmPhrase.riskPrompt": "Nhập câu này để xác nhận:",
@@ -23538,8 +23604,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // Ngăn kéo nơi đưa ra quyết định.
   "worklist.decision.title": "Quyết định của bạn",
   "worklist.decision.loading": "Đang tải đề xuất…",
-  "worklist.decision.unavailable":
-    "Không thể tải đề xuất. Trả lời trong mục Phê duyệt.",
+  "worklist.decision.unavailable": "Không tải được yêu cầu này.",
+  "worklist.decision.gone": "Đã được trả lời hoặc đã bị rút lại",
+  "worklist.decision.goneNext": "Xem điều gì đã xảy ra trong lịch sử thay đổi.",
+  "worklist.decision.goneLink": "Mở lịch sử thay đổi",
   "worklist.verb.merge": "Gộp",
   "worklist.verb.open": "Mở",
   "worklist.verb.complete": "Mở",
@@ -26799,7 +26867,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.system.messaging.token_refused":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy thay thông tin xác thực ở dòng của tài khoản.",
   "home.system.messaging.token_expiring":
-    "Meta sẽ kết thúc quyền truy cập của số này trong vòng hai tuần. Hãy chọn Kết nối lại với Meta ở dòng của số đó.",
+    "Meta sắp kết thúc quyền truy cập của số này. Hãy chọn Kết nối lại với Meta ở dòng của số đó.",
   "home.system.messaging.stopped":
     "Tài khoản đã ngừng nhận tin nhắn. Hãy kiểm tra thiết lập ở dòng của tài khoản.",
   "home.system.messaging.permission_missing":

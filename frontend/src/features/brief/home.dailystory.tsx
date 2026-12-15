@@ -17,7 +17,9 @@ import {
   dueText,
   heldText,
   lateText,
+  ownerText,
   type RowWords,
+  readersOwn,
   sourceParts,
   sourceText,
   stateWord,
@@ -112,12 +114,7 @@ function Story({
     return <SheetStory size="secondary" {...parts} />;
   }
   return (
-    <SheetStory
-      size="brief"
-      {...parts}
-      byline={undefined}
-      action={undefined}
-    />
+    <SheetStory size="brief" {...parts} byline={undefined} action={undefined} />
   );
 }
 
@@ -244,8 +241,11 @@ export function DealStory({
   const money =
     amount?.kind === "masked" ? t("home.amount.masked") : amount?.text;
   const due = dealDue(row, words);
-  // A row the drawer's queue leaves out (no permitted channel) opens its page.
-  const queued = row.counts_for_today || !isFullRow(row.state);
+  // A row the drawer's queue leaves out (no permitted channel, or a colleague's
+  // deal on the reader's account) opens its page.
+  const queued =
+    !isFullRow(row.state) ||
+    (readersOwn(row) && (row.counts_for_today || !row.action));
   const show = () => openQueue(dealQueueKey(row));
   const current = selected ? ({ "aria-current": "true" } as const) : {};
   const name = <bdi>{sheetWords(row.name)}</bdi>;
@@ -261,7 +261,11 @@ export function DealStory({
   const news = useNews(`deal:${row.id}`);
   const verb = actionText(row, t);
   const checking = mails.get(row.id) === "checking";
-  const held = checking ? t("compose.checkingSent") : heldText(row, words);
+  const held = checking
+    ? t("compose.checkingSent")
+    : readersOwn(row)
+      ? heldText(row, words)
+      : undefined;
   const press =
     verb && queued && !checking ? (
       <Verb
@@ -278,12 +282,20 @@ export function DealStory({
         finished,
         mark: row.state,
         news,
-        kicker: kickerOf(stateWord(row.state, t), row.company?.name),
+        kicker: kickerOf(
+          stateWord(row.state, t),
+          row.company?.name,
+          ownerText(row, t),
+        ),
         headline,
         deck: row.sentence.text,
         byline: (
           <span>
-            <DealSource row={row} words={words} onOpenActivity={onOpenActivity} />
+            <DealSource
+              row={row}
+              words={words}
+              onOpenActivity={onOpenActivity}
+            />
           </span>
         ),
         dateline: joined(due.when, money),

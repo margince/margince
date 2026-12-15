@@ -40,8 +40,10 @@ created: 2026-01-02
 instruments:
   - name: Act A
     source-url: https://example.org/a
+    text-version: current
   - name: Act B
     source-url: https://example.org/b
+    text-version: current
 fixtures:
   - finding: objection_route
     triggers: fixtures/a.md

@@ -11,8 +11,8 @@ package notices
 // find it ("what did that automation tell me on Tuesday"), and a lane that
 // forgets the moment somebody clicks is a lane they learn not to clear.
 //
-// A rep's own stage moves are not news to the rep who made them, and the centre
-// honours that filter rather than becoming the place those notices reappear.
+// A rep's own stage moves are not news to the rep who made them. A notice taken
+// back asks for something already settled. The centre lists neither.
 //
 // A MUTED CLASS IS THE OTHER WAY ROUND, and the difference is the point. The
 // lane declines it and the badge does not count it — the reader asked not to be
@@ -47,6 +47,8 @@ const centrePageBound = 50
 type CentreItem struct {
 	Notice
 	ReadAt *time.Time
+	// Counted is whether the page's UnreadCount includes this line.
+	Counted bool
 }
 
 // CentrePage is one window of the centre, with the badge beside it.
@@ -79,47 +81,52 @@ func (s *Store) ListFor(ctx context.Context, limit int, cursor string) (CentrePa
 		return CentrePage{}, err
 	}
 	pageSize := boundedPageSize(limit)
-	// One more than the page, so the answer knows whether to mint a token
-	// without a second count over the remainder.
-	args := []any{seat, pageSize + 1}
-	keyset := ""
+	var position *storekit.Cursor
 	if cursor != "" {
 		// A token this package did not mint is the CALLER's mistake, so the
 		// sentinel travels out unwrapped: httperr answers 422 for it, and a
 		// wrap would land it in the 500 lane with an admin looking for an
 		// outage that is not there.
-		position, decodeErr := storekit.DecodeCursor("notices", cursor)
+		decoded, decodeErr := storekit.DecodeCursor("notices", cursor)
 		if decodeErr != nil {
 			return CentrePage{}, decodeErr
 		}
-		args = append(args, position.CreatedAt, position.ID)
-		keyset = storekit.SQLf(" AND (created_at, id) < ($%d, $%d)", len(args)-1, len(args))
+		position = &decoded
 	}
 
 	var page CentrePage
-	if err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		// The badge is its own statement rather than a window over the page,
-		// because a window can only count rows the page carried: on the second
-		// page of a long history it would report the tail and on an empty page
-		// nothing at all. Both statements run in one transaction, so the count
-		// and the window describe the same reader — a notice landing between
-		// them is the next open's business.
+	// Repeatable read gives the badge and the window one snapshot, so a notice
+	// landing between them reaches neither and the counted marks add up.
+	if err := s.db.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
+		// The badge is its own statement, not a window over the page. A window
+		// counts only the rows the page carried: the tail on a second page, and
+		// nothing on an empty one.
 		muted, err := mutedFor(ctx, tx, seat)
 		if err != nil {
 			return err
 		}
+		var args []any
+		arg := func(v any) int { args = append(args, v); return len(args) }
+		reader, mutedAt := arg(seat), arg(muted)
 		if err := tx.QueryRow(ctx, fmt.Sprintf(`
 			SELECT count(*) FROM notice
-			 WHERE recipient_user_id = $1 AND read_at IS NULL AND %s`, inTheReadersLane(2)),
-			seat, muted).Scan(&page.UnreadCount); err != nil {
+			 WHERE recipient_user_id = $%d AND %s`, reader, countedOnTheBadge(mutedAt)),
+			args...).Scan(&page.UnreadCount); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `
-			SELECT `+centreColumns+`
+		// One more than the page, so the answer knows whether to mint a token
+		// without a second count over the remainder.
+		window := arg(pageSize + 1)
+		keyset := ""
+		if position != nil {
+			keyset = fmt.Sprintf(" AND (created_at, id) < ($%d, $%d)", arg(position.CreatedAt), arg(position.ID))
+		}
+		rows, err := tx.Query(ctx, fmt.Sprintf(`
+			SELECT %s
 			  FROM notice
-			 WHERE recipient_user_id = $1 AND `+notTheReadersOwnStageMove+keyset+`
+			 WHERE recipient_user_id = $%d AND %s%s
 			 ORDER BY created_at DESC, id DESC
-			 LIMIT $2`, args...)
+			 LIMIT $%d`, centreColumns(mutedAt), reader, inTheReadersCentre, keyset, window), args...)
 		if err != nil {
 			return err
 		}
@@ -236,12 +243,14 @@ func boundedPageSize(limit int) int {
 	return limit
 }
 
-// scanCentreItems reads the window, including the one row past the page.
 // centreColumns is what scanCentreItems reads, in its order. Every read of
 // centre lines selects it, so a column added here reaches each of them.
-const centreColumns = `id, kind, subject, subject_parts, body, target_type, target_id, created_at, origin,
-	read_at, coalesce(dedupe_key, ''), system_text`
+func centreColumns(mutedAt int) string {
+	return `id, kind, subject, subject_parts, body, target_type, target_id, created_at, origin,
+		read_at, coalesce(dedupe_key, ''), system_text, ` + countedOnTheBadge(mutedAt)
+}
 
+// scanCentreItems reads the window, including the one row past the page.
 func scanCentreItems(ctx context.Context, rows pgx.Rows) ([]CentreItem, error) {
 	items := []CentreItem{}
 	for rows.Next() {
@@ -252,7 +261,7 @@ func scanCentreItems(ctx context.Context, rows pgx.Rows) ([]CentreItem, error) {
 		var targetID *ids.UUID
 		var dedupeKey string
 		if err := rows.Scan(&item.ID, &item.Kind, &item.Subject, &item.SubjectParts, &item.Body,
-			&targetType, &targetID, &item.CreatedAt, &item.Origin, &item.ReadAt, &dedupeKey, &item.SystemText); err != nil {
+			&targetType, &targetID, &item.CreatedAt, &item.Origin, &item.ReadAt, &dedupeKey, &item.SystemText, &item.Counted); err != nil {
 			return nil, err
 		}
 		if targetType != nil && targetID != nil {

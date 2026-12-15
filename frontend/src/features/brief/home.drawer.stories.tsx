@@ -75,7 +75,6 @@ function Drawer() {
             onSent={() => {}}
             onBack={() => {}}
             onOpenTask={() => {}}
-            onOpenItem={() => {}}
           />
         )}
       </section>
@@ -117,7 +116,6 @@ export const WithRecordFocusCard: Story = {
             onSent={() => {}}
             onBack={() => {}}
             onOpenTask={() => {}}
-            onOpenItem={() => {}}
           />
         </section>
       </RecordFocusCardHost>

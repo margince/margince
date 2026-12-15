@@ -71,7 +71,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "happy-dom": "20.14.6",
     "jsdom": "^30.0.0",
-    "node-html-parser": "^9.0.1",
+    "node-html-parser": "^9.0.22",
     "openapi-typescript": "^7.13.0",
     "storybook": "^10.5.8",
     "tailwindcss": "^4.1.0",

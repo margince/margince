@@ -11,12 +11,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/pkg/extension"
@@ -37,12 +39,33 @@ type Reads struct {
 	Spend func() bool
 }
 
-// cursor is where a list stopped: the provider's continuation and how many roots
-// of that page were already given. Version marks a token this list minted.
+// cursor is where a list stopped: the provider's continuation and the ids
+// already given from the page it names. Resuming by identity, not position or
+// activity, lets a page that reorders between calls neither skip nor repeat a
+// thread. Version marks a token this list minted.
 type cursor struct {
-	Version  int    `json:"v"`
-	Provider string `json:"p,omitempty"`
-	Skip     int    `json:"s,omitempty"`
+	Version  int      `json:"v"`
+	Provider string   `json:"p,omitempty"`
+	Given    []string `json:"g,omitempty"`
+}
+
+func (c cursor) remaining(roots []chatwire.RootRef) []chatwire.RootRef {
+	kept := []chatwire.RootRef{}
+	for _, root := range roots {
+		if !slices.Contains(c.Given, root.ID) {
+			kept = append(kept, root)
+		}
+	}
+	return kept
+}
+
+// given is the cursor after the roots were consumed from the page c names.
+func (c cursor) given(roots []chatwire.RootRef) cursor {
+	next := cursor{Provider: c.Provider, Given: slices.Clone(c.Given)}
+	for _, root := range roots {
+		next.Given = append(next.Given, root.ID)
+	}
+	return next
 }
 
 func (c cursor) encode() (string, error) {
@@ -58,7 +81,7 @@ func decode(token string) (cursor, error) {
 	if err != nil {
 		return cursor{}, err
 	}
-	if c.Version != 1 || c.Skip < 0 {
+	if c.Version != 1 {
 		return cursor{}, &storekit.MalformedCursorError{}
 	}
 	return c, nil
@@ -94,7 +117,9 @@ func open(ctx context.Context, r Reads) (chatlinks.Session, chatwire.RootReader,
 	if r.Open == nil {
 		return chatlinks.Session{}, nil, errors.New("extchatthreads: this role bound no chat, so a unit cannot list chat threads here")
 	}
-	session, err := r.Open(ctx, chatlinks.ProviderTeams)
+	// The session is resolved on the unit's own transaction: a second pooled
+	// acquire while this one is held could wait on a saturated pool.
+	session, err := r.Open(database.WithHeldTx(ctx, r.Tx), chatlinks.ProviderTeams)
 	if errors.Is(err, chatlinks.ErrBotNotConnected) {
 		return chatlinks.Session{}, nil, extension.ErrNotFound
 	}
@@ -132,10 +157,7 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 		if err != nil {
 			return nil, "", readRefusal(err)
 		}
-		if at.Skip > len(page.Roots) {
-			return nil, "", &storekit.MalformedCursorError{}
-		}
-		roots := page.Roots[at.Skip:]
+		roots := at.remaining(page.Roots)
 		followed := map[string]bool{}
 		if q.Unlinked {
 			if followed, err = followedRoots(ctx, r, session, q.Channel, roots); err != nil {
@@ -144,7 +166,7 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 		}
 		for i, root := range roots {
 			if len(items) == want {
-				next, err := cursor{Provider: at.Provider, Skip: at.Skip + i}.encode()
+				next, err := at.given(roots[:i]).encode()
 				return items, next, err
 			}
 			if thread, keep := threadOf(q, root, followed[root.ID]); keep {

@@ -59,7 +59,7 @@ func TestALostReclaimReportsWhatTheRivalActuallyLeft(t *testing.T) {
 	}
 
 	// The rival holds the same key for a DIFFERENT body. "Already used with a
-	// different request body" is the answer; telling this caller their own
+	// different request" is the answer. Telling this caller their own
 	// retry is in flight sends them to retry a key that will never accept it.
 	mismatched := ids.NewV7().String()
 	e.WsExec(t, `

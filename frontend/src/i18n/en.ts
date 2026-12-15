@@ -2436,7 +2436,6 @@ export const en = {
   "brief.reply.owed": "Customer awaiting your reply",
   "brief.changes.superseded": "Replaced by a later change",
   "brief.changes.undone": "Undone",
-  "brief.updates.title": "Updates",
   "brief.task.undated": "No due date",
   "brief.week.workRecorded": "You finished work, but no deal moved.",
   "brief.week.leads_one": "{count} lead assigned.",
@@ -3307,8 +3306,9 @@ export const en = {
   "common.valueNotInteger": "Enter a whole number.",
   "common.fieldNotNumber": "Enter a number for {field}.",
   "common.valueNotNumber": "Enter a number.",
-  "common.fieldNotEmail": "Enter an email address for {field}.",
-  "common.valueNotEmail": "Enter an email address.",
+  "common.fieldNotEmail":
+    "Enter a full address for {field}, like name@company.com.",
+  "common.valueNotEmail": "Enter a full address, like name@company.com.",
   "common.fieldNotDate": "Enter a valid date for {field}.",
   "common.valueNotDate": "Enter a valid date.",
   "common.fieldNotDateTime": "Enter a valid date and time for {field}.",
@@ -8316,8 +8316,21 @@ export const en = {
   "vcardImport.companyPhotoTitle": "Photos are not filed under a company",
   "vcardImport.companyPhoto":
     "A card read from a photo waits for your approval and is filed under no company. Choose a .vcf file here, or import the photo from the Contacts list.",
-  "create.quickCapture": "Quick capture",
-  "create.quickCaptureSaved": "{name} saved",
+  "create.saveContact": "Create contact",
+  "create.saveAnother": "Create and add another",
+  "create.reachBy": "Reach them by",
+  "create.reachByHint": "One is enough.",
+  "create.moreDetails": "More details",
+  "create.moreDetailsHint":
+    "Salutation, name parts, extra emails and phones, and more",
+  "create.moreEmails": "More emails",
+  "create.morePhones": "More phones",
+  "create.emailInBox": "{value} is in the Email box already. Remove this row.",
+  "create.contactAt": "New contact at {company}",
+  "contact.duplicate.named": "{name} already has this address.",
+  "contact.duplicate.open": "Open {name}",
+  "create.failedKept": "What you typed is kept. Try again.",
+  "create.notSavedNamed": "{record} not saved",
   "create.company": "New company",
   "create.lead": "New lead",
   "create.deal": "New deal",
@@ -8437,6 +8450,11 @@ export const en = {
   "contact.leadHeld.noConvert": "Ask the lead’s owner to convert the lead.",
   "contact.leadHeld.convert": "Convert the lead",
   "contact.leadHeld.open": "Open the lead",
+  "contact.savedBefore.title": "This contact may already exist",
+  "contact.savedBefore.body":
+    "An earlier attempt may have created it. Check Contacts before you create it again.",
+  "contact.savedBefore.createAnyway": "Create anyway",
+  "contact.savedBefore.openList": "Open Contacts",
   "approval.preview.leadHoldsEmail":
     "A lead already has this email address or LinkedIn profile. Convert the lead instead of creating a contact.",
   "dedupe.viewExisting": "View existing record",
@@ -9494,7 +9512,7 @@ export const en = {
   "compose.relinkConfirm": "Relink",
   "compose.relinkThread": "Move rest of thread",
   "compose.relinkThreadHint":
-    "Every message in this thread that you can edit moves in one step.",
+    "Every message in this thread that you can edit moves in one step. In a chat, a message already filed on another record stays there.",
   "compose.emptyRecipients": "Add at least one recipient.",
   "compose.missingSubject": "Enter a subject.",
   "compose.missingBody": "Enter a message before sending.",
@@ -10387,6 +10405,7 @@ export const en = {
   "unsaved.discard": "Discard changes",
   "unsaved.saveTitle": "Save your changes?",
   "unsaved.stay": "Stay",
+  "unsaved.keepEditing": "Keep editing",
   "unsaved.saveRefused": "Not saved. Stay on the page to see why.",
   "settings.addedItem": "“{name}” added",
   "settings.removedItem": "“{name}” removed",
@@ -12605,8 +12624,40 @@ export const en = {
   "notifications.markAllFailed": "Nothing was marked read",
   "notifications.markReadFailed": "That notice was not marked read",
   "notifications.unread": "Unread",
-  "notifications.byAgent": "By an agent",
-  "notifications.empty": "No notifications",
+  "notifications.empty":
+    "No notifications. Approvals, bookings and alerts for you show up here.",
+  "notifications.settings": "Notification settings",
+  "notifications.filter.label": "Notification filter",
+  "notifications.filter.all": "All",
+  "notifications.day.today": "Today",
+  "notifications.day.yesterday": "Yesterday",
+  "notifications.day.earlier": "Earlier",
+  "notifications.upToDate": "You are up to date.",
+  "notifications.showOlder": "Show older",
+  "notifications.showOlderCount_one": "Show {count} older",
+  "notifications.showOlderCount_other": "Show {count} older",
+  "notifications.loadFailed": "Notifications did not load.",
+  "notifications.failed": "Failed",
+  "notifications.stageMoved": "{deal} moved to {stage}",
+  "notifications.stageMovedBy": "by {name}",
+  "notifications.stageMovedFrom": "from {stage}",
+  "notifications.kind.approval": "Approval",
+  "notifications.kind.teamLink": "Team link",
+  "notifications.kind.stageMove": "Stage move",
+  "notifications.kind.automation": "Automation",
+  "notifications.kind.leadDeadline": "Lead reply due",
+  "notifications.kind.websiteLead": "Website lead",
+  "notifications.kind.customerChat": "Customer chat",
+  "notifications.kind.booking": "Booking",
+  "notifications.kind.projectHealth": "Project health",
+  "notifications.kind.mailCapture": "Mail capture",
+  "notifications.kind.nudge": "Nudge",
+  "notifications.kind.dealNews": "Deal news",
+  "notifications.kind.privacy": "Privacy",
+  "notifications.kind.access": "Access",
+  "notifications.kind.task": "Task",
+  "notifications.kind.meeting": "Meeting",
+  "notifications.kind.system": "System",
   "notifications.title": "Delivery by kind",
   "notifications.browser.label": "Browser notifications",
   "notifications.browser.default":
@@ -14061,6 +14112,7 @@ export const en = {
     "While it is connected, new messages on this number are filed in Margince, also in existing private chats. Older messages are not imported.",
   "connectors.whatsapp.signupSafeNumber": "Which number is safe to connect",
   "connectors.whatsapp.signupContinue": "Continue to Meta",
+  "connectors.whatsapp.signupChooseKind": "Choose the kind of number first.",
   "connectors.whatsapp.signupPickHelp":
     "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
   "connectors.whatsapp.signupExpired":
@@ -14068,6 +14120,10 @@ export const en = {
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
   "connectors.whatsapp.signupConnectedNumber": "Connected",
+  "connectors.whatsapp.signupEnteredByHand":
+    "Entered by hand, so Connect with Meta does not renew it. Replace credentials on its row changes the token.",
+  "connectors.whatsapp.signupOwnApp":
+    "Connected through another Meta app, so Connect with Meta does not renew it. Replace credentials on its row changes the token.",
   "connectors.whatsapp.signupRenews":
     "This number is connected already, so this renews its Meta access. Its readers and messages stay.",
   "connectors.whatsapp.reconnect": "Connect with Meta again",
@@ -14077,6 +14133,10 @@ export const en = {
     "Meta ends this number’s access on {date}. Connect with Meta again before then and pick this number, so it keeps working.",
   "connectors.whatsapp.accessEndedReason":
     "Meta ended this number’s access on {date}. Replies and setup checks fail until you connect with Meta again and pick this number.",
+  "connectors.whatsapp.accessEndingAskReason":
+    "Meta ends this number’s access on {date}. Ask an admin to connect it with Meta again before then, so it keeps working.",
+  "connectors.whatsapp.accessEndedAskReason":
+    "Meta ended this number’s access on {date}. Replies and setup checks fail until an admin connects it with Meta again.",
   "connectors.whatsapp.accessUntil": "Meta access until {date}",
   "connectors.whatsapp.signupStateExpired":
     "The signup ran out after ten minutes, or Meta’s return could not be verified, so nothing was connected. Start Connect with Meta again.",
@@ -14171,8 +14231,10 @@ export const en = {
     "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
   "connectors.business.refused.echoesOff":
     "The Meta app’s webhook does not subscribe to smb_message_echoes, so replies typed in the WhatsApp Business app are missed. Subscribe it in the App Dashboard, then check again.",
+  "connectors.business.refused.numberEnteredByHand":
+    "This number was entered by hand with its own token, so Connect with Meta does not renew it. Use Replace credentials on its row to change the token.",
   "connectors.business.refused.numberOnOwnApp":
-    "This number’s app secret is not the Meta app’s, so Connect with Meta cannot renew it. Use Replace credentials on its row.",
+    "A signup through another Meta app connected this number, so Connect with Meta cannot renew it. Use Replace credentials on its row.",
   "connectors.business.refused.selectionChanged":
     "Another admin changed this number after the list loaded. Pick it again from the refreshed list.",
   "connectors.business.refused.zaloOAMismatch":
@@ -16147,7 +16209,9 @@ export const en = {
     "the record changed before the rule could act",
   "auto.runs.reasonCode.no_consent": "the contact has not agreed to this",
   "auto.runs.reasonCode.budget_exhausted": "the budget for this has run out",
-  "auto.runs.reasonCode.not_completed": "something went wrong while it ran",
+  "auto.runs.reasonCode.not_completed": "the action could not be completed",
+  "auto.runs.reasonCode.unconfirmed":
+    "the change was not confirmed, so it may have landed; check the record before you run it again",
   "auto.runs.reasonCode.blocked":
     "a permission check or a declined approval stopped it",
   "auto.runs.outcome": "Outcome",
@@ -18862,6 +18926,8 @@ export const en = {
   "oauthApp.drawer.step3Title": "Paste the client ID and secret",
   "oauthApp.drawer.secretHint":
     "Stored encrypted and never shown again. To change it later, replace the app.",
+  "oauthApp.drawer.secretHintReplace":
+    "Stored encrypted and never shown again. Saving replaces the value stored now.",
   "oauthApp.drawer.foot": "Takes effect for everyone as soon as it is saved.",
   "confirmPhrase.risk": "I am aware of the risk",
   "confirmPhrase.riskPrompt": "Type this sentence to confirm:",
@@ -23722,8 +23788,11 @@ export const en = {
   // and this names the act, so the heading does not repeat the row's sentence.
   "worklist.decision.title": "Your decision",
   "worklist.decision.loading": "Loading proposal…",
-  "worklist.decision.unavailable":
-    "Proposal did not load. Answer it in Approvals.",
+  "worklist.decision.unavailable": "This request did not load.",
+  "worklist.decision.gone": "Already answered or withdrawn",
+  "worklist.decision.goneNext":
+    "To see what happened to it, open the change history.",
+  "worklist.decision.goneLink": "Open change history",
   "worklist.verb.merge": "Merge",
   "worklist.verb.open": "Open",
   "worklist.verb.complete": "Open",
@@ -26998,7 +27067,7 @@ export const en = {
   "home.system.messaging.token_refused":
     "The provider refused the saved credentials. Replace them on the account’s row.",
   "home.system.messaging.token_expiring":
-    "Meta ends this number’s access within two weeks. Choose Connect with Meta again on its row.",
+    "Meta ends this number’s access soon. Choose Connect with Meta again on its row.",
   "home.system.messaging.stopped":
     "It stopped receiving messages. Check its setup on the account’s row.",
   "home.system.messaging.permission_missing":

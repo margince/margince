@@ -159,3 +159,55 @@ export const FormBands: Story = {
   render: () => <FormBandedDrawer />,
   play: holdsItsWidth,
 };
+
+function ThreeVerbDrawer() {
+  const titleId = useId();
+  return (
+    <Modal open onClose={() => undefined} labelledBy={titleId} intent="drawer">
+      <DrawerHead>
+        <Heading size="large" id={titleId} className="t-h2 modal-title">
+          New contact
+        </Heading>
+      </DrawerHead>
+      <DrawerBody className="form-stack">
+        <Field label="Full name">
+          {(control) => <TextInput {...control} />}
+        </Field>
+      </DrawerBody>
+      <DrawerFoot className="actions">
+        <Button variant="ghost">Cancel</Button>
+        <Button variant="ghost">Create and add another</Button>
+        <Button variant="primary">Create contact</Button>
+      </DrawerFoot>
+    </Modal>
+  );
+}
+
+/** On a phone a foot of three verbs stacks them full-width, the confirm on top. */
+export const ThreeVerbFootPhone: Story = {
+  render: () => <ThreeVerbDrawer />,
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  play: async () => {
+    // browser: layout, the three verbs stack full-width with the confirm on top
+    const dialog = await screen.findByRole("dialog", { name: "New contact" });
+    await Promise.all(
+      document.getAnimations().map((motion) => motion.finished),
+    );
+    const [cancel, another, confirm] = within(dialog)
+      .getAllByRole("button")
+      .filter((button) => button.closest(".drawer-foot"))
+      .map((button) => button.getBoundingClientRect());
+    if (!cancel || !another || !confirm)
+      throw new Error("The foot drew no verbs.");
+    await expect(confirm.bottom).toBeLessThanOrEqual(another.top);
+    await expect(another.bottom).toBeLessThanOrEqual(cancel.top);
+    await expect(confirm.width).toBe(cancel.width);
+  },
+};
+
+/** On a wider screen the same foot keeps its one row. */
+export const ThreeVerbFoot: Story = {
+  render: () => <ThreeVerbDrawer />,
+};

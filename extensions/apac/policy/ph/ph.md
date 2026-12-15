@@ -8,12 +8,14 @@ instruments:
     effective: 2012-09-08
     provision: "ss. 12 and 16"
     source-url: https://privacy.gov.ph/data-privacy-act/
+    text-version: as-published
     text-digest: c827ac4afb9163152ef870c2c283f80024816acea45304ff61265fc6ccbda877
     text-fetched: 2026-12-09
   - name: Implementing Rules and Regulations of the Data Privacy Act of 2012
     effective: 2016-09-09
     provision: "s. 34"
     source-url: https://privacy.gov.ph/implementing-rules-regulations-data-privacy-act-2012/
+    text-version: as-published
     text-digest: c2f423e352617ca9326d2bb2a9041e3c9bcb4155462345ed07d065434b1d1e0c
     text-fetched: 2026-12-09
 reply-window: 8760h

@@ -20,6 +20,7 @@ import { healthScope, useHealthScope } from "../../lib/healthscope";
 import { labelFor } from "../../lib/labelfor";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
+import { healthSectionForSource } from "../../lib/systemhealthlinks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { jobKindNameKey } from "./jobkinds";
 import { MailReviewRequests } from "./mailreviewrequests";
@@ -33,7 +34,6 @@ import {
 } from "./systemhealth.copy";
 import { findingEffectKey, findingNextStepKey } from "./systemhealth.effect";
 import { readHealthReport } from "./systemhealth.report";
-import { healthSectionForSource } from "./systemhealthnavigation";
 import { healthTone } from "./systemhealthstatus";
 
 type Finding = components["schemas"]["HealthFinding"];

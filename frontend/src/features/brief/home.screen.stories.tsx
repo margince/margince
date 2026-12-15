@@ -50,6 +50,8 @@ const pilot = dealRow("a", "act_now", { name: "Pilot rollout", action: call });
 const audit = dealRow("b", "review", { name: "Quarterly audit", rank: 2 });
 const framework = dealRow("c", "waiting", {
   name: "Framework agreement",
+  reader_role: "account_owner",
+  colleague: { answering: { id: "u2", name: "Anna Weber" } },
   rank: 3,
 });
 const rows = [pilot, audit, framework];
