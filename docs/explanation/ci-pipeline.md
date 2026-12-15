@@ -305,9 +305,9 @@ group's cache entry, which only one job of the run can do. It claims its own gro
 those of others from the back ([`lib-shardqueue.sh`](../../scripts/lib-shardqueue.sh)). Without cache
 writes the split is fixed; on a re-run, shards skip what passed and the fan-in reads each one's newest.
 
-The fan-in uploads each test's time (`test-timing-integration`). On `main`, `cache-warm.yml` saves the
-mean of the five newest as `integration-test-timing-<run>`. The build packs it, or the committed file,
-with the binaries; the fan-in fails shards with another digest. An unknown test counts as its package's mean.
+The fan-in uploads each test's time (`test-timing-integration`). The build packs each test's mean over
+the five newest, or the committed file if it cannot read them, with the binaries; the fan-in fails shards
+with another digest. A cache entry would share a size limit with the build caches, which push it out. An unknown test counts as its package's mean.
 
 ### The `ci` aggregate is the only required build context
 

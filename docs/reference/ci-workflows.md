@@ -49,7 +49,7 @@ not last. See [The shared Go build cache](../explanation/ci-pipeline.md#the-shar
 for why it does not run on each push.
 
 It writes on `main` and on `develop`, so a pull request reads the entry of the branch it merges into.
-`integration` and `integration-timing` run on `main` only, and gate binaries are saved on `main` only.
+`integration` runs on `main` only, and gate binaries are saved on `main` only.
 Its `prune` job then deletes the older entries of its own ref (`REF=<ref> scripts/reap-build-caches.sh`). Its `plain` job runs all of `make check-backend` on one runner, so it runs two legs at a time (`CHECK_LEG_JOBS=2`).
 
 GitHub runs a cron only on the default branch, and drops some of those runs. So `pace.yml` starts it
@@ -59,7 +59,6 @@ for `main-health.yml` on `main`. Why `ci.yml` saves neither lint cache: [The lin
 
 Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of the runner and,
 if the image can be pulled, of the image. `frontend` runs only in the image, where `fe-quality` reads; with no image to pull, it writes nothing. `lint-cache.yml` lints in the image, or else on the runner.
-`integration-timing` saves the test times the integration shards split by (cache `integration-test-timing-<run>`), each test's mean over the five newest `test-timing-integration` artifacts.
 
 ## `merge-attest.yml`
 
