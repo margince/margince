@@ -5,6 +5,7 @@ package inquiries
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -17,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -31,12 +33,14 @@ type ChatRouting struct {
 	replies  *activities.Store
 	records  *contacts.Store
 	channels *capture.ChannelStore
+	// network names a chat provider id as a member reads it.
+	network func(provider string) string
 }
 
 // NewChatRouting writes reply tasks and contact owners through their modules,
 // and asks channels who reads an account.
-func NewChatRouting(db *database.DB, records *contacts.Store, channels *capture.ChannelStore) ChatRouting {
-	return ChatRouting{db: db, replies: activities.NewStore(db), records: records, channels: channels}
+func NewChatRouting(db *database.DB, records *contacts.Store, channels *capture.ChannelStore, network func(provider string) string) ChatRouting {
+	return ChatRouting{db: db, replies: activities.NewStore(db), records: records, channels: channels, network: network}
 }
 
 var _ automation.ChatConversations = ChatRouting{}
@@ -143,14 +147,37 @@ func (r ChatRouting) give(ctx context.Context, tx pgx.Tx, policy crmcontracts.Ch
 	if err := r.replies.AssignBusinessReplyTx(ctx, tx, reply, holder, due, timed); err != nil {
 		return err
 	}
-	return tellChatHolder(ctx, tx, reply, holder)
+	text, err := r.chatNoticeText(ctx, tx, reply)
+	if err != nil {
+		return err
+	}
+	return tellChatHolder(ctx, tx, reply, holder, text)
+}
+
+// chatNoticeText names the waiting contact and the network they wrote on,
+// each when it is known.
+func (r ChatRouting) chatNoticeText(ctx context.Context, tx pgx.Tx, reply activities.BusinessReply) (*systemtext.Message, error) {
+	text := &systemtext.Message{Version: 1, Subject: systemtext.Sentence("notice.chat_reply_assigned.subject"), Body: systemtext.Sentence("notice.chat_reply_assigned.body")}
+	if !reply.Contact.IsZero() {
+		// A hand-out run without contact read still tells the holder, unnamed.
+		names, err := r.records.ContactNamesTx(ctx, tx, []ids.ContactID{ids.From[ids.ContactKind](reply.Contact)})
+		if err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) {
+			return nil, err
+		}
+		if name := names[reply.Contact]; name != "" {
+			text.Subject = systemtext.Sentence("notice.chat_reply_assigned.subject_named", systemtext.Text(name))
+		}
+	}
+	if network := r.network(reply.Provider); network != "" {
+		text.Body = systemtext.Sentence("notice.chat_reply_assigned.body_on", systemtext.Text(network))
+	}
+	return text, nil
 }
 
 // tellChatHolder puts the handed-out chat in the holder's notifications, so it
 // does not wait unseen until they open the Worklist.
-func tellChatHolder(ctx context.Context, tx pgx.Tx, reply activities.BusinessReply, holder ids.UUID) error {
-	subject := systemtext.Sentence("notice.chat_reply_assigned.subject")
-	body := systemtext.Sentence("notice.chat_reply_assigned.body")
+func tellChatHolder(ctx context.Context, tx pgx.Tx, reply activities.BusinessReply, holder ids.UUID, text *systemtext.Message) error {
+	subject, body := text.Subject, text.Body
 	target := notices.Target{Type: string(datasource.EntityActivity), ID: reply.Task}
 	if !reply.Contact.IsZero() {
 		target = notices.Target{Type: string(datasource.EntityContact), ID: reply.Contact}
@@ -158,7 +185,7 @@ func tellChatHolder(ctx context.Context, tx pgx.Tx, reply activities.BusinessRep
 	_, err := notices.NewStore(nil).CreateTx(ctx, tx, notices.NewNotice{
 		Recipient: ids.From[ids.UserKind](holder), Kind: notices.KindChatReplyAssigned,
 		Subject: systemtext.Canonical(subject, textlang.English), Body: systemtext.Canonical(body, textlang.English),
-		SystemText: &systemtext.Message{Version: 1, Subject: subject, Body: body},
+		SystemText: text,
 		DedupeKey:  fmt.Sprintf("chat-reply-assigned:%s:%s", reply.Task, holder),
 		Target:     target,
 	})

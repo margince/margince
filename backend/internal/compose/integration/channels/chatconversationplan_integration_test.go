@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -230,6 +231,14 @@ func TestAPlanSavedByAnAdminOutsideTheReaderTeamHandsOutThroughTheAudienceGate(t
 	if n := p.e.WsCount(t, `SELECT count(*) FROM notice WHERE recipient_user_id = $1 AND kind = 'chat_reply_assigned'
 		AND target_type = 'contact' AND target_id = $2`, p.e.Rep1, held.contact); n != 1 {
 		t.Fatalf("%d notices told the holder about the handed-out chat, want 1", n)
+	}
+	var subject, body string
+	if err := p.e.Pool.QueryRow(context.Background(), `SELECT subject, body FROM notice WHERE recipient_user_id = $1 AND kind = 'chat_reply_assigned'`,
+		p.e.Rep1).Scan(&subject, &body); err != nil {
+		t.Fatal(err)
+	}
+	if subject != "Customer 940001 is waiting for your reply" || !strings.Contains(body, "Reply in Margince or in Zalo ") {
+		t.Errorf("the notice reads %q / %q, want the contact and the network named", subject, body)
 	}
 	if n := p.e.WsCount(t, `SELECT count(*) FROM workflow_run WHERE handler = $1 AND status = 'applied'`, automation.ChatConversationRecipe); n != 1 {
 		t.Fatalf("%d applied runs of the plan, want the one hand-out", n)

@@ -116,7 +116,7 @@ func (s followUpStager) StageFollowUp(ctx context.Context, dealID ids.UUID, prop
 			if err != nil || filed {
 				return err
 			}
-			return stageFollowUpDraft(onBehalfOf(ctx, owner), tx, s.svc, draft.summary,
+			return stageFollowUpDraft(onBehalfOf(ctx, owner), tx, s.svc, draft.head,
 				dealID, proposal.EvidenceActivityID.UUID, proposal.EvidenceOccurredAt, draft.proposal)
 		}
 		// An unowned deal has nobody to follow it up, so nothing is filed.
@@ -138,7 +138,7 @@ func answerableThread(proposal deals.FollowUpProposal) bool {
 // staged for them.
 type followUpDraft struct {
 	owner    ids.UUID
-	summary  string
+	head     draftedReplyHead
 	proposal automation.HeldDraftProposal
 }
 
@@ -189,16 +189,18 @@ func (s followUpStager) composeDraftedReply(
 	if err != nil || !answerable {
 		return followUpDraft{}, false, err
 	}
-	// The draft's own subject is what the rep recognises: it is the thread
-	// they are answering, in the words the counterparty used.
-	replySummary := fmt.Sprintf(approvalSummaryCopyOver(ctx, s.pool).draftedReplyWaiting, draft.Subject)
+	recipient, err := s.draft.ReplyName(ownerCtx, proposal.EvidenceActivityID.UUID)
+	if err != nil {
+		return followUpDraft{}, false, err
+	}
+	head := draftedReplyHeadline(approvalSummaryCopyOver(ctx, s.pool), recipient, draft.Subject)
 	// Filed for exactly the contact whose authority wrote it. The caller stages
 	// it only while that contact still owns the deal.
 	owner, ok := principal.Actor(ownerCtx)
 	if !ok || owner.UserID.IsZero() {
 		return followUpDraft{}, false, nil
 	}
-	return followUpDraft{owner: owner.UserID, summary: replySummary, proposal: draft}, true, nil
+	return followUpDraft{owner: owner.UserID, head: head, proposal: draft}, true, nil
 }
 
 // onBehalfOf stamps one member as the human a staging acts for, leaving the

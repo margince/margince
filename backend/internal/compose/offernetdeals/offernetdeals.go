@@ -74,8 +74,8 @@ func tellOwnerOfNetValue(ctx context.Context, tx pgx.Tx, store *notices.Store, c
 	was := values.MajorUnits(c.FromMinor, c.Currency) + " " + c.Currency
 	now := values.MajorUnits(c.ToMinor, c.Currency) + " " + c.Currency
 	message := &systemtext.Message{
-		Subject: systemtext.Sentence("notice.deal_net_value.subject"),
-		Body:    systemtext.Sentence("notice.deal_net_value.body", systemtext.Text(c.Name), systemtext.Text(was), systemtext.Text(now)),
+		Subject: systemtext.Sentence("notice.deal_net_value.subject_named", systemtext.Text(c.Name)),
+		Body:    systemtext.Sentence("notice.deal_net_value.change", systemtext.Text(was), systemtext.Text(now)),
 	}
 	subject, body, err := message.EnglishWords()
 	if err != nil {
