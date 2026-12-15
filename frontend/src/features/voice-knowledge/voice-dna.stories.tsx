@@ -222,7 +222,7 @@ function voiceStory(
 const meta: Meta = {
   // Under the tab's own name, exactly as SETTINGS_TABS spells it, so the three
   // voice leaves sit together instead of one of them under a root of its own.
-  title: "Settings/You/Writing voice/Voice DNA",
+  title: "Settings/You/Writing style/Voice DNA",
 };
 export default meta;
 

@@ -111,7 +111,7 @@ function story(
 }
 
 const meta: Meta<typeof VoiceHistory> = {
-  title: "Settings/You/Writing voice/Build history",
+  title: "Settings/You/Writing style/Build history",
   component: VoiceHistory,
 };
 export default meta;

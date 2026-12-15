@@ -143,7 +143,7 @@ function Tables() {
 }
 
 const meta: Meta = {
-  title: "Settings/You/Writing voice/Build tables",
+  title: "Settings/You/Writing style/Build tables",
 };
 export default meta;
 type Story = StoryObj;

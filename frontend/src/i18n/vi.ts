@@ -17235,8 +17235,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.title": "Giọng văn",
   "settings.voice.readOnly":
     "Chỉ đọc. Vai trò hiện tại không có quyền thay đổi hồ sơ văn phong.",
-  "settings.voice.emptyBody": "Chỉ bạn mới xem được hồ sơ văn phong của mình.",
-  "settings.voice.privacy": "Chỉ bạn mới xem được hồ sơ văn phong của mình.",
+  "settings.voice.emptyBody": "Chỉ bạn mới xem được hồ sơ văn phong.",
+  "settings.voice.privacy": "Chỉ bạn mới xem được hồ sơ văn phong.",
   "settings.voice.status.collecting": "Đang thu thập",
   "settings.voice.status.stale": "Cần dựng lại",
   "settings.voice.bandThin": "mỏng",

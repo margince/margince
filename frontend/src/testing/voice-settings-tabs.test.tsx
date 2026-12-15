@@ -170,18 +170,22 @@ describe("the Writing voice page across its tabs", () => {
     );
     view.rerender(page("builds"));
     const rebuild = await screen.findByRole("button", {
-      name: /Rebuild Voice DNA/,
+      name: new RegExp(englishCopy["settings.voice.rebuild"]),
     });
     expect(rebuild).toHaveProperty("disabled", true);
     releasePreview();
     await waitFor(() => expect(postStarted).toBe(true));
     expect(
-      screen.getByRole("button", { name: /Rebuild Voice DNA/ }),
+      screen.getByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.rebuild"]),
+      }),
     ).toHaveProperty("disabled", true);
     releasePost();
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: /Rebuild Voice DNA/ }),
+        screen.getByRole("button", {
+          name: new RegExp(englishCopy["settings.voice.rebuild"]),
+        }),
       ).toHaveProperty("disabled", false),
     );
   });

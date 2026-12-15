@@ -141,7 +141,9 @@ describe("the Settings Voice DNA card with no profile yet", () => {
     // so its appearance is the proof the card left the dead end. Before any
     // build it is named for the first build, not a rebuild.
     expect(
-      await screen.findByRole("button", { name: /Create writing profile/ }),
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     ).toBeTruthy();
     expect(calls.filter((c) => c === "POST /voice-profiles")).toHaveLength(1);
     expect(calls).toContain("POST /voice-profiles/vp-1/sources");
@@ -178,7 +180,9 @@ describe("the Settings Voice DNA card with no profile yet", () => {
       }),
     ]);
 
-    await screen.findByRole("button", { name: /Create writing profile/ });
+    await screen.findByRole("button", {
+      name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+    });
     release();
     expect(
       await screen.findByText(/^second\.txt: .* words added\.$/),
@@ -418,7 +422,9 @@ describe("a build that fails", () => {
   async function pressRebuild() {
     render(<VoiceDnaCard />);
     await userEvent.click(
-      await screen.findByRole("button", { name: /Create writing profile/ }),
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     );
   }
 
@@ -498,7 +504,7 @@ describe("a build that fails", () => {
     // The button is not natively disabled — that would drop it out of the tab
     // order mid-wait — but it announces itself busy and takes no second press.
     const button = screen.getByRole("button", {
-      name: /Create writing profile/,
+      name: new RegExp(englishCopy["settings.voice.buildFirst"]),
     });
     expect(button.getAttribute("aria-busy")).toBe("true");
     expect(button.hasAttribute("disabled")).toBe(false);
@@ -649,7 +655,9 @@ describe("what the build button is called", () => {
     stubWith({ ...PROFILE, maturity: "provisional" });
     render(<VoiceDnaCard />);
     expect(
-      await screen.findByRole("button", { name: /Create writing profile/ }),
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     ).toBeTruthy();
   });
 
@@ -662,11 +670,13 @@ describe("what the build button is called", () => {
       name: englishCopy["settings.voice.heroLabel"],
     });
     const build = await within(hero).findByRole("button", {
-      name: /Create writing profile/,
+      name: new RegExp(englishCopy["settings.voice.buildFirst"]),
     });
     expect(build.hasAttribute("disabled")).toBe(false);
     expect(
-      screen.getAllByRole("button", { name: /Create writing profile/ }),
+      screen.getAllByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     ).toEqual([build]);
     expect(
       screen.queryByText(englishCopy["settings.voice.buildRowLabel"]),
@@ -690,7 +700,9 @@ describe("what the build button is called", () => {
     expect(within(steps).getAllByRole("listitem")).toHaveLength(2);
     expect(
       within(hero)
-        .getByRole("button", { name: /Create writing profile/ })
+        .getByRole("button", {
+          name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+        })
         .hasAttribute("disabled"),
     ).toBe(true);
     expect(
@@ -707,7 +719,9 @@ describe("what the build button is called", () => {
     });
     render(<VoiceDnaCard tab="builds" />);
     expect(
-      await screen.findByRole("button", { name: /Rebuild writing profile/ }),
+      await screen.findByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.rebuild"]),
+      }),
     ).toBeTruthy();
   });
 
@@ -748,13 +762,15 @@ describe("what the build button is called", () => {
 
     await userEvent.click(
       await within(hero).findByRole("button", {
-        name: /Create writing profile/,
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
       }),
     );
 
     await waitFor(() =>
       expect(
-        within(hero).queryByRole("button", { name: /Create writing profile/ }),
+        within(hero).queryByRole("button", {
+          name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+        }),
       ).toBeNull(),
     );
   });
@@ -811,7 +827,9 @@ describe("a version awaiting review", () => {
       }),
     ).toBeTruthy();
     expect(
-      within(hero).queryByRole("button", { name: /Create writing profile/ }),
+      within(hero).queryByRole("button", {
+        name: new RegExp(englishCopy["settings.voice.buildFirst"]),
+      }),
     ).toBeNull();
   });
 
