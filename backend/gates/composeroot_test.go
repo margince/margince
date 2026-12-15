@@ -134,7 +134,8 @@ const (
 	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
 	// Raised by 1 for the Home day-version HTTP tests.
 	// Raised by 1 for the first-write readiness case, which drives the unexported recordReadinessSignal.
-	composeRootTestFiles = 1_968
+	// Raised by 1 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
+	composeRootTestFiles = 1_969
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -457,7 +458,8 @@ const (
 	// Raised by 141 for the REST door cases of the reply tier and the reply approval preview, which drive the unexported gate and preview reader.
 	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
 	// Raised by 5 for the warm Home read before an expiring grant starts its clock.
-	composeRootTestLines = 373_752
+	// Raised by 27 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
+	composeRootTestLines = 373_779
 )
 
 // A read under these floors stopped early or read the wrong place, and would
