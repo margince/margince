@@ -54,9 +54,9 @@ export function configuredModelLabel(
 
 // The detailed AI profile, and the label every onboarding surface names the
 // configured model with. Empty when nothing is configured or readable, and
-// every surface then leaves the model row out. One hook so the gate, the read theatre and the
-// workbench cannot disagree about what is answering — and one ["ai-profile"]
-// cache entry, so naming it in three places still costs one request.
+// every surface then leaves the model row out. The gate, the read theatre and
+// the workbench share one hook, so they name the same model. They also share
+// one ["ai-profile"] cache entry, so three names cost one request.
 export function useConfiguredModel(shown = true): string {
   const t = useT();
   // GET /ai/profile is gated on automation:update server-side, so a rep's

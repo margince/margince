@@ -19097,7 +19097,7 @@ export const en = {
   "overnightGrant.choiceHelp":
     "Margince reads your deals and mail overnight to rank today’s priorities and writes notes back. It never sends. Saved when you continue with mail connected.",
   "overnightGrant.off": "Off",
-  "overnightGrant.offNote": "Your morning brief won’t be prepared in advance.",
+  "overnightGrant.offNote": "Your morning brief will not be prepared in advance.",
   "linkedinImport.addProfile": "Add profile",
   "linkedinImport.notImported": "Not imported",
   "linkedinImport.importedCount_one": "{count} imported",

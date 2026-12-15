@@ -21,7 +21,7 @@ import type { MessageKey } from "../i18n/en";
  * compile, and words for a state that does not exist fail too. A `switch` with a
  * default would quietly cover the first case with a placeholder.
  *
- * IDLE HAS NO WORDS. A resting orb announces nothing worth reading, and
+ * Idle has no words. A resting orb announces nothing worth reading, and
  * "idle" over an untouched screen is chrome describing itself, so its entry is
  * `null` and `coreStateText` returns `undefined` for it.
  *
