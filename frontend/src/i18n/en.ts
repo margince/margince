@@ -61,6 +61,7 @@ export const en = {
   "history.field.chat_source_changed": "Conversation source changed",
   "history.field.chat_source_deleted": "Conversation source removed",
   "history.field.kind": "Kind",
+  "history.field.thread_decision": "Decision about the conversation",
   "history.field.email_security": "Email security",
   "history.field.employee_range": "Employee count range",
   "history.field.founded_year": "Year founded",
@@ -13649,6 +13650,10 @@ export const en = {
   "heldThreads.from": "From date",
   "heldThreads.to": "To date",
   "heldThreads.browse": "Browse recent conversations",
+  "heldThreads.standInFor": "For {name}",
+  "heldThreads.standInShare": "Share with the team",
+  "heldThreads.standInKeep": "Keep private",
+  "heldThreads.standInNotSaved": "Your decision was not saved",
   "heldThreads.preview": "Preview and change sharing",
   "heldThreads.loadMore": "Load more",
   "senders.search": "Search by address, name or domain",
@@ -18122,6 +18127,10 @@ export const en = {
     "{count} saved email draft was deleted, because {name} already had a draft in the same place.",
   "users.handover.draftsDiscarded_other":
     "{count} saved email drafts were deleted, because {name} already had a draft in the same place.",
+  "users.handover.heldMail_one":
+    "{name} also holds {count} business conversation back from the team. The colleague you choose can read it and decide whether to share it.",
+  "users.handover.heldMail_other":
+    "{name} also holds {count} business conversations back from the team. The colleague you choose can read them and decide whether to share them.",
   "users.handover.nothingMoved": "Nothing was left to hand over.",
   "users.handover.left":
     "Still with {name}: {records}. You may not change these.",

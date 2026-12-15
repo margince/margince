@@ -149,6 +149,7 @@ const SYNTHETIC_AUDIT_FIELD_LABELS = new Map<string, MessageKey>([
   ["source_changed", "history.field.chat_source_changed"],
   ["source_deleted", "history.field.chat_source_deleted"],
   ["kind", "history.field.kind"],
+  ["thread_decision", "history.field.thread_decision"],
   ["capability", "co.factField.capability"],
   ["certification", "co.factField.certification"],
   ["company_size", "history.field.size_band"],

@@ -89,6 +89,14 @@ func threadAudienceSetterWith(pool *pgxpool.Pool, queues *storeQueues) *ThreadAu
 // audience of the messages it governs — a thread that said one thing and showed
 // another for even a moment is a thread somebody screenshotted.
 func (s *ThreadAudienceSetter) Decide(ctx context.Context, threadKey string, share bool) (ThreadAudienceOutcome, error) {
+	return s.DecideFor(ctx, threadKey, share, ids.Nil)
+}
+
+// DecideFor is Decide for the seat given: the caller's own when it is ids.Nil,
+// otherwise a deactivated member's the caller stands in for. A stand-in
+// decision is recorded as made by the caller for the member, and it changes
+// the member's hold alone.
+func (s *ThreadAudienceSetter) DecideFor(ctx context.Context, threadKey string, share bool, seat ids.UUID) (ThreadAudienceOutcome, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.HumanOrItsAgent() || actor.UserID == ids.Nil {
 		return ThreadAudienceOutcome{}, apperrors.ErrPermissionDenied
@@ -105,27 +113,30 @@ func (s *ThreadAudienceSetter) Decide(ctx context.Context, threadKey string, sha
 	if threadKey == "" {
 		return ThreadAudienceOutcome{}, apperrors.ErrNotFound
 	}
+	if seat == ids.Nil {
+		seat = actor.UserID
+	}
 	var outcome ThreadAudienceOutcome
 	var anchor ids.UUID
 	err := withRetryingWorkspaceTx(ctx, s.pool, func(tx pgx.Tx) error {
 		outcome = ThreadAudienceOutcome{}
 
-		current, messages, err := ownedDecisionThread(ctx, tx, threadKey, actor.UserID, &anchor)
+		current, messages, every, err := ownedDecisionThread(ctx, tx, threadKey, seat, &anchor)
 		if err != nil {
 			return err
 		}
 		threadKey = current
-		if err := s.threads.DecideAsOwner(ctx, tx, threadKey, share); err != nil {
+		if err := s.threads.DecideForSeat(ctx, tx, threadKey, share, seat); err != nil {
 			return err
 		}
 		// Sharing lifts classifier and members-only holds. Sender and counterparty
 		// holds remain independent of the owner's thread verdict.
 		if share {
-			activityIDs := asActivityIDs(messages)
+			activityIDs := asActivityIDs(every)
 			if err := activities.ClearMembersOnlyHoldTx(ctx, tx, activityIDs); err != nil {
 				return err
 			}
-			judged, err := capture.ThreadJudgedByClassifierTx(ctx, tx, threadKey, actor.UserID)
+			judged, err := capture.ThreadJudgedByClassifierTx(ctx, tx, threadKey, seat)
 			if err != nil {
 				return err
 			}
@@ -135,17 +146,22 @@ func (s *ThreadAudienceSetter) Decide(ctx context.Context, threadKey string, sha
 				}
 			}
 		}
-		if err := activities.RecomputeAudiencesTx(ctx, tx, asActivityIDs(messages)); err != nil {
+		if err := activities.RecomputeAudiencesTx(ctx, tx, asActivityIDs(every)); err != nil {
 			return err
 		}
 		outcome.Messages = len(messages)
+		if seat != actor.UserID {
+			if err := auditStandInDecision(ctx, tx, messages[0], seat, share); err != nil {
+				return err
+			}
+		}
 		// Import ownership does not grant access to every linked record.
 		readable, err := readableActivityIDsTx(ctx, tx, messages)
 		if err != nil {
 			return err
 		}
 		outcome.ActivityIDs = readable
-		held, err := othersHoldingTx(ctx, tx, messages, actor.UserID)
+		held, err := othersHoldingTx(ctx, tx, messages, seat)
 		if err != nil {
 			return err
 		}
@@ -257,27 +273,48 @@ func othersHoldingTx(ctx context.Context, tx pgx.Tx, messages []ids.UUID, user i
 	return len(holding), nil
 }
 
-func ownedDecisionThread(ctx context.Context, tx pgx.Tx, key string, user ids.UUID, anchor *ids.UUID) (string, []ids.UUID, error) {
+// ownedDecisionThread locks the thread of anchor. It answers the current key,
+// the messages of seat the caller may decide about, and every message of seat.
+// The lists differ only for a stand-in, who decides by what they may open.
+// The decision still changes the member's hold on the whole thread.
+func ownedDecisionThread(ctx context.Context, tx pgx.Tx, key string, seat ids.UUID, anchor *ids.UUID) (current string, decided, all []ids.UUID, err error) {
 	if *anchor == ids.Nil {
-		messages, err := capture.ThreadActivityIDsTx(ctx, tx, key, user)
+		decided, err = capture.DecisionThreadMessagesTx(ctx, tx, key, seat)
 		if err != nil {
-			return "", nil, err
+			return "", nil, nil, err
 		}
-		if len(messages) == 0 {
-			return "", nil, apperrors.ErrNotFound
+		if len(decided) == 0 {
+			return "", nil, nil, apperrors.ErrNotFound
 		}
-		*anchor = messages[0]
+		*anchor = decided[0]
 	}
-	current, err := storekit.LockActivityThreadTx(ctx, tx, *anchor)
+	current, err = storekit.LockActivityThreadTx(ctx, tx, *anchor)
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, err
 	}
-	messages, err := capture.ThreadActivityIDsTx(ctx, tx, current, user)
-	if err != nil {
-		return "", nil, err
+	if decided, err = capture.DecisionThreadMessagesTx(ctx, tx, current, seat); err != nil {
+		return "", nil, nil, err
 	}
-	if !slices.Contains(messages, *anchor) {
-		return "", nil, apperrors.ErrNotFound
+	if !slices.Contains(decided, *anchor) {
+		return "", nil, nil, apperrors.ErrNotFound
 	}
-	return current, messages, nil
+	if all, err = capture.ThreadActivityIDsTx(ctx, tx, current, seat); err != nil {
+		return "", nil, nil, err
+	}
+	return current, decided, all, nil
+}
+
+// auditStandInDecision records a decision a stand-in made for a departed member.
+// The audit row names the member the caller acted for, on the first message the
+// decision reached. The import rows and the verdict stay the
+// member's.
+func auditStandInDecision(ctx context.Context, tx pgx.Tx, first ids.UUID, member ids.UUID, share bool) error {
+	decision := "kept"
+	if share {
+		decision = "shared"
+	}
+	_, err := storekit.AuditEventWithEvidence(ctx, tx, "update", "activity", first,
+		map[string]any{"thread_decision": decision},
+		map[string]any{"acting_for_user": member, "role": "mail_stand_in"})
+	return err
 }

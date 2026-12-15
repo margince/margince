@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
 // Disposition statuses. `pending` and `unsure` are the LIVE states the unique
@@ -109,7 +110,7 @@ const (
 // Exported so the verdict engine can retire a row deliberately — a terminal
 // answer is reached by spending the attempts, not by a second spelling of
 // "give up".
-const PendingMaxAttempts = 2
+const PendingMaxAttempts = threadverdict.PendingMaxAttempts
 
 // The bounds on what a row carries out of the ledger. Subject, body and display
 // name are all straight from the message headers, which an outsider writes and

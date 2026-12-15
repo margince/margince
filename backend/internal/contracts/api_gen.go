@@ -57240,7 +57240,10 @@ type HandoverCounts struct {
 	Company int `json:"company" minimum:"0"`
 	Contact int `json:"contact" minimum:"0"`
 	Deal    int `json:"deal" minimum:"0"`
-	Lead    int `json:"lead" minimum:"0"`
+
+	// HeldMail Held business conversations of a deactivated member that the colleague taking over can read and share after a handover. Only the count is shown. It stays out of `left`, because a handover grants these and moves nothing, and it is zero for a member who is not deactivated.
+	HeldMail int `json:"held_mail" minimum:"0"`
+	Lead     int `json:"lead" minimum:"0"`
 
 	// List Live lists owned by the member.
 	List int `json:"list" minimum:"0"`
@@ -57503,6 +57506,11 @@ type HeldThread struct {
 	// OccurredPrecision How to read `occurred_at`, present beside it. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision *OccurredPrecision `json:"occurred_precision,omitempty"`
 
+	// OnBehalfOf Present when the thread is a deactivated colleague's, which you stand in for after a
+	// handover of their work. Send its `user_id` as `on_behalf_of` to share or keep the thread
+	// on their behalf. Absent for your own threads.
+	OnBehalfOf *HeldThreadStandIn `json:"on_behalf_of,omitempty"`
+
 	// ParticipantCount How many addresses outside your company that message names, of which `participants`
 	// shows up to five. Absent when `participants` is.
 	ParticipantCount *int `json:"participant_count,omitempty" minimum:"0"`
@@ -57559,6 +57567,12 @@ type HeldThreadParticipant struct {
 	// ContactId The contact this address belongs to, where you may see it. Absent when there is none
 	// and when it is not yours to see.
 	ContactId *openapi_types.UUID `json:"contact_id,omitempty"`
+}
+
+// HeldThreadStandIn The deactivated colleague a held thread belongs to.
+type HeldThreadStandIn struct {
+	DisplayName string             `json:"display_name"`
+	UserId      openapi_types.UUID `json:"user_id"`
 }
 
 // HiddenBacklog How much waiting work each hiding rule is keeping off one reader's queue, at one
@@ -82673,6 +82687,12 @@ type RelinkThreadParams struct {
 
 // SetThreadAudienceJSONBody defines parameters for SetThreadAudience.
 type SetThreadAudienceJSONBody struct {
+	// OnBehalfOf A deactivated colleague whose held mail you stand in for after a handover of their
+	// work. The decision is theirs, recorded as made by you for them: it releases or keeps
+	// only their hold. Omit it to decide about your own mail. A thread you may not open
+	// for them answers 404.
+	OnBehalfOf *openapi_types.UUID `json:"on_behalf_of,omitempty"`
+
 	// Share True to share the thread with your company, false to keep it private.
 	Share bool `json:"share"`
 }

@@ -101,6 +101,8 @@ func composedFragment(call *ast.CallExpr) string {
 		return ParticipantStandsSQL("ap", "a") + "\n"
 	case "sharedMailboxReaderSQL":
 		return sharedMailboxReaderSQL("a", sharedMailboxReaderColumn+" IN (SELECT 1)") + "\n"
+	case "standInReaderOutsideSQL":
+		return standInReaderOutsideSQL("a", "SELECT 1") + "\n"
 	case "memberIdentitySetSQL":
 		return memberIdentitySetSQL(1) + "\n"
 	default:

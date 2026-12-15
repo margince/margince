@@ -65,6 +65,15 @@ type HeldThread struct {
 	// the same content gate as ActivityID, so both are empty whenever it is nil.
 	Participants     []HeldThreadParticipant
 	ParticipantCount int
+	// OnBehalfOf names the deactivated member whose thread this is, when the
+	// caller stands in for them. Nil for the caller's own thread.
+	OnBehalfOf *HeldThreadOwner
+}
+
+// HeldThreadOwner is the deactivated member a stood-in thread belongs to.
+type HeldThreadOwner struct {
+	UserID      ids.UUID
+	DisplayName string
 }
 
 // Pending reports that no verdict has landed yet, which is the row an owner
@@ -76,6 +85,7 @@ func (t HeldThread) Pending() bool { return t.Status == "pending" }
 // PENDING FIRST, then by recency. The order is the feature: during an outage
 // the pending rows are the ones nobody has decided, and burying them under
 // decided ones sorted by date is what makes an owner scroll to find the work.
+// It also lists a deactivated colleague's threads that the caller stands in for.
 //
 // `cleared` and `shared_by_owner` are absent because they are not held — the
 // list answers "what is not visible to my colleagues", and a thread the
@@ -128,12 +138,15 @@ func HeldThreadsFor(ctx context.Context, db *database.DB, query HeldThreadQuery)
 			       a.id IS NOT NULL  AS has_activity,
 			       v.status = 'pending'    AS pending,
 			       coalesce(a.occurred_at, v.created_at) AS sort_at,
-			       v.id
+			       v.id,
+			       CASE WHEN v.user_id <> $1 THEN v.user_id END AS on_behalf_of,
+			       CASE WHEN v.user_id <> $1 THEN seat.display_name END AS on_behalf_of_name
 			  FROM capture_thread_verdict v
+			  JOIN app_user seat ON seat.id = v.user_id
 			  JOIN LATERAL (SELECT a.id,a.subject,a.occurred_at,a.occurred_precision FROM activity a
- WHERE `+HeldMessageSQL("v", "a")+` AND `+content+`
+ WHERE `+HeldMessageSQL("v", "a")+` AND `+heldSeatMessageSQL("v", "a", "$1")+` AND `+content+`
  ORDER BY (a.id=v.first_activity_id) DESC,a.occurred_at DESC,a.id DESC LIMIT 1) a ON true
-			 WHERE v.user_id = $1
+			 WHERE `+heldLedgerSeatSQL("v", "$1")+`
 			   AND v.status NOT IN ('cleared', 'shared_by_owner')`+filters+`
 			 ORDER BY pending DESC, sort_at DESC, v.id DESC
 			 LIMIT `+fmt.Sprintf("$%d", limitAt), args...)
@@ -163,11 +176,12 @@ func scanHeldPage(rows pgx.Rows, limit int) ([]HeldThread, string, error) {
 	var last heldCursor
 	for rows.Next() {
 		var t HeldThread
-		var subject *string
+		var subject, ownerName *string
+		var owner *ids.UUID
 		var at heldCursor
 		if err := rows.Scan(&t.ThreadKey, &t.Status, &t.Kind, &t.ActivityID,
 			&subject, &t.OccurredAt, &t.Precision, &t.Attempts, &t.HasActivity,
-			&at.Pending, &at.At, &at.ID); err != nil {
+			&at.Pending, &at.At, &at.ID, &owner, &ownerName); err != nil {
 			return nil, "", fmt.Errorf("capture: listing a seat's held threads: %w", err)
 		}
 		if len(threads) == limit {
@@ -183,6 +197,9 @@ func scanHeldPage(rows pgx.Rows, limit int) ([]HeldThread, string, error) {
 		// this reader. HasActivity, off the ungated join, says which reason.
 		if subject != nil {
 			t.Subject = *subject
+		}
+		if owner != nil && ownerName != nil {
+			t.OnBehalfOf = &HeldThreadOwner{UserID: *owner, DisplayName: *ownerName}
 		}
 		threads = append(threads, t)
 	}

@@ -141,7 +141,9 @@ const (
 	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
 	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
 	// Raised by 1 for the cases of a lead that changes between the morning mail's words and its send.
-	composeRootTestFiles = 1_973
+	// Raised by 1 for the departed member's stand-in cases, which drive the unexported thread decision.
+	// Raised by 1 for the stand-in scope, agent and retirement cases.
+	composeRootTestFiles = 1_975
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -351,7 +353,8 @@ const (
 	// Raised by 2 for a focused reading that keeps only focus messages it shows.
 	// Raised by 3 for the compose lines both sides add together.
 	// Raised by 57 for the leads a morning mail names, which its send basis holds.
-	composeRootProductionLines = 238_262
+	// Raised by 68 for a stand-in's decision for a departed member, its audit row and its retirement repoint.
+	composeRootProductionLines = 238_330
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -485,7 +488,10 @@ const (
 	// Raised by 40 for the morning mail cases of due leads, a failed leads section and seven leads.
 	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
 	// Raised by 174 for the cases of a lead that changes between the morning mail's words and its send.
-	composeRootTestLines = 374_589
+	// Raised by 409 for the stand-in cases of a departed member's held mail.
+	// Raised by 59 for the cases that trip each arm of the stand-in rule alone.
+	// Raised by 226 for the stand-in scope, agent and retirement cases.
+	composeRootTestLines = 375_283
 )
 
 // A read under these floors stopped early or read the wrong place, and would

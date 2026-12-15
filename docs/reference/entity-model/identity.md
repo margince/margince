@@ -6,7 +6,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 ## app_user
 
-52 columns · primary key `(id)` · referenced by 157 foreign keys
+53 columns · primary key `(id)` · referenced by 158 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -39,6 +39,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 | `last_active_at` | `timestamp with time zone` |  |  |
 | `locale` | `text` |  | Points at `language.code`. |
 | `locked_until` | `timestamp with time zone` |  |  |
+| `mail_standin_user_id` | `uuid` |  | Points at `app_user.id`. |
 | `merged_into_user_id` | `uuid` |  | Points at `app_user.id`. |
 | `morning_brief_delivery` | `text` |  |  |
 | `must_change_password` | `boolean`, default `false` | yes |  |
@@ -68,6 +69,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 | Columns | Table | When the parent goes |
 |---|---|---|
 | `locale` | `language` | the parent cannot be deleted while this row points at it |
+| `mail_standin_user_id` | `app_user` | deleting the parent keeps this row and clears the link |
 | `merged_into_user_id` | `app_user` | the parent cannot be deleted while this row points at it |
 | `routine_mail_team_id` | `team` | deleting the parent keeps this row and clears the link |
 
@@ -111,6 +113,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 - `app_user_pkey`: `unique, btree (id)`
 - `idx_app_user_live`: `btree (created_at, id) WHERE (archived_at IS NULL)`
 - `idx_app_user_login_folded`: `btree (email_domain_folded, lower(regexp_replace(email, '@[^@]*$', '')))`
+- `idx_app_user_mail_standin`: `btree (mail_standin_user_id) WHERE (mail_standin_user_id IS NOT NULL)`
 - `idx_app_user_merge_target`: `btree (merged_into_user_id) WHERE (merged_into_user_id IS NOT NULL)`
 - `uq_app_user_chat_telegram`: `unique, btree (chat_telegram_user_id) WHERE (chat_telegram_user_id IS NOT NULL)`
 - `uq_app_user_chat_telegram_code`: `unique, btree (chat_telegram_code_hash) WHERE (chat_telegram_code_hash IS NOT NULL)`

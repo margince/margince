@@ -68,6 +68,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.chat_source_changed": "Gesprächsquelle geändert",
   "history.field.chat_source_deleted": "Gesprächsquelle entfernt",
   "history.field.kind": "Art",
+  "history.field.thread_decision": "Entscheidung zum Gespräch",
   "history.field.email_security": "E-Mail-Sicherheit",
   "history.field.employee_range": "Spanne der Mitarbeiterzahl",
   "history.field.founded_year": "Gründungsjahr",
@@ -13778,6 +13779,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "heldThreads.from": "Von Datum",
   "heldThreads.to": "Bis Datum",
   "heldThreads.browse": "Neueste Unterhaltungen ansehen",
+  "heldThreads.standInFor": "Für {name}",
+  "heldThreads.standInShare": "Mit dem Team teilen",
+  "heldThreads.standInKeep": "Privat halten",
+  "heldThreads.standInNotSaved": "Deine Entscheidung wurde nicht gespeichert",
   "heldThreads.preview": "Ansehen und festlegen, mit wem geteilt wird",
   "heldThreads.loadMore": "Mehr laden",
   "senders.search": "Adresse, Name oder Domain suchen",
@@ -18333,6 +18338,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} gespeicherter E-Mail-Entwurf wurde gelöscht, weil {name} an derselben Stelle schon einen Entwurf hatte.",
   "users.handover.draftsDiscarded_other":
     "{count} gespeicherte E-Mail-Entwürfe wurden gelöscht, weil {name} an derselben Stelle schon einen Entwurf hatte.",
+  "users.handover.heldMail_one":
+    "{name} hält außerdem {count} geschäftlichen Thread vor dem Team zurück. Wer die Arbeit übernimmt, kann ihn lesen und entscheiden, ob er geteilt wird.",
+  "users.handover.heldMail_other":
+    "{name} hält außerdem {count} geschäftliche Threads vor dem Team zurück. Wer die Arbeit übernimmt, kann sie lesen und entscheiden, ob sie geteilt werden.",
   "users.handover.nothingMoved": "Es war nichts mehr zu übergeben.",
   "users.handover.left":
     "Noch bei {name}: {records}. Diese darfst du nicht ändern.",
