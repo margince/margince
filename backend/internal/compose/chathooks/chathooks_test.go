@@ -79,3 +79,30 @@ func TestChatHooksValidateRequiresAReason(t *testing.T) {
 		t.Fatal("a reason outside the key grammar must fail")
 	}
 }
+
+func TestAHookThatRenamesTheContactIsAccepted(t *testing.T) {
+	rename := func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		w.DisplayName, w.Reason = "Ann Berg", "declared"
+		return w, nil
+	}
+	out, changes := New(serve(unit("u", rename))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
+	if out.DisplayName != "Ann Berg" || len(changes) != 1 || changes[0].Result != capture.HookChanged {
+		t.Fatalf("out = %+v, changes = %+v", out, changes)
+	}
+}
+
+func TestAnUnchangedAnswerRecordsNoChange(t *testing.T) {
+	keep := func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		return w, nil
+	}
+	out, changes := New(serve(unit("u", keep))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
+	if out.DisplayName != "Ann" || len(changes) != 0 {
+		t.Fatalf("out = %+v, changes = %+v", out, changes)
+	}
+}
+
+func TestAnActiveHookIsReportedActive(t *testing.T) {
+	if !New(serve(unit("u", linkOnly("declared")))).Active() {
+		t.Fatal("a unit with a chat hook must report the hook active")
+	}
+}
