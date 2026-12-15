@@ -106,8 +106,8 @@ func TestEmbeddedSignupConnectsSubscribesToThisInstallationAndRegisters(t *testi
 	if !registered || len(pin) != 6 || strings.Trim(pin, "0123456789") != "" {
 		t.Errorf("registered %v with PIN %q, want six digits", registered, pin)
 	}
-	if sealed := e.sealedKeys(t, conn.ID); !slices.Equal(sealed, []string{"app_secret", "verify_token"}) {
-		t.Errorf("the connection seals %v, want only the app secret and the verify token, no registration PIN", sealed)
+	if sealed := e.sealedKeys(t, conn.ID); !slices.Equal(sealed, []string{"app_id", "app_secret", "verify_token"}) {
+		t.Errorf("the connection seals %v, want only the app id, the app secret and the verify token, no registration PIN", sealed)
 	}
 	body := []byte(strings.Replace(string(batch(change("p2", msg("wamid.ES1", "hello")))), `"id":"waba"`, `"id":"w1"`, 1))
 	if rec := e.post(body, sign(signupApp.Secret, body)); rec.Code != http.StatusOK || e.rawRows(t) != 1 {

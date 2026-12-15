@@ -67,6 +67,9 @@ type ConnectWhatsAppRequest struct {
 	AccessToken, AppSecret              string
 	// TokenExpiresAt is when Meta ends AccessToken; nil for never.
 	TokenExpiresAt *time.Time
+	// AppID is the Meta app a signup connected the number through, empty for
+	// a number entered by hand.
+	AppID string
 	// ReaderTeam reads the number's messages. The number's seat starts held.
 	ReaderTeam ids.UUID
 }
@@ -84,6 +87,8 @@ func (req ConnectWhatsAppRequest) required() map[string]string {
 type whatsappSecrets struct {
 	AppSecret   string `json:"app_secret"`
 	VerifyToken string `json:"verify_token"`
+	// AppID names the Meta app of a signup; whatsappRenewalOf reads it.
+	AppID string `json:"app_id,omitempty"`
 }
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
@@ -111,7 +116,7 @@ func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppR
 	if err != nil {
 		return WhatsAppConnection{}, "", err
 	}
-	secrets, err := json.Marshal(whatsappSecrets{AppSecret: req.AppSecret, VerifyToken: verifyToken})
+	secrets, err := json.Marshal(whatsappSecrets{AppSecret: req.AppSecret, VerifyToken: verifyToken, AppID: req.AppID})
 	if err != nil {
 		return WhatsAppConnection{}, "", fmt.Errorf("capture: encoding the webhook secrets: %w", err)
 	}

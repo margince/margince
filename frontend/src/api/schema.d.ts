@@ -12357,9 +12357,13 @@ export interface paths {
          *     `renewsConnectionId`, and needs both create and update on `channel_connection`. When the
          *     number's connection is no longer the one the request names, as when another admin
          *     connected or disconnected it after the list loaded, the answer is `409` with
-         *     `code: whatsapp_selection_changed` and nothing changes; list the numbers again. A number
-         *     whose stored app secret is not the Meta app's is not renewed: the answer is `409` with
-         *     `code: whatsapp_number_on_own_app`, and Replace credentials renews it.
+         *     `code: whatsapp_selection_changed` and nothing changes; list the numbers again. Only a
+         *     number whose list entry says `renewal: renews` is renewed. A number a signup through
+         *     another Meta app connected answers `409` with `code: whatsapp_number_on_own_app`. A number
+         *     entered by hand, whose token may never end, answers `409` with
+         *     `code: whatsapp_number_entered_by_hand`. Either way nothing changes, and Replace credentials
+         *     renews it. The Meta app is told by its id, so a number still renews after the app secret
+         *     is reset in Meta.
          */
         post: operations["completeWhatsAppSignup"];
         delete?: never;
@@ -36794,9 +36798,14 @@ export interface components {
             number: components["schemas"]["WhatsAppPhoneNumber"];
             /**
              * Format: uuid
-             * @description The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+             * @description The live connection of this number, when it is connected already. Connecting it renews that connection in place, when `renewal` is `renews`.
              */
             connectionId?: string;
+            /**
+             * @description Set with `connectionId`: whether connecting the number renews its connection. `renews` is a number a signup through this Meta app connected; it gets the signup's token. `entered_by_hand` is a number whose token was pasted, which may never end, so it keeps that token. `own_app` is a number a signup through another Meta app connected. Neither of the last two is renewed; Replace credentials on the number's row changes its token.
+             * @enum {string}
+             */
+            renewal?: "renews" | "entered_by_hand" | "own_app";
         };
         WhatsAppSignupNumberList: {
             data: components["schemas"]["WhatsAppSignupNumber"][];
