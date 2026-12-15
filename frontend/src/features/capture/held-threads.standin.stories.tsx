@@ -31,7 +31,7 @@ const handedOver: HeldThread = {
 };
 
 const meta = {
-  title: "Settings/You/Connections/Held threads/Stand-in",
+  title: "Settings/You/Connections/Held thread stand-in",
   parameters: { layout: "padded" },
 } satisfies Meta;
 export default meta;
