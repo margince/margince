@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -107,5 +108,45 @@ func TestACancelledReboundRunQueuesItsFileOnlyWhenItEndedTheRun(t *testing.T) {
 	}
 	if err := cancelReboundBackfillTx(ctx, downTx{}, ids.NewV7()); !errors.Is(err, errLedgerDown) {
 		t.Errorf("a failed cancel = %v, want the database error", err)
+	}
+}
+
+// cancelTx answers the cancel's RETURNING query with the given run ids.
+type cancelTx struct {
+	updateTx
+	runs     []ids.UUID
+	queryErr error
+}
+
+func (c cancelTx) Query(context.Context, string, ...any) (pgx.Rows, error) {
+	return &idRows{ids: c.runs}, c.queryErr
+}
+
+type idRows struct {
+	pgx.Rows
+	ids []ids.UUID
+	at  int
+}
+
+func (r *idRows) Next() bool             { r.at++; return r.at <= len(r.ids) }
+func (r *idRows) Scan(dest ...any) error { *dest[0].(*ids.UUID) = r.ids[r.at-1]; return nil }
+func (r *idRows) Err() error             { return nil }
+func (r *idRows) Close()                 {}
+
+func TestCancelLiveBackfillsQueuesEachRunsFile(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	tx := cancelTx{updateTx: updateTx{tag: "UPDATE 1"}, runs: []ids.UUID{ids.NewV7(), ids.NewV7()}}
+	if err := cancelLiveBackfillsTx(ctx, tx, ids.NewV7()); err != nil {
+		t.Errorf("cancelling two runs = %v, want nil", err)
+	}
+	if err := cancelLiveBackfillsTx(ctx, cancelTx{}, ids.NewV7()); !errors.Is(err, apperrors.ErrConflict) {
+		t.Errorf("cancelling nothing = %v, want a conflict", err)
+	}
+	if err := cancelLiveBackfillsTx(ctx, cancelTx{queryErr: errLedgerDown}, ids.NewV7()); !errors.Is(err, errLedgerDown) {
+		t.Errorf("a failed update = %v, want the database error", err)
+	}
+	if err := cancelLiveBackfillsTx(ctx, downTx{}, ids.NewV7()); !errors.Is(err, errLedgerDown) {
+		t.Errorf("a failed lock = %v, want the database error", err)
 	}
 }
