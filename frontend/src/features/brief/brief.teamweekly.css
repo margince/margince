@@ -11,16 +11,11 @@
   display: none;
 }
 
-.teamweekly-summary,
 .teamweekly-coverage,
+.teamweekly-quiet,
 .teamweekly-agenda-summary,
 .teamweekly-replan {
   margin: 0;
-}
-
-.teamweekly-summary {
-  font: var(--fontSheetDeck);
-  color: var(--textPrimary);
 }
 
 /* A coverage horizon: words that wrap as one line. */
@@ -36,4 +31,12 @@
 .teamweekly-agenda {
   display: grid;
   gap: var(--space-8);
+}
+
+/* The members and sections with nothing to raise: one line in the small size,
+   a story's gap below the last story. */
+.teamweekly-quiet {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  text-wrap: pretty;
 }

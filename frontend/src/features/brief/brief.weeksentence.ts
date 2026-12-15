@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { formatNumber } from "../../format/format";
-import { type Locale, type PluralBase, pluralKey } from "../../i18n";
+import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
+import { formatDayLong, formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
+import { startOfDayInZone } from "../../format/timezone";
+import {
+  type Locale,
+  type PluralBase,
+  pluralKey,
+  useLocale,
+} from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { useCompanyZone } from "../../lib/companyzone";
 import {
   beforeRecordedHistory,
   figureShown,
+  nothingRecorded,
   type WeeklyFigure,
   type WeeklyFigures,
   weeklyNumericStatus,
@@ -144,6 +154,9 @@ export function weekSentence(
   }
   const result = resultOf(review, figures, locale);
   const carry = carryOf(review, figures, locale);
+  if (result === null && carry === null && beforeTheRecords(figures)) {
+    return { key: "brief.week.noRecordsYet", values: {} };
+  }
   // A week with no result of its own still has a true thing to say. It says the
   // week was quiet — never a manufactured outcome, and never silence, which a
   // reader would take for a page that failed to load.
@@ -165,5 +178,79 @@ export function weekSentence(
       result: t(said.key, said.values),
       carry: t(carry.key, carry.values),
     },
+  };
+}
+
+/**
+ * A week the deals were first recorded after, or no source was recorded
+ * before. With nothing counted in it, it is no quiet week: it has no figure to
+ * judge it by.
+ */
+function beforeTheRecords(figures: WeeklyFigures): boolean {
+  const deals = figures.won;
+  return (
+    nothingRecorded(figures) ||
+    (deals.kind === "unrecorded" && deals.since !== undefined)
+  );
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The day the first Weekly with a whole week of records comes out, or null for
+ * a week that had records to judge. That week is the first to start on or after
+ * the last source began, or after the freeze when no source dates its start.
+ */
+export function firstFullWeekly(
+  review: WeeklyReview,
+  zone: string,
+  locale: Locale,
+): string | null {
+  const { figures } = weeklyNumericStatus(
+    review.numeric_summary,
+    review.leads_withheld,
+  );
+  const counted =
+    resultOf(review, figures, locale) !== null ||
+    carryOf(review, figures, locale) !== null;
+  if (counted || !beforeTheRecords(figures)) return null;
+  const dated = Object.values(figures).flatMap((figure) =>
+    figure.kind === "unrecorded" && figure.since ? [figure.since] : [],
+  );
+  const last =
+    dated.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ??
+    review.generated_at;
+  const days =
+    (Date.parse(calendarDay(new Date(last), zone)) -
+      Date.parse(review.local_week_start)) /
+    DAY_MS;
+  const weeks = Math.max(1, Math.ceil(days / 7));
+  return shiftCalendarDay(review.local_week_start, 7 * (weeks + 1));
+}
+
+const HOUR_MS = 3_600_000;
+
+export type FirstEdition = Readonly<{
+  /** "Monday 21 December". */
+  date: string;
+  /** The week that edition reports on. */
+  week: string;
+  /** It has come out by now. */
+  out: boolean;
+}>;
+
+/** The first Weekly with a whole week of records, for a week before them. */
+export function useFirstEdition(
+  review: WeeklyReview | null | undefined,
+): FirstEdition | undefined {
+  const zone = useCompanyZone();
+  const { locale } = useLocale();
+  const now = useNow(HOUR_MS);
+  const day = review ? firstFullWeekly(review, zone, locale) : null;
+  if (day === null) return undefined;
+  return {
+    date: formatDayLong(startOfDayInZone(day, zone), locale, zone),
+    week: shiftCalendarDay(day, -7),
+    out: day <= calendarDay(new Date(now), zone),
   };
 }

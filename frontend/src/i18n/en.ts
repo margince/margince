@@ -7799,6 +7799,7 @@ export const en = {
   "brief.week.carryTasks_other": "{count} tasks carry into this week.",
   "brief.week.andCarry": "{result} {carry}",
   "brief.week.quiet": "A quiet week: no deal moved and no work was logged.",
+  "brief.week.noRecordsYet": "This week came before most of your records.",
 
   // What is on screen out of what the day holds, on the panel's own line.
   "teamweekly.pickTeam": "Choose a team",
@@ -7855,7 +7856,7 @@ export const en = {
   "teamweekly.funnel.line": "{stage} → {next}: {rep} against the team’s {team}",
   "teamweekly.funnel.lineLast": "{stage}: {rep} against the team’s {team}",
   "teamweekly.headline.notRecorded":
-    "Some figures were not recorded for this week and are left out.",
+    "Some of the team’s figures were not recorded this week.",
   "teamweekly.headline.partial":
     "Partial coverage. These figures cover the members counted below.",
   "teamweekly.headline.plain": "No meetings or due commitments were recorded.",
@@ -7866,13 +7867,18 @@ export const en = {
     "{done} of {total} meetings had a recorded next step.",
   "teamweekly.mine": "My week",
   "teamweekly.noPriority": "No priority indicated by the recorded metrics",
+  "teamweekly.nothingToRaise": "Nothing to raise: {items}.",
+  "teamweekly.quiet.quality": "record quality",
+  "teamweekly.quiet.coverage": "deal value coverage",
+  "teamweekly.basis": "Confirmed customer meetings and closing-owner bookings.",
+  "teamweekly.colophon.rule":
+    "Agenda ordered by fixed rules from each member’s week",
   "teamweekly.noSnapshot":
     "No saved review is available for this team and week. Choose another week or review the team’s current work.",
   "teamweekly.ofTotal": "{part} of {whole}",
   "teamweekly.outcomes":
     "{won} won · {lost} lost · {moved} deals moved · {leads} leads assigned",
   "teamweekly.quality.accepted": "Proposals accepted",
-  "teamweekly.quality.basis": "Frozen with the week",
   "teamweekly.quality.notMeasured": "Not measured",
   "teamweekly.quality.rejected": "Proposals rejected",
   "teamweekly.quality.reversals": "Automatic changes undone",
@@ -7973,6 +7979,16 @@ export const en = {
   "brief.weekly.nameplate": "The Margince Weekly",
   "brief.weekly.numbers": "Your numbers",
   "brief.weekly.lead.quiet": "No deal closed or changed stage.",
+  "brief.weekly.firstEdition.kicker": "First edition",
+  "brief.weekly.firstEdition.headline":
+    "The first full Weekly comes out on {date}",
+  "brief.weekly.firstEdition.out":
+    "The first full Weekly came out on {date}",
+  "brief.weekly.firstEdition.deck":
+    "It will hold the deals you closed and moved, your meetings and tasks, the leads you answered and how your plan held.",
+  "brief.weekly.colophon.end": "End of this week’s edition",
+  "brief.weekly.colophon.rule": "Counted by fixed rules when the week closed",
+  "brief.weekly.colophon.narrated": "Summary written by Margince",
   "teamweekly.numbers": "The team's numbers",
   "brief.weekly.zoom.label": "The week of {week}, day by day",
   "brief.weekly.zoom.empty": "Nothing to draw for {week}.",

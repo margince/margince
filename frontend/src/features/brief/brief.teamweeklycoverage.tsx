@@ -11,6 +11,36 @@ import type { TeamWeeklyReview } from "./teamweekly.queries";
 
 type Coverage = NonNullable<TeamWeeklyReview["coverage"]>[number];
 
+/** Whether a section has something to raise, nothing to raise, or was not
+ *  measured at all; only the second folds into the agenda's quiet line. */
+export type SectionFinding = "raise" | "quiet" | "absent";
+
+/** Record quality is quiet when every count was measured and is zero. */
+export function qualityFinding(review: TeamWeeklyReview): SectionFinding {
+  const quality = review.quality;
+  if (quality === undefined) return "absent";
+  const counts = [
+    quality.proposals_accepted,
+    quality.proposals_rejected,
+    quality.auto_change_reversals,
+  ];
+  return counts.every((count) => count === 0) ? "quiet" : "raise";
+}
+
+/** Coverage is quiet when no horizon had the history or basis to be read; a
+ *  horizon the reader may not see is still a thing to say. */
+export function coverageFinding(review: TeamWeeklyReview): SectionFinding {
+  const coverage = review.coverage ?? [];
+  if (coverage.length === 0) return "absent";
+  const unread = coverage.every(
+    (horizon) =>
+      horizon.coverage_bp === undefined &&
+      horizon.absent !== "not_authorized" &&
+      !horizon.replan_recommended,
+  );
+  return unread ? "quiet" : "raise";
+}
+
 /** How well the team kept its records over the week, frozen with it. */
 export function TeamQuality({
   review,
@@ -18,7 +48,7 @@ export function TeamQuality({
   const t = useT();
   const { locale } = useLocale();
   const quality = review.quality;
-  if (quality === undefined) return null;
+  if (quality === undefined || qualityFinding(review) !== "raise") return null;
   // Absent is "not measured", never zero: an older snapshot did not count.
   const figure = (value: number | undefined) =>
     value === undefined
@@ -37,7 +67,6 @@ export function TeamQuality({
           key: label,
           label: t(label),
           value: figure(value),
-          caption: t("teamweekly.quality.basis"),
         }))}
       />
     </ReportCard>
@@ -53,7 +82,7 @@ export function TeamCoverage({
 }: Readonly<{ review: TeamWeeklyReview }>) {
   const t = useT();
   const coverage = review.coverage ?? [];
-  if (coverage.length === 0) return null;
+  if (coverageFinding(review) !== "raise") return null;
   return (
     <ReportCard title={t("teamweekly.coverage.title")}>
       {review.replan_recommended && (

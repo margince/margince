@@ -24,11 +24,13 @@ import {
 } from "./brief.queries";
 import { OutlookPanel } from "./brief.waterfall";
 import { showsWeekZoom, WeekZoom } from "./brief.weekly.activity";
+import { WeeklyColophon } from "./brief.weekly.colophon";
 import { LearningsPanel } from "./brief.weekly.learnings";
 import { YourNumbers } from "./brief.weekly.numbers";
 import { outcomePieces } from "./brief.weekly.outcomes";
 import { useWeeksListed, WeeksSection } from "./brief.weekly.rail";
 import { WeekStepButtons } from "./brief.weekly.stepper";
+import { useFirstEdition } from "./brief.weeksentence";
 
 import "./brief.weekly.css";
 
@@ -47,6 +49,7 @@ const PHONE = {
   forecast: 6,
   learnings: 7,
   weeks: 8,
+  colophon: 9,
 } as const;
 
 export function WeeklySection({
@@ -64,6 +67,7 @@ export function WeeklySection({
   const newest = useWeeklyReviewIndex().data?.[0];
   const data = review.data ?? null;
   const weeksListed = useWeeksListed();
+  const firstEdition = useFirstEdition(data);
   // The plan is live and belongs to the week now running; over an earlier
   // week it waits behind its own opener.
   const pastWeek = params.has("week") && params.get("week") !== newest;
@@ -99,10 +103,31 @@ export function WeeklySection({
         </SheetSection>
       )}
       <SheetColumns
-        centre={frontPage(
-          data ? centrePieces(data) : [statePiece(readState(review))],
-          t("home.daily.frontPage"),
-        )}
+        centre={[
+          ...frontPage(
+            data ? centrePieces(data) : [statePiece(readState(review))],
+            t("home.daily.frontPage"),
+          ),
+          ...(data
+            ? [
+                {
+                  key: "colophon",
+                  phoneOrder: PHONE.colophon,
+                  node: (
+                    <WeeklyColophon
+                      at={data.generated_at}
+                      weekStart={data.local_week_start}
+                      rule={t("brief.weekly.colophon.rule")}
+                      narrated={
+                        Boolean(data.narrated_at && data.narrative) &&
+                        !firstEdition
+                      }
+                    />
+                  ),
+                },
+              ]
+            : []),
+        ]}
         left={data ? leftPieces(data, weeksListed) : []}
         right={data ? [...ahead, ...rightPieces(data)] : ahead}
       />

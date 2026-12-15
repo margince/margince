@@ -38,6 +38,10 @@ comes.
 If there is none yet: "No weekly review yet. The first one is created on the Monday after your first
 full week."
 
+A week that came before your deals were recorded, with nothing counted in it, is never called
+quiet. Its review leads with **First edition**: the Monday the first full Weekly comes out, and what
+it will hold. The foot of each Weekly says when it was written and by what rule.
+
 Above everything sits this rule:
 
 > **Recorded CRM work for this closed week. Missing records do not establish
@@ -116,8 +120,10 @@ Margince writes a team's week on the Monday after it, from the weeks of its memb
   members' weeks could not be read;
 - **Leads answered**, **Meetings with follow-up**, **Commitments kept**, **Won** and
   **Members counted**;
-- the **Monday agenda**: one item per member, in the order to raise them. **Copy agenda** copies it.
-- the forecast, **Deal value coverage** and **Record quality**.
+- the **Monday agenda**: one item for each member with something to raise, in the order to raise
+  them. The members and sections with nothing to raise share one line under it. **Copy agenda**
+  copies every member.
+- the forecast, and **Deal value coverage** and **Record quality** when they have something to raise.
 
 Pick any day in the date field to open the week it falls in. A team with no closed week yet says
 so. If you lose access to a team while the page is open, the page says that you can no longer

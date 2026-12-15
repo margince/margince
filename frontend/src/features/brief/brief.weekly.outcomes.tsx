@@ -13,8 +13,8 @@ import { formatDayLong, formatMoneyWhole } from "../../format/format";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { routeHash } from "../../lib/router";
-import type { WeeklyReview } from "./brief.queries";
-import { weekSentence } from "./brief.weeksentence";
+import { useWeeklyReviewIndex, type WeeklyReview } from "./brief.queries";
+import { useFirstEdition, weekSentence } from "./brief.weeksentence";
 import { sheetWords } from "./home.sheetwords";
 
 type Deal = WeeklyReview["deals"][number];
@@ -141,8 +141,9 @@ function Dateline({ deal }: Readonly<{ deal: Deal }>) {
 /**
  * A week with no outcome to tell still leads with a line, never with a blank
  * centre a reader would take for a page that failed. A review that counted
- * outcomes but lists none leads with its own sentence, never "none closed".
- * It is set at the secondary size: a line saying nothing happened is no news.
+ * outcomes, or none of whose sources had begun, leads with its own sentence,
+ * never "none closed". It is set at the secondary size: a line saying nothing
+ * happened is no news. A first edition is, so it leads at full size.
  */
 function QuietLead({
   review,
@@ -150,10 +151,37 @@ function QuietLead({
 }: Readonly<{ review: WeeklyReview; deck?: ReactNode }>) {
   const t = useT();
   const { locale } = useLocale();
+  const firstEdition = useFirstEdition(review);
+  const published = useWeeklyReviewIndex().data ?? [];
+  if (firstEdition && !firstEdition.out)
+    return (
+      <SheetStory
+        size="lead"
+        level={2}
+        kicker={t("brief.weekly.firstEdition.kicker")}
+        headline={t("brief.weekly.firstEdition.headline", {
+          date: firstEdition.date,
+        })}
+        body={t("brief.weekly.firstEdition.deck")}
+      />
+    );
+  // An earlier week opened from the stepper points on to the edition that
+  // has records, when it was written.
+  if (firstEdition && published.includes(firstEdition.week))
+    return (
+      <SheetStory
+        size="secondary"
+        level={2}
+        kicker={t("brief.weekly.firstEdition.kicker")}
+        headline={t("brief.weekly.firstEdition.out", {
+          date: firstEdition.date,
+        })}
+      />
+    );
   const { deals_won, deals_lost, deals_moved } = review.counts;
   const counted = weekSentence(review, t, locale);
   const headline =
-    deals_won + deals_lost + deals_moved > 0 && counted
+    (firstEdition || deals_won + deals_lost + deals_moved > 0) && counted
       ? t(counted.key, counted.values)
       : t("brief.weekly.lead.quiet");
   return (

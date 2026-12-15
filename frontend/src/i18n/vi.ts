@@ -7645,6 +7645,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.week.andCarry": "{result} {carry}",
   "brief.week.quiet":
     "Một tuần yên ắng: không có deal nào thay đổi và không có công việc nào được ghi nhận.",
+  "brief.week.noRecordsYet": "Tuần này nằm trước phần lớn dữ liệu của bạn.",
 
   "teamweekly.pickTeam": "Chọn nhóm",
   "teamweekly.agenda.copied": "Đã sao chép",
@@ -7701,7 +7702,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "teamweekly.funnel.line": "{stage} → {next}: {rep} so với {team} của nhóm",
   "teamweekly.funnel.lineLast": "{stage}: {rep} so với {team} của nhóm",
   "teamweekly.headline.notRecorded":
-    "Một số số liệu của tuần này không được ghi nhận nên đã bị lược bỏ.",
+    "Một số số liệu của nhóm không được ghi nhận trong tuần này.",
   "teamweekly.headline.partial":
     "Độ bao phủ chưa đầy đủ. Số liệu này gồm các thành viên được tính bên dưới.",
   "teamweekly.headline.plain":
@@ -7713,13 +7714,19 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{done} trên {total} cuộc họp đã ghi nhận bước tiếp theo.",
   "teamweekly.mine": "Tuần của tôi",
   "teamweekly.noPriority": "Chỉ số đã ghi nhận không cho thấy ưu tiên nào",
+  "teamweekly.nothingToRaise": "Không có gì cần nêu: {items}.",
+  "teamweekly.quiet.quality": "chất lượng dữ liệu",
+  "teamweekly.quiet.coverage": "độ phủ giá trị deal",
+  "teamweekly.basis":
+    "Lịch họp khách hàng đã xác nhận; doanh số tính cho người phụ trách deal lúc chốt.",
+  "teamweekly.colophon.rule":
+    "Chương trình họp sắp theo quy tắc cố định từ tuần của từng thành viên",
   "teamweekly.noSnapshot":
     "Chưa có bản tổng kết đã lưu cho nhóm và tuần này. Chọn tuần khác hoặc xem công việc hiện tại của nhóm.",
   "teamweekly.ofTotal": "{part} trên {whole}",
   "teamweekly.outcomes":
     "{won} thắng · {lost} thua · {moved} deal đã chuyển · {leads} lead đã giao",
   "teamweekly.quality.accepted": "Đề xuất được chấp nhận",
-  "teamweekly.quality.basis": "Cố định cùng tuần",
   "teamweekly.quality.notMeasured": "Chưa đo",
   "teamweekly.quality.rejected": "Đề xuất bị từ chối",
   "teamweekly.quality.reversals": "Thay đổi tự động đã hoàn tác",
@@ -7817,6 +7824,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.nameplate": "Tuần san Margince",
   "brief.weekly.numbers": "Số liệu của bạn",
   "brief.weekly.lead.quiet": "Không có deal nào chốt hay đổi giai đoạn.",
+  "brief.weekly.firstEdition.kicker": "Số đầu tiên",
+  "brief.weekly.firstEdition.headline":
+    "Số Tuần san đầy đủ đầu tiên ra vào {date}",
+  "brief.weekly.firstEdition.out":
+    "Số Tuần san đầy đủ đầu tiên đã ra vào {date}",
+  "brief.weekly.firstEdition.deck":
+    "Số này sẽ có các deal bạn đã chốt và chuyển giai đoạn, các cuộc họp và công việc của bạn, các lead bạn đã phản hồi và việc bạn giữ kế hoạch ra sao.",
+  "brief.weekly.colophon.end": "Hết số tuần này",
+  "brief.weekly.colophon.rule": "Tính theo quy tắc cố định khi tuần kết thúc",
+  "brief.weekly.colophon.narrated": "Phần tóm tắt do Margince viết",
   "teamweekly.numbers": "Số liệu của nhóm",
   "brief.weekly.zoom.label": "Tuần {week}, từng ngày",
   "brief.weekly.zoom.empty": "Không có gì để hiển thị cho tuần {week}.",

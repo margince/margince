@@ -20,14 +20,21 @@ import { openAnalyticsSection } from "../../lib/analytics.address";
 import { useCompanyZone } from "../../lib/companyzone";
 import { coverageOfWire, hasGap } from "../../lib/moneycoverage";
 import {
+  anyUnrecorded,
   figureReading,
   type WeeklyFigure,
   weeklyNumericStatus,
 } from "./brief.numeric";
 import { ReportCard } from "./brief.reportcard";
 import { AgendaSummary, TeamAgenda } from "./brief.teamweeklyagenda";
-import { TeamCoverage, TeamQuality } from "./brief.teamweeklycoverage";
+import {
+  coverageFinding,
+  qualityFinding,
+  TeamCoverage,
+  TeamQuality,
+} from "./brief.teamweeklycoverage";
 import { OutlookPanel } from "./brief.waterfall";
+import { WeeklyColophon } from "./brief.weekly.colophon";
 import { FigureList, type FigureRow } from "./brief.weekly.figurelist";
 import {
   type TeamWeeklyReview,
@@ -81,12 +88,20 @@ const PHONE = {
   quality: 4,
   forecast: 5,
   coverage: 6,
+  colophon: 7,
 };
 
 /** A team's week on the same sheet as a rep's: the agenda in the middle, the
  *  team's numbers on the left, where it was landing on the right. */
 function TeamWeek({ review }: Readonly<{ review: TeamWeeklyReview }>) {
+  const t = useT();
   const measured = review.counts.reps_counted > 0;
+  const quality = qualityFinding(review);
+  const coverage = coverageFinding(review);
+  const quietSections = [
+    ...(quality === "quiet" ? [t("teamweekly.quiet.quality")] : []),
+    ...(coverage === "quiet" ? [t("teamweekly.quiet.coverage")] : []),
+  ];
   const numeric = weeklyNumericStatus(
     review.numeric_summary,
     review.leads_withheld,
@@ -111,6 +126,7 @@ function TeamWeek({ review }: Readonly<{ review: TeamWeeklyReview }>) {
                 "agenda",
                 <TeamAgenda
                   review={review}
+                  quietSections={quietSections}
                   intro={
                     <TeamReading review={review} measured numeric={numeric} />
                   }
@@ -124,6 +140,14 @@ function TeamWeek({ review }: Readonly<{ review: TeamWeeklyReview }>) {
                   numeric={numeric}
                 />,
               ),
+          piece(
+            "colophon",
+            <WeeklyColophon
+              at={review.generated_at}
+              weekStart={review.local_week_start}
+              rule={t("teamweekly.colophon.rule")}
+            />,
+          ),
         ]}
         left={
           measured
@@ -132,7 +156,9 @@ function TeamWeek({ review }: Readonly<{ review: TeamWeeklyReview }>) {
                   "numbers",
                   <TeamNumbers review={review} basis={numeric.basis} />,
                 ),
-                piece("quality", <TeamQuality review={review} />),
+                ...(quality === "raise"
+                  ? [piece("quality", <TeamQuality review={review} />)]
+                  : []),
               ]
             : []
         }
@@ -140,7 +166,9 @@ function TeamWeek({ review }: Readonly<{ review: TeamWeeklyReview }>) {
           measured
             ? [
                 piece("forecast", <TeamForecast review={review} />),
-                piece("coverage", <TeamCoverage review={review} />),
+                ...(coverage === "raise"
+                  ? [piece("coverage", <TeamCoverage review={review} />)]
+                  : []),
               ]
             : []
         }
@@ -160,13 +188,10 @@ function TeamReading({
   numeric: ReturnType<typeof weeklyNumericStatus>;
 }>) {
   const t = useT();
+  // The snapshot's own summary is not printed: each of its clauses is a
+  // figure, a story or a section on this sheet already.
   return (
     <div className="teamweekly-reading">
-      {review.summary && (
-        <p className="teamweekly-summary" data-testid="teamweekly-summary">
-          {review.summary}
-        </p>
-      )}
       <RepsUnread review={review} />
       {measured && <AgendaSummary review={review} />}
       {numeric.partial && (
@@ -232,7 +257,8 @@ function wonValue(
     : figure;
 }
 
-/** The team's figures down one column, and what they rest on. */
+/** The team's figures down one column, and what they rest on: the shared
+ *  definitions without the pipeline's, a figure the team page does not print. */
 function TeamNumbers({
   review,
   basis,
@@ -246,7 +272,11 @@ function TeamNumbers({
         testId="teamweekly-strip"
         rows={teamFigures(review, { t, locale, zone })}
       />
-      <p className="t-caption">{t(basis)}</p>
+      <p className="t-caption">
+        {t(
+          basis === "brief.weekly.sharedDefinitions" ? "teamweekly.basis" : basis,
+        )}
+      </p>
     </ReportCard>
   );
 }
@@ -257,10 +287,13 @@ function teamFigures(
 ): readonly FigureRow[] {
   const { t, locale } = place;
   const counts = review.counts;
-  const { figures } = weeklyNumericStatus(
+  const { figures, partial } = weeklyNumericStatus(
     review.numeric_summary,
     review.leads_withheld,
   );
+  // "Full week recorded" stands only where every figure beside it was.
+  const whole =
+    !partial && !anyUnrecorded(figures) && (review.reps_unread ?? 0) === 0;
   const n = (value: number) => formatNumber(value, locale);
   const won = wonValue(review, locale, t("coverage.partial"));
   const row = (
@@ -329,7 +362,7 @@ function teamFigures(
     }),
     row("reps", "teamweekly.card.reps", undefined, {
       value: n(counts.reps_counted),
-      detail: t("teamweekly.card.repsBasis"),
+      detail: whole ? t("teamweekly.card.repsBasis") : undefined,
     }),
   ];
 }

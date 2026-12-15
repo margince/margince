@@ -7850,6 +7850,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.week.andCarry": "{result} {carry}",
   "brief.week.quiet":
     "Eine ruhige Woche: Kein Deal hat sich bewegt, und es wurde keine Arbeit erfasst.",
+  "brief.week.noRecordsYet": "Diese Woche liegt vor den meisten deiner Daten.",
 
   "teamweekly.pickTeam": "Team auswählen",
   "teamweekly.agenda.copied": "Kopiert",
@@ -7905,7 +7906,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "teamweekly.funnel.line": "{stage} → {next}: {rep} gegenüber {team} im Team",
   "teamweekly.funnel.lineLast": "{stage}: {rep} gegenüber {team} im Team",
   "teamweekly.headline.notRecorded":
-    "Einige Zahlen wurden für diese Woche nicht erfasst und fehlen hier.",
+    "Einige Zahlen des Teams wurden diese Woche nicht erfasst.",
   "teamweekly.headline.partial":
     "Unvollständige Abdeckung. Diese Zahlen betreffen die unten gezählten Mitglieder.",
   "teamweekly.headline.plain":
@@ -7917,13 +7918,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Termine mit erfasstem nächsten Schritt: {done} von {total}.",
   "teamweekly.mine": "Meine Woche",
   "teamweekly.noPriority": "Die erfassten Kennzahlen zeigen keine Priorität",
+  "teamweekly.nothingToRaise": "Nichts zu besprechen: {items}.",
+  "teamweekly.quiet.quality": "Datenqualität",
+  "teamweekly.quiet.coverage": "Deckung des Dealwerts",
+  "teamweekly.basis":
+    "Bestätigte Kundentermine und Abschlüsse nach damaliger Verantwortung.",
+  "teamweekly.colophon.rule":
+    "Agenda nach festen Regeln aus den Wochen der Teammitglieder geordnet",
   "teamweekly.noSnapshot":
     "Für dieses Team und diese Woche ist kein gespeicherter Rückblick verfügbar. Wähle eine andere Woche oder prüfe die aktuelle Arbeit des Teams.",
   "teamweekly.ofTotal": "{part} von {whole}",
   "teamweekly.outcomes":
     "Gewonnen: {won} · Verloren: {lost} · Deals bewegt: {moved} · Leads zugewiesen: {leads}",
   "teamweekly.quality.accepted": "Vorschläge angenommen",
-  "teamweekly.quality.basis": "Mit der Woche eingefroren",
   "teamweekly.quality.notMeasured": "Nicht gemessen",
   "teamweekly.quality.rejected": "Vorschläge abgelehnt",
   "teamweekly.quality.reversals": "Automatische Änderungen rückgängig gemacht",
@@ -8023,6 +8030,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.nameplate": "Das Margince-Wochenblatt",
   "brief.weekly.numbers": "Deine Zahlen",
   "brief.weekly.lead.quiet": "Kein Deal wurde abgeschlossen oder hat die Phase gewechselt.",
+  "brief.weekly.firstEdition.kicker": "Erste Ausgabe",
+  "brief.weekly.firstEdition.headline":
+    "Das erste volle Wochenblatt erscheint am {date}",
+  "brief.weekly.firstEdition.out":
+    "Das erste volle Wochenblatt erschien am {date}",
+  "brief.weekly.firstEdition.deck":
+    "Es zeigt die Deals, die du abgeschlossen und bewegt hast, deine Termine und Aufgaben, die Leads, auf die du geantwortet hast, und wie dein Plan gehalten hat.",
+  "brief.weekly.colophon.end": "Ende der Ausgabe dieser Woche",
+  "brief.weekly.colophon.rule":
+    "Nach festen Regeln gezählt, als die Woche endete",
+  "brief.weekly.colophon.narrated": "Zusammenfassung von Margince",
   "teamweekly.numbers": "Zahlen des Teams",
   "brief.weekly.zoom.label": "Die Woche vom {week}, Tag für Tag",
   "brief.weekly.zoom.empty": "Für {week} gibt es nichts zu zeigen.",

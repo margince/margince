@@ -224,6 +224,39 @@ describe("the team week's states", () => {
     expect(screen.queryByText(en["teamweekly.agenda.copy"])).toBeNull();
   });
 
+  it("prints only findings as stories and names the rest in one line", async () => {
+    const quiet = review();
+    stubWeekly("teams_led", [NORD], () =>
+      jsonResponse(
+        review({
+          reps: quiet.reps.map((rep) =>
+            rep.user_id === "u-lena"
+              ? { ...rep, focus_kind: "quiet_week" as const }
+              : rep,
+          ),
+          quality: {
+            proposals_accepted: 0,
+            proposals_rejected: 0,
+            auto_change_reversals: 0,
+          },
+        }),
+      ),
+    );
+    render(<BriefScreen />);
+
+    expect(
+      await screen.findByText(
+        en["teamweekly.nothingToRaise"].replace(
+          "{items}",
+          `Lena Fischer and ${en["teamweekly.quiet.quality"]}`,
+        ),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Tobias Kern" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Lena Fischer" })).toBeNull();
+    expect(screen.queryByText(en["teamweekly.quality.title"])).toBeNull();
+  });
+
   it("names the members whose week could not be read", async () => {
     stubWeekly("teams_led", [NORD], () =>
       jsonResponse(review({ reps_unread: 1 })),

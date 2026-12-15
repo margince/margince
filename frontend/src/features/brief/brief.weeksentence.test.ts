@@ -9,7 +9,7 @@ import {
   sharedWeeklyNumbers,
 } from "../../testing/brief.fixtures";
 import type { WeeklyReview } from "./brief.queries";
-import { weekSentence } from "./brief.weeksentence";
+import { firstFullWeekly, weekSentence } from "./brief.weeksentence";
 
 // The catalog's own words, filled the way the app fills them. A second copy of
 // the templates here would let this suite pass over a sentence the product
@@ -227,7 +227,7 @@ describe("weekSentence: a source that had not started is no verdict", () => {
     expect(say(review)).toBe(en["brief.week.beforeHistory"]);
   });
 
-  it("calls a reported week with no record of any source quiet", () => {
+  it("says a reported week with no record of any source came before the records", () => {
     const none = { status: "not_recorded" as const };
     const review = {
       ...week({}),
@@ -242,7 +242,7 @@ describe("weekSentence: a source that had not started is no verdict", () => {
         },
       },
     };
-    expect(say(review)).toBe(en["brief.week.quiet"]);
+    expect(say(review)).toBe(en["brief.week.noRecordsYet"]);
   });
 
   it("skips an unrecorded family when choosing what led the week", () => {
@@ -277,5 +277,66 @@ describe("weekSentence: a source that had not started is no verdict", () => {
     expect(
       say({ ...week({ deals_lost: 1 }), numeric_summary: sharedWeeklyNumbers }),
     ).toBe("You lost 1 deal.");
+  });
+});
+
+describe("firstFullWeekly: where a week before the records points", () => {
+  const dealsFrom = (since: string) => ({
+    ...week({}),
+    numeric_summary: {
+      ...sharedWeeklyNumbers,
+      figure_coverage: {
+        deals: { status: "not_recorded" as const, recorded_since: since },
+        tasks: { status: "recorded" as const },
+      },
+    },
+  });
+
+  it("calls a week the deals were first recorded after no quiet week", () => {
+    expect(say(dealsFrom("2026-07-06T03:12:00Z"))).toBe(
+      en["brief.week.noRecordsYet"],
+    );
+  });
+
+  it("names the Monday after the first whole week of records", () => {
+    // Records from the Monday itself make that week whole; from a Wednesday,
+    // the next one is the first.
+    const monday = dealsFrom("2026-07-06T03:12:00Z");
+    const wednesday = dealsFrom("2026-07-08T09:00:00Z");
+    expect(firstFullWeekly(monday, "UTC", "en")).toBe("2026-07-13");
+    expect(firstFullWeekly(wednesday, "UTC", "en")).toBe("2026-07-20");
+  });
+
+  it("counts from the freeze when no source dates its start", () => {
+    const none = { status: "not_recorded" as const };
+    const review = {
+      ...week({}),
+      numeric_summary: {
+        ...sharedWeeklyNumbers,
+        figure_coverage: {
+          deals: none,
+          tasks: none,
+          meetings: none,
+          leads: none,
+          commitments: none,
+        },
+      },
+    };
+    expect(firstFullWeekly(review, "UTC", "en")).toBe("2026-07-13");
+  });
+
+  it("names none for a week that counted something, or had its deals", () => {
+    const met = {
+      ...dealsFrom("2026-07-06T03:12:00Z"),
+      counts: { ...ZERO_COUNTS, meetings_held: 2 },
+    };
+    expect(firstFullWeekly(met, "UTC", "en")).toBeNull();
+    expect(
+      firstFullWeekly(
+        { ...week({}), numeric_summary: sharedWeeklyNumbers },
+        "UTC",
+        "en",
+      ),
+    ).toBeNull();
   });
 });

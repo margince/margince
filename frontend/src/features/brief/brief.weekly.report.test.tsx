@@ -262,7 +262,7 @@ describe("BriefScreen — the weekly report", () => {
 });
 
 describe("BriefScreen — a reported week with no record of any source", () => {
-  it("calls the week quiet, tiles nothing, and keeps the zoom's line short", async () => {
+  it("says the week came before the records, tiles nothing, and keeps the zoom's line short", async () => {
     const none = { status: "not_recorded" as const };
     stubApi({
       "GET /weekly-reviews/latest": () =>
@@ -288,7 +288,7 @@ describe("BriefScreen — a reported week with no record of any source", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("glance-sentence").textContent).toBe(
-        en["brief.week.quiet"],
+        en["brief.week.noRecordsYet"],
       ),
     );
     expect(screen.queryByTestId("weekly-strip")).toBeNull();

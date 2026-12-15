@@ -40,7 +40,7 @@ import {
 } from "./brief.view";
 import { TeamWeekStepper } from "./brief.weekly.stepper";
 import { weekRangeLabel } from "./brief.weekrange";
-import { weekSentence } from "./brief.weeksentence";
+import { useFirstEdition, weekSentence } from "./brief.weeksentence";
 import { greetingText } from "./home.greeting";
 import { useCompactMasthead } from "./mastheadview";
 import { useTeams, weekTeamsFor } from "./teams.queries";
@@ -243,12 +243,14 @@ function WeeklyHead({
   const asked = addressFrom(params);
   const sentence = weekSentence(week, t, locale);
   const next = useNextReport();
+  // The first edition's lead names that Monday; the sub-line does not repeat it.
+  const firstEdition = useFirstEdition(week);
   const own = (
     <WeekHeadShell
       weekStart={week?.local_week_start}
       generatedAt={week?.generated_at}
       sentence={sentence && t(sentence.key, sentence.values)}
-      next={next}
+      next={firstEdition?.out === false ? undefined : next}
       {...head}
     />
   );
@@ -442,6 +444,15 @@ function ReportOf({
   weekStart: string | undefined;
   now: Date;
 }>) {
+  return useReportOf(at, weekStart, now);
+}
+
+/** The report's edition line, for the ear and for the paper's imprint. */
+export function useReportOf(
+  at: string,
+  weekStart: string | undefined,
+  now: Date,
+): string {
   const t = useT();
   const { locale } = useLocale();
   const zone = useCompanyZone();

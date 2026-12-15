@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { SheetStory } from "../../design-system/sheetstory";
 import { formatNumber, formatPercent } from "../../format/format";
+import { listFormat } from "../../format/formatters";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import type { HomeMark } from "../../lib/homedealrow";
@@ -67,15 +68,21 @@ export function agendaText(
   return [heading, ...items].join("\n");
 }
 
-/** How long the meeting is and who opens it, from the same rows as the list. */
+/** A member whose week the review found nothing in folds into the quiet line. */
+function raised(rep: TeamWeeklyRep): boolean {
+  return rep.focus_kind !== "quiet_week";
+}
+
+/** How many items the meeting has and who opens it, from the stories shown. */
 export function AgendaSummary({
   review,
 }: Readonly<{ review: TeamWeeklyReview }>) {
   const plural = usePlural();
   const { locale } = useLocale();
-  const rows = agendaRows(review);
+  const rows = agendaRows(review).filter(raised);
   const [first] = rows;
-  if (first === undefined) return null;
+  // A single story names itself; the line would only repeat it.
+  if (first === undefined || rows.length < 2) return null;
   return (
     <p
       className="teamweekly-agenda-summary"
@@ -110,20 +117,30 @@ function CopyAgenda({ rows }: Readonly<{ rows: readonly TeamWeeklyRep[] }>) {
 }
 
 /**
- * Every member gets an item, the one whose week went well too. An agenda that
- * names only the troubled members reads as a team of only them. `intro` is
- * what the snapshot says of the week, under the agenda's head.
+ * A member with a finding is a story; every other member is named in one quiet
+ * line with the sections that found nothing, so the agenda still names the
+ * whole team. `intro` is what the snapshot says of the week, under the head.
  */
 export function TeamAgenda({
   review,
   intro,
-}: Readonly<{ review: TeamWeeklyReview; intro?: ReactNode }>) {
+  quietSections = [],
+}: Readonly<{
+  review: TeamWeeklyReview;
+  intro?: ReactNode;
+  /** The names of the sections that had nothing to raise. */
+  quietSections?: readonly string[];
+}>) {
   const t = useT();
+  const { locale } = useLocale();
   const rows = agendaRows(review).map((rep) =>
-    rep.focus_kind === "quiet_week"
-      ? { ...rep, focus_label: t("teamweekly.noPriority") }
-      : rep,
+    raised(rep) ? rep : { ...rep, focus_label: t("teamweekly.noPriority") },
   );
+  const stories = rows.filter(raised);
+  const quiet = [
+    ...rows.filter((rep) => !raised(rep)).map((rep) => rep.display_name),
+    ...quietSections,
+  ];
   return (
     <ReportCard
       title={t("teamweekly.agenda.title")}
@@ -131,9 +148,9 @@ export function TeamAgenda({
     >
       {intro}
       {rows.length === 0 && <p>{t("teamweekly.agenda.empty")}</p>}
-      {rows.length > 0 && (
+      {stories.length > 0 && (
         <div className="teamweekly-agenda">
-          {rows.map((rep, index) => (
+          {stories.map((rep, index) => (
             <AgendaStory
               key={rep.user_id}
               rep={rep}
@@ -141,6 +158,13 @@ export function TeamAgenda({
             />
           ))}
         </div>
+      )}
+      {quiet.length > 0 && (
+        <p className="teamweekly-quiet">
+          {t("teamweekly.nothingToRaise", {
+            items: listFormat(locale, { type: "conjunction" }).format(quiet),
+          })}
+        </p>
       )}
     </ReportCard>
   );
@@ -150,8 +174,7 @@ export function TeamAgenda({
 const LEAD_ITEMS = 3;
 
 /** A focus worth copying reads in the accent, one to coach in the amber. */
-function markOf(kind: TeamWeeklyFocusKind): HomeMark | undefined {
-  if (kind === "quiet_week") return undefined;
+function markOf(kind: TeamWeeklyFocusKind): HomeMark {
   return CELEBRATED.has(kind) ? "review" : "act_now";
 }
 
