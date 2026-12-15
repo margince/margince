@@ -146,8 +146,8 @@ export const DayOnlyToday: Story = {
   },
 };
 
-// A meeting booked by its day alone, seen by a reader seven hours ahead of the
-// company: the stop keeps the day the company's axis names.
+// A meeting held on a day alone, seen by a reader seven hours ahead of the company.
+// The stop keeps the day the company's axis names.
 export const DayOnlyAcrossZones: Story = {
   render: () => {
     installFetchStub({
