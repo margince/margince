@@ -289,6 +289,13 @@ func snapshotStart(ctx context.Context) (time.Time, bool) {
 	return at, ok
 }
 
+// WithHeldTx returns ctx with tx as the ambient transaction, so a store reached
+// with it joins tx instead of taking a second pooled connection while the caller
+// holds one. The caller keeps tx and its commit. A failed joined statement aborts it.
+func WithHeldTx(ctx context.Context, tx pgx.Tx) context.Context {
+	return context.WithValue(snapshotStarted(ctx), snapshotKey{}, tx)
+}
+
 // Detached returns ctx with no ambient snapshot on it, so a call made with it
 // opens its own transaction and commits on its own terms.
 //
