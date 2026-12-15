@@ -413,7 +413,8 @@ type Copy struct {
 	MorningDeals, MorningSuggested, MorningUnchanged  string
 	MorningMoreDeals, MorningNextReview, MorningBuyer string
 	// MorningLeads heads the leads Home counts as due today.
-	MorningLeads string
+	// MorningMoreLeads counts the leads the email does not name ("%d").
+	MorningLeads, MorningMoreLeads string
 	// MorningSystemIssues counts stopped sources and automations ("%d").
 	MorningSystemIssues string
 

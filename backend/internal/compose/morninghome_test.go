@@ -355,3 +355,18 @@ func TestAHomeWhoseLeadsSectionFailedIsNotComplete(t *testing.T) {
 		t.Fatal("a failed leads section counted as a complete read")
 	}
 }
+
+func TestAMorningWithSevenDueLeadsNamesFiveAndCountsTwo(t *testing.T) {
+	t.Parallel()
+	home := loadedHome()
+	for i := range 7 {
+		home.Leads.Rows = append(home.Leads.Rows, crmcontracts.HomeLeadRow{Id: openapi_types.UUID(ids.NewV7()), Name: fmt.Sprintf("Lead number %d", i)})
+	}
+	text, _ := morningFrom(t, home, nil, identity.Delivery{}, nil)
+	if got := strings.Count(text, "Lead number"); got != morningDealLines {
+		t.Errorf("the mail names %d leads, want %d:\n%s", got, morningDealLines, text)
+	}
+	if want := fmt.Sprintf(mailcopy.For("en").MorningMoreLeads, 2); !strings.Contains(text, want) {
+		t.Errorf("the mail does not say %q:\n%s", want, text)
+	}
+}
