@@ -18,7 +18,7 @@ import (
 var updateStandInMigration = flag.Bool("update-standin-migration", false,
 	"rewrite the migration that defines the stand-in functions from the renderer")
 
-const standInMigration = "migrations/core/1797340869_a_stand_in_is_found_by_a_function_not_a_copy.up.sql"
+const standInMigration = "migrations/core/1797348469_a_stand_in_is_found_by_a_function_not_a_copy.up.sql"
 
 // TestTheStandInFunctionsAreTheMigrationsText holds the migration equal to the
 // renderer, so a change to the predicate or its kinds fails until a new
