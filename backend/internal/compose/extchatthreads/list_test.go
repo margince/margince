@@ -263,11 +263,11 @@ func TestAProviderFaultOnARootPageIsReturned(t *testing.T) {
 
 func TestTheSessionOpensOnTheUnitsHeldTransaction(t *testing.T) {
 	var joined bool
-	reads := readsOf(sevenRoots(time.Now()), 5)
+	reads := readsOf(sevenRoots(clocktest.Now(t)), 5)
 	reads.Tx = heldTx{}
 	reads.Open = func(ctx context.Context, _ string) (chatlinks.Session, error) {
 		joined = database.InTransaction(ctx)
-		return chatlinks.Session{Provider: "teams", Chat: sevenRoots(time.Now())}, nil
+		return chatlinks.Session{Provider: "teams", Chat: sevenRoots(clocktest.Now(t))}, nil
 	}
 	if _, _, err := open(context.Background(), reads); err != nil {
 		t.Fatal(err)

@@ -425,7 +425,18 @@ func (r *Registry) resolveCredential(ctx context.Context, credentialRef *string,
 			return nil, err
 		}
 		ws := company.UUID
-		secret, err := r.vault.Get(ctx, ids.From[ids.WorkspaceKind](ws), keyvault.Ref(*credentialRef))
+		ref := ids.From[ids.WorkspaceKind](ws)
+		var secret []byte
+		if database.InTransaction(ctx) {
+			// A caller holding a transaction cannot afford a second pooled connection.
+			err = r.db.Tx(ctx, func(tx pgx.Tx) error {
+				var got error
+				secret, got = r.vault.GetOn(ctx, tx, ref, keyvault.Ref(*credentialRef))
+				return got
+			})
+		} else {
+			secret, err = r.vault.Get(ctx, ref, keyvault.Ref(*credentialRef))
+		}
 		if err != nil {
 			return nil, fmt.Errorf("capture: resolving connector credential: %w", err)
 		}

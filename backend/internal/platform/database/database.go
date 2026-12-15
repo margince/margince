@@ -291,9 +291,14 @@ func snapshotStart(ctx context.Context) (time.Time, bool) {
 
 // WithHeldTx returns ctx with tx as the ambient transaction, so a store reached
 // with it joins tx instead of taking a second pooled connection while the caller
-// holds one. The caller keeps tx and its commit. A failed joined statement aborts it.
+// holds one. The caller keeps tx and its commit. A failed joined statement
+// aborts it.
+//
+// The start of tx is unknown here, and its memo may hold a company read from
+// before now. The start is therefore claimed as the epoch, so a proof drawn
+// inside tx never counts as newer than what it read.
 func WithHeldTx(ctx context.Context, tx pgx.Tx) context.Context {
-	return context.WithValue(snapshotStarted(ctx), snapshotKey{}, tx)
+	return context.WithValue(context.WithValue(ctx, snapshotStartKey{}, time.Unix(0, 0)), snapshotKey{}, tx)
 }
 
 // Detached returns ctx with no ambient snapshot on it, so a call made with it
