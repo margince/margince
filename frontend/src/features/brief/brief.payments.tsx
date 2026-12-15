@@ -25,13 +25,16 @@ import {
   formatTimeOfDay,
 } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
 import { financeProvenance } from "../../lib/financeprovenance";
 import { problemCodeOf } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useCustomerPayments } from "./brief.payments.queries";
+
+const wholeMoney = (minor: number, currency: string, locale: Locale) =>
+  formatMoneyWhole(minor, currency, locale, { rounded: true });
 
 type Payments = components["schemas"]["CustomerPayments"];
 type PaymentInvoice = components["schemas"]["CustomerPaymentInvoice"];
@@ -233,7 +236,7 @@ function PaymentOverview({
             {summary.totals.map((total) => (
               <p className="brief-payments-total" key={total.currency}>
                 {t("payments.overdueAmount", {
-                  amount: formatMoneyWhole(
+                  amount: wholeMoney(
                     total.amount_minor,
                     total.currency,
                     locale,
@@ -274,11 +277,7 @@ function PaymentOverview({
                 <span className="sr-only"> {t("payments.daysOverSr")}</span>
               </span>
               <span className="brief-payments-figure">
-                {formatMoneyWhole(
-                  customer.amount_minor,
-                  customer.currency,
-                  locale,
-                )}
+                {wholeMoney(customer.amount_minor, customer.currency, locale)}
               </span>
             </li>
           ))}
@@ -288,7 +287,7 @@ function PaymentOverview({
         <Disclosure summary={<LongOverdueSummary summary={summary} />}>
           {summary.long_overdue?.totals.map((total) => (
             <p key={total.currency} className="t-num">
-              {formatMoneyWhole(total.amount_minor, total.currency, locale)}
+              {wholeMoney(total.amount_minor, total.currency, locale)}
             </p>
           ))}
           <p>
@@ -383,7 +382,7 @@ function PaymentInvoices({
       header: t("payments.openAmount"),
       align: "end",
       render: (invoice) =>
-        formatMoneyWhole(invoice.open_minor, invoice.currency, locale),
+        wholeMoney(invoice.open_minor, invoice.currency, locale),
     },
   ];
   return (
@@ -399,7 +398,7 @@ function PaymentInvoices({
         <p className="brief-payments-sum" key={total.currency}>
           <span>{t("payments.total")}</span>
           <span className="t-num">
-            {formatMoneyWhole(total.amount_minor, total.currency, locale)}
+            {wholeMoney(total.amount_minor, total.currency, locale)}
           </span>
         </p>
       ))}
@@ -425,7 +424,7 @@ function LongOverdueSummary({ summary }: Readonly<{ summary?: Payments }>) {
       {summary?.long_overdue?.totals.map((total) => (
         <span className="t-num" key={total.currency}>
           {" "}
-          · {formatMoneyWhole(total.amount_minor, total.currency, locale)}
+          · {wholeMoney(total.amount_minor, total.currency, locale)}
         </span>
       ))}
     </>

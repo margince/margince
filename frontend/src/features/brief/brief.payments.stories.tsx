@@ -99,7 +99,7 @@ export const InvoiceDrawer: Story = {
       }),
     );
     await within(document.body).findByRole("dialog", {
-      name: englishCopy["payments.viewInvoices"],
+      name: englishCopy["payments.drawerTitle"],
     });
   },
 };
@@ -157,7 +157,7 @@ export const LongOverdue: Story = {
     );
     const drawer = within(
       await within(document.body).findByRole("dialog", {
-        name: englishCopy["payments.viewInvoices"],
+        name: englishCopy["payments.drawerTitle"],
       }),
     );
     await userEvent.click(await drawer.findByText(label));

@@ -617,6 +617,9 @@ describe("formatMoneyWhole", () => {
   it("drops the cents of a whole amount and keeps them otherwise", () => {
     expect(formatMoneyWhole(4_800_000, "EUR", "en")).toBe("€48,000");
     expect(formatMoneyWhole(4_800_050, "EUR", "en")).toBe("€48,000.50");
+    expect(formatMoneyWhole(4_800_050, "EUR", "en", { rounded: true })).toBe(
+      "€48,001",
+    );
   });
 });
 
