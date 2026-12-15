@@ -43,6 +43,11 @@ const CONCERN_SENTENCE: Record<Messaging["concern"], MessageKey> = {
   polling_stopped: "home.system.messaging.polling_stopped",
 };
 
+/** The name a group of issues goes by: its own title, else the kind of issue. */
+export function issueTitle(issue: Issue, t: ReturnType<typeof useT>): string {
+  return issue.title ?? t(labelFor(KIND_WORD, issue.kind));
+}
+
 function IssueRow({
   issue,
   occurrences,
@@ -52,7 +57,7 @@ function IssueRow({
   const { locale } = useLocale();
   const fixHref = useSystemFixHref();
   const kind = t(labelFor(KIND_WORD, issue.kind));
-  const title = issue.title ?? kind;
+  const title = issueTitle(issue, t);
   const messaging = issue.messaging;
   const provider =
     messaging && valueFor(PROVIDER_WORD, messaging.provider, undefined);

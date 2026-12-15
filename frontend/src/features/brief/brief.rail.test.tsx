@@ -46,9 +46,9 @@ describe("BriefScreen — the context rail", () => {
   });
 });
 
-// The payments card under the day reads as the page's other sheets: a small
-// title and no band or rule under it.
-it("draws the payments card with the flat head", async () => {
+// The payments section heads like the page's other sheet sections: a small
+// title over a rule, with its table in one box.
+it("draws the payments section with the sheet head", async () => {
   stubApi({
     "GET /me": () =>
       jsonResponse(
@@ -62,7 +62,5 @@ it("draws the payments card with the flat head", async () => {
   const payments = await screen.findByRole("heading", {
     name: en["payments.title"],
   });
-  expect(payments.closest(".panel-head")?.className).toContain(
-    "panel-head-flat",
-  );
+  expect(payments.closest(".sheet-section")).not.toBeNull();
 });

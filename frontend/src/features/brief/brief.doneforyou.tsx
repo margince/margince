@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// What Margince finished for the reader, as one section on Home, read from
-// GET /home/done. The deals it changed come first, each change with what moved,
-// when and why, and its Undo. Every other change follows as one count.
-//
-// The first five deals show here and every one shows in the drawer of all.
-// Both draw the same rows, so a sixth deal loses nothing a third one had.
+// What Margince finished for the reader, as the Overnight section on Home, read
+// from GET /home/done: one sentence naming the changes and the way into the
+// drawer of every changed deal, each with what moved, when and why, and its Undo.
 
 import {
   type ComponentProps,
+  type ReactNode,
   type RefObject,
   useId,
   useRef,
@@ -27,7 +25,7 @@ import {
   DrawerHead,
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
-import { OverviewCard } from "../../design-system/overviewcard";
+import { SheetSection } from "../../design-system/sheetsection";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
@@ -46,50 +44,53 @@ import { doneSentence } from "./brief.doneforyou.sentence";
 import "./brief.feed.css";
 import { useSourceNames } from "./home.currency";
 
-/** How many changed deals Home shows before "See all". */
-export const DONE_PREVIEW_DEALS = 5;
-
 export function DoneForYou() {
+  return useOvernightSection();
+}
+
+/** The Overnight section of Home, or null while Margince changed nothing. */
+export function useOvernightSection(): ReactNode {
+  const query = useHomeDone();
+  // The last Undo of many keeps the section up after it emptied the list.
+  const lastRun = useRememberedUndoRun() !== null;
+  const state = doneState(query.isError, query.isRefetchError, query.data);
+  if (query.isPending || (state === "empty" && !lastRun)) return null;
   return (
     <UndoSettlesFromHome>
-      <DoneSection />
+      <DoneSection query={query} state={state} lastRun={lastRun} />
     </UndoSettlesFromHome>
   );
 }
 
-function DoneSection() {
+function DoneSection({
+  query,
+  state,
+  lastRun,
+}: Readonly<{
+  query: ReturnType<typeof useHomeDone>;
+  state: ReturnType<typeof doneState>;
+  lastRun: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
-  const query = useHomeDone();
   const opener = useRef("");
   const sentenceId = useId();
   const data = query.data;
   const sources = useSourceNames(
     data?.sources_unavailable.map((entry) => entry.source) ?? [],
   );
-  // The last Undo of many keeps the section up after it emptied the list.
-  const lastRun = useRememberedUndoRun() !== null;
-  const state = doneState(query.isError, query.isRefetchError, data);
   const zone = useViewerZone();
-  if (query.isPending || (state === "empty" && !lastRun)) return null;
   const changed = data?.deals_total ?? 0;
   return (
-    <OverviewCard
-      className="brief-done"
+    <SheetSection
       title={t("brief.done.title")}
       action={
-        <AppLink className="btn btn-link" href={worklistHistoryHref()}>
+        <AppLink className="quiet-link" href={worklistHistoryHref()}>
           {t("brief.done.history")}
         </AppLink>
       }
-      foot={
-        data && changed > 0 ? (
-          <AllChanges data={data} opener={opener} />
-        ) : state === "empty" && lastRun ? (
-          <BundleUndo bundles={[]} remember label="" />
-        ) : undefined
-      }
     >
+      <p className="brief-done-sub">{t("brief.done.sub")}</p>
       {state !== "empty" && (
         <SurfaceState
           state={state}
@@ -106,20 +107,16 @@ function DoneSection() {
           }}
         >
           {data && (
-            <>
-              {data && (
-                <DoneSummary data={data} opener={opener} id={sentenceId} />
-              )}
-              <DealChangeList
-                deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
-                currency={data.base_currency}
-                asOf={data.as_of}
-              />
-            </>
+            <DoneSummary data={data} opener={opener} id={sentenceId} />
           )}
         </SurfaceState>
       )}
-    </OverviewCard>
+      {data && changed > 0 ? (
+        <AllChanges data={data} opener={opener} />
+      ) : state === "empty" && lastRun ? (
+        <BundleUndo bundles={[]} remember label="" />
+      ) : undefined}
+    </SheetSection>
   );
 }
 

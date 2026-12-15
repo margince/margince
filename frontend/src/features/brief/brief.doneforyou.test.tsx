@@ -15,7 +15,6 @@ import {
 import { meFixture } from "../../testing/mefixture";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
 import {
-  DONE_PREVIEW_DEALS,
   DONE_REVIEW_PARAM,
   DoneForYou,
 } from "./brief.doneforyou";
@@ -125,29 +124,17 @@ function dealToggle(name: string): HTMLElement {
 
 const six = Array.from({ length: 6 }, (_, i) => i + 1);
 
-it("shows five deals with their reasons, and every one in the review drawer", async () => {
+it("keeps every deal for the review drawer and none in the section", async () => {
   routes(
     six.map((n) => change(n)),
     six.map((n) => bundle(n, [auditId(n)])),
   );
   const user = userEvent.setup();
   render(<DoneForYou />);
-  const preview = await screen.findByRole("list", {
-    name: en["brief.done.dealsLabel"],
-  });
-  // Past the preview a deal moves to the drawer whole: never a summary that
-  // drops its reason or its verbs.
-  for (const n of six.slice(0, DONE_PREVIEW_DEALS)) {
-    expect(within(preview).getByText(`reason ${n}.0`)).toBeTruthy();
-  }
-  expect(within(preview).queryByText("reason 6.0")).toBeNull();
+  await screen.findByRole("button", { name: "See all 6 deals" });
   expect(
-    await within(preview).findAllByRole("button", { name: "Undo" }),
-  ).toHaveLength(DONE_PREVIEW_DEALS);
-  // The count is said once, by See all.
-  expect(screen.queryByText("6 deals Margince changed")).toBeNull();
-  expect(screen.queryByText(/review/i)).toBeNull();
-
+    screen.queryByRole("list", { name: en["brief.done.dealsLabel"] }),
+  ).toBeNull();
   await user.click(screen.getByRole("button", { name: "See all 6 deals" }));
   const drawer = await screen.findByRole("dialog", {
     name: "6 deals Margince changed",

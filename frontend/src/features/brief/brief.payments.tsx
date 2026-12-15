@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button, Modal } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { SheetSection } from "../../design-system/sheetsection";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { Disclosure } from "../../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
-import { OverviewCard, OverviewText } from "../../design-system/overviewcard";
+import { OverviewText } from "../../design-system/overviewcard";
 import {
   LoadMoreButton,
   QueryStates,
@@ -39,24 +40,18 @@ const wholeMoney = (minor: number, currency: string, locale: Locale) =>
 type Payments = components["schemas"]["CustomerPayments"];
 type PaymentInvoice = components["schemas"]["CustomerPaymentInvoice"];
 
-export function CustomerPaymentsCard({
-  enabled = true,
-}: Readonly<{ enabled?: boolean }>) {
+type PaymentsRead = ReturnType<typeof useCustomerPayments>;
+
+/** The Payments section of Home, or null while it has nothing to say. */
+export function usePaymentsSection(enabled = true): ReactNode {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const titleId = useId();
-  const triggerId = useId();
-  const [open, setOpen] = useState(false);
-  const {
-    query,
-    allowed,
-    latest: summary,
-    pages,
-  } = useCustomerPayments(enabled);
+  const read = useCustomerPayments(enabled);
+  const { query, allowed, latest: summary } = read;
   // A failed "Load more" keeps the pages already read, so only a failed first
-  // read or refetch takes the card and its drawer down.
+  // read or refetch takes the section and its drawer down.
   const failed = query.isError && !query.isFetchNextPageError;
   if (
     !enabled ||
@@ -67,19 +62,51 @@ export function CustomerPaymentsCard({
   )
     return null;
   if (!failed && summary && quietOnHome(summary)) return null;
-  const hasInvoices = (summary?.invoice_count ?? 0) > 0;
-  const synced = syncedLine(summary, t, locale, zone, now);
   return (
-    <OverviewCard
+    <PaymentsSection
+      read={read}
+      failed={failed}
+      synced={syncedLine(summary, t, locale, zone, now)}
+    />
+  );
+}
+
+/** The Payments section as a component, for a screen that mounts it by itself. */
+export function CustomerPaymentsCard({
+  enabled = true,
+}: Readonly<{ enabled?: boolean }>) {
+  return usePaymentsSection(enabled);
+}
+
+function PaymentsSection({
+  read: { query, latest: summary, pages },
+  failed,
+  synced,
+}: Readonly<{
+  read: PaymentsRead;
+  failed: boolean;
+  synced: string | undefined;
+}>) {
+  const t = useT();
+  const titleId = useId();
+  const triggerId = useId();
+  const [open, setOpen] = useState(false);
+  const hasInvoices = (summary?.invoice_count ?? 0) > 0;
+  return (
+    <SheetSection
       title={t("payments.title")}
-      foot={
-        failed ? undefined : (
-          <PaymentsFoot
-            triggerId={triggerId}
-            hasInvoices={hasInvoices}
-            synced={synced}
-            onOpen={() => setOpen(true)}
-          />
+      boxed
+      action={
+        hasInvoices &&
+        !failed && (
+          <button
+            id={triggerId}
+            type="button"
+            className="quiet-link"
+            onClick={() => setOpen(true)}
+          >
+            {t("payments.viewInvoices")}
+          </button>
         )
       }
     >
@@ -99,6 +126,7 @@ export function CustomerPaymentsCard({
           />
         )}
       </QueryStates>
+      {synced && !failed && <p className="brief-payments-synced t-caption">{synced}</p>}
       {open && !failed && (
         <Modal
           intent="drawer-reading"
@@ -136,32 +164,7 @@ export function CustomerPaymentsCard({
           </DrawerBody>
         </Modal>
       )}
-    </OverviewCard>
-  );
-}
-
-function PaymentsFoot({
-  triggerId,
-  hasInvoices,
-  synced,
-  onOpen,
-}: Readonly<{
-  triggerId: string;
-  hasInvoices: boolean;
-  synced: string | undefined;
-  onOpen: () => void;
-}>) {
-  const t = useT();
-  if (!hasInvoices && !synced) return null;
-  return (
-    <div className="brief-payments-foot">
-      {hasInvoices && (
-        <Button id={triggerId} variant="link" onClick={onOpen}>
-          {t("payments.viewInvoices")}
-        </Button>
-      )}
-      {synced && <p className="brief-payments-synced">{synced}</p>}
-    </div>
+    </SheetSection>
   );
 }
 
@@ -228,32 +231,6 @@ function PaymentOverview({
         summary.invoice_count === 0 && (
           <OverviewText>{t("payments.none")}</OverviewText>
         )}
-      {summary.state !== "syncing" &&
-        summary.last_synced_at &&
-        summary.invoice_count > 0 && (
-          <div className="brief-payments-totals">
-            {summary.totals.map((total) => (
-              <p className="brief-payments-total" key={total.currency}>
-                {t("payments.overdueAmount", {
-                  amount: wholeMoney(
-                    total.amount_minor,
-                    total.currency,
-                    locale,
-                  ),
-                })}
-              </p>
-            ))}
-            <p className="t-caption">
-              {plural("payments.invoices", summary.invoice_count, {
-                count: formatNumber(summary.invoice_count, locale),
-              })}
-              {" · "}
-              {plural("payments.customers", summary.company_count, {
-                count: formatNumber(summary.company_count, locale),
-              })}
-            </p>
-          </div>
-        )}
       {summary.customers.length > 0 && (
         <ul className="brief-payments-rows">
           {summary.customers.map((customer) => (
@@ -282,6 +259,15 @@ function PaymentOverview({
           ))}
         </ul>
       )}
+      {summary.invoice_count > 0 &&
+        summary.totals.map((total) => (
+          <p className="brief-payments-sum" key={total.currency}>
+            <span>{t("payments.total")}</span>
+            <span className="t-num">
+              {wholeMoney(total.amount_minor, total.currency, locale)}
+            </span>
+          </p>
+        ))}
       {(summary.long_overdue?.invoice_count ?? 0) > 0 && (
         <Disclosure summary={<LongOverdueSummary summary={summary} />}>
           {summary.long_overdue?.totals.map((total) => (

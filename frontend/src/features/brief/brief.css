@@ -818,35 +818,49 @@
   text-wrap: balance;
 }
 
+.home-notices {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--borderSubtle);
+  overflow-wrap: anywhere;
+}
+.home-notice:first-child {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+.home-notice-title {
+  font-weight: var(--fontWeightMedium);
+}
+.home-notice-count {
+  color: var(--textSecondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.brief-done-sub {
+  margin: 0;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
 .brief-done-summary {
-  margin: 0 0 var(--space-3);
+  margin: 0;
 }
 .brief-done-summary .btn {
   white-space: normal;
 }
 
-/* The embedded receipt's caveat body stays out of the list when it has none. */
-.brief-done .overviewcard-body > .panel-body:empty {
-  display: none;
-}
-
-.brief-payments-totals {
-  padding-block-end: var(--space-3);
-}
-.brief-payments-totals > p {
-  margin: 0;
-}
-.brief-payments-total {
-  font: var(--fontPlateFigure);
-}
-.brief-payments-foot {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
+/* The market-table frame: customer, days over and amount in tabular figures,
+   then a total line. */
 .brief-payments-synced {
-  margin: 0;
+  margin: var(--space-3) 0 0;
 }
 .brief-payments-rows {
   margin: 0;
@@ -858,16 +872,21 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: baseline;
   gap: var(--space-3);
-  padding-block: var(--space-3);
+  padding-block: var(--space-2);
   border-block-start: 1px solid var(--borderSubtle);
   font-weight: var(--fontWeightMedium);
   overflow-wrap: anywhere;
+}
+.brief-payments-row:first-child {
+  border-block-start: 0;
+  padding-block-start: 0;
 }
 .brief-payments-days {
   min-inline-size: 6ch;
   font: var(--fontBodySmall);
   font-weight: var(--fontWeightRegular);
   color: var(--textSecondary);
+  font-variant-numeric: tabular-nums;
   text-align: end;
   white-space: nowrap;
 }
@@ -880,10 +899,11 @@
 .brief-payments-sum {
   display: flex;
   justify-content: space-between;
-  margin: var(--space-3) 0 0;
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--borderSubtle);
+  margin: var(--space-2) 0 0;
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--borderStrong);
   font-weight: var(--fontWeightMedium);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── A decision waiting, as a Home task card ──────────────────────────────
