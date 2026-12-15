@@ -45,11 +45,14 @@ var meetingWords = struct {
 	Brief:      langcopy.Phrase{En: "Open meeting brief", De: "Besprechungsvorbereitung öffnen", Vi: "Mở bản tóm tắt trước cuộc họp"},
 	Agenda:     langcopy.Phrase{En: "Draft agenda", De: "Tagesordnung entwerfen", Vi: "Soạn chương trình họp"},
 	Named: langcopy.Phrase{
-		En: "%[1]s has a meeting here %[2]s", De: "%[1]s hat %[2]s hier eine Besprechung", Vi: "%[1]s có cuộc họp ở đây %[2]s"},
+		En: "%[1]s has a meeting here %[2]s", De: "%[1]s hat %[2]s hier eine Besprechung", Vi: "%[1]s có cuộc họp ở đây %[2]s",
+	},
 	Unnamed: langcopy.Phrase{
-		En: "A colleague has a meeting here %[2]s", De: "Ein Teammitglied hat %[2]s hier eine Besprechung", Vi: "Một đồng nghiệp có cuộc họp ở đây %[2]s"},
+		En: "A colleague has a meeting here %[2]s", De: "Ein Teammitglied hat %[2]s hier eine Besprechung", Vi: "Một đồng nghiệp có cuộc họp ở đây %[2]s",
+	},
 	Several: langcopy.Phrase{
-		En: "%[1]d colleagues have a meeting here %[2]s", De: "%[1]d Teammitglieder haben %[2]s hier eine Besprechung", Vi: "%[1]d đồng nghiệp có cuộc họp ở đây %[2]s"},
+		En: "%[1]d colleagues have a meeting here %[2]s", De: "%[1]d Teammitglieder haben %[2]s hier eine Besprechung", Vi: "%[1]d đồng nghiệp có cuộc họp ở đây %[2]s",
+	},
 	NotYours:     langcopy.Phrase{En: "You are not in this meeting.", De: "Du bist bei dieser Besprechung nicht dabei.", Vi: "Bạn không tham dự cuộc họp này."},
 	OpenMeetings: langcopy.Phrase{En: "Open the meetings", De: "Besprechungen öffnen", Vi: "Mở danh sách cuộc họp"},
 	Today:        langcopy.Phrase{En: "today", De: "heute", Vi: "hôm nay"},
