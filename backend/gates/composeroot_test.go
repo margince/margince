@@ -136,7 +136,8 @@ const (
 	// Raised by 1 for the Home day-version HTTP tests.
 	// Raised by 1 for the first-write readiness case, which drives the unexported recordReadinessSignal.
 	// Raised by 1 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
-	composeRootTestFiles = 1_969
+	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
+	composeRootTestFiles = 1_970
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -337,7 +338,8 @@ const (
 	// Raised by 45 for the Check Meta app seam and its wiring.
 	// Raised by 6 for the one seat the deal standing and Home sentence jobs share (DealStandingSeat).
 	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
-	composeRootProductionLines = 238_063
+	// Raised by 5 for the assessment taking the language its facts were built in.
+	composeRootProductionLines = 238_068
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -464,7 +466,8 @@ const (
 	// Raised by 19 for the forecast-call case that keeps its two days inside the call's quarter.
 	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
 	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
-	composeRootTestLines = 373_992
+	// Raised by 131 for the reader-language cases of the sales assessment.
+	composeRootTestLines = 374_123
 )
 
 // A read under these floors stopped early or read the wrong place, and would
