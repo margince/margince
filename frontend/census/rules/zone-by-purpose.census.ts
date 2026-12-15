@@ -897,6 +897,14 @@ const pinnedZones: { file: string; why: string }[] = [
     file: "design-system/dealcard.test.tsx",
     why: "Pins the record zone so the day a closed card names is the same on every runner.",
   },
+  {
+    file: "design-system/standingtimeline.dayscale.test.ts",
+    why: "The hours scale must keep apart the two 02:30s of the night the clocks go back, which only a zone with a DST switch, Berlin, has.",
+  },
+  {
+    file: "features/brief/brief.weeksentence.test.ts",
+    why: "The first whole Weekly is cut at a Monday's midnight: UTC makes the records' instants fall on the days the test names.",
+  },
 ];
 
 // The modules allowed to import the fallback: the one that decides when it

@@ -2,11 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  nextSetupStep,
-  nextStepHref,
-  useSetupReminder,
-} from "../../app/setup-reminder";
 import { stepTitleKey } from "../../components/setup-steps";
 import { AppLink } from "../../design-system/applink";
 import {
@@ -21,6 +16,11 @@ import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import type { HomeMark } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
+import {
+  nextSetupStep,
+  nextStepHref,
+  useSetupReminder,
+} from "../../lib/setup-next";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";

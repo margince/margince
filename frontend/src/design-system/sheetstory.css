@@ -88,7 +88,8 @@
   cursor: pointer;
 }
 
-.sheet-story-headline > :is(a, button):hover {
+.sheet-story-headline
+  > :is(a, button):hover:not(:disabled, [aria-disabled="true"]) {
   text-decoration: underline 1px;
   text-underline-offset: 0.15em;
 }

@@ -11,6 +11,7 @@ import {
   StandingTimeline,
 } from "../../design-system/standingtimeline";
 import { onTheClock } from "../../design-system/standingtimeline.dayscale";
+import { activityDate } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { dayInZone } from "../../format/timezone";
@@ -57,7 +58,8 @@ function drawsStrip(
   zone: string,
 ): boolean {
   return items.some(
-    (item) => onTheClock(item) && dayInZone(Date.parse(item.at), zone) === day,
+    (item) =>
+      onTheClock(item) && activityDate(item.at, item.precision, zone) === day,
   );
 }
 

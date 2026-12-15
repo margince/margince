@@ -6,7 +6,7 @@ import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { Button } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { type Translator, useT } from "../../i18n";
 import { useClaimRecord } from "../../lib/claimrecord";
 import { firstName } from "../../lib/homedealrow";
@@ -125,7 +125,7 @@ export function LeadAction({
         {label}
       </Button>
       {take.isError && !lost && (
-        <ErrorLine>{t("home.lead.takeFailed")}</ErrorLine>
+        <WriteRefused titleKey="home.lead.takeFailed" error={take.error} />
       )}
     </>
   );

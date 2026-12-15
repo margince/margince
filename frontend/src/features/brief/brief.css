@@ -144,7 +144,11 @@
 .brief-frame .quiet-link {
   text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
 }
-.brief-frame .quiet-link:is(:hover, :focus-visible) {
+.brief-frame
+  .quiet-link:is(:hover, :focus-visible):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   text-decoration-color: currentColor;
 }
 

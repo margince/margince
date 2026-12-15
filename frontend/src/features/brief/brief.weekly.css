@@ -162,7 +162,7 @@
   display: grid;
   gap: var(--space-3);
 }
-.brief-weekly-figures-title {
+.heading.brief-weekly-figures-title[data-size] {
   margin: 0;
   font: var(--fontSheetKicker);
   color: var(--textSecondary);

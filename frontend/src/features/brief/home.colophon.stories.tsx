@@ -26,6 +26,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Edition: Story = {
   play: async ({ canvasElement }) => {
+    // state: the closing line ends on the way into the morning's work
     const page = within(canvasElement);
     await expect(
       page.getByRole("button", { name: "Work through 37 ▸" }),
@@ -36,6 +37,7 @@ export const Edition: Story = {
 export const Corrected: Story = {
   args: { corrections: ["Morning brief ranking failed at 04:08."] },
   play: async ({ canvasElement }) => {
+    // state: a correction prints under the edition's line, in its own words
     await expect(
       within(canvasElement).getByText("Morning brief ranking failed at 04:08."),
     ).toBeVisible();

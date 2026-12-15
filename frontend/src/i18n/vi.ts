@@ -26662,8 +26662,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.action.bringInManager": "Mời quản lý tham gia",
   "home.amount.masked": "Số tiền bị ẩn",
   "home.row.new": "Mới",
-  "home.row.newSinceBrief": "Mới từ Bản tin sáng",
-  "home.row.notOpened": "Chưa mở",
   "home.row.verbFor": "{verb}: {title}",
   "home.leads.title": "Lead mới",
   "home.leads.later_one": "{count} lead nữa, gần nhất đến hạn {when}",

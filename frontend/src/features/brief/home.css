@@ -4,6 +4,9 @@
 .home {
   --ease-press: var(--ease-out);
   display: grid;
+  /* One column no wider than the page, so a long line wraps instead of
+     widening the sheet past a phone's edge. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
 }
 
@@ -377,7 +380,7 @@
 
   .home-workthrough[data-bar] {
     position: fixed;
-    z-index: 25;
+    z-index: var(--z-chrome);
     inset-inline: var(--pageGutter);
     bottom: calc(
       var(--stickyBottomInset) +

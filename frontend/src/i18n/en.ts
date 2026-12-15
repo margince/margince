@@ -26864,8 +26864,6 @@ export const en = {
   "home.action.bringInManager": "Bring in a manager",
   "home.amount.masked": "Amount hidden",
   "home.row.new": "New",
-  "home.row.newSinceBrief": "New since the morning brief",
-  "home.row.notOpened": "Not opened",
   "home.row.verbFor": "{verb}: {title}",
   "home.leads.title": "New leads",
   "home.leads.later_one": "{count} more lead, next due {when}",

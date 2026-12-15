@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { activityPlacedAt } from "../../format/activitywhen";
 import { useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { type RowWords, whenText as sheetWhen } from "../../lib/homedealrow";
@@ -39,9 +40,10 @@ export function otherDue(
 ): string | undefined {
   const { t, locale, zone, now } = words;
   if (item.source === "meeting_outcome" && item.occurred_at) {
-    const timed = item.occurred_precision !== "day";
+    const precision = item.occurred_precision;
+    const placed = activityPlacedAt({ at: item.occurred_at, precision }, zone);
     return t("worklist.when.scheduled", {
-      when: sheetWhen(item.occurred_at, timed, words),
+      when: sheetWhen(placed, precision !== "day", words),
     });
   }
   return (

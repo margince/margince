@@ -277,6 +277,8 @@
   --warningSurface: color-mix(in srgb, var(--warning) 16%, var(--bgElevated));
   --warningBg: color-mix(in srgb, var(--warning) 16%, transparent);
   --warningBorder: color-mix(in srgb, var(--warning) 45%, transparent);
+  /* The Act now mark is a shape, so it is held to 3:1, not the 4.5:1 of letters. */
+  --actNowMark: var(--warning);
 
   --danger: #ff383c;
   --dangerText: #c2001a;
@@ -1014,6 +1016,7 @@
   --successText: var(--success);
   --warning: #f7b750;
   --warningText: var(--warning);
+  --actNowMark: var(--warning);
   --danger: #db3b3e;
   --dangerText: #ff817a;
   --dangerBg: color-mix(in srgb, var(--danger) 16%, transparent);
@@ -1147,6 +1150,7 @@
     --successText: var(--success);
     --warning: #f7b750;
     --warningText: var(--warning);
+    --actNowMark: var(--warning);
     --danger: #db3b3e;
     --dangerText: #ff817a;
     --dangerBg: color-mix(in srgb, var(--danger) 16%, transparent);
@@ -1203,7 +1207,7 @@
   --bgWell: oklch(0.973 0.009 112);
   --segmentPressed: oklch(0.986 0.008 112);
   /* Amber darkened until the Act now mark holds 3.1:1 on the sheet. */
-  --warning: oklch(0.635 0.135 70);
+  --actNowMark: oklch(0.635 0.135 70);
   background-color: oklch(0.958 0.011 112);
   color: var(--textPrimary);
 }

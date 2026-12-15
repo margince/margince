@@ -8,7 +8,7 @@
   border-radius: 50%;
 }
 .state-dot[data-mark="act_now"] {
-  background: var(--warning);
+  background: var(--actNowMark);
 }
 .state-dot[data-mark="suggested"] {
   background: var(--ai);
@@ -32,7 +32,7 @@
   color: var(--textSecondary);
 }
 .state-glyph[data-mark="act_now"] {
-  color: var(--warning);
+  color: var(--actNowMark);
 }
 .state-glyph[data-mark="suggested"] {
   color: var(--ai);

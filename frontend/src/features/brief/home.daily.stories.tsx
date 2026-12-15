@@ -72,6 +72,7 @@ const busy = withLeads(
 export const Busy: Story = {
   render: () => <Daily data={busy} />,
   play: async ({ canvasElement }) => {
+    // state: a busy day leads the front page with its first deal's story
     const stories = within(canvasElement).getByRole("region", {
       name: "Front page",
     });

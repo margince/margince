@@ -17,6 +17,7 @@ import {
   useSchedulingProfile,
 } from "../lib/scheduling-profile-query";
 import { SETTINGS_SCREEN } from "../lib/settingsrouting";
+import { nextStepHref, useSetupReminder } from "../lib/setup-next";
 import { usePhoneViewport } from "../lib/viewport";
 import { FlyoutRow, useFlyout } from "./accountflyout";
 import { SignOutRow } from "./accountfoot";
@@ -24,11 +25,7 @@ import { HelpSubmenu } from "./accounthelp";
 import type { Identity } from "./accountidentity";
 import { type RowSeat, useRovingSeats } from "./accountseats";
 import { ThemeSubmenu } from "./accounttheme";
-import {
-  nextStepHref,
-  SetupReminderLabel,
-  useSetupReminder,
-} from "./setup-reminder";
+import { SetupReminderLabel } from "./setup-reminder";
 
 const SETTINGS_HREF = routeHash({ screen: SETTINGS_SCREEN });
 

@@ -52,17 +52,18 @@ export function dealsForSheet(
 
 type SourceKind = HomeDealRow["source"]["kind"];
 
-const FOLD_BY_SOURCE: Record<Exclude<SourceKind, "none">, PluralBase> = {
-  readiness: "home.deals.fold.readiness",
-  review: "home.deals.fold.review",
-  request: "home.deals.fold.request",
-  exchange: "home.deals.fold.exchange",
-  task: "home.deals.fold.task",
-  meeting: "home.deals.fold.meeting",
-  follow_up: "home.deals.fold.followUp",
-};
+const FOLD_BY_SOURCE: Partial<Record<Exclude<SourceKind, "none">, PluralBase>> =
+  {
+    readiness: "home.deals.fold.readiness",
+    review: "home.deals.fold.review",
+    request: "home.deals.fold.request",
+    exchange: "home.deals.fold.exchange",
+    task: "home.deals.fold.task",
+    meeting: "home.deals.fold.meeting",
+    follow_up: "home.deals.fold.followUp",
+  };
 
-const FOLD_BY_STATE: Record<HomeDealRow["state"], PluralBase> = {
+const FOLD_BY_STATE: Partial<Record<HomeDealRow["state"], PluralBase>> = {
   act_now: "home.deals.foldState.act_now",
   suggested: "home.deals.foldState.suggested",
   review: "home.deals.foldState.review",
@@ -74,7 +75,9 @@ const FOLD_BY_STATE: Record<HomeDealRow["state"], PluralBase> = {
 function foldWords(first: HomeDealRow | undefined): PluralBase {
   if (!first) return "home.deals.moreNeedYou";
   const { kind } = first.source;
-  return kind === "none" ? FOLD_BY_STATE[first.state] : FOLD_BY_SOURCE[kind];
+  const words =
+    kind === "none" ? FOLD_BY_STATE[first.state] : FOLD_BY_SOURCE[kind];
+  return words ?? "home.deals.moreNeedYou";
 }
 
 /** "4 waiting and 4 scheduled": the deals that owe nothing today, by state. */

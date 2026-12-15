@@ -4,7 +4,7 @@
 import type { components } from "../../api/schema";
 import { dealTool } from "../../components/homedealaction";
 import type { DayMark } from "../../design-system/standingtimeline";
-import { activityTimeOfDay } from "../../format/activitywhen";
+import { activityDaysAway, activityTimeOfDay } from "../../format/activitywhen";
 import { calendarDaysUntil } from "../../format/daysuntil";
 import type { MessageKey } from "../../i18n/en";
 import {
@@ -178,32 +178,51 @@ function otherMark(
   words: DayWords,
   doors: DayDoors,
 ): DayMark | null {
+  // A task's due day carries no clock unless it says so.
+  if (item.source === "task") {
+    const at = item.due_at;
+    if (!at || !dueByToday(at, words)) return null;
+    const timed = item.due_has_time === true;
+    const late =
+      calendarDaysUntil(at, words.zone, new Date(words.now)) < 0 ||
+      (timed && Date.parse(at) < words.now);
+    return otherListed(item, words, doors, {
+      at,
+      precision: timed ? "instant" : "day",
+      late,
+    });
+  }
+  // Any other row's time keeps the precision its activity was logged with.
   const at = item.due_at;
-  if (!at || !dueByToday(at, words)) return null;
+  if (!at) return null;
+  const precision = item.occurred_precision;
+  const { now, zone } = words;
+  const days = activityDaysAway(at, precision, now, zone, zone);
+  if (days > 0) return null;
+  return otherListed(item, words, doors, { at, precision, late: days < 0 });
+}
+
+function otherListed(
+  item: WorklistItem,
+  words: DayWords,
+  doors: DayDoors,
+  { at, precision, late }: Pick<DayMark, "at" | "precision" | "late">,
+): DayMark {
   const { t, locale } = words;
   const task = item.source === "task";
-  const listed = {
+  return {
     key: rowKey(item),
     at,
+    precision,
     kind: MEETING_SOURCES.has(item.source) ? "meeting" : "task",
     side: "ours",
-    late:
-      item.overdue === true ||
-      item.due_group === "overdue" ||
-      calendarDaysUntil(at, words.zone, new Date(words.now)) < 0 ||
-      (task && item.due_has_time === true && Date.parse(at) < words.now),
+    late: item.overdue === true || item.due_group === "overdue" || late,
     what: t(kindWord(item)),
     title: itemTitle(item, t, locale),
     when: words.otherWhen(item) ?? "",
     action: t(task ? "home.action.openTask" : "home.other.open"),
     onOpen: () => doors.queue(rowKey(item)),
-  } as const;
-  // A task's due day carries no clock unless it says so; any other row's time
-  // keeps the precision its activity was logged with.
-  if (task) {
-    return { ...listed, precision: item.due_has_time ? "instant" : "day" };
-  }
-  return { ...listed, precision: item.occurred_precision };
+  };
 }
 
 export function dayMarks(

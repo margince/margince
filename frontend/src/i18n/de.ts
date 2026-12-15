@@ -25989,13 +25989,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "focus.prose.source.importedFrom":
     "Er wurde am {date} aus {upload} importiert.",
   "focus.prose.source.import": "Er wurde am {date} importiert.",
-  "focus.prose.source.manual": "Er wurde am {date} von Hand angelegt.",
+  "focus.prose.source.manual": "Er wurde am {date} von Hand erstellt.",
   "focus.prose.source.siteread":
     "Er wurde am {date} von der Website des Unternehmens übernommen.",
   "focus.prose.source.webform": "Er kam am {date} über ein Webformular herein.",
   "focus.prose.source.api": "Er kam am {date} über eine Integration herein.",
   "focus.prose.source.automation":
-    "Eine Automatisierung hat ihn am {date} angelegt.",
+    "Eine Automatisierung hat ihn am {date} erstellt.",
   "focus.prose.source.capture":
     "Er wurde am {date} aus einem Gespräch erfasst.",
   "focus.prose.source.other": "Er kam am {date} über {source} herein.",
@@ -27387,8 +27387,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.action.bringInManager": "Führungskraft einbinden",
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",
-  "home.row.newSinceBrief": "Neu seit dem Morgenbericht",
-  "home.row.notOpened": "Nicht geöffnet",
   "home.row.verbFor": "{verb}: {title}",
   "home.leads.title": "Neue Leads",
   "home.leads.later_one": "{count} weiterer Lead, nächster fällig {when}",
@@ -27515,7 +27513,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.team.noWeek": "Die erste Woche ist noch nicht abgeschlossen.",
   "home.daily.failed": "Diese Ausgabe konnte um {when} nicht gedruckt werden",
   "home.daily.failedDeck":
-    "Deine Deals, Leads und Aufgaben konnten nicht gelesen werden. Versuch es gleich noch einmal.",
+    "Deine Deals, Leads und Aufgaben konnten nicht gelesen werden. Versuche es gleich noch einmal.",
   "home.daily.retry": "Erneut versuchen",
   "home.index.today": "Heute",
   "home.index.inPlayConverted": "{total} im Spiel, umgerechnet in {currency}",

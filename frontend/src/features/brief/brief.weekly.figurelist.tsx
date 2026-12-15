@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { Heading } from "../../design-system/heading";
 
 export type FigureRow = Readonly<{
   key: string;
@@ -25,20 +26,16 @@ export function FigureList({
   return (
     <div className="brief-weekly-figures" data-testid={testId}>
       {title && (
-        <h3 className="brief-weekly-figures-title">
+        <Heading size="xsmall" as="h3" className="brief-weekly-figures-title">
           <span className="sheet-caps">{title}</span>
-        </h3>
+        </Heading>
       )}
       <dl>
         {rows.map((row) => (
           <div key={row.key} className="brief-weekly-figure">
             <dt className="brief-weekly-figure-label">{row.label}</dt>
             <dd className="brief-weekly-figure-value t-num">{row.value}</dd>
-            {row.caption && (
-              <dd className="brief-weekly-figure-caption t-caption">
-                {row.caption}
-              </dd>
-            )}
+            {row.caption && <dd className="t-caption">{row.caption}</dd>}
           </div>
         ))}
       </dl>
