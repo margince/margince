@@ -77,9 +77,11 @@ func TestLiveBotReadsItsCredentialOnAHeldTransaction(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = tx.Rollback(f.ctx) }()
 	bot, err := registry.LiveBot(database.WithHeldTx(f.ctx, tx), pushProvider)
 	if err != nil || bot.Token != pushToken || bot.ConnectionID != connection.ID {
 		t.Fatalf("held transaction read: %+v %v", bot, err)
+	}
+	if err := tx.Rollback(f.ctx); err != nil {
+		t.Fatal(err)
 	}
 }
