@@ -149,15 +149,15 @@ func weeklyClosingLines(line writeLine) {
 		"Ergebnisse ansehen und den nächsten Schritt planen",
 		"Xem kết quả và lên kế hoạch bước tiếp theo")
 	line(func(c *Copy) *string { return &c.WeeklyOutcomeWon },
-		"won",
-		"gewonnen",
-		"đã chốt")
+		"Won",
+		"Gewonnen",
+		"Đã chốt")
 	line(func(c *Copy) *string { return &c.WeeklyOutcomeLost },
-		"lost",
-		"verloren",
-		"đã mất")
+		"Lost",
+		"Verloren",
+		"Đã mất")
 	line(func(c *Copy) *string { return &c.WeeklyOutcomeMoved },
-		"stage changed",
+		"Stage changed",
 		"Verkaufsphase geändert",
-		"đã đổi giai đoạn")
+		"Đã đổi giai đoạn")
 }
