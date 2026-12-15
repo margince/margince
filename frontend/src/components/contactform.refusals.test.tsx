@@ -60,7 +60,10 @@ function duplicate(existingId: string) {
 
 // Answers every contact write with `answer` and the collided contact's read
 // with `existing`.
-function stubApi(answer: () => Response, existing?: () => Response) {
+function stubApi(
+  answer: () => Response | Promise<Response>,
+  existing?: () => Response,
+) {
   const paths: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -328,6 +331,61 @@ describe("New contact refusals", () => {
       expect(box(kind)).not.toHaveAttribute("aria-invalid", "true");
     },
   );
+
+  // The box and two More phone rows, the second without its country prefix.
+  async function twoMorePhones(user: UserEvent) {
+    await user.type(box("tel"), "+49301234567");
+    await moreDetails(user);
+    const add = screen.getByRole("button", { name: "Add phone" });
+    await user.click(add);
+    await user.type(screen.getByLabelText("Phone *"), "+49301234568");
+    await user.click(add);
+    const [, second] = screen.getAllByLabelText("Phone *");
+    await user.type(second as HTMLElement, "0301234567");
+  }
+
+  it("marks every row once a check of the form's own takes over from the server's row", async () => {
+    stubApi(() => refusal("phones[2].phone", "phone_needs_country_code", "x"));
+    const user = await open();
+    await twoMorePhones(user);
+    await submit(user);
+    await screen.findByText(englishCopy["common.phone.needsCountryCode"]);
+
+    const [first] = screen.getAllByLabelText("Phone *");
+    await user.clear(first as HTMLElement);
+    await submit(user);
+
+    const [emptied, refused] = screen.getAllByLabelText("Phone *");
+    expect(emptied).toHaveAttribute("aria-invalid", "true");
+    expect(refused).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("marks no single row when the rows moved while the save was out", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    stubApi(
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const user = await open();
+    await twoMorePhones(user);
+    await submit(user);
+    const [, second] = screen.getAllByLabelText("Phone *");
+    const group = second?.closest(".field-repeatable");
+    const up = group?.querySelector<HTMLElement>(
+      'button[data-move="up"][data-row="1"]',
+    );
+    if (!up) throw new Error("the second phone row has no move-up button");
+    await user.click(up);
+    answer(refusal("phones[2].phone", "phone_needs_country_code", "x"));
+    await screen.findByText(englishCopy["common.phone.needsCountryCode"]);
+
+    const [moved, other] = screen.getAllByLabelText("Phone *");
+    expect(moved).toHaveValue("0301234567");
+    expect(moved).toHaveAttribute("aria-invalid", "true");
+    expect(other).toHaveAttribute("aria-invalid", "true");
+  });
 
   it("says an erased address at the foot when the box and a row both hold one, since the refusal names no row", async () => {
     stubApi(() =>

@@ -24,8 +24,6 @@ import (
 
 const sendingSystemAddress = "signing-noreply@machine.test"
 
-// requireMachineAddressFault holds the refusal and the field it names: the row
-// of a form's list, or the whole list where a door carries no rows.
 func requireMachineAddressFault(t *testing.T, err error, field string) {
 	t.Helper()
 	var fault *values.ParseError
