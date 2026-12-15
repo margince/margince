@@ -15,14 +15,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
 )
 
-// OwnerReadingAuthorityTx resolves the grants and seat a person holds, whatever
-// their status. A derived reading of a record they own, such as a deal's
-// standing, is computed with it. That reading belongs to the record, so an
-// invited, suspended, deactivated or archived owner still gets one. Every reader's own
-// access is checked again when the reading is shown.
-//
-// It never admits a call. Use EffectiveAuthorityTx for anything a person does.
-// It answers ErrNotFound for an agent or for an id with no person behind it.
+// OwnerReadingAuthorityTx resolves a person's grants and seat whatever their
+// status. A deal's standing is computed with it, so an invited or departed
+// owner's deal still gets one. Each reader's access is checked when it is shown.
+// It never admits a call: anything a person does uses EffectiveAuthorityTx.
+// It answers ErrNotFound for an agent or an id with no person behind it.
 func (s *Service) OwnerReadingAuthorityTx(ctx context.Context, tx pgx.Tx, humanID ids.UUID) (authz.RBAC, principal.SeatType, error) {
 	if err := HoldAuthorizationTx(ctx, tx); err != nil {
 		return authz.RBAC{}, "", err

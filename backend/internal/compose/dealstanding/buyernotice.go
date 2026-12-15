@@ -100,7 +100,7 @@ func (b *BuyerNotices) raise(ctx, seat context.Context, tx pgx.Tx, move dealstat
 		 WHERE a.id = $%d AND a.archived_at IS NULL AND a.restricted_at IS NULL AND (%s)
 		   AND a.occurred_at > $%d AND a.occurred_at <= $%d -- occurred_at raw: age bound of the notice window
 		   AND EXISTS (SELECT 1 FROM app_user u WHERE u.id = $%d AND `+identity.LiveMemberSQL("u")+`)
-		   AND `+relstrength.BuyerActivitySQL("a", fmt.Sprintf("$%d::timestamptz", asOf)), deal, evidence, content, since, asOf, owner, asOf), args...).Scan(&activity, &name)
+		   AND `+relstrength.BuyerActivitySQL("a", fmt.Sprintf("$%d::timestamptz", asOf)), deal, evidence, content, since, asOf, owner), args...).Scan(&activity, &name)
 	if err == pgx.ErrNoRows {
 		return nil
 	}

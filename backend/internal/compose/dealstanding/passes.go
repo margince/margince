@@ -32,9 +32,9 @@ func OwnerSeat(seats *identity.Service) dealstatus.SeatContext {
 }
 
 // OwnerReadingSeat binds the deal owner's grants whatever the owner's status.
-// A deal's standing and its Home sentence are computed with it, so an open deal
-// gets them even while its owner is invited, suspended, deactivated or archived. It answers
-// false only for an owner who is no person.
+// A deal's standing and its Home sentence are computed with it. An open deal
+// gets them while its owner is invited, suspended, deactivated or archived.
+// It answers false only for an owner who is no person.
 func OwnerReadingSeat(seats *identity.Service) dealstatus.SeatContext {
 	return seatOf(seats.OwnerReadingAuthorityTx)
 }
