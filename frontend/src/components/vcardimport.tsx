@@ -15,7 +15,7 @@ import { Heading } from "../design-system/heading";
 import { WriteRefused } from "../design-system/querystates";
 import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
-import { companyContactsListKey } from "../lib/companycontacts.keys";
+import { refreshCompanyContacts } from "../lib/companycontacts.keys";
 import { postMultipart } from "../lib/multipart";
 import { ProblemError } from "../lib/problem";
 import { cardPhotoRefusalCopy } from "../lib/problemcodecopy";
@@ -73,14 +73,11 @@ function useImportVCards() {
       return payload;
     },
     onSuccess: async (_report, { companyId }) => {
-      await client.invalidateQueries({ queryKey: ["contacts"] });
-      if (companyId !== undefined) {
-        // The company's Contacts tab and its counts read the new employment edges.
-        await client.invalidateQueries({
-          queryKey: [companyContactsListKey(companyId)],
-        });
-        await client.invalidateQueries({ queryKey: ["companies"] });
-      }
+      // A card's company line finds or makes a company, on a company's page or not.
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["contacts"] }),
+        refreshCompanyContacts(client, companyId),
+      ]);
     },
   });
 }

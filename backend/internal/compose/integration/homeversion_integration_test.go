@@ -123,18 +123,24 @@ func TestWhoseDayVersionMovesOnEachWrite(t *testing.T) {
 	}
 }
 
+// homeDealsGet is GET /v1/home/deals on handlers for the reader on ctx, with
+// the tag it holds if any.
+func homeDealsGet(ctx context.Context, handlers attention.Handlers, held string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodGet, "/v1/home/deals", nil).WithContext(ctx)
+	if held != "" {
+		req.Header.Set("If-None-Match", held)
+	}
+	rec := httptest.NewRecorder()
+	handlers.GetHomeDeals(rec, req)
+	return rec
+}
+
 func TestTwoSellersWithIdenticalDataGetDifferentHomeTagsAndAPermissionChangeMovesThem(t *testing.T) {
 	t.Parallel()
 	w := newHomeSentenceWorld(t)
 	handlers := attention.NewHandlers(compose.NewAttentionService(w.e.Pool, approvals.NewService(w.e.DB()), func() time.Time { return w.now }))
 	get := func(ctx context.Context, held string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodGet, "/v1/home/deals", nil).WithContext(ctx)
-		if held != "" {
-			req.Header.Set("If-None-Match", held)
-		}
-		rec := httptest.NewRecorder()
-		handlers.GetHomeDeals(rec, req)
-		return rec
+		return homeDealsGet(ctx, handlers, held)
 	}
 	one := w.e.As(w.e.Rep1, []ids.UUID{w.e.Team1}, w.x.perms)
 	two := w.e.As(w.e.Rep2, []ids.UUID{w.e.Team1}, w.x.perms)
@@ -150,6 +156,38 @@ func TestTwoSellersWithIdenticalDataGetDifferentHomeTagsAndAPermissionChangeMove
 	w.e.WsExec(t, `UPDATE role_assignment SET user_id = user_id WHERE false`)
 	if after := get(one, a.Header().Get("ETag")); after.Code != http.StatusOK || after.Header().Get("ETag") == a.Header().Get("ETag") {
 		t.Fatalf("after a permission change Home answered %d with the tag it already held", after.Code)
+	}
+}
+
+// A grant that runs out writes nothing, so the tag carries the reader's next
+// expiry. A held tag from before the expiry must not answer 304 after it.
+func TestAHeldHomeTagStopsAnswering304WhenAGrantExpires(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	// An hour holds whole backstop buckets, so every reading below shares one.
+	hour := clocktest.Now(t).Truncate(time.Hour)
+	now, expires := hour.Add(time.Minute), hour.Add(2*time.Minute)
+	handlers := attention.NewHandlers(compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now }))
+	company := e.SeedCompany(t, "Shared account", &e.Rep2)
+	e.WsExec(t, `INSERT INTO record_grant (record_type, record_id, subject_type, subject_id, access, granted_by, created_at, expires_at)
+		VALUES ('company', $1, 'user', $2, 'read', $3, $4, $5)`, company, e.Rep1, e.AdminUser, now, expires)
+	granted := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	ungranted := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	first, control := homeDealsGet(granted, handlers, ""), homeDealsGet(ungranted, handlers, "")
+	tag := first.Header().Get("ETag")
+	if first.Code != http.StatusOK || tag == "" || control.Code != http.StatusOK {
+		t.Fatalf("the first reads answered %d with the tag %q for the granted reader and %d for the other", first.Code, tag, control.Code)
+	}
+	if again := homeDealsGet(granted, handlers, tag); again.Code != http.StatusNotModified {
+		t.Fatalf("an idle read before the expiry answered %d, want 304", again.Code)
+	}
+	now = expires.Add(time.Minute)
+	if still := homeDealsGet(ungranted, handlers, control.Header().Get("ETag")); still.Code != http.StatusNotModified {
+		t.Fatalf("a reader with no grant answered %d after the clock moved, want 304: the clock alone moved the tag", still.Code)
+	}
+	after := homeDealsGet(granted, handlers, tag)
+	if next := after.Header().Get("ETag"); after.Code != http.StatusOK || next == tag || next == "" {
+		t.Fatalf("after the grant ran out the held tag answered %d with the tag %q, want 200 and a new tag", after.Code, next)
 	}
 }
 

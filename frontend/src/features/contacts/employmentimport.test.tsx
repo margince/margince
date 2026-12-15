@@ -48,8 +48,15 @@ function History() {
   return <ImportedEmploymentHistory view={view} canEdit imported={imported} />;
 }
 
-// Serves one imported episode waiting for a match, and records each write.
-function serve(domain: string) {
+// Serves one imported episode waiting for a match, records each write, and
+// answers it with `report`.
+function serve(
+  domain: string,
+  report: components["schemas"]["EmploymentImportReport"] = {
+    contact_id: "contact",
+    items: [],
+  },
+) {
   const writes: components["schemas"]["EmploymentImportRequest"][] = [];
   vi.stubGlobal(
     "fetch",
@@ -57,7 +64,7 @@ function serve(domain: string) {
       const request = new Request(input, init);
       if (request.method === "POST") {
         writes.push(await request.json());
-        return Response.json({ contact_id: "contact", items: [] });
+        return Response.json(report);
       }
       return Response.json({
         contact_id: "contact",
@@ -75,25 +82,24 @@ function serve(domain: string) {
       });
     }),
   );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
         <History />
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  return writes;
+  return { writes, client };
 }
 
 it.each(["keep", "Current", "Former"])(
   "resolves provider uncertainty with %s status",
   async (choice) => {
     const user = steppedClock();
-    const writes = serve("buyer.example");
+    const { writes } = serve("buyer.example");
     await user.click(
       await screen.findByRole("button", {
         name: englishCopy["employment.resolve"],
@@ -133,7 +139,7 @@ it.each(["keep", "Current", "Former"])(
 
 it("says the website is required with no company picked, and sends nothing", async () => {
   const user = steppedClock();
-  const writes = serve("");
+  const { writes } = serve("");
   await user.click(
     await screen.findByRole("button", {
       name: englishCopy["employment.resolve"],
@@ -152,4 +158,41 @@ it("says the website is required with no company picked, and sends nothing", asy
     screen.getByRole("textbox", { name: /^Confirmed company website/ }),
   );
   expect(writes).toHaveLength(0);
+});
+
+it("refreshes the page of the company an episode was filed under", async () => {
+  const user = steppedClock();
+  const { writes, client } = serve("buyer.example", {
+    contact_id: "contact",
+    items: [
+      {
+        key: "episode",
+        provider: "surfe",
+        company_name: "Buyer",
+        role: "Advisor",
+        employment_status: "current",
+        state: "linked",
+        company_id: "o-buyer",
+        relationship_id: "rel-buyer",
+      },
+    ],
+  });
+  client.setQueryData(["company360", "o-buyer"], {});
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["employment.resolve"],
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["employment.saveMatch"],
+    }),
+  );
+
+  await waitFor(() => expect(writes).toHaveLength(1));
+  await waitFor(() =>
+    expect(client.getQueryState(["company360", "o-buyer"])?.isInvalidated).toBe(
+      true,
+    ),
+  );
 });
