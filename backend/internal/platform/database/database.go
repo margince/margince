@@ -289,9 +289,8 @@ func snapshotStart(ctx context.Context) (time.Time, bool) {
 	return at, ok
 }
 
-// WithHeldTx returns ctx with tx as the ambient transaction, so a store reached
-// with it joins tx instead of taking a second pooled connection while the caller
-// holds one. The caller keeps tx and its commit. A failed joined statement
+// WithHeldTx returns ctx with tx as the ambient transaction. A store reached
+// with it joins tx instead of taking a second pooled connection. The caller keeps tx and its commit. A failed joined statement
 // aborts it.
 //
 // The start of tx is unknown here, and its memo may hold a company read from
