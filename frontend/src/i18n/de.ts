@@ -27518,7 +27518,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.index.today": "Heute",
   "home.index.inPlayConverted": "{total} im Spiel, umgerechnet in {currency}",
   "home.fold.showNamed": "{what} anzeigen",
-  "brief.done.atLeast": "mindestens {count}",
+  "brief.done.atLeast": "mindestens {figure}",
   "home.index.late": "Überfällig",
   "home.index.anyTime": "Ohne Uhrzeit",
   "home.colophon.endEarlier": "Ende dieser Ausgabe",

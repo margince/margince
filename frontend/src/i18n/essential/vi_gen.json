@@ -4903,7 +4903,7 @@
   "home.index.today": "Hôm nay",
   "home.index.inPlayConverted": "{total} đang theo đuổi, quy đổi sang {currency}",
   "home.fold.showNamed": "Hiện {what}",
-  "brief.done.atLeast": "ít nhất {count}",
+  "brief.done.atLeast": "ít nhất {figure}",
   "home.index.late": "Trễ hạn",
   "home.index.anyTime": "Không giờ cố định",
   "home.colophon.endEarlier": "Hết số báo này",

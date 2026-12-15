@@ -20,6 +20,13 @@ import { vi as viCatalog } from "./vi";
 const KEPT_IN_ENGLISH = new Set<string>([
   // Only the two placeholders and a colon: nothing in it to translate.
   "home.row.verbFor",
+  // Only placeholders and punctuation, as in the line above.
+  "home.daily.greeting",
+  "home.notices.alike_one",
+  "home.notices.alike_other",
+  // The papers' nameplates are their titles in every language.
+  "home.daily.name",
+  "brief.weekly.nameplate",
   // A Vietnamese keyboard prints the Ctrl cap in English.
   "shell.shortcuts.ctrl",
   // A link's kind is the product's own name, or "Web".

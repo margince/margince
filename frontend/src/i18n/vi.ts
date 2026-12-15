@@ -7718,7 +7718,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "teamweekly.quiet.quality": "chất lượng dữ liệu",
   "teamweekly.quiet.coverage": "độ phủ giá trị deal",
   "teamweekly.basis":
-    "Lịch họp khách hàng đã xác nhận; doanh số tính cho người phụ trách deal lúc chốt.",
+    "Lịch họp khách hàng đã xác nhận; doanh số tính cho thành viên phụ trách deal lúc chốt.",
   "teamweekly.colophon.rule":
     "Chương trình họp sắp theo quy tắc cố định từ tuần của từng thành viên",
   "teamweekly.noSnapshot":
@@ -26790,7 +26790,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.index.inPlayConverted":
     "{total} đang theo đuổi, quy đổi sang {currency}",
   "home.fold.showNamed": "Hiện {what}",
-  "brief.done.atLeast": "ít nhất {count}",
+  "brief.done.atLeast": "ít nhất {figure}",
   "home.index.late": "Trễ hạn",
   "home.index.anyTime": "Không giờ cố định",
   "home.colophon.endEarlier": "Hết số báo này",

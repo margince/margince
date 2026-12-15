@@ -33,7 +33,7 @@ export function doneSentence(
   const counted = (value: number, floor: boolean) => {
     const figure = formatNumber(value, locale);
     return readsAsFloor(floor, value)
-      ? t("brief.done.atLeast", { count: figure })
+      ? t("brief.done.atLeast", { figure })
       : figure;
   };
   const deals = new Map<Kind, number>();

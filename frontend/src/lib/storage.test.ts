@@ -110,6 +110,8 @@ describe("a stored value", () => {
       "margince.edgeLight",
       "margince.shortcuts.singleKey",
       "margince.worklist.drawerWide",
+      "margince.home.mastheadCompact:*",
+      "margince.home.lastSeen:*",
       "margince.documents.view",
       "margince.table.widths.v2.*",
       "margince.table.order.*",
