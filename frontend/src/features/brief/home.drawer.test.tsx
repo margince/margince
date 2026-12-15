@@ -643,7 +643,9 @@ it("opens a waiting deal outside the queue and keeps the next action available",
       queue.querySelector('[aria-current="true"]')?.getAttribute("data-key"),
     ).toBe("deal:a"),
   );
-  expect(screen.getByRole("button", { name: en["home.workThrough"] })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: en["home.workThrough"] }),
+  ).toBeTruthy();
 });
 
 it("opens the detail for my review without a suggested action", async () => {
