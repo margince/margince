@@ -52,8 +52,7 @@ func (s *Sink) WithChatHooks(h ChatHooks) *Sink {
 }
 
 // adjustChatCounterparty runs the hook over the request core is about to make.
-// A failed or ignored answer leaves the request as core built it, and a change
-// never clears LinkOnly or leaves the name empty.
+// Changes accepted before a later hook failed stay, and none clears LinkOnly.
 func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref ids.UUID, req EnsureChannelRequest) EnsureChannelRequest {
 	h := s.chatHooks
 	if h.Counterparty == nil || h.Active == nil || !h.Active() {
@@ -61,14 +60,14 @@ func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.Normali
 	}
 	view := ChatView{
 		Provider: req.Identity.Provider, Channel: rec.ThreadKey, Sender: req.DisplayName,
-		Text: s.openChatText(ctx, rec, ref),
+		Text: s.openChatText(ctx, rec, ref, req.Identity),
 	}
 	out, changes := h.Counterparty(ctx, view, ChatCounterparty{DisplayName: req.DisplayName, LinkOnly: req.LinkOnly})
 	for _, c := range changes {
 		slog.Info("capture: an extension hook answered for a chat message",
 			"unit", c.Unit, "hook", c.Hook, "reason", c.Reason, "declared", c.Declared, "result", c.Result)
 	}
-	if hookFailed(changes) || len(hookChanges(changes)) == 0 {
+	if len(hookChanges(changes)) == 0 {
 		return req
 	}
 	req.LinkOnly = req.LinkOnly || out.LinkOnly
@@ -89,6 +88,10 @@ func chatTextSQL() string {
 	   AND ` + threadverdict.SettledUnheldSQL("a") + `
 	   AND NOT ` + auth.ActivityRestrictedSQL("a.id") + `
 	   AND NOT EXISTS (
+	         SELECT 1 FROM contact_channel_identity sender
+	          WHERE sender.provider = $4 AND sender.channel_user_id = $5 AND sender.archived_at IS NULL
+	            AND ` + auth.ContactRestrictedSQL("sender.contact_id") + `)
+	   AND NOT EXISTS (
 	         SELECT 1
 	           FROM capture_import b
 	           JOIN capture_thread_verdict tv ON tv.user_id = b.user_id AND tv.thread_key = ` + threadverdict.BurstKeySQL("b.burst_id") + `
@@ -97,16 +100,17 @@ func chatTextSQL() string {
 
 // openChatText is the start of the stored message text. It is empty whenever
 // core would hide the message from a colleague: a marker, a held burst,
-// a pending verdict or a narrower audience. A hook then sees who wrote and
-// where. It never sees what a colleague may not read.
-func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord, activity ids.UUID) string {
+// a pending verdict, a narrower audience or a restricted sender. The sender's
+// restriction is checked by channel identity, because no contact is linked yet.
+func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord, activity ids.UUID, sender connector.ChannelIdentity) string {
 	fields, ok := rec.Fields.(ActivityFields)
 	if !ok || ExplicitlyConfidential(fields.Subject) || ExplicitlyConfidential(fields.Body) {
 		return ""
 	}
 	var text string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, chatTextSQL(), activity, extension.ChatTextCharacters, audienceWorkspace).Scan(&text)
+		return tx.QueryRow(ctx, chatTextSQL(), activity, extension.ChatTextCharacters, audienceWorkspace,
+			sender.Provider, sender.ChannelUserID).Scan(&text)
 	})
 	if err != nil {
 		return ""

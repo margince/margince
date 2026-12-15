@@ -4,10 +4,7 @@
 // Package chathooks serves the chat-capture hook the registered units declare.
 package chathooks
 
-// This adapter owns the order and the limits: unit name, each hook seeing the
-// previous result, the same time limit as a mail hook. An error, a panic or a
-// slow call is a failure, and core then files the message without the hook. A
-// change that names no declared reason is ignored. What core insists on
+// This adapter owns the unit order and the failure rule. What core insists on
 // afterwards is in capture/chathooks.go.
 
 import (
@@ -62,6 +59,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 			return who, append(changes, base)
 		}
 		if out.LinkOnly == who.LinkOnly && (strings.TrimSpace(out.DisplayName) == "" || out.DisplayName == who.DisplayName) {
+			slog.Info("compose: a chat hook answered without a change", "unit", unit.Name)
 			continue
 		}
 		base.Reason, base.Result = out.Reason, capture.HookChanged

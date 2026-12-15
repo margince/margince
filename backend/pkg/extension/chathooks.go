@@ -21,7 +21,8 @@ import (
 type ChatView struct {
 	// Provider is the chat provider's key, for example "telegram".
 	Provider string
-	// Channel is the provider's key for the conversation the message is in.
+	// Channel is core's opaque thread key for the conversation, such as
+	// "telegram:scope:room". It is not the provider's own conversation id.
 	Channel string
 	// Sender is the provider's own name for the sender. It is untrusted text.
 	Sender string
