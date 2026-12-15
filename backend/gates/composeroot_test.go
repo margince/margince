@@ -340,9 +340,8 @@ const (
 	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
 	// Raised by 5 for the assessment taking the language its facts were built in.
 	// Raised by 2 for handing the goal-year settings store to the reporting service and registering its entry.
-	// Raised by 19 for the leads block of the morning mail, which reads Home's lead rows.
 	// Raised by 23 for the leads block of the morning mail, which reads Home's lead rows and counts those it leaves out.
-	composeRootProductionLines = 238_112
+	composeRootProductionLines = 238_093
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
