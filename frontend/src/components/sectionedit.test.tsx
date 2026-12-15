@@ -167,7 +167,7 @@ describe("section edit", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("asks before a flow drops a draft, and keeps it on Cancel", async () => {
+  it("asks before a flow drops a draft, and keeps it on Keep editing", async () => {
     const openOwner = vi.fn();
     const user = userEvent.setup();
     render(
@@ -194,7 +194,7 @@ describe("section edit", () => {
       name: en["unsaved.title"],
     });
     await user.click(
-      within(question).getByRole("button", { name: en["create.cancel"] }),
+      within(question).getByRole("button", { name: en["unsaved.keepEditing"] }),
     );
     expect(openOwner).not.toHaveBeenCalled();
     expect(within(dialog).getByRole("textbox", { name: "Title" })).toHaveValue(

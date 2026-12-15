@@ -1738,6 +1738,9 @@ paths:
         available to agents, with the same authority and approval requirements. Without a
         named employer, work email evidence enters the shared domain matching and durable
         triage process. Consumer and suppressed domains do not invent employers.
+
+        The Idempotency-Key shares one scope with `quickCaptureContact`: a key spent on one is
+        spent on the other, which answers `409 idempotency_key_conflict` whatever its body.
       x-mcp-tool:
         verb: create_record
         record_type: contact
@@ -1830,8 +1833,13 @@ paths:
         `company_name` creates one. Neither is required: a contact with no employer
         is a contact.
 
-        Provenance is `manual` with the capturing user as `captured_by`, and the profile
-        URL is stored as given. Nothing here fetches that URL, now or ever.
+        Provenance is `manual`, the source the contact form sends, with the capturing user as
+        `captured_by`. The profile URL is stored as given, with `https://` put before a bare
+        host. Nothing here fetches that URL, now or ever.
+
+        The Idempotency-Key shares one scope with `createContact`: one form sends either call
+        under one key, so a key spent on one is spent on the other, which answers
+        `409 idempotency_key_conflict` whatever its body.
 
         A `company_id` the caller cannot read answers 422 naming `company_id`, the same for a
         missing company and for one hidden by row scope.

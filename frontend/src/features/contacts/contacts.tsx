@@ -5,7 +5,6 @@ import { useBulkSelection } from "../../components/bulkverbs";
 import { EntityRef } from "../../components/entityref";
 import { ListTable, useListQuery } from "../../components/listquery";
 import { NewContactAction } from "../../components/newcontact";
-import { QuickCaptureAction } from "../../components/quickcapture";
 import {
   createdColumn,
   EmptyCreateLink,
@@ -82,9 +81,8 @@ export function ContactsScreen({
   return <ContactsList startCreating={startCreating} importing={importing} />;
 }
 
-// The ways a contact comes to exist. The vCard import is last: a reader
-// reaches for it with a stack of cards in hand. A seat refused them reads why
-// once, under the list's head, and each refused verb points at that sentence.
+// A seat refused a way a contact comes to exist reads why once, under the
+// list's head, and each refused verb points at that sentence.
 function useContactListRefusal(): {
   refusal: ListRefusal | undefined;
   importRefused: boolean;
@@ -100,20 +98,6 @@ function useContactListRefusal(): {
     importRefused: importRefusal !== undefined,
     createRefused: createRefusal !== undefined,
   };
-}
-
-// A seat that may not add a contact sees New contact refused with its reason
-// once, not every way of adding one locked behind ⋯. A seat that may add but
-// not update keeps quick capture, and the import points at the sentence.
-function ContactListMore({
-  importRefusalId,
-}: Readonly<{ importRefusalId: string | undefined }>) {
-  return (
-    <>
-      <QuickCaptureAction />
-      <VCardImportAction refusalId={importRefusalId} />
-    </>
-  );
 }
 
 // Not in the head's action slot: a narrow viewport moves that slot into a
@@ -194,9 +178,11 @@ function ContactsList({
           />
         }
         more={
+          // A seat that may not add a contact reads New contact refused once,
+          // not every way of adding one locked behind ⋯.
           !createRefused && (
-            <ContactListMore
-              importRefusalId={importRefused ? refusal?.id : undefined}
+            <VCardImportAction
+              refusalId={importRefused ? refusal?.id : undefined}
             />
           )
         }

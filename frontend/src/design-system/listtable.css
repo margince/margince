@@ -1782,7 +1782,6 @@
   .lt-title {
     width: 100%;
   }
-
   /* The view rail is ONE row that continues sideways, never two rows that
      wrap — the same rule the record page's tab strip keeps, and for the same
      reason: wrapped tabs read as two rows of navigation rather than one row

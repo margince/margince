@@ -403,7 +403,7 @@ func TestACRMImportWaitsForAWithdrawalInFlightAndIsThenRefused(t *testing.T) {
 				}
 				audits := e.countAsWorkspace(t, `SELECT count(*) FROM audit_log`)
 				events := e.countAsWorkspace(t, `SELECT count(*) FROM event_outbox`)
-				database.ForgetInstallationProofs()
+				database.ForgetInstallationProof(e.Pool)
 				if warm {
 					if err := InstallationDB(e.Pool).Tx(e.Admin(), func(pgx.Tx) error { return nil }); err != nil {
 						t.Fatal(err)
