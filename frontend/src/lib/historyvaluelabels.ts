@@ -31,12 +31,14 @@ const PRECISION_WORDS: Readonly<Record<OccurredPrecision, MessageKey>> = {
 
 const EXCHANGE_WORDS: Readonly<
   Record<
-    components["schemas"]["RecordQualifyingEventRequest"]["kind"],
+    | components["schemas"]["RecordQualifyingEventRequest"]["kind"]
+    | "known_personally",
     MessageKey
   >
 > = {
   in_person: "compose.fact.met",
   requested_by_subject: "history.value.exchange.requested",
+  known_personally: "history.value.exchange.knownPersonally",
 };
 
 const DIRECTION_WORDS: Readonly<

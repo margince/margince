@@ -33379,6 +33379,67 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /contacts/{id}/consent/known-personally:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Compliance]
+      operationId: markContactKnownPersonally
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: mark_contact_known_personally, router: change_compliance, action: mark_contact_known_personally, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
+      summary: Mark a contact as known personally, for your own one-to-one mail.
+      description: |
+        A standing basis for the signed-in member's own one-to-one business mail to this
+        contact, with the member's reason as the evidence. It has no time window and stands
+        until `unmarkContactKnownPersonally` takes it back.
+
+        What it covers is narrow. `getContactConsentGuard` answers `allowed` with the reason
+        code `known_personally` for business correspondence, and only for the member who
+        set it, or an agent working on that member's passport. A colleague's check, an
+        automation and every marketing or newsletter purpose never see it. An objection, a
+        restriction, a subject request or a withdrawal still block first. A send-anyway
+        reason given in the composer still covers one send only.
+
+        The member is the signed-in user, never a field of the body. Marking again while
+        a mark stands returns it unchanged. An agent asks its user first, and the row names
+        the member the agent works for.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MarkKnownPersonallyRequest' }
+      responses:
+        '200':
+          description: The member's mark on this contact. This sends no message and grants no marketing consent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QualifyingEventRecord' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Compliance]
+      operationId: unmarkContactKnownPersonally
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: unmark_contact_known_personally, router: change_compliance, action: unmark_contact_known_personally, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
+      summary: Take back your known-personally mark on a contact.
+      description: |
+        Ends the signed-in member's own mark. The row stays on the record with the moment and
+        the member who took it back, and the check goes back to what the record shows.
+        A colleague's mark is not the caller's to remove: it answers 404, the same as no mark.
+      responses:
+        '204':
+          description: Taken back.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: The contact is not visible to the caller, or the caller holds no live mark on it.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /leads/{id}/consent/qualifying-events:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -60726,6 +60787,7 @@ components:
             - unconfirmed_double_opt_in
             - no_connection
             - qualifying_event
+            - known_personally
             - consent_confirmed
             - consent_withdrawn
             - no_consent_exception_not_offered
@@ -60757,7 +60819,7 @@ components:
             the one kind POST /contacts/{id}/consent/qualifying-events/{event_id}/retract takes back.
         kind:
           type: string
-          enum: [inbound_message, inquiry, active_deal, in_person, meeting, requested_by_subject]
+          enum: [inbound_message, inquiry, active_deal, in_person, meeting, requested_by_subject, known_personally]
           x-extensible-enum: true
         occurred_at: { type: string, format: date-time }
         source_entity_type: { type: [string, 'null'], enum: [activity, deal, null], x-extensible-enum: true }
@@ -72936,6 +72998,18 @@ components:
             and only such a request bears out a quote sent before any deal exists. A request to be
             called back supports a follow-up and not a quote.
 
+    MarkKnownPersonallyRequest:
+      type: object
+      additionalProperties: false
+      required: [note]
+      description: The member's reason for knowing the contact personally.
+      properties:
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 'How you know them, in your own words. Required: it is the only evidence the mark has.'
+
     QualifyingEventRecord:
       type: object
       required: [id, kind, occurred_at, note, asks_for_quote, retracted]
@@ -72945,7 +73019,7 @@ components:
           type: string
           format: uuid
           description: The exchange's own id, which POST .../qualifying-events/{event_id}/retract takes.
-        kind: { type: string, enum: [inbound_message, inquiry, active_deal, in_person, meeting, requested_by_subject], x-extensible-enum: true }
+        kind: { type: string, enum: [inbound_message, inquiry, active_deal, in_person, meeting, requested_by_subject, known_personally], x-extensible-enum: true }
         asks_for_quote: { type: boolean, description: The contact asked for a quote or an offer. }
         retracted:
           type: boolean

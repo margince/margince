@@ -34,6 +34,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 
 	"github.com/jackc/pgx/v5"
 
@@ -113,7 +114,7 @@ func existingCustomerGround(
 // ctx: the pack's exception, and the entity a sale must be with. The entity is
 // read only when the pack grants an exception.
 func marketingContextTx(ctx context.Context, tx pgx.Tx, w packRules) (MarketingContext, error) {
-	out := w.marketingContext(ids.UUID{})
+	out := w.marketingContext(ids.UUID{}).sentBy(storekit.SenderOf(ctx), true)
 	if out.Exception == nil {
 		return out, nil
 	}

@@ -8518,6 +8518,7 @@ const (
 	ConsentQualifyingEventKindInPerson           ConsentQualifyingEventKind = "in_person"
 	ConsentQualifyingEventKindInboundMessage     ConsentQualifyingEventKind = "inbound_message"
 	ConsentQualifyingEventKindInquiry            ConsentQualifyingEventKind = "inquiry"
+	ConsentQualifyingEventKindKnownPersonally    ConsentQualifyingEventKind = "known_personally"
 	ConsentQualifyingEventKindMeeting            ConsentQualifyingEventKind = "meeting"
 	ConsentQualifyingEventKindRequestedBySubject ConsentQualifyingEventKind = "requested_by_subject"
 )
@@ -8532,6 +8533,8 @@ func (e ConsentQualifyingEventKind) Valid() bool {
 	case ConsentQualifyingEventKindInboundMessage:
 		return true
 	case ConsentQualifyingEventKindInquiry:
+		return true
+	case ConsentQualifyingEventKindKnownPersonally:
 		return true
 	case ConsentQualifyingEventKindMeeting:
 		return true
@@ -9088,6 +9091,7 @@ const (
 	ContactConsentGuardEntryReasonCodeConsentWithdrawn             ContactConsentGuardEntryReasonCode = "consent_withdrawn"
 	ContactConsentGuardEntryReasonCodeContractNotice               ContactConsentGuardEntryReasonCode = "contract_notice"
 	ContactConsentGuardEntryReasonCodeExistingCustomer             ContactConsentGuardEntryReasonCode = "existing_customer"
+	ContactConsentGuardEntryReasonCodeKnownPersonally              ContactConsentGuardEntryReasonCode = "known_personally"
 	ContactConsentGuardEntryReasonCodeNoCallPath                   ContactConsentGuardEntryReasonCode = "no_call_path"
 	ContactConsentGuardEntryReasonCodeNoConnection                 ContactConsentGuardEntryReasonCode = "no_connection"
 	ContactConsentGuardEntryReasonCodeNoConsent                    ContactConsentGuardEntryReasonCode = "no_consent"
@@ -9114,6 +9118,8 @@ func (e ContactConsentGuardEntryReasonCode) Valid() bool {
 	case ContactConsentGuardEntryReasonCodeContractNotice:
 		return true
 	case ContactConsentGuardEntryReasonCodeExistingCustomer:
+		return true
+	case ContactConsentGuardEntryReasonCodeKnownPersonally:
 		return true
 	case ContactConsentGuardEntryReasonCodeNoCallPath:
 		return true
@@ -22366,6 +22372,7 @@ const (
 	QualifyingEventRecordKindInPerson           QualifyingEventRecordKind = "in_person"
 	QualifyingEventRecordKindInboundMessage     QualifyingEventRecordKind = "inbound_message"
 	QualifyingEventRecordKindInquiry            QualifyingEventRecordKind = "inquiry"
+	QualifyingEventRecordKindKnownPersonally    QualifyingEventRecordKind = "known_personally"
 	QualifyingEventRecordKindMeeting            QualifyingEventRecordKind = "meeting"
 	QualifyingEventRecordKindRequestedBySubject QualifyingEventRecordKind = "requested_by_subject"
 )
@@ -22380,6 +22387,8 @@ func (e QualifyingEventRecordKind) Valid() bool {
 	case QualifyingEventRecordKindInboundMessage:
 		return true
 	case QualifyingEventRecordKindInquiry:
+		return true
+	case QualifyingEventRecordKindKnownPersonally:
 		return true
 	case QualifyingEventRecordKindMeeting:
 		return true
@@ -63299,6 +63308,12 @@ type MarginceChangeSummary struct {
 	UndoableDeals *int `json:"undoable_deals,omitempty"`
 }
 
+// MarkKnownPersonallyRequest The member's reason for knowing the contact personally.
+type MarkKnownPersonallyRequest struct {
+	// Note How you know them, in your own words. Required: it is the only evidence the mark has.
+	Note string `json:"note"`
+}
+
 // MeResponse defines model for MeResponse.
 type MeResponse struct {
 	// AdminPasswordLink Whether THIS CALLER may issue member set-password links (`issueUserPasswordLink`): true only when the caller holds `admin` AND the installation has no outbound-email channel AND a public base URL is configured. Deliberately a caller capability rather than a deployment-posture flag: `/me` answers every authenticated member, and a bare posture boolean would tell every rep whether the installation has email configured. Clients render the action on this, so an admin never sees a control that can only fail (ADR-0061 Amendment 1).
@@ -93009,6 +93024,9 @@ type RequestDetailsConfirmationJSONRequestBody = ControllerMailSend
 // IssueDoubleOptInJSONRequestBody defines body for IssueDoubleOptIn for application/json ContentType.
 type IssueDoubleOptInJSONRequestBody IssueDoubleOptInJSONBody
 
+// MarkContactKnownPersonallyJSONRequestBody defines body for MarkContactKnownPersonally for application/json ContentType.
+type MarkContactKnownPersonallyJSONRequestBody = MarkKnownPersonallyRequest
+
 // SendPrivacyNoticeJSONRequestBody defines body for SendPrivacyNotice for application/json ContentType.
 type SendPrivacyNoticeJSONRequestBody = ControllerMailSend
 
@@ -109766,6 +109784,12 @@ type ServerInterface interface {
 	// Whether this contact may be written to right now, per purpose and channel, with the reason.
 	// (GET /contacts/{id}/consent/guard)
 	GetContactConsentGuard(w http.ResponseWriter, r *http.Request, id Id)
+	// Take back your known-personally mark on a contact.
+	// (DELETE /contacts/{id}/consent/known-personally)
+	UnmarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id Id)
+	// Mark a contact as known personally, for your own one-to-one mail.
+	// (PUT /contacts/{id}/consent/known-personally)
+	MarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id Id)
 	// Show the exact mail `confirm-request` or `privacy-notice` would send, without sending it.
 	// (GET /contacts/{id}/consent/mail-preview)
 	PreviewControllerMail(w http.ResponseWriter, r *http.Request, id Id, params PreviewControllerMailParams)
@@ -114956,6 +114980,18 @@ func (_ Unimplemented) IssueDoubleOptIn(w http.ResponseWriter, r *http.Request, 
 // Whether this contact may be written to right now, per purpose and channel, with the reason.
 // (GET /contacts/{id}/consent/guard)
 func (_ Unimplemented) GetContactConsentGuard(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take back your known-personally mark on a contact.
+// (DELETE /contacts/{id}/consent/known-personally)
+func (_ Unimplemented) UnmarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Mark a contact as known personally, for your own one-to-one mail.
+// (PUT /contacts/{id}/consent/known-personally)
+func (_ Unimplemented) MarkContactKnownPersonally(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -141163,6 +141199,74 @@ func (siw *ServerInterfaceWrapper) GetContactConsentGuard(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetContactConsentGuard(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnmarkContactKnownPersonally operation middleware
+func (siw *ServerInterfaceWrapper) UnmarkContactKnownPersonally(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnmarkContactKnownPersonally(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MarkContactKnownPersonally operation middleware
+func (siw *ServerInterfaceWrapper) MarkContactKnownPersonally(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MarkContactKnownPersonally(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -175840,6 +175944,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/contacts/{id}/consent/guard", wrapper.GetContactConsentGuard)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/contacts/{id}/consent/known-personally", wrapper.UnmarkContactKnownPersonally)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/contacts/{id}/consent/known-personally", wrapper.MarkContactKnownPersonally)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/contacts/{id}/consent/mail-preview", wrapper.PreviewControllerMail)

@@ -62,6 +62,7 @@ Records, deals and mail in Margince, by page:
 - Which companies have gone quiet, and who is asked to follow up? → [Companies that have gone quiet](quiet-companies.md)
 - What is on a project page, and how do I start delivery? → [Leads, deals and projects](leads-deals-and-projects.md)
 - How do I send or schedule an email? → [Writing and sending mail](sending-mail.md)
+- How do I mark a contact I know in person, so my own mail to them is allowed? → [Contacts you know in person](known-personally.md)
 - Where is my Worklist, and how do I snooze or pin? → [Your day](your-day.md)
 - How do I see all my tasks? → [Your day](your-day.md)
 - How do I see my weekly review or plan my week? → [Your week](your-week.md)
@@ -153,6 +154,8 @@ Records, deals and mail in Margince, by page:
   voice. The purpose picker and the consent check. What a send refuses and what
   it only warns about, and scheduling one for later. What the recipient
   controls from their own preference page.
+- [Contacts you know in person](known-personally.md): a mark that allows your own mail to
+  somebody you know. What it covers, and how to remove it.
 - [When a mail cannot be read](when-a-mail-cannot-be-read.md): what the email
   says when its text could not be read in full, and what Margince then leaves
   alone.

@@ -968,6 +968,8 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /contacts/{id}/consent/confirm-request` | requestDetailsConfirmation | Mail this contact a single-use link to see what is held about them, correct it, and answer on marketing. | Send messages | at once |
 | `POST /contacts/{id}/consent/qualifying-events` | recordQualifyingEvent | Record an exchange for scoped correspondence. | Change records | at once |
 | `POST /contacts/{id}/consent/qualifying-events/{event_id}/retract` | retractQualifyingEvent | Take back an exchange a colleague recorded by hand. | Change records | at once |
+| `PUT /contacts/{id}/consent/known-personally` | markContactKnownPersonally | Mark a contact as known personally, for your own one-to-one mail. | Change records | at once |
+| `DELETE /contacts/{id}/consent/known-personally` | unmarkContactKnownPersonally | Take back your known-personally mark on a contact. | Change records | at once |
 | `POST /leads/{id}/consent/qualifying-events` | recordLeadQualifyingEvent | Record an exchange with a lead. | Change records | at once |
 | `POST /leads/{id}/consent/qualifying-events/{event_id}/retract` | retractLeadQualifyingEvent | Take back a recorded lead exchange. | Change records | at once |
 | `POST /contacts/{id}/acquisition-request/retract` | retractAcquisitionRequest | Take back the request the contact's acquisition records. | Change records | at once |

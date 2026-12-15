@@ -27,6 +27,7 @@ const (
 	ReasonUnconfirmedDOI               = "unconfirmed_double_opt_in"
 	ReasonNoConnection                 = "no_connection"
 	ReasonQualifyingEvent              = "qualifying_event"
+	ReasonKnownPersonally              = "known_personally"
 	ReasonConsentConfirmed             = "consent_confirmed"
 	ReasonConsentWithdrawn             = "consent_withdrawn"
 	ReasonNoConsentExceptionNotOffered = "no_consent_exception_not_offered"
@@ -77,6 +78,7 @@ var reasonSentences = map[string]string{
 	ReasonSaidWeMayWrite:               "they agreed to be written to",
 	ReasonUnconfirmedDOI:               "consent was recorded but never confirmed by the double opt-in",
 	ReasonNoConnection:                 "no message, meeting or request on file connects you",
+	ReasonKnownPersonally:              "you know them personally",
 	ReasonConsentConfirmed:             "they gave consent, with the confirmation on file",
 	ReasonConsentWithdrawn:             "they withdrew consent for this purpose",
 	ReasonNoConsentExceptionNotOffered: "no consent recorded, and no purchase of theirs is covered by a declared collection notice",
@@ -92,6 +94,8 @@ func reasonSentence(v Verdict) string {
 			v.ReasonAt.Format("2 Jan 2006"))
 	case v.ReasonCode == ReasonQualifyingEvent && v.Qualifying != nil:
 		return qualifyingReason(*v.Qualifying)
+	case v.ReasonCode == ReasonKnownPersonally && v.Qualifying != nil:
+		return fmt.Sprintf("you know them personally: %s", v.Qualifying.Note)
 	case v.ReasonCode == ReasonExistingCustomer && v.ExistingCustomer != nil:
 		return fmt.Sprintf("they bought from you on %s and were told then that they may object to advertising",
 			v.ExistingCustomer.SoldAt.Format("2 Jan 2006"))

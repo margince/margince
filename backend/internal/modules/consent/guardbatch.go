@@ -92,7 +92,7 @@ func channelGuardsOf(id ids.UUID, purposes []PurposeRow, facts guardFacts) (Chan
 		default:
 			continue
 		}
-		guard, err := channelGuardOf(purpose, facts.answers[answerKey{id, purpose.ID}], facts.stopsOf(id), facts.events[id])
+		guard, err := channelGuardOf(purpose, facts.answers[answerKey{id, purpose.ID}], facts.stopsOf(id), eventGrounds{qualifying: facts.events[id], known: facts.known[id]})
 		if err != nil {
 			return ChannelGuards{}, err
 		}
@@ -125,6 +125,8 @@ type guardFacts struct {
 	addressStops map[ids.UUID][][]liveStop
 	// events holds the newest qualifying event of a contact inside its own window.
 	events map[ids.UUID]bool
+	// known holds the contacts the sending member knows personally.
+	known map[ids.UUID]bool
 }
 
 type contactStopView struct {
@@ -141,7 +143,7 @@ func (f guardFacts) stopsOf(id ids.UUID) contactStopView {
 func readGuardFacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID, purposes []PurposeRow, asOf time.Time) (guardFacts, error) {
 	facts := guardFacts{
 		answers: map[answerKey]recordedAnswer{}, contactStops: map[ids.UUID][]liveStop{},
-		addressStops: map[ids.UUID][][]liveStop{}, events: map[ids.UUID]bool{},
+		addressStops: map[ids.UUID][][]liveStop{}, events: map[ids.UUID]bool{}, known: map[ids.UUID]bool{},
 	}
 	needEvents := slices.ContainsFunc(purposes, func(p PurposeRow) bool { return p.Class == ClassBusinessCorrespondence })
 	addresses := map[ids.UUID][]string{}
@@ -173,6 +175,7 @@ func readGuardFacts(ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID, purpo
 	}
 	for _, contact := range contactIDs {
 		facts.events[contact] = events.found[contact]
+		facts.known[contact] = events.known[contact]
 		facts.contactStops[contact], facts.addressStops[contact] = stopsOfContact(ctx, contact, addresses[contact], *stopRows)
 	}
 	return facts, nil
@@ -329,8 +332,12 @@ func groupStops(rows []stopRowView) []liveStop {
 	return out
 }
 
+// eventGrounds is what implies correspondence is lawful for one contact: an
+// event inside the reply window, and the sending member's own mark.
+type eventGrounds struct{ qualifying, known bool }
+
 // channelGuardOf is the verdict of one purpose from the facts read in a batch.
-func channelGuardOf(purpose PurposeRow, answer recordedAnswer, stops contactStopView, qualifying bool) (ChannelGuard, error) {
+func channelGuardOf(purpose PurposeRow, answer recordedAnswer, stops contactStopView, grounds eventGrounds) (ChannelGuard, error) {
 	if answer.state == string(StateWithdrawn) {
 		return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonObjection}, nil
 	}
@@ -350,7 +357,9 @@ func channelGuardOf(purpose PurposeRow, answer recordedAnswer, stops contactStop
 			return ChannelGuard{Verdict: VerdictAllowed, ReasonCode: ReasonSaidWeMayWrite}, nil
 		case answer.state == string(StateGranted) && purpose.RequiresDOI:
 			return ChannelGuard{Verdict: VerdictBlocked, ReasonCode: ReasonUnconfirmedDOI}, nil
-		case qualifying:
+		case grounds.known:
+			return ChannelGuard{Verdict: VerdictAllowed, ReasonCode: ReasonKnownPersonally}, nil
+		case grounds.qualifying:
 			return ChannelGuard{Verdict: VerdictAllowed, ReasonCode: ReasonQualifyingEvent}, nil
 		}
 	}

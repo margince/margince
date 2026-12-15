@@ -10020,6 +10020,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -10055,6 +10056,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -10086,6 +10088,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         }
@@ -10134,6 +10137,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -10169,6 +10173,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         },
@@ -10200,6 +10205,7 @@
             }
           },
           "measured_on_an_earlier_listing": [
+            "tool copy",
             "server instructions and resources"
           ]
         }
@@ -13240,29 +13246,8 @@
       }
     },
     {
-      "name": "read_analytics",
-      "tokens": 1372,
-      "agents": [],
-      "required_by_cases": [],
-      "required_as_one_of_a_set_by_cases": [
-        "case62_held_meetings_to_opportunities"
-      ],
-      "permitted_in_cases": [
-        "case20_put_it_in_the_board_pack",
-        "case49_who_can_introduce_us"
-      ],
-      "called_in_held_runs": [
-        "case20_put_it_in_the_board_pack"
-      ],
-      "driven": true,
-      "required_only_as_one_of_a_set": false,
-      "graded_by_certification_tasks": [],
-      "near_miss_in_certification_tasks": [],
-      "measured_by_model": {}
-    },
-    {
       "name": "change_compliance",
-      "tokens": 1287,
+      "tokens": 1389,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -13276,6 +13261,27 @@
         "case78_she_asked_us_to_stop",
         "case79_put_it_on_hold",
         "case81_she_wants_her_data"
+      ],
+      "driven": true,
+      "required_only_as_one_of_a_set": false,
+      "graded_by_certification_tasks": [],
+      "near_miss_in_certification_tasks": [],
+      "measured_by_model": {}
+    },
+    {
+      "name": "read_analytics",
+      "tokens": 1372,
+      "agents": [],
+      "required_by_cases": [],
+      "required_as_one_of_a_set_by_cases": [
+        "case62_held_meetings_to_opportunities"
+      ],
+      "permitted_in_cases": [
+        "case20_put_it_in_the_board_pack",
+        "case49_who_can_introduce_us"
+      ],
+      "called_in_held_runs": [
+        "case20_put_it_in_the_board_pack"
       ],
       "driven": true,
       "required_only_as_one_of_a_set": false,

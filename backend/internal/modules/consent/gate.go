@@ -48,13 +48,13 @@ func (g *Gate) RequireGrantedForEmails(ctx context.Context, recipients []string,
 // block. A DOI purpose additionally demands the confirmed round-trip on the
 // proof log — a granted-but-unconfirmed row does not send.
 func (g *Gate) RequireGrantedForRecipients(ctx context.Context, recipients []connector.Recipient, purposeKey string) error {
-	return g.checkGrantedRecipients(ctx, recipients, purposeKey, true, nil)
+	return g.checkGrantedRecipients(ctx, recipients, purposeKey, true, nil, ids.Nil)
 }
 
 // checkGrantedRecipients asks the legacy gate. countries, when given, are the
 // recipients' countries already resolved for the message, in recipient order;
 // nil reads each from the record.
-func (g *Gate) checkGrantedRecipients(ctx context.Context, recipients []connector.Recipient, purposeKey string, record bool, countries []RecipientCountry) error {
+func (g *Gate) checkGrantedRecipients(ctx context.Context, recipients []connector.Recipient, purposeKey string, record bool, countries []RecipientCountry, deliveryID ids.UUID) error {
 	if len(recipients) == 0 {
 		return fmt.Errorf("a send needs at least one recipient: %w", apperrors.ErrConsentNotGranted)
 	}
@@ -85,6 +85,14 @@ func (g *Gate) checkGrantedRecipients(ctx context.Context, recipients []connecto
 		if err != nil {
 			return fmt.Errorf("consent: reading the sending purpose: %w", err)
 		}
+		// The member sending: the delivery's own when this is a queued send,
+		// else whoever acts. Never a system principal's, which sends for nobody.
+		member := storekit.SenderOf(ctx)
+		if !deliveryID.IsZero() {
+			if member, err = deliverySendingMember(ctx, tx, deliveryID); err != nil {
+				return err
+			}
+		}
 		for i, r := range recipients {
 			// Each recipient's own country sets the window a qualifying event
 			// still supports an unprompted message within.
@@ -95,7 +103,7 @@ func (g *Gate) checkGrantedRecipients(ctx context.Context, recipients []connecto
 			w := packRulesFor(country)
 			// No sending entity: this gate is asked about a purpose key, not a
 			// staged message, so the existing-customer route never applies here.
-			marketing := w.marketingContext(ids.UUID{})
+			marketing := w.marketingContext(ids.UUID{}).sentBy(member, len(recipients) == 1)
 			granted, err := grantedForRecipient(ctx, tx, r, purpose, time.Now(), w.reply, marketing, record)
 			if err != nil {
 				return err

@@ -4245,6 +4245,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "consent.retractRequestTitle": "Anfrage zurücknehmen?",
   "consent.retractRequestBody":
     "Keine Nachricht stützt sich mehr darauf, auch keine, die schon in der Warteschlange steht. Die Anfrage bleibt als zurückgenommen im Datensatz und lässt sich nicht wiederherstellen.",
+  "consent.knownPersonally": "Persönlich bekannt",
+  "consent.knownPersonallyTitle": "Als persönlich bekannt markieren",
+  "consent.knownPersonallyBody":
+    "Deine eigene Geschäftsmail an diesen Kontakt ist dann erlaubt, bis du die Markierung entfernst. Werbung und Newsletter deckt die Markierung nicht ab, und auch nicht die Mails von Teammitgliedern.",
+  "consent.knownPersonallyReason": "Woher kennst du ihn oder sie?",
+  "consent.knownPersonallySave": "Als persönlich bekannt markieren",
+  "consent.knownPersonallyRemove": "Entfernen",
+  "consent.knownPersonallyRemoveTitle": "„Persönlich bekannt“ entfernen?",
+  "consent.knownPersonallyRemoveBody":
+    "Deine Mails an diesen Kontakt richten sich wieder nach dem, was der Datensatz zeigt. Die Markierung bleibt als zurückgenommen im Datensatz.",
+  "consent.reason.known_personally":
+    "Du kennst diese Person persönlich: {note}",
+  "contact.consent.fact.knownPersonally": "Persönlich bekannt",
+  "history.value.exchange.knownPersonally": "Persönlich bekannt",
   "consent.acquisitionRequest":
     "Bei der Aufnahme hat der Kontakt ein Angebot oder einen Termin angefragt oder persönlich erlaubt, dass Mails an ihn gehen dürfen.",
   "consent.exceptionUnknownOrigin":
