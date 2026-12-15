@@ -67964,6 +67964,13 @@ export interface components {
             party?: components["schemas"]["HomeDealParty"];
             /** Format: date-time */
             at?: string | null;
+            /** @description Short text from the latest visible incoming email on a quiet deal. This is source evidence, not generated advice. */
+            email_excerpt?: string;
+            /**
+             * @description Confirmed failure of the cited outbound email after accounting for successful resends.
+             * @enum {string}
+             */
+            delivery_issue?: "bounced" | "unsent";
             /** @description Subject of the cited open task when the reader may see it. */
             task_title?: string;
             /** @description Visible name of the team member assigned the cited open task. */

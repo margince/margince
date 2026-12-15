@@ -16030,6 +16030,24 @@ func (e HomeDealSoftSignalKind) Valid() bool {
 	}
 }
 
+// Defines values for HomeDealSourceDeliveryIssue.
+const (
+	HomeDealSourceDeliveryIssueBounced HomeDealSourceDeliveryIssue = "bounced"
+	HomeDealSourceDeliveryIssueUnsent  HomeDealSourceDeliveryIssue = "unsent"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealSourceDeliveryIssue enum.
+func (e HomeDealSourceDeliveryIssue) Valid() bool {
+	switch e {
+	case HomeDealSourceDeliveryIssueBounced:
+		return true
+	case HomeDealSourceDeliveryIssueUnsent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeDealSourceKind.
 const (
 	HomeDealSourceKindExchange  HomeDealSourceKind = "exchange"
@@ -57983,6 +58001,12 @@ type HomeDealSource struct {
 	// BookedAt When the buyer booked the cited meeting through the booking page. Null for any other source. The row then says who booked and when.
 	BookedAt *time.Time `json:"booked_at,omitempty"`
 
+	// DeliveryIssue Confirmed failure of the cited outbound email after accounting for successful resends.
+	DeliveryIssue *HomeDealSourceDeliveryIssue `json:"delivery_issue,omitempty"`
+
+	// EmailExcerpt Short text from the latest visible incoming email on a quiet deal. This is source evidence, not generated advice.
+	EmailExcerpt *string `json:"email_excerpt,omitempty"`
+
 	// IsReply True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote.
 	IsReply *bool              `json:"is_reply,omitempty"`
 	Kind    HomeDealSourceKind `json:"kind"`
@@ -57997,6 +58021,9 @@ type HomeDealSource struct {
 	// TaskTitle Subject of the cited open task when the reader may see it.
 	TaskTitle *string `json:"task_title,omitempty"`
 }
+
+// HomeDealSourceDeliveryIssue Confirmed failure of the cited outbound email after accounting for successful resends.
+type HomeDealSourceDeliveryIssue string
 
 // HomeDealSourceKind defines model for HomeDealSource.Kind.
 type HomeDealSourceKind string

@@ -158,7 +158,7 @@ func (p *pass) write(ctx context.Context, target generatedsummary.DealAdviceTarg
 	if err != nil || !readable {
 		return err
 	}
-	if len(input.Recent) == 0 {
+	if target.DealOwner && len(input.Recent) == 0 {
 		// Nothing is stored, so the nightly pass looks again: the owner may be
 		// given access without the standing changing.
 		return nil
@@ -176,7 +176,8 @@ func (p *pass) write(ctx context.Context, target generatedsummary.DealAdviceTarg
 		Seen: seen, InputKey: inputKey, RoutingKey: p.routingKey,
 	}
 	if len(input.Recent) == 0 {
-		// Nothing this reader may open. No call is made, so no call is timed.
+		// The nightly pass retries this account owner separately. An empty
+		// row keeps the other readers’ sentences current without timing a call.
 		advice.WrittenAt = time.Unix(0, 0).UTC()
 		return r.save(ctx, advice)
 	}

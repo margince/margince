@@ -59735,6 +59735,11 @@ components:
         party:
           allOf: [{$ref: '#/components/schemas/HomeDealParty'}]
         at: {type: [string, 'null'], format: date-time}
+        email_excerpt: {type: string, description: 'Short text from the latest visible incoming email on a quiet deal. This is source evidence, not generated advice.'}
+        delivery_issue:
+          type: string
+          enum: [bounced, unsent]
+          description: 'Confirmed failure of the cited outbound email after accounting for successful resends.'
         task_title: {type: string, description: 'Subject of the cited open task when the reader may see it.'}
         task_assignee: {type: string, description: 'Visible name of the team member assigned the cited open task.'}
         activity_kind:

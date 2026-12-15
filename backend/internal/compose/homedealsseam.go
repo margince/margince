@@ -292,7 +292,7 @@ func (h homeDealSource) colleagueTouches(
 	limit := 3
 	lists, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
 		Kinds: []string{
-			string(crmcontracts.ActivityKindCall), string(crmcontracts.ActivityKindEmail), string(crmcontracts.ActivityKindMeeting),
+			string(crmcontracts.ActivityKindCall), string(crmcontracts.ActivityKindEmail), string(crmcontracts.ActivityKindMeeting), string(crmcontracts.ActivityKindMessage),
 		},
 		InteractionsAsOf: &now, Limit: &limit, FactsAndCreatorsOnly: true,
 	})

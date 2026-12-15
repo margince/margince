@@ -344,7 +344,6 @@ const replySettledClear = "clears the reply-settled stamps on the deleted rows' 
 // strengthDatesRecompute is why the strength-date triggers refold on a delete.
 const strengthDatesRecompute = "recomputes the stored strength dates of the contacts the deleted rows reached, and refuses no delete; `contact` is not preserved, so the sweep deletes those rows too and the recompute is discarded with them"
 
-// homeDayVersionRaise is the reason for the triggers that raise a Home day version.
 const homeDayVersionRaise = "raises the Home day version counters in the deleting transaction and refuses no delete; each writer touches only the rows of its own backend, so a reset waits for no one, and a reset must end every cached Home answer"
 
 var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
@@ -354,6 +353,7 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"activity_link home_day_version_link":                                    homeDayVersionRaise,
 	"activity_participant home_day_version_fence_participant_removed":        homeDayVersionRaise,
 	"capture_import home_day_version_fence_capture_import_removed":           homeDayVersionRaise,
+	"comms_outbound home_day_version_delivery":                               homeDayVersionRaise,
 	"company_domain home_day_version_fence_company_domain_removed":           homeDayVersionRaise,
 	"contact home_day_version_contact":                                       homeDayVersionRaise,
 	"contact_consent home_day_version_contact_consent":                       homeDayVersionRaise,

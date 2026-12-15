@@ -102,6 +102,7 @@ function WorkPane({
     return (
       <>
         <HomeNothingDue
+          failed={data?.deals.find((row) => row.source.delivery_issue)?.name}
           next={nextCommitment(data, queue, now)}
           answered={
             !!data &&

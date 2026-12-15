@@ -34,12 +34,48 @@ for (const locale of ["en", "de", "vi"] as const) {
     page,
   }) => {
     const words = { en, de, vi }[locale];
+    const excerpt = "Wir melden uns nach dem Beschaffungstermin nächste Woche.";
+    const held: HomeDealRow = {
+      ...homeWalkDeals.deals[0],
+      id: "waiting",
+      name: "Procurement review",
+      state: "waiting",
+      action: undefined,
+      due: undefined,
+      counts_for_today: false,
+      new_since_brief: false,
+      sentence: {
+        made_by: "rule",
+        made_at: "2026-09-01T08:00:00Z",
+        text: "Last exchange",
+      },
+      source: {
+        kind: "exchange",
+        activity_kind: "email",
+        at: "2026-08-31T09:00:00Z",
+        email_excerpt: excerpt,
+        party: { id: "buyer", name: "Ari Chan" },
+      },
+    };
+    const failed: HomeDealRow = {
+      ...held,
+      id: "failed",
+      name: "Proposal",
+      sentence: { ...held.sentence, text: "The email bounced." },
+      source: {
+        kind: "exchange",
+        activity_kind: "email",
+        at: "2026-08-31T11:00:00Z",
+        delivery_issue: "bounced",
+      },
+    };
     await mockApi(page, { homeWalk: true, homeWalkLocale: locale });
     await page.route(/\/v1\/home\/deals(\?.*)?$/, (route) =>
       route.fulfill({
         json: {
           ...homeWalkDeals,
-          deals: [homeWalkDeals.deals[0], shared],
+          deals: [homeWalkDeals.deals[0], shared, held, failed],
+          header: { ...homeWalkDeals.header, open_deals: 4 },
           other_work: [],
           leads: { rows: [] },
           counts: {
@@ -49,7 +85,7 @@ for (const locale of ["en", "de", "vi"] as const) {
             other_things: 0,
             leads_need_you: 0,
             suggested: 0,
-            open_deals: 2,
+            open_deals: 4,
           },
         },
       }),
@@ -64,6 +100,12 @@ for (const locale of ["en", "de", "vi"] as const) {
       await expect(
         mine.getByText(homeWalkDeals.deals[0].name, { exact: true }),
       ).toBeVisible();
+      await expect(mine.getByText(excerpt, { exact: false })).toBeVisible();
+      await expect(
+        mine.getByText(words["home.state.failedDelivery"]),
+      ).toBeVisible();
+      await expect(mine).toContainText("Ari Chan");
+      await expect(mine).not.toContainText(held.sentence.text);
       await expect(others.getByText("Check delivery dates")).toBeVisible();
       await expect(others).toContainText("Robin Adler");
       await expect(others).toContainText("Sam May");

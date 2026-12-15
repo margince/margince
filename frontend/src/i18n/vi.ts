@@ -26505,6 +26505,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.deals.pending_other": "Chưa đánh giá · {count}",
   "home.state.paused": "Tạm dừng",
   "home.state.pending": "Chưa đánh giá",
+  "home.state.failedDelivery": "Gửi không thành công",
   "home.state.quiet": "Không có hạn",
   "home.state.task": "Công việc đến hạn",
   "home.due.today": "hôm nay",

@@ -140,7 +140,11 @@ export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  if (!dealSentence(row) || (row.source.task_title && !row.pause_ends_at))
+  if (
+    !dealSentence(row) ||
+    (row.source.email_excerpt && row.sentence.made_by === "rule") ||
+    (row.source.task_title && !row.pause_ends_at)
+  )
     return null;
   return (
     <Disclosure className="home-evidence" summary={t("home.detail.madeBy")}>

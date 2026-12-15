@@ -727,6 +727,9 @@
 /* The end state, immediately — a level that renders nothing under reduced
    motion is broken, not accessible. */
 @media (prefers-reduced-motion: reduce) {
+  .rail .navitem {
+    transition: none;
+  }
   .rail .navlevel.drilled {
     animation: none;
   }

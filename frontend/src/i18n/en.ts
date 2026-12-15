@@ -26709,6 +26709,7 @@ export const en = {
   "home.deals.pending_other": "Not assessed yet · {count}",
   "home.state.paused": "Paused",
   "home.state.pending": "Not assessed yet",
+  "home.state.failedDelivery": "Delivery failed",
   "home.state.quiet": "No deadline",
   "home.state.task": "Task due",
   "home.due.today": "today",
