@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -86,11 +87,13 @@ func chatTextSQL() string {
 	SELECT left(coalesce(a.body, ''), $2)
 	  FROM activity a
 	 WHERE a.id = $1 AND a.audience = $3 AND a.restricted_at IS NULL AND a.archived_at IS NULL
+	   AND ` + threadverdict.SettledUnheldSQL("a") + `
+	   AND NOT ` + auth.ActivityRestrictedSQL("a.id") + `
 	   AND NOT EXISTS (
 	         SELECT 1
 	           FROM capture_import b
 	           JOIN capture_thread_verdict tv ON tv.user_id = b.user_id AND tv.thread_key = ` + threadverdict.BurstKeySQL("b.burst_id") + `
-	          WHERE b.activity_id = a.id AND tv.status IN ($4, $5, $6))`
+	          WHERE b.activity_id = a.id AND ` + threadverdict.HoldsMessagesSQL("tv.status") + `)`
 }
 
 // openChatText is the start of the stored message text, and empty whenever core
@@ -104,8 +107,7 @@ func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord,
 	}
 	var text string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, chatTextSQL(), activity, extension.ChatTextCharacters, audienceWorkspace,
-			VerdictPending, VerdictHeld, VerdictHeldByOwner).Scan(&text)
+		return tx.QueryRow(ctx, chatTextSQL(), activity, extension.ChatTextCharacters, audienceWorkspace).Scan(&text)
 	})
 	if err != nil {
 		return ""

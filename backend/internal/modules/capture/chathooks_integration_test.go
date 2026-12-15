@@ -27,14 +27,22 @@ func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 		extra    string
 		verdict  string
 		want     string
+		// thread holds the thread key itself, as a mail thread's verdict does.
+		thread string
+		// restrictedContact is a participant whose processing is restricted.
+		restrictedContact bool
 	}{
-		{"an open live message", "workspace", "", "", "hello"},
-		{"a message held to its participants", "participants", "", "", ""},
-		{"a restricted message", "workspace", ", archived_at = now(), restricted_at = now(), restricted_reason = 'litigation hold', restricted_until = now() + interval '1 day'", "", ""},
-		{"an archived message", "workspace", ", archived_at = now()", "", ""},
-		{"a burst judged personal and held", "workspace", "", VerdictHeld, ""},
-		{"a burst whose verdict is pending", "workspace", "", VerdictPending, ""},
-		{"a burst cleared", "workspace", "", VerdictCleared, "hello"},
+		{"an open live message", "workspace", "", "", "hello", "", false},
+		{"a message held to its participants", "participants", "", "", "", "", false},
+		{"a restricted message", "workspace", ", archived_at = now(), restricted_at = now(), restricted_reason = 'litigation hold', restricted_until = now() + interval '1 day'", "", "", "", false},
+		{"an archived message", "workspace", ", archived_at = now()", "", "", "", false},
+		{"a burst judged personal and held", "workspace", "", VerdictHeld, "", "", false},
+		{"a burst whose verdict is pending", "workspace", "", VerdictPending, "", "", false},
+		{"a burst judged unsure", "workspace", "", VerdictUnsure, "", "", false},
+		{"a burst cleared", "workspace", "", VerdictCleared, "hello", "", false},
+		{"a thread held by its seat", "workspace", "", "", "", VerdictHeld, false},
+		{"a thread still pending", "workspace", "", "", "", VerdictPending, false},
+		{"a restricted contact took part", "workspace", "", "", "", "", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
@@ -63,8 +71,31 @@ func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 						return err
 					}
 				}
+				if c.thread != "" {
+					if _, err := tx.Exec(ctx, `
+						INSERT INTO capture_thread_verdict (thread_key, user_id, status, kind, seen_addresses)
+						VALUES ('hook-'||$1::text, $2, $3, 'personal', ARRAY[]::text[])`, mail, seat, c.thread); err != nil {
+						return err
+					}
+				}
+				if c.restrictedContact {
+					var contact ids.UUID
+					if err := tx.QueryRow(ctx, `
+						INSERT INTO contact (full_name, visibility, source, captured_by)
+						VALUES ('Alice Demo', 'workspace', 'manual', 'human:test') RETURNING id`).Scan(&contact); err != nil {
+						return err
+					}
+					if _, err := tx.Exec(ctx, `INSERT INTO activity_participant (activity_id, contact_id, role) VALUES ($1, $2, 'from')`, mail, contact); err != nil {
+						return err
+					}
+					if _, err := tx.Exec(ctx, `
+						INSERT INTO communication_suppression (contact_id, kind, source, captured_by, decided_by_level)
+						VALUES ($1, 'processing_restriction', 'test', 'human:test', 'subject')`, contact); err != nil {
+						return err
+					}
+				}
 				var got string
-				err := tx.QueryRow(ctx, chatTextSQL(), mail, 2000, audienceWorkspace, VerdictPending, VerdictHeld, VerdictHeldByOwner).Scan(&got)
+				err := tx.QueryRow(ctx, chatTextSQL(), mail, 2000, audienceWorkspace).Scan(&got)
 				if err != nil && err != pgx.ErrNoRows {
 					return err
 				}
