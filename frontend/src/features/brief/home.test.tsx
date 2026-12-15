@@ -497,62 +497,27 @@ it("stops the new-row movement under reduced motion", () => {
   expect(moving.length).toBeGreaterThan(0);
 });
 
-it("draws today's meetings with a start time, and none for a day-only one", async () => {
-  const soon = new Date(Date.now() + 3 * 3_600_000).toISOString();
-  answer(
-    homeDeals([], [], {
-      meetings: [
-        meetingRow("m1", true, soon),
-        {
-          ...meetingRow("m2", true, soon),
-          title: "Offsite day",
-          occurred_precision: "day",
-        },
-      ],
-    }),
-  );
+it("draws the day under the greeting, a meeting that needs prep as a ring", async () => {
+  const soon = new Date(Date.now() + 3_600_000).toISOString();
+  answer(homeDeals([], [], { meetings: [meetingRow("m1", false, soon)] }));
   renderHome();
-  const timed = (
-    await screen.findByText("Weber GmbH · quarterly review")
-  ).closest("li, div");
-  expect(timed?.textContent).toMatch(/\d{1,2}:\d{2}/);
-  const dayOnly = screen.getByText("Offsite day").closest("li, div");
-  expect(dayOnly?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  const day = await screen.findByRole("group", {
+    name: en["home.day.label"],
+  });
+  expect(day.querySelector(".standing-timeline-mark[data-prep]")).toBeTruthy();
+  expect(document.querySelector(".home-rail")?.textContent).not.toContain(
+    "Weber GmbH",
+  );
 });
 
-it("asks to prepare only a meeting that has not started", async () => {
-  const hour = 3_600_000;
-  answer(
-    homeDeals([], [], {
-      meetings: [
-        {
-          ...meetingRow(
-            "past",
-            false,
-            new Date(Date.now() - hour).toISOString(),
-          ),
-          title: "Morning call",
-        },
-        {
-          ...meetingRow(
-            "next",
-            false,
-            new Date(Date.now() + hour).toISOString(),
-          ),
-          title: "Afternoon review",
-        },
-      ],
-    }),
-  );
+it("says an empty day in words instead of drawing a plot", async () => {
+  answer(homeDeals());
   renderHome();
-  const rowOf = async (title: string) =>
-    (await screen.findByText(title)).closest(".rail-schedule-row");
-  expect((await rowOf("Morning call"))?.textContent).not.toContain(
-    en["worklist.needsPrep"],
-  );
-  expect((await rowOf("Afternoon review"))?.textContent).toContain(
-    en["worklist.needsPrep"],
-  );
+  const day = await screen.findByRole("group", {
+    name: en["home.day.label"],
+  });
+  expect(day.textContent).toContain(en["home.day.empty"]);
+  expect(day.querySelector(".standing-timeline-mark")).toBeNull();
 });
 
 it("writes a whole amount without cents and marks each filter with its state", async () => {

@@ -6,9 +6,9 @@ import type { HomeDeals } from "../../lib/homedeals";
 import { useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { CustomerPaymentsCard } from "./brief.payments";
+import { HomeDay } from "./home.day";
 import { DealsSection } from "./home.deals";
 import { LeadsSection } from "./home.leads";
-import { HomeMeetings } from "./home.meetings";
 import { everySourceAnswered } from "./home.model";
 import { OtherWorkSection } from "./home.otherwork";
 import {
@@ -98,7 +98,7 @@ export function HomeScreen({
           query.isRefetchError ? query.dataUpdatedAt : undefined
         }
       />
-      {query.isPending && <div className="home-day-wait" aria-hidden="true" />}
+      <HomeDay data={data} pending={query.isPending} />
       <div className="home-cols">
         {!empty && (
           <div className="home-main">
@@ -124,14 +124,6 @@ export function HomeScreen({
         )}
         {/* Left empty when no pane has anything, so the main column takes the width. */}
         <aside className="home-rail">
-          {!empty && (
-            <HomeMeetings
-              items={data?.meetings ?? []}
-              section={data?.sections.meetings}
-              read={read}
-              onOpenMeeting={onOpenMeeting}
-            />
-          )}
           {idle && (
             <>
               {doneForYou}

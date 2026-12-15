@@ -108,8 +108,9 @@
   flex: none;
 }
 
+/* The day line's height with its key, so its arrival moves nothing. */
 .home-day-wait {
-  block-size: 132px;
+  block-size: 160px;
   border: 1px solid var(--groundEdge);
   border-radius: var(--r-md);
 }

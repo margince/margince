@@ -12,11 +12,9 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { MeetingRow } from "./brief.schedule";
 import { taskName } from "./brief.taskcard";
 import { HomeScreen } from "./home";
 import { HomeDealDetail } from "./home.detail";
-import { HomeMeetings } from "./home.meetings";
 import { useOtherVerbs } from "./home.otherverbs";
 import { HomeTop } from "./home.top";
 import "./home.css";
@@ -56,7 +54,6 @@ const framework = dealRow("c", "waiting", {
 });
 const rows = [pilot, audit, framework];
 const day = homeDeals(rows, [taskRow("t1", "Send the signed order form")]);
-const answered = { pending: false, refreshFailedSince: undefined };
 const meeting = meetingRow("m1", false);
 
 function WholeScreen() {
@@ -74,29 +71,6 @@ export const Screen: Story = { render: () => <WholeScreen /> };
 
 export const Top: Story = {
   render: () => <HomeTop data={day} firstName="Sam" dials={null} />,
-};
-
-export const Meetings: Story = {
-  render: () => (
-    <HomeMeetings
-      items={[meeting]}
-      section={{ state: "loaded" }}
-      read={{ ...answered, refreshFailed: false, onRetry: () => {} }}
-      onOpenMeeting={() => {}}
-    />
-  ),
-};
-
-export const NextMeetingRow: Story = {
-  render: () => (
-    <MeetingRow
-      item={meeting}
-      started={false}
-      onOpenMeeting={() => {}}
-      onPrepare={() => {}}
-      countdownFrom={Date.parse("2026-09-03T08:00:00Z")}
-    />
-  ),
 };
 
 export const WaitingDealDetail: Story = {

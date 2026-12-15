@@ -305,82 +305,6 @@
   gap: var(--space-2);
 }
 
-/* ── External meetings, in the rail ─────────────────────────────────────────────────
- * One card: each row is a time and what fills it, the title over its caption.
- * The card owns the time column and every row takes it as a subgrid, so a date
- * in one row and an hour in the next start their titles on one edge.
- * minmax(0, …) lets a long title wrap instead of widening its column. */
-.rail-schedule {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-}
-.rail-schedule > * {
-  grid-column: 1 / -1;
-}
-.rail-schedule-row {
-  display: grid;
-  grid-template-columns: subgrid;
-  column-gap: var(--space-3);
-  align-items: baseline;
-}
-.rail-schedule-when {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.rail-schedule-what {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-/* A meeting's title reads as the row's subject; it still opens the meeting. */
-.rail-schedule-what > .btn.btn-link,
-.rail-schedule-title {
-  color: var(--textPrimary);
-  font-weight: var(--fontWeightMedium);
-}
-/* How soon it starts, and the prep badge beside it. */
-.rail-schedule-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-/* Who the meeting is with: the record chips wrap onto as many lines as they need. */
-.rail-schedule-attendees {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-/* The next meeting is set apart by an outline on the card's own ground.
-   The plate keeps the row's inset, so its time and title stay on the columns
-   above and below. Its height is its content's, so a longer row grows it. */
-.rail-schedule-next {
-  /* Half the card's inset outside the outline and half inside, at any width. */
-  margin: var(--space-1) calc(var(--padPanel) / 2);
-  padding: var(--space-3) calc(var(--padPanel) / 2 - 1px);
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-md);
-}
-/* As the card's last row, the plate keeps the same air below it as beside it. */
-.rail-schedule-next:last-child {
-  margin-block-end: calc(var(--padPanel) / 2);
-}
-.rail-schedule-next::before,
-.rail-schedule-next + .panel-row::before {
-  content: none;
-}
-.rail-schedule-next .rail-schedule-what > :first-child {
-  font: var(--fontHeadingSmall);
-  color: var(--textPrimary);
-}
-.rail-schedule-prep {
-  margin-block-start: var(--space-2);
-}
 /* The readings sit right under the card's title, as Your day's rows do. */
 .brief-overview > .panel-body {
   padding-block-start: 0;
@@ -627,18 +551,6 @@
 @media (pointer: coarse) {
   .rail-count-go {
     min-height: max(var(--controlHeight), 44px);
-  }
-
-  /* A meeting's title is drawn as text and pressed through a 44px layer. */
-  .rail-schedule-what > .btn.btn-link {
-    position: relative;
-  }
-
-  .rail-schedule-what > .btn.btn-link::before {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    inset-block: calc((100% - max(44px, 100%)) / 2);
   }
 }
 
