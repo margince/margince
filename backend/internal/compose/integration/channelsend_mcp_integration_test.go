@@ -98,22 +98,36 @@ func (c *channelSendEnv) enrichInvoker(t *testing.T, agentToken string) func(arg
 
 func (c *channelSendEnv) verbInvoker(t *testing.T, agentToken, verb string) func(args string) (string, error) {
 	t.Helper()
+	return c.verbInvokerAs(t, agentToken, verb, func(ctx context.Context) context.Context { return ctx })
+}
+
+// verbInvokerAs is verbInvoker with the caller's context shaped by actAs, such
+// as a scheduled run's.
+func (c *channelSendEnv) verbInvokerAs(t *testing.T, agentToken, verb string, actAs func(context.Context) context.Context) func(args string) (string, error) {
+	t.Helper()
+	return registryInvoker(t, c.AppEnv, agentToken, verb, actAs)
+}
+
+// registryInvoker calls one tool of the api role's own registry as the agent
+// the token names, over the environment's real database.
+func registryInvoker(t *testing.T, env *apptest.AppEnv, agentToken, verb string, actAs func(context.Context) context.Context) func(args string) (string, error) {
+	t.Helper()
 	ApplyRiverSchema(t)
-	inserter, err := jobs.NewInserter(c.Pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	inserter, err := jobs.NewInserter(env.Pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
-	registry := compose.NewRegistry(c.Pool, compose.SendPath{
-		Delivery: compose.NewDeliveryStager(c.Pool, inserter),
+	registry := compose.NewRegistry(env.Pool, compose.SendPath{
+		Delivery: compose.NewDeliveryStager(env.Pool, inserter),
 	})
-	authSvc := identity.NewService(c.Pool)
+	authSvc := identity.NewService(env.Pool)
 	return func(args string) (string, error) {
 		ctx := context.Background()
 		agent, err := authSvc.AuthenticateAgent(ctx, agentToken)
 		if err != nil {
 			t.Fatal(err)
 		}
-		ctx = principal.WithCorrelationID(principal.WithActor(ctx, agent.Principal()), ids.NewV7())
+		ctx = actAs(principal.WithCorrelationID(principal.WithActor(ctx, agent.Principal()), ids.NewV7()))
 		out, invokeErr := registry.Invoke(ctx, verb, json.RawMessage(args))
 		return string(out), invokeErr
 	}

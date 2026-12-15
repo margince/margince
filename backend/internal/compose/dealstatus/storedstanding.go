@@ -31,8 +31,7 @@ import (
 const StandingVersion = 1
 
 // SeatContext binds the deal owner's own principal onto ctx, so the reads of one
-// standing answer for that seat. It reports false for an owner who is gone or
-// may not sign in.
+// standing answer for that seat. It reports false for an owner it cannot bind.
 type SeatContext func(ctx context.Context, tx pgx.Tx, owner ids.UUID) (context.Context, bool, error)
 
 // StandingStore is the deals module's part of the stored standing.

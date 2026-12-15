@@ -23,6 +23,7 @@ import {
   srcDir,
 } from "../tree";
 import { scannableSource } from "./conformance.census";
+import { pinnedCountFindings } from "./pinned-count";
 
 export const LEDGER_FILE = "census/motion-ledger.txt";
 
@@ -134,6 +135,10 @@ export const rule: CensusRule = {
         new Set(corpus.map((file) => file.rel)),
         MOTION_LITERALS,
         LEDGER_WORDS,
+      ),
+      ...pinnedCountFindings(
+        "census/rules/motion.census.ts",
+        "MOTION_LITERALS",
       ),
     ];
   },

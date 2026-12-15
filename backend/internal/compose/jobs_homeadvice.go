@@ -142,7 +142,7 @@ func (w homeAdviceCatchupWorker) Work(ctx context.Context, _ *river.Job[HomeAdvi
 
 func newHomeAdviceRewriter(pool *pgxpool.Pool, cfg JobRunnerConfig, log *slog.Logger) *homeadvice.Rewriter {
 	passes := newDealStandingPasses(pool, log)
-	return homeadvice.NewRewriter(pool, passes, dealstanding.OwnerSeat(IdentityService(pool)),
+	return homeadvice.NewRewriter(pool, passes, DealStandingSeat(pool),
 		activities.NewStore(InstallationDB(pool)), cfg.StandingLineBrain, routingVersionOf(cfg), time.Now)
 }
 

@@ -53,6 +53,7 @@ export const healthCodes: Readonly<Record<string, MessageKey>> = {
   messaging_filing_failed: "health.code.messaging_filing_failed",
   messaging_awaiting_approval: "health.code.messaging_awaiting_approval",
   messaging_polling_stopped: "health.code.messaging_polling_stopped",
+  messaging_token_expiring: "health.code.messaging_token_expiring",
   capture_checked: "health.code.capture_checked",
   capture_processing: "health.code.capture_processing",
   capture_uncertain: "health.code.capture_uncertain",

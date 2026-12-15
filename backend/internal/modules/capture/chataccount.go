@@ -123,18 +123,42 @@ func requireFilled(required map[string]string) error {
 // refuseLiveAccount refuses an account that already has a live connection,
 // before a provider call that changes something outside Margince.
 func (s *ChannelStore) refuseLiveAccount(ctx context.Context, a chatAccount) error {
-	var live bool
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channel_connection
-			 WHERE archived_at IS NULL AND `+chatAccountRow+` AND account_id = $2)`, a.Provider, a.Account).Scan(&live)
-	})
+	live, err := s.liveChatAccounts(ctx, a.Provider, a.Account)
 	if err != nil {
-		return fmt.Errorf("capture: checking whether a %s account is connected: %w", a.Provider, err)
+		return err
 	}
-	if live {
+	if len(live) > 0 {
 		return fmt.Errorf("this %s is already connected; disconnect it first: %w", a.Noun, apperrors.ErrConflict)
 	}
 	return nil
+}
+
+// liveChatAccounts maps each of the provider's accounts that has a live
+// connection to that connection. The unique index on (provider, account_id)
+// keeps it to one per account.
+func (s *ChannelStore) liveChatAccounts(ctx context.Context, provider string, accounts ...string) (map[string]ids.UUID, error) {
+	live := map[string]ids.UUID{}
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT account_id, id FROM channel_connection
+			 WHERE archived_at IS NULL AND `+chatAccountRow+` AND account_id = ANY($2)`, provider, accounts)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var account string
+			var id ids.UUID
+			if err := rows.Scan(&account, &id); err != nil {
+				return err
+			}
+			live[account] = id
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, fmt.Errorf("capture: checking whether a %s account is connected: %w", provider, err)
+	}
+	return live, nil
 }
 
 // errSeatRehearsed rolls back rehearseChatSeat's transaction.
