@@ -26,7 +26,7 @@ Signal and activity filters cover the columns above. A filter on the details ins
 |---|---|
 | Query `Provider`, `Channel` | `teams`, and a channel the installation's bot is in and the installation approved. Any other channel answers `ErrNotFound`. |
 | Query `Since` | Keeps threads with activity after it. |
-| Query `ExactReplies` | Reads the remaining reply pages of a thread with `MoreReplies`, so `Replies` and `UpdatedAt` are exact. Each extra provider call spends the read allowance, and one list makes at most 20 extra calls. When either runs out the thread keeps its lower bound and `MoreReplies`. Off by default. |
+| Query `ExactReplies` | Recounts all reply pages of a thread with `MoreReplies`, so `Replies` and `UpdatedAt` are exact. Each extra provider call spends the read allowance, and one list makes at most 20 extra calls. When either runs out the thread keeps its lower bound and `MoreReplies`. Off by default. |
 | Query `Unlinked` | Keeps threads no active channel link bound to that thread (by `root_id`) follows. A link to the whole channel does not hide a thread. |
 | `RootID`, `Subject` | The thread's id for `linkChannel`, and the subject the poster typed, empty when none. |
 | `Text` | The first `extension.ChatThreadTextCharacters` characters of the first message. |

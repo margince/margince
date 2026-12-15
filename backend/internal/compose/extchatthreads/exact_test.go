@@ -94,3 +94,23 @@ func TestExactRepliesStopsWhenTheAllowanceRunsOut(t *testing.T) {
 		t.Fatalf("thread = %+v, calls %d; want the lower bound after the 2 reads left", got, calls)
 	}
 }
+
+func TestExactReadsThatUseTheAllowanceKeepTheCollectedThreads(t *testing.T) {
+	base := clocktest.Now(t)
+	fake := sevenRoots(base)
+	fake.roots[0].MoreReplies = true
+	chat := countingThreads{fakeThreads: fake, replyPages: 3, calls: new(int), last: base}
+	reads := readsOf(chat.fakeThreads, 3)
+	open := reads.Open
+	reads.Open = func(ctx context.Context, p string) (chatlinks.Session, error) {
+		s, err := open(ctx, p)
+		s.Chat = chat
+		return s, err
+	}
+	q := teams
+	q.ExactReplies = true
+	page, err := List(context.Background(), reads, q, 50)
+	if err != nil || len(page.Items) != 3 || page.NextCursor == "" {
+		t.Fatalf("page = %+v, %v; want 3 threads and a cursor, not ErrRateLimited", page, err)
+	}
+}

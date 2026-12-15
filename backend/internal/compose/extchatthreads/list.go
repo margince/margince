@@ -156,6 +156,11 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 	exactLeft := MaxExactReads
 	for range MaxRootPages {
 		if !r.Spend() {
+			// Optional exact reads may have used the allowance, so keep what was found.
+			if q.ExactReplies && len(items) > 0 {
+				next, err := at.encode()
+				return items, next, err
+			}
 			return nil, "", extension.ErrRateLimited
 		}
 		page, err := reader.Roots(ctx, q.Channel, q.Since, at.Provider)
@@ -219,7 +224,7 @@ func threadOf(q extension.ChatThreadQuery, root chatwire.RootRef, followed bool)
 	return out, q.Since.IsZero() || root.MoreReplies || out.UpdatedAt.After(q.Since)
 }
 
-// exactThread reads the rest of a thread's replies while the cap and the
+// exactThread recounts all reply pages of a thread while the cap and the
 // allowance last. A read cut short leaves the lower bound and MoreReplies.
 func exactThread(ctx context.Context, r Reads, reader chatwire.RootReader, q extension.ChatThreadQuery, t extension.ChatThread, left *int) (extension.ChatThread, bool, error) {
 	counter, ok := reader.(chatwire.ReplyCounter)
