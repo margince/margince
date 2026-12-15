@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -80,8 +81,10 @@ func (b *BuyerNotices) raise(ctx, seat context.Context, tx pgx.Tx, move dealstat
 	now := b.now()
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	evidence, deal := arg(*move.Evidence), arg(move.Deal)
+	evidence, deal, owner := arg(*move.Evidence), arg(move.Deal), arg(move.Owner)
 	since, asOf := arg(now.Add(-buyerActivityWindow)), arg(now)
+	// A standing is stored for an owner who cannot sign in too. Only an owner
+	// who can sign in gets the notice.
 	// The owner's own seat decides what the notice may rest on. With no clause
 	// to build, nothing is raised.
 	content, err := auth.ActivityContentClause(seat, "a", arg)
@@ -96,7 +99,8 @@ func (b *BuyerNotices) raise(ctx, seat context.Context, tx pgx.Tx, move dealstat
 		  JOIN deal d ON d.id = l.deal_id
 		 WHERE a.id = $%d AND a.archived_at IS NULL AND a.restricted_at IS NULL AND (%s)
 		   AND a.occurred_at > $%d AND a.occurred_at <= $%d -- occurred_at raw: age bound of the notice window
-		   AND `+relstrength.BuyerActivitySQL("a", fmt.Sprintf("$%d::timestamptz", asOf)), deal, evidence, content, since, asOf), args...).Scan(&activity, &name)
+		   AND EXISTS (SELECT 1 FROM app_user u WHERE u.id = $%d AND `+identity.LiveMemberSQL("u")+`)
+		   AND `+relstrength.BuyerActivitySQL("a", fmt.Sprintf("$%d::timestamptz", asOf)), deal, evidence, content, since, asOf, owner, asOf), args...).Scan(&activity, &name)
 	if err == pgx.ErrNoRows {
 		return nil
 	}
