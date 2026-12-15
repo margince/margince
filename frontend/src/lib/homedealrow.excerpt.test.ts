@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
-import { type MessageKey, translate } from "../i18n";
+import { translate } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import { dealRow } from "../testing/home.fixtures";
 import { dealSentence } from "./homedealrow";
 
