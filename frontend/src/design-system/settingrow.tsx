@@ -133,12 +133,16 @@ export function SettingRow({
  */
 export function SettingList({
   bleed,
+  measure,
   children,
   testId,
 }: Readonly<{
   // Spans the pane when standing straight in a `Panel`, inert inside a body.
   // `records` (one row per thing) takes a table row's hover; `settings` none.
   bleed?: "settings" | "records";
+  // `even` gives every measured control, bare value and lone switch one
+  // width, so the answers start at one x instead of one per label length.
+  measure?: "even";
   children: ReactNode;
   testId?: string;
 }>) {
@@ -148,6 +152,7 @@ export function SettingList({
         "settinglist",
         bleed ? "settinglist-bleed" : "",
         bleed === "records" ? "settinglist-records" : "",
+        measure === "even" ? "settinglist-even" : "",
       ]
         .filter(Boolean)
         .join(" ")}

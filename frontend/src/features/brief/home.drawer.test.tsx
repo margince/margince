@@ -143,7 +143,7 @@ it("moves in the queue with the arrow keys, but not inside a text field", async 
     within(screen.getByRole("dialog"))
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
-  expect(heading()).toContain("Deal a");
+  await waitFor(() => expect(heading()).toContain("Deal a"));
   await user.keyboard("{ArrowDown}");
   await waitFor(() => expect(heading()).toContain("Deal b"));
   const field = document.createElement("input");
@@ -169,6 +169,7 @@ it("leaves the arrow keys alone in a text area inside the drawer and on the page
     within(screen.getByRole("dialog"))
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
+  await waitFor(() => expect(heading()).toContain("Deal a"));
   const area = document.createElement("textarea");
   queue.closest(".home-drawer")?.appendChild(area);
   area.focus();
@@ -653,7 +654,7 @@ it("opens the detail for my review without a suggested action", async () => {
   fireEvent.click(title);
   const panel = within(await screen.findByRole("dialog"));
   expect(
-    panel.getByRole("link", { name: en["compose.why.openDeal"] }),
+    await panel.findByRole("link", { name: en["compose.why.openDeal"] }),
   ).toBeTruthy();
 });
 

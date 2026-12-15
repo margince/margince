@@ -47,21 +47,20 @@ Also called: save settings, changes not saved, undo changes.
 ### How do I change my notifications?
 <!-- opens: settings/notifications -->
 To change your notifications in Margince, open Settings → **Notifications**.
-1. Under **Delivery by kind**, pick how each kind reaches you: **Off**, **In the app**, **Email** or **Daily digest**. Not every kind offers every choice.
-2. Under **Email summaries**, set **Morning brief** and **Weekly review** to **By email** or **Not by email**.
-3. Choose **Save** in the bar at the foot of the page.
+1. Under **What reaches you**, pick **Off**, **In the app**, **Email** or **Email, once a working day** for each kind. Not every kind offers every choice. A kind with only one choice shows it as words, with no menu.
+2. Under **Email summaries**, turn **Morning brief** and **Weekly review** on or off. A switch saves at once.
+3. Choose **Save** in the bar at the foot of the page for the menus you changed.
 
-To get a due reminder from the browser as well, press **Allow** in the **Browser notifications** row at the top of **Delivery by kind**. Then allow it in the browser's own question. This needs no **Save**.
-The browser then shows a due reminder on one of your tasks while Margince is open in a tab.
-To turn it off, block notifications for this site in your browser settings. If the browser
-blocks them, the row says so and offers no **Allow**.
+For due reminders from the browser too, press **Allow** in **Browser notifications** under **On this device**, at the foot of the page. Then allow it in the browser's own question. This needs no **Save**. The browser then shows a due reminder on one of your tasks while Margince is open in a tab. To turn it off, block notifications for this site in your browser settings. If the browser blocks them, the row says so and offers no **Allow**.
 
 The other rows under **Email summaries** decide how those emails come:
-- **Routine email time**: the hour they are sent, or **Start of my working hours**. They arrive within three hours of it, on your working days and in your time zone.
-- **Weekly review day**: the day the Weekly review is sent. On a day you do not work, it comes on your next working day.
-- **Mornings with nothing to act on**: choose **Skip email** to get no email that morning, or **Send a summary** to get a status summary.
-- **Combine routine emails**: one routine email per reporting day instead of several. Approvals still come on their own.
-- **Routine email scope** and **Choose a team**: whose work the emails cover, yours, a team you review, or both. These rows show only if you review a team.
+- **Mornings with nothing to act on**: turn it on for a short summary on a quiet morning. Off, no email comes that morning. It shows only while **Morning brief** is on.
+- **Weekly review day**: the day the Weekly review is sent. On a day you do not work, it comes on your next working day. It shows only while **Weekly review** is on.
+- **Routine email time**: the hour they are sent, or **Start of my working hours**. They arrive within three hours of it, on your working days and in your time zone. **Email, once a working day** comes at this time too. A **Previous morning schedule** hour times the Morning brief alone, from that hour to the end of the day, until you pick a time.
+- **Combine routine emails**: turn it on for one routine email per reporting day instead of several. Approvals still come on their own.
+- **Routine email scope** and **Choose a team**: whose work the emails cover, yours, a team you review, or both. **Choose a team** names that team. These rows show only if you review a team.
+
+If this installation sends no email, a line under **Email summaries** says so. Each row then shows your choice as words, and you cannot change it until email is set up.
 
 Every notice also stays in the notification center under the bell, whatever you pick. A notice leaves the center once somebody else settles what it asked for, such as an approval a colleague decided. **Nudges from colleagues** cannot be turned off. The brief and the review always appear on **Home**, and what you still need to do waits on your Worklist there.
 
@@ -69,7 +68,7 @@ Morning and weekly emails use your saved account language. Without a saved langu
 
 Weekly emails show recorded results and name open due tasks separately. An empty week with no work to follow up means no email is sent. A team email opens the selected team and week. If part of the report could not be read, the email says so rather than counting missing information as zero.
 
-Also called: email notifications, turn off emails, alerts, daily digest, browser notifications.
+Also called: email notifications, turn off emails, alerts, daily digest, email once a day, browser notifications.
 
 In **Appointments**, edit the booking link to offer more choices for meeting minutes. Each choice has its own link to the same booking page. A link without minutes uses your default. Minutes you no longer offer also use that default.
 
