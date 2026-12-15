@@ -485,7 +485,8 @@ const (
 	// Raised by 40 for the morning mail cases of due leads, a failed leads section and seven leads.
 	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
 	// Raised by 174 for the cases of a lead that changes between the morning mail's words and its send.
-	composeRootTestLines = 374_589
+	// Raised by 22 for a buyer's mail or message a colleague logged, which is no colleague touch on Home.
+	composeRootTestLines = 374_611
 )
 
 // A read under these floors stopped early or read the wrong place, and would

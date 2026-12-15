@@ -242,9 +242,12 @@ export function dealStateWord(row: HomeDealRow, t: Translator): string {
   return stateWord(displayState(row), t);
 }
 
-export function dealSentence(row: HomeDealRow): string | undefined {
+export function dealSentence(
+  row: HomeDealRow,
+  t: Translator,
+): string | undefined {
   if (row.source.email_excerpt && row.sentence.made_by === "rule") {
-    const excerpt = `“${row.source.email_excerpt}”`;
+    const excerpt = t("commitment.quote", { quote: row.source.email_excerpt });
     return row.pause_ends_at ? `${row.sentence.text} · ${excerpt}` : excerpt;
   }
   // The dated source already explains a review. The rule cannot tell whether

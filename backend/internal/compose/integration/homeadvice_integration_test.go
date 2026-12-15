@@ -248,8 +248,18 @@ func TestADealWhoseOwnerMayOpenNoneOfItsEvidenceIsLeftToTheRules(t *testing.T) {
 	if out := w.rewrite(t); !out.RunAgainAt.IsZero() || w.lane.calls.Load() != 0 {
 		t.Fatalf("with no evidence the owner may open: run again at %s after %d calls, want done and no call", out.RunAgainAt, w.lane.calls.Load())
 	}
-	if stale := w.stale(t); len(stale) != 1 || stale[0] != w.deal {
-		t.Fatalf("the nightly pass finds %v, want the deal, so access given later is noticed", stale)
+	if stale := w.stale(t); len(stale) != 0 {
+		t.Fatalf("the deal stays stale and takes a place in every nightly pass: %v", stale)
+	}
+	var again []ids.UUID
+	if err := database.WithTx(w.ctx, w.e.Pool, func(tx pgx.Tx) (err error) {
+		again, err = generatedsummary.UnreadDealAdviceTx(w.ctx, tx, ids.Nil, 100)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(again) != 1 || again[0] != w.deal {
+		t.Fatalf("the nightly pass tries %v again, want the deal, so access given later is noticed", again)
 	}
 	setAudience("workspace")
 	w.rewrite(t)

@@ -215,6 +215,8 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 		row.Colleague = &crmcontracts.HomeDealColleague{Answering: homeOwnerParty(f, *d.OwnerID)}
 	}
 	row.Colleague = homeColleagueOf(f, d, row.Colleague)
+	// A failed send turns a waiting row to Review, and Home sorts by the state it shows.
+	shown.State = dealstatus.State(row.State)
 	return row, shown, read
 }
 

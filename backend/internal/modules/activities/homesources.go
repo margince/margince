@@ -71,7 +71,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
             CASE WHEN a.kind = 'email' AND a.direction = 'outbound' THEN (`+deliveryIssueSQL("a", confirmedPark)+`) END,
             CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN left(a.body, 2048) END,
-            CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN a.subject END,
+            CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN a.subject END, a.body_completeness,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.subject END,
             CASE WHEN a.kind = 'task' AND a.is_done IS NOT TRUE THEN a.assignee_id END,
 			(SELECT l.contact_id FROM activity_link l WHERE l.activity_id = a.id AND l.contact_id IS NOT NULL
@@ -87,10 +87,11 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	for rows.Next() {
 		var s HomeSource
 		var body, subject *string
-		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
+		var completeness string
+		if err := rows.Scan(&s.ID, &s.Kind, &s.OccurredAt, &s.Inbound, &s.AuthorID, &s.DeliveryIssue, &body, &subject, &completeness, &s.TaskTitle, &s.TaskAssignee, &s.ContactID, &s.BookedByBuyer, &s.CreatedAt, &s.IsReply); err != nil {
 			return nil, err
 		}
-		s.EmailExcerpt = homeEmailExcerpt(body, subject)
+		s.EmailExcerpt = homeEmailExcerpt(body, subject, completeness)
 		out[s.ID] = s
 	}
 	return out, rows.Err()
@@ -98,8 +99,10 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 
 // Keep the sender's own text. A forwarded message or quoted history alone
 // cannot establish what the sender said about the next step.
-func homeEmailExcerpt(body, subject *string) *string {
-	if body == nil {
+func homeEmailExcerpt(body, subject *string, completeness string) *string {
+	// Only a body read in full or in part is known to be the sender's. A forwarded,
+	// unreadable or unchecked one may hold another author's words.
+	if body == nil || completeness != "complete" && completeness != "partial" {
 		return nil
 	}
 	title := ""

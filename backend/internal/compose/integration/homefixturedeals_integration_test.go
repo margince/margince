@@ -232,6 +232,7 @@ func TestHomeShowsTheGermanBuyersWordsAndVerifiedSendFailures(t *testing.T) {
 			t.Errorf("%s: want %s, got %+v", shape, want, row)
 		}
 	}
+	assertOwnRowsByState(t, out)
 	h.checkPrivateMail(t, ids.UUID(large.Source.Ref.Id), ids.UUID(bounced.Source.Ref.Id))
 	if _, err := owner.Exec(context.Background(), `UPDATE comms_outbound SET cc='["other@example.test"]'::jsonb WHERE id=$1`, bouncedID); err != nil {
 		t.Fatal(err)
@@ -263,6 +264,27 @@ func TestHomeShowsTheGermanBuyersWordsAndVerifiedSendFailures(t *testing.T) {
 	}
 	if h.rowsByShape(h.homeDeals())[shapeOwnMail].Source.DeliveryIssue != nil {
 		t.Error("a successful resend must clear the original failure")
+	}
+}
+
+// assertOwnRowsByState checks that the reader's own rows run in the order the
+// states win in, by the state each row shows.
+func assertOwnRowsByState(t *testing.T, out crmcontracts.HomeDeals) {
+	t.Helper()
+	order := []crmcontracts.HomeDealRowState{
+		crmcontracts.HomeDealRowStateActNow, crmcontracts.HomeDealRowStateSuggested, crmcontracts.HomeDealRowStateReview,
+		crmcontracts.HomeDealRowStateScheduled, crmcontracts.HomeDealRowStateWaiting,
+	}
+	last := 0
+	for _, row := range out.Deals {
+		if row.ReaderRole != crmcontracts.HomeDealRowReaderRoleDealOwner && row.ReaderRole != crmcontracts.HomeDealRowReaderRoleBoth {
+			continue
+		}
+		rank := slices.Index(order, row.State)
+		if rank < last {
+			t.Errorf("%s shows %s after a row of a later state", row.Name, row.State)
+		}
+		last = max(last, rank)
 	}
 }
 

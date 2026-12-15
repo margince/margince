@@ -2022,6 +2022,7 @@
   "co.next.undated": "Kein Fälligkeitsdatum",
   "co.next.daysLate_one": "{days} Tag verspätet",
   "co.next.daysLate_other": "{days} Tage verspätet",
+  "commitment.quote": "„{quote}“",
   "co.brief.by.model": "Von Margince geschrieben",
   "co.brief.by.deterministic": "Aus CRM-Datensätzen zusammengestellt",
   "industry.agriculture": "Landwirtschaft",

@@ -560,7 +560,7 @@ On a quiet deal, Home can show the date and a few words from the last email the 
 
 Each seller has one day version. It adds up the rows of that seller in `home_day_version` and all rows in `home_day_version_everyone`. Triggers raise a row in the same transaction as every write that can change that Home. A writer raises only the row of its own database backend, so two writers never wait on each other. An hourly job (`home_day_version_compact`) folds the rows of connections that have ended into one base row, and the total stays the same. The read answers it as the `ETag` (`HomeVersion` in `backend/internal/compose/homeversion.go`).
 
-The tag holds the reader's user id, the counter, the time the reader's next grant ends and a ten-minute step of the clock. Two sellers never share a tag. The browser sends the tag back as `If-None-Match` by itself. The answer and the 304 both say `Cache-Control: private, no-cache` and `Vary: Cookie, Authorization`. When the tag has not changed, the answer is 304 and nothing is built. A quiet open Home costs one statement a minute.
+The tag holds the reader's user id, the counter, the time the reader's next grant ends and a ten-minute step of the clock. Two sellers never share a tag. The browser sends the tag back as `If-None-Match` by itself. The answer and the 304 both say `Cache-Control: private, no-cache` and `Vary: Cookie, Authorization`. When the tag has not changed, the answer is 304 and nothing is built. A quiet open Home costs one statement a minute, plus one build each time the ten-minute step moves.
 
 Whose counter moves:
 
@@ -614,6 +614,6 @@ A call that fails or gives no sentence is stamped, so the floor counts it. The n
 
 The nightly job also tries again, after the others, a reader who could open nothing last time. A company with a new owner queues the job for its open deals at once.
 
-When the deal's owner may open none of the evidence, the job ends with no call and stores nothing. Home keeps the rule sentence, and the nightly job tries the deal again in case the owner has been given access.
+The deal's owner is no exception. When the owner may open none of the evidence, the job stores an empty row and makes no call. Home keeps the rule sentence. The deal then counts as unread, not out of date, so it never takes a stale deal's place in the nightly 500.
 
 Leads have no sentence on their row, so the table holds deals only. Erasing a contact deletes every sentence that may quote it. An archived or merged deal does the same.

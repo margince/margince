@@ -566,6 +566,7 @@ test("cold drawer: the first press opens the day within 100 ms", async ({
   page,
 }) => {
   test.skip(CI_PROFILE, "the ci profile runs the vitals load alone");
+  test.skip(!EXPECTED.work, "an empty day shows no button to open the queue");
   await signIn(page);
   await page.goto("/", { waitUntil: "commit" });
   await queueButton(page, false).click();

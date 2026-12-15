@@ -36,8 +36,8 @@ export function BoardHomeRow({ row }: Readonly<{ row: HomeDealRow }>) {
   return (
     <span className="deal-home" data-state={displayState(row)}>
       <span className="deal-home-state">{dealStateWord(row, t)}</span>
-      {dealSentence(row) && (
-        <span className="deal-home-say">{dealSentence(row)}</span>
+      {dealSentence(row, t) && (
+        <span className="deal-home-say">{dealSentence(row, t)}</span>
       )}
       {facts.map((line) => (
         <span key={line} className="deal-home-fact">

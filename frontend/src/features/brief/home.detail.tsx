@@ -96,8 +96,8 @@ export function HomeDealDetail({
           {row.name}
         </Heading>
       </div>
-      {dealSentence(row) && (
-        <p className="home-detail-say">{dealSentence(row)}</p>
+      {dealSentence(row, t) && (
+        <p className="home-detail-say">{dealSentence(row, t)}</p>
       )}
       {refused && <p className="home-held-note">{refused}</p>}
       <div className="form-actions">
@@ -141,7 +141,7 @@ export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   if (
-    !dealSentence(row) ||
+    !dealSentence(row, t) ||
     (row.source.email_excerpt && row.sentence.made_by === "rule") ||
     (row.source.task_title && !row.pause_ends_at)
   )

@@ -158,11 +158,6 @@ func (p *pass) write(ctx context.Context, target generatedsummary.DealAdviceTarg
 	if err != nil || !readable {
 		return err
 	}
-	if target.DealOwner && len(input.Recent) == 0 {
-		// Nothing is stored, so the nightly pass looks again: the owner may be
-		// given access without the standing changing.
-		return nil
-	}
 	inputKey, err := standingline.Fingerprint(input, r.routing(), lang)
 	if err != nil {
 		return err
@@ -176,8 +171,8 @@ func (p *pass) write(ctx context.Context, target generatedsummary.DealAdviceTarg
 		Seen: seen, InputKey: inputKey, RoutingKey: p.routingKey,
 	}
 	if len(input.Recent) == 0 {
-		// The nightly pass retries this account owner separately. An empty
-		// row keeps the other readers’ sentences current without timing a call.
+		// An empty row takes the deal out of the stale list. The nightly pass
+		// tries it again as unread, since access given later moves no fingerprint.
 		advice.WrittenAt = time.Unix(0, 0).UTC()
 		return r.save(ctx, advice)
 	}

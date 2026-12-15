@@ -238,7 +238,7 @@ function DealEvidence({
   deal,
   words,
 }: Readonly<{ deal: HomeDealRow; words: RowWords }>) {
-  const sentence = dealSentence(deal);
+  const sentence = dealSentence(deal, words.t);
   const source = sourceText(deal, words);
   const cited = deal.source.ref
     ? subjectHref({ subject: deal.source.ref })

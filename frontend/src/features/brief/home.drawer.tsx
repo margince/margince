@@ -61,7 +61,9 @@ function useQueue() {
     () => buildQueue(data, now, locale, zone),
     [data, now, locale, zone],
   );
-  return { data, queue, now, pending: query.isPending };
+  // A refresh that failed leaves the last read on screen, so the drawer says how old it is.
+  const staleSince = query.isRefetchError ? query.dataUpdatedAt : undefined;
+  return { data, queue, now, pending: query.isPending, staleSince };
 }
 
 /** Today, Decisions and System, each with how many it holds. */
@@ -266,7 +268,7 @@ function HomeQueue({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const { data, queue, now } = useQueue();
+  const { data, queue, now, staleSince } = useQueue();
   const shown = view === "decisions" ? queue.filter(isDecision) : queue;
   const { asked, live, inQueue } = useAskedEntry(shown);
   const first = firstState(asked, inQueue);
@@ -384,6 +386,7 @@ function HomeQueue({
           held={held}
           onSent={afterSend(panel, beside, setPicked)}
           data={data}
+          staleSince={staleSince}
           queue={queue}
           now={now}
           onBack={back}
