@@ -18,13 +18,18 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/generatedsummary"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // rowAs is Home's row for the deal as the given seat reads it.
 func (w *homeSentenceWorld) rowAs(t *testing.T, user ids.UUID) crmcontracts.HomeDealRow {
 	t.Helper()
 	svc := compose.NewAttentionService(w.e.Pool, approvals.NewService(w.e.DB()), func() time.Time { return w.now })
-	out, err := svc.HomeDeals(w.e.As(user, []ids.UUID{w.e.Team1}, w.x.perms))
+	// A sign-in puts the saved language on the principal, so this does too.
+	ctx := w.e.As(user, []ids.UUID{w.e.Team1}, w.x.perms)
+	actor, _ := principal.Actor(ctx)
+	actor.Locale = scalar[string](t, w.e, `SELECT COALESCE(locale, '') FROM app_user WHERE id = $1`, user)
+	out, err := svc.HomeDeals(principal.WithActor(ctx, actor))
 	if err != nil {
 		t.Fatalf("reading Home's deals: %v", err)
 	}
