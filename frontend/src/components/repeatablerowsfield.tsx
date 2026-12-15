@@ -43,8 +43,8 @@ export function RepeatableRowsField({
   labelHidden?: boolean;
   /** What the server refused in these rows, said under them. */
   error?: string;
-  /** The one row `error` names, by its place in the list; absent, it names them all. */
-  refusedRow?: number;
+  /** The one row `error` names, by its place in the list; null names none, absent names all. */
+  refusedRow?: number | null;
   /** A refusal said outside the rows, such as their section's. */
   refusalId?: string;
   /** Drawn under the refusal, inside the group, so it reads with the rows it is about. */
@@ -137,7 +137,9 @@ export function RepeatableRowsField({
   // The refusal names the rows' values, so each value box it names points at it.
   const refusalId = `${formId}-${field.key}-refusal`;
   const refusalsOf = (index: number) => [
-    error && (refusedRow ?? index) === index ? refusalId : undefined,
+    error && (refusedRow === undefined || refusedRow === index)
+      ? refusalId
+      : undefined,
     outerRefusalId,
   ];
   // Rows to order or choose between only once there are two.

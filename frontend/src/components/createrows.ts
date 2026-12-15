@@ -80,11 +80,13 @@ export function repeatedRowValue(
   return undefined;
 }
 
-// The row a server refusal names is its list's place as sent. So it holds only
-// while that list is unchanged, and goes when a check of the form's own speaks.
+// The row a server refusal names is its list's place as sent. A list changed
+// since then has no row to mark (null), and a check of the form's own names none.
 export function useNamedRows(rows: FormRows) {
   const [sentRows, setSentRows] = useState<FormRows>({});
-  const [named, setNamed] = useState<ReadonlyMap<string, number>>(new Map());
+  const [named, setNamed] = useState<ReadonlyMap<string, number | null>>(
+    new Map(),
+  );
   return {
     // A check of the form's own, said in place of the server's, names no row.
     rowOf: (
@@ -96,7 +98,10 @@ export function useNamedRows(rows: FormRows) {
     name: (refused: ReadonlyMap<string, number> | undefined) =>
       setNamed(
         new Map(
-          [...(refused ?? [])].filter(([key]) => rows[key] === sentRows[key]),
+          [...(refused ?? [])].map(([key, row]) => [
+            key,
+            rows[key] === sentRows[key] ? row : null,
+          ]),
         ),
       ),
   };

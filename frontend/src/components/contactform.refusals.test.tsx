@@ -360,7 +360,7 @@ describe("New contact refusals", () => {
     expect(refused).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("marks no single row when the rows moved while the save was out", async () => {
+  it("marks no row, but keeps the sentence by the list, when the rows moved while the save was out", async () => {
     let answer: (response: Response) => void = () => undefined;
     stubApi(
       () =>
@@ -381,10 +381,12 @@ describe("New contact refusals", () => {
     answer(refusal("phones[2].phone", "phone_needs_country_code", "x"));
     await screen.findByText(englishCopy["common.phone.needsCountryCode"]);
 
+    const sentence = englishCopy["common.phone.needsCountryCode"];
+    expect(blockOf(sentence)).toHaveClass("field-repeatable");
     const [moved, other] = screen.getAllByLabelText("Phone *");
     expect(moved).toHaveValue("0301234567");
-    expect(moved).toHaveAttribute("aria-invalid", "true");
-    expect(other).toHaveAttribute("aria-invalid", "true");
+    expect(moved).not.toHaveAttribute("aria-invalid", "true");
+    expect(other).not.toHaveAttribute("aria-invalid", "true");
   });
 
   it("says an erased address at the foot when the box and a row both hold one, since the refusal names no row", async () => {

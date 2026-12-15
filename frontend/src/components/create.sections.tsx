@@ -174,7 +174,7 @@ export function FieldRow({
   setValues: (next: Record<string, string>) => void;
   error?: string;
   // The one row of a row list that `error` names.
-  refusedRow?: number;
+  refusedRow?: number | null;
   labelHidden: boolean;
   answerlessRow?: (field: CreateField) => ReactNode;
   // The refusal of the section the field is in.
