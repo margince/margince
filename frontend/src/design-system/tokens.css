@@ -592,7 +592,7 @@
   --fontFamilyHeading: "Outfit", system-ui, sans-serif;
   --fontFamilyBody: "Geist", system-ui, sans-serif;
   --fontFamilyMono: "Geist Mono", ui-monospace, monospace;
-  --fontFamilySerif: "Newsreader", ui-serif, serif;
+  --fontFamilySerif: "Fraunces", ui-serif, serif;
 
   /* L — comfortable reading: marketing and blog prose, rare in the product. */
   --fontBodyLarge: var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilyBody);

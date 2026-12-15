@@ -40,7 +40,8 @@ function faces(css: string, source: (src: string) => string): Face[] {
   }));
 }
 
-const PACKAGED_FILE = /^@fontsource\/([\w-]+)\/files\/([\w-]+\.woff2)$/;
+const PACKAGED_FILE =
+  /^(@fontsource(?:-variable)?)\/([\w-]+)\/files\/([\w-]+\.woff2)$/;
 const declared = readFileSync(join(frontendRoot, "src/fonts.css"), "utf8");
 const own = faces(declared, (src) => {
   const url = /^url\("([^"]+)"\) format\("woff2"\)$/.exec(src)?.[1];
@@ -49,19 +50,39 @@ const own = faces(declared, (src) => {
   return url;
 });
 
+// A static package keeps one sheet per weight; a variable one keeps one per
+// set of axes, which its file names name.
+function packagedSheet(face: Face): string {
+  const [, scope, pkg, file] = PACKAGED_FILE.exec(face.file) ?? [];
+  if (scope !== "@fontsource-variable") return `${scope}/${pkg}/${face.weight}`;
+  return `${scope}/${pkg}/${/-(\w+)-normal\.woff2$/.exec(file)?.[1]}`;
+}
+
+// A variable face draws the one weight fonts.css asks for, inside the
+// package's range, under the family name fonts.css gives it.
+function drawnFrom(face: Face): Face {
+  const range = /^(\d+) (\d+)$/.exec(face.weight);
+  if (!range) return face;
+  const asked = own.find((mine) => mine.file === face.file)?.weight;
+  const inRange =
+    asked !== undefined &&
+    Number(asked) >= Number(range[1]) &&
+    Number(asked) <= Number(range[2]);
+  return {
+    ...face,
+    family: face.family.replace(/ Variable$/, ""),
+    weight: inRange ? asked : face.weight,
+  };
+}
+
 it("declares every subset of each face it loads, as its @fontsource package does", () => {
-  const loaded = new Set(
-    own.map((face) => `${PACKAGED_FILE.exec(face.file)?.[1]}/${face.weight}`),
-  );
+  const loaded = new Set(own.map(packagedSheet));
   const packaged = [...loaded].flatMap((sheet) =>
-    faces(
-      readFileSync(resolvePackaged(`@fontsource/${sheet}.css`), "utf8"),
-      (src) => {
-        const file = /url\(\.\/files\/([\w-]+\.woff2)\)/.exec(src)?.[1];
-        if (file === undefined) throw new Error(`${sheet} names no woff2`);
-        return `@fontsource/${sheet.split("/")[0]}/files/${file}`;
-      },
-    ),
+    faces(readFileSync(resolvePackaged(`${sheet}.css`), "utf8"), (src) => {
+      const file = /url\(\.\/files\/([\w-]+\.woff2)\)/.exec(src)?.[1];
+      if (file === undefined) throw new Error(`${sheet} names no woff2`);
+      return `${sheet.split("/").slice(0, 2).join("/")}/files/${file}`;
+    }).map(drawnFrom),
   );
   const byFile = (a: Face, b: Face) => stable(a.file, b.file);
   expect([...own].sort(byFile)).toEqual(packaged.sort(byFile));
@@ -83,12 +104,12 @@ it("sets Vietnamese headings in a face that loads the Vietnamese subset", () => 
   expect(vietnameseWeights.sort(stable)).toEqual(["400", "500", "700"]);
 });
 
-// The serif sets Margince's own sentences in every shipped locale. Newsreader
+// The serif sets Margince's own sentences in every shipped locale. Fraunces
 // ships Latin, Latin Extended and Vietnamese, so Vietnamese keeps the serif and
 // Home needs no per-language switch the way the heading face does.
 it("sets the serif in a face that has every letter of every shipped locale", async () => {
   const ranges = own
-    .filter((face) => face.family === "Newsreader")
+    .filter((face) => face.family === "Fraunces")
     .flatMap((face) => face.range.split(","))
     .map((part) => {
       const [low, high = low] = part.replace(/U\+/g, "").split("-");
@@ -113,8 +134,8 @@ it("sets the serif in a face that has every letter of every shipped locale", asy
   }
   expect([...uncovered].sort(stable)).toEqual([]);
   const subsets = own
-    .filter((face) => face.family === "Newsreader")
-    .map((face) => face.file.replace(/.*newsreader-|-400-normal.*/g, ""));
+    .filter((face) => face.family === "Fraunces")
+    .map((face) => face.file.replace(/.*fraunces-|-opsz-normal.*/g, ""));
   expect(subsets.sort(stable)).toEqual(["latin", "latin-ext", "vietnamese"]);
   const tokens = readFileSync(
     join(frontendRoot, "src/design-system/tokens.css"),

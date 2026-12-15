@@ -50,6 +50,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | English | The language the docs and the source catalog are written in. |
 | entity | A legal entity: one of the companies an installation trades as, each with its own name and address. |
 | EU | The European Union, whose laws several pages refer to. |
+| Fraunces | The text face that sets the sentences Margince wrote on Home and in the Worklist. |
 | GDPR | The EU General Data Protection Regulation, the law on personal data. |
 | German | The language of the German compliance pack and UI catalog. |
 | Germany | The country the German compliance pack is written for. |
@@ -93,7 +94,6 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | Microsoft | The company behind Microsoft 365 mail and calendars. |
 | milestone | A GitHub group of issues planned for one month, named `YYYY-MM`. |
 | multi-select | A custom field type that holds several choices at once. |
-| Newsreader | The text face that sets the sentences Margince wrote on Home and in the Worklist. |
 | Node | Node.js, the JavaScript runtime the web app's tools run on. |
 | Ollama | A tool that runs language models on your own machine. |
 | OpenDocument | The open file format for text, tables and slides. |

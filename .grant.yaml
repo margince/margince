@@ -22,11 +22,12 @@ verbose: false # Enable verbose output (default: false)
 # backend/internal/platform/cldrzone/data/, which are built into the product. It is permissive in the same way as MIT: notice and disclaimer only.
 #
 # OFL-1.1 is here for the UI fonts the frontend bundles (@fontsource/geist,
-# geist-mono and outfit). It lets them ship with any software. It asks that the
-# licence travel with the fonts, which the notices do, that the fonts are not
-# sold on their own, and that a modified font drops the original name. The
-# maintainers admitted it on 2026-11-13 so that no reader's browser asks
-# Google for the product's type (#11426).
+# geist-mono, outfit and be-vietnam-pro, and @fontsource-variable/fraunces).
+# It lets them ship with any software. It asks that the licence travel with
+# the fonts, which the notices do, that the fonts are not sold on their own,
+# and that a modified font drops the original name. The maintainers admitted
+# it on 2026-11-13 so that no reader's browser asks Google for the product's
+# type (#11426).
 allow:
   - Apache-2.0
   - MIT

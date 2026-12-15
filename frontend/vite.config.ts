@@ -58,12 +58,16 @@ const unitScreenDirs =
     : [];
 // fonts.css names each face by its package, and the dev server serves it from
 // the pnpm store's real path, outside every folder fs.allow lists below.
-const fontsourceDir = join(frontendRoot, "node_modules", "@fontsource");
-const fontFileDirs = existsSync(fontsourceDir)
-  ? readdirSync(fontsourceDir).map((pkg) =>
-      realpathSync(join(fontsourceDir, pkg, "files")),
-    )
-  : [];
+const fontFileDirs = ["@fontsource", "@fontsource-variable"].flatMap(
+  (scope) => {
+    const scopeDir = join(frontendRoot, "node_modules", scope);
+    return existsSync(scopeDir)
+      ? readdirSync(scopeDir).map((pkg) =>
+          realpathSync(join(scopeDir, pkg, "files")),
+        )
+      : [];
+  },
+);
 const compositionDir = composedComposition
   ? resolve(composedComposition)
   : join(frontendRoot, "src", "composition");
@@ -184,13 +188,13 @@ export default defineConfig({
   plugins: [
     preloadEntries([...entries.startup, ...entries.analyticsPreparation]),
     // The faces both sign-in and Home draw. Body and labels are Geist and
-    // headings are Outfit. Home's own sentences are Newsreader at the one
+    // headings are Outfit. Home's own sentences are Fraunces at the one
     // weight in use.
     startupStyles(entries.startup, [
       "geist-latin-400-normal.woff2",
       "geist-latin-500-normal.woff2",
       "outfit-latin-700-normal.woff2",
-      "newsreader-latin-400-normal.woff2",
+      "fraunces-latin-opsz-normal.woff2",
     ]),
     bootstrap.plugin,
     analyticsPreparation.plugin,

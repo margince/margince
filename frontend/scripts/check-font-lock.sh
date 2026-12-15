@@ -4,7 +4,7 @@
 # 1. The four-family rule (DESIGN.md §4): every font-family declaration under
 #    frontend/src or an extension unit's frontend names only Outfit (display;
 #    Be Vietnam Pro when the language is Vietnamese, which Outfit cannot
-#    write), Geist (body), Geist Mono (code), or Newsreader (the serif for the
+#    write), Geist (body), Geist Mono (code), or Fraunces (the serif for the
 #    sentences Margince wrote; decision D5 of #14855). Allowed besides the
 #    four families: the generic stack fallbacks the token definitions name
 #    (system-ui, sans-serif, ui-serif, serif, ui-monospace, monospace),
@@ -84,7 +84,7 @@ strip_allowed() {
     | sed -E 's/Geist Mono//g' \
     | sed -E 's/Geist//g' \
     | sed -E 's/Outfit//g' \
-    | sed -E 's/Newsreader//g' \
+    | sed -E 's/Fraunces//g' \
     | sed -E 's/Be Vietnam Pro//g' \
     | sed -E 's/system-ui//g' \
     | sed -E 's/sans-serif//g' \
@@ -288,16 +288,16 @@ while IFS= read -r hit; do
   EXIT=1
 done < <(
   printf '%s\0' "${FILES[@]}" \
-    | xargs -0 grep -nHE '(font-family|fontFamily)\s*:[^;]*(Newsreader|ui-serif|(^|[^-A-Za-z])serif)' 2>/dev/null \
+    | xargs -0 grep -nHE '(font-family|fontFamily)\s*:[^;]*(Fraunces|ui-serif|(^|[^-A-Za-z])serif)' 2>/dev/null \
     | grep -vE '(^|/)(design-system/tokens|fonts)\.css:' \
   || true
 )
 
 if [[ "$EXIT" == "0" ]]; then
-  echo "PASS — only Outfit / Geist / Geist Mono / Newsreader (+ generic fallbacks), mono on code alone, serif by token"
+  echo "PASS — only Outfit / Geist / Geist Mono / Fraunces (+ generic fallbacks), mono on code alone, serif by token"
 else
   echo ""
-  echo "Allowed: Outfit, Geist, Geist Mono, Newsreader; generics system-ui,"
+  echo "Allowed: Outfit, Geist, Geist Mono, Fraunces; generics system-ui,"
   echo "sans-serif, ui-serif, serif, ui-monospace, monospace; var(--fontFamily*) token references,"
   echo "their fallbacks held to the same rule; and the inherit keyword."
   echo "Mono is for code: only code, pre, samp and .code-block wear it; a figure"

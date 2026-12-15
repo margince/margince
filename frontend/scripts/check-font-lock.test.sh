@@ -64,9 +64,9 @@ REFUSED=(
   "screens/a.tsx|const face = { fontFamily: 'monospace' };"
   # The serif is read by its token: naming it on a rule is a second decision
   # about which text is Margince's voice.
-  "screens/a.css|.foo { font-family: \"Newsreader\", serif; }"
+  "screens/a.css|.foo { font-family: \"Fraunces\", serif; }"
   "screens/a.css|.foo { font-family: serif; }"
-  "screens/a.tsx|const face = { fontFamily: 'Newsreader' };"
+  "screens/a.tsx|const face = { fontFamily: 'Fraunces' };"
   # The four-family arm. A fourth family fails however it is spelled — and the
   # second of these is the one the var() stripping could hide: a fallback is what
   # a document that never defined the token actually renders in, so it is held to
@@ -96,7 +96,7 @@ done
 CLEAN="$TMP/clean"
 plant "$CLEAN" design-system/tokens.css ':root {
   --fontFamilyMono: "Geist Mono", ui-monospace, monospace;
-  --fontFamilySerif: "Newsreader", ui-serif, serif;
+  --fontFamilySerif: "Fraunces", ui-serif, serif;
 }'
 plant "$CLEAN" design-system/base.css 'code,
 pre,
