@@ -48,9 +48,11 @@ it("prints the head of the queue as stories, briefs five more, then a line for t
   const user = userEvent.setup();
   render(<BriefScreen />);
   expect(await screen.findByText("2 more need you")).toBeTruthy();
-  const stories = document.getElementById("home-stories");
+  const stories = screen.getByRole("region", {
+    name: en["home.daily.frontPage"],
+  });
   expect(
-    within(stories ?? document.body).getByRole("button", { name: "Deal a" }),
+    within(stories).getByRole("button", { name: "Deal a" }),
   ).toBeTruthy();
   expect(within(dealsPane()).queryByRole("button", { name: "Deal a" })).toBeNull();
   expect(screen.getByText("1 waiting and 1 scheduled")).toBeTruthy();
@@ -77,7 +79,7 @@ it("opens the Worklist from a state's count in the index line", async () => {
   expect(await screen.findByRole("dialog")).toBeTruthy();
 });
 
-it("says three deals with one sentence once and names them", async () => {
+it("says three deals with one sentence once and names them on Show", async () => {
   const sentence = {
     text: "Has news since 11 Dec.",
     made_by: "rule",
@@ -94,10 +96,17 @@ it("says three deals with one sentence once and names them", async () => {
       ),
   });
   render(<BriefScreen />);
-  expect(
-    await screen.findByText("3 deals: Has news since 11 Dec."),
-  ).toBeTruthy();
-  expect(screen.getByText("Deal e, Deal f and Deal g")).toBeTruthy();
+  const fold = await screen.findByText("3 deals: Has news since 11 Dec.");
+  expect(screen.queryByRole("button", { name: "Deal e" })).toBeNull();
+  const user = userEvent.setup();
+  await user.click(
+    within(fold.closest("p") ?? document.body).getByRole("button", {
+      name: en["home.fold.show"],
+    }),
+  );
+  for (const name of ["Deal e", "Deal f", "Deal g"]) {
+    expect(await screen.findByRole("button", { name })).toBeTruthy();
+  }
 });
 
 it("names who, how and when in a story's byline, says how late a follow-up is, and leaves Margince's next look to the drawer", async () => {
@@ -129,7 +138,9 @@ it("names who, how and when in a story's byline, says how late a follow-up is, a
   expect(party.parentElement?.textContent).toContain(
     "Jack Zhang · mail · received",
   );
-  const stories = document.getElementById("home-stories");
-  expect(stories?.textContent).toMatch(/3\s+days\s+late/);
-  expect(stories?.textContent).not.toContain("Margince checks again");
+  const stories = screen.getByRole("region", {
+    name: en["home.daily.frontPage"],
+  });
+  expect(stories.textContent).toMatch(/3\s+days\s+late/);
+  expect(stories.textContent).not.toContain("Margince checks again");
 });

@@ -28,3 +28,12 @@ it("draws no ear and no foot when the caller gives none", () => {
   expect(container.querySelector(".masthead-ear")).toBeNull();
   expect(container.querySelector(".masthead-foot")).toBeNull();
 });
+
+it("keeps its one h1 on the folio line of a compact edition", () => {
+  const { container } = render(
+    <Masthead compact earStart="Tuesday 15 December" name="The Margince Daily" />,
+  );
+  const name = screen.getByRole("heading", { level: 1, name: "The Margince Daily" });
+  expect(container.querySelector(".masthead-ear")?.contains(name)).toBe(true);
+  expect(screen.getAllByRole("heading")).toHaveLength(1);
+});

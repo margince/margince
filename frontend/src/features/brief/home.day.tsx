@@ -58,6 +58,7 @@ export function HomeDay({
     return pending ? (
       <StandingTimeline
         scale="day"
+        compact
         pending
         items={[]}
         day={today}
@@ -67,16 +68,18 @@ export function HomeDay({
       />
     ) : null;
   }
+  // An empty day draws no axis; the lead says that nothing is planned.
+  if (items.length === 0) return null;
   return (
     <>
       <StandingTimeline
         scale="day"
+        compact
         items={items}
         day={readDay}
         now={now}
         record={zone}
         label={t("home.day.label")}
-        empty={t("home.day.empty")}
       />
       {brief && (
         <MeetingBriefDrawer

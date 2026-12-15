@@ -12,17 +12,23 @@ import type { Lead } from "./leads";
 
 /** The readings of the lead's Focus card, under the lead page's keys, so the
  *  two share one answer. The surface around it says the lead's state. */
-export function LeadFocusPane({ id }: Readonly<{ id: string }>) {
+export function LeadFocusPane({
+  id,
+  part = "readings",
+}: Readonly<{ id: string; part?: "readings" | "prose" }>) {
   const read = useQuery(leadQuery(id));
   if (read.isError) return <ErrorLine error={read.error} standing />;
-  if (!read.data) return <FocusCardSkeleton />;
-  return <LeadFocusRead key={id} lead={read.data} />;
+  if (!read.data) return <FocusCardSkeleton prose={part === "prose"} />;
+  return <LeadFocusRead key={id} lead={read.data} part={part} />;
 }
 
-function LeadFocusRead({ lead }: Readonly<{ lead: Lead }>) {
+function LeadFocusRead({
+  lead,
+  part,
+}: Readonly<{ lead: Lead; part: "readings" | "prose" }>) {
   const [asOf] = useState(() => new Date().toISOString());
   const thread = useRecordTimeline("lead", lead.id);
   return (
-    <LeadFocusCard lead={lead} thread={thread} asOf={asOf} part="readings" />
+    <LeadFocusCard lead={lead} thread={thread} asOf={asOf} part={part} />
   );
 }

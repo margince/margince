@@ -186,7 +186,6 @@ export const FoldedLine: Story = {
   render: () => (
     <HomeFoldLine
       text="3 deals: Has news since 11 Dec."
-      names="Pilot rollout, Quarterly audit and Framework agreement"
       onShow={() => {}}
     />
   ),

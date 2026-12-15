@@ -480,4 +480,24 @@ describe("the verb row", () => {
     expect(card?.getAttribute("data-light")).toBe("neutral");
     expect(card?.querySelector(".focus-card-light")).toBeNull();
   });
+
+  it("sets the readings as one paragraph, with no card and no timeline, for a page printed as text", () => {
+    const { container } = render(
+      <FocusCard
+        status={status}
+        steps={[move]}
+        signals={[
+          { key: "stage", label: "Stage", value: "Negotiation" },
+          { key: "owe", label: "You owe", value: "1 commitment", detail: "1 overdue" },
+        ]}
+        timeline={<p>The deal's time</p>}
+        part="prose"
+      />,
+    );
+    expect(container.querySelector(".focus-card")).toBeNull();
+    expect(screen.queryByText("The deal's time")).toBeNull();
+    expect(container.querySelector("p")?.textContent).toBe(
+      "Stage: Negotiation. You owe: 1 commitment (1 overdue).",
+    );
+  });
 });

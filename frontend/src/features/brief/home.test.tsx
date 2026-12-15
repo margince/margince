@@ -432,12 +432,15 @@ it("draws the day under the greeting, a meeting that needs prep as a ring", asyn
   ).not.toContain("Weber GmbH");
 });
 
-it("says an empty day in words instead of drawing a plot", async () => {
+it("draws no axis for an empty day and leaves the saying to the lead", async () => {
   answer(homeDeals());
   renderHome();
-  const day = await settledDay();
-  expect(day.textContent).toContain(en["home.day.empty"]);
-  expect(day.querySelector(".standing-timeline-mark")).toBeNull();
+  expect(
+    await screen.findByRole("heading", { name: en["home.daily.nothingPlanned"] }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("group", { name: en["home.day.label"] }),
+  ).toBeNull();
 });
 
 it("writes a whole amount without cents and counts each state in the index", async () => {
@@ -548,7 +551,7 @@ it("shows the button the sum of the sentence, whatever total the read carries", 
   ).toBeTruthy();
 });
 
-it("names each verb by its item, and names the sections the counts jump to", async () => {
+it("names each verb by its item, and each side section by its head", async () => {
   const deals = ["a", "b", "c", "d", "e"].map((id, rank) =>
     dealRow(id, "act_now", {
       rank,

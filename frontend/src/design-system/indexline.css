@@ -14,6 +14,10 @@
 .index-line-dot {
   padding-inline: var(--space-2);
 }
+.index-line-scope {
+  padding-inline-end: var(--space-2);
+  color: var(--textPrimary);
+}
 .index-line-figure {
   color: var(--textPrimary);
 }

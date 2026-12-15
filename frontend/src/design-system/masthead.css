@@ -1,6 +1,8 @@
+/* The sheet reads calmly: a press settles without a bounce. */
 .masthead {
+  --ease-press: var(--ease-out);
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-6);
 }
 
 .masthead-ear {
@@ -36,6 +38,27 @@
   overflow-wrap: break-word;
 }
 
+/* The folio: the paper's name opens the ear line, between the same rules. */
+.masthead[data-compact] > .masthead-ear {
+  min-block-size: var(--space-8);
+  border-block-start: 4px double var(--textPrimary);
+  border-block-end: 1px solid var(--textPrimary);
+}
+
+.masthead[data-compact] .heading.masthead-name[data-size] {
+  display: inline;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--textPrimary);
+}
+
+.masthead[data-compact] .masthead-name::after {
+  content: " · ";
+  content: " · " / "";
+  color: var(--textSecondary);
+}
+
 .masthead-sub {
   max-inline-size: 40rem;
   margin: 0 auto;
@@ -43,6 +66,24 @@
   color: var(--textSecondary);
   text-align: center;
   text-wrap: pretty;
+}
+
+/* A repeat open keeps the sentence to one line (two on a phone); the whole of
+   it stays in the document. */
+.masthead[data-compact] > .masthead-sub {
+  display: -webkit-box;
+  max-inline-size: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+@media (max-width: 700px) {
+  .masthead[data-compact] > .masthead-sub {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
 }
 
 .masthead-foot {
@@ -64,6 +105,10 @@
 }
 
 /* With verbs beside it the index takes the start and the verbs the end. */
-.masthead-foot:has(> .masthead-actions) {
+.masthead-foot:has(> .masthead-index:not(:empty)):has(> .masthead-actions) {
   justify-content: space-between;
+}
+
+.masthead-index:empty {
+  display: none;
 }

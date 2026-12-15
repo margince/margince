@@ -37,7 +37,7 @@ const meta: Meta<typeof SheetColumns> = {
   render: (args) => (
     <Stack gap="6">
       <Masthead
-        earStart="Tuesday, 15 December 2026 · Morning edition, 04:08"
+        earStart="Tuesday 15 December · Edition of 04:08"
         earEnd={
           <SegmentedControl
             label="Edition"

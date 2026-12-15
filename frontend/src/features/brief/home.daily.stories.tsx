@@ -72,12 +72,11 @@ const busy = withLeads(
 export const Busy: Story = {
   render: () => <Daily data={busy} />,
   play: async ({ canvasElement }) => {
-    const stories = canvasElement.querySelector("#home-stories");
-    if (!(stories instanceof HTMLElement)) {
-      throw new Error("the Daily printed no stories");
-    }
+    const stories = within(canvasElement).getByRole("region", {
+      name: "Front page",
+    });
     await expect(
-      within(stories).getByRole("heading", { level: 2, name: "Pilot rollout" }),
+      within(stories).getByRole("heading", { level: 3, name: "Pilot rollout" }),
     ).toBeVisible();
   },
 };

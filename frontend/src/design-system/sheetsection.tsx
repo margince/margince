@@ -30,7 +30,7 @@ export function SheetSection({
           className="sheet-section-title"
           action={action}
         >
-          {title}
+          <span className="sheet-caps">{title}</span>
         </Eyebrow>
       </div>
       {boxed ? (
@@ -38,7 +38,7 @@ export function SheetSection({
           {children}
         </Card>
       ) : (
-        children
+        <div className="sheet-section-body">{children}</div>
       )}
     </section>
   );

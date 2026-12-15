@@ -39,7 +39,7 @@ import "./focuscard.css";
 import "./focuscard.motion.css";
 
 type ToneVars = CSSProperties & Record<`--${string}`, string>;
-export type FocusCardPart = "whole" | "readings";
+export type FocusCardPart = "whole" | "readings" | "prose";
 
 export { ClampedText } from "./focuscard.evidence";
 export { FocusCardSkeleton } from "./focuscard.skeleton";
@@ -95,8 +95,8 @@ export function FocusCard({
   // The state the card's light shows when it is not the word's own tone: a
   // lost deal's word stays quiet while its light is danger.
   light?: ReadingTone;
-  // `readings` draws the signals and the timeline alone, plain, for a surface
-  // whose own head already says the record's state and holds its verbs.
+  // `readings` draws the signals and the timeline alone, for a surface whose
+  // head holds the state and verbs; `prose` sets the signals as one paragraph.
   part?: FocusCardPart;
 }>) {
   const t = useT();
@@ -119,6 +119,7 @@ export function FocusCard({
     "--focus-ink": neutral ? "var(--textPrimary)" : colours.ink,
   };
   const shown = signals.slice(0, FOCUS_SIGNAL_LIMIT);
+  if (part === "prose") return <ReadingsProse signals={shown} />;
   return (
     <section
       ref={card}
@@ -206,6 +207,21 @@ export function FocusCard({
         />
       )}
     </section>
+  );
+}
+
+function ReadingsProse({
+  signals,
+}: Readonly<{ signals: readonly FocusSignal[] }>) {
+  if (signals.length === 0) return null;
+  return (
+    <p>
+      {signals
+        .map(({ label, value, detail }) =>
+          detail ? `${label}: ${value} (${detail}).` : `${label}: ${value}.`,
+        )
+        .join(" ")}
+    </p>
   );
 }
 

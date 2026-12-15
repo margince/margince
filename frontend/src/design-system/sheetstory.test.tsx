@@ -53,8 +53,29 @@ it("says lateness in words and keeps the kicker out of the outline", () => {
   expect(screen.getByText("2 hours late")).toBeTruthy();
   expect(screen.getAllByRole("heading")).toHaveLength(1);
   expect(
-    screen.getByText("Act now · Brandt Logistik GmbH").querySelector(".state-dot"),
+    screen
+      .getByText("Act now · Brandt Logistik GmbH")
+      .closest(".sheet-story-kicker")
+      ?.querySelector(".state-dot"),
   ).toBeTruthy();
+});
+
+it("sets byline, dateline and lateness on one line, with the verb under it", () => {
+  render(
+    <SheetStory
+      size="secondary"
+      headline={open}
+      byline="Mira Brandt · email"
+      dateline="Due today, 11:00"
+      late="2 hours late"
+      action={<button type="button">Open →</button>}
+    />,
+  );
+  const line = screen.getByText("Mira Brandt · email").closest("p");
+  expect(line?.textContent).toBe("Mira Brandt · emailDue today, 11:002 hours late");
+  expect(
+    line?.nextElementSibling?.contains(screen.getByRole("button", { name: "Open →" })),
+  ).toBe(true);
 });
 
 // Nothing moves without a browser, so a finished story leaves at once.

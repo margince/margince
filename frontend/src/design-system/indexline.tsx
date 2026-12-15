@@ -18,17 +18,25 @@ export type IndexEntry = Readonly<{
  *  never opens a line with a dot. */
 export function IndexLine({
   label,
+  scope,
   entries,
   figure,
 }: Readonly<{
   /** What the entries count, for a screen reader. */
   label: string;
+  /** What the entries count, printed before them, so their sum is not read as a total of everything. */
+  scope?: string;
   entries: readonly IndexEntry[];
   /** A closing figure that is no count of the entries. */
   figure?: ReactNode;
 }>) {
   return (
     <ul className="index-line" aria-label={label}>
+      {scope !== undefined && (
+        <li className="index-line-entry index-line-scope" aria-hidden="true">
+          {scope}:
+        </li>
+      )}
       {entries.map((entry, at) => (
         <li key={entry.key} className="index-line-entry">
           <Entry entry={entry} />

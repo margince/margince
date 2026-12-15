@@ -2,8 +2,9 @@
    The rows below it serve the Worklist drawer's System view. */
 
 .home {
+  --ease-press: var(--ease-out);
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-8);
 }
 
 /* The paper lays out at once: no block of it rises in after the rest. */
@@ -25,30 +26,21 @@
   vertical-align: middle;
 }
 
-.home-daily-stories {
-  display: grid;
+/* The centre's stories stand a section's interval apart, wider than briefs. */
+.home-daily-stories .sheet-section-body {
   gap: var(--space-8);
 }
 
-.home-daily-section {
-  scroll-margin-top: var(--space-4);
-}
-
-/* A count's jump lands on the section's heading, so the landing shows. */
-.home-daily-section :is(h2, h3):focus {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-  border-radius: var(--r-sm);
+/* With no side column the page is one story wide, at a reading measure. */
+.sheet-columns[data-sides="0"] .home-daily-stories {
+  max-inline-size: 40rem;
+  margin-inline: auto;
 }
 
 /* Why the verb waits, beside it, in the warning ink rows use. */
 .home-daily-held {
   margin-inline-start: var(--space-3);
   color: var(--warningText);
-}
-
-.home-daily-readings {
-  margin-block-start: var(--space-2);
 }
 
 /* The row. */
@@ -103,17 +95,15 @@
   border-radius: var(--r-xs);
 }
 
-/* A thumb presses a row's title, a "Show" and a headline through an invisible 44px layer. */
+/* A thumb presses a row's title and a "Show" through an invisible 44px layer. */
 @media (pointer: coarse) {
   .home-row-title,
-  .home-fold .quiet-link,
-  .home-daily-section .sheet-story-headline > :is(a, button) {
+  .home-fold .quiet-link {
     position: relative;
   }
 
   .home-row-title::before,
-  .home-fold .quiet-link::before,
-  .home-daily-section .sheet-story-headline > :is(a, button)::before {
+  .home-fold .quiet-link::before {
     content: "";
     position: absolute;
     inset-inline: 0;
@@ -255,7 +245,8 @@
   }
 }
 
-/* A line that stands for several briefs, and the verb that prints them. */
+/* A line that stands for several briefs, and the verb that prints them: one
+   line, cut with an ellipsis; the whole of it stays in the document. */
 .home-fold {
   display: flex;
   align-items: baseline;
@@ -266,11 +257,11 @@
 }
 
 .home-fold-text {
-  display: grid;
   flex: 1;
-  gap: var(--space-1);
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .home-row-held {
@@ -364,10 +355,6 @@
 
   .home-meta-day-short {
     display: inline;
-  }
-
-  .home-daily-section {
-    scroll-margin-top: calc(var(--topbarH, 50px) + var(--space-3));
   }
 
   .home {

@@ -39,6 +39,8 @@ export type DayLineProps = Readonly<{
   label: string;
   empty?: string;
   pending?: boolean;
+  /** Two thirds of the height, its key left to a screen reader: a strip a reader opens many times a day. */
+  compact?: boolean;
 }>;
 
 const NARROW_PX = 480;
@@ -54,11 +56,11 @@ const DAY_LANE = {
 
 export function DayLine(props: DayLineProps) {
   if (props.pending) {
-    return <DayWait label={props.label} />;
+    return <DayWait label={props.label} compact={props.compact} />;
   }
   if (props.items.length === 0) {
     return (
-      <DayShell label={props.label}>
+      <DayShell label={props.label} compact={props.compact}>
         {props.empty && <p className="standing-timeline-note">{props.empty}</p>}
       </DayShell>
     );
@@ -69,11 +71,13 @@ export function DayLine(props: DayLineProps) {
 function DayShell({
   label,
   busy,
+  compact,
   shell,
   children,
 }: Readonly<{
   label: string;
   busy?: boolean;
+  compact?: boolean;
   shell?: RefObject<HTMLDivElement | null>;
   children: ReactNode;
 }>) {
@@ -87,6 +91,7 @@ function DayShell({
       aria-label={label}
       aria-busy={busy || undefined}
       data-pending={busy ? "" : undefined}
+      data-compact={compact ? "" : undefined}
     >
       {children}
     </div>
@@ -108,12 +113,15 @@ function DayKey() {
 }
 
 // The key and the stage the plan will stand in, so its arrival moves nothing.
-function DayWait({ label }: Readonly<{ label: string }>) {
+function DayWait({
+  label,
+  compact,
+}: Readonly<{ label: string; compact?: boolean }>) {
   const shell = useRef<HTMLDivElement>(null);
   const sheen = useRef<HTMLSpanElement>(null);
   useBonesSheen(shell, sheen);
   return (
-    <DayShell label={label} busy shell={shell}>
+    <DayShell label={label} busy compact={compact} shell={shell}>
       <DayKey />
       <div className="standing-timeline-frame">
         <div className="standing-timeline-stage">
@@ -125,7 +133,7 @@ function DayWait({ label }: Readonly<{ label: string }>) {
   );
 }
 
-function DayPlan({ items, day, now, record, label }: DayLineProps) {
+function DayPlan({ items, day, now, record, label, compact }: DayLineProps) {
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const framePx = useWidth(frame);
@@ -141,7 +149,7 @@ function DayPlan({ items, day, now, record, label }: DayLineProps) {
   const pxOf = (item: DayMark) =>
     range && canvasPx ? (pct(Date.parse(item.at), range) / 100) * canvasPx : 0;
   return (
-    <DayShell label={label}>
+    <DayShell label={label} compact={compact}>
       <DayKey />
       <div
         ref={frame}

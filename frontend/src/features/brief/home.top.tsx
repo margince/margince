@@ -2,11 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ListChecks } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { type ReactNode, useEffect, useMemo } from "react";
 import { Button } from "../../design-system/atoms";
 import { type IndexEntry, IndexLine } from "../../design-system/indexline";
 import { Masthead } from "../../design-system/masthead";
-import { usePrefersReducedMotion } from "../../design-system/motion";
 import {
   formatDateTime,
   formatDayLong,
@@ -16,6 +15,7 @@ import {
   formatTimeOfDay,
   hourInZone,
 } from "../../format/format";
+import { dayInZone } from "../../format/timezone";
 import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -27,6 +27,8 @@ import type {
 } from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
 import { markJourney } from "../../lib/journeymarks";
+import { useMe } from "../../lib/session";
+import { readStored, STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
 import { openQueue } from "./brief.queue";
@@ -42,43 +44,6 @@ import {
 import { commitmentWords } from "./home.nothingdue";
 import { useWhen } from "./home.otherdue";
 import { nextCommitment } from "./home.queue";
-
-/** The ids the count sentence jumps to. */
-export const HOME_DEALS_ID = "home-deals";
-export const HOME_LEADS_ID = "home-leads";
-export const HOME_OTHER_ID = "home-other";
-/** The stories, where a count lands when every item it counts is one. */
-export const HOME_STORIES_ID = "home-stories";
-
-/**
- * A count scrolls to its section and moves focus to the section's heading, which
- * has a name and shows where focus landed.
- */
-function useJumpToHeading(): (id: string) => void {
-  const reduced = usePrefersReducedMotion();
-  return (id) => {
-    const section =
-      document.getElementById(id) ?? document.getElementById(HOME_STORIES_ID);
-    if (!section) return;
-    section.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
-      block: "start",
-    });
-    const heading = section.querySelector<HTMLElement>("h2, h3");
-    if (!heading) return;
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-  };
-}
-
-function Jump({ to, children }: Readonly<{ to: string; children: ReactNode }>) {
-  const jump = useJumpToHeading();
-  return (
-    <button type="button" className="quiet-link" onClick={() => jump(to)}>
-      {children}
-    </button>
-  );
-}
 
 /** "Felix at Peltier": the contact and the company of the one suggested call. */
 function suggestedCall(
@@ -142,8 +107,9 @@ function useSuggestion(data: HomeDeals, suggested: number): string | undefined {
 }
 
 /**
- * The count sentence. Each count jumps to its section. Obligations (deals that
- * need the reader, other things due today) and suggestions are counted apart.
+ * The count sentence, plain prose: the index line is the page's navigation.
+ * Obligations (deals that need the reader, other things due today) and
+ * suggestions are counted apart, and together they make Work through's count.
  * A section that could not be read never turns into "all clear".
  */
 export function CountSentence({
@@ -162,52 +128,28 @@ export function CountSentence({
   const tasks =
     dueOthers.length > 0 && dueOthers.every((item) => item.source === "task");
   const counted = [
-    { key: "deals", to: HOME_DEALS_ID, base: "home.sentence.deals", n: deals },
-    { key: "leads", to: HOME_LEADS_ID, base: "home.sentence.leads", n: leads },
+    { base: "home.sentence.deals", n: deals },
+    { base: "home.sentence.leads", n: leads },
     {
-      key: "others",
-      to: HOME_OTHER_ID,
       base: tasks ? "home.sentence.tasks" : "home.sentence.others",
       n: others,
     },
   ] as const;
   const parts = counted
     .filter((part) => part.n > 0)
-    .map((part) => (
-      <Jump key={part.key} to={part.to}>
-        {plural(part.base, part.n, { count: formatNumber(part.n, locale) })}
-      </Jump>
-    ));
-  const joined = listFormat(locale, { type: "conjunction" }).formatToParts(
-    parts.map((_, index) => String(index)),
-  );
+    .map((part) =>
+      plural(part.base, part.n, { count: formatNumber(part.n, locale) }),
+    );
   const suggestion = useSuggestion(data, suggested);
   const stale = staleAsOf !== undefined;
   const empty = useEmptySentence(data, suggested, stale);
-  return (
-    <>
-      {parts.length === 0 ? (
-        empty
-      ) : (
-        <>
-          {joined.map((part, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed by position
-            <Fragment key={index}>
-              {part.type === "element" ? parts[Number(part.value)] : part.value}
-            </Fragment>
-          ))}{" "}
-          {plural("home.sentence.needYou", deals + leads + others)}.
-        </>
-      )}
-      {suggestion && (
-        <>
-          {" "}
-          <Jump to={HOME_DEALS_ID}>{suggestion}</Jump>
-        </>
-      )}
-      {stale && <span> {t("state.staleAsOf", { when: staleAsOf })}</span>}
-    </>
-  );
+  const owed =
+    parts.length === 0
+      ? empty
+      : `${listFormat(locale, { type: "conjunction" }).format(parts)} ${plural("home.sentence.needYou", deals + leads + others)}.`;
+  return [owed, suggestion, stale ? t("state.staleAsOf", { when: staleAsOf }) : ""]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function WorkThrough({ total }: Readonly<{ total: number }>) {
@@ -280,11 +222,16 @@ function StateIndex({ data }: Readonly<{ data: HomeDeals }>) {
       : undefined;
   if (entries.length === 0 && !figure) return null;
   return (
-    <IndexLine label={t("home.index.label")} entries={entries} figure={figure} />
+    <IndexLine
+      label={t("home.index.label")}
+      scope={t("home.deals.title")}
+      entries={entries}
+      figure={figure}
+    />
   );
 }
 
-/** "Tuesday, 15 December 2026 · Morning edition, 04:08": the day, and when Margince wrote the page. */
+/** "Tuesday 15 December · Edition of 04:08": the day, and when Margince wrote the page. */
 function Ear({ prepared }: Readonly<{ prepared?: string }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -303,6 +250,33 @@ function Ear({ prepared }: Readonly<{ prepared?: string }>) {
         })}`}
     </span>
   );
+}
+
+/**
+ * Whether this reader opened this edition before, so the full nameplate prints
+ * once per edition. While loading, an edition stored today stands in for it.
+ */
+function useEditionSeen(edition: string | undefined): boolean {
+  const user = useMe().data?.user?.id;
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  // Read once per edition, before the effect below records it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new edition is what asks for a second read
+  const stored = useMemo(
+    () =>
+      user
+        ? readStored({ family: STORAGE_KEYS.homeEditionSeen, member: user })
+        : null,
+    [user, edition],
+  );
+  useEffect(() => {
+    if (user && edition) {
+      writeStored({ family: STORAGE_KEYS.homeEditionSeen, member: user }, edition);
+    }
+  }, [user, edition]);
+  if (!stored) return false;
+  if (edition) return stored === edition;
+  return dayInZone(Date.parse(stored), zone) === dayInZone(now, zone);
 }
 
 /**
@@ -336,8 +310,10 @@ export function HomeTop({
   const greeting = t("home.daily.greeting", {
     greeting: greetingText(firstName, hourInZone(new Date(now), zone), t),
   });
+  const compact = useEditionSeen(data?.brief_generated_at);
   return (
     <Masthead
+      compact={compact}
       earStart={<Ear prepared={data?.brief_generated_at} />}
       earEnd={dials}
       name={t("home.daily.name")}

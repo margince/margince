@@ -10,14 +10,16 @@ import {
   RecordFocusCardProvider,
 } from "./lib/recordfocuscard";
 
-const DealFocusPane = lazy<{ id: string }>(async () => ({
+type PaneProps = Readonly<{ id: string; part?: RecordFocusCardProps["part"] }>;
+
+const DealFocusPane = lazy<PaneProps>(async () => ({
   default: (await import("./features/deals/deal360/dealfocus.pane"))
     .DealFocusPane,
 }));
-const LeadFocusPane = lazy<{ id: string }>(async () => ({
+const LeadFocusPane = lazy<PaneProps>(async () => ({
   default: (await import("./features/leads/leadfocus.pane")).LeadFocusPane,
 }));
-const ContactFocusPane = lazy<{ id: string }>(async () => ({
+const ContactFocusPane = lazy<PaneProps>(async () => ({
   default: (await import("./features/contacts/contactfocus.pane"))
     .ContactFocusPane,
 }));
@@ -30,11 +32,11 @@ const PANE = {
 
 // A render function the pane calls, not a component it draws, so it holds no
 // hooks; the lazy panes hold them.
-const FOCUS: RecordFocusCard = ({ kind, id }: RecordFocusCardProps) => {
+const FOCUS: RecordFocusCard = ({ kind, id, part }: RecordFocusCardProps) => {
   const Pane = PANE[kind];
   return (
-    <Suspense fallback={<FocusCardSkeleton />}>
-      <Pane key={`${kind}:${id}`} id={id} />
+    <Suspense fallback={<FocusCardSkeleton prose={part === "prose"} />}>
+      <Pane key={`${kind}:${id}`} id={id} part={part} />
     </Suspense>
   );
 };

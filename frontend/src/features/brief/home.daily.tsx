@@ -10,11 +10,13 @@ import {
 import { stepTitleKey } from "../../components/setup-steps";
 import { AppLink } from "../../design-system/applink";
 import { type SheetPiece, SheetColumns } from "../../design-system/sheetcolumns";
+import { SheetSection } from "../../design-system/sheetsection";
 import { SheetStory } from "../../design-system/sheetstory";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
+import type { HomeMark } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
@@ -39,15 +41,30 @@ import {
   useOvernightSection,
   usePaymentsSection,
 } from "./home.rightsections";
-import {
-  HOME_DEALS_ID,
-  HOME_LEADS_ID,
-  HOME_OTHER_ID,
-  HOME_STORIES_ID,
-} from "./home.top";
+import { leadMark } from "./homeleadrow";
 
 /** The lead and the three stories under it: the head of the Worklist's queue. */
 const STORIES = 4;
+
+/** Work that only waits is briefed at the side, so the centre never sets it above work that needs the reader. */
+const BRIEFED: ReadonlySet<HomeMark> = new Set(["scheduled", "waiting"]);
+
+function markOf(entry: QueueEntry): HomeMark | undefined {
+  if (entry.kind === "deal") return entry.deal.state;
+  if (entry.kind === "lead") return leadMark(entry.lead);
+  return undefined;
+}
+
+/** The lead is the head of the queue; the stories under it are the next that need the reader. */
+function storiesOf(queue: readonly QueueEntry[]): QueueEntry[] {
+  const [lead, ...rest] = queue;
+  if (!lead) return [];
+  const needed = rest.filter((entry) => {
+    const mark = markOf(entry);
+    return mark === undefined || !BRIEFED.has(mark);
+  });
+  return [lead, ...needed.slice(0, STORIES - 1)];
+}
 
 /** Where each block stands in the one column of a phone. */
 const PHONE = {
@@ -142,12 +159,12 @@ function QuietLead({
     return (
       <SheetStory
         size="lead"
-        level={2}
         kicker={t("setup.reminder.trigger")}
         headline={
           <AppLink href={nextStepHref(setup)}>{t(stepTitleKey(step))}</AppLink>
         }
         deck={t("home.daily.setupDeck")}
+        dateline={t("home.day.empty")}
       />
     );
   }
@@ -159,7 +176,6 @@ function QuietLead({
     return (
       <SheetStory
         size="lead"
-        level={2}
         headline={t("home.daily.nothingPlanned")}
         deck={unread}
       />
@@ -170,7 +186,6 @@ function QuietLead({
   return (
     <SheetStory
       size="lead"
-      level={2}
       kicker={t("home.daily.next")}
       headline={
         key ? (
@@ -226,7 +241,7 @@ export function HomeDaily({
     () => buildQueue(data, now, locale, zone),
     [data, now, locale, zone],
   );
-  const top = queue.slice(0, STORIES);
+  const top = storiesOf(queue);
   const shown = useFinishing(top);
   const stories = new Set(top.map((entry) => entry.key));
   const payments = usePaymentsSection(idle);
@@ -262,23 +277,26 @@ export function HomeDaily({
       key: "stories",
       phoneOrder: PHONE.stories,
       node: (
-        <div id={HOME_STORIES_ID} className="home-daily-stories">
-          {shown.length > 0 ? (
-            shown.map((story) => (
-              <QueueStory
-                key={story.entry.key}
-                entry={story.entry}
-                size={story.size}
-                finished={story.finished}
-                selected={
-                  story.entry.kind === "deal" && story.entry.deal.id === linked
-                }
-                onOpenActivity={onOpenActivity}
-              />
-            ))
-          ) : (
-            <QuietLead data={data} empty={nothingAtAll(data)} />
-          )}
+        <div className="home-daily-stories">
+          <SheetSection title={t("home.daily.frontPage")}>
+            {shown.length > 0 ? (
+              shown.map((story) => (
+                <QueueStory
+                  key={story.entry.key}
+                  entry={story.entry}
+                  size={story.size}
+                  finished={story.finished}
+                  selected={
+                    story.entry.kind === "deal" &&
+                    story.entry.deal.id === linked
+                  }
+                  onOpenActivity={onOpenActivity}
+                />
+              ))
+            ) : (
+              <QuietLead data={data} empty={nothingAtAll(data)} />
+            )}
+          </SheetSection>
         </div>
       ),
     },
@@ -295,14 +313,12 @@ export function HomeDaily({
       key: "deals",
       phoneOrder: PHONE.deals,
       node: (
-        <div id={HOME_DEALS_ID} className="home-daily-section">
-          <DealsSection
-            data={data}
-            {...deals}
-            read={read}
-            onOpenActivity={onOpenActivity}
-          />
-        </div>
+        <DealsSection
+          data={data}
+          {...deals}
+          read={read}
+          onOpenActivity={onOpenActivity}
+        />
       ),
     });
   }
@@ -314,11 +330,7 @@ export function HomeDaily({
     left.push({
       key: "leads",
       phoneOrder: PHONE.leads,
-      node: (
-        <div id={HOME_LEADS_ID} className="home-daily-section">
-          <LeadsSection data={data} rows={leads} read={read} />
-        </div>
-      ),
+      node: <LeadsSection data={data} rows={leads} read={read} />,
     });
   }
   if (
@@ -330,13 +342,11 @@ export function HomeDaily({
       key: "tasks",
       phoneOrder: PHONE.tasks,
       node: (
-        <div id={HOME_OTHER_ID} className="home-daily-section">
-          <OtherWorkSection
-            {...tasks}
-            section={data.sections.other_work}
-            read={read}
-          />
-        </div>
+        <OtherWorkSection
+          {...tasks}
+          section={data.sections.other_work}
+          read={read}
+        />
       ),
     });
   }

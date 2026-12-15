@@ -206,12 +206,16 @@ function FocusCardBones() {
  * is not known yet. Its bones wait a moment before they show, so a fast read
  * never flashes them.
  */
-export function FocusCardSkeleton() {
+/** `prose` holds the place of readings set as a paragraph: lines, not a card. */
+export function FocusCardSkeleton({
+  prose = false,
+}: Readonly<{ prose?: boolean }>) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const sheen = useRef<HTMLSpanElement>(null);
   useBonesShown(useRecordKey());
   useBonesSheen(root, sheen);
+  if (prose) return <PendingBody label={t("common.loading")} lines={2} />;
   return (
     <div
       ref={root}

@@ -6,6 +6,8 @@ import { createContext, type ReactNode, useContext } from "react";
 export type RecordFocusCardProps = Readonly<{
   kind: "deal" | "lead" | "contact";
   id: string;
+  /** `prose` prints the readings as one paragraph, with no timeline. */
+  part?: "readings" | "prose";
 }>;
 
 /** The shell hosts it (`App.recordfocus.tsx`), so a surface draws a record's

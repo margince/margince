@@ -53,3 +53,16 @@ it("follows an entry that names an address", () => {
     screen.getByRole("link", { name: "Review 2" }).getAttribute("href"),
   ).toContain("worklist");
 });
+
+it("prints its scope before the entries and leaves it to the list's name for a screen reader", () => {
+  render(
+    <IndexLine
+      label="Deals by state"
+      scope="Your deals"
+      entries={[{ key: "act", label: "Act now", count: 5 }]}
+    />,
+  );
+  expect(screen.getByRole("list", { name: "Deals by state" })).toBeTruthy();
+  expect(screen.getByText("Your deals:").getAttribute("aria-hidden")).toBe("true");
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+});

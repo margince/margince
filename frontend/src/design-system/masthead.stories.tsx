@@ -30,7 +30,7 @@ const press = () => undefined;
 
 export const Default: Story = {
   args: {
-    earStart: "Tuesday, 15 December 2026 · Morning edition, 04:08",
+    earStart: "Tuesday 15 December · Edition of 04:08",
     earEnd: (
       <SegmentedControl
         label="Edition"
@@ -41,22 +41,11 @@ export const Default: Story = {
       />
     ),
     name: "The Margince Daily",
-    sub: (
-      <>
-        Good morning, Demo.{" "}
-        <button type="button" className="quiet-link">
-          10 deals
-        </button>
-        ,{" "}
-        <button type="button" className="quiet-link">
-          19 leads
-        </button>{" "}
-        and 5 other things need you. Margince suggests 3 follow-ups.
-      </>
-    ),
+    sub: "Good morning, Demo. 10 deals, 19 leads and 5 other things need you. Margince suggests 3 follow-ups.",
     index: (
       <IndexLine
-        label="Work by state"
+        label="Deals by state"
+        scope="Your deals"
         entries={[
           { key: "act", label: "Act now", count: 5, onPress: press },
           { key: "sug", label: "Suggested", count: 3, onPress: press },
@@ -89,13 +78,23 @@ export const Phone: Story = {
 
 export const Dark: Story = { ...Default, globals: { theme: "dark" } };
 
+// A repeat open of the same edition: the nameplate folds into the folio line.
+export const Compact: Story = {
+  args: { ...Default.args, compact: true },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the folio keeps the page's one h1 on the ear line
+    const name = within(canvasElement).getByRole("heading", { level: 1 });
+    await expect(name.closest(".masthead-ear")).not.toBeNull();
+  },
+};
+
 export const GermanLongWords: Story = {
   parameters: { locale: "de" },
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   args: {
     ...Default.args,
-    earStart: "Dienstag, 15. Dezember 2026 · Morgenausgabe, 04:08",
+    earStart: "Dienstag, 15. Dezember · Ausgabe von 04:08",
     name: "Die Margince Tageszeitungsausgabe",
     sub: "Guten Morgen, Demo. 10 Deals, 19 Leads und 5 weitere Aufgaben brauchen dich. Margince schlägt 3 Nachfassaktionen vor.",
     actions: (

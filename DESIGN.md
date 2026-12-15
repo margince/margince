@@ -265,7 +265,7 @@ The fourth is Fraunces. It sets the sentences Margince wrote on Home and in the 
 
 Fraunces is a variable face, and the product draws it at weight 400 only. The browser picks its optical size from the type size (`font-optical-sizing: auto`), so a headline gets fine hairlines and a row's sentence gets sturdy ones. Its SOFT and WONK axes stay at 0, the defaults of the shipped file, so the corners stay crisp and no letter leans. It has the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. A rule reads it through `--fontFamilySerif` or the role tokens `--fontVoiceGreeting`, `--fontVoiceLead` and `--fontVoice`. `check-font-lock.sh` refuses the family named anywhere else. The product serves the face from its own origin and never loads a font from a third-party host.
 
-The head of Home reads like the head of a newspaper page. The greeting is a Fraunces headline at `--fontVoiceGreeting`, which grows with the window from 32/40 on a phone to 56/64 at 1440 wide. The count sentence under it is in Geist at `--fontHeadlineLead`, 16/24 to 18/26, in the secondary ink and at most 33rem wide. The headline has 16px under it (12px on a phone), and the actions sit 24px under the sentence (16px on a phone). The date line and the Today and Weekly switch stay small above the headline.
+The head of Home reads like the head of a newspaper page: its type and spacing are in "The front page is one sheet" (section 7).
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
@@ -948,23 +948,54 @@ This is a chosen exception to the zone rule. Everywhere else a titled box in a p
 the gate does not read it. Do not put a front-page section back in a `Panel`.
 
 The front page also takes two exceptions from section 10. The nameplate is centred, as a paper's is.
-Section heads and story kickers are set in small caps, from `--fontSheetSection` and
-`--fontSheetKicker`.
+Section heads and story kickers are set in all small caps, from `--fontSheetKicker` and
+`.sheet-caps`.
+
+**Type.** One scale, and no Outfit on the sheet:
+
+| Role | Type |
+|---|---|
+| Nameplate | Fraunces 56/64 (32/40 on a phone), `--fontVoiceGreeting` |
+| Lead headline | Fraunces 40/44 (28/32 on a phone), `--fontSheetHeadlineLead` |
+| Secondary headline | Fraunces 24/28, `--fontSheetHeadline` |
+| Brief headline and every deck | Fraunces 18/24, `--fontSheetDeck`; a brief's deck in the secondary ink |
+| The lead's readings | Fraunces 18/26 under a drop cap, `--fontSheetBody` |
+| Sub-line | Geist 18/26, `--fontHeadlineLead` |
+| Controls and tables | Geist 14/20, `--fontBody` |
+| Meta: ear, index, byline, dateline | Geist 12/16, `--fontBodySmall` |
+| Section heads and kickers | Geist 13/16 in all small caps, `--fontSheetKicker`; heads in the ink, kickers in the secondary ink |
+
+Four inks: the ink, the secondary ink, the danger ink on the late phrase alone ("1 day late", never
+the date before it), and the accent for links.
+
+**Rhythm.** 4px within a line group (the line under a deck and the verb under it), 8px between the
+parts of a story, 20px between briefs with a `--borderSubtle` hairline in the middle, 32px between
+stories and between sections, and 24px between the blocks of the masthead. Every column, the centre
+included, opens on a small-caps head and its rule at the same height, so the heads and the first
+kickers stand on one line across the sheet. The centre's head is "Front page".
 
 - **Masthead**: the ear line (date and edition, the Daily and Weekly switch), the nameplate as the
-  page's `h1` at `--fontVoiceGreeting`, the sub-line in the sans face, then the index line and the
-  verbs.
-- **Stories**: a lead, then secondary stories, then briefs. The headline is the record's name in
-  Fraunces: 40/44 for the lead (28/32 on a phone), 24/28 for a secondary story, 17/22 for a brief.
-  The deck is the row's sentence at 18/26. Byline and dateline are small sans, and lateness is
-  words in the danger ink. Only the lead's body opens on a drop cap. Text is ragged right and
-  breaks long words by the page's language.
-- **Columns**: three at 1:2:1 once the sheet is 960px wide (a 1280px window with the sidebar open),
-  the centre beside one side column from 700px, and one column below that. On one column the page
-  sets the order of every piece.
+  page's `h1`, the sub-line, then the index line and the verbs. The sub-line is plain prose: the
+  greeting and one sentence, with at most one link. The index line is the page's only row of
+  navigation, and it names its scope ("Your deals:"), so no two totals on the page disagree. A
+  reader sees the full masthead on the first open of an edition (`brief_generated_at`, kept per
+  reader in the browser); every later open folds the nameplate into a 32px folio line on the ear
+  and keeps the sub-line to one line.
+- **Your day**: the paper's only time axis, an 88px strip under the masthead. Its key is for a
+  screen reader; its late and any-time counts are words. A day with nothing timed draws no strip,
+  and the lead says so. A record's history stays in the Worklist drawer.
+- **Stories**: a lead, then up to three secondary stories from the work that needs the reader (Act
+  now, Suggested, Review), then briefs; scheduled and waiting work is briefed at the side. The
+  headline is the record's name in Fraunces and breaks a word only at its own hyphen. Byline,
+  dateline and the late phrase share one line, and the verb sits under it. The lead prints its
+  record's readings as one paragraph of prose under a drop cap. Text is ragged right and breaks
+  long words in decks and bodies by the page's language.
+- **Columns**: three at 1:2:1 once the sheet is 1100px wide, with no side column under 17rem; the
+  centre beside one side column from 700px; one column below that. On one column the page sets the
+  order of every piece. With no side column, the centre keeps a 40rem measure.
 - **Motion**: the sheet lays out at once, with no rise and no stagger. A finished story folds its
-  height away and what stands under it moves up, over `--dur-move`. Nothing moves under reduced
-  motion.
+  height away and what stands under it moves up, over `--dur-move`. A press settles on
+  `--ease-out`, with no spring. Nothing moves under reduced motion.
 
 ## 8. Components, said again in this language
 

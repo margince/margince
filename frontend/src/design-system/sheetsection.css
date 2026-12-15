@@ -1,5 +1,8 @@
+/* Every column opens on a head of one height and its rule, so the heads and
+   the first kickers under them stand on one line across the sheet. */
 .sheet-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   align-content: start;
   min-inline-size: 0;
@@ -11,6 +14,39 @@
 }
 
 .heading.sheet-section-title[data-size] {
-  font: var(--fontSheetSection);
+  font: var(--fontSheetKicker);
   color: var(--textPrimary);
+}
+
+/* The head's verb is quieter than the head it closes. */
+.sheet-section-head .eyebrow-head > :not(.sheet-section-title) {
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+  white-space: nowrap;
+}
+
+.sheet-section-head .eyebrow-head > :not(.sheet-section-title)::after {
+  content: " →";
+  content: " →" / "";
+}
+
+.sheet-section-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+/* Briefs are parted by a hairline in the middle of the space between them. */
+.sheet-section-body > .sheet-story[data-size="brief"] + .sheet-story[data-size="brief"] {
+  position: relative;
+}
+
+.sheet-section-body > .sheet-story[data-size="brief"] + .sheet-story[data-size="brief"]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(var(--space-5) / -2);
+  border-block-start: 1px solid var(--borderSubtle);
 }

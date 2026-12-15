@@ -18,7 +18,10 @@ import type { DealStandingInputs } from "./dealstanding";
 
 /** The readings of the deal's Focus card, under the deal page's keys, so the
  *  two share one answer. The surface around it says the deal's state. */
-export function DealFocusPane({ id }: Readonly<{ id: string }>) {
+export function DealFocusPane({
+  id,
+  part = "readings",
+}: Readonly<{ id: string; part?: "readings" | "prose" }>) {
   const t = useT();
   const [asOf] = useState(() => new Date().toISOString());
   const dealQuery = useDeal(id);
@@ -31,7 +34,7 @@ export function DealFocusPane({ id }: Readonly<{ id: string }>) {
   const thread = useRecordTimeline("deal", id);
   if (dealQuery.isError) return <ErrorLine error={dealQuery.error} standing />;
   const deal = dealQuery.data;
-  if (!deal) return <FocusCardSkeleton />;
+  if (!deal) return <FocusCardSkeleton prose={part === "prose"} />;
   const inputs: DealStandingInputs = {
     deal,
     stages: inPositionOrder(stages ?? []),
@@ -54,7 +57,7 @@ export function DealFocusPane({ id }: Readonly<{ id: string }>) {
       move={{ about: [] }}
       inputs={inputs}
       readOnly
-      part="readings"
+      part={part}
     />
   );
 }

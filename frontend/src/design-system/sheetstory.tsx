@@ -61,6 +61,33 @@ export function SheetStory(
   );
 }
 
+/** Byline, dateline and the late phrase share one line, the verb under it. */
+function StoryMeta({
+  byline,
+  dateline,
+  late,
+  action,
+}: Pick<Parts, "byline" | "dateline" | "late" | "action">) {
+  const line = [byline, dateline, late].some((part) => part !== undefined);
+  if (!line && action === undefined) return null;
+  return (
+    <div className="sheet-story-meta">
+      {line && (
+        <p className="sheet-story-line">
+          {byline !== undefined && <span>{byline}</span>}
+          {dateline !== undefined && <span>{dateline}</span>}
+          {late !== undefined && (
+            <span className="sheet-story-late">{late}</span>
+          )}
+        </p>
+      )}
+      {action !== undefined && (
+        <div className="sheet-story-action">{action}</div>
+      )}
+    </div>
+  );
+}
+
 function StoryText({
   size,
   kicker,
@@ -68,41 +95,26 @@ function StoryText({
   headline,
   level = 3,
   deck,
-  byline,
-  dateline,
-  late,
   body,
-  action,
+  ...meta
 }: Parts & Readonly<{ size: SheetStorySize; body?: ReactNode }>) {
-  const hasDateline = dateline !== undefined || late !== undefined;
   return (
     <>
       {kicker !== undefined && (
         <Eyebrow className="sheet-story-kicker">
           {mark !== undefined && <StateDot mark={mark} />}
-          {kicker}
+          <span className="sheet-caps">{kicker}</span>
         </Eyebrow>
       )}
       <Heading size="medium" as={HEADLINE_ELEMENT[level]} className="sheet-story-headline">
         {headline}
       </Heading>
       {deck !== undefined && <p className="sheet-story-deck">{deck}</p>}
-      {byline !== undefined && <p className="sheet-story-line">{byline}</p>}
-      {hasDateline && (
-        <p className="sheet-story-line">
-          {dateline !== undefined && <span>{dateline}</span>}
-          {late !== undefined && (
-            <span className="sheet-story-late">{late}</span>
-          )}
-        </p>
-      )}
+      <StoryMeta {...meta} />
       {size === "lead" && body !== undefined && (
         <div className="sheet-story-body sheet-story-dropcap">
           {typeof body === "string" ? <p>{body}</p> : body}
         </div>
-      )}
-      {action !== undefined && (
-        <div className="sheet-story-action">{action}</div>
       )}
     </>
   );

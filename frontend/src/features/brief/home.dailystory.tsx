@@ -70,10 +70,10 @@ function Story({
   parts,
 }: Readonly<{ size: StorySize; readings?: ReactNode; parts: Parts }>) {
   if (size === "lead") {
-    return <SheetStory size="lead" level={2} body={readings} {...parts} />;
+    return <SheetStory size="lead" body={readings} {...parts} />;
   }
   if (size === "secondary") {
-    return <SheetStory size="secondary" level={2} {...parts} />;
+    return <SheetStory size="secondary" {...parts} />;
   }
   return (
     <SheetStory
@@ -119,14 +119,28 @@ function Verb({
   );
 }
 
-/** The record's readings under the lead, from the hosted Focus card. */
+/** The record's readings under the lead, as one paragraph; its history stays in the drawer. */
 function Readings({
   kind,
   id,
 }: Readonly<{ kind: "deal" | "lead" | "contact"; id: string }>) {
   const focus = useRecordFocusCard();
-  const card = focus?.({ kind, id });
-  return card ? <div className="home-daily-readings">{card}</div> : null;
+  return focus?.({ kind, id, part: "prose" }) ?? null;
+}
+
+/**
+ * An overdue task's words end in " · N days late"; only that phrase takes the
+ * danger ink, so it is set apart from the date before it.
+ */
+function lateSplit(
+  due: string | undefined,
+  overdue: boolean,
+  late: string,
+): Readonly<{ when?: string; late?: string }> {
+  if (!overdue) return { when: due };
+  const cut = due?.lastIndexOf(" · ") ?? -1;
+  if (!due || cut < 0) return { when: due, late };
+  return { when: due.slice(0, cut), late: due.slice(cut + 3) };
 }
 
 /** Who and what the deal's sentence came from; a party that has a page links to it. */
@@ -306,10 +320,20 @@ export function OtherStory({
 }>) {
   const words = useWords();
   const { t, locale, now } = words;
-  const due = useWhen()(item, now);
-  const title = itemTitle(item, t, locale);
-  const show = () => openQueue(rowKey(item));
   const record = taskFocusOf(item);
+  const due = lateSplit(
+    useWhen()(item, now),
+    !!item.overdue,
+    t("home.due.late"),
+  );
+  // The kicker names the record, so the headline does not name it again.
+  const title = itemTitle(
+    item,
+    t,
+    locale,
+    !!record?.label && record.label === item.subject?.label,
+  );
+  const show = () => openQueue(rowKey(item));
   const decides = item.source === "approval" && item.actions.includes("decide");
   return (
     <Story
@@ -324,8 +348,8 @@ export function OtherStory({
           </button>
         ),
         deck: item.detail ?? item.why?.text,
-        dateline: item.overdue ? undefined : due,
-        late: item.overdue ? due : undefined,
+        dateline: due.when,
+        late: due.late,
         action: decides ? (
           <Verb
             label={t("home.other.review")}

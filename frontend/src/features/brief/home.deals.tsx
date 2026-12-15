@@ -38,24 +38,6 @@ export function dealsForSheet(
   };
 }
 
-function useFoldNames(): (names: readonly string[]) => string {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  return (names) => {
-    const rest = names.length - 3;
-    const listed =
-      rest > 0
-        ? [
-            ...names.slice(0, 3),
-            plural("home.fold.more", rest, {
-              count: formatNumber(rest, locale),
-            }),
-          ]
-        : names;
-    return listFormat(locale, { type: "conjunction" }).format(listed);
-  };
-}
-
 /** "4 waiting and 4 scheduled": the deals that owe nothing today, by state. */
 function useQuietWords(): (quiet: readonly HomeDealRow[]) => string {
   const plural = usePlural();
@@ -105,7 +87,6 @@ export function DealsSection({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const names = useFoldNames();
   const quietWords = useQuietWords();
   const selected = useLinkedDeal();
   const [revealed, setRevealed] = useState<ReadonlySet<string>>(new Set());
@@ -143,7 +124,6 @@ export function DealsSection({
             count: formatNumber(entry.rows.length, locale),
             sentence: entry.rows[0]?.sentence.text ?? "",
           })}
-          names={names(entry.rows.map((deal) => deal.name))}
           onShow={() => reveal(entry.key)}
         />
       ),

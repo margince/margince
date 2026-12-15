@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { Heading } from "./heading";
 import "./masthead.css";
 
-/** The head of a front page. The nameplate is the page's h1; the sub-line is
- *  a sentence, so a screen reader's outline starts at the paper's name. */
+/** The head of a front page. The nameplate is the page's h1, folded into the
+ *  ear's folio line when `compact`; the sub-line is a sentence, not a heading. */
 export function Masthead({
   earStart,
   earEnd,
@@ -14,6 +14,7 @@ export function Masthead({
   sub,
   index,
   actions,
+  compact = false,
 }: Readonly<{
   /** The date and the edition. */
   earStart?: ReactNode;
@@ -24,22 +25,28 @@ export function Masthead({
   /** An `IndexLine`. */
   index?: ReactNode;
   actions?: ReactNode;
+  compact?: boolean;
 }>) {
-  const hasEar = earStart !== undefined || earEnd !== undefined;
   const hasFoot = index !== undefined || actions !== undefined;
+  const nameplate = (
+    <Heading size="xxlarge" as="h1" className="masthead-name">
+      {name}
+    </Heading>
+  );
   return (
-    <header className="masthead">
-      {hasEar && (
+    <header className="masthead" data-compact={compact ? "" : undefined}>
+      {(compact || earStart !== undefined || earEnd !== undefined) && (
         <div className="masthead-ear">
-          <div className="masthead-ear-start">{earStart}</div>
+          <div className="masthead-ear-start">
+            {compact && nameplate}
+            {earStart}
+          </div>
           {earEnd !== undefined && (
             <div className="masthead-ear-end">{earEnd}</div>
           )}
         </div>
       )}
-      <Heading size="xxlarge" as="h1" className="masthead-name">
-        {name}
-      </Heading>
+      {!compact && nameplate}
       {sub !== undefined && <p className="masthead-sub">{sub}</p>}
       {hasFoot && (
         <div className="masthead-foot">

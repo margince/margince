@@ -51,6 +51,12 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "device",
   },
+  // The Daily edition a reader last opened, so a repeat open prints it compact.
+  homeEditionSeen: {
+    prefix: "margince.home.edition:",
+    area: "local",
+    lifetime: "account",
+  },
   // Whether Documents tabs draw files as tiles or as rows.
   documentsView: {
     name: "margince.documents.view",

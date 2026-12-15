@@ -1,6 +1,7 @@
 /* The sheet decides its columns by its own width, so the Worklist drawer or
    the sidebar beside it changes them as a narrower window does. */
 .sheet-columns-frame {
+  --ease-press: var(--ease-out);
   container: sheet / inline-size;
   --sheet-gutter: var(--space-6);
   --sheet-interval: var(--space-8);
@@ -53,10 +54,11 @@
   }
 }
 
-/* Three columns at 1:2:1, the centre between two hairlines. */
-@container sheet (min-width: 960px) {
+/* Three columns at 1:2:1, the centre between two hairlines. A side under
+   17rem breaks a headline every two words, so three wait for a wide sheet. */
+@container sheet (min-width: 1100px) {
   .sheet-columns[data-sides="2"] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(17rem, 1fr) minmax(0, 2fr) minmax(17rem, 1fr);
     grid-template-rows: repeat(var(--sheet-rows-3), auto) 1fr;
   }
 

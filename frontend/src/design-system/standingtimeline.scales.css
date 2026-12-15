@@ -171,3 +171,36 @@ button.standing-timeline-day-column[aria-expanded="true"] {
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
+
+/* The compact day: the stage at two thirds of its height, the wave scaled with
+   it, the key kept for a screen reader and the edge counts set as words. */
+.standing-timeline[data-compact] {
+  --standing-timeline-axis: 44px;
+  gap: 0;
+}
+.standing-timeline[data-compact] .standing-timeline-stage {
+  --standing-timeline-stem-px: 8px;
+  block-size: 88px;
+}
+.standing-timeline[data-compact] .standing-timeline-head {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.standing-timeline[data-compact] .standing-timeline-stack {
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  font-weight: var(--fontWeightRegular);
+}
+.standing-timeline[data-compact] .standing-timeline-stack:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+),
+.standing-timeline[data-compact] .standing-timeline-stack[aria-expanded="true"] {
+  border-color: transparent;
+  text-decoration: underline 1px;
+  text-underline-offset: 0.15em;
+}

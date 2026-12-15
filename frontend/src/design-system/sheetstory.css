@@ -44,10 +44,12 @@
   margin-block-start: var(--space-1);
 }
 
+/* A name breaks only where it has a hyphen of its own. */
 .heading.sheet-story-headline[data-size] {
   font: var(--fontSheetHeadline);
   color: var(--textPrimary);
   text-wrap: pretty;
+  hyphens: manual;
 }
 
 .sheet-story[data-size="lead"] .heading.sheet-story-headline[data-size] {
@@ -55,7 +57,7 @@
 }
 
 .sheet-story[data-size="brief"] .heading.sheet-story-headline[data-size] {
-  font: var(--fontSheetBrief);
+  font: var(--fontSheetDeck);
 }
 
 /* The caller's link or button takes the headline's type and ink. */
@@ -81,6 +83,20 @@
   outline-offset: 2px;
 }
 
+/* A thumb presses a headline through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .sheet-story-headline > :is(a, button) {
+    position: relative;
+  }
+
+  .sheet-story-headline > :is(a, button)::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
+}
+
 .sheet-story-deck {
   margin: 0;
   font: var(--fontSheetDeck);
@@ -89,8 +105,14 @@
 }
 
 .sheet-story[data-size="brief"] .sheet-story-deck {
-  font: var(--fontVoice);
   color: var(--textSecondary);
+}
+
+/* The line under the deck and the verb under it read as one group. */
+.sheet-story-meta {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
 }
 
 .sheet-story-line {
@@ -102,10 +124,16 @@
   color: var(--textSecondary);
 }
 
-.sheet-story-line > * + *::before {
+/* Each part carries the dot after it, so a wrapped line never opens on one. */
+.sheet-story-line > :not(:last-child)::after {
   content: "·";
   content: "·" / "";
-  margin-inline-end: var(--space-2);
+  margin-inline-start: var(--space-2);
+}
+
+/* A party's name links in the line's own type. */
+.sheet-story-line :is(a, .link-button) {
+  font: inherit;
 }
 
 .sheet-story-late {
@@ -114,8 +142,7 @@
 
 .sheet-story-body {
   max-inline-size: 38rem;
-  margin-block-start: var(--space-2);
-  font: var(--fontVoice);
+  font: var(--fontSheetBody);
   color: var(--textPrimary);
 }
 
@@ -127,7 +154,7 @@
   margin-block-start: var(--paragraphSpacing);
 }
 
-.sheet-story-dropcap > p:first-of-type::first-letter {
+.sheet-story-dropcap p:first-of-type::first-letter {
   float: inline-start;
   margin-block-start: 0.06em;
   margin-inline-end: 0.08em;
@@ -135,7 +162,7 @@
 }
 
 @supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
-  .sheet-story-dropcap > p:first-of-type::first-letter {
+  .sheet-story-dropcap p:first-of-type::first-letter {
     float: none;
     margin: 0;
     margin-inline-end: 0.08em;
@@ -145,6 +172,5 @@
 }
 
 .sheet-story-action {
-  margin-block-start: var(--space-1);
   font: var(--fontBodySmall);
 }

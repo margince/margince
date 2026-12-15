@@ -680,8 +680,7 @@
     clamp(2.5rem, 1.943rem + 2.286vw, 4rem) var(--fontFamilySerif);
   /* The sentence under that headline, in the body face: 16/24 to 18/26. */
   --fontHeadlineLead:
-    var(--fontWeightRegular) clamp(1rem, 0.954rem + 0.19vw, 1.125rem) /
-    clamp(1.5rem, 1.454rem + 0.19vw, 1.625rem) var(--fontFamilyBody);
+    var(--fontWeightRegular) 1.125rem / 1.625rem var(--fontFamilyBody);
   /* The sentence a deal's detail and the Focus card lead with. */
   --fontVoiceLead:
     var(--fontWeightRegular) 1.25rem / 1.75rem var(--fontFamilySerif);
@@ -695,20 +694,19 @@
     clamp(2rem, 1.721rem + 1.143vw, 2.75rem) var(--fontFamilySerif);
   --fontSheetHeadline:
     var(--fontWeightRegular) 1.5rem / 1.75rem var(--fontFamilySerif);
-  --fontSheetBrief:
-    var(--fontWeightRegular) 1.0625rem / 1.375rem var(--fontFamilySerif);
+  /* A story's deck and a brief's headline: one size, told apart by ink. */
   --fontSheetDeck:
+    var(--fontWeightRegular) 1.125rem / 1.5rem var(--fontFamilySerif);
+  /* The lead's readings, a paragraph of prose under its drop cap. */
+  --fontSheetBody:
     var(--fontWeightRegular) 1.125rem / 1.625rem var(--fontFamilySerif);
-  /* Small caps live here because type-source.census.ts refuses them anywhere
-     else: a section's head and a story's kicker. */
-  --fontSheetSection:
-    small-caps var(--fontWeightMedium) 0.9375rem / 1.25rem
-    var(--fontFamilyBody);
+  /* The sheet's one small-caps size, for a section's head and a story's
+     kicker; .sheet-caps below makes capitals small too. */
   --fontSheetKicker:
     small-caps var(--fontWeightMedium) 0.8125rem / 1rem var(--fontFamilyBody);
-  /* The lead story's first letter where initial-letter is missing: three
-     lines of --fontVoice, set solid. */
-  --fontDropCap: var(--fontWeightRegular) 4.25rem / 1 var(--fontFamilySerif);
+  /* The lead's first letter where initial-letter is missing: three lines of
+     --fontSheetBody, set solid. */
+  --fontDropCap: var(--fontWeightRegular) 4.5rem / 1 var(--fontFamilySerif);
 
   /* The Focus card's state light: how much stronger its glow is in this
      theme (dark needs more to read on the dark pane), and the tint of the
@@ -1153,4 +1151,10 @@
     --tagLime: #a3e635;
     --tagOrange: #fb923c;
   }
+}
+
+/* `all-small-caps` sets the capitals small too, which the `font` shorthand
+   cannot say. Type is declared in this file alone, so the rule lives here. */
+.sheet-caps {
+  font-variant-caps: all-small-caps;
 }
