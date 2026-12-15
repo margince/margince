@@ -93,7 +93,7 @@ describe("a stock ask that yields to what the row already says", () => {
     expect(askKey(bare)).toBeNull();
     expect(askKey({ ...bare, because: READ_ONLY }, may)).toBeNull();
     expect(
-      askKey({ ...bare, detail: "Two people on the thread" }, may),
+      askKey({ ...bare, detail: "Two recipients on the thread" }, may),
     ).toBeNull();
   });
 });

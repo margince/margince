@@ -173,6 +173,8 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "co.spine.kind.email",
   // Same word again, this time the confirm page's own field label.
   "confirm.field.email",
+  // And the source label of a Home row whose sender is not named.
+  "home.source.mailFromAnon",
   // The vendors' own field names. An admin reads these off the Google Cloud
   // console or the Entra portal, which show them in English whatever the
   // reader's locale, so translating them here would have the form ask for

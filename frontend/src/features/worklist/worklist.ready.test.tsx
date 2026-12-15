@@ -87,7 +87,9 @@ describe("I'm ready on a meeting the reader still has to prepare", () => {
     );
     await waitFor(() =>
       expect(
-        fetch.mock.calls.filter(([r]) => (r as Request).method !== "GET")
+        fetch.mock.calls.filter(
+          (call: unknown[]) => (call[0] as Request).method !== "GET",
+        )
           .length,
       ).toBeGreaterThanOrEqual(2),
     );
