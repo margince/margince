@@ -9,6 +9,10 @@ import { homeWalkDeals } from "./mockapi/home";
  */
 
 test.use({ locale: "en-US" });
+test.skip(
+  Boolean(process.env.BASE_URL),
+  "Home's rows come from the mock API's fixture.",
+);
 
 const waiting = homeWalkDeals.deals.find((deal) => deal.state === "waiting");
 if (!waiting) throw new Error("the walk fixture has no waiting deal");

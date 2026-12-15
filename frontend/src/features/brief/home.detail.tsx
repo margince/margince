@@ -34,7 +34,10 @@ function DealTasks({
   const canRead = useCan("activity", "read");
   const canAdd = useCanWrite("activity", "create");
   const tasks = useOpenTasks("deal", canRead ? id : null);
-  if (!canRead || !tasks.isSuccess || tasks.isFetching) return null;
+  // A cached answer waits for this mount's first read, so a task added
+  // elsewhere never shows Add task. A later read keeps an open form mounted.
+  if (!canRead || !tasks.isSuccess) return null;
+  if (tasks.isFetching && !tasks.isFetchedAfterMount) return null;
   if (tasks.data.length)
     return (
       <>
