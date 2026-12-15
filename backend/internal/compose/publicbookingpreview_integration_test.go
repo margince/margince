@@ -78,10 +78,8 @@ func TestALengthLinkPreviewNamesItsLengthThroughTheRealRoute(t *testing.T) {
 
 func expectNoMarginceOrHost(t *testing.T, body, slug string) {
 	t.Helper()
-	// A random slug can contain a banned word such as "Ada".
-	body = strings.ReplaceAll(body, slug, "")
 	for _, banned := range []string{"Margince", "margince.com", "Ada", "Acme", "og:image", "icon.svg", "company-logo"} {
-		if strings.Contains(body, banned) {
+		if strings.Contains(strings.ReplaceAll(body, slug, ""), banned) { // the random slug may spell a banned word
 			t.Fatalf("card carries %q:\n%s", banned, body)
 		}
 	}
