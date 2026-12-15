@@ -34,6 +34,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
+	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
 // fieldDecision is the request field a sender-decision refusal points at, and
@@ -45,16 +46,15 @@ const (
 	// OverrideBusiness readmits a sender the machine judged noise: they are a
 	// counterparty of this business after all, and their mail belongs in the
 	// CRM like anyone else's.
-	OverrideBusiness = "business"
-	// OverrideKeepOut ends it: no record, and the mail this sender already
-	// brought in is destroyed.
-	OverrideKeepOut = "keep_out"
+	OverrideBusiness = threadverdict.OverrideBusiness
+	// OverrideKeepOut ends it: no record, and the mail already brought in is destroyed.
+	OverrideKeepOut = threadverdict.OverrideKeepOut
 	// OverridePersonal is the standing decision a `personal` verdict leaves
 	// behind. The address is the seat's private life, so no contact is made
 	// for it again, whoever writes, until the seat lifts it. Only the verdict
 	// engine writes it (RecordPersonalStandingTx). Unlike keep_out it destroys
 	// no mail.
-	OverridePersonal = "personal"
+	OverridePersonal = threadverdict.OverridePersonal
 )
 
 // SenderOverride is one seat's decision about one address.

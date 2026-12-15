@@ -190,9 +190,9 @@ const SenderStampsCheckedStep = "recheck_colleague_sender_domains"
 // can discover, which holds because the content gate composes discovery whole
 // and then ANDs this.
 //
-// Its existential twin, which asks whether ANYBODY matches before a write
-// narrows a row, is ActivityHasAReaderTx in audienceorphan.go; change an arm
-// here and change it there.
+// Its existential twin asks whether ANYBODY matches before a write narrows a
+// row. It is ActivityHasAReaderTx in audienceorphan.go: change an arm here and
+// change it there. The stand-in arm is in standinreader.go.
 //
 // Deliberately NOT included: the captured_by suffix match and the
 // audience='workspace' arm that the audience test also carries. The first names
@@ -207,8 +207,10 @@ func activityMembershipArm(p principal.Principal, alias string, arg func(any) in
 func activityMembershipForMemberSQL(alias, members string) string {
 	return fmt.Sprintf(`(EXISTS (SELECT 1 FROM capture_import ci WHERE ci.activity_id = %[1]s.id AND ci.user_id IN (%[2]s))
 	   OR %[4]s
+	   OR %[6]s
 	   OR EXISTS (SELECT 1 FROM %[3]s AND guest.user_id IN (%[2]s) AND %[5]s))`,
-		alias, members, guestRowsSQL(alias), sharedMailboxReaderInSQL(alias, members), ParticipantStandsSQL("guest", "guest_of"))
+		alias, members, guestRowsSQL(alias), sharedMailboxReaderInSQL(alias, members), ParticipantStandsSQL("guest", "guest_of"),
+		StandInReadsSQL(alias, members))
 }
 
 func contentGateFor(p principal.Principal, alias string, arg func(any) int) string {

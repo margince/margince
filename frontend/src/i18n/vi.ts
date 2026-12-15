@@ -69,6 +69,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.chat_source_changed": "Nguồn cuộc trò chuyện đã thay đổi",
   "history.field.chat_source_deleted": "Nguồn cuộc trò chuyện đã bị xóa",
   "history.field.kind": "Loại",
+  "history.field.thread_decision": "Quyết định về cuộc trò chuyện",
   "history.field.email_security": "Bảo mật email",
   "history.field.employee_range": "Khoảng số nhân viên",
   "history.field.founded_year": "Năm thành lập",
@@ -13396,6 +13397,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "heldThreads.from": "Từ ngày",
   "heldThreads.to": "Đến ngày",
   "heldThreads.browse": "Xem các cuộc trò chuyện gần đây",
+  "heldThreads.standInFor": "Thay cho {name}",
+  "heldThreads.standInShare": "Chia sẻ với nhóm",
+  "heldThreads.standInKeep": "Giữ riêng tư",
+  "heldThreads.standInNotSaved": "Quyết định của bạn chưa được lưu",
   "heldThreads.preview": "Xem và thay đổi chia sẻ",
   "heldThreads.loadMore": "Tải thêm",
   "senders.search": "Tìm theo địa chỉ, tên hoặc tên miền",
@@ -17827,6 +17832,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã xóa {count} bản nháp email đã lưu, vì {name} đã có bản nháp ở cùng chỗ.",
   "users.handover.draftsDiscarded_other":
     "Đã xóa {count} bản nháp email đã lưu, vì {name} đã có bản nháp ở cùng chỗ.",
+  "users.handover.heldMail_one":
+    "{name} cũng đang giữ lại {count} cuộc trao đổi kinh doanh khỏi nhóm. Đồng nghiệp bạn chọn có thể đọc và quyết định có chia sẻ hay không.",
+  "users.handover.heldMail_other":
+    "{name} cũng đang giữ lại {count} cuộc trao đổi kinh doanh khỏi nhóm. Đồng nghiệp bạn chọn có thể đọc và quyết định có chia sẻ hay không.",
   "users.handover.nothingMoved": "Không còn gì để bàn giao.",
   "users.handover.left":
     "Vẫn ở chỗ {name}: {records}. Bạn không được thay đổi những hồ sơ này.",

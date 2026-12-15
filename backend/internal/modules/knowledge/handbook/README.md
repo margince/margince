@@ -69,6 +69,7 @@ Records, deals and mail in Margince, by page:
 - An extension suggested a record for a message. What do I do? → [Suggested links](suggested-links.md)
 - How do I link a deal to another deal, a company or a contact? → [Links between records](deal-links.md)
 - How do I merge two deals that are one opportunity? → [Merging two deals](merging-deals.md)
+- A colleague left. Who reads their held mail? → [The held mail of a colleague who left](mail-of-a-colleague-who-left.md)
 - What works with Dispact, Slack and Teams? → [What you can do with messaging apps](messaging-apps.md)
 - How do I message the colleagues on a record? → [Messenger on a record](messenger.md)
 - How do I give a company, deal or project a channel in the team chat? → [Team chat channels](chat-channels.md)
@@ -159,6 +160,8 @@ Records, deals and mail in Margince, by page:
 - [When a mail cannot be read](when-a-mail-cannot-be-read.md): what the email
   says when its text could not be read in full, and what Margince then leaves
   alone.
+- [The held mail of a colleague who left](mail-of-a-colleague-who-left.md): who stands in for it after a handover, what stays
+  closed, and when the access ends.
 - [Who can see an email](who-can-see-an-email.md): record visibility against a
   message's own audience. The nine reasons one is held, and which a verdict can
   clear. The three mailbox postures, the company floor, and how to share a

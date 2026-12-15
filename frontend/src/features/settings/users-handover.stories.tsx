@@ -40,6 +40,7 @@ function renderSummary() {
           sdr_handoff: 3,
           record_assignment: 2,
           mail_draft: 1,
+          held_mail: 0,
         },
       }),
   });

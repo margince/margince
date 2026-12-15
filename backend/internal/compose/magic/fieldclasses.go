@@ -239,6 +239,7 @@ var syntheticAuditFields = setOf(
 	"taken_by_user_id",
 	"task_activity_id",
 	"technology",
+	"thread_decision",
 	"updated_at",
 	"vat_checked_at",
 	"vat_consultation_number",

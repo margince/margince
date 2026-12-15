@@ -15516,6 +15516,11 @@ export interface paths {
          *     `attempts` stop climbing is a model that stopped answering rather than a thread that is
          *     merely slow.
          *
+         *     After a handover of a deactivated colleague's work, the list also holds that colleague's held
+         *     business conversations you may open, each marked with `on_behalf_of`. The ones that stay
+         *     closed to you are personal or staff mail, mail they chose to keep private, mail filed under
+         *     no record and mail still waiting for its check.
+         *
          *     Release one with `POST /activities/threads/{thread_key}/audience`, which is the same door a
          *     record's timeline uses. This endpoint only answers the question that page cannot: what is the caller
          *     holding, across every contact at once.
@@ -15524,9 +15529,10 @@ export interface paths {
          *     `unsure` included: a thread the model could not judge withholds exactly like one it judged
          *     legal, and an owner who is not shown it cannot release it.
          *
-         *     Your own mailbox and nobody else's. What a contact is holding is the most private thing this
-         *     module knows (the list names threads judged legal, personnel or personal), so there is no
-         *     id here that reaches a colleague's list and no admin view of one.
+         *     Your own mailbox, plus a deactivated colleague's that you stand in for, and nobody else's.
+         *     What a contact is holding is the most private thing this module knows (the list names
+         *     threads judged legal, personnel or personal), so there is no id here that reaches an active
+         *     colleague's list and no admin view of one.
          *
          *     A page at a time, pending first and then newest. `q` matches the opening message's subject
          *     and a party's address or name, within what the reader may read. A thread whose message
@@ -33533,6 +33539,18 @@ export interface components {
              *     whose attempts stop climbing is a model that stopped answering.
              */
             attempts: number;
+            /**
+             * @description Present when the thread is a deactivated colleague's, which you stand in for after a
+             *     handover of their work. Send its `user_id` as `on_behalf_of` to share or keep the thread
+             *     on their behalf. Absent for your own threads.
+             */
+            on_behalf_of?: components["schemas"]["HeldThreadStandIn"];
+        };
+        /** @description The deactivated colleague a held thread belongs to. */
+        HeldThreadStandIn: {
+            /** Format: uuid */
+            user_id: string;
+            display_name: string;
         };
         /** @description One address outside your company on a held thread's opening message. */
         HeldThreadParticipant: {
@@ -47449,6 +47467,8 @@ export interface components {
             record_assignment: number;
             /** @description Unsent messages the member saved in the composer. Only the count is shown; the words stay readable by the author alone until a handover moves them. */
             mail_draft: number;
+            /** @description Held business conversations of a deactivated member that the colleague taking over can read and share after a handover. Only the count is shown. It stays out of `left`, because a handover grants these and moves nothing, and it is zero for a member who is not deactivated. */
+            held_mail: number;
         };
         UserHandover: {
             owned: components["schemas"]["HandoverCounts"];
@@ -97669,6 +97689,14 @@ export interface operations {
                 "application/json": {
                     /** @description True to share the thread with your company, false to keep it private. */
                     share: boolean;
+                    /**
+                     * Format: uuid
+                     * @description A deactivated colleague whose held mail you stand in for after a handover of their
+                     *     work. The decision is theirs, recorded as made by you for them: it releases or keeps
+                     *     only their hold. Omit it to decide about your own mail. A thread you may not open
+                     *     for them answers 404.
+                     */
+                    on_behalf_of?: string;
                 };
             };
         };

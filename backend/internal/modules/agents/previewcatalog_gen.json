@@ -1584,6 +1584,8 @@
      "Terms text",
     "text":
      "text",
+    "thread_decision":
+     "Decision about the conversation",
     "title":
      "Job title",
     "to":
@@ -12096,6 +12098,8 @@
      "Task type",
     "merge_profile_field/text/technology":
      "Technology",
+    "merge_profile_field/text/thread_decision":
+     "Decision about the conversation",
     "merge_profile_field/text/title":
      "Job title",
     "merge_profile_field/text/trigger":
@@ -12786,6 +12790,8 @@
      "Task type",
     "merge_profile_field/lifecycle/technology":
      "Technology",
+    "merge_profile_field/lifecycle/thread_decision":
+     "Decision about the conversation",
     "merge_profile_field/lifecycle/title":
      "Job title",
     "merge_profile_field/lifecycle/trigger":
@@ -19574,6 +19580,26 @@
      "Unknown",
     "text/boolean/true":
      "Yes",
+    "thread_decision/lifecycle/customer":
+     "Customer",
+    "thread_decision/lifecycle/disqualified":
+     "Disqualified",
+    "thread_decision/lifecycle/former_customer":
+     "Former customer",
+    "thread_decision/lifecycle/live":
+     "Live",
+    "thread_decision/lifecycle/onboarding":
+     "Onboarding",
+    "thread_decision/lifecycle/opportunity":
+     "Opportunity",
+    "thread_decision/lifecycle/prospect":
+     "Prospect",
+    "thread_decision/lifecycle/target":
+     "Target",
+    "thread_decision/lifecycle/unknown":
+     "Unknown",
+    "thread_decision/boolean/true":
+     "Yes",
     "title/lifecycle/customer":
      "Customer",
     "title/lifecycle/disqualified":
@@ -25294,6 +25320,12 @@
      "Not set",
     "text/execution":
      "Set when applied",
+    "thread_decision/boolean":
+     "No",
+    "thread_decision/empty":
+     "Not set",
+    "thread_decision/execution":
+     "Set when applied",
     "title/boolean":
      "No",
     "title/empty":
@@ -27122,6 +27154,8 @@
      "Bedingungstext",
     "text":
      "text",
+    "thread_decision":
+     "Entscheidung zum Gespräch",
     "title":
      "Jobtitel",
     "to":
@@ -37638,6 +37672,8 @@
      "Aufgabentyp",
     "merge_profile_field/text/technology":
      "Technologie",
+    "merge_profile_field/text/thread_decision":
+     "Entscheidung zum Gespräch",
     "merge_profile_field/text/title":
      "Jobtitel",
     "merge_profile_field/text/trigger":
@@ -38332,6 +38368,8 @@
      "Aufgabentyp",
     "merge_profile_field/lifecycle/technology":
      "Technologie",
+    "merge_profile_field/lifecycle/thread_decision":
+     "Entscheidung zum Gespräch",
     "merge_profile_field/lifecycle/title":
      "Jobtitel",
     "merge_profile_field/lifecycle/trigger":
@@ -45120,6 +45158,26 @@
      "Unbekannt",
     "text/boolean/true":
      "Ja",
+    "thread_decision/lifecycle/customer":
+     "Kunde",
+    "thread_decision/lifecycle/disqualified":
+     "Disqualifiziert",
+    "thread_decision/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "thread_decision/lifecycle/live":
+     "Live",
+    "thread_decision/lifecycle/onboarding":
+     "Onboarding",
+    "thread_decision/lifecycle/opportunity":
+     "Chance",
+    "thread_decision/lifecycle/prospect":
+     "Interessent",
+    "thread_decision/lifecycle/target":
+     "Zielunternehmen",
+    "thread_decision/lifecycle/unknown":
+     "Unbekannt",
+    "thread_decision/boolean/true":
+     "Ja",
     "title/lifecycle/customer":
      "Kunde",
     "title/lifecycle/disqualified":
@@ -50840,6 +50898,12 @@
      "Nicht gesetzt",
     "text/execution":
      "Wird beim Anwenden festgelegt",
+    "thread_decision/boolean":
+     "Nein",
+    "thread_decision/empty":
+     "Nicht gesetzt",
+    "thread_decision/execution":
+     "Wird beim Anwenden festgelegt",
     "title/boolean":
      "Nein",
     "title/empty":
@@ -52668,6 +52732,8 @@
      "Điều khoản",
     "text":
      "text",
+    "thread_decision":
+     "Quyết định về cuộc trò chuyện",
     "title":
      "Chức danh",
     "to":
@@ -63182,6 +63248,8 @@
      "Loại việc",
     "merge_profile_field/text/technology":
      "Công nghệ",
+    "merge_profile_field/text/thread_decision":
+     "Quyết định về cuộc trò chuyện",
     "merge_profile_field/text/title":
      "Chức danh",
     "merge_profile_field/text/trigger":
@@ -63874,6 +63942,8 @@
      "Loại việc",
     "merge_profile_field/lifecycle/technology":
      "Công nghệ",
+    "merge_profile_field/lifecycle/thread_decision":
+     "Quyết định về cuộc trò chuyện",
     "merge_profile_field/lifecycle/title":
      "Chức danh",
     "merge_profile_field/lifecycle/trigger":
@@ -70662,6 +70732,26 @@
      "Chưa rõ",
     "text/boolean/true":
      "Có",
+    "thread_decision/lifecycle/customer":
+     "Khách hàng",
+    "thread_decision/lifecycle/disqualified":
+     "Đã loại",
+    "thread_decision/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "thread_decision/lifecycle/live":
+     "Đang vận hành",
+    "thread_decision/lifecycle/onboarding":
+     "Đang triển khai",
+    "thread_decision/lifecycle/opportunity":
+     "Cơ hội",
+    "thread_decision/lifecycle/prospect":
+     "Tiềm năng",
+    "thread_decision/lifecycle/target":
+     "Mục tiêu",
+    "thread_decision/lifecycle/unknown":
+     "Chưa rõ",
+    "thread_decision/boolean/true":
+     "Có",
     "title/lifecycle/customer":
      "Khách hàng",
     "title/lifecycle/disqualified":
@@ -76381,6 +76471,12 @@
     "text/empty":
      "Chưa đặt",
     "text/execution":
+     "Được xác định khi áp dụng",
+    "thread_decision/boolean":
+     "Không",
+    "thread_decision/empty":
+     "Chưa đặt",
+    "thread_decision/execution":
      "Được xác định khi áp dụng",
     "title/boolean":
      "Không",
